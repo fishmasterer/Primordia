@@ -91,7 +91,7 @@ final class Breaches {
         SiegeRules.Gate gate = Blockade.gate(s, g);
         // On the side of the gate that the camp is nearer to.
         int side = (gate.dx == 0 ? s.banner.getX() - g.x() : s.banner.getZ() - g.z()) < 0 ? -1 : 1;
-        int[] o = AssaultRules.breach(gate, g.ring(), side);
+        int[] o = AssaultRules.breach(g.size(), gate, g.ring(), side);
         BlockPos middle = new BlockPos(g.x() + o[0], g.y(), g.z() + o[1]);
         int reach = AssaultRules.BREACH_HALF + HEAP;
         if (!level.hasChunksAt(middle.offset(-reach, 0, -reach), middle.offset(reach, 0, reach))) return false;

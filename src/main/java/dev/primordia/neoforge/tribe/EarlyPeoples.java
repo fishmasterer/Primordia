@@ -204,7 +204,7 @@ public final class EarlyPeoples {
         String dim = level.dimension().location().toString();
         List<int[]> out = new ArrayList<>();
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) out.add(new int[]{r.camp().x(), r.camp().z()});
-        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim)) out.add(new int[]{c.x(), c.z()});
+        for (RivalCity c : RivalCityData.get(server).places()) if (c.dim().equals(dim)) out.add(new int[]{c.x(), c.z()});
         return out;
     }
 

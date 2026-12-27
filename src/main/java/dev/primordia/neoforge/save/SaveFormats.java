@@ -806,6 +806,9 @@ public final class SaveFormats {
             // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
             // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
             .step(7, tag -> tag)
+            // v9 (castles): {@code Castles}, and how wide the ground of each place is ({@code Halves}). An older world has no castles, and its
+            // cities get the width all of them had as it is read, so the step changes nothing: it warns an older release before it drops them.
+            .step(8, tag -> tag)
             .build();
 
     /**
@@ -1059,6 +1062,11 @@ public final class SaveFormats {
             .build();
     /** World data {@code primordia_lord_sieges} (LordSieges): the camps of rival lords before enemy cities (docs/sieges.md, "Lords who besiege"). */
     public static final Migrations<CompoundTag> LORD_SIEGES = Versioned.nbt("lord_sieges")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_fiefs} (Fiefs): the places a town's leader gave to its members (docs/castles.md). */
+    public static final Migrations<CompoundTag> FIEFS = Versioned.nbt("fiefs")
             .step(0, Versioned.introduced())
             .build();
 

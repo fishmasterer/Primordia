@@ -254,7 +254,7 @@ public final class LordArmies {
         for (Roamer o : could) all += Roamers.strength(server, o);
         RivalCity best = null;
         double worth = 0, alone = 0;
-        for (RivalCity c : RivalCityData.get(server).all()) {
+        for (RivalCity c : RivalCityData.get(server).places()) {
             if (!c.dim().equals(r.dim()) || !Roamers.stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RoamRules.REACH
                     || !LordSieges.may(server, home, c)) continue;
             double against = LordSieges.against(w, c), near = RoamRules.near(RoamRules.far(r.from(c.x(), c.z()), w.gap)), filled = (double) r.roster().size() / Math.max(1, full(server, home));
@@ -276,7 +276,7 @@ public final class LordArmies {
         List<Roamer> lords = w.out.values().stream().filter(o -> o.lord() && realm.contains(o.city())).toList();
         int inArmies = (int) lords.stream().filter(o -> armies.stream().anyMatch(a -> a.has(o.city()))).count();
         // Ours: with three lords or more, one stays behind while an enemy lord is making for a city of theirs.
-        boolean threatened = lords.size() >= 3 && w.out.values().stream().anyMatch(o -> o.lord() && (o.purpose().goal() == Goal.RAID || o.purpose().goal() == Goal.BESIEGE) && realm.contains(o.purpose().target()));
+        boolean threatened = lords.size() >= 3 && w.out.values().stream().anyMatch(o -> o.lord() && (o.purpose().goal() == Goal.RAID || o.purpose().goal() == Goal.BESIEGE) && Roamers.lands(server, home.id()).contains(o.purpose().target()));
         int room = Math.min(ArmyRules.room(lords.size(), inArmies), lords.size() - (threatened ? 1 : 0)) - 1; // the leader is one of them
         return lords.stream().filter(o -> !o.id().equals(r.id()) && !o.inside(w.now) && o.dim().equals(r.dim()) && armies.stream().noneMatch(a -> a.has(o.city())) && !Leaders.hiding(server, o.city())
                         && o.purpose().goal() != Goal.BESIEGE && o.purpose().goal() != Goal.FLEE && o.from(r.x(), r.z()) <= ArmyRules.REACH * w.gap

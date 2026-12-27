@@ -15,9 +15,9 @@ import java.util.UUID;
 public record HeroActionPayload(Action action, UUID id, String perk) implements CustomPacketPayload {
     /**
      * Ask for a page, or for the one who waits at the Playhouse of the city the player hires in; then what the page's buttons do. {@code DUTIES} asks what a hero could do,
-     * {@code GOVERNORS} who could govern the place {@code id}, and {@code DUTY} gives one of what was offered.
+     * {@code GOVERNORS} who could govern the place {@code id}, {@code FIEFS} which member could be given it, and {@code DUTY} gives one of what was offered.
      */
-    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK, DUTIES, GOVERNORS, DUTY }
+    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK, DUTIES, GOVERNORS, DUTY, FIEFS }
 
     /** The longest {@code perk}. */
     static final int TEXT = 64;

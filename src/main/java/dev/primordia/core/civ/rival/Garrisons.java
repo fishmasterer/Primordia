@@ -46,15 +46,21 @@ public final class Garrisons {
         return Squad.Rank.values()[Math.min(level >= 5 ? 3 : 2, r + (trait == RivalTrait.MARTIAL ? 1 : 0))];
     }
 
+    /** As above; a castle trains its garrison one rank better than a city of its level. */
+    public static Squad.Rank rank(int level, RivalTrait trait, int nth, boolean castle) {
+        Squad.Rank r = rank(level, trait, nth);
+        return castle ? Squad.Rank.values()[Math.min(level >= 5 ? 3 : 2, r.ordinal() + 1)] : r;
+    }
+
     /**
      * A garrison of {@code size} at once, as a city is founded with: {@code have} with new members in the last squad before
      * another is raised, or without the last to come, and no squad below the rank the city trains it to.
      */
-    static List<Squad> raised(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, int size) {
+    static List<Squad> raised(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, boolean castle, int size) {
         List<Squad> out = new ArrayList<>();
         int most = SquadTuning.now().size(), left = Math.max(0, size);
         for (int i = 0; left > 0; i++) {
-            Squad.Rank least = rank(level, trait, i);
+            Squad.Rank least = rank(level, trait, i, castle);
             int n = Math.min(left, i >= have.size() - 1 ? most : have.get(i).size());
             if (i < have.size()) {
                 Squad s = have.get(i);
@@ -97,7 +103,7 @@ public final class Garrisons {
         int before = 0;
         List<Squad> up = new ArrayList<>();
         for (Squad s : List.copyOf(now)) {
-            Squad.Rank least = rank(c.level(), c.trait(), before / SquadTuning.now().size());
+            Squad.Rank least = rank(c.level(), c.trait(), before / SquadTuning.now().size(), c.castle());
             before += s.size();
             if (c.roster().out(s.id()) || s.rank().compareTo(least) >= 0) continue;
             Squad taught = SquadRules.learnt(s, days * SquadTuning.now().drill() * s.size());

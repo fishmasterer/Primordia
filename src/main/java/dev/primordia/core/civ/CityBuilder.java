@@ -46,6 +46,7 @@ public final class CityBuilder {
 
         public void set(int x, int y, int z, String b) {
             blocks.put(key(x, y, z), b);
+            rows = null;
         }
 
         public String get(int x, int y, int z) {
@@ -64,6 +65,20 @@ public final class CityBuilder {
             }
         }
 
+        /** The blocks by their x, sorted out once: a place is built a row at a time, and a large one has forty thousand. */
+        private Map<Integer, java.util.List<Map.Entry<Long, String>>> rows;
+
+        /** As {@link #forEach(Visitor)}, only the blocks of the rows {@code from} to {@code to} east of the middle, in the same order within each row. */
+        public void forEach(int from, int to, Visitor v) {
+            if (rows == null) {
+                rows = new java.util.HashMap<>();
+                for (Map.Entry<Long, String> e : blocks.entrySet()) rows.computeIfAbsent((int) (e.getKey() >>> 40 & 0xfffff) - 512, k -> new java.util.ArrayList<>()).add(e);
+            }
+            for (int x = from; x < to; x++)
+                for (Map.Entry<Long, String> e : rows.getOrDefault(x, java.util.List.of()))
+                    v.at(x, (int) ((e.getKey() >>> 20) & 0xfffff) - 512, (int) (e.getKey() & 0xfffff) - 512, e.getValue());
+        }
+
         public interface Visitor {
             void at(int x, int y, int z, String block);
         }
@@ -76,7 +91,7 @@ public final class CityBuilder {
         int lvl = switch (size) {
             case VILLAGE -> 1;
             case TOWN -> 2;
-            case CITY, GREAT_CITY -> 3;
+            case CITY, GREAT_CITY, CASTLE -> 3;
         };
         int hall = lvl + (look == CityKit.Look.BUILDER ? 1 : 0) - (look == CityKit.Look.HERMIT ? 1 : 0);
         int house = look == CityKit.Look.HERMIT ? lvl - 1 : lvl;
@@ -86,6 +101,7 @@ public final class CityBuilder {
 
     /** Frame lots a look leaves as gardens at a size (spec: Hermit's square is half empty). */
     static Set<Integer> emptyLots(CityKit.Look look, CitySize size) {
+        if (size == CitySize.CASTLE) return CastlePlan.OPEN;
         if (look == CityKit.Look.HERMIT) return size.atLeast(CitySize.CITY) ? Set.of(3, 6, 8, 9) : Set.of(1, 3, 6, 7, 8, 9);
         if (size == CitySize.TOWN) return Set.of(6, 8);
         if (size == CitySize.VILLAGE) return Set.of(1, 4, 6, 7, 8, 9);
@@ -99,8 +115,15 @@ public final class CityBuilder {
 
     /** The whole city, with what its holder has had put in some of its wards. */
     public static Plan build(CityKit k, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
-        int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF;
+        int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : size == CitySize.CASTLE ? CastlePlan.HALF : WALLED_HALF;
         Plan p = new Plan(half);
+        if (size == CitySize.CASTLE) {
+            CastlePlan.build(p, k, seed);
+            LandShapes.settle(p, k);
+            LandShapes.cover(p, k);
+            if (k.land() != null && k.land().growth() == Land.Growth.FIRS) LandShapes.snowfall(p, size);
+            return p;
+        }
         Heights h = heights(k.look(), size);
         ground(p, k, size, seed);
         hall(p, k, h.hall(), seed);
@@ -540,9 +563,13 @@ public final class CityBuilder {
      * archive to the west and the treasury to the east, the council hall above, and a belfry on top.
      */
     static void hall(Plan p, CityKit k, int storeys, int seed) {
+        hall(p, k, storeys, seed, k.look() == CityKit.Look.MARTIAL, k.timber());
+    }
+
+    /** As above; a {@code keep} has a wall with slits and two doors where a Hall has its arcade. Without {@code timber} it is stone to the top. */
+    static void hall(Plan p, CityKit k, int storeys, int seed, boolean keep, boolean timber) {
         int x0 = CityGrid.HALL_X0, x1 = CityGrid.HALL_X1, z0 = CityGrid.HALL_Z0, z1 = CityGrid.HALL_Z1;
         int top = storeys * STOREY;
-        boolean keep = k.look() == CityKit.Look.MARTIAL;
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1; z++) {
                 boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
@@ -553,7 +580,7 @@ public final class CityBuilder {
                     String b;
                     if (gate && y < STOREY) b = "air";
                     else if (gate && y == STOREY) b = k.stone().at(x, y, z);
-                    else if (edge) b = y < STOREY ? k.stone().at(x, y, z) : (k.timber() ? k.wall() : k.stone()).at(x, y, z);
+                    else if (edge) b = y < STOREY ? k.stone().at(x, y, z) : (timber ? k.wall() : k.stone()).at(x, y, z);
                     else b = floor ? k.floor() : "air";
                     p.set(x, y, z, b);
                 }
@@ -561,7 +588,7 @@ public final class CityBuilder {
                 if (Math.abs(x) == CityGrid.AVENUE + 1 && !edge) for (int y = 1; y < STOREY; y++) p.set(x, y, z, k.stone().at(x, y, z));
             }
         // Timber posts at the corners and between the bays.
-        if (k.timber())
+        if (timber)
             for (int x = x0; x <= x1; x += 5)
                 for (int z : new int[] {z0, z1})
                     for (int y = STOREY; y < top; y++) p.set(x, y, z, k.post() + "[axis=y]");
@@ -786,6 +813,12 @@ public final class CityBuilder {
      * {@code towers} (and two more along a long stone side).
      */
     static void side(CityWards.Box b, CityKit k, boolean stone, int h, int len, boolean towers) {
+        int mid = len / 2;
+        side(b, k, stone, h, len, towers, true, java.util.stream.IntStream.of(midTowers(mid - 2)).flatMap(m -> java.util.stream.IntStream.of(mid - 2 - m, mid - 2 + m)).toArray());
+    }
+
+    /** As above, of stone if it has no {@code gate}, with its towers {@code between} the corners so far from the first one's middle. */
+    static void side(CityWards.Box b, CityKit k, boolean stone, int h, int len, boolean towers, boolean gate, int[] between) {
         int mid = len / 2, g0 = mid - 4, g1 = mid + 4;
         CityKit.Mix s = k.wallStone();
         String hi = k.hi();
@@ -854,10 +887,7 @@ public final class CityBuilder {
         if (towers) {
             tw.add(new int[] {0, 4});
             tw.add(new int[] {len - 5, len - 1});
-            for (int m : midTowers(mid - 2)) {
-                tw.add(new int[] {mid - m - 2, mid - m + 2});
-                tw.add(new int[] {mid + m - 2, mid + m + 2});
-            }
+            for (int m : between) tw.add(new int[] {m, m + 4});
         }
         for (int[] e : tw) {
             int a = e[0], c = e[1], th = h + 5;
@@ -900,6 +930,7 @@ public final class CityBuilder {
             }
             for (int y = 1; y <= th; y++) b.set(a + 1, y, 1, "ladder[facing=south]");
         }
+        if (!gate) return;
         // The gatehouse: a 5-wide passage 5 high, the room over it, two turrets, banners outside.
         int gh = h + 6;
         for (int y = 1; y <= gh; y++)

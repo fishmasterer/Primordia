@@ -127,6 +127,7 @@ public final class RivalCities {
         }
         FreeCities.ensure(server);
         Civilizations.ensure(server);
+        for (Town t : TownSavedData.get(server).all()) Castles.ensure(server, t);
     }
 
     /**
@@ -248,7 +249,19 @@ public final class RivalCities {
 
     /** Whether a full-grown city would stand dry here, by the land's noise: no ground is loaded. */
     static boolean dry(ServerLevel level, int x, int z) {
-        return DryLand.city(land(level), x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint(), DryLand.NEW_SHARE);
+        return dry(level, x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint());
+    }
+
+    static boolean dry(ServerLevel level, int x, int z, int half) {
+        return DryLand.city(land(level), x, z, half, DryLand.NEW_SHARE);
+    }
+
+    /** Ground near {@code x, z} for a place {@code half} its width, wider than cities were: dry, free, and as flat as can be had. None is loaded. */
+    static Optional<int[]> wideSite(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self, int half, List<int[]> failed, DryLand.Spot may) {
+        CoastRules.Land land = land(level);
+        int steep = dev.primordia.core.civ.rival.RivalCityLayout.WIDE_STEEP;
+        return DryLand.flattest(x, z, failed, (a, b) -> may.at(a, b) && fits(server, level, dim, a, b, self, half), (a, b) -> DryLand.relief(land, a, b, half, steep),
+                dev.primordia.core.civ.rival.RivalCityLayout.WIDE_FLAT, steep, dev.primordia.core.civ.rival.RivalCityLayout.WIDE_LOOKS);
     }
 
     /** Sites keep this far from a vanilla village and from a tribe's Totem (foundation design, research 8 fixes 2 and 5). */
@@ -263,19 +276,24 @@ public final class RivalCities {
      * on the ground a full-grown city would cover; not near a vanilla village. {@code self} is a city being moved.
      */
     static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self) {
+        return fits(server, level, dim, x, z, self, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint());
+    }
+
+    /** As above for a place {@code half} its width. */
+    static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self, int half) {
         List<int[]> cities = new ArrayList<>(), halls = new ArrayList<>(), camps = new ArrayList<>();
-        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z()});
+        for (RivalCity c : RivalCityData.get(server).places()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z(), RivalCityData.get(server).half(c)});
         for (Town t : TownSavedData.get(server).all()) if (t.hall().dim().equals(dim)) halls.add(new int[]{t.hall().x(), t.hall().z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) camps.add(new int[]{r.camp().x(), r.camp().z()});
-        if (!RivalCityRules.spaced(x, z, cities, halls, camps) || dev.primordia.neoforge.tribe.Villages.near(server, dim, x, z)) return false;
+        if (!RivalCityRules.spaced(x, z, half, cities, halls, camps) || dev.primordia.neoforge.tribe.Villages.near(server, dim, x, z)) return false;
         for (var t : dev.primordia.neoforge.tribe.TribeSavedData.get(server).all())
-            if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()) return false;
+            if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + half) return false;
         Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER)) return false;
         var claim = Claims.map(server);
-        for (var ch : RivalCityWorld.chunks(dim, x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()))
+        for (var ch : RivalCityWorld.chunks(dim, x, z, half))
             if (claim.ownerAt(ch).filter(o -> self == null || !o.equals(RivalCityWorld.claimant(self))).isPresent()) return false;
-        return dry(level, x, z) && !nearVillage(level, x, z);
+        return dry(level, x, z, half) && !nearVillage(level, x, z);
     }
 
     /** Whether a vanilla village starts within {@link #VILLAGE_BUFFER} blocks (by structure placement; no ground is made). */
@@ -287,7 +305,7 @@ public final class RivalCities {
         return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < VILLAGE_BUFFER;
     }
 
-    private static UUID idOf(long seed) {
+    static UUID idOf(long seed) {
         return new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
     }
 
@@ -364,6 +382,7 @@ public final class RivalCities {
                 Notify.event(p, "rival", "civ.rival_cities.have_come_upon_another", other.name());
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
+        Castles.meet(p, town.get(), online);
         for (UUID id : data.atlas(town.get().id())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty() || !c.get().dim().equals(dim)) continue;
@@ -402,6 +421,7 @@ public final class RivalCities {
             data.evenOut(next, today);
             dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
         }
+        Castles.newDay(server, today);
         Markets.newDay(server);
         dev.primordia.neoforge.tribe.Villages.newDay(server);
         TownSavedData towns = TownSavedData.get(server);
@@ -423,14 +443,15 @@ public final class RivalCities {
                     else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
                         Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
                 }
-                if (after.holds()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
-                if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
+                if (after.holds() && !c.get().castle()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
+                if (after.holds()) money += Fiefs.dawn(server, t, id, payTribute(server, c.get(), t, after.held().orElseThrow(), online), dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t));
             }
             Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
             mopUp(server, t);
             Dealings.dawn(server, t);
             dev.primordia.neoforge.civ.Union.dawn(server, t);
         }
+        Fiefs.tidy(server);
         FreeCities.newDay(server);
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
@@ -478,6 +499,7 @@ public final class RivalCities {
 
     /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */
     static int payTribute(MinecraftServer server, RivalCity c, Town t, CityStanding.Held h, long online) {
+        if (c.castle()) return pays(server, c, t, RivalCityData.get(server).existing(c.id(), t.id()).orElseThrow(), online); // its tribes feed it, and it makes nothing to send
         RivalCityData data = RivalCityData.get(server);
         int over = over(server, t);
         // A Charter city is the town's own: it never counts toward the cap, nor takes the over-cap cut.
@@ -503,6 +525,7 @@ public final class RivalCities {
     /** The money a held city pays a day, before the town's mood. */
     static int pays(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
         CityStanding.Held h = s.held().orElseThrow();
+        if (c.castle()) return dev.primordia.core.civ.CivTuning.money((int) Math.round(RivalCityRules.CASTLE_PAYS * dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c))));
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)), ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         double hero = 1 + (Governors.governed(s, online) ? Heroes.income(server, t, c.id()) : 0);
@@ -517,7 +540,7 @@ public final class RivalCities {
         for (UUID id : data.citiesOf(t.id())) {
             Optional<RivalCity> c = data.get(id);
             Optional<CityStanding> s = data.existing(id, t.id()).filter(CityStanding::holds);
-            if (c.isPresent() && s.isPresent()) sum += pays(server, c.get(), t, s.get(), online);
+            if (c.isPresent() && s.isPresent()) sum += Fiefs.left(server, t, id, pays(server, c.get(), t, s.get(), online));
         }
         return sum;
     }
@@ -795,13 +818,14 @@ public final class RivalCities {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) {
                 Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
-                if (dev.primordia.neoforge.civ.Roles.may(server, t, m, dev.primordia.core.civ.TownRoles.Act.LEAD) && seatIs(server, c.id(), t.id()))
+                if (dev.primordia.neoforge.civ.Roles.may(server, t, m, dev.primordia.core.civ.TownRoles.Act.LEAD) && seatIs(server, c.id(), t.id()) && !c.castle())
                     Notify.chat(p, Notify.Tone.HINT, "civ.rival_cities.choose_ways", c.name(), c.trait().displayName);
                 dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
                 dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.CITY, c.name(), kind.how);
             }
         }
         CityLooks.handedOver(server, c.id());
+        if (c.castle()) RivalCityData.get(server).setLord(c.id(), null); // the town is its lord now
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);

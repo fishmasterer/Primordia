@@ -47,6 +47,11 @@ public final class HeroPickScreen extends Screen implements CampView.Shown {
         PacketDistributor.sendToServer(new HeroActionPayload(Action.GOVERNORS, place, ""));
     }
 
+    /** Asks the server which member of the town a place it holds could be given to. */
+    static void askFief(UUID place) {
+        PacketDistributor.sendToServer(new HeroActionPayload(Action.FIEFS, place, ""));
+    }
+
     static void got(HeroPickPayload msg) {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new HeroPickScreen(msg, mc.screen instanceof HeroPickScreen s ? s.under : mc.screen));

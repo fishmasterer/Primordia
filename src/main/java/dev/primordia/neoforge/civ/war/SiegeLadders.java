@@ -160,13 +160,13 @@ public final class SiegeLadders {
         BlockPos at = clicked.relative(face);
         int dx = at.getX() - g.x(), dz = at.getZ() - g.z();
         boolean stone = CityBuilder.stoneWall(RivalCityWorld.kit(level, c), g.size());
-        Optional<AssaultRules.NoLadder> no = AssaultRules.ladderAt(dx, dz, g.ring(), stone);
+        Optional<AssaultRules.NoLadder> no = AssaultRules.ladderAt(g.size(), dx, dz, g.ring(), stone);
         if (no.isPresent()) return Optional.of(Notify.text(switch (no.get()) {
             case NOT_THE_WALL -> "civ.siege_ladder.not_the_wall";
             case GATE -> "civ.siege_ladder.gate";
             case TOWER -> "civ.siege_ladder.tower";
         }));
-        SiegeRules.Gate side = SiegeRules.gateToward(dx, dz);
+        SiegeRules.Gate side = g.toward(dx, dz);
         Direction out = Direction.getNearest(side.dx, 0, side.dz), in = out.getOpposite();
         BlockPos foot = at;
         for (int i = 0; i < AssaultRules.LADDER_MOST && level.getBlockState(foot.below()).isAir(); i++) foot = foot.below();

@@ -597,6 +597,48 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A castle is besieged as a city is, but is no side's last place: it goes to the lord of the winning side with the best claim, and their lords look after it. */
+    @GameTest(template = "floor", batch = "roam_war_castle")
+    public static void aLordTakesACastle(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 11);
+        MinecraftServer server = at.server;
+        RivalCityData data = RivalCityData.get(server);
+        final RivalCity castle0 = city(helper, "Lastkeep", at.b.x() + 60, 0, at.b.species()).newCastle();
+        data.forgetCity(castle0.id());
+        final RivalCity castle = castle0.at(at.b.x() + 60, at.b.y(), at.b.z() + 200);
+        data.put(castle);
+        data.setLord(castle.id(), at.b.id());
+        UUID id = castle.id();
+        Set<UUID> all = Set.of(at.a.id(), at.b.id(), id);
+        try {
+            RealmWars.forTestsWar(server, at.a.id(), at.b.id());
+            Roamer theirs = Roamers.forTestsLord(server, at.b.id(), at.b.x() + 10, at.b.z());
+            helper.assertTrue(Roamers.forTestsWants(server, at.b.id()).stream().anyMatch(x -> x.same(Goal.PATROL, id)), "Its lord rides out to it");
+            Roamers.forTestsForget(server, Set.of(at.b.id()));
+            String dim = castle.dim();
+            helper.assertTrue(theirs.lord() && dev.primordia.neoforge.civ.rival.Castles.watched(server, dim, castle.x() + 200, castle.z()) && !dev.primordia.neoforge.civ.rival.Castles.watched(server, dim, castle.x() + 5000, castle.z()),
+                    "and robbers keep away from its walls");
+            helper.assertTrue(RealmWars.atWar(server, at.a.id(), id) && !data.all().contains(castle), "It is in its lord's war, and no city");
+            Roamer lord = Roamers.forTestsLord(server, at.a.id(), castle.x() - 80, castle.z());
+            var home = lord.roster().stacks().get(0).home();
+            Roamers.forTestsPut(server, lord.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 60, List.of(), at.a.species(), home, 0, 0)))));
+            for (int i = 0; i < 20 && LordSieges.on(server, id).isEmpty(); i++) Roamers.forTestsLook(server);
+            var camp = LordSieges.on(server, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No siege: " + at.get(lord).purpose()));
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(id, at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
+            for (int i = 0; i < 300 && LordSieges.on(server, id).isPresent(); i++) Roamers.forTestsLook(server);
+            helper.assertTrue(data.lord(id).filter(at.a.id()::equals).isPresent(), "It is the winners' lord's: " + data.lord(id));
+            helper.assertTrue(data.get(id).orElseThrow().roster().size() > 0 && RivalActs.free(server, at.b.id()) && !Civilizations.together(server, at.a.id(), at.b.id()), "with troops of theirs in it, and its old lord keeps their city");
+        } finally {
+            LordSieges.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, all);
+            data.forgetCity(id);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** A leader who goes down in a fight nobody sees may die of it: then another leads the city, and towns keep most of what they thought of it. */
     @GameTest(template = "floor", batch = "roam_leaders")
     public static void aLeaderFallsAndAnotherFollows(GameTestHelper helper) {

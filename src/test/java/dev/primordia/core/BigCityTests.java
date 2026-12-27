@@ -110,6 +110,7 @@ public final class BigCityTests {
     /** What a city covers, at each size and turn. */
     static void ground() {
         for (CitySize size : CitySize.values()) {
+            if (size == CitySize.CASTLE) continue; // a castle has an outline of its own (CivTests)
             int half = RivalCityLayout.footprint(size);
             boolean same = CityGround.SQUARE.reach(size) == half;
             for (int x = -100; x <= 100; x += 3) for (int z = -100; z <= 100; z += 3)

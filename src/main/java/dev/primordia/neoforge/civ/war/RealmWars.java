@@ -95,7 +95,7 @@ public final class RealmWars {
             Optional<dev.primordia.core.civ.Town> holder = RivalActs.holder(server, city);
             if (holder.isPresent()) return TownSides.id(server, holder.get().id());
         }
-        return Civilizations.of(server, city).map(Civilization::id).orElse(city);
+        return Civilizations.of(server, city).map(Civilization::id).orElseGet(() -> Civilizations.lordly(server, city));
     }
 
     public static Wars.State state(MinecraftServer server) {
@@ -165,6 +165,13 @@ public final class RealmWars {
             Optional<dev.primordia.core.civ.roam.Roamer> out = Roamers.all(server).stream().filter(r -> r.lord() && r.city().equals(c.id())).findFirst();
             strength += Math.max(out.map(r -> Roamers.strength(server, r)).orElse(0.0), full * Squad.Rank.LEVY.strength());
             troops += Math.max(out.map(r -> r.roster().size()).orElse(0), full);
+            for (RivalCity f : dev.primordia.neoforge.civ.rival.Castles.of(server, c.id())) { // half a city each, and its garrison
+                if (!counts(server, f)) continue;
+                land += WarRules.city(f.level()) / 2;
+                strength += SquadRules.strength(f.roster().garrison(), day);
+                walls += SquadRules.strength(f.roster().garrison(), day);
+                troops += SquadRules.fit(f.roster().garrison(), day);
+            }
         }
         return new Wars.Realm(side, land, strength, walls, troops, cities.size(), capital.trait() == RivalTrait.MARTIAL ? 1 : 0, capital.trait() == RivalTrait.BUILDER ? 1 : 0);
     }

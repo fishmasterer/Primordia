@@ -174,7 +174,7 @@ public final class TownWallLayer {
 
     private static Map<CitySize, TownWall.Ground> lands(Survey survey) {
         Map<CitySize, TownWall.Ground> out = new EnumMap<>(CitySize.class);
-        for (CitySize s : CitySize.values()) survey.of(s).ifPresent(h -> out.put(s, new TownWall.Ground(TownWall.ring(s), h)));
+        for (CitySize s : CitySize.TOWNS) survey.of(s).ifPresent(h -> out.put(s, new TownWall.Ground(TownWall.ring(s), h)));
         return out;
     }
 
@@ -283,7 +283,7 @@ public final class TownWallLayer {
         // What walls of the town's may stand here now, by spot: the old level ones, and those on land measured before.
         List<CityBuilder.Plan> level0 = new ArrayList<>(), standing = new ArrayList<>();
         Map<CitySize, TownWall.Ground> lands = lands(survey);
-        for (String look : TownDressLayer.looks(level, town, hall)) for (CitySize s : CitySize.values()) {
+        for (String look : TownDressLayer.looks(level, town, hall)) for (CitySize s : CitySize.TOWNS) {
             if (s.ordinal() > size.ordinal()) continue;
             CityKit kit = TownWall.kit(look);
             if (lands.isEmpty()) level0.add(TownWall.level(kit, s));
