@@ -70,6 +70,13 @@ public final class FxTests {
             case MIRE_SHADOW -> new float[]{2.7f, 30, 24};
             case SUN -> new float[]{2};
             case SUNBURST -> new float[]{9};
+            case SHELL -> new float[]{30, 2.2f};
+            case ANCHOR -> new float[]{30, 6, -95, 95, 11, 1.1f};
+            case BARREL -> new float[]{30, 0.36f};
+            case STAVES -> new float[]{30};
+            case BALL -> new float[]{30, 2.3f, 0.95f};
+            case SLATE -> new float[]{6, -0.9f, 7, 11, 40};
+            case ROCKS -> new float[]{1, 14, 18};
             case EYES, WATCHED, BUBBLE -> new float[0];
         };
         return java.util.Arrays.copyOf(v, ApexFx.MOST);
@@ -97,13 +104,13 @@ public final class FxTests {
             used.add(d.tone(i));
         }
         check.accept("all of them are the game's own blocks: " + used, used.stream().allMatch(b -> b.startsWith("block/")));
-        String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun"};
+        String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun", "wreck", "scree"};
         for (String b : bodies) check.accept("a death of its own is seen: " + b, !DeathFx.of(b, 1.1).isEmpty() && dev.primordia.core.anim.DeathMotion.ticks(b, true) > 60);
         for (String b : bodies) for (var c : DeathFx.of(b, 1.1)) {
             int all = dev.primordia.core.anim.DeathMotion.ticks(b, true);
             check.accept("what is seen of a death begins during it and is told all its numbers", c.from() > 0 && c.from() < all && c.v().length <= ApexFx.MOST && (!c.what().lasts || c.until() > c.from() && c.until() <= all));
         }
-        for (String body : new String[]{null, "mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun"}) for (boolean apex : new boolean[]{false, true}) {
+        for (String body : new String[]{null, "mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun", "wreck", "scree"}) for (boolean apex : new boolean[]{false, true}) {
             int all = dev.primordia.core.anim.DeathMotion.ticks(body, apex);
             var end = dev.primordia.core.anim.DeathMotion.pose(body, apex, all).of();
             var lies = dev.primordia.core.anim.DeathMotion.lying(body, apex).of();

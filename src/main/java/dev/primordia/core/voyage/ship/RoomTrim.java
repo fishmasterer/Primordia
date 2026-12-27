@@ -39,6 +39,9 @@ public final class RoomTrim {
 
         /** Whether a wall shows something of its own to a side: a screen, or a panel that burst. */
         boolean shows(int x, int y, int z, Side side);
+
+        /** Whether what a wall has to a side leaves no room for a niche: a screen, or a locker. A panel that burst is mended soon, so it doesn't count. */
+        boolean taken(int x, int y, int z, Side side);
     }
 
     /**
@@ -52,7 +55,8 @@ public final class RoomTrim {
 
     /** The name of every part there is. */
     public static List<String> models() {
-        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant"));
+        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant", "niche"));
+        for (int i = 0; i < FindShelf.EACH; i++) all.add("niche_stand_" + i);
         for (Zone.Look k : Zone.Look.values()) all.addAll(List.of("panel_low_" + k.id, "panel_mid_" + k.id, "panel_high_" + k.id, "tray_" + k.id));
         for (Zone z : Zone.values()) if (!z.sign.isEmpty()) all.addAll(List.of("sign_" + z.id + "_left", "sign_" + z.id + "_right"));
         return List.copyOf(all);

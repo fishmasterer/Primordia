@@ -14,7 +14,7 @@ final class GroupMind {
     /** What leaving its place for a friend, or after whoever runs, is worth. They are ours: just enough to beat a job it has settled in. */
     private static final double FRIEND = 1.3;
     /** Blocks from its foe within which the line has to be before riders go in. */
-    private static final double BACKED = 45;
+    private static final double BACKED = 30;
     /** Riders on guard ride at a foe within so many blocks of their post, turn back so many from it, and are on guard again so near to it. */
     private static final double GUARD_COMES = 36, GUARD_LEAVES = 43, GUARD_POST = 20;
 
@@ -34,11 +34,6 @@ final class GroupMind {
 
     void tick(int now) {
         if (g.standing.isEmpty() || now % LOOK != g.id % LOOK) return;
-        if (g.broken) {
-            g.job = Job.RUN;
-            give(Order.of(Order.Kind.RETREAT, null, null), now);
-            return;
-        }
         look(now);
         if (g.told != null) {
             give(g.told, now);
@@ -89,7 +84,8 @@ final class GroupMind {
             if (!army.sight.knows(e, now)) continue;
             Sight.Seen s = army.sight.of(e);
             double d = Math.max(0, Math.hypot(s.x() - g.x, s.z() - g.z) - 3);
-            if (e.broken) {
+            if (!e.fights()) {
+                if (e.left().isEmpty()) continue;
                 if (d < runs) {
                     runs = d;
                     broken = e;
@@ -187,7 +183,7 @@ final class GroupMind {
         Commander c = army.commander;
         Plan plan = c.plan();
         boolean joined = c.joined, forward = plan == Plan.ALL_FORWARD, leaving = plan == Plan.LEAVE_TOGETHER, waits = plan.waits(), stands = plan == Plan.RING || plan == Plan.HOLD_THE_CROSSING;
-        boolean shots = g.shotsOnFoot(), circles = g.type == Troop.Group.RUNNING_SHOTS, rides = g.riders();
+        boolean shots = g.shotsOnFoot(), circles = g.type == Troop.Group.RUNNING_SHOTS, rides = g.riders() || circles && g.range() == 0;
         if (forward) return j == Job.CHARGE && prey != null || j == Job.CHASE && prey == null && broken != null ? ABOVE_ALL : j == Job.WALK_UP ? 1 : 0;
         double time = near == null ? 1e9 : gap / top(near);
         return switch (j) {
@@ -206,7 +202,7 @@ final class GroupMind {
             case HELP -> line && !stands && !leaving && pressing(now, waits ? 24 : 34) != null ? FRIEND : 0;
             case CHASE -> broken == null || gap < 24 || line && !army.enemyMostlyBroken() ? 0 : g.fast() || army.enemyMostlyBroken() && g.range() == 0 ? FRIEND : 0;
             case RUN -> leaving && c.nearHome ? ABOVE_ALL : 0;
-            case REGROUP -> 0; // only for those who stand again after they broke
+            case REGROUP -> 0;
         };
     }
 
@@ -289,7 +285,7 @@ final class GroupMind {
             if (o == g || !o.fights() || o.fast() || !o.engaged(now) || o.off(g) > far) continue;
             for (Group e : army.enemy.groups) if (e.fights() && away(o, e) < 12 && army.sight.knows(e, now)) {
                 if (near != e && gap < 12 && near.fights()) continue;
-                double w = 1.2 + 0.5 * (1 - o.nerve / 100) - away(g, e) / 60 + (e == g.foe ? 0.2 : 0);
+                double w = 1.2 + 0.5 * (1 - o.nerve() / 100) - away(g, e) / 60 + (e == g.foe ? 0.2 : 0);
                 if (w > most) {
                     most = w;
                     best = e;

@@ -461,6 +461,29 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: the shelf of finds of the ship you are inside, or plot 0 for none ({@link dev.primordia.neoforge.voyage.Shelves}). */
+    public record Shelf(int plot, dev.primordia.core.voyage.ship.FindShelf shelf) implements CustomPacketPayload {
+        public static final Type<Shelf> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_shelf"));
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.FindShelf.Niche> NICHE = StreamCodec.of(
+                (b, n) -> b.writeShort(n.at().x()).writeShort(n.at().y()).writeShort(n.at().z()).writeByte(n.side().ordinal()),
+                b -> new dev.primordia.core.voyage.ship.FindShelf.Niche(new dev.primordia.core.voyage.ship.Rooms.Spot(b.readShort(), b.readShort(), b.readShort()),
+                        dev.primordia.core.voyage.ship.Side.values()[Math.floorMod(b.readByte(), dev.primordia.core.voyage.ship.Side.values().length)]));
+        private static final StreamCodec<ByteBuf, java.util.List<Integer>> PAINT = StreamCodec.of((b, all) -> all.forEach(b::writeMedium), b -> {
+            java.util.List<Integer> all = new java.util.ArrayList<>();
+            for (int i = 0; i < dev.primordia.core.voyage.ship.FindShelf.SPECKS.size(); i++) all.add(b.readUnsignedMedium());
+            return all;
+        });
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.FindShelf.World> WORLD = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, dev.primordia.core.voyage.ship.FindShelf.World::id,
+                ByteBufCodecs.STRING_UTF8, dev.primordia.core.voyage.ship.FindShelf.World::name, PAINT, dev.primordia.core.voyage.ship.FindShelf.World::paint, dev.primordia.core.voyage.ship.FindShelf.World::new);
+        public static final StreamCodec<ByteBuf, Shelf> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Shelf::plot,
+                NICHE.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.FindShelf.NICHES)), s -> s.shelf().niches(),
+                WORLD.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.FindShelf.MOST)), s -> s.shelf().worlds(),
+                (plot, niches, worlds) -> new Shelf(plot, new dev.primordia.core.voyage.ship.FindShelf(niches, worlds)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: what the screens in the rooms of the ship you are inside show ({@link dev.primordia.neoforge.voyage.Boards}). */
     public record Boards(dev.primordia.core.voyage.ship.ShipBoards boards) implements CustomPacketPayload {
         public static final Type<Boards> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_boards"));

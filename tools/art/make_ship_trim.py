@@ -155,6 +155,11 @@ def make(r):
     for y in range(16):
         for x in range(16): t.box(x, y, x, y, (0x96342C, 0xC45438, 0xE2B068)[(x % 8 < 2) + (y % 8 < 2)])
     t.save("ship_trim_plaid")
+    # The shelf of finds (FindShelf.java): a wall cut open, with two boards and a light over each. The globes on them are drawn by the game.
+    BACK = 7.5
+    part("niche", [box(0, 0, 0, 1, 16, BACK, "CHAR"), box(15, 0, 0, 16, 16, BACK, "CHAR"), box(1, 0, 0, 15, 1, BACK, "CHAR"), box(1, 15.5, 0, 15, 16, BACK, "CHAR"), box(1, 7.6, 0.4, 15, 8.2, BACK, "BRASS"),
+                   box(0, 0, BACK, 16, 16, 8, "WOOD", True), box(1, 15, 1, 15, 15.5, 1.8, "LAMP"), box(1, 7.1, 1, 15, 7.6, 1.8, "LAMP")])
+    for i, (x, y) in enumerate(((11.4, 8.2), (4.6, 8.2), (11.4, 1), (4.6, 1))): part(f"niche_stand_{i}", [box(x - 1.2, y, 2.8, x + 1.2, y + 0.9, 5.2, "BRASS")])
     # On a deck: a rug thinner than a carpet, and a plant in a pot.
     part("rug", [{"from": [0, 16, 0], "to": [16, 16.6, 16], "faces": {k: {"texture": "#face", "uv": [0, 0, 16, 16] if k == "up" else [0, 0, 16, 1]} for k in ("up", "north", "south", "east", "west")}}], face="ship_trim_plaid")
     r.Tile(0x4C7A32, 14, 71).save("ship_trim_leaf")

@@ -14,7 +14,6 @@ import dev.primordia.core.civ.sheet.SheetRules;
 import dev.primordia.core.civ.sheet.StandingWork;
 import dev.primordia.core.civ.sheet.TownSheet;
 import dev.primordia.core.civ.vehicle.VehicleRules;
-import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.money.MoneyRules;
@@ -30,8 +29,8 @@ import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.CitySheets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
-import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.Payroll;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.job.JobToday;
@@ -234,12 +233,16 @@ public final class TownSheets {
         add(out, "trade", (int) Math.round(hero * TownIncome.paid(TownIncome.trade(placed, rings), pay)) + Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL));
         add(out, "cities", TownIncome.paid(RivalCities.pay(server, t), Moods.payWithoutParty(server, t)));
         add(out, "coin", CivTuning.money(gives(server, t, StandingWork.COIN)));
-        double wages = Garrisons.of(server, t.id()).roster().stacks().stream().mapToDouble(s -> CivTuning.money(SquadRules.wage(s))).sum()
-                + Armies.all(server).stream().filter(a -> a.town().equals(t.id())).flatMap(a -> a.roster().stacks().stream()).mapToDouble(s -> CivTuning.money(SquadRules.wage(s))).sum();
-        add(out, "wages", -wages);
+        add(out, "wages", -Payroll.tomorrow(server, t));
         if (!data.posts(t.id()).isEmpty()) add(out, "posts", -CivTuning.money(ClaimPosts.day(server, t).upkeep()));
         add(out, "vehicles", -CivTuning.money(VehicleSavedData.get(server).fleet(t.id()).size() * VehicleRules.UPKEEP_MONEY));
         return out;
+    }
+
+    /** What of it is in the fund before the wages are paid: all that comes in but the Market stalls' money, which comes after them. */
+    public static int beforeWages(MinecraftServer server, Town t) {
+        double in = money(server, t).stream().mapToDouble(Cause::n).filter(n -> n > 0).sum();
+        return (int) in - Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL);
     }
 
     private static void add(List<Cause> out, String key, double n) {

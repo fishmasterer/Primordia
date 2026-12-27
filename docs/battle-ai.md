@@ -16,9 +16,10 @@ Commander ── a Plan ──> GroupMind ── a Job, as an Order ──> Dril
 | `GroupMind` | Finds its group's own part in the plan: hold, help a neighbour, go round, pull back, chase |
 | `Order` | What a group is told. A player's keys and the AI make the same ones, so the AI can do nothing a player can't |
 | `Drill` | Carries an order out: moves the shape over the ground and gives each member a place in it |
-| `SoldierMind` | Keeps one soldier in its place, picks whom to strike, and runs when the group breaks |
+| `SoldierMind` | Keeps one soldier in its place, picks whom to strike, and runs when its courage is gone |
 | `Melee` | When a soldier winds up a blow, guards, or waits for an opening, and what comes of a blow |
-| `Fear` | Each soldier's own Nerve: who runs before the rest, and who comes back |
+| `Skill` | How well a soldier fights, by its tier |
+| `Fear` | Each soldier's own courage, and who runs |
 | `Sight` | What a side has seen: 96 blocks in the open, 48 through wood, nothing over a ridge. A sighting is kept for 20 seconds |
 | `Blows` | What a body part does against another on a battlefield, for whoever deals the blows |
 
@@ -58,7 +59,8 @@ number: foot (line and shock), shots (on foot), riders, and those who shoot whil
 
 **Ours, and not Bannerlord's:** power goes by what our tests measure each tier to be worth. An army knows only what it has seen. City level
 stands for the leader's skill, and a player's captains know every plan but leaving. No place to wait is further than 50 blocks from where the army formed up, since our
-fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down.
+fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down, for a minute at most altogether, and a line stands
+for its stragglers for 30 seconds at most before it goes on slowly.
 
 ## Groups
 
@@ -87,28 +89,71 @@ Twice a second a group weighs the jobs its plan offers it and does the best (`Gr
 **Ours, and not Bannerlord's:**
 
 - A line that goes in keeps its shape (Bannerlord's only when it is narrower than its foe's), and shock troops until the last 6 blocks. Where each fought alone, better troops lost to Levies.
-- Riders wait until their line is within 45 blocks of the foe, and aren't put off by other riders. They choose whom to go for by what they are good against.
+- Riders wait until their line is within 30 blocks of the foe (at 45 a mixed army beat a mob in 628 of 960 battles, at 30 in 717), and aren't put off by other riders. They choose whom to go for by what they are good against.
 - Only riders of tier III and up ride through and come again: it is what that tier teaches. Bannerlord's only charge the nearest.
 - Riders on guard go 36 and 43 blocks from their post, and not 50 and 60 m: our fields are smaller, and at 50 a mixed army beat a mob less often.
 - Helping a neighbour and chasing are jobs, since our groups keep their shape. No group closes up as a job of its own; `Drill` does that all the time.
 
-## Nerve
+## Courage
 
-A group has 0 to 100: it is what a side's bar shows. It loses three quarters of the share of its health it loses, 1.6 times that when struck from
-the side or behind, 15 when its captain falls, 20 when the leader does, and 10 when a group breaks near by. At 0, or when one runs and only 40% are
-left in their places, it runs, with a little under half of it still in place (`battleTests` measures it), and can stand again once.
+Each soldier has their own (`Fear`), and only two things change it: somebody falls, or somebody runs. Being hit, being struck from behind and a captain near by do
+nothing. At 0 one runs, for good. No group and no army breaks as a whole: they come apart one by one, faster the more are gone, and whoever is left fights on and still
+takes orders. The figures are in the `courage` section of `civ_tuning.json`.
 
-Each soldier has their own Nerve too (`Fear`), better tiers a little more and no two the same. It falls when they are hit, when a friend within 7
-blocks falls, and when one runs; it rises when an enemy close by falls. Friends' falls and flights count half
-within 8 blocks of their captain, and half behind the first rank. No more than four of them count in two seconds, so a big line is no more afraid than a small one.
-At 0 they run alone, which costs their group a little. So a line comes apart where it is worst off, some seconds before the whole of it
-goes. Whoever gets clear steadies and comes back, once.
+- **Start:** 35, up to 29 more by luck, half of what morale is over 50, and up to 5 either way for the balance of the two sides. Never under 15.
+- **How much one matters** when they fall or run: 1.1 at tier I to 2 at tier VI, a little more for riders, twice (and as a hero) for who leads the side, x 1.2 for a captain.
+- **How little one feels:** everything is divided by 1 + half the tier.
 
-**Getting stuck.** Whoever walks for three seconds and gets nowhere steps out of its corner and goes round the other way. A beaten army that nobody has struck or shot at for
-a minute has got away, wherever its last ones are.
+| | Up to 10 friends lose | Up to 10 enemies gain |
+|---|---|---|
+| Falls to a blow | x 3 x C | x 2.25 |
+| Falls to a shot | x 2 x C | x 1.5 |
+| Runs | x 1.1 x C | x 2 |
 
-An army breaks when groups that held half of the fighters who came are broken. (The design counts groups; this way a big line isn't lost for two small ones.) Someone knocked out is out of
+- C is 1 + 2 x the share of the side that has fallen or run.
+- **Friends:** those within 4 blocks, then others of the group. **Enemies:** whoever did it, those within 4 blocks, those near whoever did it, then that one's group. Of one who runs, only
+  enemies within 4 blocks take heart. One who is cut down running costs only friends within 4 blocks.
+- Under half of what one began with, one gets back 0.4 a second, up to that half.
+- A group is **running** when most of those who haven't fallen have run, and so is an army. The bar shows how much of the courage they came with those who haven't fallen still have.
+
+**Ours, and not Bannerlord's:**
+
+- **A fall counts for more in a small group** (`crowd`). A fall touches ten at most, so the last of a hundred has felt about 33, and the last of eight only 7. The source's figures assume a formation of a hundred or more. A tier I
+  soldier loses about 2 to 4 courage a fall, so 7 falls can never empty a start of 35 to 64, and nobody runs. Scaling by falls felt keeps the figures true at the source's size and fades
+  to 1 by itself as groups grow. Each therefore counts 4.1 times in
+  a group of 8, 1.7 times in one of 25, and once from 100 up. `battleTests` keeps the beaten side's fallen under 80%.
+- A player who falls costs their side courage as any leader does. A leader feels none, and stays as long as anyone does.
+- A player who leads their side halves what friends within 8 blocks lose, and their roar gives those within 12 blocks 25, divided like the rest. Those who run already don't hear it.
+- A side of which nobody holds has got away once nobody was struck or shot at for 20 seconds. Bannerlord has no such rule; our fields are long to walk off.
+
+**Later waves.** A side may say how many still wait for a place (`Army.reserve`), and bring them with `Battle.join` or as a new group. They come in at their side's edge and count with their group once they
+are beside it. Those who wait count in the balance and in what is gone, and while any do their side isn't beaten.
+
+**Getting stuck.** Whoever walks for three seconds and gets nowhere steps out of its corner and goes round the other way. Someone knocked out is out of
 the fight as someone dead is.
+
+## Skill
+
+How well a soldier fights goes by one number, its level, as in Bannerlord (`Skill`; the `skill` section of `civ_tuning.json`).
+
+| Tier | I | II | III | IV | V | VI |
+|---|---|---|---|---|---|---|
+| Level L | 0.10 | 0.25 | 0.40 | 0.55 | 0.70 | 0.85 |
+| Does something about a blow: 0.5 + 0.49 x √L | 65% | 75% | 81% | 86% | 91% | 95% |
+| And the right thing: for certain L³ of the time, else 0.5 + 0.45 x L | 55% | 62% | 70% | 79% | 88% | 95% |
+| Changes a blow that will be guarded: L^2.5 - 0.1 | 0 | 0 | 0 | 12% | 31% | 57% |
+| Has a shield up when a shot comes, out of a wall of shields: 10% + 80% x L, and 20% more when told to hold | 18% | 30% | 42% | 54% | 66% | 78% |
+| Time between shots, beside tier III: by 30% + 70% x L | 1.57 | 1.22 | 1 | 0.85 | 0.73 | 0.65 |
+| How far shots go astray, beside tier III: 1 - L | 1.5 | 1.25 | 1 | 0.75 | 0.5 | 0.25 |
+
+**Ours, and not Bannerlord's:**
+
+- **The levels.** Bannerlord's common troops have about 0.06 to 0.37, so that few of them read a blow at all. Ours are spread wider, for a tier to be seen.
+- **How far one leaves its place to strike** is as it was: 5 blocks in an advance and 2.6 in a held line, and its own reach. A led army beat a mob in 153 of 192
+  battles so. With Bannerlord's 7 in a line and 1 in a wall of shields it did in 86, with 7 and 2.6 in 119, and with 5 and 1 in 93. Its distances belong to
+  formations that re-form all the time round a frame that moves, and ours don't.
+- **Which answer** a troop knows (stepping aside, bracing, striking first) goes by its tier, since our creatures have no weapons to choose a side for.
+- Bannerlord's soldiers also wait longer after they were hit, and kick and bash by level. Ours are off balance, and shove, by the rules below.
 
 ## Close fighting
 
@@ -125,10 +170,11 @@ kinds its troop has. Every troop can shove with its body.
 
 - **Choice.** At each wind-up a troop reads the moment (50%, and 5% more for each tier) or strikes by whim. Reading weighs the kinds, and never forbids one.
 - **Wind-up.** The blow at the end of a run is a plain one of 8 ticks, and hitting back takes 0.6 of the usual. Then the striker rests about two seconds.
-- **Guard.** Whoever a blow is meant for may see it, if it comes from the front: a better tier and a held line see more, one who is off balance or busy
-  fewer, and nobody more than nine in ten. A guard stops one blow, so two at once get through. About a quarter of the blows that can be guarded are.
-- **Other answers.** A tier that has just learnt one gives it one time in ten, and three in ten more for each tier above. Otherwise it guards. In a tight
-  shape or a ring there is no room to step. From tier IV most who are free strike first, with a quick blow at one who winds up a sweep or a heavy one.
+- **Guard.** Whoever a blow is meant for may see it, if it comes from the front, by its [skill](#skill). A quick one is seen 0.7 times as often, and one who is
+  off balance or busy sees fewer. A guard stops one blow, so two at once get through. About one in six of the blows that can be guarded are.
+- **Other answers.** Whoever answers right gives the best answer its tier knows, and otherwise guards. In a tight
+  shape or a ring there is no room to step. From tier IV three in four who are free strike first, with a quick blow at one who winds up a sweep or a heavy one.
+- **Changing a blow.** A good one may see that its blow will be guarded, and make a heavy one of it, if it knows that kind. It lands as late as a heavy one does.
 - **Breaking off.** A blow worth 13% of its foe's health elsewhere (2% more for each tier), or any by a troop of the shock kind, breaks off what the foe was
   winding up and leaves it open for 8 ticks. So does any quick blow that lands on one who winds up a sweep or a heavy one, unless that one is three tiers above. Shots never do.
 - **Opening.** One whose blow was turned aside, or met nobody, is off balance for 16 ticks, and whoever turned it hits back at once. In
@@ -137,21 +183,20 @@ kinds its troop has. Every troop can shove with its body.
 - **Ranks.** When someone in front falls, the one behind steps up and nobody else in the front rank moves. Twice a second whoever in
   front is under 40% health changes places with someone fresh behind.
 
-A player's own blows and guard are theirs (`Fighter.played`). Troops never guard against a player's blows. A troop's blow they stop or step away from leaves the troop off balance. The game shows
+A player's own blows and guard are theirs (`Fighter.played`). Whoever faces a player and has a hand free may turn their blow aside, as a quick one; nobody sees it wound up. A troop's blow they stop or step away from leaves the troop off balance. The game shows
 a wind-up with an animation of its kind, and the glint before it lands on a player: white for one to guard, red for a heavy one or a shove.
 
 `Army.timed` makes a side fight as it did before any of this, for comparing. Troops have 2.5 times their health on a battlefield (`field_health` in `civ_tuning.json`), so that
 lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_shots`) that hurt 1.4 times as much (`field_shot_hurts`), to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
 
-| | A first group breaks | An army breaks |
+| | A first group runs | An army runs |
 |---|---|---|
 | 24 a side, before kinds of blow | 21 | 34 |
-| 24 a side, now | 48 | 86 |
+| 24 a side, now | 41 | 112 |
 | 48 a side, before | 18 | 37 |
-| 48 a side, now | 43 | 89 |
+| 48 a side, now | 52 | 132 |
 
-A little under half of a line group have fallen when it breaks, as before. A group that breaks takes less heart from those near it than it did (5, was 10), so an
-army gives way a piece at a time.
+About 60% of a beaten army have fallen when it is over; the rest ran.
 
 Better troops against Levies, 48 battles for each number on four grounds. This is the number of Levies each of them holds, where either side wins half:
 
