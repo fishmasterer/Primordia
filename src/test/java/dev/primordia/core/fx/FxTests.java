@@ -16,7 +16,7 @@ public final class FxTests {
         int most, now;
 
         @Override
-        protected void quad(FxSheet sheet, float[] p, float u0, float v0, float u1, float v1, int argb, boolean ground) {
+        protected void quad(FxSheet sheet, Dye dye, float[] p, float u0, float v0, float u1, float v1, int argb, boolean ground) {
             used.add(sheet);
             most = Math.max(most, ++now);
             for (float f : p) sound &= Float.isFinite(f) && Math.abs(f) < 40;
@@ -28,27 +28,60 @@ public final class FxTests {
         }
     }
 
+    /** Numbers each is told, as its moves tell it. */
+    private static float[] v(ApexFx e) {
+        float[] v = switch (e) {
+            case REACH -> new float[]{5, 30, 120, 1};
+            case TARGET, MOUND, VORTEX, FROTH, CROAK_EDGE, BURST, LEAF_BURST -> new float[]{3, 24};
+            case SPLASH, LEAF_STORM, LEAF_CUTS, CROAK -> new float[]{1.5f, 6};
+            case WAVE -> new float[]{1, 9, 18, 30, 90, 1.2f};
+            case CLOUD -> new float[]{3, 60};
+            case LEAF_RING, MOTES -> new float[]{3, 2};
+            case CRACK -> new float[]{30, 1, 9, 1.2f};
+            case FURROW -> new float[]{30, 1, 9, 0.7f};
+            case SLASH, CLAWS -> new float[]{30, 3, -80, 80, 20, 1.2f, 0.9f};
+            case DASH, STREAM, TONGUE -> new float[]{4, 1, 5, 1};
+            case ROW_CRACKS, ROOT_ROW -> new float[]{30, 8, 2, 3};
+            case SNARE -> new float[]{40, 0.6f};
+            case BLIZZARD, POP -> new float[]{1};
+            case TONGUE_LINE -> new float[]{30, 1.6f, 8.1f, 24};
+            case MIRE_SHADOW -> new float[]{2.7f, 30, 24};
+            case EYES, WATCHED, BUBBLE -> new float[0];
+        };
+        return java.util.Arrays.copyOf(v, ApexFx.MOST);
+    }
+
     public static void run(java.util.function.BiConsumer<String, Boolean> check) throws IOException {
-        for (FxSheet s : FxSheet.values()) {
-            var im = ImageIO.read(Path.of("src/main/resources/assets/primordia/textures/fx/" + s.file + ".png").toFile());
-            check.accept("the " + s.file + " sheet holds " + s.frames + " frames", im != null && im.getWidth() % s.frames == 0);
+        for (FxSheet s : FxSheet.values()) for (Dye d : s.dyes.isEmpty() ? java.util.List.of(Dye.MUD) : s.dyes) {
+            var im = ImageIO.read(Path.of("src/main/resources/assets/primordia/textures/fx/" + s.file(d) + ".png").toFile());
+            check.accept("the " + s.file(d) + " sheet holds " + s.frames + " frames", im != null && im.getWidth() % s.frames == 0);
         }
-        Look look = new Look();
-        for (double t = 0; t < 80; t += 0.25) {
-            look.now = 0;
-            MireFx.tongueLine(look, 0, 0, 0, 0, 1, 1.6, 8.1, t, 24);
-            MireFx.tongue(look, 0, 1, 1, 0, 1, 1 + t / 10, t, Math.max(0, 1 - t / 20));
-            MireFx.froth(look, 0, 0, 0, 0.9, t);
-            MireFx.bubble(look, 0, 1, 0, t, 3);
-            MireFx.shadow(look, 0, 0, 0, 2.7, 1, Math.min(1, t / 24), t);
-            MireFx.croakEdge(look, 0, 0, 0, 7.6, t);
-            if (t < MireFx.POP_TICKS) MireFx.pop(look, 0, 1, 0, t, true, 5);
-            if (t < MireFx.LAND_TICKS) MireFx.splash(look, 0, 0, 0, 2.7, 5.2, t, 5);
-            if (t < MireFx.WAVE_TICKS) MireFx.croak(look, 0, 0, 0, 1.1, 11.1, t, 5);
+        Set<FxSheet> used = EnumSet.noneOf(FxSheet.class);
+        double[] wall = new double[48];
+        java.util.Arrays.fill(wall, 5);
+        for (ApexFx e : ApexFx.values()) {
+            Look look = new Look();
+            float[] v = v(e);
+            double lasts = e.lasts ? 80 : e.ticks(v);
+            for (double t = 0; t < lasts; t += 0.25) {
+                look.now = 0;
+                e.draw(look, Dye.values()[(int) (t * 4) % Dye.values().length], 0, 0, 0, v, t, 5, e.stopped() && t % 1 == 0 ? wall : null);
+            }
+            used.addAll(look.used);
+            check.accept(e + " can be drawn at any age", look.sound && look.most > 0 && lasts > 0);
+            check.accept(e + " lies on the ground with its face up", look.faceUp);
+            check.accept(e + " is no great load: " + look.most, look.most < 2500);
         }
-        check.accept("the Miremother's effects can be drawn at any age", look.sound);
-        check.accept("what lies on the ground faces up", look.faceUp);
-        check.accept("every sheet is used", look.used.size() == FxSheet.values().length);
-        check.accept("all of them at once are no great load", look.most < 4000);
+        check.accept("every sheet is used, all but " + EnumSet.complementOf(EnumSet.copyOf(used)), used.size() == FxSheet.values().length);
+        for (var c : DeathFx.of("mire", 1.1)) {
+            int all = dev.primordia.core.anim.DeathMotion.ticks("mire", true);
+            check.accept("what is seen of a death begins during it and is told all its numbers", c.from() > 0 && c.from() < all && c.v().length <= ApexFx.MOST && (!c.what().lasts || c.until() > c.from() && c.until() <= all));
+        }
+        for (String body : new String[]{null, "mire"}) for (boolean apex : new boolean[]{false, true}) {
+            int all = dev.primordia.core.anim.DeathMotion.ticks(body, apex);
+            var end = dev.primordia.core.anim.DeathMotion.pose(body, apex, all).of();
+            var lies = dev.primordia.core.anim.DeathMotion.lying(body, apex).of();
+            check.accept("a body lies as its fall ended: " + body, java.util.Arrays.equals(end, lies) && dev.primordia.core.anim.DeathMotion.lands(body, apex) < all && dev.primordia.core.anim.DeathMotion.shut(body, apex, all));
+        }
     }
 }

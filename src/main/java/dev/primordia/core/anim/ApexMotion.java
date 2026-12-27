@@ -18,10 +18,10 @@ public final class ApexMotion {
     private ApexMotion() {}
 
     /** One held pose. {@code at} runs from -1, the start of the tell, to 0, the blow, and then on in ticks. */
-    private record Beat(double at, FightPose pose) {}
+    record Beat(double at, FightPose pose) {}
 
     /** @param held it keeps the pose of the blow for as long as the strike lasts, and only then goes on */
-    private record Clip(boolean held, Beat... beats) {
+    record Clip(boolean held, Beat... beats) {
         FightPose at(double t) {
             if (t <= beats[0].at) return beats[0].pose;
             for (int i = 1; i < beats.length; i++) {
@@ -34,9 +34,9 @@ public final class ApexMotion {
         }
     }
 
-    private static Beat beat(double at, Object... v) { return new Beat(at, FightPose.of(v).with(ON, 1)); }
+    static Beat beat(double at, Object... v) { return new Beat(at, FightPose.of(v).with(ON, 1)); }
 
-    private static final Beat READY = new Beat(-1, FightPose.NONE);
+    static final Beat READY = new Beat(-1, FightPose.NONE);
 
     private static Beat over(double at) { return new Beat(at, FightPose.NONE); }
 

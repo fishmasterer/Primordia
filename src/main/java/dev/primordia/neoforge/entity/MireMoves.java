@@ -3,9 +3,10 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.network.ApexFxPayload;
-import dev.primordia.neoforge.network.ApexFxPayload.What;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -72,7 +73,7 @@ final class MireMoves {
                 Vec3 to = spot.subtract(from).multiply(1, 0, 1);
                 if (to.length() > ApexMoves.FLOP_MAX + 2) spot = StalkerMoves.ground(boss.level(), from.add(to.normalize().scale(ApexMoves.FLOP_MAX + 2)).add(0, 1, 0));
                 spot = boss.bossUnstick().ring().inside(spot, boss.getBbWidth() / 2);
-                if (boss.level() instanceof ServerLevel level) show(level, What.SPLASH, ++made, from, boss.getBbWidth() * 0.45, boss.getBbWidth() * 0.45 + 1, 0, 0);
+                if (boss.level() instanceof ServerLevel level) show(level, ApexFx.SPLASH, ++made, from, boss.getBbWidth() * 0.45, boss.getBbWidth() * 0.45 + 1);
                 boss.playSound(PrimordiaSounds.LEAP.get(), 1.4f, 0.6f);
             }
             case BUBBLES -> {
@@ -110,14 +111,14 @@ final class MireMoves {
         if (combat.phase() != Phase.TELL || combat.ticksLeft() % ApexFxPayload.EVERY != 0) return;
         double half = boss.getBbWidth() / 2;
         switch (combat.kind()) {
-            case TONGUE -> show(level, What.TONGUE_LINE, boss.getId(), boss.position(), combat.lockedYaw(), half + 0.5, half + ApexMoves.TONGUE_REACH, combat.kind().weight.tell(dev.primordia.core.companion.MoveRules.Tempo.BOSS));
-            case CROAK -> show(level, What.CROAK_EDGE, boss.getId(), boss.position(), half + ApexMoves.croakReach(0), 0, 0, 0);
-            case BUBBLES -> show(level, What.FROTH, boss.getId(), ahead(half + 0.4).add(0, 0.3, 0), 0.9, 0, 0, 0);
+            case TONGUE -> show(level, ApexFx.TONGUE_LINE, boss.getId(), boss.position(), combat.lockedYaw(), half + 0.5, half + ApexMoves.TONGUE_REACH, combat.kind().weight.tell(dev.primordia.core.companion.MoveRules.Tempo.BOSS));
+            case CROAK -> show(level, ApexFx.CROAK_EDGE, boss.getId(), boss.position(), half + ApexMoves.croakReach(0));
+            case BUBBLES -> show(level, ApexFx.FROTH, boss.getId(), ahead(half + 0.4).add(0, 0.3, 0), 0.9);
             default -> {}
         }
     }
 
-    private static void show(ServerLevel level, What what, int id, Vec3 at, double a, double b, double c, double d) { ApexFxPayload.show(level, what, id, -1, at, a, b, c, d); }
+    private static void show(ServerLevel level, ApexFx what, int id, Vec3 at, double... v) { ApexFxPayload.show(level, what, Dye.MUD, id, at, v); }
 
     /** It lost {@code amount} of its health to {@code source}: enough of that and its tongue lets go. */
     void hurt(DamageSource source, float amount) {
@@ -139,7 +140,7 @@ final class MireMoves {
     /** Shows its tongue, out to whom it holds or, if it caught nobody, as far as it goes. */
     private void tongue(ServerLevel level) {
         Vec3 mouth = ahead(boss.getBbWidth() / 2 + 0.2).add(0, boss.getBbHeight() * 0.45, 0), way = ahead(boss.getBbWidth() / 2 + ApexMoves.TONGUE_REACH).add(0, 0.7, 0).subtract(mouth);
-        ApexFxPayload.show(level, What.TONGUE, boss.getId(), held == null ? -1 : held.getId(), mouth, way.x, way.y, way.z, 0);
+        ApexFxPayload.showHeld(level, ApexFx.TONGUE, Dye.MUD, boss.getId(), held == null ? -1 : held.getId(), mouth, way.x, way.y, way.z, 1);
     }
 
     private void draw(ServerLevel level) {
@@ -172,7 +173,7 @@ final class MireMoves {
         leap++;
         boss.resetFallDistance();
         double r = boss.getBbWidth() / 2 + ApexMoves.FLOP_RADIUS;
-        if (leap % ApexFxPayload.EVERY == 1) show(level, What.SHADOW, boss.getId(), spot, r, boss.combat().lockedYaw(), 0, ApexMoves.FLOP_TICKS);
+        if (leap % ApexFxPayload.EVERY == 1) show(level, ApexFx.MIRE_SHADOW, boss.getId(), spot, r, boss.combat().lockedYaw(), ApexMoves.FLOP_TICKS);
         if (leap <= ApexMoves.FLOP_TICKS) {
             double u = (double) leap / ApexMoves.FLOP_TICKS;
             Vec3 next = from.lerp(spot, u).add(0, 4 * ApexMoves.FLOP_HEIGHT * u * (1 - u), 0), step = next.subtract(boss.position());
@@ -188,7 +189,7 @@ final class MireMoves {
         double mud = r + ApexMoves.MUD_REACH;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(mud + 1, 1.5, mud + 1), boss.partMoves()::isFoe))
             if (ApexHits.near(e, at, mud) && !Evade.slips(e)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ApexMoves.MUD_TICKS, 1), boss);
-        show(level, What.SPLASH, ++made, at, r, mud, 0, 0);
+        show(level, ApexFx.SPLASH, ++made, at, r, mud);
         boss.playSound(PrimordiaSounds.STOMP.get(), 1.6f, 0.5f);
         boss.combat().strikeDone();
     }
@@ -227,7 +228,7 @@ final class MireMoves {
             next = new Vec3(next.x, next.y + Math.max(-0.1, Math.min(0.1, after.getY() + FLOATS - next.y)), next.z);
             if (level.getBlockState(net.minecraft.core.BlockPos.containing(next)).getCollisionShape(level, net.minecraft.core.BlockPos.containing(next)).isEmpty()) b.at = next;
         }
-        if (b.age % 2 == 1) show(level, What.BUBBLE, b.id, b.at, 0, 0, 0, 0);
+        if (b.age % 2 == 1) show(level, ApexFx.BUBBLE, b.id, b.at);
         return false;
     }
 
@@ -235,7 +236,7 @@ final class MireMoves {
 
     private void pop(ServerLevel level, Bubble b, boolean harms) {
         if (harms) ApexHits.spot(boss, Kind.BUBBLES, b.at.add(0, -FLOATS, 0), ApexMoves.BUBBLE_RADIUS);
-        show(level, What.POP, b.id, b.at, harms ? 1 : 0, 0, 0, 0);
+        show(level, ApexFx.POP, b.id, b.at, harms ? 1 : 0);
         level.playSound(null, b.at.x, b.at.y, b.at.z, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, boss.getSoundSource(), 1.5f, harms ? 0.6f : 1.3f);
     }
 
@@ -249,11 +250,11 @@ final class MireMoves {
         double r = boss.getBbWidth() / 2 + ApexMoves.croakReach(n);
         boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0);
         if (croak % ApexMoves.CROAK_EVERY_TICKS != 0) {
-            if (croak % ApexFxPayload.EVERY == 0) show(level, What.CROAK_EDGE, boss.getId(), boss.position(), r, 0, 0, 0);
+            if (croak % ApexFxPayload.EVERY == 0) show(level, ApexFx.CROAK_EDGE, boss.getId(), boss.position(), r);
             return;
         }
         ApexHits.land(boss, Kind.CROAK, boss.getBoundingBox().inflate(r, 1, r), boss.position(), e -> ApexHits.near(e, boss.position(), r) && !dry(e));
-        show(level, What.CROAK, ++made, boss.position(), boss.getBbWidth() / 2, r, 0, 0);
+        show(level, ApexFx.CROAK, ++made, boss.position(), boss.getBbWidth() / 2, r);
         boss.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.6f, 0.4f + 0.05f * n);
         boss.playSound(net.minecraft.sounds.SoundEvents.FROG_LONG_JUMP, 2, 0.4f);
         if (croak < ApexMoves.CROAKS * ApexMoves.CROAK_EVERY_TICKS) return;
