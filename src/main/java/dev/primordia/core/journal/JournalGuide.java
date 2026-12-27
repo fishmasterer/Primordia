@@ -835,7 +835,9 @@ public final class JournalGuide {
                     "Use a ship's bay door to go inside. In your seat, press [key:inside] to get up, even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
                     "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
-                    "If the ship is crippled, everyone and everything inside stays where it is. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
+                    "If the ship is crippled, everyone and everything inside stays where it is. A new design takes the furniture along with its room, and a room you remove leaves it in a crate. Clear the rooms before you scrap a ship.",
+                    "At the Galley's stove, cook a meal from the hold: it slows one danger on your next landing. Crafted with spices from other worlds, a Spice Rack lets two meals count together, a Cold Box makes them last two landings and a Stock Pot halves what they take. Put them anywhere aboard.",
+                    "Different kinds of furniture make a ship comfortable. Sleep or eat aboard and you are rested: you heal faster and get hungry slower for a while. Use a ceiling lamp with an empty hand to set the light of its room. Pennants of your allies and plates of the ships you beat go up on the walls by themselves.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",
                     "At the helm, press [key:dock] to ask. The other pilot presses [key:dock] to agree. Neither ship can move until one of you presses it again to undock.",
