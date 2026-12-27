@@ -99,6 +99,15 @@ public final class BattleTests {
         for (int i = 0; i < 200; i++) s.battle.tick();
         check("but not while they are shot at worse than they shoot: " + a.plan(), !a.plan().waits());
 
+        s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.MIXED, false), 7);
+        boolean blind = true, left = false;
+        while (s.battle.metAt() > s.battle.now()) {
+            s.tick();
+            if (s.battle.now() == 1) for (Group g : s.battle.armies().get(1).groups()) blind &= !s.battle.sees(s.battle.armies().getFirst(), g);
+            left |= s.battle.armies().getFirst().plan() == Plan.LEAVE_TOGETHER;
+        }
+        check("an attacker who sees nobody at first doesn't leave when it sees its equal", blind && !left);
+
         s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, false), 5);
         boolean earned = true;
         Plan[] was = new Plan[2];

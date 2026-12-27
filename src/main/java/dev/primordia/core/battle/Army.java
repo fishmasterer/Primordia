@@ -99,18 +99,20 @@ public final class Army {
     /** Fighters who fell to a shot. */
     int shotDown;
 
-    /** The most of any one group that has been under fire at once, so far. */
+    /** The most of them that have been under fire at once, so far. */
     private double firePeak;
     /** Ticks after a shot hit one that it still counts as under fire, and between two looks. */
     private static final int UNDER_FIRE = 200, LOOKS = 60;
 
     /** Sees who is under fire. A shield keeps one out of the count, and a volley isn't forgotten. */
     void fire(int now) {
-        if (now % LOOKS == 0) for (Group g : groups) if (g.fights() && !g.has(Troop.Trait.SHIELDED)) {
-            int hit = 0;
-            for (Fighter f : g.standing) if (now - f.shotAt < UNDER_FIRE) hit++;
-            firePeak = Math.max(firePeak, hit / (double) g.count());
+        if (now % LOOKS != 0) return;
+        double hit = 0, up = 0;
+        for (Group g : groups) for (Fighter f : g.standing) {
+            up++;
+            if (now - f.shotAt < UNDER_FIRE && !f.has(Troop.Trait.SHIELDED)) hit++;
         }
+        if (up > 0) firePeak = Math.max(firePeak, hit / up);
     }
 
     /** How badly it is shot at: those who stand by that peak, and those shot dead, of all who stand or fell. */

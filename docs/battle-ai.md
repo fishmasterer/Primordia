@@ -40,13 +40,17 @@ number: foot (line and shock), shots (on foot), riders, and those who shoot whil
 | Wall and shoot | attacked | (foot + shots) x 1.2 x place x riders' term / √P |
 | Stand in a ring | attacked | the smaller of foot and shots x 3 x place x riders' term / √P, if a ring goes round the shooters |
 | Hold the crossing | attacked | (foot + the smaller of the two) x 1.3 x outnumbered (1/3 to 3) x place x riders' term / √P |
-| All forward | both | the largest share (+ 0.33 when attacked) x 1.6 x the greater of: the power both sides have lost, full at half (two thirds when attacked), and P x 0.25 (0.17) |
+| All forward | both | the largest share (+ 0.33 when attacked) x 1.6 x the greater of: the share of all power that is gone x 2 (1.5 when attacked), and P x 0.25 (0.17) |
 | Leave together | attacker | the largest share x P0 / P / 2 x 0.8 to 1.2 by riders x √P, at most 1 |
 
 - **Riders' term:** (their share of fast ones / ours, 1 to 1.5) to the power of 1.5 x the larger of the two.
-- **Place:** slope (to 1.5 at 60 degrees) x whether the line fits (to 0.67) x 1.3 when nobody can walk straight up to it x up to 1.5 for shooters who see over the line x nearness (1 within 50
-  blocks, 0.7 at 150). In a wood riders and shooters count half. It comes from the ground's features. A place past half the way to the enemy is no good.
-- **Shot at.** Who was attacked may wait only while (how badly it is shot at / how badly they are) to the power of 3 x their shooters' share is 1.5 or less. Out-shoot a line on a hill and it comes down.
+- **Place:** slope (to 1.5 at 60 degrees) x nearness (1 within 50 blocks, 0.7 at 150), and for each kind:
+  - a line's: whether the line fits (to 0.67) x 1.3 when nobody can walk straight up to it x up to 1.5 for shooters who see over the line. In a wood riders and shooters count half.
+  - a crossing: 0.67 to 1.5, the more the line fills it the better, and none it can't fill half of.
+  - a ring's: x 1.5, on hills and hard ground only, where riders count half.
+
+  They come from the ground's features. A place past half the way to the enemy is no good, and an army with nobody on foot waits nowhere.
+- **Shot at.** The most that were under fire at once (hit in the last 10 seconds, with no shield) isn't forgotten, and the shot dead count too. Who was attacked may wait only while (how badly it is shot at / how badly they are) to the power of 3 x their shooters' share is 1.5 or less. Out-shoot a line on a hill and it comes down.
 - **Two stages.** The second begins when the enemy is 5 seconds from the line at the enemy's own run, or the line charges, and lasts till they are 10 away. Riders first goes by its
   riders, 7 and 14. Then runners go round, up to a third of the army, and a line that was wearing them down goes in.
 - **Skill** is which plans a commander knows (`Plan.Nature`), by its city's level: 1 only All forward, as raiders and wild packs; from 2 Push together, Take the hill, Wall and shoot and Wear them down; from 4 all.
