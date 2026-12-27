@@ -1621,7 +1621,7 @@ public final class CreatureLook {
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel geo = art.geo();
-        Shrunk blade = WeaponLook.blade(art.partId());
+        Shrunk blade = WeaponLook.blade(art.partId(), geo);
         for (GeoModel.Bone b : geo.bones()) {
             if (!which.test(b)) continue;
             Shrunk less = blade != null && b.name().startsWith(blade.bones) ? blade : null;

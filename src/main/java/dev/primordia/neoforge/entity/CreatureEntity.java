@@ -438,6 +438,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public Optional<dev.primordia.core.weapon.Weapon> weapon() { return weapon; }
 
+    /** The weapon it bites with, if what it wears is one. */
+    public Optional<dev.primordia.core.weapon.Weapon> claw() { return weapon.filter(w -> w.family().way == dev.primordia.core.weapon.Piece.Way.BLOW); }
+
+    /** The weapon it slams with, if what it wears is one. */
+    public Optional<dev.primordia.core.weapon.Weapon> tail() { return weapon.filter(w -> w.family() == dev.primordia.core.weapon.Piece.Family.TAIL); }
+
     public String weaponDesign() { return entityData.get(WEAPON); }
 
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
@@ -471,13 +477,13 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
-        double further = weapon.map(w -> w.stats().reach()).orElse(0.0) + slimmed();
+        double further = claw().map(w -> w.stats().reach()).orElse(0.0) + slimmed();
         return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
     }
 
     @Override
     public boolean isWithinMeleeAttackRange(LivingEntity target) {
-        double less = weapon.map(w -> dev.primordia.neoforge.weapon.WeaponBlows.tooFar(w, target)).orElse(0.0);
+        double less = claw().map(w -> dev.primordia.neoforge.weapon.WeaponBlows.tooFar(w, target)).orElse(0.0);
         return super.isWithinMeleeAttackRange(target) && (less == 0 || getAttackBoundingBox().inflate(-less, 0, -less).intersects(target.getHitbox()));
     }
 
@@ -2424,7 +2430,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Bites hit harder on open or soft targets; a pack helps through its signature moves, not a flat bonus. */
     @Override
     public boolean doHurtTarget(Entity target) {
-        return weapon.isEmpty() ? bites(target) : dev.primordia.neoforge.weapon.WeaponBlows.bite(this, () -> bites(target));
+        return claw().isEmpty() ? bites(target) : dev.primordia.neoforge.weapon.WeaponBlows.bite(this, () -> bites(target));
     }
 
     private boolean bites(Entity target) {

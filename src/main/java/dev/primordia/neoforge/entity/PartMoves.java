@@ -49,7 +49,10 @@ final class PartMoves {
 
     boolean ready(Kind k) {
         Long at = lastUsed.get(k);
-        return at == null || c.level().getGameTime() - at >= dev.primordia.core.companion.ApexMoves.cooldown(k);
+        if (at == null) return true;
+        int wait = dev.primordia.core.companion.ApexMoves.cooldown(k);
+        if (k == Kind.TAIL_SLAM && c.tail().isPresent()) wait = wait * c.tail().get().tail().recharge() / dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS;
+        return c.level().getGameTime() - at >= wait;
     }
 
     /** Sets {@code k} recharging as if it had just been made. */
@@ -114,11 +117,11 @@ final class PartMoves {
     /** Someone a tail slam would catch behind it, or null; it only looks in a fight and with the slam ready. */
     @org.jetbrains.annotations.Nullable LivingEntity lurker() {
         if (c.getTarget() == null || !c.fight().has(Kind.TAIL_SLAM) || !ready(Kind.TAIL_SLAM)) return null;
-        var shape = MoveRules.shape(Kind.TAIL_SLAM);
+        var shape = shape(Kind.TAIL_SLAM);
         double r = c.getBbWidth() / 2 + shape.reach();
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r), this::isFoe)) {
             if (MoveRules.zone(c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ()) == MoveRules.Zone.REAR
-                    && MoveRules.hits(Kind.TAIL_SLAM, c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ(), e.getY() - c.getY(),
+                    && MoveRules.hits(shape, Kind.TAIL_SLAM, c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ(), e.getY() - c.getY(),
                     c.getBbWidth() / 2, e.getBbWidth() / 2, e.onGround())) return e;
         }
         return null;
@@ -150,8 +153,9 @@ final class PartMoves {
     }
 
     /** Away from it, and up. */
-    private void push(LivingEntity e, Kind k) {
-        var shape = MoveRules.shape(k);
+    private void push(LivingEntity e, Kind k) { push(e, k, MoveRules.shape(k)); }
+
+    private void push(LivingEntity e, Kind k, MoveRules.Shape shape) {
         double yaw = Math.toRadians(c.combat().lockedYaw());
         Vec3 away = new Vec3(e.getX() - c.getX(), 0, e.getZ() - c.getZ());
         if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -206,28 +210,34 @@ final class PartMoves {
         });
     }
 
+    /** The shape of its move, with the crafted tail it wears for a tail slam. */
+    private MoveRules.Shape shape(Kind k) { return k == Kind.TAIL_SLAM ? c.tail().map(w -> w.tail().shape()).orElse(MoveRules.shape(k)) : MoveRules.shape(k); }
+
     /** Hits everything hostile inside the move's shape. */
     java.util.List<LivingEntity> area(Kind k) { return area(k, e -> false); }
 
     /** The same, but for whoever is {@code spared}. */
     java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) {
         var hit = new java.util.ArrayList<LivingEntity>();
-        var shape = MoveRules.shape(k);
+        var tail = k == Kind.TAIL_SLAM ? c.tail().orElse(null) : null;
+        var most = shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
-        double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
         playStrikeSound(k);
         boolean any = false;
-        var source = Stuns.blow(c.damageSources().mobAttack(c), k);
-        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1), this::isFoe)) {
+        var source = tail == null ? Stuns.blow(c.damageSources().mobAttack(c), k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
+        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, 2, r + most.reach() + 1), this::isFoe)) {
             if (spared.test(e)) continue;
+            var shape = tail == null ? most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
+            double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
-            if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (!MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if ((k == Kind.STOMP || k == Kind.AVALANCHE || k == Kind.SHELL_DROP || k == Kind.HEAVY_STOMP) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(source, (float) attack)) continue;
             any = true;
             hit.add(e);
-            push(e, k);
+            push(e, k, shape);
+            if (tail != null) dev.primordia.neoforge.weapon.TailBlows.landed(tail, e, false);
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT && !c.isTame()) BondFights.cover(p, c); // Trusted allies step in
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT) {
                 // Heavy hits shake the screen in step with the damage (the config toggle is applied client side).

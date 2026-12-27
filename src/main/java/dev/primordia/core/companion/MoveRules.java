@@ -367,7 +367,12 @@ public final class MoveRules {
      */
     public static boolean hits(Kind k, double yawDeg, double dx, double dz, double dy, double attackerRadius, double targetRadius,
                                boolean targetOnGround) {
-        Shape s = shape(k);
+        return hits(shape(k), k, yawDeg, dx, dz, dy, attackerRadius, targetRadius, targetOnGround);
+    }
+
+    /** The same for a move whose shape isn't quite its kind's, such as a crafted tail's slam. */
+    public static boolean hits(Shape s, Kind k, double yawDeg, double dx, double dz, double dy, double attackerRadius, double targetRadius,
+                               boolean targetOnGround) {
         double dist = Math.hypot(dx, dz);
         if (dist - targetRadius > attackerRadius + s.reach()) return false;
         if (Math.abs(dy) > 2.5) return false;

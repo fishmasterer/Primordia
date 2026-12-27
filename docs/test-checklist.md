@@ -239,6 +239,21 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Tail weapons
+
+A crafted weapon for your tail, used with the Heavy move.
+
+**Set it up:** A tribe, a body with arms and a tail club, a won tail, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Tail. Pick a tip, a collar, a tail and a root.
+  - **Should happen:** The tail changes as you pick, and so do its damage, reach, arc and recharge.
+- [ ] Press Try it.
+  - **Should happen:** Your creature slams the post behind it.
+- [ ] Open Yours and wear the won tail, then wear a pair of claws as well.
+  - **Should happen:** Both stay on. Your creature has the new tail in the world too.
+- [ ] Stand with your back to an animal and press the Heavy move key.
+  - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.

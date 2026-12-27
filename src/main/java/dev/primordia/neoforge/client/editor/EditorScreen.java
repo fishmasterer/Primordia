@@ -284,7 +284,7 @@ public class EditorScreen extends Screen {
         x += leave.getWidth() + 2;
         if (!pen && paintSlot < 0 && mayShape()) {
             var shape = button("editor.weapon", this::shape).at(x, y);
-            shape.active = dev.primordia.core.look.WeaponLook.arms(draft, PartDataLoader.INSTANCE) >= 0;
+            shape.active = !dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(draft)).isEmpty();
             shape.tip(Tidepool.tr(shape.active ? "editor.weapon.tip" : "editor.weapon.arms"));
             addRenderableWidget(shape);
             x += shape.getWidth() + 2;

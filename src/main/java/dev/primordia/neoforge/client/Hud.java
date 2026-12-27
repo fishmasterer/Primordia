@@ -538,7 +538,7 @@ public final class Hud {
             ActiveAbility a = ActiveAbility.slot(i, has).orElse(null);
             if (a != null && a.availableWith(has) && a.cooldownLeft(PlayerFormClient.lastUsed[i], now) > 0) return true;
         }
-        return now < PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS || ShotClient.on();
+        return now < PlayerFormClient.heavyUsed + PlayerFormClient.heavyTicks || ShotClient.on();
     }
 
     static void strip(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
@@ -602,9 +602,9 @@ public final class Hud {
         }
         var self = ClientForms.self().orElse(null);
         if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
-            int left = (int) Math.max(0, PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS - now);
+            int left = (int) Math.max(0, PlayerFormClient.heavyUsed + PlayerFormClient.heavyTicks - now);
             Tidepool.slot(g, font, x, y, "ability_heavy", key(PlayerFormClient.HEAVY),
-                    left / (double) dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS, true, tint);
+                    left / (double) PlayerFormClient.heavyTicks, true, tint);
             if (left > 0) {
                 String s = String.valueOf((left + 19) / 20);
                 g.pose().pushPose();

@@ -19,7 +19,7 @@ public final class ClientForms {
     public static final class Form {
         public final Genome genome;
         public final boolean downed;
-        /** The design of the weapon it wears; "" for none. */
+        /** The designs of the weapons it wears ({@code Design.codes}); "" for none. */
         public final String weapon;
         private Shown shown;
         private CreatureRig rig;
@@ -55,7 +55,7 @@ public final class ClientForms {
         private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(PartDataLoader.INSTANCE);
 
         public static Shown of(Genome g, String weapon) {
-            Genome with = dev.primordia.core.weapon.Design.parse(weapon).map(d -> dev.primordia.core.look.WeaponLook.on(g, d, PartDataLoader.INSTANCE)).orElse(g);
+            Genome with = dev.primordia.core.look.WeaponLook.on(g, dev.primordia.core.weapon.Design.parseAll(weapon), PartDataLoader.INSTANCE);
             return new Shown(with, new CreatureRig(with, PARTS));
         }
     }
