@@ -39,6 +39,9 @@ public final class CreatureMeshes {
             });
         }
 
+        /** A pose that all far bodies of the design share: a step of its walk, or, from {@link MeshLod#WALK_FRAMES} on, standing. */
+        public MeshLod.Posed pose(int frame) { return keyframes.get(MeshLod.keyframeMotion(frame)); }
+
         /** The design's look, re-fetched only if the look cache has evicted anything since. */
         public CreatureLooks.Entry look() {
             if (look == null || lookStamp != CreatureLooks.evictions()) {

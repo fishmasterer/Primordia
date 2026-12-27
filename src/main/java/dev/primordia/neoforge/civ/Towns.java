@@ -238,7 +238,25 @@ public final class Towns {
         return TownStyle.of(held.active());
     }
 
+    /** What using the Hall opens: founding a town, or the town's sheet. */
     public static void openScreen(ServerPlayer p, TownHallBlockEntity hall) {
+        openSheet(p, hall, "");
+    }
+
+    /** The same, on the sheet of the city {@code place} where there is one. */
+    static void openSheet(ServerPlayer p, TownHallBlockEntity hall, String place) {
+        Optional<Town> town = hall.town().flatMap(TownSavedData.get(p.server)::get);
+        if (town.isEmpty()) openPage(p, hall);
+        else TownSheets.open(p, screen(p, hall), town.get(), place);
+    }
+
+    /** The Hall's own screen: founding a town, its look and its stores. */
+    static void openPage(ServerPlayer p, TownHallBlockEntity hall) {
+        Net.send(p, screen(p, hall));
+    }
+
+    /** What the Hall knows. */
+    static OpenTownHallPayload screen(ServerPlayer p, TownHallBlockEntity hall) {
         OpenTownHallPayload msg;
         if (hall.town().isEmpty()) {
             Optional<Tribe> tribe = Tribes.ledBy(p);
@@ -267,7 +285,7 @@ public final class Towns {
                     TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()),
                     HallNeeds.of(p, town, bell, growth, dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town)));
         }
-        Net.send(p, msg);
+        return msg;
     }
 
     /**
@@ -487,7 +505,7 @@ public final class Towns {
                 } catch (IllegalArgumentException e) {
                     return;
                 }
-                openScreen(p, hall);
+                openSheet(p, hall, text);
             }
             case TownHallActionPayload.BLUEPRINT -> {
                 // One Town Blueprint for the leader or a steward; another only if they have none.
@@ -514,11 +532,18 @@ public final class Towns {
             case TownHallActionPayload.PALETTE -> {
                 if (ledBy(p).filter(t -> hall.town().filter(t.id()::equals).isPresent()).isEmpty()) return;
                 dev.primordia.core.civ.TownDress.Choice.read(text).ifPresent(c -> TownLooks.choose(p, c));
-                openScreen(p, hall);
+                openPage(p, hall);
             }
             case TownHallActionPayload.ANTHEM -> Anthems.open(p, pos);
             case TownHallActionPayload.PLANNER -> Planner.open(p, pos);
             case TownHallActionPayload.HALL -> openScreen(p, hall);
+            case TownHallActionPayload.SHEET -> {
+                if (own(p, hall).isPresent()) openSheet(p, hall, text);
+            }
+            case TownHallActionPayload.WORK -> own(p, hall).ifPresent(t -> {
+                TownSheets.pick(p, t, dev.primordia.core.civ.sheet.StandingWork.byId(text));
+                openScreen(p, hall);
+            });
             case TownHallActionPayload.DOOR -> HallDoors.open(p, hall, text);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
@@ -535,6 +560,11 @@ public final class Towns {
             }
             default -> {}
         }
+    }
+
+    /** The player's town, if this is its Hall. */
+    private static Optional<Town> own(ServerPlayer p, TownHallBlockEntity hall) {
+        return dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).filter(t -> hall.town().filter(t.id()::equals).isPresent());
     }
 
     // ---- level and size ---------------------------------------------------------------------------------------

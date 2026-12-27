@@ -104,6 +104,14 @@ final class PartyKit {
         g.drawString(font, Tidepool.fit(font, role, r.w() - 23), r.x() + 21, r.y() + 11, 0xFFD5DDEA, false);
     }
 
+    /** The same for somebody who isn't here to be seen, or for nobody. */
+    static void hero(GuiGraphics g, Font font, Tidepool.Rect r, String name, String role) {
+        g.fill(r.x(), r.y(), r.right(), r.bottom(), BRASS);
+        g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.bottom() - 1, NAVY);
+        g.drawString(font, Tidepool.fit(font, name, r.w() - 8), r.x() + 4, r.y() + 2, 0xFFFFE7A3, false);
+        g.drawString(font, Tidepool.fit(font, role, r.w() - 8), r.x() + 4, r.y() + 11, 0xFFD5DDEA, false);
+    }
+
     private static void well(GuiGraphics g, Tidepool.Rect r) {
         g.fill(r.x(), r.y(), r.right(), r.bottom(), BRASS);
         g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.bottom() - 1, NAVY);

@@ -22,18 +22,6 @@ def leg_stout():
     finish(p, "LEG", 0.85, "legs", view="side")
 
 
-def leg_fast():
-    """A runner (redraws leg_fast): a deep haunch, a thin shin with a hock spur, a raised heel and three long clawed toes."""
-    p = Part("leg_fast")
-    k = leg_bones(p, (3, 7, 4), (2, 7, 2))
-    p.box("ik_upper", [-2, -4, -2.5], [4, 4, 5], sh(BASE))                      # haunch
-    p.box("ik_lower", [-0.5, k - 3, 0.5], [1, 2, 2], horn(), rotation=[35, 0, 0], pivot=[0, k - 1, 1])  # hock spur
-    p.box("ik_foot", [-1, 0, -1], [2, 3, 2], dark(BASE))                        # raised heel
-    toes(p, (-1.5, 0, 1.5), length=3, z0=-0.5)
-    p.box("ik_foot", [-0.5, 1, 0.5], [1, 1, 2], front_tip(BASE, 0), rotation=[-30, 180, 0], pivot=[0, 1.5, 0.5])  # dewclaw
-    finish(p, "LEG", 1.1, "legs", view="side")
-
-
 def leg_jumper():
     """A spring: a huge haunch, a thin shin and a long two-toed foot that lies along the ground."""
     p = Part("leg_jumper")
@@ -107,24 +95,6 @@ def leg_paddle():
         p.box("ik_foot", [x - 0.5, 0, -5 - (1 if x == 0 else 0)], [1, 1, 4], sh(BASE),
               rotation=[0, -x * 7, 0], pivot=[x * 0.3, 0, -2])
     finish(p, "LEG", 0.75, "legs", view="side")
-
-
-def leg_padded():
-    """A stalker's leg: a furred thigh, a ruff at the ankle and a big soft paw with four toes and sheathed claws."""
-    p = Part("leg_padded")
-    k = leg_bones(p, (4, 6, 5), (3, 6, 3))
-
-    def fur(a, b, na, nb):
-        if b < a or (b == a and a % 2):
-            return None
-        return (LIGHT if b == nb - 1 else MID, BASE)
-    p.box("ik_upper", [0, -6, 2.5], [0, 6, 3], pl(fur))
-    p.box("ik_upper", [-2.5, -3, -3], [5, 3, 6], sh(BASE))
-    p.box("ik_foot", [-2.5, 0, -2], [5, 2, 4], under(BASE, ACCENT))            # paw
-    p.box("ik_foot", [-2, 2, -1.5], [4, 1, 4], sh(ACCENT))                     # ankle ruff
-    for x in (-2.5, -1.25, 0.25, 1.5):
-        p.box("ik_foot", [x, 0, -3.5 - (0.5 if abs(x + 0.5) < 1 else 0)], [1, 2, 2], front_tip(BASE, 1))
-    finish(p, "LEG", 0.95, "legs", view="side")
 
 
 def leg_talon():
@@ -395,5 +365,5 @@ def fin_side():
     finish(p, "FIN", 0.4, "tail", 0.6, 95, True)
 
 
-ALL = [leg_stout, leg_fast, leg_jumper, leg_armored, leg_strider, leg_paddle, leg_padded, leg_talon, leg_insect,
+ALL = [leg_stout, leg_jumper, leg_armored, leg_strider, leg_paddle, leg_talon, leg_insect,
        arm_claw, arm_pincer, arm_grasper, arm_scythe, wing_membrane, wing_feather, wing_stub, fin_dorsal, fin_side]

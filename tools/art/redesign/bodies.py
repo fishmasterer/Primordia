@@ -51,18 +51,6 @@ def body_plates():
     finish(p, "BODY", 0.3, "back", 0.5, 0, False, min_w=64)
 
 
-def back_ridge():
-    """New. Ridge plates: three upright leaf-shaped plates in a row, worn as a pair of rows that lean apart."""
-    p = Part("back_ridge")
-    p.box("socket", [-1, -0.5, -7], [2, 1, 14], sh(BASE))
-    for i, (z, h) in enumerate(((-5, 4), (0, 6), (5, 4))):
-        b = p.bone(f"leaf{i}", pivot=(0, 0, z), rotation=[14, 0, 0])
-        p.box(b, [-0.5, 0, z - 2], [1, h - 1, 4], sh(ACCENT, lambda f, x, y, fw, fh: grey(LIGHT, DETAIL)
-              if f in ("east", "west") and x in (0, fw - 1) else None))
-        p.box(b, [-0.5, h - 1, z - 1], [1, 2, 2], pale_top(DETAIL, 1))
-    finish(p, "DETAIL", 0.45, "back", 0.5, 34, True)
-
-
 def shoulder_spurs():
     """New. Shoulder spurs: one long hooked spur and a short one behind it, standing out from the shoulder."""
     p = Part("shoulder_spurs")
@@ -103,26 +91,6 @@ def tail_fins():
         p.box("fin", [0 if s > 0 else -13, -0.5, -11.5], [13, 1, 1], sh(DETAIL), rotation=[0, s * 29, s * 10], pivot=[0, 0, -11])
         p.box("ext0", [0.5 if s > 0 else -7.5, 0, -8], [7, 0, 7], pl(leaf(7, 7, s < 0)), rotation=[0, 0, s * 14], pivot=[0, 0, -3])
     finish(p, "DETAIL", 0.6, "tail", 0, 0, False, view="rear", min_w=64)
-
-
-def tail_blade():
-    """New. A tail blade: the tail thins, then widens into a curved blade that hooks upward, with two barbs at its root."""
-    p = Part("tail_blade")
-    p.bone("tail_end")
-
-    def edge(j, n):
-        def o(face, x, y, fw, fh):
-            if face in ("east", "west") and (y == fh - 1 or y == 0):
-                return fix(TOOTH if y == fh - 1 else HORN_SH)
-            if face in ("down", "north"):
-                return fix(TOOTH)
-            return None
-        return sh(DETAIL, o) if j >= 2 else sh(BASE)
-    end, z = chain_z(p, "ext", "tail_end", (0, 0, 0), [(5, 3, 3, [4, 0, 0]), (5, 2, 2, [6, 0, 0]), (5, 1, 5, [16, 0, 0]),
-                                                      (5, 1, 4, [24, 0, 0]), (4, 1, 2, [26, 0, 0]), (3, 1, 1, [24, 0, 0])], edge)
-    for s in (-1, 1):
-        chain(p, f"barb{s}_", "ext1", (0, 0, -8), [(2, 2, 2, [-30, 0, -s * 70]), (3, 1, 1, [0, 0, 0])], lambda j, n: hornmid() if j == 0 else horn())
-    finish(p, "DETAIL", 0.6, "tail", 0, 0, False, view="rear")
 
 
 def detail_tail_club():
@@ -170,4 +138,4 @@ def fin_tail():
     finish(p, "FIN", 0.5, "tail", 0, 0, False, view="rear", min_w=64)
 
 
-ALL = [spikes_back, detail_quills, body_plates, back_ridge, shoulder_spurs, tail_fins, tail_blade, detail_tail_club, fin_tail]
+ALL = [spikes_back, detail_quills, body_plates, shoulder_spurs, tail_fins, detail_tail_club, fin_tail]
