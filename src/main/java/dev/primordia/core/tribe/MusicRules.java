@@ -9,8 +9,8 @@ import java.util.Random;
  * Befriending a rival tribe by music (Tribe playtest, Dec 2026: "two ways, befriend or defeat; you collect the
  * instruments and play the ones they ask for"). The chief starts a performance at the rival's Totem; the rival
  * chief calls for an instrument, the player plays it, and so on for {@link #CALLS} calls. A performance with at most
- * {@link #MISSES_ALLOWED} misses passes, and {@link RivalRules#TRIALS_TO_WIN} passed performances befriend the rival
- * once it is friendly. A wary or hostile one must be fed that day before it listens ({@link RivalRules#listens}).
+ * {@link #MISSES_ALLOWED} misses passes, and warms the rival ({@link RivalWants#song}), which offers to join
+ * once it is warm enough. A hostile one must be fed that day before it listens ({@link RivalRules#listens}).
  * Bigger tribes want to hear more kinds of instrument, so the three instruments are worth collecting.
  *
  * <p>All numbers are invented and checked at the next play-test.

@@ -56,7 +56,7 @@ public final class RivalWants {
     public static final int TRAIL_VISITS = 2;
     public static final double VISIT_NEAR = 24, VISIT_ENDS = 64;
     /** How much faster the tribe goes on its trails, and how far to the side of one still counts. */
-    public static final double TRAIL_SPEED = 0.30, TRAIL_HALF = 3.5;
+    public static final double TRAIL_SPEED = 0.30, TRAIL_HALF = 4;
 
     /** What a good performance is worth with this many kin playing along; {@code again}: not the first that day. */
     public static int song(int band, boolean again) {

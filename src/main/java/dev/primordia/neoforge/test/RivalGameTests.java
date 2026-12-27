@@ -350,7 +350,7 @@ public final class RivalGameTests {
     }
 
     /** Two visits, and the grass on the way there wears to a path that everyone of the tribe is faster on. */
-    @GameTest(template = "floor", batch = "rivals")
+    @GameTest(template = "floor", batch = "rival_trail", skyAccess = true)
     public static void aTrailShowsAfterTwoVisits(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var level = helper.getLevel();
@@ -370,7 +370,7 @@ public final class RivalGameTests {
         RivalSavedData.get(server).put(r);
         for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
         int worn = dev.primordia.neoforge.tribe.RivalMeetings.forTestsPaint(level, t, r, at);
-        helper.assertTrue(worn > 6, "The grass wears down: " + worn);
+        helper.assertTrue(worn > 6, "The grass wears down: " + worn + ", land of " + dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), at) + ", top " + level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) + " at " + at);
         p.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
         double plain = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         dev.primordia.neoforge.tribe.RivalMeetings.forTestsTick(server);

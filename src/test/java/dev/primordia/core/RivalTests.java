@@ -445,6 +445,12 @@ public final class RivalTests {
         // trails
         check("two visits show a trail", !r.visited().hasTrail() && r.visited().visited().hasTrail());
         check("a trail runs between the camps, a few blocks wide", RivalWants.onTrail(0, 0, 200, 0, 100, 3) && !RivalWants.onTrail(0, 0, 200, 0, 100, 5) && !RivalWants.onTrail(0, 0, 200, 0, 205, 0) && !RivalWants.onTrail(0, 0, 0, 0, 0, 0));
+        boolean inside = true;
+        for (long seed = 0; seed < 50; seed++) {
+            var path = new dev.primordia.core.ground.Trail(0, 0, 200, 0, seed);
+            for (double x = 1; x < 199; x += 0.5) for (double z = -8; z <= 8; z += 0.5) if (path.wear(x, z) >= 0.35) inside &= RivalWants.onTrail(0, 0, 200, 0, x, z);
+        }
+        check("the path that shows never leaves the ground that is faster", inside);
         for (int k = 0; k < 5; k++) check("each says what it wants, and what else to do once it has it", !RivalWants.words(kind(k), 3).isEmpty() && RivalWants.words(kind(k).wantMet(3).rival(), 3).contains("tomorrow"));
         check("what is left of the loads is counted down", RivalWants.words(r, 2).contains("32") && RivalWants.words(load.rival(), 2).contains("16"));
         pacing();
@@ -475,6 +481,11 @@ public final class RivalTests {
             total += n;
             check("rival " + (k + 1) + " takes one or two good visits, or a third for the coldest: " + n, n >= 1 && n <= 3);
         }
+        TribePaceSim.Run pace = TribePaceSim.middle(1001);
+        System.out.printf("Tribe pace by peace (estimate): first rival %.0f min, all five %.0f min, longest walk %.0f s, %.0f min walked in %d trips%n",
+                pace.first(), pace.all(), pace.longestWalk(), pace.walked(), pace.trips());
+        check("the first rival joins early and the last not before an hour and a half " + pace, pace.first() <= 30 && pace.all() >= 80 && pace.all() <= 140);
+        check("no walk to a rival is much over a minute and a half " + pace, pace.longestWalk() <= 95);
         check("about nine visits in all, where three songs at each camp took fifteen: " + total, total >= 7 && total <= 11);
     }
 
