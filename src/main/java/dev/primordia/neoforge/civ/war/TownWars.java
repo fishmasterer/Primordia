@@ -142,6 +142,8 @@ public final class TownWars {
         long today = WorldClock.day(server);
         Optional<String> no = refusal(server, t.get(), o.get());
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        Optional<net.minecraft.network.chat.Component> kept = aim == TownDiplomacy.Aim.CITY ? dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, a, city) : Optional.empty();
+        if (kept.isPresent()) { Notify.bar(p, kept.get()); return false; }
         RelationLedger.StanceResult r = Relations.setStance(server, Side.town(a), Side.town(target), Stance.WAR);
         if (r != RelationLedger.StanceResult.CHANGED) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
         Data d = Data.get(server);

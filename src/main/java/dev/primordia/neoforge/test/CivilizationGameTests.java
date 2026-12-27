@@ -422,6 +422,42 @@ public final class CivilizationGameTests {
         helper.succeed();
     }
 
+    /** Its castles lie on the table too, at far less, and one sold to a ruler goes to one of their lords. */
+    @GameTest(template = "floor", batch = "civilizations_buy_castle")
+    public static void aRulerSellsACastle(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        RivalCityData data = RivalCityData.get(server);
+        java.util.UUID first = java.util.UUID.randomUUID(), second = java.util.UUID.randomUUID();
+        try {
+            RivalCity a = city(helper, t, "Fernhaven", 0, 30), b = city(helper, t, "Holt", 300, 10);
+            Civilizations.ensure(server, List.of(a, b));
+            for (RivalCity c : List.of(a, b)) setRelation(helper, c, t, 0);
+            for (java.util.UUID id : List.of(first, second)) {
+                RivalCity like = id.equals(first) ? a : b;
+                data.put(new RivalCity(id, "Tradekeep " + (id.equals(first) ? "One" : "Two"), like.species(), like.colour(), like.trait(), like.dim(), like.x() + 200, like.y(), like.z() + 200, like.level(), like.level(), like.citizens(),
+                        like.buildings(), like.stock(), 0, -1, like.wants(), like.speciality(), like.wantsDay(), like.lastDay(), false).newCastle());
+                data.setLord(id, like.id());
+            }
+            RivalCities.join(server, second, t.id(), HeldKind.OCCUPIED, 60);
+            dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 12_000);
+            var all = sale(p, a, t);
+            helper.assertTrue(all.keySet().equals(java.util.Set.of("city:" + a.id(), "city:" + b.id(), "city:" + first, "ours:" + second)), "The ruler's cities and their lords' castle, and the town's own: " + all);
+            int price = all.get("city:" + first), rest = Math.max(0, price - all.get("ours:" + second));
+            helper.assertTrue(price > 0 && price < all.get("city:" + a.id()), "A castle is worth less than the city beside it: " + all);
+            Money.earnFund(server, t.id(), price, "test");
+            helper.assertTrue(Bargains.forTestsDeal(p, a, t, rest, 0, Map.of(), List.of("city:" + first, "ours:" + second)), "One for the other, and money for the rest");
+            helper.assertTrue(RivalCities.holder(server, first).filter(t.id()::equals).isPresent() && data.lord(first).isEmpty(), "The town holds the one");
+            helper.assertTrue(RivalCities.holder(server, second).isEmpty() && data.lord(second).filter(l -> l.equals(a.id()) || l.equals(b.id())).isPresent(), "and a lord of the ruler's the other: " + data.lord(second));
+        } finally {
+            dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 0);
+            for (java.util.UUID id : List.of(first, second)) RivalCityWorld.forget(server, id);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** The cities that could change hands at a table, with what the ruler counts them as. */
     private static Map<String, Integer> sale(ServerPlayer p, RivalCity c, Town t) {
         Map<String, Integer> out = new java.util.HashMap<>();

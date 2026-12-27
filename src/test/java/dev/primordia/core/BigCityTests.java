@@ -10,8 +10,17 @@ import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CitySites;
 import dev.primordia.core.civ.rival.CoastRules;
+import dev.primordia.core.civ.rival.RivalActRules;
+import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Rings;
 import dev.primordia.core.civ.vehicle.AirRules;
+import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.core.civ.war.SiegeLock;
+import dev.primordia.core.civ.war.Walls;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -23,10 +32,11 @@ import java.util.stream.Stream;
 /** Dependency-free checks for the plans of big rival cities. Run with {@code ./gradlew bigCityTests}. */
 public final class BigCityTests {
     private static int passed, failed;
-    private static final List<String> LANDS = List.of("", "desert", "snow", "taiga", "savanna", "jungle");
+    private static final List<String> LANDS = List.of("", "desert", "snow", "taiga", "savanna", "jungle", "swamp");
 
     public static void main(String[] args) {
         shapes();
+        rings();
         // Every look, every land and every shape at least twice, without building all 216.
         List<Runnable> cities = new ArrayList<>();
         for (CityShape shape : CityShape.values())
@@ -47,8 +57,92 @@ public final class BigCityTests {
         ground();
         roadsAndSkies();
         sites();
+        for (CityShape shape : CityShape.values()) for (int turn = 0; turn < 4; turn++) siege(shape, turn);
         System.out.println("Big city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    private static boolean air(CityBuilder.Plan p, int x, int y, int z) {
+        String b = p.get(x, y, z);
+        return b == null || b.equals("air");
+    }
+
+    /** What a siege reckons with stands where the plan's blocks have it, however the plan is turned. */
+    private static void siege(CityShape shape, int turn) {
+        String name = shape + " turned " + turn + ": ";
+        CityGround on = CityGround.on(shape, turn);
+        CityKit kit = kit(CityKit.Look.MARTIAL, "");
+        CityBuilder.Plan p = BigCityBuilder.build(on, kit, 9, CitySize.CITY);
+        Walls w = Walls.of(on, CitySize.CITY);
+        var gate = w.gates().getFirst();
+        CityGround.Gate road = on.gates(CitySize.CITY).getFirst();
+        int[] f = w.face(gate, 0), in = w.innerFace(gate, 0);
+        check(name + "one gate, where the road comes in", w.gates().size() == 1 && Math.hypot(f[0] - road.dx(), f[1] - road.dz()) <= 2 && gate.dx == road.outX() && gate.dz == road.outZ());
+        boolean open = true;
+        for (int[] at : List.of(f, in)) for (int a = -CityGrid.AVENUE; a <= CityGrid.AVENUE; a++) {
+            int x = at[0] + (gate.dx == 0 ? a : 0), z = at[1] + (gate.dz == 0 ? a : 0);
+            open &= air(p, x, 1, z) || a == CityGrid.AVENUE || a == -CityGrid.AVENUE;
+            open &= !air(p, x, 8, z) || !air(p, x, 6, z) || !air(p, x, 5, z);
+        }
+        check(name + "bars drop across both passages and under a lintel", open);
+        for (int r : new int[] {w.ring, w.innerRing()}) {
+            int[] winch = w.winch(gate, r), lever = w.lever(gate, r);
+            check(name + "a winch and a lever at " + r, String.valueOf(p.get(winch[0], 1, winch[1])).contains("grindstone") && String.valueOf(p.get(lever[0], lever[2], lever[1])).contains("lever"));
+        }
+        for (Walls.Post at : w.posts()) {
+            int up = w.perch(kit, at.gatehouse());
+            check(name + "a floor to stand on at post " + at, air(p, at.dx(), up, at.dz()) && air(p, at.dx(), up + 1, at.dz()) && !air(p, at.dx(), up - 1, at.dz()));
+        }
+        check(name + "posts by the gate", w.posts().size() >= 4 && w.posts().getFirst().gatehouse());
+        for (int side : new int[] {-1, 1}) {
+            int[] b = w.breach(gate, side);
+            boolean weak = true;
+            int foot = 0;
+            for (int a = -AssaultRules.BREACH_HALF; a <= AssaultRules.BREACH_HALF; a++) {
+                int x = b[0] + (gate.dx == 0 ? a : 0), z = b[1] + (gate.dz == 0 ? a : 0);
+                weak &= !air(p, x + gate.dx, 3, z + gate.dz) && !air(p, x + 2 * gate.dx, 3, z + 2 * gate.dz) && air(p, x - gate.dx, 1, z - gate.dz);
+                if (w.ladderAt(x + 3 * gate.dx, z + 3 * gate.dz, true).isEmpty()) foot++;
+            }
+            check(name + "a breach goes through the wall and into the street", weak);
+            check(name + "and a ladder can stand there", foot == 2 * AssaultRules.BREACH_HALF + 1);
+        }
+        check(name + "no ladder at the gate, nor round the back", w.ladderAt(f[0] + 3 * gate.dx, f[1] + 3 * gate.dz, true).isPresent()
+                && w.ladderAt(f[0] - 60 * gate.dx, f[1] - 60 * gate.dz, true).isPresent());
+        check(name + "a tower docks before the gate's wall", w.towerDocks(f[0] + 5 * gate.dx, f[1] + 5 * gate.dz).filter(gate::equals).isPresent()
+                && w.towerDocks(f[0] + 12 * gate.dx, f[1] + 12 * gate.dz).isEmpty() && w.towerDocks(0, 0).isEmpty());
+        int[] s = w.stand();
+        boolean floor = true;
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) floor &= x == 0 && z == 0 || air(p, s[0] + x, s[2] + 1, s[1] + z) && air(p, s[0] + x, s[2] + 2, s[1] + z) && !air(p, s[0] + x, s[2], s[1] + z);
+        check(name + "the last stand has a floor, and a bell", floor && String.valueOf(p.get(s[0], s[2] + 1, s[1])).contains("bell"));
+        CityShape.Rect box = on.bounds(CitySize.CITY);
+        boolean sides = true, bars = true;
+        for (int x = box.x0() - 6; x <= box.x1() + 6; x++) for (int z = box.z0() - 6; z <= box.z1() + 6; z++) {
+            int[] at = CityGround.turned(x, z, -turn);
+            boolean has = shape.has(at[0], at[1]);
+            SiegeLock.Side side = SiegeLock.side(x, z, w);
+            sides &= has ? side != SiegeLock.Side.OUTSIDE : side != SiegeLock.Side.INSIDE;
+            if (has && w.barred(x, z)) bars &= shape.open() != CityShape.Edge.WALL;
+        }
+        check(name + "inside is inside, all over", sides && SiegeLock.side(0, 0, w) == SiegeLock.Side.INSIDE);
+        check(name + "barred only where it has no wall", bars && !w.barred(f[0], f[1]));
+        if (shape.open() == CityShape.Edge.QUAY) {
+            int[] quay = CityGround.turned(shape.bounds().x0(), 0, turn);
+            check(name + "its quay is barred", w.barred(quay[0], quay[1]));
+        }
+        var engines = EngineRules.places(w, RivalTrait.MARTIAL, true, f[0] + 30 * gate.dx, f[1] + 30 * gate.dz);
+        check(name + "engines on the attacked side", engines.size() >= 5 && engines.stream().allMatch(e -> e.gate() == gate) && engines.stream().map(EngineRules.Place::key).distinct().count() == engines.size());
+        check(name + "an assault has time for the way", AssaultRules.length(w.way()) >= AssaultRules.length() && AssaultRules.length(400) > AssaultRules.length(100));
+        for (CitySize size : List.of(CitySize.VILLAGE, CitySize.TOWN)) {
+            Walls stage = Walls.of(on, size);
+            check(name + "before it is a city it is a square", !stage.oneGate() && !stage.keep() && stage.gates().size() == 4 && stage.ring <= on.reach(size));
+        }
+        CityBuilder.Plan town = BigCityBuilder.build(on, kit, 9, CitySize.TOWN);
+        Walls t = Walls.of(on, CitySize.TOWN);
+        for (Walls.Post at : t.posts()) {
+            int up = t.perch(kit, at.gatehouse());
+            check(name + "a town's posts " + at, air(town, at.dx(), up, at.dz()) && !air(town, at.dx(), up - 1, at.dz()));
+        }
+        for (var g : t.gates()) check(name + "a town's winch " + g, String.valueOf(town.get(t.winch(g, t.ring)[0], 1, t.winch(g, t.ring)[1])).contains("grindstone"));
     }
 
     static CityKit kit(CityKit.Look look, String land) {
@@ -105,11 +199,41 @@ public final class BigCityTests {
         check("the square city's blocks have changed (" + sum + "): if that is meant, raise RivalCityLayout.PLAN_VERSION, so that cities being built start over, and put the new sum here", sum == SQUARE_SUM);
     }
 
-    private static final int SQUARE_SUM = -1123483556;
+    private static final int SQUARE_SUM = -227417525;
+
+    /** The rings of a world whose cities are on plans, and what the rules make of the distances in it. */
+    static void rings() {
+        List<RivalCityRules.Band> old = Rings.USUAL.bands(), wide = Rings.WIDE.bands();
+        check("an old world keeps its rings", old == RivalCityRules.BANDS && Rings.USUAL.wide(1500) == 1500 && Rings.USUAL.usual(77.5) == 77.5);
+        boolean same = old.size() == wide.size();
+        for (int i = 0; i < old.size(); i++) {
+            same &= old.get(i).level() == wide.get(i).level() && old.get(i).share() == wide.get(i).share() && wide.get(i).to() > old.get(i).to()
+                    && (i == 0 || wide.get(i).from() == wide.get(i - 1).to());
+        }
+        check("a wide one has the same bands, further out and with no gap", same && Rings.WIDE.at(399).isEmpty() && Rings.WIDE.at(1449).isPresent() && Rings.WIDE.edge() == 1450);
+        check("a rule's distance is a quarter further there", Rings.WIDE.wide(1500) == 1875 && Rings.WIDE.usual(1875) == 1500);
+        RivalCity a = city(0, CityGround.SQUARE), b = city(256, CityGround.SQUARE);
+        check("two square cities are as far apart as ever", Rings.USUAL.neighbours(a, b) == 256 && a.wider() == 0 && a.within(96, 0, 96) && !a.within(70, 70, 96));
+        for (CityShape s : CityShape.values()) {
+            RivalCity c = city(0, CityGround.on(s, 1));
+            int half = c.ground().reach(CitySize.CITY);
+            RivalCity d = city(2 * half + RivalCityRules.BETWEEN, CityGround.on(s, 3));
+            check("the nearest two cities on the plan " + s + " may stand are neighbours: " + Rings.WIDE.neighbours(c, d), Rings.WIDE.neighbours(c, d) <= RivalActRules.RANGE);
+            var r = c.ground().bounds(CitySize.CITY);
+            check("one meets " + s + " outside its wall", c.within(r.x1() + 50, 0, RivalCityRules.MEET_RANGE) && !c.within(r.x1() + 60, 0, RivalCityRules.MEET_RANGE));
+        }
+    }
+
+    private static RivalCity city(int x, CityGround g) {
+        RivalCityRules.Start s = RivalCityRules.start(4);
+        return new RivalCity(new java.util.UUID(x, 1), "Testham", new java.util.UUID(0, 0), 0, RivalTrait.BUILDER, "minecraft:overworld", x, RivalCity.UNPLACED, 0, 4, 4,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of(), "", 0, 0, false).on(g);
+    }
 
     /** What a city covers, at each size and turn. */
     static void ground() {
         for (CitySize size : CitySize.values()) {
+            if (size == CitySize.CASTLE) continue; // a castle has an outline of its own (CivTests)
             int half = RivalCityLayout.footprint(size);
             boolean same = CityGround.SQUARE.reach(size) == half;
             for (int x = -100; x <= 100; x += 3) for (int z = -100; z <= 100; z += 3)
@@ -240,6 +364,13 @@ public final class BigCityTests {
         CityBuilder.Plan p = BigCityBuilder.build(on, kit(look, land), seed, size), whole = BigCityBuilder.build(on, kit(look, land), seed, CitySize.CITY);
         java.util.function.IntBinaryOperator outside = (x, z) -> (int) Math.max(0, on.beyond(x, z, size));
         int half = on.reach(size), edge = (size == CitySize.VILLAGE ? BigCityBuilder.FENCE : BigCityBuilder.PALISADE) - 5;
+        // The old town stands as in a square city, whichever way the plan is turned: its houses, trades and ruins are told by where they are.
+        int[] same = {0, 0};
+        BigCityBuilder.oldTown(CityBuilder.build(kit(look, land), CitySize.CITY, seed), (x, z) -> look).forEach((x, y, z, b) -> {
+            if (y < 0 || size == CitySize.VILLAGE && Math.max(Math.abs(x), Math.abs(z)) >= edge) return;
+            same[b.equals(p.get(x, y, z)) ? 0 : 1]++;
+        });
+        check(name + ": its old town is a square city's: " + same[1] + " of " + same[0] + " aren't", same[1] * 200 < same[0]);
         boolean fits = true;
         for (int i = -half; i <= half; i++) for (int j : new int[] {-half, half}) fits &= on.beyond(i, j, CitySize.CITY) <= 0 && on.beyond(j, i, CitySize.CITY) <= 0;
         check(name + ": the plan has room for it", fits);

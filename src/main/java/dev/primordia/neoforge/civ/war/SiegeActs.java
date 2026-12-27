@@ -80,12 +80,12 @@ public final class SiegeActs {
             case STONEFALL -> {
                 engines(level, s, c, g, now);
                 double least = Math.min(1, GrandActTuning.now().get("stonefall_gate"));
-                for (SiegeRules.Gate gate : SiegeRules.Gate.values()) s.gates[gate.ordinal()] = Math.max(s.gates[gate.ordinal()], least);
+                for (SiegeRules.Gate gate : g.gates()) s.gates[gate.ordinal()] = Math.max(s.gates[gate.ordinal()], least);
                 GiantSongs.blow(level, g.area(), town, GrandActTuning.now().get("stonefall_giant"));
             }
             case BROKEN_GATES -> {
                 engines(level, s, c, g, now);
-                for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+                for (SiegeRules.Gate gate : g.gates()) {
                     if (s.open[gate.ordinal()]) continue;
                     s.open[gate.ordinal()] = true;
                     Sieges.setGate(level, c, g, gate, false);
@@ -120,7 +120,7 @@ public final class SiegeActs {
 
     /** Whether the besiegers have a way into the square: before that a dark sky would be spent on a shut gate. */
     private static boolean reachable(Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
-        return !g.walled() || any(s.open) && (!g.innerWall(c) || any(n.innerOpen));
+        return !g.walled() || g.oneGate() && s.breach != null || any(s.open) && (!g.innerWall(c) || any(n.innerOpen));
     }
 
     private static boolean any(boolean[] open) {

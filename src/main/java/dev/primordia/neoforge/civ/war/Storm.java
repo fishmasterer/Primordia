@@ -153,7 +153,7 @@ public final class Storm {
 
     /** Cracks over a gate's bars, further on the weaker it is. Nothing is broken; they fade by themselves on each screen. */
     private static void cracks(ServerLevel level, RivalCity c, Sieges.Geo g, SiegeRules.Gate gate, boolean inner, double lost) {
-        int[] mid = gate.face(inner ? CityBuilder.INNER_RING : g.ring(), 0);
+        int[] mid = inner ? g.line().innerFace(gate, 0) : g.line().face(gate, 0);
         int stage = Math.min(9, (int) (lost * 10)), id = -7000 - Math.floorMod(c.id().hashCode(), 100_000) * 1000 - gate.ordinal() * 200 - (inner ? 100 : 0);
         for (int w = -dev.primordia.core.civ.CityGrid.AVENUE; w <= dev.primordia.core.civ.CityGrid.AVENUE; w++) for (int dy = -7; dy <= 8; dy++) {
             BlockPos b = new BlockPos(c.x() + mid[0] + (gate.dx == 0 ? w : 0), c.y() + dy, c.z() + mid[1] + (gate.dz == 0 ? w : 0));
@@ -179,7 +179,7 @@ public final class Storm {
             if (c == null || t == null) continue;
             Sieges.Geo g = Sieges.Geo.of(server, c);
             Vec3 hit = Vec3.atBottomCenterOf(at);
-            for (SiegeRules.Gate gate : SiegeRules.Gate.values()) for (boolean inner : new boolean[]{false, true}) {
+            for (SiegeRules.Gate gate : g.gates()) for (boolean inner : new boolean[]{false, true}) {
                 if (inner && !g.innerWall(c) || Sieges.flat(hit, inner ? g.innerFace(gate, 0) : g.face(gate, 0)) > dev.primordia.core.civ.CityGrid.AVENUE + 0.5) continue;
                 float strength = p.getAttackStrengthScale(0.5f);
                 strike(p.serverLevel(), s, c, t, g, n, gate, inner, AssaultRules.onGate(p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + strength * strength * 0.8)));
@@ -192,7 +192,7 @@ public final class Storm {
     /** The shut gate a stone comes down at, or an engine still standing there takes it instead. */
     static void stone(ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, BlockPos at) {
         if (!s.fighting() || !g.walled()) return;
-        for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+        for (SiegeRules.Gate gate : g.gates())
             if (Sieges.flat(Vec3.atBottomCenterOf(at), g.face(gate, 0)) <= STONE_ON_GATE) strike(level, s, c, t, g, n, gate, false, SiegeTuning.now().catapultBlow());
     }
 
@@ -201,7 +201,7 @@ public final class Storm {
     /** Where a catapult at an offset from the centre throws to hit the nearest gate still shut in its range. */
     static Optional<int[]> gateAim(Sieges.Siege s, Sieges.Geo g, double dx, double dz, double range) {
         if (!s.fighting() || !g.walled()) return Optional.empty();
-        return java.util.Arrays.stream(SiegeRules.Gate.values()).filter(x -> !s.open(x)).map(x -> x.face(g.ring(), 1))
+        return g.gates().stream().filter(x -> !s.open(x)).map(x -> g.line().face(x, 1))
                 .filter(o -> Math.hypot(o[0] - dx, o[1] - dz) <= range).min(java.util.Comparator.comparingDouble(o -> Math.hypot(o[0] - dx, o[1] - dz)));
     }
 
@@ -209,7 +209,7 @@ public final class Storm {
 
     /** One second of the square: the wave in it, how much of it is beaten, and what comes next. */
     static void square(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, List<LivingEntity> attackers, long now) {
-        boolean there = attackers.stream().anyMatch(g::inSquare), held = SiegeRules.innerHolds(c.trait(), g.walled(), Sieges.anyOpen(n.innerOpen));
+        boolean there = attackers.stream().anyMatch(g::inSquare), held = g.innerHolds(c, n);
         n.inSquare = there;
         if (!n.spawned || !level.isLoaded(g.hall())) return;
         if (n.wave == null) {
@@ -291,12 +291,13 @@ public final class Storm {
                 level.playSound(null, captain.get().blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 3, 1);
             }
             for (CreatureEntity e : up) CityGuards.charge(level, e);
+            if (g.keep()) for (CreatureEntity e : up) CityGuards.fromTheWall(level, g, e);
         }
         for (CreatureEntity e : up) w.members.add(e.getUUID());
         w.began = Math.max(1, up.size());
         w.waits = n.reserves.forWave(number);
         Sieges.Data.get(server).setDirty();
-        if (up.isEmpty()) return;
+        if (up.isEmpty() && w.waits == 0) return;
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 3, 0.8f);
         Sieges.tell(server, t, (w.captain == null ? Notify.text("civ.storm.wave", number, AssaultRules.WAVES, up.size() + w.waits, c.name())
                 : Notify.text("civ.storm.wave_led", number, AssaultRules.WAVES, up.size() + w.waits, level.getEntity(w.captain).getName())).withStyle(ChatFormatting.RED));
@@ -307,6 +308,12 @@ public final class Storm {
         if (!(e.getEntity() instanceof CreatureEntity v) || !(e.getSource().getEntity() instanceof LivingEntity by) || v.getServer() == null) return;
         Optional<UUID> city = RivalCityWorld.cityOf(v);
         Sieges.Night n = city.map(Sieges.nights()::get).orElse(null);
+        // A big city's defenders aren't picked off from across the water: only blows from the locked ground count.
+        if (n != null && CityGuards.onDuty(v) && RivalCityData.get(v.getServer()).get(city.get())
+                .filter(c -> c.ground().planned() && c.beyond(by.getX(), by.getZ()) > dev.primordia.core.civ.war.SiegeLock.MARGIN + Sieges.BY_GATE).isPresent()) {
+            e.setCanceled(true);
+            return;
+        }
         if (n == null || n.wave == null || !n.wave.members.contains(v.getUUID())) return;
         Sieges.Siege s = Sieges.on(v.getServer(), city.get()).orElse(null);
         if (s == null || !Sieges.attacker(s, by)) return;
@@ -323,10 +330,10 @@ public final class Storm {
 
     static Bar bar(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         if (s.phase == SiegeRules.Phase.DECLARED) return new Bar("in camp (sound the assault at the War Banner)", 1);
-        int left = AssaultRules.left(s.assault);
+        int left = AssaultRules.left(s.assault, g.way());
         String time = ", " + (left >= SiegeRules.MINUTE ? left / SiegeRules.MINUTE + " min" : left / SiegeRules.SECOND + " s") + " left";
         if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, time);
-        if (g.innerWall(c) && !Sieges.anyOpen(n.innerOpen)) return gate("inner gate", n.inner, true, time);
+        if (g.innerWall(c) && !Sieges.anyOpen(n.innerOpen) && !(g.oneGate() && s.breach != null)) return gate("inner gate", n.inner, true, time);
         if (n.wave == null) return new Bar("go to the square" + time, s.meter);
         StringBuilder b = new StringBuilder("wave " + n.wave.number + " of " + AssaultRules.WAVES + ", " + (standing(level, n.wave).size() + n.wave.waits) + " still up");
         if (!n.inSquare) b.append(n.strongPoint ? " (your vehicle holds the square)" : " (back to the square)");
@@ -358,7 +365,7 @@ public final class Storm {
 
     /** As if the assault had gone on for its whole time. */
     public static void forTestsTimeUp(MinecraftServer server, UUID city) {
-        Sieges.on(server, city).ifPresent(s -> s.assault = AssaultRules.length());
+        Sieges.on(server, city).ifPresent(s -> s.assault = 200 * SiegeRules.MINUTE);
     }
 
     /** As if the camp had stood this long. */

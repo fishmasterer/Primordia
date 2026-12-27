@@ -9,7 +9,7 @@ What a free tribe is and does: [early-peoples.md](early-peoples.md).
 | 1 | Peoples to meet: one free tribe of each | built |
 | 2 | Meeting Stones and trade between the layers | built |
 | 3 | A player's own tribe on the sea floor or in a cave | built |
-| 4 | Rivals below, and raids by swimmers and through the rock | to do |
+| 4 | Rivals below, and raids by swimmers and through the rock | built |
 
 Sea and cave cities wait for the big city plans.
 
@@ -75,9 +75,20 @@ On the sea floor (`neoforge/tribe/SeaCamp`):
 - **Food:** full Shell Beds, seagrass and kelp. Full Grub Nests feed a tribe in a cave.
 - **Huts** (`core/tribe/ReefHut`): each land hut's first style, cell for cell, in coral, shell and kelp mats, with water in every gap. Blueprint ids end in `_reef` and are made, not stored.
   There is one style, and no Smoke Rack. An old Hut Stake turns into the right kind where it is used.
-- **Nobody comes** yet: no raids from the land, night prowlers or food thieves. Rivals below are part 4.
+- **Who comes:** raiders of the sea only. No raids from the land, night prowlers or food thieves.
 - **No town:** a Hall is refused (`TownFounding.Refusal.IN_THE_SEA`). The chief raises the Totem on a Nest on land first; a Totem raised off the tribe's
   land takes the land along (`Tribes.moveLand`).
+
+## Rivals below
+
+- A tribe whose Totem stands in the sea or in the rock (`LowTribes.home`) gets rivals of its own layer (`LowTribes.rival`), in the ring rivals keep or up to
+  twice as far out. The world's own tribe of that layer comes first if it is near. Where none has room, one of the land settles instead. Rivals a tribe has stay as they are when it moves.
+- They are won as any rival. Their camps are those of the free tribes below, with the size of their place.
+- **Who gets at whom** (`LowTribeRules.meet`): people of the sea meet only people of the sea; land and caves meet each other. It decides raids, allies who come to help,
+  robbers between camps and whether a Trader walks. A load for a camp it can't walk to is worked out in the background.
+- **Raids in the sea** come from every side, up to 8 blocks over the ground, and the warning says so.
+- **Raids by people of the caves** on a camp under cover come by its caves. With no way in they dig one (`neoforge/tribe/Breach`): 14 long, 3 wide and 3 high, through natural
+  rock only, never through anything built or beside water, and not with `mobGriefing` off. It closes when the raid ends, but on nobody. Raiders of the land still wait outside.
 
 Swimmers dive and climb by `entity/SwimControl`: the game's own control only goes down as steeply as the body looks, and that look is levelled every tick.
 

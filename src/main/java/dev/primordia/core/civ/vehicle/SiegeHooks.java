@@ -1,5 +1,6 @@
 package dev.primordia.core.civ.vehicle;
 
+import dev.primordia.core.civ.CastlePlan;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.RivalCityLayout;
@@ -48,6 +49,10 @@ public final class SiegeHooks {
     /** The side of the wall a tower at an offset from the city's centre is docked against, if it is. */
     public static java.util.Optional<dev.primordia.core.civ.war.SiegeRules.Gate> towerDocks(CitySize size, double dx, double dz) {
         if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return java.util.Optional.empty();
+        if (size == CitySize.CASTLE) { // before the attacked side, where the ground is level and the wall plain
+            double out = dz - CastlePlan.RING;
+            return Math.abs(dx) > CastlePlan.FRONT || out < 0 || out > TOWER_REACH ? java.util.Optional.empty() : java.util.Optional.of(dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH);
+        }
         double out = Math.max(Math.abs(dx), Math.abs(dz)) - RivalCityLayout.wallRing(size);
         return out < 0 || out > TOWER_REACH ? java.util.Optional.empty()
                 : java.util.Optional.of(dev.primordia.core.civ.war.SiegeRules.gateToward((int) Math.round(dx), (int) Math.round(dz)));
@@ -71,19 +76,28 @@ public final class SiegeHooks {
     /**
      * A city's wall posts, as offsets from its centre, where watchers stand (city-design spec section 9): the top of
      * each corner tower, then the roof of each gatehouse, then (a stone city only) the two towers along each side.
-     * Empty for a village.
+     * Empty for a village. A castle has all its towers, then its one gatehouse.
      */
     public static List<int[]> wallPosts(CitySize size) {
+        return wallPosts(size, RivalCityLayout.wallRing(size));
+    }
+
+    /** The same for a wall that stands {@code r} blocks out. */
+    public static List<int[]> wallPosts(CitySize size, int r) {
         List<int[]> out = new ArrayList<>();
         if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return out;
-        int r = RivalCityLayout.wallRing(size), m = MID_TOWER;
+        if (size == CitySize.CASTLE) { // its towers, the attacked side's corners first, and its one gatehouse
+            out.addAll(dev.primordia.core.civ.CastlePlan.towers());
+            out.add(new int[]{0, r});
+            return out;
+        }
         for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) out.add(new int[]{sx * r, sz * r});
         out.add(new int[]{0, r});
         out.add(new int[]{r, 0});
         out.add(new int[]{0, -r});
         out.add(new int[]{-r, 0});
         if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.STONE)
-            for (int s : new int[]{-1, 1}) {
+            for (int m : dev.primordia.core.civ.CityBuilder.midTowers(r)) for (int s : new int[]{-1, 1}) {
                 out.add(new int[]{s * m, -r});
                 out.add(new int[]{s * m, r});
                 out.add(new int[]{-r, s * m});
@@ -91,9 +105,6 @@ public final class SiegeHooks {
             }
         return out;
     }
-
-    /** How far along a side from the gate a stone wall's middle towers stand. */
-    public static final int MID_TOWER = 20;
 
     /** Whether a wall post is a gatehouse roof (on an avenue) rather than a tower top. */
     public static boolean gatePost(int[] post) {

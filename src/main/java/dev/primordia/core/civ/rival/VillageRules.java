@@ -77,6 +77,14 @@ public final class VillageRules {
         return ringLevel >= 4 ? 3 : 2;
     }
 
+    /** How many belong to a castle. */
+    public static final int CASTLE = 2;
+
+    /** How much further out the tribes of a place stand whose ground reaches {@code half} from its middle: as far from its edge as from a city's. */
+    public static int further(int half) {
+        return Math.max(0, half - RivalCityLayout.USUAL_HALF);
+    }
+
     /** How far from its city a tribe stands. */
     public static final int FROM = 120, TO = 220;
     /** The least distance to other camps, to any city, to a Town Hall or Nest, and to a player's Totem. */
@@ -86,16 +94,26 @@ public final class VillageRules {
 
     /** The n-th spot for a city's tribe number {@code place}: they start on different sides of it. */
     public static int[] spot(long seed, int place, int places, int n, int cityX, int cityZ) {
+        return spot(seed, place, places, n, cityX, cityZ, 0);
+    }
+
+    /** As above, {@code further} out ({@link #further(int)}). */
+    public static int[] spot(long seed, int place, int places, int n, int cityX, int cityZ, int further) {
         Random r = new Random(seed * 31 + place * 7919L + n * 0x9E3779B97F4A7C15L);
         double a = Math.floorMod(seed, 360) * Math.PI / 180 + 2 * Math.PI * place / Math.max(1, places) + n * Math.PI * (3 - Math.sqrt(5));
-        double d = FROM + 1 + r.nextDouble() * (TO - FROM - 2);
+        double d = further + FROM + 1 + r.nextDouble() * (TO - FROM - 2);
         return new int[]{(int) Math.round(cityX + Math.cos(a) * d), (int) Math.round(cityZ + Math.sin(a) * d)};
     }
 
     /** Whether a spot is nearer to its city than to any other and keeps its distance from everything given. */
     public static boolean fits(int x, int z, int cityX, int cityZ, List<int[]> cities, List<int[]> camps, List<int[]> halls, List<int[]> totems) {
+        return fits(x, z, cityX, cityZ, 0, cities, camps, halls, totems);
+    }
+
+    /** As above for a place whose tribes stand {@code further} out. */
+    public static boolean fits(int x, int z, int cityX, int cityZ, int further, List<int[]> cities, List<int[]> camps, List<int[]> halls, List<int[]> totems) {
         double own = Math.hypot(x - cityX, z - cityZ);
-        if (own < FROM || own > TO) return false;
+        if (own < FROM + further || own > TO + further) return false;
         for (int[] c : cities) if ((c[0] != cityX || c[1] != cityZ) && Math.hypot(c[0] - x, c[1] - z) <= own) return false;
         return clear(x, z, camps, APART) && clear(x, z, halls, FROM_HALL) && clear(x, z, totems, FROM_TOTEM);
     }

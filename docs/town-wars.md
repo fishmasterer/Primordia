@@ -35,6 +35,11 @@ holds: the rival is half again as strong, most of what lies next to it is yours,
 Only the town's leader, at any chief of that side: Be hard on it, Declare war, and once more to confirm. Not under a truce (the 5 days
 after a peace) and not while a town of the side has a treaty with that city or its ruler. It begins at once.
 
+**A siege or a dawn raid is a war.** Planting a War Banner before a city of a side the town is at peace with, or ordering a raid on
+it at dawn, declares war on that side, as declared by the players. Only the leader or the Marshal may, never under a truce, and they
+are asked twice: the first time they are told whom it is war with. Against a side already at war with the town any member who may
+plant a banner goes ahead as before.
+
 ## A war stands still
 
 Once every player of the side has been off for 10 minutes the war stands still: it is no war for lords, raiders or sieges, its days
@@ -57,7 +62,21 @@ the nemesis's raid outside a war. Everything else that bounds a raid still does 
 What happens in such a war counts for it as between rivals: raiders who fall at a town, a raid that gets through to a town or a city,
 and a city the town's siege takes. A war that stands still weighs on nobody: it holds its rival back from no other war.
 
-Not yet: a siege by players beginning a war by itself, money paid for peace by the side that is behind, lords besieging the cities a town holds, a lord coming to the town itself, and peace terms on the bargaining table.
+**Lords besiege the cities a town holds** in such a war, as they do a rival's (`docs/sieges.md`): the camp against the city's
+garrison, with nobody of the old civilization coming to help. A lord counts the players' and captains' parties near the city
+against themselves, and still needs twice that to begin. The holder is told when the camp is set, and can break the siege by bringing
+troops into the garrison (the Party screen in the city): a garrison that is strong enough comes out and beats the besiegers off.
+Players can't fight the besiegers themselves yet. A town's only city is not
+spared, since the town itself remains. When the war stands still the siege is over as at a peace, and the lord goes. A city that
+falls leaves the town and joins the lord's side. Lords raid a held city and its tribes in the same war.
+
+**Their garrison is held, not lost.** Whoever of a fallen city's garrison is left is kept in the lord's home city
+(`CityCaptives`, world data `primordia_city_captives`). The town buys them back at that city's chief for what as many recruits would
+cost to hire, paid from the town's fund by whoever may spend it into that city's market. A peace sends them home for nothing. So does
+the keeper's fall to their own town, or its end. After 20 days the city lets them go, hurt for 2 days, and the town is reminded 5
+days before. They come home to the town's garrison, over its limit if need be. Those of a town that is no more are forgotten.
+
+Not yet: peace terms on the bargaining table.
 
 ## Different from Bannerlord
 
@@ -65,3 +84,47 @@ Not yet: a siege by players beginning a war by itself, money paid for peace by t
   day's warning are ours.
 - There the clans vote on war and peace. Here the ruler's sum decides for rivals and the leader for a town.
 - Allied towns are one side here. There a kingdom is one side with its clans.
+
+## Castles
+
+A castle a town holds stands with its side like a held city. It counts half a city's land, with its garrison, as a castle does for a rival realm.
+
+## Money for peace
+
+A peace can carry money (`WarPayments`, rules in `WarPayRules`, world data `primordia_war_payments`: From, To, Daily, Left, Missed).
+
+- **Buying it.** When a town is behind in the war and the other side would not grant peace for nothing, its chief names a price: a sum
+  a day for 25 days. Only the leader can agree, on a second page that shows the sum, the total and what a miss means. The sum is fixed
+  there and never worked out again.
+- **Being paid.** A side that offers peace while it is behind pays the town whose leader accepts, out of its cities' market purses.
+  On a dawn when the purses hold less, the town gets what there is. Nothing is minted.
+- **Where it goes.** What a town pays goes into that side's market purses, shared between its cities, so it can be traded back.
+- **Days played.** A dawn with nobody of the town's side here is no day of it: nothing falls due and nothing is missed.
+- **Missing.** A dawn with a member here and too little in the fund is a miss; the day's sum stays owed. The town is told the day
+  before when the fund will not cover the next one. After 2 misses the truce of that peace is over. That is no war by itself.
+- **Paying off.** Whoever may spend the fund can pay the rest at once at the chief.
+- **Allies.** The town whose leader agreed pays; its allies are told. Nothing is ever taken from a town whose leader did not agree.
+- **The sum.** 5, 10 or 15 percent of what the town takes in a day from trade and works (never counted lower than the smallest city's
+  purse), by how far behind it is in the war's tally, times 0.35.
+
+Not yet: money between two sides of players.
+
+## A lord at the town itself
+
+In a war that goes, a rival lord may fall on the town itself (`TownRaids.lord`, rules in `LordRaidRules`). Ours: a town is no fief in
+Bannerlord, so it is fought as a raid on the town with the lord's own troops.
+
+- **When.** Only with a member of the town on and home, at night, in a town past its first 3 days, and never while the war stands still.
+- **The fight.** His troops come 18 at a time, others taking the place of those who fall, and make for the square. Everything else is
+  the town raid: members and guards go down and don't die, blocks are never broken, and it is over at dawn.
+- **Beaten off.** Every one of his troops fallen, or the square held till dawn. His dead count for the war.
+- **Lost.** What any lost raid takes: a fifth of each good, of the fund up to the raid's most, and of the food, less from a safe town.
+  It goes to his city's stores. The Hall, buildings, chests and land are never touched. It counts as a raid in the war.
+- **After.** A town he took from is safe from every lord for 3 days played. His side's lords stay away for 7, whoever won.
+
+- **Going there.** A lord out in the war weighs the town like an enemy city to raid (`Roamers.wants`, goal RAID with the town as its
+  target): only with at least twice the strength that stands guard in it. He stops 90 blocks from the Hall on his own side, the town is
+  told who stands there and with how many, and he falls on it at night with a member home. Afterwards he goes home with whoever is
+  left. A lord who walks with bodies near players and his raiders in the town are two things for now.
+
+The ruler of a side, the lord of its seat, does more than raid: he camps a day and his assault can take the town. See `docs/held-towns.md`.

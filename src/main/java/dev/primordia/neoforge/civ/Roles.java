@@ -69,6 +69,7 @@ public final class Roles {
 
     public static boolean may(MinecraftServer server, Town t, UUID player, TownRoles.Act a) {
         if (dev.primordia.neoforge.team.Teams.isGuest(server, player) && !t.leader().equals(player)) return false; // a newcomer's first online day
+        if (a == TownRoles.Act.BUILD && dev.primordia.neoforge.civ.war.HeldTowns.is(server, t.id())) return false; // a town a ruler holds is not built on or changed
         return RivalCities.members(server, t).contains(player) && TownRoles.may(acting(server, t, player), actingOffices(server, t, player), a);
     }
 
@@ -92,6 +93,10 @@ public final class Roles {
     /** Whether the player may do {@code a} for their town; if not, one line says who can. */
     public static boolean check(ServerPlayer p, Town t, TownRoles.Act a) {
         if (may(p.server, t, p.getUUID(), a)) return true;
+        if (a == TownRoles.Act.BUILD && dev.primordia.neoforge.civ.war.HeldTowns.is(p.server, t.id())) {
+            dev.primordia.neoforge.civ.war.HeldTowns.refusal(p.server, t).ifPresent(m -> dev.primordia.neoforge.util.Notify.bar(p, m.copy().withStyle(ChatFormatting.RED)));
+            return false;
+        }
         if (dev.primordia.neoforge.team.Teams.isGuest(p.server, p.getUUID())) {
             dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "team.teams.guest_no");
             return false;
@@ -312,7 +317,7 @@ public final class Roles {
         return server.getProfileCache() == null ? Optional.empty() : server.getProfileCache().get(s).map(GameProfile::getId);
     }
 
-    static String name(MinecraftServer server, UUID id) {
+    public static String name(MinecraftServer server, UUID id) {
         ServerPlayer p = server.getPlayerList().getPlayer(id);
         if (p != null) return p.getGameProfile().getName();
         return server.getProfileCache() == null ? "A member" : server.getProfileCache().get(id).map(GameProfile::getName).orElse("A member");

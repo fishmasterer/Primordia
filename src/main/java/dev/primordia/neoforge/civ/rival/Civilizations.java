@@ -77,6 +77,21 @@ public final class Civilizations {
         static Data get(MinecraftServer server) {
             return KIND.get(server);
         }
+
+        /** Which civilization each city is in, worked out anew whenever what is kept has changed: this is asked thousands of times a second. */
+        private Kept indexed;
+        private java.util.Map<UUID, Civilization> index = java.util.Map.of();
+
+        Optional<Civilization> of(UUID city) {
+            Kept now = get();
+            if (indexed != now) {
+                java.util.Map<UUID, Civilization> next = new java.util.HashMap<>();
+                for (Civilization c : now.all()) for (Civilization.Member m : c.members()) next.putIfAbsent(m.city(), c);
+                index = next;
+                indexed = now;
+            }
+            return Optional.ofNullable(index.get(city));
+        }
     }
 
     // ---- asking -----------------------------------------------------------------------------------------------------
@@ -87,14 +102,18 @@ public final class Civilizations {
     }
 
     /** The civilization a city is in. */
-    public static Optional<Civilization> of(MinecraftServer server, UUID city) {
-        for (Civilization c : all(server)) if (c.has(city)) return Optional.of(c);
-        return Optional.empty();
+    public static Optional<Civilization> of(MinecraftServer server, UUID place) {
+        return Data.get(server).of(lordly(server, place));
+    }
+
+    /** For a castle the city of the lord who holds it, whose side it is on; itself for a city, and for a castle that is nobody's. */
+    public static UUID lordly(MinecraftServer server, UUID place) {
+        return RivalCityData.get(server).lord(place).orElse(place);
     }
 
     /** The city whose chief settles war, peace, pacts and tribute for this one: its capital, or itself. */
     public static UUID seat(MinecraftServer server, UUID city) {
-        return of(server, city).map(Civilization::capital).orElse(city);
+        return of(server, city).map(Civilization::capital).orElseGet(() -> lordly(server, city));
     }
 
     public static boolean isSeat(MinecraftServer server, UUID city) {
@@ -103,7 +122,7 @@ public final class Civilizations {
 
     /** Whether two cities stand under one ruler. */
     public static boolean together(MinecraftServer server, UUID a, UUID b) {
-        return of(server, a).filter(c -> c.has(b)).isPresent();
+        return of(server, a).filter(c -> c.has(lordly(server, b))).isPresent();
     }
 
     /**
@@ -201,7 +220,7 @@ public final class Civilizations {
         }
         List<Civilization> all = new ArrayList<>(k.all()), made = new ArrayList<>();
         fresh.forEach((dim, list) -> {
-            List<List<RivalCity>> groups = CivilizationRules.group(list);
+            List<List<RivalCity>> groups = CivilizationRules.group(list, RivalCityData.get(server).rings());
             for (List<RivalCity> g : groups) {
                 Civilization c = CivilizationRules.found(g, all);
                 all.add(c);
@@ -292,6 +311,15 @@ public final class Civilizations {
         if (!isSeat(server, city)) Dealings.lapse(server, city); // its new ruler never agreed to what it had
         RivalCityWorld.titleChief(server, city);
     }
+
+    /** With the empires of the conquest ({@link Conquest}): their capitals are given their rulers. */
+    static void founded(MinecraftServer server, List<Civilization> all) {
+        keep(server, new Kept(all, Data.get(server).get().apart()));
+        update(server);
+    }
+
+    /** These civilizations and no other (RealmBench). */
+    static void forTestsKeep(MinecraftServer server, List<Civilization> all) { keep(server, new Kept(all, List.of())); }
 
     private static int in(List<Civilization> all, UUID city) {
         for (int i = 0; i < all.size(); i++) if (all.get(i).has(city)) return i;

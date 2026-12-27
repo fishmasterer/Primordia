@@ -322,6 +322,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.FieldSampler.registerIfAsked(); // development only: -PfieldSamples
         dev.primordia.neoforge.test.ValleySampler.registerIfAsked(); // development only: -PvalleySamples
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
+        dev.primordia.neoforge.civ.rival.RealmBench.registerIfAsked(); // development only: -PrealmBench
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();

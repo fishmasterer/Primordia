@@ -272,6 +272,22 @@ public final class LandShapes {
                 if (Math.max(Math.abs(x), Math.abs(z)) >= CityGrid.WALL && MIRE.contains(id(p.get(x, 0, z)))) p.set(x, 0, z, k.planks());
     }
 
+    /** Pools in the open yards {@code yard} tells of, a few blocks across, clear of every door. */
+    static void yardPools(CityBuilder.Plan p, CityShape.Rect all, java.util.function.BiPredicate<Integer, Integer> yard) {
+        for (int x = all.x0(); x <= all.x1(); x++)
+            for (int z = all.z0(); z <= all.z1(); z++) {
+                if (!yard.test(x, z) || CampPlan.h(x >> 2, 0, z >> 2, 13) > 0.4 || CampPlan.h(x, 0, z, 12) > 0.8 || !holds(p, x, z)) continue;
+                p.set(x, 0, z, "water");
+                p.set(x, -1, z, "mud");
+                if (CampPlan.h(x, 0, z, 12) < 0.12) p.set(x, 1, z, "lily_pad");
+            }
+    }
+
+    /** What a wall over the marsh stands on: boards, where there would be mud. */
+    static void boards(CityBuilder.Plan p, CityKit k, int x, int z) {
+        if (MIRE.contains(id(p.get(x, 0, z)))) p.set(x, 0, z, k.planks());
+    }
+
     /** What holds up the edge of a deck: a pile every third block, roots between them. */
     public static String pile(int x, int z) {
         return Math.floorMod(x + z, 3) == 0 ? "mangrove_log[axis=y]" : "mangrove_roots";

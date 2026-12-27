@@ -106,7 +106,7 @@ final class AtlasShots {
         return with(a, a.radius(), a.cities(), a.tribes(), new WorldSight.Sight(out, sieges));
     }
 
-    /** As if the world were as full as it can get: 53 cities, 273 tribes and 40 lords. */
+    /** As if the world were as full as it can get: 53 cities, 273 tribes, 67 castles and 40 lords. */
     private static OpenAtlasPayload crowded(OpenAtlasPayload a) {
         var luck = new java.util.Random(7);
         var like = a.cities().stream().filter(OpenAtlasPayload.City::met).findFirst().orElse(a.cities().get(0));
@@ -117,6 +117,7 @@ final class AtlasShots {
                 sizes[cities.size() % 3], luck.nextInt(-80, 80), 0, 100, like.bars(), "", COLOURS[cities.size() % COLOURS.length], like.card(), like.feeling(), like.progress()));
         List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>(a.tribes());
         while (tribes.size() < 273) tribes.add(new OpenAtlasPayload.TribeMark("Tribe " + tribes.size(), a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[tribes.size() % COLOURS.length], "calm", "A free tribe."));
+        for (int i = 0; i < 67; i++) tribes.add(new OpenAtlasPayload.TribeMark("Castle " + i, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[i % COLOURS.length], dev.primordia.core.civ.rival.AtlasView.CASTLE, "It stands alone."));
         List<WorldSight.Seen> lords = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
             int x = a.hallX() + luck.nextInt(-wide, wide), z = a.hallZ() + luck.nextInt(-wide, wide);

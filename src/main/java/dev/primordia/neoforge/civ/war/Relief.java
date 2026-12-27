@@ -41,7 +41,7 @@ public final class Relief {
             if (!SiegeRules.allied(partners, absorbed, o.species().equals(c.species()))) continue;
             boolean held = data.standingsOf(o.id()).stream().anyMatch(CityStanding::holds);
             boolean treaty = dev.primordia.neoforge.civ.rival.Dealings.treaty(server, o.id(), town) || data.existing(o.id(), town).map(CityStanding::holds).orElse(false);
-            double d = Math.hypot(o.x() - c.x(), o.z() - c.z());
+            double d = data.rings().neighbours(o, c);
             if (!SiegeRules.sends(held, Sieges.Data.get(server).on(o.id()).isPresent(), treaty, o.guards(today), d)) continue;
             out.add(new Sender(o, SiegeRules.relief(o.guards(today)), d));
         }
@@ -76,7 +76,7 @@ public final class Relief {
         if (now < n.reliefAt || !level.isLoaded(g.hall())) return;
         n.reliefDone = true;
         for (Sender r : senders(server, c, t.id())) {
-            SiegeRules.Gate gate = SiegeRules.gateToward(r.city().x() - c.x(), r.city().z() - c.z());
+            SiegeRules.Gate gate = g.door(SiegeRules.gateToward(r.city().x() - c.x(), r.city().z() - c.z()));
             int came = CityGuards.relief(level, c, r.city(), g, n, gate, r.count());
             if (came > 0) Sieges.tell(server, t, Notify.text("civ.relief.relief_from_reach_gate", came, r.city().name(), gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.RED));
         }

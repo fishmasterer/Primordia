@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.ConquestRules;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.dwell.DwellSites.Need;
 import dev.primordia.core.dwell.Dwelling;
@@ -40,6 +41,7 @@ public final class RivalTests {
     private static final RivalsConfig C = RivalsConfig.DEFAULT;
 
     public static void main(String[] args) {
+        conquest();
         schedule();
         campLooks();
         chiefTalk();
@@ -79,6 +81,16 @@ public final class RivalTests {
             same &= s.equals(LowTribeRules.spot(seed, home, n, 100, -60));
         }
         check("low tribes are looked for near spawn, then further out, the same for the same seed", near && far && same);
+        boolean ring = true;
+        var c = dev.primordia.core.tribe.RivalsConfig.DEFAULT;
+        for (long seed = 1; seed <= 50; seed++) for (int n = 0; n < 20; n++) {
+            RivalRules.Spot s = LowTribeRules.rivalSpot(c, seed, n, 20, 40, -9);
+            double d = Math.hypot(s.x() - 40, s.z() + 9);
+            ring &= n < 10 ? d >= c.minDistance() && d <= c.maxDistance() : d >= c.maxDistance() && d <= 2 * c.maxDistance();
+        }
+        check("a rival below settles in the rivals' ring, or up to twice as far out", ring);
+        check("people of the sea and of the land don't get at each other, those of the caves come up", LowTribeRules.meet(Dwelling.WATER, Dwelling.WATER) && LowTribeRules.meet(Dwelling.LAND, Dwelling.UNDERGROUND)
+                && !LowTribeRules.meet(Dwelling.WATER, Dwelling.LAND) && !LowTribeRules.meet(Dwelling.UNDERGROUND, Dwelling.WATER));
         for (Dwelling home : LowTribeRules.HOMES) for (RivalKind kind : RivalKind.values()) {
             var plan = CampPlan.low(home, "cyan", 7, kind);
             String what = home + " " + kind + ": ";
@@ -159,7 +171,7 @@ public final class RivalTests {
                 ring &= out || d >= 1000 && d <= 1600;
                 wide &= !out || d >= 1600 && d <= 3000;
                 for (int k = 0; k < EarlyPeoplesRules.TRIES / 2; k++) {
-                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s);
+                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s, dev.primordia.core.civ.rival.Rings.USUAL);
                     double apart2 = Math.hypot(t.x() - s.x(), t.z() - s.z());
                     walk &= apart2 >= 300 && apart2 <= 500;
                     room |= !out && EarlyPeoplesRules.cityReach(Math.hypot(t.x() - 100, t.z() + 60), false);
@@ -1138,6 +1150,65 @@ public final class RivalTests {
         }
         check("guards spread round the camp", posts.size() >= 5);
         check("work lasts 6 to 12 seconds", dev.primordia.core.tribe.RivalRoutineRules.workTicks(0) == 120 && dev.primordia.core.tribe.RivalRoutineRules.workTicks(-1) <= 240);
+    }
+
+    /** The conquest's record, its spots and its empires (docs/conquest.md). */
+    static void conquest() {
+        boolean far = true, spread = true;
+        int[] quarters = new int[4];
+        for (int k = 0; k < 400; k++) {
+            int[] at = ConquestRules.spot(77, k, 1000, -500);
+            double d = Math.hypot(at[0] - 1000, at[1] + 500);
+            far &= d >= ConquestRules.FROM - 1 && d <= ConquestRules.TO + 1;
+            quarters[(at[0] > 1000 ? 1 : 0) + (at[1] > -500 ? 2 : 0)]++;
+        }
+        for (int q : quarters) spread &= q > 80 && q < 120;
+        for (int k = 0; k < ConquestRules.CASTLE_LOOKS; k++) {
+            int[] at = ConquestRules.castleSpot(99, k, 300, 300, 400);
+            double d = Math.hypot(at[0] - 300, at[1] - 300);
+            far &= d >= 400 && d <= ConquestRules.CASTLE_REACH + 1;
+        }
+        check("a spot for a city of the conquest lies in the ring round the town", far);
+        check("and its spots lie on every side", spread);
+        Set<Long> seeds = new HashSet<>();
+        for (int k = 0; k < 6000; k++) seeds.add(ConquestRules.seed(77, k));
+        check("no two looks make the same place", seeds.size() == 6000);
+
+        var c = ConquestRules.Conquest.plan(77, new UUID(1, 2), 0, 0, 5, 53, 67);
+        for (int k = 0; k < 53; k++) {
+            int[] at = ConquestRules.spot(77, k, 0, 0);
+            c = c.with(new ConquestRules.Place(false, k, at[0], at[1], 2, 0, 0, ConquestRules.Status.PLANNED, ""));
+        }
+        c = c.with(new ConquestRules.Place(true, 1000, 0, 2000, 3, 17, 0, ConquestRules.Status.PLANNED, ""));
+        check("it counts its cities and castles", c.count(false) == 53 && c.count(true) == 1 && c.enough() && !c.open());
+        var shared = ConquestRules.share(c.places(), 0, 0, 8);
+        int[] of = new int[8];
+        for (var p : shared) if (!p.castle()) of[p.empire()]++;
+        boolean even = true;
+        for (int n : of) even &= n == 6 || n == 7;
+        check("eight empires share 53 cities out evenly", even);
+        check("a castle is founded in its lord's empire", shared.get(53).empire() == shared.get(17).empire());
+        int borders = 0;
+        var round = shared.stream().filter(p -> !p.castle()).sorted(java.util.Comparator.comparingDouble(p -> Math.atan2(p.z(), p.x()))).toList();
+        for (int i = 0; i < 53; i++) if (round.get(i).empire() != round.get((i + 1) % 53).empire()) borders++;
+        check("each empire lies in one piece", borders == 8);
+
+        var fewer = c;
+        for (int k = 0; k < 24; k++) fewer = fewer.change(k, p -> p.dropped("somebody was there first"));
+        check("a dropped place stays on record, with the reason, and is not counted", fewer.places().size() == 54 && fewer.places().get(3).why().equals("somebody was there first") && fewer.count(false) == 29);
+        check("with fewer than 30 cities it can't open", !fewer.enough());
+        var m = new ConquestRules.Member(new UUID(3, 4), 1, List.of(), -1, -1, 5000);
+        check("the last time a town was on never goes back", m.on(4000).lastOn() == 5000 && m.on(6000).lastOn() == 6000);
+        check("a town outside the conquest touches none of it", ConquestRules.touch(true, false, false, false, false, false) == ConquestRules.Touch.NOT_IN);
+        check("one in it leaves the stages of others alone, but not its own", ConquestRules.touch(false, true, false, true, false, false) == ConquestRules.Touch.STAGE
+                && ConquestRules.touch(false, true, true, true, false, false) == ConquestRules.Touch.OK);
+        check("what a town entered with is safe from everybody, on or away", ConquestRules.touch(false, false, true, true, true, false) == ConquestRules.Touch.HOME
+                && ConquestRules.touch(false, true, true, false, true, true) == ConquestRules.Touch.HOME);
+        check("a conquest is safe while its town is away", ConquestRules.touch(true, true, true, false, false, true) == ConquestRules.Touch.AWAY && ConquestRules.touch(true, true, true, false, false, false) == ConquestRules.Touch.OK);
+        check("but not for more than a week", !m.gone(5000 + 7 * 86_400_000L) && m.gone(5001 + 7 * 86_400_000L));
+        check("a town that left may come back after 10 days", !m.leaves(20).in() && m.leaves(20).again() == 30);
+        check("half the cities is not too much, and more is", !ConquestRules.tooMuch(23, 46) && ConquestRules.tooMuch(24, 46));
+        check("one city in nine is great", ConquestRules.level(0) == 4 && ConquestRules.level(3) == 3 && ConquestRules.level(4) == 2 && ConquestRules.level(9) == 4);
     }
 
     static void check(String name, boolean ok) {

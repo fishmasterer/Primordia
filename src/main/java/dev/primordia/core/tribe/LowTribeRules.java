@@ -36,6 +36,28 @@ public final class LowTribeRules {
         return new RivalRules.Spot(spawnX + (int) Math.round(Math.cos(angle) * d), spawnZ + (int) Math.round(Math.sin(angle) * d));
     }
 
+    // ---- as rivals of a player's tribe below ------------------------------------------------------------------------
+
+    /** How many places are tried at once for a rival of a tribe below. None fits: it settles on land. */
+    public static int rivalTries(Dwelling home) { return home == Dwelling.WATER ? 160 : 10; }
+
+    /** The {@code n}-th place to try for a rival's camp: in the ring rivals keep, and from half the tries on up to twice as far out. */
+    public static RivalRules.Spot rivalSpot(RivalsConfig ring, long seed, int n, int tries, int totemX, int totemZ) {
+        Random rng = new Random(seed * 31 + n * 0x9E3779B97F4A7C15L);
+        boolean near = n < tries / 2;
+        double from = near ? ring.minDistance() : ring.maxDistance(), to = near ? ring.maxDistance() : 2 * ring.maxDistance();
+        double angle = rng.nextDouble() * Math.PI * 2, d = from + 1 + rng.nextDouble() * Math.max(0, to - from - 2);
+        return new RivalRules.Spot(totemX + (int) Math.round(Math.cos(angle) * d), totemZ + (int) Math.round(Math.sin(angle) * d));
+    }
+
+    /** Whether people of these two layers can get at each other: only who lives in the sea fights there, and they don't come ashore. */
+    public static boolean meet(Dwelling a, Dwelling b) { return (a == Dwelling.WATER) == (b == Dwelling.WATER); }
+
+    /** How long a tunnel raiders dig into a closed camp is, and how far from the Totem it may come out. */
+    public static final int BREACH = 14, BREACH_NEAR = 16;
+    /** Raiders of the sea come in this much higher than the ground, at most. */
+    public static final int SWIM_IN = 8;
+
     /** Whoever passes this near over a camp nobody can see hears its drums, once until they come back to the game. From {@link #SEEN} on they see it. */
     public static final int HEARD = 72, SEEN = 24;
 

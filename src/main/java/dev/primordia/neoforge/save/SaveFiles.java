@@ -102,9 +102,13 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.Roamers.Data.NAME, SaveFormats.ROAMERS, dev.primordia.neoforge.civ.war.Roamers.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Leaders.Data.NAME, SaveFormats.LEADERS, dev.primordia.neoforge.civ.war.Leaders.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.HeldTowns.Data.NAME, SaveFormats.HELD_TOWNS, dev.primordia.neoforge.civ.war.HeldTowns.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.TownSides.Data.NAME, SaveFormats.TOWN_SIDES, dev.primordia.neoforge.civ.war.TownSides.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.LordArmies.Data.NAME, SaveFormats.LORD_ARMIES, dev.primordia.neoforge.civ.war.LordArmies.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.TradeAgreements.Data.NAME, SaveFormats.TRADE_AGREEMENTS, dev.primordia.neoforge.civ.rival.TradeAgreements.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Fiefs.Data.NAME, SaveFormats.FIEFS, dev.primordia.neoforge.civ.rival.Fiefs.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.LordSieges.Data.NAME, SaveFormats.LORD_SIEGES, dev.primordia.neoforge.civ.war.LordSieges.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Recruits.Data.NAME, SaveFormats.RECRUITS, dev.primordia.neoforge.civ.war.Recruits.Data.FACTORY);
         world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);
@@ -126,9 +130,11 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.rival.CityAsks.Data.NAME, SaveFormats.MISSIONS, dev.primordia.neoforge.civ.rival.CityAsks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.AtlasLands.Data.NAME, SaveFormats.ATLAS_LAND, dev.primordia.neoforge.civ.rival.AtlasLands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Civilizations.Data.NAME, SaveFormats.CIVILIZATIONS, dev.primordia.neoforge.civ.rival.Civilizations.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Conquest.Data.NAME, SaveFormats.CONQUEST, dev.primordia.neoforge.civ.rival.Conquest.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.WarMaps.Data.NAME, SaveFormats.WAR_MAPS, dev.primordia.neoforge.civ.rival.WarMaps.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityLooks.Data.NAME, SaveFormats.CITY_LOOKS, dev.primordia.neoforge.civ.rival.CityLooks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownWallLayer.Data.NAME, SaveFormats.TOWN_WALLS, dev.primordia.neoforge.civ.TownWallLayer.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.TownGroundLayer.Data.NAME, SaveFormats.TOWN_GROUND, dev.primordia.neoforge.civ.TownGroundLayer.Data.FACTORY);
         world(dev.primordia.neoforge.civ.OwnPlans.Data.NAME, SaveFormats.OWN_PLANS, dev.primordia.neoforge.civ.OwnPlans.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownDrafts.Data.NAME, SaveFormats.TOWN_DRAFTS, dev.primordia.neoforge.civ.TownDrafts.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityPlanning.Data.NAME, SaveFormats.CITY_PLANS, dev.primordia.neoforge.civ.rival.CityPlanning.Data.FACTORY);

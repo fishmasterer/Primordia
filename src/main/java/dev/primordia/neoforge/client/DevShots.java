@@ -247,7 +247,13 @@ public final class DevShots {
         if (SCREENS) {
             int t = tick - screenFrom;
             if (tick == 20) mc.getSingleplayerServer().execute(() -> field(mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID())));
-            if (switch (screen) { case 0 -> TownSheetShots.run(mc, t); case 1 -> PartyShots.run(mc, t); default -> AtlasShots.run(mc, t); }) {
+            boolean over = false;
+            try {
+                over = switch (screen) { case 0 -> TownSheetShots.run(mc, t); case 1 -> PartyShots.run(mc, t); default -> AtlasShots.run(mc, t); };
+            } catch (RuntimeException broken) { // the rest is still worth seeing
+                LOG.error("Shots: part {} failed at tick {}", screen + 1, t, broken);
+            }
+            if (over || t > 4000) {
                 LOG.info("Shots: part {} of 3 is over", screen + 1);
                 if (++screen == 3) mc.stop();
                 else {

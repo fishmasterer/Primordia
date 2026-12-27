@@ -15,7 +15,7 @@ plan, and to choose where a captain stands guard.
   to you; so do other towns' you have met. The cities of one civilization share a colour and a border (`docs/civilizations.md`). A border reaches 120 blocks round a
   village, 160 round a town and 200 round a city or a Hall. It only shows who answers to whom: no rule reads it. Rumoured
   cities have none, since a border would give away where they are.
-- **What stands on it**: the Hall, cities by their size, other towns, tribes, wellsprings, Claim Posts and wrecks, each a model of
+- **What stands on it**: the Hall, cities by their size, other towns, castles, tribes, wellsprings, Claim Posts and wrecks, each a model of
   blocks in its people's colour. Places that would stand in each other when seen from afar give way to the greater.
 - **Four words** choose what stands in the light: All, Yours, Trade or War. The rest is dimmed.
 - **Getting about**: drag, scroll or + and -, and < and > for the next place, west to east, so a controller reaches everything. A click picks a
@@ -28,7 +28,7 @@ plan, and to choose where a captain stands guard.
 ## Whom the town sees
 
 `WorldSight.of(server, town)` decides it, and only reads. A lord, an army, robbers or a caravan is on the Atlas while within 200 blocks of
-a member, the Hall, a city the town holds or a party of the town. Lords who joined an army are counted with whoever leads it. A siege
+a member, the Hall, a city or castle the town holds or a party of the town. Lords who joined an army are counted with whoever leads it. A siege
 by rival lords shows if the town has met the city. A city the town hasn't met is never named: its lord is "a lord from afar". It is
 as things stood when the Atlas was opened.
 

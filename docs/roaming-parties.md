@@ -121,6 +121,6 @@ Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|ro
 
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
-there is war; tours of 4 days with 3 days of food, so that ten parties take turns; robbers wait by one road; no town patrols yet.
+there is war; tours of 4 days with 7 days of food (Bannerlord's 30, for sieges a quarter as long), so that ten parties take turns; robbers wait by one road; no town patrols yet.
 Still to follow: lords running from what is stronger, which comes with war between civilizations; and recruits taken from the
 city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.

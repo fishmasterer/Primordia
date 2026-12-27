@@ -88,8 +88,8 @@ public final class EngineRules {
     }
 
     /** City engines shoot outward: only at what stands outside the wall ring (offsets from the centre). */
-    public static boolean outside(double dx, double dz) {
-        return Math.max(Math.abs(dx), Math.abs(dz)) >= CityGrid.WALL;
+    public static boolean outside(double dx, double dz, int ring) {
+        return Math.max(Math.abs(dx), Math.abs(dz)) >= ring;
     }
 
     // ---- how many ----------------------------------------------------------------------------------------------
@@ -109,8 +109,11 @@ public final class EngineRules {
     /** The extra ballista a city rushes up between the declaration and the assault. */
     public static final int RUSHED = 1;
 
+    /** What an engine stands on. */
+    public enum On { GATEHOUSE, TOWER, GROUND, DOCKS }
+
     /** Where an engine stands: its cell, and the gate it covers. */
-    public record Place(Kind kind, SiegeRules.Gate gate, int dx, int dz) {
+    public record Place(Kind kind, SiegeRules.Gate gate, int dx, int dz, On on) {
         /** What its state is saved under. */
         public String key() {
             return kind.id + "/" + dx + "/" + dz;
@@ -118,58 +121,68 @@ public final class EngineRules {
 
         /** On a gatehouse roof rather than a tower or the ground. */
         public boolean onGatehouse() {
-            return kind != Kind.WALL_CATAPULT && (dx == 0 || dz == 0 || kind == Kind.FIRE_POTS);
+            return on == On.GATEHOUSE;
         }
 
         /** On the harbour's docks, outside the wall. */
         public boolean onDocks() {
-            return Math.max(Math.abs(dx), Math.abs(dz)) > CityGrid.WALL;
+            return on == On.DOCKS;
         }
     }
 
     /** How far inside the wall ring a wall catapult stands, how far along from its gate, and how far aside pots hang. */
     public static final int BEHIND_WALL = 2, ASIDE = 9, POTS_ASIDE = 2;
+    /** How far beyond the first two a third one at the same gate stands, past the tower beside it. */
+    private static final int NEXT = 10;
 
     /**
      * Every engine a city has up, given which side the War Banner stands on: gatehouses first, the one nearest the
      * banner before the rest, then the corner towers by the same rule; catapults and pots at the nearest gates.
      */
     public static List<Place> places(CitySize size, RivalTrait trait, boolean rushed, double bannerDx, double bannerDz) {
+        return places(Walls.of(size), trait, rushed, bannerDx, bannerDz);
+    }
+
+    public static List<Place> places(Walls w, RivalTrait trait, boolean rushed, double bannerDx, double bannerDz) {
         List<Place> out = new ArrayList<>();
+        CitySize size = w.size;
         if (size == CitySize.VILLAGE) return out;
-        int r = CityGrid.WALL;
-        List<SiegeRules.Gate> gates = new ArrayList<>(List.of(SiegeRules.Gate.values()));
-        gates.sort(Comparator.comparingDouble(g -> Math.hypot(g.dx * r - bannerDx, g.dz * r - bannerDz)));
-        List<int[]> posts = new ArrayList<>();
-        for (SiegeRules.Gate g : gates) posts.add(new int[]{g.dx * r, g.dz * r});
-        List<int[]> corners = new ArrayList<>();
-        for (int[] p : SiegeHooks.wallPosts(size)) if (Math.abs(p[0]) == r && Math.abs(p[1]) == r) corners.add(p);
-        corners.sort(Comparator.comparingDouble(p -> Math.hypot(p[0] - bannerDx, p[1] - bannerDz)));
+        List<SiegeRules.Gate> gates = new ArrayList<>(w.gates());
+        gates.sort(Comparator.comparingDouble(g -> Math.hypot(w.face(g, 0)[0] - bannerDx, w.face(g, 0)[1] - bannerDz)));
+        List<Walls.Post> posts = new ArrayList<>(), corners = new ArrayList<>(w.corners());
+        for (SiegeRules.Gate g : gates) posts.add(new Walls.Post(w.face(g, 0)[0], w.face(g, 0)[1], true));
+        corners.sort(Comparator.comparingDouble(p -> Math.hypot(p.dx() - bannerDx, p.dz() - bannerDz)));
         posts.addAll(corners);
         int ballistae = count(Kind.BALLISTA, size, trait) + (rushed ? RUSHED : 0);
         for (int i = 0; i < Math.min(ballistae, posts.size()); i++) {
-            int[] p = posts.get(i);
-            out.add(new Place(Kind.BALLISTA, SiegeRules.gateToward(p[0], p[1]), p[0], p[1]));
+            Walls.Post p = posts.get(i);
+            out.add(new Place(Kind.BALLISTA, w.door(SiegeRules.gateToward(p.dx(), p.dz())), p.dx(), p.dz(), p.gatehouse() ? On.GATEHOUSE : On.TOWER));
         }
         for (int i = 0; i < count(Kind.WALL_CATAPULT, size, trait); i++) {
-            SiegeRules.Gate g = gates.get(i / 2 % 4);
-            int in = r - BEHIND_WALL, side = i % 2 == 0 ? ASIDE : -ASIDE;
-            out.add(new Place(Kind.WALL_CATAPULT, g, g.dx * in + (g.dx == 0 ? side : 0), g.dz * in + (g.dz == 0 ? side : 0)));
+            SiegeRules.Gate g = gates.get(i / 2 % gates.size());
+            out.add(beside(w, Kind.WALL_CATAPULT, g, -BEHIND_WALL, (i % 2 == 0 ? 1 : -1) * (ASIDE + NEXT * (i / 2 / gates.size())), On.GROUND));
         }
-        for (int i = 0; i < count(Kind.FIRE_POTS, size, trait); i++) {
-            SiegeRules.Gate g = gates.get(i);
-            out.add(new Place(Kind.FIRE_POTS, g, g.dx * r + (g.dx == 0 ? POTS_ASIDE : 0), g.dz * r + (g.dz == 0 ? POTS_ASIDE : 0)));
-        }
+        for (int i = 0; i < Math.min(gates.size(), count(Kind.FIRE_POTS, size, trait)); i++) out.add(beside(w, Kind.FIRE_POTS, gates.get(i), 0, POTS_ASIDE, On.GATEHOUSE));
         return out;
+    }
+
+    private static Place beside(Walls w, Kind kind, SiegeRules.Gate g, int out, int side, On on) {
+        int[] o = w.face(g, out);
+        return new Place(kind, g, o[0] + (g.dx == 0 ? side : 0), o[1] + (g.dz == 0 ? side : 0), on);
     }
 
     /** The ballistae on a harbour's docks, one either side of the way to its gate. */
     public static List<Place> docks(HarbourRules.Harbour h) {
+        return docks(h, CityGrid.WALL);
+    }
+
+    /** The same for a wall that stands {@code ring} blocks out. */
+    public static List<Place> docks(HarbourRules.Harbour h, int ring) {
         List<Place> out = new ArrayList<>();
-        int r = CityGrid.WALL + h.docks();
+        int r = ring + h.docks();
         for (int i = 0; i < HarbourRules.BALLISTAE; i++) {
             int side = i % 2 == 0 ? -HarbourRules.ASIDE : HarbourRules.ASIDE;
-            out.add(new Place(Kind.BALLISTA, h.gate(), h.gate().dx * r + (h.gate().dx == 0 ? side : 0), h.gate().dz * r + (h.gate().dz == 0 ? side : 0)));
+            out.add(new Place(Kind.BALLISTA, h.gate(), h.gate().dx * r + (h.gate().dx == 0 ? side : 0), h.gate().dz * r + (h.gate().dz == 0 ? side : 0), On.DOCKS));
         }
         return out;
     }

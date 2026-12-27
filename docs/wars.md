@@ -12,7 +12,7 @@ tested by `RoamGameTests`. The server setting `realmWars` turns it off; it also 
 How Bannerlord does it, as far as we follow it: a side weighs one neighbour a day, not all of them; a war has to be worth a share of
 what the other holds, weighed against what one could lose to them, with every war already on making a new one dearer; the weaker a
 side is against its enemy and that enemy's other enemies, the less it risks; peace is the same sum turned round, with how tired the
-war has made a side and how it is going. What we leave out: tribute, alliances, clans voting, and wars against players.
+war has made a side and how it is going. What we leave out: alliances, clans voting, and wars against players.
 
 ## What a side is worth
 
@@ -80,7 +80,8 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
   they have food for the way, and it counts as a raid in the war. A raid broken off starts again from nothing, as does one the server stops in.
 - A lord who reaches an enemy city without tribes raids it as a city's raiders do (`docs/rivals-act.md`): a fifth of its stock, and it cannot be
   raided again that day. Not past a lord of that city's ruler who stands there and would dare to fight. Then home.
-- A city a player's town holds, and its tribes, are never raided by a lord, whether its holder is on or not.
+- A city a player's town holds, and its tribes, are raided or besieged by a lord only in a war with that town that goes on, which it
+  doesn't while its players are away (`docs/town-wars.md`).
 - At peace, lords of different sides pass each other by.
 - Ours: in Bannerlord a beaten party is gone and its lord captured or in hiding for days, poor lords raid more and those who like the owner less, and a
   side with fewer than two parties begins no war. Here a beaten lord with 6 or more left runs home, and a side of
@@ -90,3 +91,10 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 
 Every Test menu setup begins with empty roads and no wars, so that one setup's war can't spoil the next.
 Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`. "Rival lords besiege a city": `test roam siege`, `test roam storm`. "Lords raid tribes": `test roam raid`.
+
+## Money for peace
+
+When two rival sides make peace, the one behind in the war's tally pays the one ahead for 25 dawns: 5, 10 or 15 percent of what its
+cities' keepers have to spend each morning, by how far behind it is, times 0.35 (`WarPayRules`). A side that is level or ahead never pays; in an almost even war the one behind pays the least, 5 percent. The sum
+is fixed at the peace (ours: in Bannerlord it is worked out again and runs on). It moves between market purses, as far as they hold
+it, and stops if the two go to war again. For towns of players see `docs/town-wars.md`.

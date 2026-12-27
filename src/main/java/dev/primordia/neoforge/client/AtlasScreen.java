@@ -52,7 +52,7 @@ public class AtlasScreen extends Screen {
     /** What stands in the light. */
     private enum Show { ALL, YOURS, TRADE, WAR }
 
-    private enum Is { HALL, CITY, TOWN, TRIBE, SPRING, POST, NODE, WRECK, DUE, PLAN, MEMBER, BAND, STOP, PARTY, SIEGE }
+    private enum Is { HALL, CITY, TOWN, TRIBE, SPRING, POST, NODE, WRECK, DUE, PLAN, MEMBER, BAND, STOP, PARTY, SIEGE, CASTLE }
 
     /**
      * Something on the map.
@@ -186,6 +186,10 @@ public class AtlasScreen extends Screen {
         }
         for (int i = 0; i < a.tribes().size(); i++) {
             var t = a.tribes().get(i);
+            if (t.kind().equals(AtlasView.CASTLE)) {
+                thing(Is.CASTLE, i, Site.Kind.CASTLE, t.x(), t.z(), t.colour(), "", t.name(), t.line(), !a.realms().isEmpty() && t.colour() == (a.realms().get(0).colour() & 0xFFFFFF));
+                continue;
+            }
             thing(Is.TRIBE, i, Site.Kind.CAMP, t.x(), t.z(), t.colour(), "", t.name(), t.line(), t.kind().equals(AtlasView.TRIBE_YOURS) || t.kind().equals(AtlasView.TRIBE_WON));
         }
         for (int i = 0; i < a.springs().size(); i++) {
@@ -273,7 +277,7 @@ public class AtlasScreen extends Screen {
             case ALL -> true;
             case YOURS -> t.yours() && t.is() != Is.DUE;
             case TRADE -> t.is() == Is.HALL || t.is() == Is.POST || t.is() == Is.SPRING || t.is() == Is.STOP || party(t) != null && party(t).kind() != WorldSight.Kind.LORD && party(t).kind() != WorldSight.Kind.ARMY || t.is() == Is.CITY && atlas.cities().get(t.index()).met();
-            case WAR -> t.is() == Is.HALL || t.is() == Is.CITY || t.is() == Is.TOWN || t.site() < 0 && t.is() != Is.STOP && (party(t) == null || party(t).kind() != WorldSight.Kind.CARAVAN);
+            case WAR -> t.is() == Is.HALL || t.is() == Is.CITY || t.is() == Is.CASTLE || t.is() == Is.TOWN || t.site() < 0 && t.is() != Is.STOP && (party(t) == null || party(t).kind() != WorldSight.Kind.CARAVAN);
         };
     }
 

@@ -19,6 +19,7 @@ import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -44,10 +45,10 @@ public final class TownChanges {
         return TownSavedData.get(p.server).buildings(t.id()).stream().filter(b -> b.plots().contains(plot)).findFirst();
     }
 
-    /** Where a building on a plot stands: on the ground itself, under any plants and trees. Empty when the land there is too far up or down. */
+    /** Where a building on a plot stands: on the ground itself, under any plants and trees, or as high as the citizens will level it. Empty when the land there is too far up or down. */
     static Optional<BlockPos> ground(ServerLevel level, Town t, CityPlan.Plot plot) {
         int x = t.hall().x() + plot.minX() + CityPlan.PLOT / 2, z = t.hall().z() + plot.minZ() + CityPlan.PLOT / 2;
-        return TownStreetLayer.survey(level, x, z, t.hall().y()).map(col -> new BlockPos(x, col.top() + 1, z));
+        return TownStreetLayer.survey(level, x, z, t.hall().y()).map(col -> new BlockPos(x, TownGroundLayer.floor(level.getServer(), level, t, plot, col.top() + 1), z));
     }
 
     /** Moves a finished building to a free plot. It keeps its level, and its own shape if somebody built it by hand. */
@@ -77,7 +78,7 @@ public final class TownChanges {
             site = TownBuildings.site(hall, to, b.kind(), palette, rings, taken, y, 0, Map.of(OwnPlan.slot(b.kind(), b.ward()), base));
         boolean tall = TownForms.parse(base).filter(f -> f.kind() == TownBuilding.HOUSE && !f.mayRise()).isPresent();
         String id = tall ? TownForms.parse(site.blueprint()).map(f -> f.raised().id()).orElse(site.blueprint()) : site.blueprint();
-        return rebuild(p, level, t, b, was, site, id).orElseGet(() -> {
+        return rebuild(level, t, b, was, site, id).orElseGet(() -> {
             TownWards.handsOff(p.server, t.id(), from);
             return Notify.text("civ.planner.moved", b.kind().displayName);
         });
@@ -97,7 +98,21 @@ public final class TownChanges {
         TownBuildings.Site site = TownBuildings.site(hall, b.plot(), b.kind(), TownBuildings.palette(p.server, t, level, hall), CityPlan.MAX_RINGS,
                 q -> !b.plots().contains(q), was.y(), was.turns() - TownBuildings.facing(b.plot(), b.ward()) + 1, own);
         String id = TownForms.parse(base).isPresent() ? base : site.blueprint();
-        return rebuild(p, level, t, b, was, site, id).orElseGet(() -> Notify.text("civ.planner.turned", b.kind().displayName));
+        return rebuild(level, t, b, was, site, id).orElseGet(() -> Notify.text("civ.planner.turned", b.kind().displayName));
+    }
+
+    /** Has the citizens raise a finished building again on its own plot at height {@code y}, for nothing, as they level the town. False if it can't be. */
+    static boolean relevel(MinecraftServer server, ServerLevel level, Town t, TownBuilding.Placed b, int y) {
+        Optional<WorkOrder> o = WorkData.get(server).board().get(b.order());
+        if (o.isEmpty()) return false;
+        WorkOrder was = o.get();
+        // What is kept in its barrels stays where it was put.
+        if (Blueprints.get(was.blueprint()).filter(bp -> Building.steps(bp, was.turns()).stream().map(x -> Building.posOf(was, x))
+                .anyMatch(at -> !level.isLoaded(at) || level.getBlockEntity(at) instanceof net.minecraft.world.Container c && !c.isEmpty())).isPresent()) return false;
+        int[] low = b.ward() ? b.plot().wardMin() : new int[]{b.plot().minX(), b.plot().minZ()};
+        TownBuildings.Site site = new TownBuildings.Site(b.plot(), b.ward(), was.blueprint(), new BlockPos(was.x(), y, was.z()), was.turns(),
+                t.hall().x() + low[0], t.hall().z() + low[1], b.ward() ? dev.primordia.core.civ.CityGrid.WARD : CityPlan.PLOT);
+        return rebuild(level, t, b, was, site, BuildingLevels.baseOf(was.blueprint())).isEmpty();
     }
 
     /** Takes a building down for what the Hall pays for a packed one, or calls off one still going up and pays its whole price back. */
@@ -159,7 +174,8 @@ public final class TownChanges {
      * Takes a finished building down and orders the same one anew at {@code site}. Empty when that is done; otherwise why not, and
      * nothing has changed.
      */
-    private static Optional<Component> rebuild(ServerPlayer p, ServerLevel level, Town t, TownBuilding.Placed b, WorkOrder was, TownBuildings.Site site, String id) {
+    private static Optional<Component> rebuild(ServerLevel level, Town t, TownBuilding.Placed b, WorkOrder was, TownBuildings.Site site, String id) {
+        MinecraftServer server = level.getServer();
         WorkOrder o = new WorkOrder(UUID.randomUUID(), was.owner(), BuildingLevels.id(id, b.level()), was.dimension(), site.origin().getX(), site.origin().getY(), site.origin().getZ(), site.turns(), true);
         Optional<Blueprint> next = Blueprints.get(o.blueprint()), old = Blueprints.get(was.blueprint());
         if (next.isEmpty() || old.isEmpty()) return Optional.of(Notify.text("civ.planner.blocked"));
@@ -174,19 +190,22 @@ public final class TownChanges {
         }
         Claimant land = new Claimant(Claimant.SETTLEMENT, t.id());
         List<BlockPos> footprint = TribeHuts.footprint(next.get(), site.origin(), site.turns());
-        var built = TownSavedData.get(p.server).buildings(t.id());
+        var built = TownSavedData.get(server).buildings(t.id());
         Set<BlockPos> trees = TownClearing.standing(level, t, footprint, site.origin().getY(), built);
         for (BlockPos c : footprint) {
-            if (Claims.ownerAt(p.server, level.dimension(), c).filter(land::equals).isEmpty()) return Optional.of(Component.literal(TownBuildings.describe(TownBuilding.Refusal.OUTSIDE_GRID, b.kind())));
-            if (!mine.contains(c) && !trees.contains(c) && !TribeHuts.clearable(level.getBlockState(c))) return Optional.of(Notify.text("civ.planner.blocked"));
+            if (Claims.ownerAt(server, level.dimension(), c).filter(land::equals).isEmpty()) return Optional.of(Component.literal(TownBuildings.describe(TownBuilding.Refusal.OUTSIDE_GRID, b.kind())));
+            if (!mine.contains(c) && !trees.contains(c) && !TribeHuts.clearable(level.getBlockState(c)) && !TownGroundLayer.cuts(server, level, t, c)) return Optional.of(Notify.text("civ.planner.blocked"));
         }
-        if (WorkData.get(p.server).board().add(o, 3).isPresent()) return Optional.of(Notify.text("civ.planner.builders_full", dev.primordia.core.work.JobRules.ORDERS_PER_OWNER));
+        if (WorkData.get(server).board().add(o, 3).isPresent()) return Optional.of(Notify.text("civ.planner.builders_full", dev.primordia.core.work.JobRules.ORDERS_PER_OWNER));
         if (!trees.isEmpty()) TownClearing.fell(level, t, trees, built);
         Building.takeDown(level, was);
         was.retire();
-        WorkData.get(p.server).setDirty();
-        TownSavedData.get(p.server).replaceBuilding(t.id(), b.order(), new TownBuilding.Placed(b.kind(), site.plot(), o.id(), false, site.ward(), true).atLevel(b.level()));
-        if (b.kind() == TownBuilding.HOUSE) Townsfolk.moved(p.server, t.id(), b.plot().key(), site.plot().key()); // its people move along
+        WorkData.get(server).setDirty();
+        BlockPos hall = Towns.hallOf(t);
+        TownBuilding.Placed anew = new TownBuilding.Placed(b.kind(), site.plot(), o.id(), false, site.ward(), true).atLevel(b.level());
+        TownSavedData.get(server).replaceBuilding(t.id(), b.order(), anew);
+        if (b.kind() == TownBuilding.HOUSE) Townsfolk.moved(server, t.id(), b.plot().key(), site.plot().key()); // its people move along
+        TownGroundLayer.stake(server, level, t, site.x0() - hall.getX(), site.z0() - hall.getZ(), site.size(), anew.plots());
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
         return Optional.empty();
     }

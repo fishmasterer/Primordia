@@ -8,6 +8,8 @@ import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.Extent;
+import dev.primordia.core.civ.rival.Outline;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -103,6 +105,8 @@ public final class RivalCityWorld {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> resiteAfter = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a retry timer, a restart just retries sooner
     /** Where each unplaced city found no ground to stand on: it never looks there again. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<int[]>>> failed = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart may look at a failed spot once more
+    /** Sites being read before anything is laid on them. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, SiteSurvey>> surveys = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart reads the site afresh
     /** Unplaced cities whose spot was found dry by the land's noise. */
     private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> vetted = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: each is looked at once a session
 
@@ -120,6 +124,7 @@ public final class RivalCityWorld {
         },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
+        WorldClock.every(WIDE_TICKS, RivalCityWorld::buildWide);
         CityLooks.register();
         Colosseums.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -158,6 +163,10 @@ public final class RivalCityWorld {
             resiteAfter.get().clear();
             failed.get().clear();
             vetted.get().clear();
+            surveys.get().clear();
+            plans.get().clear();
+            planned.get().clear();
+            outlines.get().clear();
         });
     }
 
@@ -200,19 +209,26 @@ public final class RivalCityWorld {
         RivalCityData data = RivalCityData.get(server);
         long now = server.overworld().getGameTime();
         boolean looked = false;
-        for (RivalCity c : List.copyOf(data.all())) { // one without land may leave the list
+        for (RivalCity it : data.places()) { // one without land may leave the list
+            RivalCity c = it;
             Optional<ServerLevel> lvl = RivalCities.level(server, c.dim());
             if (lvl.isEmpty()) continue;
             ServerLevel level = lvl.get();
             if (!c.placed() && !c.dwelling().buildable()) continue; // no land city that strayed: it waits for a builder of its own
             if (!looked && !c.placed() && !data.isCharter(c.id()) && vetted.get().add(c.id())) {
                 looked = true; // one a pass: reading ground from noise is slow
-                if (wet(RivalCities.land(level), c)) {
+                if (!c.ground().planned() && wet(RivalCities.land(level), c)) { // a plan was chosen by its land
                     resite(level, c);
                     continue;
                 }
             }
-            if (!level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))) {
+            if (!looked && BigCities.on() && !c.placed() && !data.settled(c.id())) {
+                RivalCity big = BigCities.settle(level, c);
+                looked = big != c;
+                c = big;
+            }
+            boolean here = level.hasChunkAt(new BlockPos(c.x(), 0, c.z()));
+            if (!here && !(unfinished(data, c) && approached(level, c, data.extent(c)))) {
                 if (shown.get().containsKey(c.id())) hide(server, c.id());
                 continue;
             }
@@ -227,8 +243,8 @@ public final class RivalCityWorld {
                 if (!data.isCharter(c.id()) && RivalCityLayout.movesOn(site, tried)) resite(level, c);
                 continue;
             }
-            grow(level, c);
-            display(level, data.get(c.id()).orElse(c));
+            if (!RivalCityLayout.wide(data.half(c))) grow(level, c); // a wide one is built by itself, a little at a time
+            if (here) display(level, data.get(c.id()).orElse(c));
         }
     }
 
@@ -243,8 +259,24 @@ public final class RivalCityWorld {
         List<int[]> spots = failed.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         spots.add(new int[] {c.x(), c.z()});
         dev.primordia.core.civ.rival.DryLand.Spot may = mayStand(level, c);
-        Optional<int[]> to = dev.primordia.core.civ.rival.DryLand.search(c.x(), c.z(), spots,
-                (x, z) -> may.at(x, z) && RivalCities.fits(server, level, c.dim(), x, z, c.id()));
+        if (c.ground().planned()) {
+            Optional<RivalCity> big = BigCities.move(level, c, spots, may);
+            if (big.isPresent()) {
+                LOG.info("Rival city {} moves from {}, {} to {}, {}, laid as {}", c.name(), c.x(), c.z(), big.get().x(), big.get().z(), big.get().ground());
+                RivalCityData.get(server).put(big.get());
+                vetted.get().add(c.id());
+                return big;
+            }
+            RivalCityData.get(server).settle(c.id()); // no land in reach has room for a plan
+            c = c.on(dev.primordia.core.civ.rival.CityGround.SQUARE);
+            RivalCityData.get(server).put(c);
+        }
+        RivalCity from = c;
+        int half = RivalCityData.get(server).half(c);
+        Optional<int[]> to = Optional.empty();
+        if (!RivalCityLayout.wide(half)) to = dev.primordia.core.civ.rival.DryLand.search(c.x(), c.z(), spots,
+                (x, z) -> may.at(x, z) && RivalCities.fits(server, level, from.dim(), x, z, from.id()));
+        else to = RivalCities.wideSite(server, level, c.dim(), c.x(), c.z(), c.id(), half, spots, may);
         if (to.isEmpty()) {
             LOG.info("Rival city {} at {}, {}: no land in reach takes it, so it is given up", c.name(), c.x(), c.z());
             forget(server, c.id());
@@ -262,6 +294,8 @@ public final class RivalCityWorld {
         MinecraftServer server = level.getServer();
         if (EarlyCities.asleep(server, c.id())) return (x, z) -> EarlyCities.mayMove(level, c.id(), x, z);
         RivalCityData data = RivalCityData.get(server);
+        if (data.conquest(c.id())) return (x, z) -> Conquest.mayStand(server, x, z) && (!c.castle() || Castles.mayStand(server, c).at(x, z));
+        if (c.castle()) return Castles.mayStand(server, c);
         List<dev.primordia.core.civ.rival.DryLand.Spot> all = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all()) {
             if (!t.hall().dim().equals(c.dim()) || !data.atlas(t.id()).contains(c.id())) continue;
@@ -275,6 +309,56 @@ public final class RivalCityWorld {
     static boolean missing(ServerLevel level, RivalCity c) {
         return !c.placed() && level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))
                 && dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS);
+    }
+
+    /** Ticks between the rows of a wide place, and the most of a tick they may take, in nanoseconds: a row at a time while somebody watches, else as many as fit. */
+    static final int WIDE_TICKS = 4, WIDE_ROWS = 4;
+    /** The most rows a go of a place that isn't there at all yet: whoever rides up to it should find it standing. The time they may take is the same. */
+    private static final int FIRST_ROWS = 16;
+    static final long WIDE_BUDGET = 4_000_000;
+
+    /** Builds what is laid and wide: often and little, so that the server never stops for it. */
+    static void buildWide(MinecraftServer server) {
+        if (!RivalCities.enabled()) return;
+        RivalCityData data = RivalCityData.get(server);
+        long from = System.nanoTime();
+        for (RivalCity c : data.places()) {
+            if (!c.placed() || !RivalCityLayout.wide(data.half(c)) || !unfinished(data, c)) continue;
+            Optional<ServerLevel> level = RivalCities.level(server, c.dim());
+            if (level.isEmpty() || !level.get().hasChunkAt(new BlockPos(c.x(), 0, c.z())) && !approached(level.get(), c, data.extent(c))) continue;
+            int rows = builtSize(data.shown(c.id())).isEmpty() ? FIRST_ROWS : watched(level.get(), c, data.half(c)) ? 1 : WIDE_ROWS;
+            for (int i = 0; i < rows && System.nanoTime() - from < WIDE_BUDGET; i++) grow(level.get(), c, 1);
+        }
+    }
+
+    /** A wide place's rows of one go, nobody watching (tests). */
+    public static void forTestsWide(ServerLevel level, RivalCity c) {
+        long from = System.nanoTime();
+        for (int i = 0; i < WIDE_ROWS && System.nanoTime() - from < WIDE_BUDGET; i++) grow(level, c, 1);
+    }
+
+    /** Whether somebody stands close enough to watch a place being built. */
+    private static boolean watched(ServerLevel level, RivalCity c, int half) {
+        int near = Math.max(0, half - RivalCityLayout.USUAL_HALF) + RivalCityLayout.WATCHED;
+        for (ServerPlayer p : level.players()) if (!p.isSpectator() && Math.max(Math.abs(p.getX() - c.x()), Math.abs(p.getZ() - c.z())) <= near) return true;
+        return false;
+    }
+
+    /** Whether a place still has to be laid or built up to its size. */
+    private static boolean unfinished(RivalCityData data, RivalCity c) {
+        return !c.placed() || data.work(c.id()).from().isPresent() || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
+    }
+
+    /** How near its edge a player comes before a wide place is built. Its middle loads too late: they would see the near wall rise. */
+    static final int APPROACH = 224;
+    /** The same for a city on a plan: it is some hundreds of chunks, which take a minute to be made and looked over. */
+    private static final int BIG_APPROACH = 400;
+
+    private static boolean approached(ServerLevel level, RivalCity c, Extent of) {
+        if (!RivalCityLayout.wide(of.most())) return false;
+        for (ServerPlayer p : level.players())
+            if (!p.isSpectator() && of.out(p.getX() - c.x(), p.getZ() - c.z()) <= (c.ground().planned() ? BIG_APPROACH : APPROACH)) return true;
+        return false;
     }
 
     // ---- laying a city ----------------------------------------------------------------------------------------
@@ -294,40 +378,40 @@ public final class RivalCityWorld {
     public static RivalCityLayout.Site lay(ServerLevel level, RivalCity c, int tried) {
         MinecraftServer server = level.getServer();
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS) || !c.dwelling().buildable()) return null;
-        CitySize size = c.size();
-        int half = RivalCityLayout.footprint(size);
-        int max = RivalCityLayout.maxFootprint();
+        RivalCityData data = RivalCityData.get(server);
         // All the ground it can ever grow into: it claims that much now, so later plots never meet a player's build.
-        if (!loaded(level, c.x(), c.z(), max)) return null;
+        Extent max = data.extent(c);
         Claimant me = claimant(c.id());
-        for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) {
+        for (ChunkRef ch : outline(c, max)) {
             Optional<Claimant> owner = Claims.map(server).ownerAt(ch);
             if (owner.isPresent() && !owner.get().equals(me)) return RivalCityLayout.Site.CLAIMED;
         }
-        List<RivalCityLayout.Sample> samples = new ArrayList<>();
-        for (int[] o : RivalCityLayout.sampleOffsets(half)) samples.add(sample(level, c.x() + o[0], c.z() + o[1], o));
-        RivalCityLayout.Site site = RivalCityLayout.judge(samples);
+        SiteSurvey survey = surveys.get().get(c.id());
+        if (survey == null || !survey.at(c.x(), c.z(), max)) surveys.get().put(c.id(), survey = new SiteSurvey(c, RivalCityLayout.wide(max.most()) ? max : Extent.square(RivalCityLayout.footprint(c.size())), max));
+        // Its ground is still loading; and the middle of it may have gone again by the time the last of it was read.
+        if (!survey.read(level) || !ask(level, c.x() >> 4, c.z() >> 4)) return null;
+        surveys.get().remove(c.id());
+        RivalCityLayout.Site site = RivalCityLayout.judge(survey.samples());
         if (!RivalCityLayout.accepts(site, tried)) return site;
-        int y = RivalCityLayout.plazaY(samples);
-        var by = builtBy(level, c.x(), c.z(), max, y, BUILT_DEPTH);
-        if (by != null) {
-            LOG.info("Rival city {} not laid at {}, {}: {} at {}", c.name(), c.x(), c.z(),
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(by.getType()), by.getBlockPos().toShortString());
-            return RivalCityLayout.Site.BUILT;
-        }
-        if (madeBlocks(level, c.x(), c.z(), max, y, BUILT_DEPTH) >= MADE_LIMIT) {
-            LOG.info("Rival city {} not laid at {}, {}: built blocks on its ground", c.name(), c.x(), c.z());
+        int y = survey.y();
+        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
+        if (c.ground().planned()) {
+            // The quay or the drop is looked at once, and what it was is saved with the city as it is laid.
+            BigCityWorld.Edge edge = BigCityWorld.edge(c, survey.edge(), y, deck);
+            c = c.seenOpen(edge.open());
+            y = edge.y();
+        } else y += deck;
+        if (survey.built() != null) {
+            LOG.info("Rival city {} not laid at {}, {}: {}", c.name(), c.x(), c.z(), survey.built());
             return RivalCityLayout.Site.BUILT;
         }
 
-        for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
+        for (ChunkRef ch : claimed(c, max)) if (Claims.map(server).ownerAt(ch).isEmpty()) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
-        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
-        y += deck;
         levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
         placeHall(level, c.x(), y, c.z());
-        RivalCityData data = RivalCityData.get(server);
         data.put(c.at(c.x(), y, c.z()));
+        data.setExtent(c.id(), max);
         data.setShown(c.id(), 0, 0);
         CityLooks.founded(level, data.get(c.id()).orElseThrow(), deck > 0);
         return site;
@@ -371,7 +455,9 @@ public final class RivalCityWorld {
 
     /** The same as a siege meets it: a town whose kit has a stone wall (a Hermit's, or one in the desert) counts as stone. */
     public static RivalCityLayout.Wall wall(net.minecraft.server.MinecraftServer server, RivalCity c) {
-        int[] shown = RivalCityData.get(server).shown(c.id());
+        RivalCityData data = RivalCityData.get(server);
+        // A place of the conquest that nobody has come near yet has the walls it will be built with.
+        int[] shown = !c.placed() && data.conquest(c.id()) ? new int[]{0, c.size().ordinal() + 1} : data.shown(c.id());
         RivalCityLayout.Wall built = builtWall(shown);
         if (built != RivalCityLayout.Wall.PALISADE) return built;
         ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(c.dim())));
@@ -381,6 +467,23 @@ public final class RivalCityWorld {
     /** Plans by city and size, so a city being stamped over several passes isn't planned again each pass. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, dev.primordia.core.civ.CityBuilder.Plan>> plans = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, CitySize>> planned = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Outline>> outlines = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: worked out from a plan while the land round it is graded
+
+    /** How much of its present row a wide place has done, in {@link #PART}s. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> parts = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: after a restart the row is begun again
+    /** The most of a row that is done in one go, in blocks: the rows of the widest cities are over 400 long. */
+    static final int PART = 96;
+
+    /** Goes on to the next part of a row, and says whether that was the last. */
+    private static boolean rowDone(UUID city, int part, int of) {
+        if (part + 1 >= of) {
+            parts.get().remove(city);
+            return true;
+        }
+        parts.get().put(city, part + 1);
+        return false;
+    }
 
     /** The kit a city's wall and the posts on it stand in: its own, or the look of the town that holds it ({@link CityLooks}). */
     public static dev.primordia.core.civ.CityKit kit(ServerLevel level, RivalCity c) {
@@ -401,33 +504,83 @@ public final class RivalCityWorld {
      * village's.
      */
     public static void grow(ServerLevel level, RivalCity c) {
+        int half = RivalCityData.get(level.getServer()).half(c);
+        grow(level, c, RivalCityLayout.rowsPerPass(watched(level, c, half), half));
+    }
+
+    /** As above, {@code per} rows of it. */
+    static void grow(ServerLevel level, RivalCity c, int per) {
+        if (c.ground().planned()) {
+            for (int i = 0; i < per; i++) BigCityWorld.grow(level, c);
+            return;
+        }
         RivalCityData data = RivalCityData.get(level.getServer());
         int[] s = data.shown(c.id());
         CitySize size = c.size();
         boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
         if (current && builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
         var plan = plan(level, c, size);
-        int rows = 2 * plan.half + 1, done = s[0];
-        boolean watched = false;
-        for (ServerPlayer p : level.players())
-            if (!p.isSpectator() && p.distanceToSqr(c.x() + 0.5, c.y(), c.z() + 0.5) <= (double) RivalCityLayout.WATCHED * RivalCityLayout.WATCHED) { watched = true; break; }
-        int stop = Math.min(rows, done + RivalCityLayout.rowsPerPass(watched));
-        // Only the ground these rows stand on: asking for more left a city a few rows short until someone walked round it.
-        for (int x = c.x() - plan.half + done; x < c.x() - plan.half + stop; x++)
-            for (int z = (c.z() - plan.half) >> 4; z <= (c.z() + plan.half) >> 4; z++) if (!level.hasChunk(x >> 4, z)) return;
-        if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
-        stampRows(level, ground(level, c), plan, done, stop);
-        if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());
-        if (stop >= rows) {
-            // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest). It waits
-            // for that ring of ground to load.
-            if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) { data.setShown(c.id(), rows, s[1]); return; }
-            if (CityLooks.onDeck(level.getServer(), c.id())) Marsh.lay(level, ground(level, c), plan.half);
-            else taper(level, ground(level, c), plan.half);
-            data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
-            plans.get().remove(c.id());
-            planned.get().remove(c.id());
-        } else data.setShown(c.id(), stop, s[1]);
+        int rows = 2 * plan.half + 1, done = s[0], bank = RivalCityLayout.bank(plan.half), all = rows + rows + 2 * bank;
+        if (done < rows) {
+            int stop = Math.min(rows, done + per);
+            // Only the ground these rows stand on: asking for more left a city a few rows short until someone walked round it.
+            int deep = Math.min(plan.half, data.extent(c).z());
+            int west = c.x() - plan.half, of = RivalCityLayout.wide(plan.half) ? (2 * deep + PART) / PART : 1, part = Math.min(of - 1, parts.get().getOrDefault(c.id(), 0));
+            int north = -deep + part * PART, south = part == of - 1 ? deep : north + PART - 1;
+            if (RivalCityLayout.wide(plan.half) && done % 16 == 0 && part == 0) ask(level, west + stop, west + stop + 2 * 16, c.z() - deep, c.z() + deep); // what comes next, ahead of time
+            if (!ask(level, west + done, west + stop - 1, c.z() + north, c.z() + south)) return;
+            if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
+            stampRows(level, ground(level, c), plan, done, stop, part == 0 ? -plan.half : north, part == of - 1 ? plan.half : south);
+            if (!rowDone(c.id(), part, of)) return;
+            if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());
+            data.setShown(c.id(), stop, s[1]);
+            if (stop < rows) return;
+            done = rows;
+        }
+        // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest), once that ring of ground is loaded.
+        if (CityLooks.onDeck(level.getServer(), c.id())) {
+            if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) return;
+            Marsh.lay(level, ground(level, c), plan.half);
+        } else {
+            int from = done - rows, stop = Math.min(all - rows, from + (RivalCityLayout.wide(plan.half) ? 2 * per : all));
+            int west = c.x() - plan.half - bank, reach = Math.min(plan.half, data.extent(c).z()) + bank;
+            int of = RivalCityLayout.wide(plan.half) ? (2 * reach + PART) / PART : 1, part = Math.min(of - 1, parts.get().getOrDefault(c.id(), 0)), north = -reach + part * PART, south = part == of - 1 ? reach : north + PART - 1;
+            if (!ask(level, west + from, west + stop - 1, c.z() + north, c.z() + south)) return;
+            if (!RivalCityLayout.wide(plan.half)) taper(level, ground(level, c), plan.half);
+            else {
+                Outline o = outlines.get().computeIfAbsent(c.id(), k -> new Outline(plan, bank));
+                taper(level, ground(level, c), o::out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
+            }
+            if (!rowDone(c.id(), part, of)) return;
+            if (rows + stop < all) { data.setShown(c.id(), rows + stop, s[1]); return; }
+        }
+        data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
+        plans.get().remove(c.id());
+        planned.get().remove(c.id());
+        outlines.get().remove(c.id());
+    }
+
+    /** Ground asked for by name, for as long as a pass or two needs it. */
+    private static final net.minecraft.server.level.TicketType<ChunkPos> SITE =
+            net.minecraft.server.level.TicketType.create("primordia_site", java.util.Comparator.comparingLong(ChunkPos::toLong), 3 * RivalCityLayout.PASS_TICKS);
+
+    /** Whether a chunk is loaded, and it is asked for: it stays, or comes, for the next passes without anyone waiting for it. */
+    static boolean ask(ServerLevel level, int cx, int cz) {
+        ChunkPos at = new ChunkPos(cx, cz);
+        level.getChunkSource().addRegionTicket(SITE, at, 0, at);
+        return ready(level, cx, cz);
+    }
+
+    /** Whether a chunk's blocks are there to read now. {@code hasChunk} already says so of one that is only asked for, and whoever reads that one waits until it is made. */
+    static boolean ready(ServerLevel level, int cx, int cz) {
+        return level.getChunkSource().getChunkNow(cx, cz) != null;
+    }
+
+    /** Whether all the ground from {@code x0, z0} to {@code x1, z1} is loaded; what isn't is asked for. A block more each way, as fences there look at their neighbours. */
+    static boolean ask(ServerLevel level, int x0, int x1, int z0, int z1) {
+        boolean all = true;
+        for (int x = x0 - 1 >> 4; x <= x1 + 1 >> 4; x++) for (int z = z0 - 1 >> 4; z <= z1 + 1 >> 4; z++) all &= ask(level, x, z);
+        return all;
     }
 
     /**
@@ -436,10 +589,21 @@ public final class RivalCityWorld {
      * claim, and never into water.
      */
     public static void taper(ServerLevel level, Ground c, int half) {
-        for (int dx = -half - RivalCityLayout.TAPER; dx <= half + RivalCityLayout.TAPER; dx++)
-            for (int dz = -half - RivalCityLayout.TAPER; dz <= half + RivalCityLayout.TAPER; dz++) {
-                int d = Math.max(Math.abs(dx), Math.abs(dz)) - half;
-                if (d > 0) taper(level, c, c.y(), c.x() + dx, c.z() + dz, d, RivalCityLayout.TAPER);
+        int far = half + RivalCityLayout.TAPER;
+        taper(level, c, (dx, dz) -> Math.max(Math.abs(dx), Math.abs(dz)) - half, RivalCityLayout.TAPER, -far, far + 1, -far, far);
+    }
+
+    /** How many blocks outside a place's ground a spot is. */
+    interface Out {
+        int at(int dx, int dz);
+    }
+
+    /** As above over a ring {@code bank} wide round ground of any shape: what lies {@code from} to {@code to} east of its middle and {@code north} to {@code south} of it. */
+    static void taper(ServerLevel level, Ground c, Out out, int bank, int from, int to, int north, int south) {
+        for (int dx = from; dx < to; dx++)
+            for (int dz = north; dz <= south; dz++) {
+                int d = out.at(dx, dz);
+                if (d > 0 && d <= bank) taper(level, c, c.y(), c.x() + dx, c.z() + dz, d, bank);
             }
     }
 
@@ -474,6 +638,7 @@ public final class RivalCityWorld {
             for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
             clearAbove(level, x, target, z);
         } else {
+            clearAbove(level, x, top, z);
             for (int yy = top; yy > target; yy--) level.setBlock(new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             clearAbove(level, x, target, z);
         }
@@ -487,19 +652,30 @@ public final class RivalCityWorld {
 
     /** Clears plants, trunks and leaves standing over a graded column, so nothing is left buried or floating. */
     static void clearAbove(ServerLevel level, int x, int y, int z) {
+        int top = 0;
         for (int dy = 1; dy <= 24; dy++) {
-            BlockPos at = new BlockPos(x, y + dy, z);
-            BlockState st = level.getBlockState(at);
+            BlockState st = level.getBlockState(new BlockPos(x, y + dy, z));
             if (st.isAir()) { if (dy > 2) break; continue; }
             if (!overGround(st)) break;
-            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            top = dy;
         }
+        for (int dy = top; dy > 0; dy--) clear(level, new BlockPos(x, y + dy, z));
+    }
+
+    /** Takes a block away; whoever clears a column does it from the top, so that nothing on it falls and lies about as an item. */
+    private static void clear(ServerLevel level, BlockPos at) {
+        BlockState st = level.getBlockState(at);
+        if (st.isAir()) return;
+        // Water beside it has to hear of it, and so do leaves; a ladder of the city whose wall isn't up yet mustn't.
+        boolean told = st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES);
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) told |= !level.getBlockState(at.relative(d)).getFluidState().isEmpty();
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), told ? Block.UPDATE_CLIENTS : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     /** Claims the unclaimed chunks of a city's full ground; someone else's stay theirs (the stamp goes round them). */
     static void claimRest(ServerLevel level, RivalCity c) {
         Claimant me = claimant(c.id());
-        for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), RivalCityLayout.maxFootprint()))
+        for (ChunkRef ch : claimed(c, RivalCityData.get(level.getServer()).extent(c)))
             if (Claims.map(level.getServer()).ownerAt(ch).isEmpty()) Claims.claim(level.getServer(), ch, me, 0, null);
     }
 
@@ -511,11 +687,15 @@ public final class RivalCityWorld {
 
     /** Stamps rows {@code from} to {@code to} (west to east) of a plan: each column levelled to its ground, then what stands on it. */
     public static void stampRows(ServerLevel level, Ground c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to) {
+        stampRows(level, c, plan, from, to, -plan.half, plan.half);
+    }
+
+    /** As above, only what lies {@code north} to {@code south} of the middle. */
+    static void stampRows(ServerLevel level, Ground c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to, int north, int south) {
         int h = plan.half;
         List<Object[]> up = new ArrayList<>();
-        plan.forEach((x, y, z, b) -> {
-            int row = x + h;
-            if (row < from || row >= to || !c.mine().test(c.x() + x, c.z() + z)) return;
+        plan.forEach(from - h, to - h, (x, y, z, b) -> {
+            if (z < north || z > south || !c.mine().test(c.x() + x, c.z() + z)) return;
             if (y == 0) {
                 Optional<BlockState> st = Building.stateOf(b);
                 if (st.isPresent()) levelColumn(level, c.x() + x, c.y(), c.z() + z, st.get(), c.under());
@@ -540,10 +720,7 @@ public final class RivalCityWorld {
 
     /** As above, a dip filled with {@code under}. */
     public static void levelColumn(ServerLevel level, int x, int y, int z, BlockState top, BlockState under) {
-        for (int dy = 1; dy <= 10; dy++) {
-            BlockPos at = new BlockPos(x, y + dy, z);
-            if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        }
+        boolean open = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) <= y;
         for (int dy = 11; dy <= 10 + TRUNK_ABOVE; dy++) {
             BlockPos at = new BlockPos(x, y + dy, z);
             if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LOGS)) break;
@@ -552,13 +729,16 @@ public final class RivalCityWorld {
         // A hill taller than the clearing is cut away to the sky, so no shelf of land is left hanging over the
         // city (playtest 19 Dec). Only the land's own blocks: anything built is left alone.
         int sky = Math.min(level.getMaxBuildHeight() - 1, Math.min(y + 10 + HILL_ABOVE, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)));
-        for (int yy = y + 11; yy <= sky; yy++) {
+        for (int yy = sky; yy > y + 10; yy--) {
             BlockPos at = new BlockPos(x, yy, z);
             BlockState st = level.getBlockState(at);
-            if (!st.isAir() && natural(st)) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (!st.isAir() && natural(st)) clear(level, at);
         }
+        for (int dy = 10; dy > 0; dy--) clear(level, new BlockPos(x, y + dy, z));
         level.setBlock(new BlockPos(x, y, z), top, Block.UPDATE_CLIENTS);
-        for (int dy = 1; dy <= 8; dy++) {
+        // A cave under the ground is closed eight deep; a dip open to the sky is filled to its bottom, so no ground is left hanging.
+        int deep = open ? OPEN_DEEP : 8;
+        for (int dy = 1; dy <= deep; dy++) {
             BlockPos at = new BlockPos(x, y - dy, z);
             BlockState here = level.getBlockState(at);
             if (!here.canBeReplaced() && here.getFluidState().isEmpty()) break;
@@ -571,7 +751,7 @@ public final class RivalCityWorld {
         return switch (size) {
             case VILLAGE -> Blocks.DIRT_PATH.defaultBlockState();
             case TOWN -> Blocks.GRAVEL.defaultBlockState();
-            case CITY, GREAT_CITY -> Blocks.STONE_BRICKS.defaultBlockState();
+            case CITY, GREAT_CITY, CASTLE -> Blocks.STONE_BRICKS.defaultBlockState();
         };
     }
 
@@ -596,24 +776,42 @@ public final class RivalCityWorld {
     public static boolean loaded(ServerLevel level, int cx, int cz, int half) {
         for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
             for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++)
-                if (!level.hasChunk(x, z)) return false;
+                if (!ready(level, x, z)) return false;
         return true;
     }
 
     public static List<ChunkRef> chunks(String dim, int cx, int cz, int half) {
-        List<ChunkRef> out = new ArrayList<>();
-        for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
-            for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++) out.add(new ChunkRef(dim, x, z));
-        return out;
+        return chunks(dim, cx, cz, Extent.square(half));
     }
 
-    /**
-     * Whether anything built stands on the footprint near the ground: a block entity a player would make or has
-     * used (a chest, a nest, a furnace, a sign). Natural ones don't count: bee nests, spawners, suspicious sand, and
-     * loot chests nobody has opened.
-     */
-    static boolean built(ServerLevel level, int cx, int cz, int half, int y) {
-        return builtBy(level, cx, cz, half, y, BUILT_DEPTH) != null;
+    /** The chunks a plan covers in its turn, once grown. */
+    static List<ChunkRef> outline(String dim, int cx, int cz, dev.primordia.core.civ.rival.CityGround g) {
+        Set<ChunkRef> out = new java.util.LinkedHashSet<>();
+        for (var r : g.most())
+            for (int x = (cx + r.x0()) >> 4; x <= (cx + r.x1()) >> 4; x++)
+                for (int z = (cz + r.z0()) >> 4; z <= (cz + r.z1()) >> 4; z++) out.add(new ChunkRef(dim, x, z));
+        return List.copyOf(out);
+    }
+
+    /** The chunks a city will ever stand on: nobody else may have any of them. */
+    static List<ChunkRef> outline(RivalCity c, Extent max) {
+        return c.ground().planned() ? outline(c.dim(), c.x(), c.z(), c.ground()) : chunks(c.dim(), c.x(), c.z(), max);
+    }
+
+    /** The chunks a city claims: what it will stand on, and of a city on a plan one chunk round that for its bank, as far as it is free. */
+    static List<ChunkRef> claimed(RivalCity c, Extent max) {
+        List<ChunkRef> on = outline(c, max);
+        if (!c.ground().planned()) return on;
+        Set<ChunkRef> out = new java.util.LinkedHashSet<>(on);
+        for (ChunkRef ch : on) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) out.add(new ChunkRef(ch.dim(), ch.x() + dx, ch.z() + dz));
+        return List.copyOf(out);
+    }
+
+    public static List<ChunkRef> chunks(String dim, int cx, int cz, Extent of) {
+        List<ChunkRef> out = new ArrayList<>();
+        for (int x = (cx - of.x()) >> 4; x <= (cx + of.x()) >> 4; x++)
+            for (int z = (cz - of.z()) >> 4; z <= (cz + of.z()) >> 4; z++) out.add(new ChunkRef(dim, x, z));
+        return out;
     }
 
     /** The first built block entity on the footprint, or null: what turned a site away, for the log. */
@@ -629,10 +827,12 @@ public final class RivalCityWorld {
         return null;
     }
 
-    /** Block entities only searched this far above or below the plaza. */
+    /** Block entities further under the surface than this are the caves', not on a city's ground. */
     static final int BUILT_DEPTH = 16;
     /** How far above the cleared ten blocks a trunk is still followed (giant spruce and jungle trees). */
     static final int TRUNK_ABOVE = 30;
+    /** How deep a dip that is open to the sky is filled. */
+    static final int OPEN_DEEP = 48;
     /** How far above a city's clearing a hill is cut away. */
     static final int HILL_ABOVE = 64;
 
@@ -652,7 +852,7 @@ public final class RivalCityWorld {
     /**
      * Counts player-made blocks on the surface of a square (the top block of each column and the two below it, near
      * height {@code y}): planks, cobblestone, bricks, glass, fences, walls, doors, rails, wool, paths and farmland.
-     * Builds with no chest in them have no block entity for {@link #built} to see. A vanilla village counts too,
+     * Builds with no chest in them have no block entity for {@link #builtBy} to see. A vanilla village counts too,
      * which is right: a rival city shouldn't flatten one either.
      */
     static int madeBlocks(ServerLevel level, int cx, int cz, int half, int y, int depth) {
@@ -672,6 +872,11 @@ public final class RivalCityWorld {
         return n;
     }
 
+    /**
+     * What only a player (or a vanilla village, which a rival city shouldn't flatten either) puts on the surface: planks, cobblestone, bricks,
+     * glass, fences, walls, doors, rails, wool, paths and farmland. {@link SiteSurvey} counts them, as a build with no chest in it has no
+     * block entity to see.
+     */
     public static boolean made(BlockState s) {
         return s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.WOODEN_SLABS)
                 || s.is(net.minecraft.tags.BlockTags.WOODEN_STAIRS) || s.is(net.minecraft.tags.BlockTags.FENCES)
@@ -710,14 +915,15 @@ public final class RivalCityWorld {
         for (int tried = 0; tried < 4; ) {
             RivalCity c = data.get(id).orElseThrow();
             if (!c.placed() && !c.dwelling().buildable()) return Optional.empty();
-            if (!c.placed() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
+            if (!c.placed() && !c.ground().planned() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
                 if (resite(level, c).isEmpty()) return Optional.empty();
                 continue;
             }
-            make(level, new BlockPos(c.x(), 0, c.z()), RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 16);
+            make(level, new BlockPos(c.x(), 0, c.z()), data.half(c) + RivalCityLayout.bank(data.half(c)) + 16);
             if (!c.placed()) {
                 // Steep ground is taken from the start: this city is for looking at, not for the best view.
                 RivalCityLayout.Site site = lay(level, c, 100);
+                for (int pass = 0; pass < 20 && site == null; pass++) site = lay(level, c, 100); // a wide place's ground is read a part at a time
                 if (site == null) return Optional.empty();
                 if (!RivalCityLayout.accepts(site, 100)) {
                     if (resite(level, c).isEmpty()) return Optional.empty();
@@ -726,7 +932,7 @@ public final class RivalCityWorld {
                 }
             }
             RivalCity laid = data.get(id).orElseThrow();
-            for (int pass = 0; pass < 60 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
+            for (int pass = 0; pass < 2_000 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
             return Optional.of(laid);
         }
         return Optional.empty();
@@ -754,7 +960,7 @@ public final class RivalCityWorld {
         boolean active = shown.get().containsKey(city.id());
         boolean near = false;
         int range = active ? HIDE_RANGE : SHOW_RANGE;
-        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.position().distanceToSqr(hall) <= (double) range * range) { near = true; break; }
+        for (ServerPlayer p : level.players()) if (!p.isSpectator() && (city.ground().planned() ? city.within(p.getX(), p.getZ(), range) && Math.abs(p.getY() - hall.y) <= range : p.position().distanceToSqr(hall) <= (double) range * range)) { near = true; break; }
         if (!near) {
             if (active) hide(level.getServer(), city.id());
             return;
@@ -763,6 +969,10 @@ public final class RivalCityWorld {
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity e) || !e.isAlive());
         boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
+        if (c.castle()) {
+            if (standing) Castles.watch(level, c, list);
+            return;
+        }
         chief(level, c, list, standing);
         if (standing && c.buildings().contains(TownBuilding.MARKET)) keeper(level, c, list);
         townsfolk(level, c, list);
@@ -858,13 +1068,15 @@ public final class RivalCityWorld {
             public dev.primordia.core.civ.CityKit.Look look() { return dev.primordia.core.civ.CityKit.Look.of(c.founded()); }
             public CitySize built() { return builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null); }
 
-            public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), built); }
+            public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), CityLooks.old(c, built)); }
 
             public List<dev.primordia.core.civ.CityLife.Place> places(CitySize built) {
                 var placed = CityPlanning.shown(level.getServer(), c.id());
-                return dev.primordia.core.civ.CityLife.places(built, w -> dev.primordia.core.civ.CityWards.kindOf(
+                return dev.primordia.core.civ.CityLife.places(ground(), built, w -> dev.primordia.core.civ.CityWards.kindOf(
                         CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), built, w, placed));
             }
+
+            public dev.primordia.core.civ.rival.CityGround ground() { return c.ground(); }
 
             public boolean onlySeen() { return true; }
 
@@ -902,6 +1114,8 @@ public final class RivalCityWorld {
         int z();
         int citizens();
         dev.primordia.core.civ.CityKit.Look look();
+        /** What it stands on. */
+        default dev.primordia.core.civ.rival.CityGround ground() { return dev.primordia.core.civ.rival.CityGround.SQUARE; }
         /** The size that stands, whose houses they live in; null while nothing does. */
         @Nullable CitySize built();
         /** Where each of its houses is entered from. */
@@ -960,7 +1174,8 @@ public final class RivalCityWorld {
      * By day, a citizen at work in each ward building with a trade. They keep the townsfolk's hours: out of the
      * nearest house in the morning and over to work, back to that house at dusk and in through its door.
      */
-    static void workers(ServerLevel level, RivalCity c, CitySize size) {
+    static void workers(ServerLevel level, RivalCity c, CitySize stands) {
+        CitySize size = CityLooks.old(c, stands);
         List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
@@ -1025,7 +1240,8 @@ public final class RivalCityWorld {
     }
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
-    public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize size) {
+    public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize stands) {
+        CitySize size = CityLooks.old(c, stands);
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
@@ -1287,12 +1503,14 @@ public final class RivalCityWorld {
     /** Takes a city out of the world record: its claims go; its blocks stay. */
     public static void forget(MinecraftServer server, UUID city) {
         hide(server, city);
+        Conquest.dropped(server, city, "no land in reach takes it");
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);
         Civilizations.forget(server, city);
         CityLooks.Data.get(server).remove(city);
         Colosseums.forget(server, city);
+        BigCityWorld.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
     }

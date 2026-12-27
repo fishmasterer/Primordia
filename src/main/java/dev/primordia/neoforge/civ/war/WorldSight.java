@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * What a town can know of the lords, armies, robbers and traders on the roads and of the sieges among its rivals, for the Atlas
- * (docs/atlas.md). It changes nothing. A town sees who is near one of its members, its Hall, a city it holds or a party of its own;
+ * (docs/atlas.md). It changes nothing. A town sees who is near one of its members, its Hall, a city or castle it holds or a party of its own;
  * it hears of sieges at cities it has met. A city it hasn't met is never named.
  */
 public final class WorldSight {
@@ -93,6 +93,7 @@ public final class WorldSight {
         }
         for (var x : Armies.all(server)) if (x.town().equals(t.id()) && x.dim().equals(dim)) out.add(new double[]{x.x(), x.z()});
         for (UUID id : data.atlas(t.id())) if (RivalActs.holder(server, id).filter(h -> h.id().equals(t.id())).isPresent()) data.get(id).filter(c -> c.dim().equals(dim)).ifPresent(c -> out.add(new double[]{c.x(), c.z()}));
+        for (RivalCity c : data.castles()) if (c.dim().equals(dim) && RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()) out.add(new double[]{c.x(), c.z()});
         return out;
     }
 

@@ -164,6 +164,7 @@ public final class Atlas {
         List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>();
         List<OpenAtlasPayload.TribeMark> strangers = tribes(server, t, p.getUUID(), dim, tribes, points);
         villages(server, t, dim, tribes);
+        castles(server, t, dim, tribes, points);
         List<OpenAtlasPayload.Wreck> wrecks = dev.primordia.neoforge.civ.vehicle.Wrecks.marks(p, dim).stream()
                 .map(w -> new OpenAtlasPayload.Wreck(w.pos().getX(), w.pos().getZ(), w.name(), Notify.text("civ.vehicles.wreck.line", w.days()).getString())).toList();
         for (var w : wrecks) points.add(new int[]{w.x(), w.z()});
@@ -275,6 +276,20 @@ public final class Atlas {
                 String gives = dev.primordia.neoforge.tribe.Villages.gives(server, r) ? dev.primordia.neoforge.tribe.Villages.good(server, r.id()).map(RivalCityWorld::itemName).orElse("").toLowerCase(java.util.Locale.ROOT) : "";
                 out.add(new OpenAtlasPayload.TribeMark(r.name(), r.camp().x(), r.camp().z(), c.colour() & 0xFFFFFF, AtlasView.TRIBE_VILLAGE, AtlasView.villageLine(c.name(), r.members() + 1, gives)));
             }
+        }
+    }
+
+    /** The castles the town knows: those its members came upon, and those of any lord whose city it has met. */
+    private static void castles(net.minecraft.server.MinecraftServer server, Town t, String dim, List<OpenAtlasPayload.TribeMark> out, List<int[]> points) {
+        RivalCityData data = RivalCityData.get(server);
+        for (RivalCity c : data.castles()) {
+            Optional<RivalCity> lord = data.lord(c.id()).flatMap(data::get);
+            if (!c.dim().equals(dim) || !Civilizations.knows(data, c.id(), t) && lord.filter(l -> Civilizations.knows(data, l.id(), t)).isEmpty()) continue;
+            Optional<Town> holder = RivalActs.holder(server, c.id());
+            boolean yours = holder.filter(h -> h.id().equals(t.id())).isPresent();
+            out.add(new OpenAtlasPayload.TribeMark(c.name(), c.x(), c.z(), yours ? colour(server, t) : Civilizations.colour(server, c) & 0xFFFFFF, AtlasView.CASTLE,
+                    AtlasView.castleLine(yours, holder.map(Town::name).orElse(""), lord.map(RivalCity::name).orElse(""), lord.map(l -> Civilizations.label(server, l)).orElse(""))));
+            points.add(new int[]{c.x(), c.z()});
         }
     }
 

@@ -286,6 +286,7 @@ public final class TownSheets {
         c.put("Money", SheetTags.causes(money(server, t)));
         c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD));
         c.putBoolean("Leads", t.leader().equals(p.getUUID()));
+        c.putBoolean("Reshape", TownGroundLayer.asks(p.server, t));
         c.putInt("Colour", Garrisons.colour(server, t));
         c.put("Governor", governor(p, t, t.id(), true));
         Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast)

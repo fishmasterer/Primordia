@@ -43,6 +43,8 @@ final class Townsfolk {
     /** How near its spot a citizen counts as there, and how long before one that isn't is sent again, ticks. */
     private static final double THERE = 1.6;
     private static final int AGAIN = 400;
+    /** Of the houses round a big city's old town, one in so many is called on. */
+    private static final int CALLS = 3;
     /** Listeners round a preacher leave its first blocks clear. */
     private static final double LISTEN = 3;
 
@@ -64,7 +66,7 @@ final class Townsfolk {
         int want = c.shown();
         Map<Integer, CreatureEntity> by = c.out();
         by.forEach((i, e) -> { if (i >= want) c.goIn(e); });
-        CrowdGround ground = built == null ? null : CrowdGround.of(level, middle, RivalCityLayout.footprint(built));
+        CrowdGround ground = built == null ? null : CrowdGround.of(level, middle, CityLife.about(c.ground(), built));
         Known k = built == null ? null : known(c, built, ground);
         if (k != null && by.isEmpty()) k.filling = true;
         int room = CrowdRules.ARRIVE;
@@ -288,6 +290,11 @@ final class Townsfolk {
                         || homes.stream().anyMatch(o -> Math.abs(o[0] - at[0]) + Math.abs(o[1] - at[1]) < 3)) continue;
                 homes.add(at);
             }
+        // People of a big city call on each other round the old town too, not only at the houses by the square.
+        if (c.ground().planned()) for (int i = 0; i < homes.size(); i += CALLS) {
+            int[] at = homes.get(i);
+            if (Math.max(Math.abs(at[0]), Math.abs(at[1])) > dev.primordia.core.civ.CityShape.OLD_TOWN) places.add(new CityLife.Place(CityLife.Use.HOMES, at[0], at[1], 0, 0));
+        }
         k = new Known(new CityLife.Town(places), homes);
         known.get().put(ground.grid(), k);
         return k;
@@ -296,6 +303,6 @@ final class Townsfolk {
     /** Where its people are to be found and live (tests). */
     static CityLife.Town forTestsTown(ServerLevel level, RivalCityWorld.Streets c) {
         BlockPos middle = new BlockPos(c.x(), c.y() + 1, c.z());
-        return known(c, c.built(), CrowdGround.of(level, middle, RivalCityLayout.footprint(c.built()))).town;
+        return known(c, c.built(), CrowdGround.of(level, middle, CityLife.about(c.ground(), c.built()))).town;
     }
 }

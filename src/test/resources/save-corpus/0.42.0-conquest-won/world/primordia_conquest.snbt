@@ -1,0 +1,82 @@
+{
+    DataVersion: 1,
+    Stage: "WON",
+    Seed: 4242L,
+    By: [I; -448315748, 31018116, -1619907352, -519874095],
+    X: 120,
+    Z: -64,
+    Began: 31L,
+    Cities: 46,
+    Castles: 64,
+    Cursor: 12000,
+    Places: [
+        {
+            Seed: 6923209034470174190L,
+            X: 1300,
+            Z: -900,
+            Level: 4,
+            Lord: 0L,
+            Empire: 0,
+            Status: "STANDS"
+        },
+        {
+            Seed: -77120034L,
+            X: -2100,
+            Z: 1700,
+            Level: 3,
+            Lord: 0L,
+            Empire: 4,
+            Status: "STANDS"
+        },
+        {
+            Seed: 88123L,
+            X: 900,
+            Z: 3000,
+            Level: 2,
+            Lord: 0L,
+            Empire: 5,
+            Status: "DROPPED",
+            Why: "somebody was there first"
+        },
+        {
+            Castle: 1b,
+            Seed: 551234L,
+            X: 1700,
+            Z: -1200,
+            Level: 3,
+            Lord: 6923209034470174190L,
+            Empire: 0,
+            Status: "STANDS"
+        }
+    ],
+    Empires: [
+        [I; 1000, 2000, -3000, 4000],
+        [I; 1001, 2001, -3001, 4001],
+        [I; 1002, 2002, -3002, 4002],
+        [I; 1003, 2003, -3003, 4003],
+        [I; 1004, 2004, -3004, 4004],
+        [I; 1005, 2005, -3005, 4005],
+        [I; 1006, 2006, -3006, 4006],
+        [I; 1007, 2007, -3007, 4007]
+    ],
+    Towns: [
+        {
+            Town: [I; -448315748, 31018116, -1619907352, -519874095],
+            Left: -1L,
+            Again: -1L,
+            Joined: 33L,
+            Entered: [],
+            LastOn: 1798400000000L
+        },
+        {
+            Town: [I; 1006, 2006, -3006, 4006],
+            Joined: 34L,
+            Entered: [],
+            Left: 50L,
+            Again: 60L,
+            LastOn: 1798300000000L
+        }
+    ],
+    Winner: [I; -448315748, 31018116, -1619907352, -519874095],
+    Won: 88L
+}

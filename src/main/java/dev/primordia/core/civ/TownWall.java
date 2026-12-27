@@ -44,6 +44,7 @@ public final class TownWall {
             case VILLAGE -> CityBuilder.VILLAGE_HALF;
             case TOWN, CITY -> CityGrid.WALL;
             case GREAT_CITY -> CityGrid.WALL + CityPlan.GREAT_OUT;
+            case CASTLE -> CastlePlan.RING;
         };
     }
 
@@ -169,7 +170,7 @@ public final class TownWall {
      */
     public static List<CityBuilder.Plan> before(CityKit k, CitySize size, List<CityKit> others, Map<CitySize, ? extends TownRampart.Land> lands) {
         List<CityBuilder.Plan> out = new ArrayList<>();
-        for (CitySize s : CitySize.values()) {
+        for (CitySize s : CitySize.TOWNS) {
             TownRampart.Land land = lands.get(s);
             if (land == null || s.ordinal() > size.ordinal()) continue;
             if (s != size) out.add(plan(k, s, land));

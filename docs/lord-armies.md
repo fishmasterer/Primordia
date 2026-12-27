@@ -22,7 +22,7 @@ food or more, and their side is at war.
 - An army is gathered for the best such siege if it is worth more than **0.2** with everyone, no less than alone, and then by a
   chance of what it is worth, certain from 1.
 - **Whom they call:** lords of their side who are on the roads, in no army, not besieging or running, more than six tenths full, with
-  2 days of food, within 8 usual gaps between cities. The strongest first, up to seven tenths of the side's lords, rounded up, which
+  4 days of food, within 8 usual gaps between cities. The strongest first, up to seven tenths of the side's lords, rounded up, which
   with 2 or 3 lords is all of them.
 
 ## Gathering
@@ -62,8 +62,8 @@ Its lords then think for themselves again at once. The towns that know its side 
 
 - **No influence.** Theirs pays influence for each lord called, which keeps armies from following each other. Here a lord whose army
   ended gathers no other for **3 days**. Buying cohesion back with influence is left out too.
-- **Food.** Their parties carry weeks of food, ours 3 days. So an army waiting at its gathering place is fed from that city, and
-  those who joined eat from the leader's food. Their rules of 12 and 15 days of food are 2 days here.
+- **Food.** Their parties carry weeks of food, ours 7 days. So an army waiting at its gathering place is fed from that city, and
+  those who joined eat from the leader's food. Their rules of 12 and 15 days of food are 4 days here.
 - **The least strength of 1,000** is left out: needing twice what stands in the city does that work.
 - **The ruler may be called.** Theirs never is; a side of 2 or 3 lords would have nobody to call.
 - With 3 lords or more, one stays behind while an enemy lord is making for a city of theirs.

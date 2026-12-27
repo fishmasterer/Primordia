@@ -18,7 +18,7 @@ public final class TownWallPreview {
     public static void main(String[] a) {
         for (String look : a.length == 0 ? new String[] {"hearth"} : a) {
             CityKit k = TownWall.kit(look.equals("hearth") ? "oak" : look + ":oak");
-            for (CitySize s : CitySize.values()) {
+            for (CitySize s : CitySize.TOWNS) {
                 String n = look + "-" + s.name().toLowerCase();
                 scene(n + "-hills", CityBuilder.wallPlan(k, s), true, false);
                 scene(n + "-hills-new", TownRampart.fitted(k, s, TownWallPreview::hills), true, true);

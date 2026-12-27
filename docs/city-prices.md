@@ -119,6 +119,19 @@ where flat prices gave 7,200.
 A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 400 to 1,480 on the first trip. The same trip every day soon pays
 next to nothing, and every third day about 15 to 80: a trader does best going round many cities and goods.
 
+**Wider worlds.** A new world's rings are a quarter wider (`docs/big-cities.md`, "Rings"). `RoadTradeSim` sends a player and caravans round seven cities, with every way
+taking as long as it does in the world, for 60 days in 40 worlds. Trading by road pays the same, because what limits it is how fast cities want more, not how far they are apart:
+
+| A day | Usual rings | Wide rings |
+| --- | --- | --- |
+| A player with 16 crates, 4 trips a day at most, on foot (4.3 blocks a second) | 288 | 291, in 3.6 trips |
+| The same at 7 and at 9 blocks a second | 286 and 285 | 285 and 286 |
+| The only caravan there is, before wages | 262 | 253 |
+| Each of 3, and each of 6 | 101 and 54 | 100 and 54 |
+
+The deliveries that count a day still fit: there and back to the furthest city (2,900 blocks) can be done 1.8 times a day on foot, 2.9 at 7 blocks a second and 3.7 on rails, and a trail, a road and a rail count 1, 2 and 3.
+So no price changes with the rings.
+
 A city's wants last 9 days (`RivalCityRules.WANTS_ROTATE`). Bannerlord has no wants that change, so this number is ours. It was 3: with a stock that moves this slowly a want was over
 before the city ran short of it, its price stayed at 1.08 of the usual one, and a road took 14 days to fill the bar.
 

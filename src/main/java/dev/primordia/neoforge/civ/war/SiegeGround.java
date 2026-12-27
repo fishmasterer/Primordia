@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.war.SiegeLock;
+import dev.primordia.core.civ.war.Walls;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -233,7 +234,7 @@ public final class SiegeGround {
         Optional<RivalCity> c = at(level, to.x, to.z).or(() -> at(level, from.x, from.z));
         if (c.isEmpty() || !Sieges.Geo.of(level.getServer(), c.get()).walled()) return Optional.empty();
         double x = c.get().x() + 0.5, z = c.get().z() + 0.5;
-        return SiegeLock.foot(from.x - x, from.z - z, to.x - x, to.z - z, RivalCityLayout.wallRing(c.get().size())).map(o -> {
+        return SiegeLock.foot(from.x - x, from.z - z, to.x - x, to.z - z, Sieges.Geo.of(level.getServer(), c.get()).line()).map(o -> {
             if (x + o[0] == from.x && z + o[1] == from.z) return from;
             BlockPos at = BlockPos.containing(x + o[0], from.y, z + o[1]);
             level.getChunk(at); // the way there was flown over, so it is loaded or next to it
@@ -259,6 +260,7 @@ public final class SiegeGround {
     /** Gliding ends at the edge of the locked ground, on an elytra or on a creature's own wings. */
     private static void flight(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % LOOK != 0 && !p.isFallFlying()) return;
+        bar(p);
         if (p.onGround()) dropped.get().remove(p.getUUID());
         boolean here = !p.gameMode.isCreative() && !p.isSpectator() && at(p.level(), p.getX(), p.getZ()).isPresent();
         if (here ? on.get().add(p.getUUID()) : on.get().remove(p.getUUID())) Net.send(p, new SiegeGroundPayload(here));
@@ -270,11 +272,46 @@ public final class SiegeGround {
         Notify.bar(p, Notify.Tone.NOTE, "civ.siege_lock.glide");
     }
 
+    /** Where a player last was on one side of a big city's quay or drop. */
+    private record Stood(UUID city, boolean inside, Vec3 at) {}
+
+    private static final ServerScoped<java.util.Map<UUID, Stood>> stood = ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: known again a quarter of a second later
+
+    /**
+     * A big city's quay and its drop have no wall, and a siege isn't won across them: they are barred while it is on. Whoever swims,
+     * climbs or sails over that edge is set back where they last stood, on whichever side that was.
+     */
+    private static void bar(ServerPlayer p) {
+        RivalCity c = p.gameMode.isCreative() || p.isSpectator() || !p.isAlive() ? null : at(p.level(), p.getX(), p.getZ()).orElse(null);
+        Walls walls = c == null ? null : Sieges.Geo.of(p.server, c).line();
+        if (walls == null || !walls.keep()) {
+            stood.get().remove(p.getUUID());
+            return;
+        }
+        double dx = p.getX() - (c.x() + 0.5), dz = p.getZ() - (c.z() + 0.5);
+        Stood was = stood.get().get(p.getUUID());
+        boolean inside = walls.out(dx, dz) < 1;
+        if (was != null && was.city.equals(c.id()) && was.inside != inside && walls.barred(dx, dz) && was.at.distanceTo(p.position()) < SET_BACK) {
+            p.stopRiding();
+            p.teleportTo(was.at.x, was.at.y, was.at.z);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.siege_lock.quay", c.name());
+            return;
+        }
+        stood.get().put(p.getUUID(), new Stood(c.id(), inside, p.position()));
+    }
+
+    public static void forTestsBar(ServerPlayer p) {
+        bar(p);
+    }
+
+    /** Further than this in a quarter of a second is no walk but a journey: a bed, a command, a death. */
+    private static final double SET_BACK = 16;
+
     /** Whoever was brought down lands unhurt, unless they still came down past the wall. */
     private static void landed(LivingFallEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !dropped.get().remove(p.getUUID())) return;
         Optional<RivalCity> c = at(p.level(), p.getX(), p.getZ());
-        if (c.isEmpty() || SiegeLock.side(p.getX() - (c.get().x() + 0.5), p.getZ() - (c.get().z() + 0.5), RivalCityLayout.wallRing(c.get().size())) == SiegeLock.Side.OUTSIDE) e.setCanceled(true);
+        if (c.isEmpty() || SiegeLock.side(p.getX() - (c.get().x() + 0.5), p.getZ() - (c.get().z() + 0.5), Walls.of(c.get().ground(), c.get().size())) == SiegeLock.Side.OUTSIDE) e.setCanceled(true);
     }
 
     // ---- the Wither ---------------------------------------------------------------------------------------------

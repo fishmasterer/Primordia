@@ -35,6 +35,9 @@ public final class ArmyRules {
     /** A lord weighs gathering an army this often, four times a day. */
     public static final long WEIGHS = 6000;
 
+    /** Dawns of food a lord needs to gather an army or to be called: more than half of what one carries, as in Bannerlord. */
+    public static final int FED = dev.primordia.core.civ.roam.RoamRules.FOOD / 2 + 1;
+
     /** Whether a party is full and fed enough: to gather an army, or to be called. */
     public static boolean fit(int troops, int full, int food, int needs) {
         return full > 0 && troops > FULL * full && food >= needs;

@@ -162,6 +162,16 @@ public final class AtlasView {
         };
     }
 
+    /** The kind of mark a castle has among the tribes'. */
+    public static final String CASTLE = "castle";
+
+    /** One line on a castle, for its Atlas tooltip: {@code lord} is the city whose lord has it or "", and {@code side} the civilization that city is in or "". */
+    public static String castleLine(boolean yours, String town, String lord, String side) {
+        if (yours) return "Your town holds it.";
+        if (!town.isEmpty()) return "Held by " + town + ".";
+        return lord.isEmpty() ? "It stands alone." : "Held by the lord of " + lord + (side.isEmpty() || side.equals(lord) ? "." : ", for " + side + ".");
+    }
+
     /** One line on a tribe that belongs to a rival city, for its Atlas tooltip: {@code gives} is what its cart brings, or "" while it has nothing to give. */
     public static String villageLine(String city, int size, String gives) {
         return "Belongs to " + city + ", " + size + (size == 1 ? " member." : " members.") + (gives.isEmpty() ? " It has nothing to give now." : " Brings it food and " + gives + ".");
