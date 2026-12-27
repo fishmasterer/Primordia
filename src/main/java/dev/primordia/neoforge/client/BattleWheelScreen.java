@@ -85,6 +85,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
             out.add(word(FieldCommand.Say.GO));
             out.add(word(FieldCommand.Say.ATTACK));
         }
+        if (BattleHud.forming()) out.add(word(FieldCommand.Say.HORN));
         for (FieldCommand.Say s : List.of(FieldCommand.Say.ADVANCE, FieldCommand.Say.CHARGE, FieldCommand.Say.ROUND_RIGHT, FieldCommand.Say.RESERVE, FieldCommand.Say.HOLD, FieldCommand.Say.FALL_BACK,
                 FieldCommand.Say.FOLLOW, FieldCommand.Say.SHOTS, FieldCommand.Say.OWN_CALL, FieldCommand.Say.ROUND_LEFT)) out.add(word(s));
         if (pad) {

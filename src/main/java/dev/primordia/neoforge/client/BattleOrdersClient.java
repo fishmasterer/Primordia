@@ -60,7 +60,7 @@ public final class BattleOrdersClient {
     /** Blocks a drag has to be before it draws a line. */
     private static final double DRAWN = 2.5;
     /** The letters that give orders, which do nothing else meanwhile. */
-    private static final Set<Integer> LETTERS = Set.of(GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_G);
+    private static final Set<Integer> LETTERS = Set.of(GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_B);
 
     private static List<FieldGroupsPayload.Row> groups = List.of();
     /** Which sorts of troop the next order is for, a bit each. */
@@ -215,6 +215,9 @@ public final class BattleOrdersClient {
             case GLFW.GLFW_KEY_R -> give(FieldCommand.Say.HOLD);
             case GLFW.GLFW_KEY_C -> give(FieldCommand.Say.SHOTS);
             case GLFW.GLFW_KEY_G -> give(FieldCommand.Say.OWN_CALL);
+            case GLFW.GLFW_KEY_B -> {
+                if (BattleHud.forming()) give(FieldCommand.Say.HORN);
+            }
             default -> {
                 return k >= GLFW.GLFW_KEY_0 && k <= GLFW.GLFW_KEY_9;
             }

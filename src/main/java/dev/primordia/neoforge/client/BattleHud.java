@@ -1,18 +1,24 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldNews;
+import dev.primordia.core.field.FieldTally;
 import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.field.PennantRows;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.client.moment.ArrivalMoment;
 import dev.primordia.neoforge.client.ui.FaceStills;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.FieldBlowPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
+import dev.primordia.neoforge.network.FieldNewsPayload;
+import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
+import dev.primordia.neoforge.network.FieldTallyPayload;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -23,12 +29,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -68,6 +76,21 @@ public final class BattleHud {
     private static final List<Blow> blows = new ArrayList<>();
     private static double share = -1;
     private static long drawnAt;
+    /** What the server had to say last, over the news of the groups, and since when. */
+    @Nullable private static Component word;
+    private static long wordAt;
+    private static final int WORD = 3000;
+    /** How it ended, and since when. */
+    @Nullable private static FieldTally tally;
+    private static long tallyAt;
+    /** Ticks the orders key is held to go home, how long it has been, and whether it was let go since the end: whoever still holds it was giving an order. */
+    private static final int HOME = 20;
+    private static int leaving;
+    private static boolean mayLeave;
+    /** Ticks here with nothing in the way, until the look across the field has begun, and how long that waits for the other side to load. */
+    private static final int LOADS = 40;
+    private static int here;
+    private static boolean looked;
 
     /** Nanoseconds spent drawing, and in how many frames, while pictures are taken. */
     private static long spent, frames;
@@ -155,6 +178,47 @@ public final class BattleHud {
         blows.add(new Blow(msg.from(), level.getGameTime() + Mth.clamp(msg.in(), 0, 60), msg.step()));
     }
 
+    static void accept(FieldNewsPayload msg) {
+        word = Component.literal(switch (msg.what()) {
+            case OURS_BREAKS -> Tidepool.tr("battle.news.breaks.ours");
+            case THEIRS_BREAKS -> Tidepool.tr("battle.news.breaks.theirs");
+            case FELLED -> {
+                String who = Tidepool.tr("battle.felled." + msg.sort().name().toLowerCase(Locale.ROOT));
+                yield msg.all() > 1 ? Tidepool.tr("battle.felled.again", who, msg.all()) : who;
+            }
+        });
+        wordAt = Util.getMillis();
+    }
+
+    static void accept(FieldTallyPayload msg) {
+        tally = msg.tally();
+        tallyAt = Util.getMillis();
+        word = null;
+        leaving = 0;
+        mayLeave = false;
+    }
+
+    /** Whether the armies still form up, so that the horn can be sounded. */
+    static boolean forming() {
+        return on() && told.horn() > 0;
+    }
+
+    /** Whether the battle is over, and the orders key means going home. */
+    static boolean decided() {
+        return on() && tally != null;
+    }
+
+    /** The orders key held, once it is over. It comes before {@link PlayerFormClient}, to which a press would mean something else. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void leave(ClientTickEvent.Pre e) {
+        if (!decided()) return;
+        while (PlayerFormClient.ORDERS.consumeClick()) { }
+        if (!PlayerFormClient.ORDERS.isDown() || Minecraft.getInstance().screen != null) {
+            leaving = 0;
+            mayLeave = true;
+        } else if (mayLeave && ++leaving == HOME) PacketDistributor.sendToServer(FieldOrderPayload.of(FieldCommand.Say.RETREAT, FieldCommand.ALL));
+    }
+
     /** Whether this screen is up: on a battlefield where the player leads an army. */
     static boolean on() {
         var level = Minecraft.getInstance().level;
@@ -166,12 +230,18 @@ public final class BattleHud {
         var level = Minecraft.getInstance().level;
         if (level != null && FieldLevel.is(level.dimension())) {
             blows.removeIf(b -> level.getGameTime() > b.lands + AFTER);
+            Minecraft mc = Minecraft.getInstance();
+            if (!looked && forming() && FieldMapView.known() && mc.screen == null && mc.player != null) looked = ArrivalMoment.play(FieldMapView.world(1, 1, 2)[0], ++here < LOADS);
             return;
         }
         if (told == null && ours == null) return;
         told = null;
         ours = theirs = null;
         share = -1;
+        word = null;
+        tally = null;
+        here = 0;
+        looked = false;
         news.clear();
         pennants.clear();
         blows.clear();
@@ -202,6 +272,7 @@ public final class BattleHud {
             pennants(f, now, passed);
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
             top(f, now, passed);
+            tally(f, now);
             // The order cards take the bottom while they are up.
             if (BattleOrdersClient.cardsFrom(g.guiWidth()) > 136 * f.unit) you(f, mc);
         }
@@ -228,6 +299,20 @@ public final class BattleHud {
         f.say(Tidepool.title(String.valueOf(told.theirs())), right + Fine.MEDAL + 5, y - 1, Fine.THEM_TEXT, 0);
         if (told.horn() > 0) {
             f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), c, y + 11, Fine.NEWS, 0.5);
+            f.say(Component.literal(Tidepool.tr("battle.horn.how", key())), c, y + 21, QUIET, 0.5);
+            return;
+        }
+        if (tally != null) {
+            f.say(Component.literal(Tidepool.tr("battle.end." + tally.end().name().toLowerCase(Locale.ROOT))), c, y + 11, Fine.NEWS, 0.5);
+            f.say(Component.literal(Tidepool.tr("battle.end.leave", key())), c, y + 21, QUIET, 0.5);
+            if (leaving > 0) f.bar(3, c - 24, y + 32, 48, Fine.GOLD, leaving / (double) HOME);
+            return;
+        }
+        long said = now - wordAt;
+        if (word != null && said < WORD) {
+            f.alpha(Math.min(said / 150.0, (WORD - said) / 400.0));
+            f.say(word, c, y + 11, Fine.NEWS, 0.5);
+            f.alpha(1);
             return;
         }
         news.now(now).ifPresent(line -> {
@@ -236,6 +321,50 @@ public final class BattleHud {
             f.say(Component.literal(words(line)), c, y + 11, Fine.NEWS, 0.5);
             f.alpha(1);
         });
+    }
+
+    private static String key() {
+        return PlayerFormClient.ORDERS.getTranslatedKeyMessage().getString();
+    }
+
+    /** How high a row of the tally is, and how wide a column. */
+    private static final double ROW = 17, COLUMN = 31;
+
+    /** What became of each sort of troop, at the left, where it leaves the field to look at. */
+    private static void tally(Fine f, long now) {
+        if (tally == null) return;
+        double seen = Math.min(1, (now - tallyAt) / 600.0), x = 8, y = 40;
+        boolean ran = tally.rows().stream().anyMatch(r -> r.ran() > 0), learnt = tally.rows().stream().anyMatch(r -> r.learnt() > 0);
+        List<String> heads = new ArrayList<>(List.of("stand", "hurt", "dead"));
+        if (ran) heads.add("ran");
+        if (learnt) heads.add("learnt");
+        double first = x + 13 + 6 + tally.rows().stream().mapToInt(r -> Tidepool.font().width(sort(r.sort()))).max().orElse(0) + COLUMN / 2;
+        f.alpha(seen);
+        for (int i = 0; i < heads.size(); i++) f.say(Component.literal(Tidepool.tr("battle.tally." + heads.get(i))), first + i * COLUMN, y, QUIET, 0.5);
+        y += 13;
+        for (FieldTally.Row r : tally.rows()) {
+            f.sprite("pennant_" + Fine.US + "_" + r.sort().name().toLowerCase(Locale.ROOT), x, y - 4, 19, 31);
+            f.say(Component.literal(sort(r.sort())), x + 13, y, PLAIN, 0);
+            double at = first;
+            number(f, String.valueOf(r.stand()), at, y, r.stand() > 0 ? Fine.US_TEXT : NONE);
+            number(f, String.valueOf(r.hurt()), at += COLUMN, y, r.hurt() > 0 ? Fine.NEWS : NONE);
+            number(f, String.valueOf(r.dead()), at += COLUMN, y, r.dead() > 0 ? DEAD : NONE);
+            if (ran) number(f, String.valueOf(r.ran()), at += COLUMN, y, r.ran() > 0 ? PLAIN : NONE);
+            if (learnt) number(f, "+" + r.learnt(), at + COLUMN, y, r.learnt() > 0 ? PLAIN : NONE);
+            y += ROW;
+        }
+        if (tally.felled() > 0) f.say(Component.literal(Tidepool.tr("battle.tally.felled", tally.felled())), x + 1, y + 1, Fine.NEWS, 0);
+        f.alpha(1);
+    }
+
+    private static final int PLAIN = 0xFFF2ECDD, QUIET = 0xFFC9C2B2, NONE = 0xFF9A948A, DEAD = 0xFFFF9C86;
+
+    private static void number(Fine f, String n, double x, double y, int colour) {
+        f.say(Component.literal(n), x, y, colour, 0.5);
+    }
+
+    private static String sort(Troop.Group sort) {
+        return Tidepool.tr("battle.group." + sort.name().toLowerCase(Locale.ROOT));
     }
 
     /** "Their Throwers waver". */

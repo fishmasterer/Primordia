@@ -8,12 +8,16 @@ import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlace;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldNews;
+import dev.primordia.core.field.FieldRules;
+import dev.primordia.core.field.FieldTally;
 import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.core.field.PennantRows;
 import dev.primordia.core.field.FieldScore;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.moment.FieldSweep;
+import dev.primordia.core.moment.View;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -36,6 +40,9 @@ public final class FieldTests {
         moods();
         news();
         pennants();
+        zones();
+        tally();
+        sweep();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -192,6 +199,51 @@ public final class FieldTests {
         }
         check(open == 2, "a shore is fought along");
         check(FieldSize.of(39) == FieldSize.SMALL && FieldSize.of(80) == FieldSize.MEDIUM && FieldSize.of(81) == FieldSize.LARGE, "size follows the armies");
+    }
+
+    private static void zones() {
+        for (FieldSize size : FieldSize.values()) for (FieldSide side : FieldSide.values()) {
+            List<double[]> rim = FieldRules.rim(side, size);
+            boolean on = true, near = true;
+            for (int i = 0; i < rim.size(); i++) {
+                double[] a = rim.get(i), b = rim.get((i + 1) % rim.size());
+                on &= FieldRules.inZone(side, size, a[0], a[1], 0.5) && !FieldRules.inZone(side, size, a[0], a[1], -0.5);
+                near &= Math.hypot(a[0] - b[0], a[1] - b[1]) <= FieldRules.RIM + 1;
+            }
+            check(on && near && rim.size() >= 20, "banners stand on the rim of a zone, all the way round: " + side + " " + size + " " + rim.size());
+        }
+    }
+
+    private static void tally() {
+        FieldTally.Count c = new FieldTally.Count();
+        for (int i = 0; i < 5; i++) c.one(Troop.Group.SHOTS, FieldTally.Fate.STANDS);
+        c.one(Troop.Group.LINE, FieldTally.Fate.HURT);
+        c.one(Troop.Group.LINE, FieldTally.Fate.DEAD);
+        c.one(Troop.Group.LINE, FieldTally.Fate.RAN);
+        c.learnt(Troop.Group.LINE, 3.4);
+        c.learnt(Troop.Group.LINE, 4.2);
+        FieldTally t = c.end(FieldTally.End.WON, 2);
+        check(t.rows().equals(List.of(new FieldTally.Row(Troop.Group.LINE, 0, 1, 1, 1, 8), new FieldTally.Row(Troop.Group.SHOTS, 5, 0, 0, 0, 0))), "each sort of troop is counted, the line first: " + t);
+        check(t.rows().getFirst().came() == 3 && t.felled() == 2, "and nobody is left out");
+    }
+
+    private static void sweep() {
+        double[] ground = {70, 70, 74, 96, 80, 70, 68, 90, 70, 70};
+        FieldSweep s = new FieldSweep(new double[]{10, -80}, new double[]{10, 45}, ground);
+        boolean over = true, on = true;
+        double last = -100;
+        for (double t = 0; t < FieldSweep.ACROSS; t += 0.02) {
+            View v = s.view(t);
+            double at = Math.max(0, Math.min(1, (v.z() + 80) / 125)) * (ground.length - 1);
+            int i = Math.min((int) at, ground.length - 2);
+            over &= v.y() > ground[i] + (ground[i + 1] - ground[i]) * (at - i) + 3;
+            on &= v.z() >= last - 1e-9 && v.own() == 0 && Math.abs(v.yaw()) < 40;
+            last = v.z();
+        }
+        check(over, "the look across never goes through a hill");
+        check(on && last > 44, "and goes one way, to where the enemy stands, looking ahead: " + last);
+        View end = s.view(FieldSweep.ACROSS + 0.01);
+        check(end.own() == 1 && Math.abs(end.yaw()) < 1e-6 && Math.abs(end.pitch()) < 1e-6 && end.black() > 0.9 && s.view(FieldSweep.LENGTH).black() < 1e-6, "then the leader looks out of their own eyes at the enemy");
     }
 
     private static void check(boolean ok, String what) {

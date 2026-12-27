@@ -3,10 +3,12 @@ package dev.primordia.neoforge.civ.field;
 import dev.primordia.core.field.FieldLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundTickingStatePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.util.ProgressListener;
 import net.minecraft.world.level.ChunkPos;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.storage.DerivedLevelData;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * A battle world ({@link FieldWorlds}): one kind of land, and nothing in it ever changes. That is held here, at the one
@@ -45,6 +48,9 @@ public final class FieldLevel extends ServerLevel {
 
     private final FieldLand land;
     private boolean marking, placing;
+    /** One tick in so many goes by while it is slowed, and the server's tick at which it is itself again; 0 for not slowed. */
+    private static final int SLOW = 3;
+    private int slowUntil;
 
     FieldLevel(MinecraftServer server, FieldLand land, LevelStem stem) {
         super(server, server.executor, server.storageSource, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key(land), stem,
@@ -71,7 +77,30 @@ public final class FieldLevel extends ServerLevel {
         return land;
     }
 
-    /** Runs a change to its blocks that is allowed: the banners along an edge, and nothing else. */
+    /** Slows this field, and what its players see of it, for so many of the server's ticks. No other level is touched. Nothing happens on a server that doesn't run at its usual speed. */
+    void slow(int ticks) {
+        var rate = getServer().tickRateManager();
+        if (!rate.runsNormally() || rate.tickrate() != 20) return;
+        slowUntil = getServer().getTickCount() + ticks;
+        for (ServerPlayer p : players()) p.connection.send(new ClientboundTickingStatePacket(20f / SLOW, false));
+    }
+
+    /** Whether it stands still this tick. */
+    boolean held() {
+        int left = slowUntil - getServer().getTickCount();
+        return left > 0 && left % SLOW != 0;
+    }
+
+    @Override
+    public void tick(BooleanSupplier hasTime) {
+        if (slowUntil > 0 && getServer().getTickCount() >= slowUntil) {
+            slowUntil = 0;
+            for (ServerPlayer p : players()) p.connection.send(ClientboundTickingStatePacket.from(getServer().tickRateManager()));
+        }
+        if (!held()) super.tick(hasTime);
+    }
+
+    /** Runs a change to its blocks that is allowed: the banners along an edge and round a zone, and nothing else. */
     void mark(Runnable change) {
         marking = true;
         try {
