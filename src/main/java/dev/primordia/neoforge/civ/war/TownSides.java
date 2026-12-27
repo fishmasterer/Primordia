@@ -91,11 +91,8 @@ public final class TownSides {
         }
     }
 
-    // memory-only: the tick somebody of a side was last seen. After a restart nobody has been, until someone is.
-    private static final ServerScoped<Map<UUID, Long>> SEEN = ServerScoped.of(HashMap::new);
-
-    // memory-only: sides a test says nobody is there of, whoever is.
-    private static final ServerScoped<Set<UUID>> GONE = ServerScoped.of(java.util.HashSet::new);
+    private static final ServerScoped<Map<UUID, Long>> SEEN = ServerScoped.of(HashMap::new); // memory-only: the tick somebody of a side was last seen; after a restart nobody has been, until someone is
+    private static final ServerScoped<Set<UUID>> GONE = ServerScoped.of(java.util.HashSet::new); // memory-only: sides a test says nobody is there of, whoever is
 
     public static boolean enabled() {
         return RealmWars.enabled() && PrimordiaConfig.get(PrimordiaConfig.TOWN_WARS);
