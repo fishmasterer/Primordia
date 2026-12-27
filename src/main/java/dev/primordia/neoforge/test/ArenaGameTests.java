@@ -72,6 +72,27 @@ public final class ArenaGameTests {
         a.done(apex);
     }
 
+    /** In the desert there are fallen pillars to step up on, and a floor of sand that holds over a hole. */
+    @GameTest(template = "floor", batch = "arenaSand", timeoutTicks = 200)
+    public static void theDesertsFloorIsSandWithRockToStandOn(GameTestHelper helper) {
+        Arena a = Arena.make(helper);
+        a.fill(-20, -2, -20, 20, -1, 20, Blocks.SAND);
+        a.fill(-12, -5, -12, -5, -1, -5, Blocks.AIR);
+        Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.DESERT);
+        helper.runAfterDelay(40, () -> {
+            int rock = 0;
+            for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+                if (Math.hypot(x, z) > R - 1) continue;
+                helper.assertTrue(is(a, x, -1, z, Blocks.SAND), "Sand to dig in at " + x + " " + z + ": " + a.level().getBlockState(a.at(x, -1, z)));
+                if (!is(a, x, 0, z, Blocks.CUT_SANDSTONE)) continue;
+                rock++;
+                helper.assertTrue(a.level().getBlockState(a.at(x, 1, z)).isAir(), "One step up at " + x + " " + z);
+            }
+            helper.assertTrue(rock == 60, "Six fallen pillars: " + rock);
+            helper.succeed();
+        });
+    }
+
     private static boolean is(Arena a, int x, int y, int z, Block b) { return a.level().getBlockState(a.at(x, y, z)).is(b); }
 
     private static int top(Arena a, int x, int z) {

@@ -192,7 +192,7 @@ public final class JournalScenes {
                     step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("tribe_tools", List.of(
-                    step("Stake a weapon rack.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Stake an Armoury.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Raise the Chief's Staff.", "Use it on the Totem once.", you(Spot.LEFT), item("primordia:tribe_chief_staff", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)),
                     step("Strike the Alarm Drum.", "Everyone takes up arms.", item("primordia:alarm_drum", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("camp_rooms", List.of(
@@ -248,7 +248,7 @@ public final class JournalScenes {
             new Scene("dealings", List.of(
                     step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
-                    step("Stand together.", "It goes to war beside you.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+                    step("Bargain.", "Ask for a war beside you, or an end to trade.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("demands", List.of(
                     step("Visit a chief.", "Be hard on it shows what you can ask.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Demand tribute.", "The weaker they are, the sooner they pay.", wild(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),

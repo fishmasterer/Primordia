@@ -79,7 +79,7 @@ public final class VehicleCheck {
         }
         if (!air) first(l, p -> p.on().equals(java.util.Set.of(Domain.AIR))).ifPresent(p -> add(out, Code.LOCKED, "Hold " + VehicleTuning.AIR_CITIES + " cities to build air vehicles.", p));
 
-        if (VehicleParts.helm(l).isEmpty()) add(out, Code.BENCH, "It needs a bench.", null);
+        if (VehicleParts.helm(l).isEmpty()) add(out, Code.BENCH, "Nobody can drive it.", null);
         l.modules().stream().filter(p -> !ShipLayout.Space.VEHICLE.holds(p)).findFirst().ifPresent(p -> add(out, Code.OUTSIDE, "A part sticks out of the build space.", p));
         l.modules().stream().filter(p -> l.modules().stream().anyMatch(q -> q != p && q.over(p))).findFirst().ifPresent(p -> add(out, Code.OVERLAP, "Two parts share a cell.", p));
         List<Placed> loose = FlightCheck.loose(l);
@@ -158,7 +158,8 @@ public final class VehicleCheck {
     /** What the editor offers for a line: to make the one change that clears it, to put what is missing in the hand, or to show the part at fault. */
     public static Optional<Fix> fix(Issue i, ShipLayout l) {
         return switch (i.code()) {
-            case BENCH, OARS_SEAT -> put(l, BENCH, "Add a bench.");
+            case BENCH -> put(l, BENCH, "Put a bench here.");
+            case OARS_SEAT -> put(l, BENCH, "Add a bench.");
             case NO_MOVER, LANDING -> put(l, WHEEL, "Add a pair of wheels.");
             case CARRY -> put(l, first(l, VehiclePartSpec::step).map(Placed::id).orElse(WHEEL), "Add another pair.");
             case FLOAT -> put(l, HULL, "Add a hull section.");

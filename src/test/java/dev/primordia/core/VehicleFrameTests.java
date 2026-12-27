@@ -111,13 +111,20 @@ public final class VehicleFrameTests {
     /** The editor says the Shipyard's words, or its own where those are about ships. */
     static void words() throws Exception {
         String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
-        String screen = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/client/VehicleEditorScreen.java"));
-        var key = java.util.regex.Pattern.compile("\"(vehicle\\.[a-z_.]*[a-z_])\"").matcher(screen);
-        while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
-        for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "seconds"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
-        for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.editor.fine." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
-        for (PartSection s : PartSection.values()) check("words for the section " + s, lang.contains("ui.vehicle.section." + s.key() + "\"") && lang.contains("ui.vehicle.section." + s.key() + ".hint\""));
-        for (Group g : Group.values()) check("words for the list " + g, lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + "\"") && lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + ".about\""));
+        for (String file : new String[]{"VehicleEditorScreen", "YardScreen", "YardDraw"}) {
+            String screen = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/client/" + file + ".java"));
+            var key = java.util.regex.Pattern.compile("\"(vehicle\\.[a-z_.]*[a-z_])\"").matcher(screen);
+            while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
+            // What the Yard offers for a card is named by its last word, and what can't be taken back is asked about.
+            var offer = java.util.regex.Pattern.compile("\\b(word|twice)\\(\"([a-z_]+)\"").matcher(screen);
+            while (offer.find()) check("words for " + offer.group(2), lang.contains("ui.vehicle.yard." + offer.group(2) + "\"") && (offer.group(1).equals("word") || lang.contains("ui.vehicle.yard." + offer.group(2) + ".ask\"")));
+        }
+        for (String k : new String[]{"editor.do.change", "editor.do.again", "editor.do.build", "yard.change", "yard.tow", "yard.again", "yard.build", "yard.lock", "yard.unlock", "yard.sure",
+                "yard.tab.vehicles", "yard.tab.designs", "yard.tab.lost", "yard.tab.starters", "yard.stands.change", "yard.stands.aboard", "yard.stands.in_work", "yard.stands.knocked_out", "yard.stands.flying", "yard.stands.away", "yard.stands.towed",
+                "editor.bar.speed", "editor.bar.health", "editor.bar.power"}) check("words for " + k, lang.contains("ui.vehicle." + k + "\""));
+        for (String k : new String[]{"weight", "speed", "airspeed", "holds", "hull", "cargo", "seats", "seconds"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\""));
+        for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.yard.for." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
+        for (Group g : Group.values()) check("words for the list " + g, lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + "\""));
         Set<PartSection> used = new HashSet<>();
         for (String id : VehicleParts.ids()) used.add(PartSection.of(id, VehicleParts.get(id).orElseThrow().does()));
         check("every section has parts", used.size() == PartSection.values().length);

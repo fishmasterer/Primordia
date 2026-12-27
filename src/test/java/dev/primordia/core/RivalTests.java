@@ -49,6 +49,7 @@ public final class RivalTests {
         raidsAndTrialRules();
         feudsAndAlliances();
         netherCamps();
+        kindsOfCamp();
         playtestDec22();
         routines();
         earlyPeoples();
@@ -151,6 +152,54 @@ public final class RivalTests {
         check("no Nest on a rival's land", dev.primordia.core.nest.NestLevels.placeRefusal(0, 5, -1, true).equals("entity.nest_block.rival_land"));
         check("a Nest off it is fine", dev.primordia.core.nest.NestLevels.placeRefusal(0, 5, -1, false).isEmpty());
         check("the old rule still holds", dev.primordia.core.nest.NestLevels.placeRefusal(0, 5, -1).isEmpty());
+    }
+
+    /** Tribe plan, step 3: the five kinds of camp, in every land. */
+    static void kindsOfCamp() {
+        java.util.List<CampPlan.Biome> lands = new java.util.ArrayList<>(CampPlan.ALL);
+        for (CampPlan.NetherKit k : CampPlan.NETHER) lands.add(k.kit());
+        String bad = "";
+        for (CampPlan.Biome b : lands) {
+            java.util.Set<java.util.Map<CampPlan.Pos, String>> five = new java.util.HashSet<>();
+            for (var kind : dev.primordia.core.tribe.RivalKind.values()) {
+                String who = b.name() + " " + kind;
+                var plan = CampPlan.camp(b, "lime", 4, CampPlan.Mood.CURIOUS, kind);
+                five.add(plan);
+                if (!CampPlan.TOTEM_LOWER.equals(plan.get(CampPlan.totem(0)))) bad += who + ": no Totem; ";
+                if (!plan.getOrDefault(new CampPlan.Pos(0, 1, 0), "").contains("campfire")) bad += who + ": no fire; ";
+                if (!plan.getOrDefault(CampPlan.GUEST_FLAG, "").contains("wall_banner")) bad += who + ": no flag; ";
+                if (plan.keySet().stream().anyMatch(p -> Math.abs(p.x()) > CampPlan.REACH + 1 || Math.abs(p.z()) > CampPlan.REACH + 1)) bad += who + ": out of reach; ";
+                if (plan.values().stream().filter(v -> v.contains("lime_")).count() < 8) bad += who + ": hardly any colour; ";
+                if (CampPlan.netherKit(b) != null) {
+                    for (String v : plan.values()) if (CampPlan.burnsOrOverworld(v) || v.endsWith(":water")) bad += who + ": " + v + "; ";
+                }
+                if (!walksIn(plan)) bad += who + ": no way in from the gap to the fire; ";
+            }
+            if (five.size() != 5) bad += b.name() + ": two camps alike; ";
+        }
+        check("five kinds of camp in every land: Totem, fire, flag, colour, a way in, and nothing that burns in the Nether" + (bad.isEmpty() ? "" : " (" + bad + ")"), bad.isEmpty());
+        check("a planet's camps are as they were", CampPlan.camp(CampPlan.PLAINS, "red", 1, CampPlan.Mood.PLAIN).values().stream().noneMatch(v -> v.contains("skull")));
+    }
+
+    /** Whether something two blocks tall can walk on the flat from the gap in the fence to the fire's ring. */
+    private static boolean walksIn(java.util.Map<CampPlan.Pos, String> plan) {
+        java.util.ArrayDeque<int[]> next = new java.util.ArrayDeque<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        next.add(new int[]{0, 13});
+        while (!next.isEmpty()) {
+            int[] at = next.poll();
+            if (Math.abs(at[0]) > 13 || Math.abs(at[1]) > 14 || !seen.add(at[0] * 100L + at[1])) continue;
+            boolean free = !plan.getOrDefault(new CampPlan.Pos(at[0], 0, at[1]), "").endsWith(":water");
+            for (int y = 1; y <= 2; y++) {
+                String s = plan.getOrDefault(new CampPlan.Pos(at[0], y, at[1]), "minecraft:air");
+                free &= s.endsWith(":air") || s.contains("banner") || s.contains("carpet") || s.contains("_roots") && !s.contains("mangrove");
+            }
+            if (!free) continue;
+            if (Math.hypot(at[0], at[1]) < 3.7) return true;
+            // Out through the gap and round the outside is no way in.
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (at[1] + d[1] <= 13 && (at[1] < 12 || Math.abs(at[0] + d[0]) <= 1)) next.add(new int[]{at[0] + d[0], at[1] + d[1]});
+        }
+        return false;
     }
 
     /** Nether integration, step 3: Nether rival camps. */
@@ -628,7 +677,7 @@ public final class RivalTests {
         drum = drum.trialFailed(5, false).rival();
         check("without drums it needs a breather", !drum.trialOpen(5));
         check("a Mender's Hut doubles the healer", dev.primordia.core.tribe.TribeCombatRules.healAmount(true) == 2 * dev.primordia.core.tribe.TribeCombatRules.healAmount(false));
-        check("five hut kinds, three weapon racks, three instrument stands and the Smoke Rack, all but the Den optional extras", dev.primordia.core.tribe.HutKind.values().length == 12
+        check("seven huts to plan, all but the Den optional extras, and six old racks and stands", dev.primordia.core.tribe.HutKind.values().length == 13
                 && dev.primordia.core.tribe.HutKind.MENDER.limit() == 1 && dev.primordia.core.tribe.HutKind.DRUM_CIRCLE.styles().size() == 3);
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
@@ -681,13 +730,13 @@ public final class RivalTests {
         for (Diet d : Diet.values()) {
             Set<dev.primordia.core.tribe.HutKind> seen = new HashSet<>();
             for (long s = -20; s < 20; s++) seen.add(dev.primordia.core.tribe.RivalSpoils.hut(d, s, all).orElseThrow());
-            check("spoils: a " + d + " rival has three or four huts to give, never a Den", seen.size() >= 3 && !seen.contains(dev.primordia.core.tribe.HutKind.DEN));
+            check("spoils: a " + d + " rival has two to four huts to give, never a Den", seen.size() >= 2 && !seen.contains(dev.primordia.core.tribe.HutKind.DEN));
         }
         var first = dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, all).orElseThrow();
-        check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.RACK_AXE
-                && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.RACK_SPEAR);
+        check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.ARMOURY
+                && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.WATCH_POST);
         check("spoils: with its own all built, any other but the Den", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0,
-                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.STAND_HORN).orElseThrow() == dev.primordia.core.tribe.HutKind.STAND_HORN);
+                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.SMOKE_RACK).orElseThrow() == dev.primordia.core.tribe.HutKind.SMOKE_RACK);
         check("spoils: nothing left but Dens is food", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0, k -> k == dev.primordia.core.tribe.HutKind.DEN).isEmpty());
         check("spoils: four rivals make a set", java.util.stream.IntStream.range(0, 4).map(dev.primordia.core.tribe.RivalSpoils::piece).distinct().count() == 4
                 && dev.primordia.core.tribe.RivalSpoils.piece(4) == 0);

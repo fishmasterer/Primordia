@@ -41,6 +41,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int GOAL = 25, SPECIALTY = 26;
     /** The chief enters the championship that is open. */
     public static final int CONTEST = 27;
+    /** Which weapon a job takes from the Armoury: "job|weapon". */
+    public static final int WEAPON = 28;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a squad's id and a member's) can be longer than a name. */

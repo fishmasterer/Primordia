@@ -66,6 +66,13 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
         return sum / 200;
     }
 
+    /** The same weapon with nothing over {@code most}: each better piece is the one of that tier with its place and kind, and of its pair the lighter or the heavier as it was. */
+    public Design heldTo(int most) {
+        Design d = this;
+        for (Piece p : pieces()) if (p.tier > most) d = d.with(p.at(most));
+        return d;
+    }
+
     /** The highest tier among its pieces, which is what a place must have opened to make it. */
     public int topTier() { return pieces().stream().mapToInt(p -> p.tier).max().orElse(1); }
 

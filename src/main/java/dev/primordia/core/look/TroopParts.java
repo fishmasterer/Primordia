@@ -19,6 +19,8 @@ public final class TroopParts {
     private TroopParts() {}
 
     public static final String PREFIX = "primordia:troop_";
+    /** What a tribe's people wear begins with this ({@link KinWear}): art only too, and seated on a body the same way. */
+    public static final String KIN = "primordia:kin_";
     /** The shapes a species' bone takes, the same for all its troops. */
     public static final List<String> STYLES = List.of("horned", "crested", "spined");
 
@@ -26,7 +28,7 @@ public final class TroopParts {
     private static final List<String> SOFT = List.of("man", "sac", "tube", "gland", "stack", "crest", "tusk", "hump", "pincer", "hackle", "rump", "quill");
 
     public static boolean is(String partId) {
-        return partId != null && partId.startsWith(PREFIX);
+        return partId != null && (partId.startsWith(PREFIX) || partId.startsWith(KIN));
     }
 
     /** The part of a name in the list of troops, as a species of a style grows it: the plain ones, manes and mantles are the same for all. */
@@ -47,7 +49,7 @@ public final class TroopParts {
 
     /** Whether it is drawn as part of the mouth, so that blades on the jaw open with the bite. */
     static boolean onMouth(String partId) {
-        return is(partId) && (List.of("horn", "jaws", "sac", "tube", "tusk", "pincer").stream().anyMatch(n -> partId.startsWith(n, PREFIX.length())));
+        return partId != null && partId.startsWith(PREFIX) && (List.of("horn", "jaws", "sac", "tube", "tusk", "pincer").stream().anyMatch(n -> partId.startsWith(n, PREFIX.length())));
     }
 
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */
