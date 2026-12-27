@@ -1336,6 +1336,9 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> SIEGES = Versioned.nbt("sieges")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::siegeCampsHavePlots)
+            // v3 (sieges in phases): what the walls have lost, how long the camp stood and was manned, a sally, and who leads it. An older siege has
+            // none of it, so the step changes nothing.
+            .step(2, tag -> tag)
             .build();
 
     /** v2 (the camp's plots): what a camp was assembling, in the order it was started, takes a plot each. */

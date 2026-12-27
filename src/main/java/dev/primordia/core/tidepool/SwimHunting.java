@@ -5,7 +5,8 @@ import dev.primordia.core.genome.PartPlacement;
 
 /**
  * The meat-eater's way through the sea, so hunting is a game of its own and not just swimming into things and
- * biting. Three rules, each with a part that answers it:
+ * biting. Three rules, each with a part that answers it, and three that keep a fight winnable ({@link #AIM},
+ * {@link #maxChasers}, {@link #FLINCH_TICKS}):
  * <ul>
  *   <li><b>Strike.</b> A bite while sprint-swimming lands {@link #STRIKE} times as hard, so speed is a weapon and
  *       the jet fin pays off for hunters, like Spore's cell-stage charge parts.</li>
@@ -24,6 +25,28 @@ public final class SwimHunting {
     public static final float SHELL = 0.5f;
     /** A bitten Glimmerfry's escape speed in blocks a tick. */
     public static final double DART = 0.45;
+
+    /** Blocks added on every side of a swimmer when aiming at it: it is drawn tiny, but isn't a pinprick to hit. */
+    public static final float AIM = 0.25f;
+    /** Ticks a bitten swimmer can't bite back (never an apex). */
+    public static final int FLINCH_TICKS = 10;
+    /** Ticks nothing new takes a Spawnling after a chaser died, was shaken off or gave up: 6 seconds. */
+    public static final int REST_TICKS = 120;
+
+    /** The most swimmers (apexes aside) that may chase one Spawnling at this growth step at once. */
+    public static int maxChasers(int step) {
+        return step < 2 ? 1 : 2;
+    }
+
+    /** Whether one more swimmer may take a Spawnling at this step, with this many on it and this long since one let go. */
+    public static boolean mayChase(int step, int chasers, long ticksSinceLetGo) {
+        return chasers < maxChasers(step) && ticksSinceLetGo >= REST_TICKS;
+    }
+
+    /** Whether the crowd rules, the flinch and the easy aim leave this kind out: the apexes play by their own rules. */
+    public static boolean apex(MicroSwimmers.Kind kind) {
+        return kind.role == MicroSwimmers.Role.APEX;
+    }
 
     /** A Spawnling bite after the strike and shell rules. */
     public static float bite(float base, boolean sprinting, MicroSwimmers.Kind target, Genome body) {

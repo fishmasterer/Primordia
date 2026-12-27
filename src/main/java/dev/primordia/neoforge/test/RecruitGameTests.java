@@ -189,7 +189,13 @@ public class RecruitGameTests {
         // Held by a town: whoever waits first at each voice is left for it.
         RivalCityData.get(server).put(RivalCityData.get(server).standing(c.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true))));
         var first = Recruits.forTestsOffers(at.p, c.id(), false).by().values().stream().map(l -> l.getFirst().troop()).toList();
-        CityTroops.dawn(server, robbed.withGarrison(List.of()), 12);
+        RivalCity bare = robbed.withGarrison(List.of());
+        helper.assertTrue(CityTroops.dawn(server, bare, 12).roster().size() == 0, "Nobody hires in a city that was only just taken");
+        RivalCityData.get(server).put(RivalCityData.get(server).standing(c.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, -20, false, true))));
+        dev.primordia.neoforge.civ.war.HeldCities.forTestsLimit(server, c.id(), at.town.id(), 0);
+        helper.assertTrue(CityTroops.dawn(server, bare, 12).roster().size() == 0, "nor where the town lets it cost nothing");
+        dev.primordia.neoforge.civ.war.HeldCities.forTestsLimit(server, c.id(), at.town.id(), 5000);
+        helper.assertTrue(CityTroops.dawn(server, bare, 12).roster().size() > 0, "Its governor hires within the limit");
         helper.assertTrue(Recruits.forTestsOffers(at.p, c.id(), false).by().values().stream().map(l -> l.getFirst().troop()).toList().equals(first) && waiting(at, c) == first.stream().filter(t -> !t.isEmpty()).count(), "The first of each stays for its holder: " + first);
         done(helper, at, c.id());
     }
