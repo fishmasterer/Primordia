@@ -288,14 +288,18 @@ public final class CreatureLook {
         // Parts with art: one coloured sheet each.
         Map<String, PartArt> used = new LinkedHashMap<>();
         Diet diet = Diet.NONE;
+        String apex = ApexLook.of(g);
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (ApexLook.is(p.partId())) art.get(p.partId()).ifPresent(a -> used.putIfAbsent(p.partId(), a));
             if (def == null) continue;
             if (def.slot().is(PartSlot.MOUTH)) diet = diet.combine(def.diet());
             // A tier id can wear a lower tier's art (tier IV wears tier III's); key it by the placement's own id so
             // the sheet and the art always agree on the name (Sky's crash: a tier IV mouth had no sheet).
             String id = p.partId();
-            art.get(id).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
+            if (apex != null && ApexLook.covers(def)) continue;
+            var own = apex == null ? java.util.Optional.<PartArt>empty() : art.get(ApexLook.limb(apex, def));
+            (own.isPresent() ? own : art.get(id)).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }
 
@@ -711,6 +715,7 @@ public final class CreatureLook {
         if (kit != null) {
             // A sculpted head has its own mouth; the mouth part's art stays off it.
             drawn.add(kit.index());
+            if (ApexLook.of(genome) != null) for (int i = 0; i < placements.size(); i++) if (parts.get(placements.get(i).partId()).filter(ApexLook::covers).isPresent()) drawn.add(i);
             // ...unless the head leaves a place for one (an at_mouth marker): then the creature's own mouth part goes there.
             mouthAt = kit.art().geo().bone("at_mouth").orElse(null);
             if (mouthAt == null) {
