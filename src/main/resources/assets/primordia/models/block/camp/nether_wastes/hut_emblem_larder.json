@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_emblem_larder",
+ "textures": {
+  "particle": "minecraft:block/nether_bricks",
+  "wood": "minecraft:block/nether_bricks"
+ }
+}

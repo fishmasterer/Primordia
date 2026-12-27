@@ -21,5 +21,10 @@
         species: {
             "4f96ee85-6f48-2a62-df91-0f02d13787e1": {befriended: 1, name: "Yarix", pieces: {"primordia:tail_fins": "given"}, study: 3}
         }
+    },
+    "primordia:tide_pool": {
+        growth: 218,
+        food: {meat: 3, plant: 20},
+        moisture: 400
     }
 }

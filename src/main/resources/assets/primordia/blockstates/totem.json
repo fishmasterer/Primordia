@@ -40,7 +40,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "1|2|3|4|5"
+        "trophies": "1|2|3|4|5",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_trophy_1"
@@ -50,7 +51,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "2|3|4|5"
+        "trophies": "2|3|4|5",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_trophy_2"
@@ -60,7 +62,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "3|4|5"
+        "trophies": "3|4|5",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_trophy_3"
@@ -70,7 +73,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "4|5"
+        "trophies": "4|5",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_trophy_4"
@@ -80,7 +84,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "5"
+        "trophies": "5",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_trophy_5"
@@ -90,7 +95,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "0"
+        "trophies": "0",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_crest_0"
@@ -100,7 +106,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "1"
+        "trophies": "1",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_crest_1"
@@ -110,7 +117,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "2"
+        "trophies": "2",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_crest_2"
@@ -120,7 +128,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "3"
+        "trophies": "3",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_crest_3"
@@ -130,7 +139,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "4"
+        "trophies": "4",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_crest_4"
@@ -140,7 +150,8 @@
       "when": {
         "half": "upper",
         "carved": "true",
-        "trophies": "5"
+        "trophies": "5",
+        "tall": "false"
       },
       "apply": {
         "model": "primordia:block/totem_crest_5"

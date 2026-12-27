@@ -2673,6 +2673,39 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** With the stage's apex dealt with, each other land's is an optional hunt that pays once, and less. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void otherLandsApexesAreHuntsThatPayOnce(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        java.util.function.Function<dev.primordia.neoforge.progress.ApexDesigns.Lair, Integer> pays = land -> {
+            CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+            apex.setNoAi(true);
+            apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), land.design));
+            apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+            int before = Evolution.get(p).dna();
+            dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "defeated");
+            apex.discard();
+            return Evolution.get(p).dna() - before;
+        };
+        var jungle = dev.primordia.neoforge.progress.ApexDesigns.Lair.JUNGLE;
+        var desert = dev.primordia.neoforge.progress.ApexDesigns.Lair.DESERT;
+        int first = pays.apply(jungle), second = pays.apply(desert), again = pays.apply(desert), old = pays.apply(jungle);
+        int hunt = dev.primordia.core.progress.StageGoals.HUNT_DNA;
+        helper.assertTrue(first >= dev.primordia.core.progress.StageGoals.APEX_DNA && second >= hunt && second < first && again == 0 && old == 0, "Paid " + first + ", " + second + ", " + again + ", " + old);
+        var g = Evolution.get(p).goals();
+        helper.assertTrue(g.hunts().dealt().equals(java.util.Set.of("JUNGLE", "DESERT")) && !g.lairWaits(), "Remembered: " + g.hunts());
+        var onIt = g.withLair(5, 6).withHunts(g.hunts().to("SNOWY"));
+        helper.assertTrue(onIt.lairWaits() && !onIt.withHunts(onIt.hunts().withDealt("SNOWY")).lairWaits(), "The next lair waits until its apex is dealt with");
+        var codec = dev.primordia.neoforge.stage.CreatureProgress.Goals.CODEC;
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var tag = codec.encodeStart(ops, onIt).getOrThrow();
+        helper.assertTrue(codec.parse(ops, tag).getOrThrow().equals(onIt), "Saved and loaded");
+        ((net.minecraft.nbt.CompoundTag) tag).remove("hunts");
+        helper.assertTrue(!codec.parse(ops, tag).getOrThrow().lairWaits(), "A save from before the hunts has its lair behind it");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "goal")
     public static void calmingTheApexPaysThePeacefulPath(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);

@@ -41,6 +41,7 @@ public enum Motes {
     /** Bits of a body, in its colours. */ FUR, FEATHER, SCALE, PLATE,
     /** DNA on its way to the player. */ DNA,
     /** Life in the air of a place. */ INSECT, FIREFLY, SEED,
+    /** Off a camp's fire. */ EMBER,
     /** What the wind carries: sand, snow, wisps of cloud. */ STREAK,
     /** In water. */ BUBBLE, PLANKTON,
     /** Under the ground. */ SPORE, GLOWDUST;

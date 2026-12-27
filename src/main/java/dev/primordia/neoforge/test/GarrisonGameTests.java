@@ -438,7 +438,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(own.count() == 6, "All six come: " + own.count());
         // Few enough that they stay and fight, and far better: they are beaten.
         helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own,
-                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), 7, 4)) == Fields.Answer.COMING, "They may go");
+                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3), 7, 4)) == Fields.Answer.COMING, "They may go");
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> {
             int made = 0;
             for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) made++;
@@ -550,7 +550,61 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** Two armies large enough go to a battlefield, and the leader comes back to where they met. */
+    /** The leader of a won fight chooses who and what comes along. More than can be guarded or carried is refused, and a weapon is only put on at a Nest. */
+    @GameTest(template = "floor", batch = "won_field", timeoutTicks = 200)
+    public static void aWonFieldIsChosenFrom(GameTestHelper helper) {
+        Place at = place(helper, "Spoilwick", 0, 0);
+        UUID foes = meet(helper, at, 12, 40, 600);
+        var server = at.p.server;
+        dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(Presets.ALL.get("starter").apply(UUID.randomUUID()),
+                dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+        FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
+                theirs = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
+        List<Captured.Down> down = new ArrayList<>();
+        for (FieldForce.Unit u : theirs.units()) {
+            for (int i = 0; i < u.count(); i++) theirs.ledger().fell(server, u, false);
+            down.add(new Captured.Down(theirs, u, u.count()));
+        }
+        at.p.getInventory().clearContent();
+        int food = Armies.of(at.p).orElseThrow().food();
+        AfterBattle.forTestsWon(server, ours, down);
+        var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
+        List<Integer> one = new ArrayList<>(java.util.Collections.nCopies(field.caught().size(), 0)), all = field.caught().stream().map(Squad::size).toList();
+        one.set(one.size() - 1, 1);
+        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(one, java.util.Set.of(), 0, 0));
+        helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isPresent(), "Nobody chooses before they have seen it");
+        AfterBattle.forTestsShow(at.p);
+        boolean arms = !field.spoils().weapons().isEmpty();
+        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(one, arms ? java.util.Set.of(0) : java.util.Set.of(), 2, 1));
+        Party now = Armies.of(at.p).orElseThrow();
+        helper.assertTrue(now.captives().size() == 1, "One captive comes along and the others go free: " + now.captives().size());
+        helper.assertTrue(now.food() == food + 8, "One load of food: " + (now.food() - food));
+        int goods = at.p.getInventory().items.stream().mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+        helper.assertTrue(goods == 2, "Two of the good: " + goods);
+        var weapons = dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID());
+        helper.assertTrue(!arms || weapons.wornBy(at.p.getUUID()).isEmpty() && weapons.weapons().size() == 1, "and the weapon comes home, on nobody");
+        if (arms) {
+            helper.assertFalse(dev.primordia.neoforge.weapon.Weapons.act(at.p, dev.primordia.neoforge.network.WeaponActPayload.Act.WEAR, weapons.weapons().getFirst().id(), at.p.getUUID(), ""), "It isn't put on out here");
+            var here = at.p.blockPosition();
+            var was = helper.getLevel().getBlockState(here);
+            helper.getLevel().setBlockAndUpdate(here, dev.primordia.neoforge.Primordia.NEST.get().defaultBlockState());
+            boolean on = dev.primordia.neoforge.weapon.Weapons.act(at.p, dev.primordia.neoforge.network.WeaponActPayload.Act.WEAR, weapons.weapons().getFirst().id(), at.p.getUUID(), "");
+            helper.getLevel().setBlockAndUpdate(here, was);
+            helper.assertTrue(on && dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID()).wornBy(at.p.getUUID()).isPresent(), "It is at a Nest");
+        }
+        helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "It is settled once");
+
+        // Asked for more than can be: they keep who they have, and get the best load.
+        Armies.forTestsPut(server, now.with(Captives.NONE));
+        AfterBattle.forTestsWon(server, ours, down);
+        AfterBattle.forTestsShow(at.p);
+        int most = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow().numbers().carried();
+        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(all.stream().map(n -> 99).toList(), java.util.Set.of(77), 9999, 0));
+        helper.assertTrue(Armies.of(at.p).orElseThrow().captives().size() <= 6 && Armies.of(at.p).orElseThrow().food() <= now.food() + 8 * most, "Nobody takes more than there is");
+        unmeet(helper, at);
+        helper.succeed();
+    }
+
     /** A won fight brings captives, who are missing in their city. They go to the Jail, some come to serve, others are sold or let go, and a beaten party loses them. */
     @GameTest(template = "floor", batch = "captives", timeoutTicks = 200)
     public static void captivesAreTakenHeldAndSold(GameTestHelper helper) {
@@ -575,9 +629,13 @@ public final class GarrisonGameTests {
         Captured.won(server, theirs, List.of());
         int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
         AfterBattle.forTestsWon(server, ours, down);
+        var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
+        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == Math.round(fell / 2f) && field.numbers().carried() == 12 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
+        AfterBattle.forTestsLeft(at.p);
+        helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "Whoever goes without choosing");
         Party now = Armies.of(at.p).orElseThrow();
         int found = Money.fund(server, at.town.id()) - fund0;
-        helper.assertTrue(found > 0 && now.food() == food0 + 2 * fell, "What the fallen had is theirs: " + found);
+        helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
         int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
         helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");

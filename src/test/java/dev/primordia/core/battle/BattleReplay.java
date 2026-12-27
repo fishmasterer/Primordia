@@ -378,8 +378,8 @@ public final class BattleReplay {
     private record Film(String key, String title, FieldPlace place, String blue, String red, boolean mob, Plan bluePlan, Plan redPlan, long seed) {}
 
     private static final Film[] FILMS = {
-            new Film("old", "Battle AI against the old way", Fights.place(FieldLand.SAVANNA, 0.2, false, 0.1, 14), Fights.MIXED, Fights.MIXED, true, Plan.HAMMER_AND_ANVIL, null, 2),
-            new Film("hammer", "Hammer and anvil meets Push together", Fights.place(FieldLand.SAVANNA, 0.2, false, 0.1, 14), Fights.MIXED, Fights.MIXED, false, Plan.HAMMER_AND_ANVIL, Plan.PUSH_TOGETHER, 100),
+            new Film("old", "Battle AI against the old way", Fights.place(FieldLand.SAVANNA, 0.2, false, 0.1, 14), Fights.MIXED, Fights.MIXED, true, Plan.PUSH_TOGETHER, null, 2),
+            new Film("push", "Push together meets Wall and shoot", Fights.place(FieldLand.SAVANNA, 0.2, false, 0.1, 14), Fights.MIXED, Fights.MIXED, false, Plan.PUSH_TOGETHER, Plan.WALL_AND_SHOOT, 100),
             new Film("crossing", "Push together meets Hold the crossing", Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.MIXED, Fights.WALL, false, Plan.PUSH_TOGETHER, Plan.HOLD_THE_CROSSING, 1),
     };
 
@@ -398,7 +398,7 @@ public final class BattleReplay {
         Process ffmpeg = args.length > 2 ? null : ffmpeg(args[0]);
         try (OutputStream to = ffmpeg == null ? OutputStream.nullOutputStream() : new BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20)) {
             for (Film f : FILMS) if (args[1].equals("all") || args[1].equals(f.key)) {
-                BattleSim sim = Fights.of(f.place, new Fights.Side("a", f.blue, 5, 0.5, true, false), new Fights.Side("b", f.red, 5, 0.5, false, f.mob), f.seed);
+                BattleSim sim = Fights.of(f.place, new Fights.Side("a", f.blue, 5, true, false), new Fights.Side("b", f.red, 5, false, f.mob), f.seed);
                 if (f.bluePlan != null) sim.battle.plan(sim.battle.armies().get(0), f.bluePlan);
                 if (f.redPlan != null) sim.battle.plan(sim.battle.armies().get(1), f.redPlan);
                 BattleReplay r = new BattleReplay(sim, FieldPlan.of(f.place), f.title, "Blue", f.mob ? "Red, the old way" : "Red");

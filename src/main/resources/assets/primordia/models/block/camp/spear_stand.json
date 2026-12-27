@@ -1,0 +1,325 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/wood",
+  "bark": "primordia:block/camp/bark",
+  "spears": "primordia:block/camp/spears",
+  "spears_a": "primordia:block/camp/spears_a",
+  "spears_b": "primordia:block/camp/spears_b",
+  "wood": "primordia:block/camp/wood"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    6
+   ],
+   "to": [
+    2,
+    12,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      4,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      4,
+      2,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      4,
+      10,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      4,
+      10,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      6,
+      2,
+      10
+     ]
+    },
+    "down": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      6,
+      2,
+      10
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    0,
+    6
+   ],
+   "to": [
+    16,
+    12,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      4,
+      2,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      4,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      4,
+      10,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      4,
+      10,
+      16
+     ],
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      6,
+      16,
+      10
+     ]
+    },
+    "down": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      6,
+      16,
+      10
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    9,
+    9
+   ],
+   "to": [
+    16,
+    11,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5,
+      16,
+      7
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5,
+      16,
+      7
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      9,
+      5,
+      11,
+      7
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      5,
+      5,
+      7,
+      7
+     ],
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      9,
+      16,
+      11
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5,
+      16,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    5,
+    8
+   ],
+   "to": [
+    16,
+    21,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#spears",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#spears",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    5,
+    8
+   ],
+   "to": [
+    16,
+    21,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#spears_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#spears_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    5,
+    8
+   ],
+   "to": [
+    16,
+    21,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#spears_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 1
+    },
+    "south": {
+     "texture": "#spears_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 1
+    }
+   }
+  }
+ ]
+}
