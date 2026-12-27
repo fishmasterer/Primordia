@@ -11,10 +11,10 @@
     "L": "primordia:hut_post",
     "N": "primordia:tribe_pennant",
     "P": "minecraft:oak_planks",
-    "Q": "primordia:hut_wall[facing=north,look=2]",
-    "R": "primordia:hut_wall[facing=east,look=2]",
-    "S": "primordia:hut_wall[facing=south,look=2]",
-    "U": "primordia:hut_wall[facing=west,look=2]",
+    "Q": "minecraft:spruce_fence",
+    "R": "minecraft:spruce_fence",
+    "S": "minecraft:spruce_fence",
+    "U": "minecraft:spruce_fence",
     "V": "primordia:hut_brazier[lit=true]",
     "^": "primordia:hut_peak[look=thatch]",
     "e": "primordia:hut_roof[facing=east,look=thatch]",
@@ -59,17 +59,17 @@
       "PPPPP"
     ],
     [
-      "QQQQQ",
+      "QQGQQ",
+      "UQ.QR",
       "U...R",
-      "U...R",
-      "U...R",
+      "UQ.QR",
       "SSSSS"
     ],
     [
-      "VLGLN",
+      "V...N",
+      ".Q.Q.",
       ".....",
-      ".....",
-      ".L.L.",
+      ".Q.Q.",
       "N...V"
     ],
     [

@@ -4,8 +4,7 @@
  "ambientocclusion": true,
  "textures": {
   "particle": "primordia:block/camp/bark",
-  "bark": "primordia:block/camp/bark",
-  "wood": "primordia:block/camp/wood"
+  "bark": "primordia:block/camp/bark"
  },
  "elements": [
   {
@@ -16,47 +15,51 @@
    ],
    "to": [
     16,
-    3,
+    8,
     16
    ],
    "faces": {
     "north": {
      "texture": "#bark",
      "uv": [
-      3,
+      8,
       0,
-      6,
+      16,
       16
      ],
-     "rotation": 90
+     "rotation": 90,
+     "cullface": "north"
     },
     "south": {
      "texture": "#bark",
      "uv": [
-      3,
+      8,
       0,
-      6,
+      16,
       16
      ],
-     "rotation": 90
-    },
-    "east": {
-     "texture": "#bark",
-     "uv": [
-      0,
-      3,
-      16,
-      6
-     ]
+     "rotation": 90,
+     "cullface": "south"
     },
     "west": {
      "texture": "#bark",
      "uv": [
       0,
-      3,
+      8,
       16,
-      6
-     ]
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      8,
+      16,
+      16
+     ],
+     "cullface": "east"
     },
     "up": {
      "texture": "#bark",
@@ -76,151 +79,8 @@
       16,
       16
      ],
-     "rotation": 90
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    3,
-    3
-   ],
-   "to": [
-    16,
-    3.7,
-    4.4
-   ],
-   "faces": {
-    "north": {
-     "texture": "#wood",
-     "uv": [
-      6,
-      0,
-      6.7,
-      16
-     ],
-     "rotation": 90
-    },
-    "south": {
-     "texture": "#wood",
-     "uv": [
-      6,
-      0,
-      6.7,
-      16
-     ],
-     "rotation": 90
-    },
-    "east": {
-     "texture": "#wood",
-     "uv": [
-      10,
-      6,
-      11.4,
-      6.7
-     ]
-    },
-    "west": {
-     "texture": "#wood",
-     "uv": [
-      10,
-      6,
-      11.4,
-      6.7
-     ]
-    },
-    "up": {
-     "texture": "#wood",
-     "uv": [
-      6,
-      0,
-      7.4,
-      16
-     ],
-     "rotation": 90
-    },
-    "down": {
-     "texture": "#wood",
-     "uv": [
-      6,
-      0,
-      7.4,
-      16
-     ],
-     "rotation": 90
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    3,
-    11
-   ],
-   "to": [
-    16,
-    3.7,
-    12.4
-   ],
-   "faces": {
-    "north": {
-     "texture": "#wood",
-     "uv": [
-      9,
-      0,
-      9.7,
-      16
-     ],
-     "rotation": 90
-    },
-    "south": {
-     "texture": "#wood",
-     "uv": [
-      9,
-      0,
-      9.7,
-      16
-     ],
-     "rotation": 90
-    },
-    "east": {
-     "texture": "#wood",
-     "uv": [
-      0,
-      9,
-      1.4,
-      9.7
-     ]
-    },
-    "west": {
-     "texture": "#wood",
-     "uv": [
-      0,
-      9,
-      1.4,
-      9.7
-     ]
-    },
-    "up": {
-     "texture": "#wood",
-     "uv": [
-      9,
-      0,
-      10.4,
-      16
-     ],
-     "rotation": 90
-    },
-    "down": {
-     "texture": "#wood",
-     "uv": [
-      9,
-      0,
-      10.4,
-      16
-     ],
-     "rotation": 90
+     "rotation": 90,
+     "cullface": "down"
     }
    }
   }

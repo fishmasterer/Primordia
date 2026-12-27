@@ -87,6 +87,10 @@ public final class CampLookGameTests {
         Claimant land = new Claimant(Claimant.SETTLEMENT, id);
         try {
             was.keySet().forEach(p -> level.setBlock(p, (p.getY() < totem.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS));
+            // The world still counts the roof of the test's cage over the Totem, and a camp under a roof has no land to wear:
+            // a block set high above it and taken away has it look again.
+            level.setBlock(totem.above(30), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(totem.above(30), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             for (int x = -R; x <= R + 15; x += 16) for (int z = -R; z <= R + 15; z += 16)
                 Claims.claim(server, Claims.chunk(level.dimension(), totem.offset(Math.min(x, R), 0, Math.min(z, R))), land, 0, chief);
             BlockState pole = Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.CARVED, true);

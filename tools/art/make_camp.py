@@ -2,8 +2,9 @@
 of a camp (torches, racks, baskets, fence, gate...). Writes textures, block models and blockstates.
 Run from the project's root: python3 tools/art/make_camp.py
 
-Everything is boxes of one pixel to the unit, turned by the steps Minecraft allows (22.5 degrees). A model may reach one
-block past its own on every side (-16 to 32), which is how a one-block firepit has a ring of stones round it.
+It has to look like Minecraft (Sky, 27 Dec 2026): boxes square to the grid and whole pixels in size, few of them, with the
+detail painted in textures of 16 pixels to the block. Nothing leans. Only flames and feathers are crossed sheets, as in the
+game. A model may reach one block past its own on every side (-16 to 32).
 """
 import json
 import math
@@ -122,6 +123,9 @@ def materials():
     paint('meat', speck([rgb(c) for c in ('6b2a1f', '8a3a28', 'a14c33', 'c98a6a')], 61, 4, .35))
     paint('food', lambda x, y, r=random.Random(9), g={}: g.setdefault((x // 3, y // 3), [rgb(c) for c in ('b8322a', 'd9a441', '8aa63a', 'c86b2c', '7d3b5e')][r.randrange(5)]) if (x % 3, y % 3) != (2, 2) else rgb('5a3a22'))
     paint('paint_grey', lambda x, y, f=grain(GREY, 71): f(x, y))
+    paint('cloth_plain', speck([rgb(c) for c in ('b4b4b4', 'c8c8c8', 'dadada', 'ececec')], 23, 4, .5))
+    paint('palisade', lambda x, y, f=grain(BARK, 33): ROPE[(x + y) % 3 + 1] if y in (5, 6, 12) else mix(f(x, y), (0, 0, 0), .35) if x % 4 == 0 else mix(f(x, y), WOOD[1], .3))
+    paint('flame', lambda x, y: rgb('ffe07a') if y > 12 else rgb('ffa733') if (x + y) % 3 else rgb('ffe9a8'))
     paint('leaves', speck([rgb(c) for c in ('3f5a26', '55752f', '6d8f3a', '8aab4c')], 81, 4, .6))
     ash = [rgb(c) for c in ('2b2624', '3d3734', '57504b', '736b64')]
     paint('ash', speck(ash, 91, 4, .4))
@@ -223,424 +227,355 @@ def put_json(path, obj):
 
 # ---- models -----------------------------------------------------------------------------------------------------------
 class Model:
+    """Boxes square to the grid and whole pixels in size, each showing the pixels of its texture that lie where it lies,
+    as the game's own fences, stairs and campfires do. Only flat sheets (flames, feathers) may be crossed."""
+
     def __init__(self):
-        self.els, self.tex, self.k = [], {}, 0
+        self.els, self.tex = [], {}
 
     def t(self, name):
         key = name.split('/')[-1]
         self.tex[key] = name if ':' in name else T + name
         return '#' + key
 
-    def box(self, x0, y0, z0, x1, y1, z1, tex, rot=None, tint=None, glow=False, end=None, only=None, uv=None):
-        """A box of one material; {@code rot} is (axis, degrees[, origin]), {@code end} the texture of its short ends."""
-        self.k += 1
-        a, b = [min(x0, x1), min(y0, y1), min(z0, z1)], [max(x0, x1), max(y0, y1), max(z0, z1)]
-        w, h, d = (b[i] - a[i] for i in range(3))
-        long = max(range(3), key=lambda i: b[i] - a[i])
+    def box(self, x0, y0, z0, x1, y1, z1, tex, end=None, tint=None, glow=False, only=None, along=None):
+        """{@code end}: the texture of its two ends, along the axis {@code along} (its longest, if not said)."""
+        a, b = (x0, y0, z0), (x1, y1, z1)
+        assert all(isinstance(c, int) and -16 <= c <= 32 for c in a + b) and all(a[i] < b[i] for i in range(3)), (a, b)
+        size = [b[i] - a[i] for i in range(3)]
+        long = 'xyz'.index(along) if along else size.index(max(size))
+        spans = {'north': (16 - x1, 16 - y1, size[0], size[1], 2), 'south': (x0, 16 - y1, size[0], size[1], 2), 'west': (z0, 16 - y1, size[2], size[1], 0),
+                 'east': (16 - z1, 16 - y1, size[2], size[1], 0), 'up': (x0, z0, size[0], size[2], 1), 'down': (x0, 16 - z1, size[0], size[2], 1)}
+        edge = {'north': (2, 0, a), 'south': (2, 16, b), 'west': (0, 0, a), 'east': (0, 16, b), 'up': (1, 16, b), 'down': (1, 0, a)}
         faces = {}
-        for f, (fw, fh, ax) in {'north': (w, h, 2), 'south': (w, h, 2), 'east': (d, h, 0), 'west': (d, h, 0), 'up': (w, d, 1), 'down': (w, d, 1)}.items():
-            if only and f not in only or fw <= 0 or fh <= 0:
+        for f, (u, v, w, h, ax) in spans.items():
+            if only and f not in only:
                 continue
-            fw, fh = min(16, fw), min(16, fh)
-            u, v = (self.k * 5) % (17 - math.ceil(fw)), (self.k * 3) % (17 - math.ceil(fh))
-            face = {'texture': self.t(end if end and ax == long else tex), 'uv': uv or ([0, 0, 16, 16] if end and ax == long else [u, v, round(u + fw, 2), round(v + fh, 2)])}
-            # Wood's grain runs with the box: turn it where the box lies along the face.
-            if not uv and tex in ('bark', 'wood', 'straw') and (long == 0 and f in ('north', 'south', 'up', 'down') or long == 2 and f in ('east', 'west')):
-                u, v = (self.k * 3) % (17 - math.ceil(fh)), (self.k * 5) % (17 - math.ceil(fw))
-                face['uv'], face['rotation'] = [u, v, round(u + fh, 2), round(v + fw, 2)], 90
+            capped = end and ax == long
+            face = {'texture': self.t(end if capped else tex)}
+            turn = not capped and tex in GRAINED and (long == 0 and ax != 0 or long == 2 and ax == 0)  # grain runs with the box
+            if turn:
+                u, v, w, h = v, u, h, w
+            w, h = min(16, w), min(16, h)
+            u, v = min(u % 16, 16 - w), min(v % 16, 16 - h)
+            face['uv'] = [u, v, u + w, v + h]
+            if turn:
+                face['rotation'] = 90
+            i, at, c = edge[f]
+            if c[i] == at:
+                face['cullface'] = f
             if tint is not None:
                 face['tintindex'] = tint
             if glow:
                 face['neoforge_data'] = {'block_light': 15, 'sky_light': 15, 'ambient_occlusion': False}
             faces[f] = face
-        e = {'from': [round(c, 3) for c in a], 'to': [round(c, 3) for c in b], 'faces': faces}
-        if rot and rot[1]:
-            o = rot[2] if len(rot) > 2 else [(a[i] + b[i]) / 2 for i in range(3)]
-            e['rotation'] = {'origin': [round(c, 3) for c in o], 'axis': rot[0], 'angle': rot[1]}
-        if glow:
-            e['shade'] = False
-        assert all(-16 <= c <= 32 for c in a + b), (a, b)
-        self.els.append(e)
+        self.els.append({'from': list(a), 'to': list(b), 'faces': faces, **({'shade': False} if glow else {})})
         return self
 
-    def flame(self, cx, y, cz, w, h):
-        """Two crossed sheets of the game's own campfire flame."""
+    def sheet(self, z, tex, x=0, y=0, tint=None):
+        """A flat picture, a block wide and high, seen from both sides."""
+        self.els.append({'from': [x, y, z], 'to': [x + 16, y + 16, z], 'faces': {f: {'texture': self.t(tex), 'uv': [0, 0, 16, 16], **({'tintindex': tint} if tint is not None else {})} for f in ('north', 'south')}})
+        return self
+
+    def picture(self, z, name, x=0, y=0):
+        """A picture of {@link #art} with its painted parts."""
+        for part, tint in PARTS[name]:
+            self.sheet(z, name + part, x, y, tint)
+        return self
+
+    def cross(self, y, tex, tint=None, glow=False):
+        """Two crossed sheets, as a sapling or a campfire's flame has."""
         for ang in (45, -45):
-            self.box(cx - w / 2, y, cz, cx + w / 2, y + h, cz, 'minecraft:block/campfire_fire', ('y', ang, [cx, y, cz]), glow=True, only=('north', 'south'), uv=[0, 0, 16, 16])
+            face = {'texture': self.t(tex), 'uv': [0, 0, 16, 16], **({'tintindex': tint} if tint is not None else {}), **({'neoforge_data': {'block_light': 15, 'sky_light': 15, 'ambient_occlusion': False}} if glow else {})}
+            self.els.append({'from': [.8, y, 8], 'to': [15.2, y + 16, 8], 'shade': False, 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': ang, 'rescale': True},
+                             'faces': {'north': face, 'south': face}})
+        return self
+
+    def carved(self, name, sides='north', at=(0, 0, 0, 16, 16, 16)):
+        """The painted parts of a picture laid on a box's sides."""
+        for part, tint in PARTS[name]:
+            self.box(*at, name + part, tint=tint, only=sides.split(), glow=part == '_e')
+        return self
 
     def twin(self, start):
         """Everything since element {@code start} again, turned half round: a face for both sides of a pole."""
         opposite = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east', 'up': 'up', 'down': 'down'}
         for e in self.els[start:]:
             a, b = e['from'], e['to']
-            n = {**e, 'from': [16 - b[0], a[1], 16 - b[2]], 'to': [16 - a[0], b[1], 16 - a[2]], 'faces': {opposite[f]: v for f, v in e['faces'].items()}}
-            if 'rotation' in e:
-                r = e['rotation']
-                n['rotation'] = {**r, 'origin': [16 - r['origin'][0], r['origin'][1], 16 - r['origin'][2]], 'angle': r['angle'] if r['axis'] == 'y' else -r['angle']}
-            self.els.append(n)
-
-    def mirrored(self):
-        """The same model with left and right swapped."""
-        m = Model()
-        m.tex = self.tex
-        swap = {'east': 'west', 'west': 'east'}
-        for e in self.els:
-            a, b = e['from'], e['to']
-            n = {**e, 'from': [16 - b[0], a[1], a[2]], 'to': [16 - a[0], b[1], b[2]], 'faces': {swap.get(f, f): v for f, v in e['faces'].items()}}
-            if 'rotation' in e:
-                r = e['rotation']
-                n['rotation'] = {**r, 'origin': [16 - r['origin'][0], *r['origin'][1:]], 'angle': r['angle'] if r['axis'] == 'x' else -r['angle']}
-            m.els.append(n)
-        return m
+            faces = {opposite[f]: {**v, **({'cullface': opposite[v['cullface']]} if 'cullface' in v else {})} for f, v in e['faces'].items()}
+            self.els.append({**e, 'from': [16 - b[0], a[1], 16 - b[2]], 'to': [16 - a[0], b[1], 16 - a[2]], 'faces': faces})
 
     def write(self, name, particle='bark'):
         put_json(f'models/block/camp/{name}.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'ambientocclusion': True,
                                                     'textures': {'particle': T + particle, **dict(sorted(self.tex.items()))}, 'elements': self.els})
 
 
-def firepit(high):
-    m, r = Model(), random.Random(7)
-    # a bed of ash with the stones of the ring set round it
-    m.box(-5, 0, -2, 21, .6, 18, 'ash', only=('up',)).box(-2, 0, -5, 18, .7, 21, 'ash', only=('up',))
-    m.box(1, 0, 1, 15, 1.2, 15, 'embers', glow=True, only=('up',)).box(1, 0, 1, 15, 1.2, 15, 'ash', ('y', 45), only=('north', 'south', 'east', 'west'))
-    n = 13
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        cx, cz = 8 + 17.6 * math.cos(a), 8 + 17.6 * math.sin(a)
-        w, h, d = 5.4 + r.random() * 2.6, 3.4 + r.random() * 2.8, 4.6 + r.random() * 1.6
-        deg = 90 - math.degrees(a)
-        deg = (deg + 45) % 90 - 45
-        turned = abs(((90 - math.degrees(a)) % 180) - 90) < 45  # the long side along the ring
-        if turned:
-            w, d = d, w
-        m.box(cx - w / 2, 0, cz - d / 2, cx + w / 2, h, cz + d / 2, 'stone' if r.random() < .7 else 'stone_dark', ('y', round(deg / 22.5) * 22.5))
-    # logs leaning together over the embers
-    for ax, ang, lo, hi in (('z', 45, (-1, 7, 'x'), None), ('z', -45, (13, 5.6, 'x'), None), ('x', -45, (7, -1, 'z'), None), ('x', 45, (5.6, 13, 'z'), None)):
-        x, z, _ = lo
-        o = [8, 7, 8]
-        m.box(6.6 if ax == 'z' else x, -4, z if ax == 'z' else 6.6, 9.4 if ax == 'z' else x + 2.6, 10, (z if ax == 'z' else 6.6) + 2.7, 'bark', (ax, ang, o), end='log_end')
-    m.box(-1, .6, 11.4, 13, 3.2, 14, 'bark', ('y', 22.5), end='log_end').box(2, .6, 1.6, 16, 3.2, 4.2, 'bark', ('y', 22.5), end='log_end')
+GRAINED = ('bark', 'wood', 'straw')
+PARTS = {}
+INK = {'k': rgb('2a1d12'), 'K': rgb('4a3521'), 'w': rgb('efe6cc'), 'W': rgb('c9bb95'), 'r': rgb('9c3a2a'), 'R': rgb('c4553a'), 'g': rgb('55752f'), 'G': rgb('86a84a'), 's': rgb('6b6964'), 'S': rgb('a3a099'),
+       'f': rgb('5c7f8c'), 'F': rgb('9cbcc0'), 'h': rgb('8a6240'), 'H': rgb('b98d62'), 'y': rgb('a08449'), 'Y': rgb('d8bf7f'), 'o': rgb('d2521a'), 'O': rgb('ffa733'), 'm': rgb('7a5a36'), 'M': rgb('a8854f')}
+PAINT = {'a': ('_a', 0, 225), 'A': ('_a', 0, 175), 'b': ('_b', 1, 225), 'B': ('_b', 1, 175), 'e': ('_e', 1, 255)}
+
+
+def art(name, rows, under=None, half=True):
+    """A picture of 16 by 16 pixels from its rows. {@code half}: the rows are its left half. a A b B are the tribe's two
+    colours, e a lit eye, a dot what lies under it, a space nothing."""
+    rows = [r + r[::-1] if half else r for r in rows]
+    assert len(rows) == 16 and all(len(r) == 16 for r in rows), (name, [len(r) for r in rows])
+    r = random.Random(name)
+    layers = {'': Image.new('RGBA', (16, 16))}
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c == ' ':
+                continue
+            if c in PAINT:
+                part, _, v = PAINT[c]
+                v = min(255, v + r.randrange(-9, 10)) if c != 'e' else 255
+                layers.setdefault(part, Image.new('RGBA', (16, 16))).putpixel((x, y), (v, v, v, 255))
+                if under:
+                    layers[''].putpixel((x, y), tuple(under(x, y)) + (255,))
+            elif c == '.':
+                layers[''].putpixel((x, y), tuple(under(x, y)) + (255,))
+            else:
+                d = r.randrange(-6, 7)
+                layers[''].putpixel((x, y), tuple(max(0, min(255, k + d)) for k in INK[c]) + (255,))
+    tints = {p: t for p, t, _ in PAINT.values()}
+    PARTS[name] = [(p, tints.get(p)) for p in layers]
+    for p, im in layers.items():
+        save(name + p, im)
+
+
+def pictures():
+    wood = grain(WOOD, 5)
+    # The faces of the pole, one for each kind of rival: their left halves.
+    art('face_bird', ['aaaaaaaa', 'aAAAAAAa', 'a.....Aa', '........', '.kkkk...', '.keek...', '.keek...', '.kkkk..k', '......kk', '......kk', '.......k', 'A.......', 'aA......', 'aaA.....', 'Aaaa....', 'kAAAAaaa'], wood)
+    art('face_boar', ['KkKkKkKk', 'aaKaaKaa', 'aaaaaaaa', 'AAAAAaaa', '.....AAa', '.kkkk...', '.keek...', '.kkkk...', '.....aaa', '.....aaa', '.w...akk', '.w...akk', '.ww..aaa', '..ww.AAA', '...kkkkk', 'AAAAAAAA'], wood)
+    art('face_ram', ['WwWwWwWw', 'wWwwWwwW', '.WW.WW.W', '.....aaa', '.....aaa', '.kkkkaaa', '.keekaaa', '.kkkkaaa', '.....aaa', 'AA...aaa', 'aA...Aaa', 'aA....ka', 'aA....AA', 'AA...kkk', '........', 'AAAAAAAA'], wood)
+    art('face_frog', ['.aaaaa..', 'aakkkaa.', 'akeeeka.', 'akekeka.', 'akeeekaa', 'aakkkaaa', 'aaaaaaaa', 'aaaaaaaa', 'aAAAAAAA', 'kkkkkkkk', 'kwkwkwkw', 'kkkkkkrr', 'aakkkkRR', 'aaaaaaRR', 'AAAAAArr', 'AAAAAAAA'], wood)
+    art('face_sun', ['a..a..aa', 'aa.aa.aa', 'Aaaaaaaa', '.AAAAAAa', '.kkkkk.a', '.keeek.a', '.keeek.a', '.kkkkk.a', '......Aa', 'kkkkkkkk', 'kwkwkwkw', 'krrrrrrr', 'krrrrrrr', 'kwkwkwkw', 'kkkkkkkk', 'AAAAAAAA'], wood)
+    art('head_side', ['aaaaaaaa', 'AAAAAAAA', '........', '........', '...aa...', '..aAAa..', '..aAAa..', '...aa...', '........', '........', '...aa...', '..aAAa..', '..aAAa..', '...aa...', '........', 'AAAAAAAA'], wood)
+    art('wing', ['aaaaaaaaaaaaaaaa', 'aAaAaAaAaAaAaAaA', 'aaaaaaaaaaaaaaaa', 'AAAAAAAAAAAAAAAA'] + ['bbbbbbbbbbbbbbbb', 'bBbBbBbBbBbBbBbB', 'BBBBBBBBBBBBBBBB', 'aaaaaaaaaaaaaaaa'] * 3, wood, half=False)
+    art('skull', ['WwwwwwWW', 'wwwwwwww', 'wwwwwwww', 'wwwwwwww', 'wkkkkwww', 'wkkkkwww', 'wkkkkwwk', 'wwwwwwwk', 'wwwwwwww', 'Wwwwwwww', 'WWwwwwww', 'WWwkwkwk', 'WWwwkwkw', 'WWWWWWWW', 'WWWWWWWW', 'WWWWWWWW'])
+    for n, rows in (('feathers', ['       b', 'b      b', 'bb  a  b', 'bBb aa b', ' bBbaA B', ' bBbaAaB', '  bBaAaB', '  bBbAaB', '   bBAaB', '   bBbaB', '    bBab', '     bBb', '      Bw', '      Ww', '     yyy', '     YYY']),):
+        art(n, rows)
+    art('hide_stretched', ['mMmMmMmM', 'y  y  y ', 'yhhyhhyh', ' hHHHHHH', 'yHHHHHHH', ' hHHaaaa', ' HHaaAAA', 'yHHaAbbb', ' HHaAbbb', ' HHaaAAA', 'yHHHaaaa', ' hHHHHHH', ' hhHHHHH', 'yhhyhhyh', 'y  y  y ', 'mMmMmMmM'])
+    art('food_hung', ['mMmMmMmMmMmMmMmM', '  y   y   y   y ', '  y   y   y   y ', ' fFf  y  fFf  y ', ' fFf rRr fFf rRr', ' fFf rRr fFf rRr', ' fFf rRr fFf rRr', ' fFf rRr fFf rRr', ' fkf rRr fkf rRr', '  f  rRr  f  rRr', ' fFf  r  fFf  r ', '      w       w ', '      w       w ', '                ', '                ', '                '], half=False)
+    art('herbs_hung', ['mMmMmMmMmMmMmMmM', '  y   y   y   y ', ' gyg  y  gyg  y ', ' gGg gyg gGg gyg', 'gGgGggGg GgGg Gg', ' GgG gGgGg GgGgG', 'gGgG  GgG gGg Gg', ' gGg gGgG  Gg gG', '  g   gGg   gGg ', ' R    gG   R  g ', '                ', '                ', '                ', '                ', '                ', '                '], half=False)
+    art('bones_hung', ['mMmMmMmMmMmMmMmM', '  y   y   y   y ', ' wwW  y  wwW  y ', '  w  www  w  www', '  w   w   w   w ', '  w   w   w   w ', ' wwW www wwW www', '  y   y   y   y ', '  a   b   a   b ', ' aA  bB  aA  bB ', ' aA  bB  aA  bB ', ' aA  bB  aA  bB ', '  A   B   A   B ', '                ', '                ', '                '], half=False)
+    art('skins_hung', ['mMmMmMmMmMmMmMmM', ' y  y  y    y   ', ' hHHHh yy  yyy  ', ' hHHHh Yy  YYy  ', ' HHHHH yYYyYYYy ', ' HaaaH  yy  yy  ', ' HaaaH          ', ' HHHHH          ', ' hHHHh          ', '  h h           '] + ['                '] * 6, half=False)
+    art('spears', [' S   S   S   S  ', 'SSs SSs SSs SSs ', 'SSs SSs SSs SSs ', ' y   y   y   y  ', ' ya  yb  ya  yb ', ' ma  mb  ma  mb ', ' mA  mB  mA  mB '] + [' M   M   M   M  ', ' m   m   m   m  '] * 4 + [' m   m   m   m  '], half=False)
+    art('flutes', ['  y             ', '  Y  y          ', '  Y  Y  y       ', '  Y  Y  Y  y    ', '  Y  Y  Y  Y  y ', '  k  Y  k  Y  Y ', '  Y  k  Y  k  Y ', ' aaaaaaaaaaaaaaa', ' AbAbAbAbAbAbAbA', '  Y  k  Y  k  Y ', '  k  Y  k  Y  k ', '  Y  Y  Y  Y  Y ', '  y  y  y  y  y ', '                ', '                ', '                '], half=False)
+    art('horn', ['                ', '           wwww ', '         wwwwwwk', '        Wwwwwwkk', '        Wwwwwwkk', '       WwwwwwWk ', '      aawwwwW   ', '     WaAwwwW    ', '    WwaAwwW     ', ' wwwwwaaWW      ', 'WwwwwwWW        ', 'WWWWWW          '] + ['                '] * 4, half=False)
+    art('clubs', ['                ', '   kKk    kKk   ', '  wKKKw  wKKKw  ', '  kKKKk  kKKKk  ', '  wKKKw  wKKKw  ', '  kKKKk  kKKKk  ', '   kKk    kKk   ', '    m      m    ', '   aaa    aaa   ', '    M      M    ', '    m      m    ', '    M      M    ', '    m      m    ', '   yyy    yyy   ', '    m      m    ', '                '], half=False)
+    art('axes', ['                ', '   m sS   m sS  ', '   MsSSw  MsSSw ', '  yyySSw yyySSw ', '   MsSSw  MsSSw ', '   m sSw  m sSw ', '   M  s   M  s  ', '   m      m     ', '  aaa    bbb    ', '   M      M     ', '   m      m     ', '   M      M     ', '   m      m     ', '  yyy    yyy    ', '   m      m     ', '                '], half=False)
+
+
+def firepit(high, lit=True):
+    """The game's campfire, with a kerb of cobbles on its four sides and more logs."""
+    m, cob, log = Model(), 'minecraft:block/cobblestone', 'minecraft:block/campfire_log'
+    m.box(0, 0, -4, 16, 4, 0, cob).box(0, 0, 16, 16, 4, 20, cob).box(-4, 0, 0, 0, 4, 16, cob).box(16, 0, 0, 20, 4, 16, cob)
+    m.box(0, 0, 0, 16, 1, 16, 'embers' if lit else 'ash', only=('up',), glow=lit)
+    for x in (1, 11):
+        m.box(x, 0, 0, x + 4, 4, 16, 'bark', end='log_end')
+    for z in (1, 11):
+        m.box(0, 3, z, 16, 7, z + 4, 'bark', end='log_end')
     if high:
-        m.flame(8, 1, 8, 27, 29)
-        m.flame(2.5, 1, 11, 14, 16)
-        m.flame(13, 1, 4, 13, 18)
-    else:
-        m.flame(8, 1, 8, 13, 11)
+        for x in (4, 9):
+            m.box(x, 7, 2, x + 3, 10, 14, 'bark', end='log_end')
+    if lit:
+        m.cross(1, 'minecraft:block/campfire_fire', glow=True)
+        if high:
+            m.cross(9, 'minecraft:block/campfire_fire', glow=True)
     return m
 
 
 def torch(hooded, bright):
+    """A post with a bowl of fire on it, bound with rope. A hooded one has a board over it on two sticks."""
     m = Model()
-    m.box(6.8, 0, 6.8, 9.2, 19, 9.2, 'bark').box(6.4, 0, 6.4, 9.6, 2, 9.6, 'stone_dark', ('y', 45))
-    m.box(6.2, 9, 6.2, 9.8, 11, 9.8, 'rope')
-    for s in (-1, 1):  # a cage of ribs round the head
-        m.box(8 + s * 2.6 - .5, 17, 7.5, 8 + s * 2.6 + .5, 24, 8.5, 'bone', ('z', -s * 22.5, [8 + s * 2.6, 17, 8]))
-        m.box(7.5, 17, 8 + s * 2.6 - .5, 8.5, 24, 8 + s * 2.6 + .5, 'bone', ('x', s * 22.5, [8, 17, 8 + s * 2.6]))
-    m.box(5.6, 17, 5.6, 10.4, 21, 10.4, 'straw').box(5.4, 18, 5.4, 10.6, 19.2, 10.6, 'rope')
-    m.box(6, 21, 6, 10, 21.6, 10, 'embers', glow=True)
-    m.flame(8, 20, 8, 12 if bright else 9, 12 if bright else 6 if hooded else 9)
-    if hooded:  # a hide held over it on two sticks
-        m.box(2.6, 12, 7.5, 3.4, 29, 8.5, 'wood').box(12.6, 12, 7.5, 13.4, 29, 8.5, 'wood').box(2.6, 12, 7.6, 13.4, 13, 8.4, 'wood')
-        m.box(1, 28, 1.6, 15, 28.8, 9.4, 'hide', ('x', -22.5, [8, 29, 8])).box(1, 28, 6.6, 15, 28.8, 14.4, 'hide', ('x', 22.5, [8, 29, 8]))
+    m.box(6, 0, 6, 10, 12, 10, 'bark').box(5, 9, 5, 11, 11, 11, 'rope').box(4, 12, 4, 12, 15, 12, 'stone_dark').box(5, 15, 5, 11, 16, 11, 'embers', glow=True)
+    if bright:
+        m.cross(12, 'minecraft:block/campfire_fire', glow=True)
+    else:
+        m.box(6, 16, 6, 10, 20, 10, 'flame', glow=True)
+    if hooded:
+        m.box(2, 12, 7, 4, 26, 9, 'wood').box(12, 12, 7, 14, 26, 9, 'wood').box(1, 26, 1, 15, 28, 15, 'hide')
     return m
 
 
 def seat(v):
+    """Half a log to sit on; a fur over every other one."""
     m = Model()
-    if v == 0:  # half a log on two stones, a fur over it
-        m.box(-6, 2.6, 4.6, 22, 7.2, 11.4, 'bark', end='log_end').box(-6, 7.2, 5, 22, 7.9, 11, 'wood')
-        m.box(-3, 0, 5, 1.6, 2.8, 11, 'stone', ('y', 22.5)).box(14.4, 0, 5, 19, 2.8, 11, 'stone_dark', ('y', -22.5))
-        m.box(1, 7.6, 4.2, 10, 8.5, 11.8, 'fur').box(1.6, 4, 3.9, 9.4, 8.2, 4.5, 'fur')
-    else:
-        m.box(-5, 1.4, 5, 20, 7, 11, 'bark', ('y', 0), end='log_end').box(-5, 7, 5.4, 20, 7.7, 10.6, 'wood')
-        m.box(-1, 0, 4, 3, 3, 12, 'bark', end='log_end').box(12, 0, 4, 16, 3, 12, 'bark', end='log_end')
-        m.box(16.5, 7.6, 7, 19, 10, 9.6, 'wicker')
+    m.box(0, 0, 4, 16, 8, 12, 'bark', end='log_end').box(0, 7, 4, 16, 8, 12, 'wood', only=('up',))
+    m.els[0]['faces'].pop('up')
+    if v == 0:
+        m.box(3, 5, 3, 13, 9, 13, 'fur')
     return m
 
 
-def frame(m, w0, w1, top, z=8):
-    """Two forked poles, a bar across and lashings."""
-    for x in (w0, w1):
-        m.box(x - 1, 0, z - 1, x + 1, top + 2.4, z + 1, 'bark')
-        m.box(x - 1.5, top - 1.6, z - 1.5, x + 1.5, top + .8, z + 1.5, 'rope')
-        m.box(x - .8, 0, z + 1, x + .8, top - 3, z + 2.4, 'bark', ('x', 22.5, [x, top - 3, z + 1]))
-    m.box(w0 - 3, top - .8, z - .8, w1 + 3, top + .8, z + .8, 'wood')
+def frame(m, top):
+    """Two posts and a bar."""
+    m.box(0, 0, 7, 2, top, 9, 'bark').box(14, 0, 7, 16, top, 9, 'bark')
+    return m
 
 
 def hide_rack():
-    m = Model()
-    frame(m, -5, 21, 25)
-    m.box(-4, 4, 7.4, 20, 5.4, 8.6, 'wood')
-    # the hide, in three pieces so its edge is ragged, laced to the frame
-    m.box(-1, 8, 7.6, 17, 22, 8.4, 'hide').box(1, 6.4, 7.6, 6, 8, 8.4, 'hide').box(10, 6.8, 7.6, 15, 8, 8.4, 'hide').box(2, 22, 7.6, 14, 23.4, 8.4, 'hide')
-    m.box(2, 10, 7.4, 14, 20, 7.6, 'hide_grey', tint=0, only=('north',)).box(2, 10, 8.4, 14, 20, 8.6, 'hide_grey', tint=0, only=('south',))
-    m.box(5, 13, 7.2, 11, 17, 7.4, 'hide_grey', tint=1, only=('north',)).box(5, 13, 8.6, 11, 17, 8.8, 'hide_grey', tint=1, only=('south',))
-    for y in (10, 15, 20):
-        m.box(-4.4, y, 7.8, -1, y + .6, 8.2, 'rope').box(17, y, 7.8, 20.4, y + .6, 8.2, 'rope')
-    for x in (3, 8, 12.4):
-        m.box(x, 23.4, 7.8, x + .6, 24.4, 8.2, 'rope').box(x, 5.2, 7.8, x + .6, 7, 8.2, 'rope')
-    return m
+    m = frame(Model(), 22)
+    return m.box(0, 20, 7, 16, 22, 9, 'wood', only=('up', 'down', 'north', 'south')).picture(8, 'hide_stretched', y=4)
 
 
 def food_rack():
-    m = Model()
-    frame(m, -5, 21, 24)
-    m.box(-7, 14.4, 7.4, 23, 15.6, 8.6, 'wood')
-    for i, x in enumerate((-2.5, 1.5, 5.5, 9.5, 13.5, 17)):
-        if i % 2 == 0:  # a split fish, tail up
-            m.box(x + .9, 22, 7.8, x + 1.3, 23.4, 8.2, 'rope').box(x, 20.6, 7.7, x + 2.2, 22, 8.3, 'fish').box(x - .4, 16.4, 7.4, x + 2.6, 20.6, 8.6, 'fish')
-        else:
-            m.box(x, 17 - i % 3, 7.3, x + 2.4, 23, 8.7, 'meat')
-    for i, x in enumerate((-1.5, 3.5, 8, 12.5, 16.5)):
-        if i % 2:
-            m.box(x + .8, 13, 7.8, x + 1.2, 14.4, 8.2, 'rope').box(x, 11.8, 7.7, x + 2, 13, 8.3, 'fish').box(x - .4, 7.4, 7.4, x + 2.4, 11.8, 8.6, 'fish')
-        else:
-            m.box(x, 6.4 + i % 3, 7.3, x + 2.4, 14.4, 8.7, 'meat')
-    return m
+    m = frame(Model(), 22)
+    return m.box(0, 20, 7, 16, 22, 9, 'wood', only=('up', 'down', 'north', 'south')).picture(8, 'food_hung', y=5)
 
 
 def basket(fill):
+    """A wide basket, as a composter is a box: the food in it stands higher the more there is."""
     m = Model()
-
-    def one(cx, cz, w, h, f, ang):
-        o = [cx, 0, cz]
-        m.box(cx - w + .8, 0, cz - w + .8, cx + w - .8, h * .5, cz + w - .8, 'wicker', ('y', ang, o))
-        m.box(cx - w, h * .3, cz - w, cx + w, h, cz + w, 'wicker', ('y', ang, o), only=('north', 'south', 'east', 'west', 'down'))
-        m.box(cx - w - .5, h - 1.2, cz - w - .5, cx + w + .5, h, cz + w + .5, 'rope', ('y', ang, o), only=('north', 'south', 'east', 'west', 'down'))
-        m.box(cx - w, 0, cz - w, cx + w, h * .42 if not f else h - .7 + f * .5, cz + w, 'food' if f else 'bark', ('y', ang, o), only=('up',))
-        if f >= 2:
-            m.box(cx - w + 1.4, h - .8, cz - w + 1.4, cx + w - 1.4, h + 1.7, cz + w - 1.4, 'food', ('y', ang + 22.5 if ang < 45 else 0, o))
-        if f >= 3:
-            m.box(cx - 1.4, h, cz - 1.4, cx + 1.4, h + 3.4, cz + 1.4, 'food', ('y', ang, o))
-    one(4.5, 5.5, 4, 8, fill, 22.5)
-    one(12.6, 9.6, 3.2, 6, max(0, fill - 1), -22.5)
-    one(5.6, 13.4, 2.6, 4.4, max(0, fill - 1), 0)
+    m.box(2, 0, 2, 14, 10, 14, 'wicker').box(1, 8, 1, 15, 10, 3, 'rope').box(1, 8, 13, 15, 10, 15, 'rope').box(1, 8, 3, 3, 10, 13, 'rope').box(13, 8, 3, 15, 10, 13, 'rope')
+    m.els[0]['faces'].pop('up')
+    y = (3, 7, 9, 11)[fill]
+    m.box(3, y - 1, 3, 13, y, 13, 'food' if fill else 'bark', only=('up',) if fill < 3 else None)
+    if fill == 3:
+        m.box(5, 11, 5, 11, 13, 11, 'food')
     return m
 
 
 def wood_pile():
-    m, r = Model(), random.Random(4)
-    for row, n in enumerate((5, 4, 3)):
-        for i in range(n):
-            z = 1 + (5 - n) * 1.55 + i * 3.1
-            o = r.random() * 2.4
-            m.box(-4 + o, row * 2.8, z, 17 + o, row * 2.8 + 2.9, z + 2.9, 'bark', end='log_end')
-    m.box(18, 0, -1, 24, 5, 5, 'bark', ('y', 22.5), end='log_end').box(18.2, 5, -.8, 23.8, 5.2, 4.8, 'log_end', ('y', 22.5), only=('up',), uv=[0, 0, 16, 16])
-    # an axe left in the chopping block
-    m.box(20.4, 4, 1, 21.6, 7, 4, 'stone', ('z', 22.5)).box(20.6, 6, 2, 21.4, 15, 2.9, 'wood', ('z', -45, [21, 6, 2.4]))
+    m = Model()
+    for z, y in ((0, 0), (8, 0), (4, 8)):
+        m.box(0, y, z, 16, y + 8, z + 8, 'bark', end='log_end')
     return m
+
+
+def skull(m, x, y, z):
+    """A skull half a block wide, its face north."""
+    return m.box(x, y, z, x + 8, y + 8, z + 8, 'bone').els.append({'from': [x, y, z], 'to': [x + 8, y + 8, z + 8], 'faces': {'north': {'texture': m.t('skull'), 'uv': [0, 0, 16, 16]}}})
 
 
 def bone_pile():
-    m, r = Model(), random.Random(11)
-    for i in range(11):
-        x, z, l = r.uniform(-2, 11), r.uniform(-1, 14), r.uniform(6, 11)
-        y = max(0, 4.4 - math.hypot(x + l / 2 - 8, z - 8) * .5)
-        ang = r.choice((-45, -22.5, 0, 22.5, 45))
-        o = [x + l / 2, y, z]
-        m.box(x, y, z, x + l, y + 1.3, z + 1.3, 'bone', ('y', ang, o)).box(x - .8, y - .1, z - .5, x + .8, y + 1.6, z + 1.8, 'bone', ('y', ang, o)).box(x + l - .8, y - .1, z - .5, x + l + .8, y + 1.6, z + 1.8, 'bone', ('y', ang, o))
-    # a horned skull on top
-    m.box(5, 4.4, 5, 10.6, 9, 10.4, 'bone', ('y', 22.5)).box(6, 4, 1.6, 9.6, 6.8, 5.4, 'bone', ('y', 22.5, [7.8, 4, 7.7]))
-    for x in (5.3, 8.8):
-        m.box(x, 6.2, 4.7, x + 1.5, 7.8, 5.1, 'bark', ('y', 22.5, [7.8, 4, 7.7]))
-    m.box(10.4, 7.6, 6.8, 15.4, 9.2, 8.4, 'bone', ('z', 22.5, [10.4, 7.6, 7.6])).box(.2, 7.6, 6.8, 5.2, 9.2, 8.4, 'bone', ('z', -22.5, [5.2, 7.6, 7.6]))
-    # ribs stuck in the ground beside it
-    for i, z in enumerate((1, 6, 11)):
-        m.box(17, 0, z, 18.4, 9 - i, z + 1.4, 'bone', ('z', 22.5, [17.7, 0, z])).box(13.9, 8.2 - i, z, 15.1, 13 - i, z + 1.2, 'bone', ('z', 45, [14.5, 8.4 - i, z]))
+    m = Model()
+    m.box(0, 0, 9, 16, 4, 13, 'bone').box(2, 0, 2, 6, 4, 16, 'bone').box(9, 4, 5, 13, 8, 16, 'bone')
+    skull(m, 5, 0, 1)
     return m
+
+
+STAKES = (2, 0, 3, 1)
+
+
+def stake(m, x, z, w, d, h):
+    m.box(x, 0, z, x + w, 14 + h, z + d, 'palisade', end='log_end', along='y')
+    if h > 1 and w == d == 4:
+        m.box(x + 1, 14 + h, z + 1, x + 3, 16 + h, z + 3, 'wood')
 
 
 def stakes(v):
-    """A length of fence, its danger side north: stakes leaning out, lashed to a rail; every other one has a skull or ribs."""
-    m, r = Model(), random.Random(30 + v)
-    for i in range(4):
-        x, h, t = i * 4 + 1 + r.random(), 12 + r.random() * 7, 2.3 + r.random() * .5
-        o = [x + 1, 0, 9]
-        lean = 22.5 if (i + v) % 3 else 0
-        m.box(x, 0, 8 - t / 2, x + t, h, 8 + t / 2, 'bark', ('x', -lean, o)).box(x + .5, h, 8 - t / 2 + .5, x + t - .5, h + 2, 8 + t / 2 - .5, 'wood', ('x', -lean, o))
-        m.box(x + .9, h + 2, 7.6, x + t - .9, h + 3.4, 8.4, 'wood', ('x', -lean, o))
-    m.box(-1, 5, 8.6, 17, 6.6, 10, 'wood', ('z', (0, 0, 0, 0)[v]))
-    for x in (2, 9.4):
-        m.box(x, 4.4, 8, x + 2, 7.2, 10.6, 'rope')
-    if v == 1:
-        m.box(5.4, 12, 1.4, 10.6, 16.6, 6.4, 'bone').box(6.2, 11, -1.4, 9.8, 13.4, 1.6, 'bone')
-        for x in (5.9, 8.7):
-            m.box(x, 13.4, 1.1, x + 1.4, 15, 1.5, 'bark')
-        m.box(10.6, 14.6, 3, 14, 16, 4.4, 'bone', ('z', 22.5, [10.6, 14.6, 3.7])).box(2, 14.6, 3, 5.4, 16, 4.4, 'bone', ('z', -22.5, [5.4, 14.6, 3.7]))
-    if v == 2:
-        for x in (4, 8, 12):
-            m.box(x, 0, 10, x + 1.3, 11, 11.3, 'bone', ('x', 22.5, [x, 0, 10])).box(x, 9.8, 13.4, x + 1.1, 15, 14.5, 'bone', ('x', -22.5, [x, 10, 14]))
-    if v == 3:
-        m.box(2, 7, 7.7, 2.4, 11, 8, 'rope').box(12, 2.6, 10.2, 14, 4.4, 10.8, 'hide_grey', tint=0).box(12.2, 4.4, 10.4, 12.7, 6, 10.7, 'rope')
-        m.box(5, .8, 10.2, 7.4, 4.6, 10.8, 'hide_grey', tint=1).box(6, 4.4, 10.4, 6.5, 6, 10.7, 'rope')
-    return m
-
-
-def slant(v):
-    """The same fence across a corner, its danger side north-east, so the ring has no steps in it."""
-    m, r = Model(), random.Random(50 + v)
-    for i in range(5):
-        c, h, t = i * 3.4 + .4 + r.random() * .8, 12 + r.random() * 7, 2.3 + r.random() * .5
-        lean = ((i + v) % 3) and 22.5
-        rot = ('x', -lean, [c, 0, c + 1]) if i % 2 else ('z', -lean, [c - 1, 0, c])
-        for g, y0, y1, tex in ((0, 0, h, 'bark'), (.5, h, h + 2, 'wood'), (.9, h + 2, h + 3.4, 'wood')):
-            m.box(c - t / 2 + g, y0, c - t / 2 + g, c + t / 2 - g, y1, c + t / 2 - g, tex, rot)
-    at = [7, 5.8, 9]
-    m.box(-4.6, 5, 8.3, 18.6, 6.6, 9.7, 'wood', ('y', -45, at))
-    for x in (0, 11):
-        m.box(x, 4.4, 7.8, x + 2, 7.2, 10.2, 'rope', ('y', -45, at))
-    if v:
-        o = [8, 12, 8]
-        m.box(5.4, 12, 1.4, 10.6, 16.6, 6.4, 'bone', ('y', -45, o)).box(6.2, 11, -1.4, 9.8, 13.4, 1.6, 'bone', ('y', -45, o))
-        for x in (5.9, 8.7):
-            m.box(x, 13.4, 1.1, x + 1.4, 15, 1.5, 'bark', ('y', -45, o))
-        m.box(10.6, 14.6, 3, 14, 16, 4.4, 'bone', ('y', -45, o)).box(2, 14.6, 3, 5.4, 16, 4.4, 'bone', ('y', -45, o))
-    return m
-
-
-def gate():
-    """The right half of the gate, seen from outside (from north): a post, a great tusk bent over the way, a banner, bones."""
+    """A length of palisade: four upright stakes side by side, bound with rope. Some carry a skull or a painted hide."""
     m = Model()
-    m.box(-1.6, 0, 4.4, 5.6, 5, 11.6, 'stone', ('y', 22.5)).box(-3, 0, 2, 2, 3, 6, 'stone_dark', ('y', -22.5)).box(3, 0, 9.4, 7.6, 3.4, 13, 'stone', ('y', 45))
-    m.box(0, 0, 6, 4, 32, 10, 'bark', end='log_end')
-    for y in (9, 19, 27):
-        m.box(-.5, y, 5.5, 4.5, y + 2, 10.5, 'rope')
-    # the tusk: four lengths, each leaning further in
-    m.box(3.6, 12, 6.4, 6.8, 21, 9.6, 'bone').box(4.4, 20, 6.6, 7.4, 28, 9.4, 'bone', ('z', -22.5, [5.6, 20.6, 8]))
-    m.box(7.6, 26.6, 6.9, 10, 32, 9.1, 'bone', ('z', -45, [8.6, 27, 8])).box(12, 29.6, 7.2, 18.5, 31.4, 8.8, 'bone').box(18, 30.4, 7.5, 21.6, 31.6, 8.5, 'bone')
-    # a skull on the post's shoulder, and what hangs from the tusk
-    m.box(-2, 29, 3, 3.6, 32, 7, 'bone')
-    for x, l in ((13, 5), (16, 7), (19.4, 4)):
-        m.box(x, 30 - l, 7.8, x + .5, 30, 8.2, 'rope').box(x - .5, 28 - l, 7.5, x + 1, 30.4 - l, 8.5, 'bone')
-    # the banner, off an arm on the outer side
-    m.box(-13, 26, 7.4, 1, 27.4, 8.6, 'wood')
-    m.box(-12.4, 10, 7.9, -.4, 26.2, 8.1, 'cloth', tint=0, only=('north', 'south'), uv=[0, 0, 16, 16])
+    for i in range(4):
+        stake(m, i * 4, 6, 4, 4, 0 if v == 1 else STAKES[(i + v) % 4])
+    if v == 1:
+        skull(m, 4, 14, 4)
+    if v == 3:
+        m.box(3, 3, 5, 13, 12, 6, 'cloth_plain', tint=0).box(6, 6, 4, 10, 9, 5, 'cloth_plain', tint=1)
+    return m
+
+
+def corner(v):
+    """The palisade's corner, its outer sides north and east."""
+    m = Model()
+    stake(m, 0, 6, 2, 4, 1)
+    stake(m, 2, 6, 4, 4, 2)
+    stake(m, 6, 6, 4, 4, 0 if v else 6)
+    stake(m, 6, 10, 4, 4, 2)
+    stake(m, 6, 14, 4, 2, 1)
+    if v:
+        skull(m, 4, 14, 4)
+    return m
+
+
+def gate(left):
+    """Half of the gate, seen from outside (from north): a thick post on a stone foot with a skull and a banner."""
+    m = Model()
+    X = (lambda a, b: (16 - b, 16 - a)) if left else (lambda a, b: (a, b))
+
+    def b(x0, y0, z0, x1, y1, z1, *a, **k):
+        x0, x1 = X(x0, x1)
+        m.box(x0, y0, z0, x1, y1, z1, *a, **k)
+    b(1, 0, 3, 11, 4, 13, 'minecraft:block/cobblestone')
+    b(2, 4, 4, 10, 32, 12, 'bark', end='log_end')
+    b(1, 22, 3, 11, 24, 13, 'rope')
+    x0, _ = X(2, 10)
+    skull(m, x0, 24, -4)
+    b(2, 7, 3, 10, 21, 4, 'cloth_plain', tint=0)
+    b(4, 11, 2, 8, 17, 3, 'cloth_plain', tint=1)
     return m
 
 
 def drum():
     m = Model()
-    m.box(1.6, 1, 1.6, 14.4, 12, 14.4, 'wood').box(1.6, 1, 1.6, 14.4, 12, 14.4, 'wood', ('y', 45))
-    for a in (0, 45):
-        m.box(.9, 9.8, .9, 15.1, 12.4, 15.1, 'hide_grey', ('y', a), tint=0).box(1.1, 1.2, 1.1, 14.9, 2.6, 14.9, 'rope', ('y', a)).box(1.5, 12.4, 1.5, 14.5, 12.9, 14.5, 'hide', ('y', a))
-    for i in range(4):  # laces in a zigzag
-        for s, (ax, rot) in enumerate((('x', 22.5), ('x', -22.5))):
-            m.box(3 + i * 3, 2.6, 1.2, 3.5 + i * 3, 10, 1.6, 'rope', ('z', rot)).box(3 + i * 3, 2.6, 14.4, 3.5 + i * 3, 10, 14.8, 'rope', ('z', rot))
-            m.box(1.2, 2.6, 3 + i * 3, 1.6, 10, 3.5 + i * 3, 'rope', ('x', rot)).box(14.4, 2.6, 3 + i * 3, 14.8, 10, 3.5 + i * 3, 'rope', ('x', rot))
-    for x, z in ((1, 1), (13, 1), (1, 13), (13, 13)):
-        m.box(x, 0, z, x + 2, 3, z + 2, 'bark')
-    m.box(5, 13, 6, 13, 13.9, 6.9, 'bone', ('y', 22.5)).box(4, 13, 9, 12, 13.9, 9.9, 'bone', ('y', -22.5)).box(11.8, 12.8, 5.6, 14, 14.4, 7.2, 'fur', ('y', 22.5, [9, 13, 6.4]))
+    m.box(2, 0, 2, 14, 12, 14, 'wood').box(1, 9, 1, 15, 12, 15, 'cloth_plain', tint=0).box(1, 12, 1, 15, 13, 15, 'hide').box(1, 1, 1, 15, 3, 15, 'rope')
+    m.box(3, 13, 6, 11, 14, 7, 'wood', along='x').box(5, 13, 9, 13, 14, 10, 'wood', along='x')
     return m
 
 
 def spear_stand():
     m = Model()
-    frame(m, 0, 16, 14)
-    for i, (x, ang) in enumerate(((2, -22.5), (5.6, 0), (9, 0), (12.6, 22.5))):
-        o = [x + .6, 12, 6]
-        m.box(x, 0, 5.6, x + 1.1, 25 - i % 2, 6.7, 'wood', ('x', 0, o))
-        m.box(x - .5, 24.6 - i % 2, 5.7, x + 1.6, 28 - i % 2, 6.6, 'stone').box(x + .1, 28 - i % 2, 5.8, x + 1, 30.4 - i % 2, 6.5, 'stone').box(x - .2, 23 - i % 2, 5.4, x + 1.3, 24.8 - i % 2, 6.9, 'rope')
-        m.box(x + 1.1, 19, 6, x + 1.4, 23, 6.6, 'hide_grey', ('z', 22.5), tint=i % 2)
-    # a round shield against the frame
-    for a in (0, 45):
-        m.box(3.4, 1, 3, 12.6, 10.2, 4, 'hide_grey', ('z', a), tint=0)
-    m.box(6, 3.6, 2.4, 10, 7.6, 3, 'bone', ('z', 45))
-    return m
+    m.box(0, 0, 6, 2, 12, 10, 'bark').box(14, 0, 6, 16, 12, 10, 'bark').box(0, 9, 9, 16, 11, 11, 'wood')
+    return m.picture(8, 'spears', y=5)
 
 
 def dummy():
-    """A straw figure to train on: a beast's shape on a post, much stabbed."""
+    """A straw figure to train on: a post, a bar for its arms, a body and a head."""
     m = Model()
-    m.box(7, 0, 7, 9, 26, 9, 'bark').box(4, 0, 7.2, 12, 1.6, 8.8, 'bark').box(7.2, 0, 4, 8.8, 1.6, 12, 'bark')
-    m.box(-3, 16.4, 7.2, 19, 18, 8.8, 'wood', ('z', 22.5, [8, 17, 8]))
-    m.box(4, 8, 4.6, 12, 19, 11.4, 'straw').box(3.6, 11, 4.2, 12.4, 12.4, 11.8, 'rope').box(3.6, 16, 4.2, 12.4, 17.4, 11.8, 'rope')
-    m.box(5, 19, 4, 11, 25, 10.6, 'straw').box(4.6, 19, 3.6, 11.4, 20, 11, 'rope')
-    m.box(6, 21.6, 3.7, 7.4, 23, 4, 'bark').box(8.8, 21.6, 3.7, 10.2, 23, 4, 'bark')
-    m.box(10.6, 24, 6.4, 15.4, 25.4, 7.8, 'bone', ('z', 45, [10.6, 24, 7])).box(.6, 24, 6.4, 5.4, 25.4, 7.8, 'bone', ('z', -45, [5.4, 24, 7]))
-    m.box(4.6, 8.4, 4.2, 11.4, 15.4, 4.5, 'hide_grey', tint=1, only=('north',))
-    m.box(9, 13, -7, 9.9, 13.9, 6, 'wood', ('x', 22.5, [9.4, 13.4, 5])).box(8.8, 13, -8, 10.1, 13.9, -5, 'leaves', ('x', 22.5, [9.4, 13.4, 5]))
+    m.box(3, 0, 3, 13, 1, 13, 'minecraft:block/smooth_stone').box(7, 1, 7, 9, 10, 9, 'bark').box(0, 17, 7, 16, 19, 9, 'wood')
+    m.box(4, 8, 5, 12, 20, 11, 'straw').box(4, 12, 4, 12, 16, 5, 'cloth_plain', tint=1).box(4, 20, 4, 12, 28, 12, 'straw')
+    m.box(5, 23, 3, 7, 25, 4, 'bark').box(9, 23, 3, 11, 25, 4, 'bark')
     return m
 
 
 def stump():
     m = Model()
-    for a in (0, 45):
-        m.box(3, 0, 3, 13, 6.4, 13, 'bark', ('y', a)).box(3.2, 6.4, 3.2, 12.8, 6.5, 12.8, 'log_end', ('y', a), only=('up',), uv=[0, 0, 16, 16])
-    m.box(-1.4, 0, 6, 4, 2.6, 9, 'bark', ('z', 22.5, [4, 0, 8])).box(12, 0, 4, 17, 2.4, 7, 'bark', ('z', -22.5, [12, 0, 6])).box(7, 0, 12, 10, 2.4, 17, 'bark', ('x', 22.5, [8, 0, 12]))
-    m.box(4, 6.4, 8, 5.4, 9, 12, 'wood', ('x', 22.5)).box(-2, 0, 13, 3, .6, 15, 'wood', ('y', 22.5)).box(13, 0, 12, 17, .6, 14, 'wood', ('y', -45)).box(2, 0, -2, 6, .6, 0, 'wood', ('y', -22.5))
-    return m
+    return m.box(2, 0, 2, 14, 7, 14, 'bark', end='log_end', along='y')
 
 
 # ---- the heads of the pole ----------------------------------------------------------------------------------------------
-def eyes(m, z, x, y, s=2.4, up=0):
-    """A pair of lit eyes, sunk in dark sockets."""
-    for c in (8 - x, 8 + x):
-        m.box(c - s / 2 - .7, y - .7, z - .3, c + s / 2 + .7, y + s + .7, z + .4, 'bark')
-        m.box(c - s / 2, y, z - .7, c + s / 2, y + s, z, 'glow', tint=1, glow=True)
-
-
 def head(n):
-    """One rival's carved head, a block high, its face on two sides: paint (tint 0) in that rival's colour."""
+    """One rival's carved head: a whole block with a face cut in two of its sides, painted in that rival's colour, and one or
+    two plain blocks on it (a beak, a snout, horns)."""
+    face = 'face_' + ('bird', 'boar', 'ram', 'frog', 'sun')[n]
     m = Model()
-    m.box(2.2, 0, 2.2, 13.8, 16, 13.8, 'primordia:block/totem_side')
-    m.box(1.4, 0, 1.4, 14.6, 1.6, 14.6, 'rope')
+    m.box(0, 0, 0, 16, 16, 16, 'log_end', only=('up', 'down')).carved('head_side', 'east west')
     s = len(m.els)
-    P = 'paint_grey'
-    if n == 0:  # the bird: a hooked beak and spread wings
-        eyes(m, 1.6, 3.4, 9, 2.6)
-        m.box(2, 12, .6, 14, 14.6, 3, P, tint=0).box(3, 14.4, 1.4, 13, 15.6, 3, P, tint=0)
-        m.box(6, 6, -3.4, 10, 10.4, 2.4, 'bone').box(6.4, 4, -4.6, 9.6, 8.6, -2.4, 'bone', ('x', 22.5)).box(7, 2.4, -4.4, 9, 5, -3, 'bone')
-        m.box(3, 2.4, 1.6, 13, 5, 2.4, P, tint=0)
-        for i in range(4):  # feathers, each lower one shorter
-            y, l = 11.6 - i * 2.7, 11 - i * 2.3
-            m.box(13.4, y, 6.6 - i * .2, 13.4 + l, y + 2.5, 8.4 - i * .2, P if i % 2 == 0 else 'wood', ('z', 22.5, [13.6, y, 7.6]), tint=0 if i % 2 == 0 else None)
-    elif n == 1:  # the boar: a snout, tusks and bristles
-        eyes(m, 1.6, 3.6, 10, 2)
-        m.box(2, 12.6, .4, 14, 15, 3, 'wood', ('x', 0)).box(4.4, 3, -3.2, 11.6, 9, 2.4, P, tint=0).box(5, 4, -4, 11, 8, -3, 'wood')
-        for x in (6, 8.8):
-            m.box(x, 5.4, -4.2, x + 1.2, 7, -3.9, 'bark')
-        for x, a in ((2.6, 22.5), (11.6, -22.5)):
-            m.box(x, 2.6, -2.6, x + 1.8, 8.6, -.8, 'bone', ('z', a, [x + .9, 3, -1.7]))
-        m.box(13, 11, 5, 17.4, 15.6, 9, P, ('z', -22.5), tint=0)
-        for x in (4, 6.6, 9.2):
-            m.box(x, 14, 1, x + 1.6, 16, 3, 'fur')
-        m.box(1.8, 2, 1.6, 4.4, 9.6, 2.4, P, tint=0).box(11.6, 2, 1.6, 14.2, 9.6, 2.4, P, tint=0)
-    elif n == 2:  # the ram: curled horns
-        eyes(m, 1.6, 3.2, 8.6, 2.2)
-        m.box(5.4, 2.4, -1.8, 10.6, 11.6, 2.4, P, tint=0).box(6, 1.8, -2.6, 10, 4.6, -.6, 'wood').box(3, 11.6, .6, 13, 14.4, 3, 'fur')
-        m.box(12, 11, 4.6, 19.4, 14.6, 8.4, 'bone', ('z', 0)).box(17.4, 5, 4.4, 20.8, 14, 8.2, 'bone').box(14.6, 4, 3.6, 19.6, 7, 7, 'bone').box(14, 5, 2.4, 16.4, 9.4, 5, 'bone')
-        m.box(2, 3, 1.6, 4.6, 6, 2.4, P, tint=0).box(11.4, 3, 1.6, 14, 6, 2.4, P, tint=0)
-    elif n == 3:  # the frog: great eyes above, a wide mouth with its tongue out
-        for c in (4.2, 11.8):
-            m.box(c - 2.8, 9.4, -.4, c + 2.8, 15.4, 3.4, P, tint=0).box(c - 1.7, 10.6, -.9, c + 1.7, 14, -.3, 'glow', tint=1, glow=True).box(c - .6, 10.8, -1.2, c + .6, 13.8, -.8, 'bark')
-        m.box(1, 6.6, .4, 15, 8.4, 3, P, tint=0).box(1, 2, .4, 15, 3.8, 3, P, tint=0).box(2, 3.8, 1.4, 14, 6.6, 2.4, 'bark')
-        for i in range(6):
-            m.box(2.4 + i * 2, 5.2, .9, 3.6 + i * 2, 6.8, 1.7, 'bone')
-        m.box(6, 3, -2, 10, 4, 2, 'meat').box(6, .6, -2.8, 10, 3.6, -1.8, 'meat')
-        m.box(13.4, 2, 5, 16, 9, 11, P, tint=0)
-    else:  # the sun beast, the last and greatest: a crown of rays and a ring of teeth
-        eyes(m, 1.4, 3.6, 9, 3)
-        m.box(6.8, 6, -.6, 9.2, 13.6, 2.4, P, tint=0).box(2, 13, .4, 14, 15, 3, P, tint=0)
-        m.box(2.6, 1.8, 1, 13.4, 6.4, 2.4, 'bark')
-        for i in range(5):
-            m.box(3.2 + i * 2, 4.4, .2, 4.6 + i * 2, 6.6, 1.4, 'bone')
-            if i % 4:
-                m.box(3.2 + i * 2, 1.6, .2, 4.6 + i * 2, 3.4, 1.4, 'bone')
-        for y, a in ((12, 45), (8, 22.5), (4, 0)):
-            m.box(13.4, y, 6.8, 21.4, y + 2, 9.2, 'bone' if a == 22.5 else P, ('z', a, [13.6, y + 1, 8]), tint=None if a == 22.5 else 0)
-        m.box(2, 14, 5, 5, 16, 11, 'bone')
+    m.carved(face)
+    if n == 0:
+        m.box(6, 5, -4, 10, 9, 0, 'bone').box(6, 3, -4, 10, 5, -2, 'bone')
+        for part, tint in PARTS['wing']:
+            m.box(16, 4, 7, 26, 14, 9, 'wing' + part, tint=tint)
+    elif n == 1:
+        m.box(5, 3, -3, 11, 8, 0, 'paint_grey', tint=0).box(6, 5, -4, 7, 7, -3, 'bark').box(9, 5, -4, 10, 7, -3, 'bark')
+        m.box(2, 3, -3, 4, 8, -1, 'bone').box(12, 3, -3, 14, 8, -1, 'bone')
+    elif n == 2:
+        m.box(16, 8, 5, 20, 14, 11, 'bone').box(16, 4, 1, 20, 8, 7, 'bone').box(5, 2, -2, 11, 13, 0, 'paint_grey', tint=0)
+    elif n == 3:
+        m.box(6, 2, -3, 10, 4, 0, 'meat')
+        m.box(0, 11, -2, 7, 16, 0, 'paint_grey', tint=0, only=('up', 'down', 'east', 'west')).box(9, 11, -2, 16, 16, 0, 'paint_grey', tint=0, only=('up', 'down', 'east', 'west'))
+        for part, tint in PARTS[face]:
+            for x in (0, 9):
+                m.box(x, 11, -2, x + 7, 16, -1, face + part, tint=tint, only=('north',), glow=part == '_e')
+    else:
+        m.box(16, 1, 7, 22, 4, 9, 'paint_grey', tint=0).box(16, 6, 7, 25, 9, 9, 'bone').box(16, 11, 7, 22, 14, 9, 'paint_grey', tint=0)
     m.twin(s)
     return m
 
 
-def crest(y=0):
-    """What stands on top of the pole: a fan of long feathers in the tribe's colours, over a bound cap."""
+def crest():
+    """What stands on top of the pole: long feathers in the tribe's colours, crossed as a plant is."""
     m = Model()
-    m.box(3.4, y, 3.4, 12.6, y + 1.6, 12.6, 'rope').box(4.6, y + 1.4, 4.6, 11.4, y + 3, 11.4, 'bone')
-    for i, (x, ang, h) in enumerate(((2.6, 45, 11), (4.6, 22.5, 12), (6.9, 0, 13), (9.2, -22.5, 12), (11.2, -45, 11))):
-        o = [8, y + 1, 8]
-        m.box(6.8, y + 2, 7.6, 9.2, y + 2 + h, 8.4, 'hide_grey', ('z', ang, o), tint=3 if i % 2 == 0 else 4)
-        m.box(7.6, y + 1, 7.4, 8.4, y + 2.6 + h, 8.6, 'bone', ('z', ang, o))
+    m.box(4, 16, 4, 12, 18, 12, 'rope')
+    for part, tint in PARTS['feathers']:
+        m.cross(16, 'feathers' + part, tint=None if tint is None else 3 + tint)
+    for e in m.els[1:]:
+        e['rotation']['origin'] = [8, 24, 8]
     return m
 
 
@@ -664,14 +599,13 @@ def raid_torch():
 
 def main():
     materials()
+    pictures()
     paint('glow', lambda x, y: (255, 255, 255))
     ground()
     names = {}
     for high in (False, True):
         firepit(high).write('firepit_high' if high else 'firepit_low', 'stone')
-    out = firepit(False)
-    out.els = [e for e in out.els if e['faces'] and not any(f['texture'] in ('#campfire_fire', '#embers') for f in e['faces'].values())]
-    out.write('firepit_out', 'stone')
+    firepit(False, False).write('firepit_out', 'stone')
     put_json('blockstates/firepit.json', {'multipart': [
         {'when': {'lit': 'false'}, 'apply': {'model': T + 'firepit_out'}},
         {'when': {'lit': 'true', 'high': 'false'}, 'apply': {'model': T + 'firepit_low'}},
@@ -689,15 +623,14 @@ def main():
     for v in range(4):
         stakes(v).write(f'stake_fence_{v}')
     for v in range(2):
-        slant(v).write(f'stake_fence_{4 + v}')
+        corner(v).write(f'stake_fence_{4 + v}')
     for block, n in (('log_seat', 2), ('stake_fence', 6)):
         put_json(f'blockstates/{block}.json', {'variants': {f'facing={f},look={v}': turned(f'{block}_{v}', y) for f, y in facing.items() for v in range(n)}})
     for f in range(4):
         basket(f).write(f'food_basket_{f}', 'wicker')
     put_json('blockstates/food_basket.json', {'variants': {f'facing={d},fill={f}': turned(f'food_basket_{f}', y) for d, y in facing.items() for f in range(4)}})
-    g = gate()
-    g.write('camp_gate_right')
-    g.mirrored().write('camp_gate_left')
+    gate(False).write('camp_gate_right')
+    gate(True).write('camp_gate_left')
     put_json('blockstates/camp_gate.json', {'variants': {f'facing={d},left={str(l).lower()}': turned('camp_gate_' + ('left' if l else 'right'), y) for d, y in facing.items() for l in (True, False)}})
     for name, fn, part in (('hide_rack', hide_rack, 'hide'), ('food_rack', food_rack, 'wood'), ('wood_pile', wood_pile, 'bark'), ('bone_pile', bone_pile, 'bone'),
                            ('camp_drum', drum, 'wood'), ('spear_stand', spear_stand, 'wood'), ('training_dummy', dummy, 'straw'), ('camp_stump', stump, 'bark')):
@@ -708,7 +641,7 @@ def main():
     for i, (kind, n) in enumerate((('hungry', 3), ('proud', 2), ('musical', 0), ('frightened', 4), ('warlike', 1))):
         head(n).write(f'totem_head_{kind}')
         parts.append({'when': {'carving': str(i)}, 'apply': {'model': T + f'totem_head_{kind}'}})
-    crest(16).write('totem_crest')
+    crest().write('totem_crest')
     parts.append({'when': {'top': 'true'}, 'apply': {'model': T + 'totem_crest'}})
     put_json('blockstates/totem_head.json', {'multipart': parts})
     raid_torch()

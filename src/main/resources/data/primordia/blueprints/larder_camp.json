@@ -10,9 +10,9 @@
     "G": "primordia:hut_emblem[facing=north,kind=larder]",
     "K": "primordia:food_basket[facing=north]",
     "L": "primordia:hut_post",
-    "R": "primordia:hut_wall[facing=east,look=2]",
-    "S": "primordia:hut_wall[facing=south,look=2]",
-    "U": "primordia:hut_wall[facing=west,look=2]",
+    "R": "minecraft:spruce_fence",
+    "S": "minecraft:spruce_fence",
+    "U": "minecraft:spruce_fence",
     "^": "primordia:hut_peak[look=thatch]",
     "e": "primordia:hut_roof[facing=east,look=thatch]",
     "f": "primordia:hut_hanging[facing=north,look=1]",
@@ -39,14 +39,14 @@
       "LtttL"
     ],
     [
-      "4nnn1",
+      "4nGn1",
       "w...e",
       "w...e",
       "w...e",
       "3sss2"
     ],
     [
-      "  G  ",
+      "     ",
       " 4n1 ",
       " w^e ",
       " 3s2 ",

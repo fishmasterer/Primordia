@@ -26,7 +26,7 @@ public final class CampDress {
     /** The four ways a thing or the camp's front can look: north, east, south, west, as quarter turns. */
     public static final int[][] WAYS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
-    /** @param way the way its front looks, a quarter turn count; @param look which of its shapes (a fence's last two look an eighth turn further) */
+    /** @param way the way its front looks, a quarter turn count; @param look which of its shapes (a fence's last two are corners, their outer sides {@code way} and the next way on) */
     public record Thing(Kind kind, int x, int z, int way, int look) {}
 
     /** A hut's outer blocks, and the block before its doorway. */
@@ -246,21 +246,22 @@ public final class CampDress {
                 double[] p = at(radius, side);
                 put(Kind.GATE, (int) Math.round(p[0]), (int) Math.round(p[1]), s.front, side < 0 ? 1 : 0, 0, 0);
             }
-            double half = stage >= 3 ? 1.35 : 1.05, r = radius + .5;
-            for (int x = -radius - 1; x <= radius + 1; x++)
-                for (int z = -radius - 1; z <= radius + 1; z++) {
-                    // One block for each step round the ring, so it is a line and has no gaps.
-                    int far = Math.max(Math.abs(x), Math.abs(z)), by = Math.min(Math.abs(x), Math.abs(z));
-                    if (far != Math.round(Math.sqrt(Math.max(0, r * r - by * by)))) continue;
-                    double out = x * w[0] + z * w[1], side = -x * w[1] + z * w[0], a = Math.abs(Math.atan2(side, out));
-                    if (Math.abs(side) < 4.5 || a > half) continue;
-                    if (CampPlan.h(x, 8, z, (int) s.seed) < .04 + (a > half - .2 ? .4 : 0)) continue; // gaps, more of them toward its ends
-                    double roll = CampPlan.h(x, 9, z, (int) s.seed);
-                    // Across a corner the slanted lengths, which look between two of the four ways.
-                    if (by > .41 * far) put(Kind.FENCE, x, z, x > 0 ? z < 0 ? 0 : 1 : z > 0 ? 2 : 3, roll < .7 ? 4 : 5, 0, 0);
-                    else put(Kind.FENCE, x, z, way(x, z), (int) (roll * 4), 0, 0);
-                }
+            // Straight and square, as anyone builds a fence: along the front, round two corners and back along the sides.
+            int wide = Math.max(6, (int) Math.round(radius * .8)), back = Math.min(radius - 1, stage >= 3 ? 9 : 4);
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 3; i < wide; i++) fence(radius, side * i, s.front, i);
+                fence(radius, side * wide, side > 0 ? s.front : s.front + 3 & 3, CORNER);
+                for (int i = 1; i <= back; i++) fence(radius - i, side * wide, s.front + side & 3, i + 1);
+            }
         }
+
+        /** One block of fence. {@code step} counts along it, so that what hangs on it comes at even distances. */
+        void fence(int out, int side, int way, int step) {
+            double[] p = at(out, side);
+            put(Kind.FENCE, (int) Math.round(p[0]), (int) Math.round(p[1]), way, step == CORNER ? 4 : step % 8 == 6 ? 1 : step % 4 == 0 ? 3 : step % 2 * 2, 0, 0);
+        }
+
+        static final int CORNER = -1;
 
         Thing last(Kind k) { return things.isEmpty() || things.get(things.size() - 1).kind != k ? null : things.get(things.size() - 1); }
 

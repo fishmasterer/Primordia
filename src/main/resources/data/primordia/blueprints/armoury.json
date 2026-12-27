@@ -12,13 +12,13 @@
     "L": "primordia:hut_post",
     "S": "primordia:weapon_wall[kind=spear,facing=north]",
     "T": "primordia:hut_roof_top[look=bark]",
-    "^": "primordia:hut_peak[look=bark]",
     "a": "primordia:weapon_wall[kind=axe,facing=north]",
     "c": "primordia:weapon_wall[kind=club,facing=north]",
     "e": "primordia:hut_roof[facing=east,look=bark]",
     "n": "primordia:hut_roof[facing=north,look=bark]",
     "s": "primordia:hut_roof[facing=south,look=bark]",
-    "w": "primordia:hut_roof[facing=west,look=bark]"
+    "w": "primordia:hut_roof[facing=west,look=bark]",
+    "z": "primordia:weapon_wall[kind=spear,facing=north]"
   },
   "layers": [
     [
@@ -29,16 +29,16 @@
     [
       "L...L",
       ".....",
-      "LcasL"
+      "LcazL"
     ],
     [
-      "4nnn1",
+      "4nGn1",
       "w...e",
       "3sss2"
     ],
     [
-      "  G  ",
-      " T^T ",
+      "     ",
+      " TTT ",
       "     "
     ]
   ]
