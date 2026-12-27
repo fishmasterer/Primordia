@@ -42,10 +42,30 @@ public final class Social {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             stance.get().remove(e.getEntity().getUUID());
+            rests.get().remove(e.getEntity().getUUID());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 1200 == 0) forgive(p);
         });
+    }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> rests = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: until when no creature takes an interest by itself
+
+    static void rest(UUID player, long until) { rests.get().merge(player, until, Math::max); }
+
+    static boolean restsFrom(ServerPlayer p, long now) { return rests.get().getOrDefault(p.getUUID(), 0L) > now; }
+
+    /**
+     * The one creature this player is befriending: their own, or else the one a teammate close by began with first. It stays the same one
+     * until that encounter ends or they greet another.
+     */
+    public static java.util.Optional<CreatureEntity> wooed(ServerPlayer p) {
+        CreatureEntity best = null;
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SocialRules.RANGE * 1.5), c -> c.impress().includes(p))) {
+            if (c.impress().isWith(p)) return java.util.Optional.of(c);
+            if (best == null || c.impress().startedAt() < best.impress().startedAt()) best = c;
+        }
+        return java.util.Optional.ofNullable(best);
     }
 
     public static boolean inStance(Player p) {
@@ -146,10 +166,8 @@ public final class Social {
         }
         dev.primordia.neoforge.civ.influence.Visitors.greet(p, d);
         dev.primordia.neoforge.civ.influence.Festivals.answer(p, d, power);
-        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
-                c -> c.impress().includes(p))) {
-            c.impress().answer(c, p, d, power);
-        }
+        int with = power;
+        wooed(p).ifPresent(c -> c.impress().answer(c, p, d, with));
         return true;
     }
 

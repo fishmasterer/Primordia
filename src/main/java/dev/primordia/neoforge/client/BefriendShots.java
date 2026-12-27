@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=befriend}: a wild creature from first sight to the touch of heads (docs/befriending.md): it watches, each of its
- * moods, your answers seen from the side, one mood with a bank of earth between you, and its name.
+ * moods, your answers, all through your own eyes, one mood with a bank of earth between you, and its name.
  */
 final class BefriendShots {
     private BefriendShots() {}
@@ -105,6 +105,12 @@ final class BefriendShots {
         wild.setGenome(body("hexapod", 11));
         wild.moveTo(0.5, Y, 6.5, 180, 0);
         level.addFreshEntity(wild);
+        for (double x : new double[]{-3.5, 4}) { // two more of its kind, which should hang back
+            CreatureEntity other = Primordia.CREATURE.get().create(level);
+            other.setGenome(wild.genome().orElseThrow());
+            other.moveTo(x, Y, 7.5, 180, 0);
+            level.addFreshEntity(other);
+        }
         Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
     }
 

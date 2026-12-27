@@ -2032,7 +2032,7 @@ public final class VehicleGameTests {
             helper.assertTrue(giant.isAlliedTo(v) && giant.isAlliedTo(p) && giant.getTarget() == null, "It spares the town: " + giant.getTarget());
             v.setHealth(v.getMaxHealth());
         }).thenIdle(60).thenExecute(() -> {
-            helper.assertTrue(v.getHealth() == v.getMaxHealth() && t.id().equals(GiantSongs.town(giant)), "And goes on sparing it: " + v.getHealth());
+            helper.assertTrue(v.getHealth() == v.getMaxHealth() && t.id().equals(GiantSongs.town(giant)), "And goes on sparing it: " + v.getHealth() + " of " + v.getMaxHealth() + ", last hurt by " + v.getLastDamageSource());
             GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 1);
             helper.assertTrue(giant.isAlive(), "Its town's own great blow spares it");
             giant.hurt(level.damageSources().playerAttack(p), 5);
