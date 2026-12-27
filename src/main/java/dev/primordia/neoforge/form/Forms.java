@@ -250,7 +250,7 @@ public final class Forms {
         return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "form_" + name);
     }
 
-    /** On land a body stands 0.5 to 2.5 blocks tall, so doors, beds, boats and caves still work. */
+    /** On land a body stands 0.5 to 2.5 blocks tall as drawn; its hitbox stops at a human's (see {@link Movement#hitbox}). */
     public static final double MIN_HEIGHT = BodyFit.MIN_HEIGHT, MAX_HEIGHT = BodyFit.MAX_HEIGHT;
 
     /** How a design fits the world: height, hitbox, eye height, and its proportions' effect on speed and jump. */
@@ -261,6 +261,13 @@ public final class Forms {
     /** Player scale for a creature: its standing height over a player's 1.8 blocks, within the limits. */
     public static double scaleFor(Genome g) {
         return fit(g).height() / 1.8;
+    }
+
+    /** How much bigger than a human the body itself makes this player: 1 without one. Both sides know it, and it costs no look at the body. */
+    static double bodyScale(Player p) {
+        var inst = p.getAttribute(Attributes.SCALE);
+        var mine = inst == null ? null : inst.getModifier(id("scale"));
+        return mine == null ? 1 : 1 + mine.amount();
     }
 
     /** Mean leg reach in blocks once the body is scaled to its clamped height; 0 for a legless body. */
