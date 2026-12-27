@@ -923,7 +923,8 @@ public final class ShipyardGameTests {
         for (BlockPos b : BlockPos.betweenClosed(deck.offset(-9, -1, -9), deck.offset(9, -1, 9))) laid.add(b.immutable());
         for (BlockPos b : BlockPos.betweenClosed(deck.offset(-2, 0, -2), deck.offset(2, 0, 2))) laid.add(b.immutable());
         laid.forEach(b -> y.level.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
-        for (BlockPos b : BlockPos.betweenClosed(deck.offset(-9, 0, -9), deck.offset(9, 0, 9))) if (y.level.getBlockState(b).isAir() && Math.floorMod(b.getX() + 2 * b.getZ(), 5) == 0) {
+        // The same slabs wherever in the world this runs: with one halfway along it, a ramp rightly rests on that, its foot in the air.
+        for (BlockPos b : BlockPos.betweenClosed(deck.offset(-9, 0, -9), deck.offset(9, 0, 9))) if (y.level.getBlockState(b).isAir() && Math.floorMod(b.getX() - deck.getX() + 2 * (b.getZ() - deck.getZ()), 5) == 0) {
             y.level.setBlockAndUpdate(b, Blocks.STONE_SLAB.defaultBlockState());
             laid.add(b.immutable());
         }
