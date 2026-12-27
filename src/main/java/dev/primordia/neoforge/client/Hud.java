@@ -89,12 +89,12 @@ public final class Hud {
 
     static void render(GuiGraphics g, Minecraft mc) {
         if (mc.player == null || mc.player.isSpectator()) return;
+        if (PoolView.breath()) return; // the first look at land is only that
         Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
-            // A Spawnling has no pack, abilities or goals yet: just the growth meter, DNA and diet.
-            TidePoolHud.render(g, font);
-            dna(g, font, mc, w, h);
+            // A Spawnling has no pack, abilities or goals yet: just its growth and DNA, and its diet.
+            TidePoolHud.render(g);
             diet(g, mc, w, h);
             prompt(g, font, mc, w, h);
             return;

@@ -6,6 +6,7 @@ import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.PoolLife;
 import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
@@ -41,8 +42,54 @@ public final class SeaLifeTests {
         thePoolIsHeard();
         everyKindYouMeetIsExplained();
         crawlingOutTakesABreath();
+        crawlingOutShakesAndRuns();
+        smallLifeStaysInItsPlace();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void crawlingOutShakesAndRuns() {
+        check("the view is still before the first pull and after the last", PoolSenses.heave(0)[0] == 0 && PoolSenses.heave(PoolSenses.RISE_TICKS)[0] == 0 && PoolSenses.heave(PoolSenses.RISE_TICKS)[1] == 0);
+        double early = 0, late = 0;
+        for (int t = 0; t <= PoolSenses.RISE_TICKS; t++) {
+            double by = Math.abs(PoolSenses.heave(t)[0]);
+            if (t < PoolSenses.RISE_TICKS / 3) early = Math.max(early, by);
+            if (t > PoolSenses.RISE_TICKS * 2 / 3) late = Math.max(late, by);
+        }
+        check("each pull is weaker than the last", early > 3 && early < 10 && late < early / 3);
+        check("the sea slides off the view", PoolSenses.sheet(0) == 1 && PoolSenses.sheet(6) > 0 && PoolSenses.sheet(12) == 0);
+        boolean seen = false, falls = true, gone = true;
+        for (int i = 0; i < PoolSenses.DROPS; i++) {
+            seen |= PoolSenses.drop(i, 5).solid() > 0.5;
+            falls &= PoolSenses.drop(i, 50).y() > PoolSenses.drop(i, 5).y();
+            gone &= PoolSenses.drop(i, PoolSenses.RUN_TICKS).solid() == 0;
+        }
+        check("drops run down the view and are gone in the end", seen && falls && gone);
+    }
+
+    static void smallLifeStaysInItsPlace() {
+        boolean inside = true, steady = true;
+        int specks = 0, motes = 0, blocks = 0;
+        for (int x = -12; x < 12; x++) for (int z = -12; z < 12; z++) for (int t = 0; t < 200; t += 40) {
+            PoolLife.Speck k = PoolLife.speck(x, 40, z, t, 1);
+            blocks++;
+            steady &= (k == null) == (PoolLife.speck(x, 40, z, t + 7, 0) == null);
+            if (k == null) continue;
+            specks++;
+            if (k.mote()) motes++;
+            inside &= k.x() >= x && k.x() <= x + 1 && k.y() >= 40 && k.y() <= 41 && k.z() >= z && k.z() <= z + 1;
+        }
+        check("plankton wanders inside its own block of water", inside && steady);
+        check("most water has plankton, and a little of it is bright", specks > blocks * 0.7 && motes > 0 && motes < specks / 4);
+        boolean climbs = true, over = true, fades = true;
+        for (int i = 0; i < PoolLife.BUBBLES; i++) for (double t = 0; t < 12; t += 0.25) {
+            PoolLife.Bubble a = PoolLife.bubble(3, 50, -4, i, t), b = PoolLife.bubble(3, 50, -4, i, t + 0.05);
+            climbs &= b.y() > a.y() || a.y() > 51 + PoolLife.CLIMB * 0.9;
+            over &= Math.abs(a.x() - 3.5) < 0.2 && Math.abs(a.z() + 3.5) < 0.2 && a.y() >= 51 && a.y() <= 51 + PoolLife.CLIMB;
+            fades &= a.bright() >= 0 && a.bright() <= 1;
+        }
+        check("bubbles climb from their vent and stay over it", climbs && over && fades);
+        check("a shape turns away before it is close enough to make out", PoolLife.PASS_SHY < PoolLife.PASS_AT && PoolLife.PASS_LEAST < PoolLife.PASS_MOST);
     }
 
     static void theViewGrowsWithYou() {

@@ -16,10 +16,13 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.client.ground.ShaderPack;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -68,6 +71,14 @@ public final class PoolWater {
     /** Whether the richer sea is drawn: its setting, and no shader pack. */
     static boolean rich() {
         return PrimordiaConfig.get(PrimordiaClientConfig.POOL_GRAPHICS) == PrimordiaClientConfig.CreatureGraphics.RICH && !ShaderPack.on();
+    }
+
+    /** One of the game's own bits, made smaller for a Spawnling's eyes. Its haze of purple specks goes: {@link PoolMotes} has plankton. */
+    public static Particle small(Particle made, ParticleType<?> kind) {
+        if (made == null || !PoolView.under() || !rich()) return made;
+        if (kind == ParticleTypes.UNDERWATER) made.remove();
+        else if (kind == ParticleTypes.BUBBLE || kind == ParticleTypes.GLOW || kind == ParticleTypes.DUST) made.scale(0.35f);
+        return made;
     }
 
     // ---- what is round the eyes -------------------------------------------------------------------------------
@@ -149,7 +160,7 @@ public final class PoolWater {
     }
 
     /** A grey picture as bright as {@code light} says. Solid all over: the game's shader drops what is fainter than a tenth. */
-    private static ResourceLocation picture(String name, int w, int h, boolean soft, IntBinaryOperator light) {
+    static ResourceLocation picture(String name, int w, int h, boolean soft, IntBinaryOperator light) {
         NativeImage n = new NativeImage(w, h, true);
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) n.setPixelRGBA(x, y, 0xFF000000 | light.applyAsInt(x, y) * 0x010101);
         ResourceLocation at = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "made/" + name);
@@ -189,6 +200,7 @@ public final class PoolWater {
                 else {
                     surface(s);
                     shafts(s);
+                    PoolMotes.draw(s, PoolView.glow());
                 }
             }
         } finally {
@@ -203,7 +215,7 @@ public final class PoolWater {
     }
 
     /** What a frame is drawn by: the eyes and where they look, the water, the time in seconds, and the way the light falls. */
-    private record Scene(Vec3 cam, Vec3 look, PoolLight.Water water, double sun, double murk, double seconds, double[] slant) {
+    record Scene(Vec3 cam, Vec3 look, PoolLight.Water water, double sun, double murk, double seconds, double[] slant) {
         /** Whether something about here (from the eyes) can be on the screen at all. */
         boolean ahead(double x, double y, double z) {
             return x * look.x + y * look.y + z * look.z > -1.5;
@@ -220,16 +232,16 @@ public final class PoolWater {
     }
 
     /** Light is added to what is behind it, so how strong it is goes into its colour ({@link #corner}). */
-    private static void adds() {
+    static void adds() {
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
     }
 
-    private static void finish(BufferBuilder b) {
+    static void finish(BufferBuilder b) {
         MeshData mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
-    private static BufferBuilder pictured(ResourceLocation picture) {
+    static BufferBuilder pictured(ResourceLocation picture) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, picture);
         return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -374,7 +386,7 @@ public final class PoolWater {
         corner(b, (float) at.x, (float) at.y, (float) at.z, u, v, c, a);
     }
 
-    private static void corner(BufferBuilder b, float x, float y, float z, double u, double v, float[] c, double a) {
+    static void corner(BufferBuilder b, float x, float y, float z, double u, double v, float[] c, double a) {
         float strong = (float) Mth.clamp(a, 0, 1);
         b.addVertex(x, y, z).setUv((float) u, (float) v).setColor(c[0] * strong, c[1] * strong, c[2] * strong, 1);
     }

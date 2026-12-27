@@ -24,6 +24,7 @@
     "LivingShadowMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
+    "PoolBitsMixin",
     "PoolSightMixin",
     "TabButtonMixin",
     "VignetteMixin",

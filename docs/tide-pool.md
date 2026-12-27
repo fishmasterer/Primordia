@@ -32,8 +32,10 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
   drowned and guardians hit twice as hard.
 - **The Swim Editor.** Meeting a called mate (V, then swim to it) opens it; after that B reopens it until you save, as in Spore, where the editor follows a mate call. It offers swim parts reached by growth, at
   the usual DNA cost.
-- **HUD.** A growth meter (step pips, progress, food log and the diet it points to) replaces the pack roster,
-  ability strip and goals.
+- **HUD** (`client/TidePoolHud`, in the thin style of `docs/ui-kit.md`). At the bottom left the creature's own face and one
+  growth bar with a notch at every step, the name of its size (Hatchling to Full grown) and its DNA. At the top left the
+  food log with the diet it points to, moisture while it drains, the water keys, and what to do next. There is no pack
+  roster, ability strip or goals.
 
 ## The life of the sea
 
@@ -97,7 +99,7 @@ spikes, Lurkjaws poison, the Kelpcoil zap, Ringfins poison, Leechlings spikes an
 nothing, but a zap stuns anything.
 
 **Parts with a key.** The spark gland and the ink sac are the Tide Pool's two active parts. In the water they sit on
-the first and second ability keys, and the growth meter shows a two-slot strip with their recharge when the body has
+the first and second ability keys, and the screen shows a two-slot strip with their recharge when the body has
 one (`core/tidepool/TidePoolLife`, `neoforge/tidepool/WaterPowers`).
 
 | Part | In the water | On land later (`SwimPartsAshore`) |
@@ -170,7 +172,12 @@ pebbles, tall algae, sea fans, anemones, coral twigs and tube sponges, with the 
 blocks, and the same for everyone from the block position. They have real shape, sway, lean away as you brush past, and
 some glow at night. `core/tidepool/SeaFlora` says what grows where, `SeaSculpt` shapes it off the main thread and
 `client/PoolGarden` draws it in 4-block patches. With `spawnlingSea` on plain, or a shader pack on, they are the old flat cards.
-Plankton specks drift around your eyes, and motes glow in dark water.
+
+**Small life** (`core/tidepool/PoolLife`, `client/PoolMotes`, `client/PoolPasser`). Plankton hangs in the water, faint by day.
+By night, and wherever no daylight reaches, it glows, so do anemones and coral, and whatever swims leaves a trail of sparks.
+Vents send up tiny bubbles, and the game's own bubbles and dust are drawn small. Now and then a Gulper or a shoal of
+Glimmerfry passes at the edge of the murk as a dark shape: only a picture on this client, it turns away before you reach it.
+All of it goes with `spawnlingSea` on plain, which brings back the game's own specks.
 
 ## What a Spawnling sees and hears
 
@@ -199,7 +206,8 @@ and nothing is saved. Numbers: `core/tidepool/PoolSenses`.
 - **Music** (`client/PoolMusic`, `tools/sounds/pool.py`). Six loops that start together: one for a hatchling, one more
   each step. It plays about a minute and a half, rests for a little over a minute, and always comes back on a new step.
 - **Crawling out.** Breaking the surface full grown opens the sound. Crawling ashore, the eyes rise to land height in dazzling light while the first breath is
-  held for 2 seconds; then come the title, its music and the Journal's lines, and the recap card after them.
+  held for 2 seconds; then come the title, its music and the Journal's lines, and the recap card after them. The sea slides down the view and drops run off it, three
+  heaves of the new legs move the camera (as far as Distortion Effects allows), and the mod's own HUD waits for the breath.
 
 ## Crawling out
 

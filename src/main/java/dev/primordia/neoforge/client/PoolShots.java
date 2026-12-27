@@ -68,8 +68,8 @@ final class PoolShots {
                 grow(p, 0);
             });
             // The views of the sea itself are taken without the screen's own furniture.
-            case 320, 550 -> mc.options.hideGui = true;
-            case 335, 868 -> mc.options.hideGui = false;
+            case 320, 550, 700 -> mc.options.hideGui = true;
+            case 335, 565, 958 -> mc.options.hideGui = false;
             // The first look is long enough for the eyes to get used to the water.
             case 330 -> DevShots.shot(mc, "pool-1-hatchling");
             case 332 -> onServer.accept(p -> swimmer(p, Kind.SHELLMITE, 8));
@@ -82,6 +82,7 @@ final class PoolShots {
             }
             case 560 -> DevShots.shot(mc, "pool-4-step-2");
             case 562 -> onServer.accept(p -> grow(p, TidePoolRules.STEPS));
+            case 690 -> DevShots.shot(mc, "pool-5a-full-size-screen");
             case 740 -> DevShots.shot(mc, "pool-5-full-size");
             case 742 -> onServer.accept(p -> p.teleportTo(p.serverLevel(), AT.getX() + 0.5, AT.getY() - 5.5, AT.getZ() - 1.5, Set.of(), 0, -18));
             case 800 -> DevShots.shot(mc, "pool-5b-full-size-towards-the-shore");
@@ -91,8 +92,14 @@ final class PoolShots {
                 p.serverLevel().setDayTime(18000);
                 grow(p, 0);
             });
-            case 860 -> DevShots.shot(mc, "pool-6b-night");
-            case 861 -> onServer.accept(p -> {
+            case 860 -> {
+                DevShots.shot(mc, "pool-6b-night");
+                PoolPasser.start(mc.player, false, Math.PI / 2);
+            }
+            case 900 -> DevShots.shot(mc, "pool-6c-a-shoal-passing");
+            case 901 -> PoolPasser.start(mc.player, true, Math.PI / 2);
+            case 955 -> DevShots.shot(mc, "pool-6d-something-big-passing");
+            case 961 -> onServer.accept(p -> {
                 p.serverLevel().setDayTime(6000);
                 TidePool.set(p, TidePool.data(p).withGrowth(TidePoolRules.growthFor(TidePoolRules.STEPS)));
                 Forms.applyStats(p);
@@ -100,15 +107,16 @@ final class PoolShots {
                 Forms.sync(p);
                 TidePool.syncProgress(p);
             });
-            case 862 -> onServer.accept(p -> p.teleportTo(p.serverLevel(), AT.getX() + 0.5, AT.getY() + 1, AT.getZ() + HALF + 3.5, Set.of(), 180, 5));
-            case 880 -> onServer.accept(p -> {
+            case 962 -> onServer.accept(p -> p.teleportTo(p.serverLevel(), AT.getX() + 0.5, AT.getY() + 1, AT.getZ() + HALF + 3.5, Set.of(), 180, 5));
+            case 980 -> onServer.accept(p -> {
                 if (!TidePool.crawlAshore(p)) LogUtils.getLogger().warn("Shots: it did not crawl ashore");
             });
-            case 885 -> DevShots.shot(mc, "pool-7-crawling-out-light");
-            case 905 -> DevShots.shot(mc, "pool-8-crawling-out-breath");
-            case 960 -> DevShots.shot(mc, "pool-9-crawling-out-title");
-            case 1060 -> DevShots.shot(mc, "pool-10-recap-card");
-            case 1070 -> onServer.accept(p -> {
+            case 983 -> DevShots.shot(mc, "pool-6e-breaking-the-surface");
+            case 988 -> DevShots.shot(mc, "pool-7-crawling-out-light");
+            case 1005 -> DevShots.shot(mc, "pool-8-crawling-out-breath");
+            case 1060 -> DevShots.shot(mc, "pool-9-crawling-out-title");
+            case 1160 -> DevShots.shot(mc, "pool-10-recap-card");
+            case 1170 -> onServer.accept(p -> {
                 fill(p.serverLevel(), HALF + 6, -DEEP - 2, 4, Blocks.AIR);
                 if (form == null) return;
                 p.setData(Primordia.FORM, form);
@@ -119,7 +127,7 @@ final class PoolShots {
                 p.setGameMode(mode);
                 p.teleportTo(p.serverLevel(), from.x, from.y, from.z, Set.of(), 0, 0);
             });
-            case 1100 -> {
+            case 1200 -> {
                 return true;
             }
             default -> { }

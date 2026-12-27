@@ -52,7 +52,7 @@ public final class SeaLifeClient {
     record Placed(SeaFlora.Tuft tuft, float x, float y, float z, int light) {}
 
     private static final List<Placed> GARDEN = new ArrayList<>();
-    private static final List<BlockPos> VENTS = new ArrayList<>();
+    static final List<BlockPos> VENTS = new ArrayList<>();
     private static BlockPos gardenCentre;
     private static int gardenAge;
 
@@ -78,6 +78,8 @@ public final class SeaLifeClient {
         if (gardenCentre == null || ++gardenAge > 40 || here.distManhattan(gardenCentre) > 3) rebuild(level, here);
         if (!mc.player.isEyeInFluid(FluidTags.WATER)) return;
         Vec3 eye = mc.player.getEyePosition();
+        // The richer sea draws its own plankton and bubbles, at a Spawnling's size (PoolMotes).
+        if (PoolWater.rich() && PoolView.on()) return;
         // Plankton: pale specks hanging in the water, thickest close to your eyes.
         for (int i = 0; i < SeaFlora.PLANKTON_PER_TICK; i++) {
             double r = SeaFlora.PLANKTON_RANGE;
@@ -109,6 +111,7 @@ public final class SeaLifeClient {
     static void rebuild(Level level, BlockPos centre) {
         GARDEN.clear();
         VENTS.clear();
+        PoolMotes.LAMPS.clear();
         gardenCentre = centre;
         gardenAge = 0;
         boolean shapes = shapes();
@@ -127,8 +130,9 @@ public final class SeaLifeClient {
                     }
                     if (!seabed(level, m, s)) continue;
                     int light = LevelRenderer.getLightColor(level, m.above());
-                    if (!shapes) for (SeaFlora.Tuft t : SeaFlora.tufts(m.getX(), m.getY(), m.getZ()))
-                        GARDEN.add(new Placed(t, (float) (m.getX() + t.dx()), m.getY() + 1, (float) (m.getZ() + t.dz()), light));
+                    for (SeaFlora.Tuft t : SeaFlora.tufts(m.getX(), m.getY(), m.getZ()))
+                        if (shapes) PoolMotes.lamp(t, m);
+                        else GARDEN.add(new Placed(t, (float) (m.getX() + t.dx()), m.getY() + 1, (float) (m.getZ() + t.dz()), light));
                     if (SeaFlora.vent(m.getX(), m.getY(), m.getZ())) VENTS.add(m.immutable());
                 }
             }
@@ -145,7 +149,7 @@ public final class SeaLifeClient {
         if (!active(mc)) return;
         if (GARDEN.isEmpty()) {
             float at = (mc.player.tickCount + e.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20f;
-            PoolGarden.draw(e, at, (float) (0.9 * (1 - mc.level.getSkyDarken(1)) / 0.8));
+            PoolGarden.draw(e, at, (float) (0.9 * PoolView.glow()));
             return;
         }
         Vec3 cam = e.getCamera().getPosition();
