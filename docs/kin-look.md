@@ -33,3 +33,26 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
   already wears, such as the gatherer's basket, isn't drawn a second time.
 - **Cost.** A new set of clothes takes about 15 ms to paint, so they are made one at a time, a few frames apart; everyone keeps
   what they had on until then.
+
+## Faces, knacks and stories
+
+- **Faces.** Every kin has the tribe's body, so a face is added from its id (`Dress.face`): one of seven markings, a pattern on the
+  back, a keepsake, a shade of hide and a size from 0.92 to 1.08. The game client works it out alone, so nothing is sent or
+  saved, and it never changes. A rival tribe's members share eight faces. The size is only drawn: the body is as strong as it was.
+- **A knack** is the job a kin is born good at (`KinTalent.gift`), told in one line: "Good eye: builds faster". Skill
+  changes nothing yet for healers, traders and criers, so theirs only says what they were born to ("Steady hands: a born healer"). What it is poor at
+  still counts and is not told. A trade learnt in a town is named as "Gifted ...".
+- **A story** (`core/tribe/KinStory`, `neoforge/tribe/KinStories`) holds up to three deeds with the day of each. A greater deed takes
+  the place of the least. Saved in `primordia_kin_stories` by the creature's id alone, so a hero keeps theirs; forgotten
+  when the creature dies. To tell a new deed, add a `Kind` with its greatness, a line under `primordia.kin.deed`, and call
+  `KinStories.tell`.
+
+| Deed | Told when |
+| --- | --- |
+| Hatched, joined | A kin hatches at the Totem, or a companion moves in |
+| Won over | One of a rival's people joins after their tribe is won |
+| Named weapon | The tenth hunt |
+| Caught a thief | It strikes a rival's food thief |
+| Held the camp | A guard who is alive at the camp when raiders are beaten off |
+| Master | Five days of practice at one job |
+| Beat a raider, beat a chief | It strikes the last blow |

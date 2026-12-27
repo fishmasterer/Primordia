@@ -37,7 +37,7 @@ public final class KinLineUp {
             double tall = 0, wide = 0;
             for (int pass = 0; pass < 2; pass++) for (int i = 0; i < who.length; i++) {
                 String[] w = who[i].split(":");
-                Dress d = w[0].equals("none") ? Dress.NONE : Dress.of(Dress.Job.of(w[0]), w.length > 1 ? Integer.parseInt(w[1]) : 0, w.length > 2, colour, g.paint().base());
+                Dress d = w[0].equals("none") ? Dress.NONE : Dress.of(Dress.Job.of(w[0]), w.length > 1 ? Integer.parseInt(w[1]) : 0, w.length > 2 && w[2].equals("war"), colour, g.paint().base()).with(w.length > 3 ? Dress.face(new java.util.UUID(Long.parseLong(w[3]), 77)) : 0);
                 KinWear.Look of = KinWear.dressed(g, d);
                 CreatureRig rig = new CreatureRig(of.genome(), PARTS);
                 CreatureLook look = CreatureLook.build(of.genome(), PARTS, rig, RealParts.art(), of.body());

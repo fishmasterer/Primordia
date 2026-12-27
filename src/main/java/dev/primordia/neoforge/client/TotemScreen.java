@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Totem's screens, on the camp hide skin. Before founding: Found a tribe, with the founder body, what comes with
- * you and what changes, the trait from your play style and the tribe's name. After: the Totem screen with its Tribe and
- * Members tabs. Esc closes it, as vanilla container screens do.
+ * you and what changes, the trait from your play style and the tribe's name. After: one kin's page, and a town's
+ * pages; a tribe's own pages are {@link CampScreen}'s. Esc closes it, as vanilla container screens do.
  */
 public class TotemScreen extends Screen {
     /** The camp's hide skin, or the town's when the screen was opened from a Town Hall tab. */
@@ -31,40 +31,7 @@ public class TotemScreen extends Screen {
 
     private OpenTotemPayload totem;
     private int tab;
-    /** The Disband button was clicked once; the next click disbands. */
-    private boolean confirmDisband;
     private EditBox name;
-    /** The style picked on each hut card, by hut id; kept while the game runs. */
-    private static final java.util.Map<String, Integer> STYLE = new java.util.HashMap<>();
-    /** Hut cards shown at once; more kinds page with the arrows under the cards (five kinds since the density check). */
-    private static final int HUTS_PER_PAGE = 3;
-    private static int hutPage;
-
-    /** Rival cards shown at once on the Rivals tab; five rivals since the density check, so they page. */
-    private static final int RIVALS_PER_PAGE = 2;
-    private static int rivalPage;
-
-    /** The rival cards on the current page. */
-    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Rival> shownRivals() {
-        var all = tabs.rivals();
-        int pages = Math.max(1, (all.size() + RIVALS_PER_PAGE - 1) / RIVALS_PER_PAGE);
-        rivalPage = Math.floorMod(rivalPage, pages);
-        return all.subList(rivalPage * RIVALS_PER_PAGE, Math.min(all.size(), rivalPage * RIVALS_PER_PAGE + RIVALS_PER_PAGE));
-    }
-
-    /** The hut cards on the current page. */
-    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> shownHuts() {
-        var all = tabs.huts();
-        int pages = Math.max(1, (all.size() + HUTS_PER_PAGE - 1) / HUTS_PER_PAGE);
-        hutPage = Math.floorMod(hutPage, pages);
-        return all.subList(hutPage * HUTS_PER_PAGE, Math.min(all.size(), hutPage * HUTS_PER_PAGE + HUTS_PER_PAGE));
-    }
-
-    private static int styleOf(dev.primordia.neoforge.network.TotemTabsPayload.Hut h) {
-        int n = Math.max(1, h.styles().size());
-        return Math.floorMod(STYLE.getOrDefault(h.hut(), 0), n);
-    }
-
     public TotemScreen(OpenTotemPayload totem) {
         super(Component.literal("Totem"));
         this.totem = totem;
@@ -74,11 +41,6 @@ public class TotemScreen extends Screen {
             String asked = TownTabs.takeAsked();
             tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
         }
-        else {
-            int asked = NestFrame.takeAsked();
-            if (asked >= 0) tab = asked - NestFrame.TAB_TRIBE;
-            else if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
-        }
     }
 
     /** Opens the screen, or refreshes it in place if it's already open for this Totem. */
@@ -87,9 +49,16 @@ public class TotemScreen extends Screen {
         if (mc.screen instanceof TotemScreen s && s.totem.pos().equals(msg.pos()) && s.totem.founded() == msg.founded()) {
             s.totem = msg;
             s.rebuildWidgets();
-        } else {
-            mc.setScreen(new TotemScreen(msg));
-        }
+        } else if (msg.founded() && !TownTabs.on()) CampScreen.open(msg);
+        else mc.setScreen(new TotemScreen(msg));
+    }
+
+    /** One of a camp's people on a page of their own, opened from the camp's Kin page and going back there. */
+    static TotemScreen member(OpenTotemPayload totem, java.util.UUID id) {
+        TotemScreen s = new TotemScreen(totem);
+        s.tab = 1;
+        s.selectedMember = id;
+        return s;
     }
 
     /** A town's Jobs page: its crews, in place of the tribe's Jobs tab. */
@@ -153,8 +122,7 @@ public class TotemScreen extends Screen {
     /** Another tab of the row: one of the Totem's own, or its stores or its Nest's, which are screens of their own. */
     private void go(int t) {
         if (t >= NestFrame.TAB_TRIBE) {
-            tab = t - NestFrame.TAB_TRIBE;
-            rebuildWidgets();
+            minecraft.setScreen(new CampScreen(totem, dev.primordia.core.tribe.CampShots.Page.values()[t - NestFrame.TAB_TRIBE]));
             return;
         }
         NestFrame.totem = totem.pos();
@@ -201,22 +169,6 @@ public class TotemScreen extends Screen {
                 use.active = totem.card().ready();
                 bx += 104;
             }
-            if (!town) {
-                // Two clicks, as disbanding cannot be undone.
-                int disbandW = confirmDisband ? 110 : 70;
-                addRenderableWidget(TidepoolButton.of(Tidepool.tr(confirmDisband ? "tribe.disband_confirm" : "tribe.disband"), b -> {
-                    if (confirmDisband) send(TotemActionPayload.DISBAND, "");
-                    else { confirmDisband = true; rebuildWidgets(); }
-                }, bx, f.bottom() - 30, disbandW).theme(T));
-                // The name box fills the room between Disband and Rename, so the two never overlap (tribe playtest, Dec 2026:
-                // with a tribe card held the box sat on top of Disband).
-                int renameX = f.right() - 12 - 60, nameX = Math.max(bx + disbandW + 8, renameX - 4 - 150);
-                name = addRenderableWidget(new EditBox(font, nameX, f.bottom() - 28, Math.max(40, renameX - 4 - nameX), 16, Component.literal(Tidepool.tr("tribe.name"))));
-                name.setMaxLength(TotemActionPayload.MAX_NAME);
-                name.setValue(typed);
-                addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
-                        renameX, f.bottom() - 30, 60).theme(T));
-            }
         }
         if (tab == 0) {
             // Food comes back out too: a button, as sneaking with something in the off hand never reaches the Totem.
@@ -228,53 +180,6 @@ public class TotemScreen extends Screen {
         }
         if (crewsShown()) crews.init(font);
         else if (tab == 2) jobsWidgets(f);
-        if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
-            int py = top(f) + 130, x = f.x() + 12;
-            addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { hutPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
-            addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { hutPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
-        }
-        if (tab == 4 && totem.founded() && tabs.rivals().size() > RIVALS_PER_PAGE) {
-            int py = f.bottom() - 28, x = f.right() - 12 - 74;
-            addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { rivalPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
-            addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { rivalPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
-        }
-        // A met player tribe's card: the chief's acts as buttons, in place of the /tribe commands (multiplayer audit, problem 10).
-        if (tab == 4 && totem.founded() && totem.chief()) {
-            int y = f.y() + 22 + TAB_H + 6, x = f.x() + 12;
-            for (var r : shownRivals()) {
-                if (y + 52 > f.bottom() - 28 - HOW_TO_H) break;
-                int bx = x + 6;
-                for (String act : r.acts().isEmpty() ? new String[0] : r.acts().split(",")) {
-                    Component label = Component.literal(Tidepool.tr("tribe.act." + act));
-                    int bw = font.width(label) + 12;
-                    String command = "tribe " + act + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : "");
-                    addRenderableWidget(TidepoolButton.of(label, b -> {
-                        if (minecraft != null && minecraft.player != null) minecraft.player.connection.sendCommand(command);
-                        onClose();
-                    }, bx, y + 37, bw, 12).theme(T));
-                    bx += bw + 4;
-                }
-                y += 56;
-            }
-        }
-        if (tab == 3 && totem.chief()) {
-            int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
-            for (int i = 0; i < shownHuts().size(); i++) {
-                var h = shownHuts().get(i);
-                var plan = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hut_plan")),
-                                b -> send(TotemActionPayload.PLAN_HUT, h.hut() + "#" + styleOf(h)))
-                        .bounds(x + i * (cw + 6) + 6, top + 104, cw - 12, Tidepool.BUTTON_H).theme(T).primary().build());
-                plan.active = h.refusal().isEmpty();
-                if (h.styles().size() > 1) {
-                    int cx = x + i * (cw + 6);
-                    addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> STYLE.put(h.hut(), styleOf(h) - 1), cx + 6, top + 49, 14, 12).theme(T));
-                    addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> STYLE.put(h.hut(), styleOf(h) + 1), cx + cw - 20, top + 49, 14, 12).theme(T));
-                }
-            }
-            if (!tabs.building().isEmpty())
-                addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.hut_cancel"), b -> send(TotemActionPayload.CANCEL_HUT, ""),
-                        f.right() - 12 - 70, f.bottom() - 30, 70).theme(T));
-        }
         if (tab == 1) membersWidgets(f);
         if (peopleShown()) people.init(font);
         if (tab == 1 && !peopleShown() && selectedMember == null && memberPages(f) > 1) {
@@ -306,14 +211,8 @@ public class TotemScreen extends Screen {
         else if (peopleShown()) people.render(g, font, mouseX, mouseY);
         else if (tab == 1) renderMembers(g, f);
         else if (crewsShown()) crews.render(g, font, mouseX, mouseY);
-        else if (tab == 2) renderJobs(g, f);
-        else if (tab == 3) renderHuts(g, f);
-        else renderRivals(g, f);
+        else renderJobs(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (totem.founded() && tab == 3) {
-            hutPreview(g, f, mouseX, mouseY);
-            hutTooltip(g, f, mouseX, mouseY);
-        }
         if (totem.founded() && tab == 2 && !crewsShown()) jobTooltip(g, f, mouseX, mouseY);
     }
 
@@ -954,7 +853,7 @@ public class TotemScreen extends Screen {
             selectedMember = null;
             return;
         }
-        addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), z -> { selectedMember = null; rebuildWidgets(); },
+        addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), z -> { if (town) { selectedMember = null; rebuildWidgets(); } else go(NestFrame.TAB_MEMBERS); },
                 f.right() - 12 - 50, f.bottom() - 28, 50, 14).theme(T));
         if (town && totem.chief()) addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.hero.page"), z -> HeroScreen.ask(open.id()),
                 f.right() - 12 - 50 - 4 - 70, f.bottom() - 28, 70, 14).theme(T));
@@ -984,139 +883,5 @@ public class TotemScreen extends Screen {
                         z -> send(TotemActionPayload.PIN, open.id() + "|"), bx, by, bw, 14).theme(T));
             }
         }
-    }
-
-    private void renderHuts(GuiGraphics g, Tidepool.Rect f) {
-        int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
-        for (int i = 0; i < shownHuts().size(); i++) {
-            var h = shownHuts().get(i);
-            int cx = x + i * (cw + 6);
-            T.card(g, cx, top, cw, 126);
-            T.heading(g, font, h.title(), cx + 6, top + 4, cw - 12);
-            g.drawString(font, Tidepool.tr("tribe.hut_built", h.built(), h.limit()), cx + 6, top + 18, T.cardText(), false);
-            int ly = top + 30;
-            for (var line : font.split(Component.literal(h.effect()), cw - 12)) {
-                if (ly > top + 39) break;
-                g.drawString(font, line, cx + 6, ly, T.cardMuted(), false);
-                ly += 9;
-            }
-            String missing = h.missing();
-            if (!h.styles().isEmpty()) {
-                var st = h.styles().get(styleOf(h));
-                Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("tribe.hut_style", st.name()), cw - 44), cx + cw / 2, top + 51, T.cardText(), false);
-                missing = st.missing();
-            }
-            g.drawString(font, Tidepool.tr("tribe.hut_food", h.food()), cx + 6, top + 66, T.cardText(), false);
-            String lack = missing.isEmpty() ? Tidepool.tr("tribe.hut_stocked") : Tidepool.tr("tribe.hut_missing", missing);
-            ly = top + 78;
-            for (var line : font.split(Component.literal(lack), cw - 12)) {
-                if (ly > top + 87) break;
-                g.drawString(font, line, cx + 6, ly, missing.isEmpty() ? Tidepool.GOOD : Tidepool.BAD, false);
-                ly += 9;
-            }
-            if (!h.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, h.refusal(), cw - 12), cx + 6, top + 94, Tidepool.BAD, false);
-        }
-        if (tabs.huts().size() > HUTS_PER_PAGE)
-            Tidepool.centred(g, font, Tidepool.tr("tribe.hut_page", hutPage + 1, (tabs.huts().size() + HUTS_PER_PAGE - 1) / HUTS_PER_PAGE),
-                    x + 37, top + 132, T.text(), false);
-        String strip = tabs.building().isEmpty() ? Tidepool.tr("tribe.hut_none") : tabs.building();
-        g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
-        // Pinned fishing spots and the Smoke Rack (brief T extras), above the building strip.
-        if (!tabs.camp().isEmpty()) g.drawString(font, Tidepool.fit(font, tabs.camp(), f.w() - 24 - 80), x, f.bottom() - 37, T.text(), false);
-    }
-
-    /** Turn the player dragged into the hut preview, kept while the screen is open. */
-    private float hutYaw;
-
-    /**
-     * Hovering the top of a hut card (its name, effect and style) shows the finished hut in the picked style, in 3D,
-     * beside the card (Sky: "show a preview of how the actual building will look like first"). It turns slowly.
-     */
-    private void hutPreview(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
-        if (my < top || my > top + 62) return;
-        for (int i = 0; i < shownHuts().size(); i++) {
-            int cx = x + i * (cw + 6);
-            if (mx < cx || mx > cx + cw) continue;
-            var h = shownHuts().get(i);
-            var kind = java.util.Arrays.stream(dev.primordia.core.tribe.HutKind.values()).filter(k -> k.id().equals(h.hut())).findFirst();
-            if (kind.isEmpty()) return;
-            var bp = dev.primordia.neoforge.work.Blueprints.get(kind.get().style(styleOf(h)).blueprint());
-            if (bp.isEmpty()) return;
-            int pw = 130, ph = 120;
-            int px = cx + cw + 4 + pw > width ? cx - pw - 4 : cx + cw + 4, py = Math.max(4, Math.min(height - ph - 4, my - ph / 2));
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 300);
-            T.card(g, px, py, pw, ph);
-            BlueprintPreview.render(g, bp.get(), px + 4, py + 4, pw - 8, ph - 8, BlueprintPreview.yaw(hutYaw));
-            g.pose().popPose();
-            return;
-        }
-    }
-
-    /** Hovering a hut card's food and stores lines lists every material of the picked style: in stores / needed. */
-    private void hutTooltip(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
-        if (my < top + 62 || my > top + 100) return;
-        for (int i = 0; i < shownHuts().size(); i++) {
-            int cx = x + i * (cw + 6);
-            if (mx < cx || mx > cx + cw) continue;
-            var h = shownHuts().get(i);
-            if (h.styles().isEmpty()) return;
-            var st = h.styles().get(styleOf(h));
-            java.util.List<Component> lines = new java.util.ArrayList<>();
-            lines.add(Component.literal(h.title() + ", " + st.name()));
-            lines.add(Component.literal(Tidepool.tr("tribe.hut_materials")).withStyle(net.minecraft.ChatFormatting.GRAY));
-            for (var m : st.mats()) {
-                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(m.item()));
-                lines.add(Component.literal(Math.min(m.have(), m.need()) + " / " + m.need() + "  ").append(Component.translatable(item.getDescriptionId()))
-                        .withStyle(m.have() >= m.need() ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
-            }
-            g.renderComponentTooltip(font, lines, mx, my);
-            return;
-        }
-    }
-
-    /** Room the three route how-to lines take above the tab's footer. */
-    private static final int HOW_TO_H = 32;
-
-    private void renderRivals(GuiGraphics g, Tidepool.Rect f) {
-        int top = top(f), x = f.x() + 12, w = f.w() - 24;
-        if (tabs.rivals().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_rivals"), f.cx(), top + 30, T.muted(), false);
-        int y = top;
-        for (var r : shownRivals()) {
-            T.card(g, x, y, w, 52);
-            g.fill(x + 6, y + 6, x + 12, y + 12, 0xFF000000 | r.colour());
-            g.drawString(font, Tidepool.fit(font, r.name(), 150), x + 16, y + 5, T.cardText(), false);
-            // The same five bands and bar as species standing (docs/glossary.md, "Relationship meters").
-            var band = dev.primordia.core.social.Reputation.band(r.meter());
-            T.chip(g, font, x + w - 70, y + 3, r.won() ? Tidepool.tr("tribe.rival_won") : Tidepool.bandName(r.meter()), r.won() ? Tidepool.DNA : band.colour);
-            if (!r.won()) Tidepool.relationBar(g, x + w - 70, y + 16, 64, r.meter());
-            String trait = r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden());
-            // Its feuds, friendships and alliance after the traits (docs/rival-relations.md).
-            String line = Tidepool.tr("tribe.rival_line", r.members(), trait) + (r.bonds().isEmpty() ? "" : ". " + r.bonds());
-            g.drawString(font, Tidepool.fit(font, line, w - (r.won() ? 12 : 84)), x + 6, y + 16, T.cardMuted(), false);
-            // Where its camp is from here: coordinates, distance and direction.
-            if (!r.where().isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_where", r.where()), w - 12), x + 6, y + 27, T.cardText(), false);
-            // What it hands over once won, on the right of how far you have come.
-            String prize = r.prize().isEmpty() ? "" : Tidepool.fit(font, Tidepool.tr("tribe.rival_prize", r.prize()), w / 2);
-            if (!prize.isEmpty()) g.drawString(font, prize, x + w - 6 - font.width(prize), y + 39, T.cardMuted(), false);
-            if (!r.route().isEmpty() && r.target() > 0) {
-                g.drawString(font, Tidepool.tr("tribe.route." + r.route()), x + 6, y + 39, T.cardText(), false);
-                T.bar(g, x + 60, y + 40, w - 70 - (prize.isEmpty() ? 0 : font.width(prize) + 6), (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
-            }
-            y += 56;
-            if (y + 52 > f.bottom() - 28 - HOW_TO_H) break;
-        }
-        // How to win a rival, one line a route (Spore's tribal stage shows its two ways on the tribe's card).
-        int hy = f.bottom() - 26 - HOW_TO_H;
-        for (String route : new String[]{"raid", "trade", "trials"}) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.how." + route), w), x, hy, T.muted(), false);
-            hy += 10;
-        }
-        g.drawString(font, Tidepool.tr("tribe.rivals_won", tabs.won(), tabs.total()), x, f.bottom() - 26, T.text(), false);
-        if (tabs.rivals().size() > RIVALS_PER_PAGE)
-            Tidepool.centred(g, font, Tidepool.tr("tribe.hut_page", rivalPage + 1, (tabs.rivals().size() + RIVALS_PER_PAGE - 1) / RIVALS_PER_PAGE),
-                    f.right() - 12 - 37, f.bottom() - 26, T.text(), false);
     }
 }

@@ -9,6 +9,7 @@ import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.voyage.BurstPanels;
+import dev.primordia.neoforge.voyage.Crates;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
@@ -108,7 +109,23 @@ final class LivedShots {
         });
         if (at == 185) DevShots.shot(mc, "lived-burst-fixing");
         if (at == 232) DevShots.shot(mc, "lived-burst-fixed");
-        if (at == 245) mc.stop();
+        // A refit without the Galley: its things are in a crate by the door.
+        if (at == 240) server.execute(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(me);
+            int plot = Voyage.Data.get(server).ship(me).orElseThrow().plot();
+            ShipLayout l = ship.design(), less = l.remove(l.modules().stream().filter(m -> m.id().equals("dome_galley")).findFirst().orElseThrow());
+            var data = Voyage.Data.get(server);
+            data.putShip(data.ship(me).orElseThrow().withDesign(less)); // or it is drawn as it was within a second
+            Interiors.forTestsRedraw(server, plot, less);
+            panel = Crates.forTestsWhere(server, plot).getFirst();
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (p.serverLevel().getBlockState(panel.relative(d)).isAir() && p.serverLevel().getBlockState(panel.relative(d, 2)).isAir())
+                burst = look("burst-crate", Vec3.atCenterOf(panel), Vec3.atLowerCornerOf(d.getNormal()).scale(2.2).add(d.getStepZ() * 0.6, 1, d.getStepX() * 0.6));
+        });
+        if (at == 270) go(server, me, burst);
+        if (at == 292) DevShots.shot(mc, "lived-crate");
+        if (at == 293) server.execute(() -> use(server.getPlayerList().getPlayer(me), panel));
+        if (at == 300) DevShots.shot(mc, "lived-crate-no-room");
+        if (at == 310) mc.stop();
     }
 
     private static void go(net.minecraft.server.MinecraftServer server, java.util.UUID me, View v) {
