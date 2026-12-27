@@ -124,6 +124,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
 | Skill (of a hero) | One of six things a hero learns by doing: Leading, Fighting, Trading, Governing, Healing, Scouting, 0 to 100 | level, stat, XP |
 | Talent | One of two things a hero can choose at 50 and at 100 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
+| Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
+| Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
+| Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |

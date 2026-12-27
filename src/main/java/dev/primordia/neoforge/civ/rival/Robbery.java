@@ -11,6 +11,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Cheer;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.travel.Waystations;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -192,7 +193,10 @@ public final class Robbery {
         Data data = Data.get(server);
         long today = WorldClock.day(server);
         Optional<Ambush> old = data.of(town.id());
-        if (old.isPresent() && old.get().day() < today) lost(server, town, old.get());
+        if (old.isPresent() && old.get().day() < today) {
+            if (Captains.drivesOff(server, town, old.get().city())) beaten(server, town, old.get(), stores);
+            else lost(server, town, old.get());
+        }
         clearGuarded(server, town);
         if (data.of(town.id()).isPresent() || stores.isEmpty()) return;
         if (!forTestsForce && !TownRaids.enabled(server)) return;
@@ -219,7 +223,7 @@ public final class Robbery {
         double roll = forTestsForce ? 0 : rng.nextDouble();
         // A town route has no road grade of its own: robbed as often as a trail.
         TradeRoute.Grade grade = c.town() ? TradeRoute.Grade.TRAIL : TradeRoutes.grade(server, c.id(), town);
-        if (!RobberyRules.robs(grade, roll, dev.primordia.neoforge.civ.TownSheets.security(server, town))) return;
+        if (!RobberyRules.robs(grade, roll, dev.primordia.neoforge.civ.TownSheets.security(server, town)) || Captains.drivesOff(server, town, c.id())) return;
         Optional<String> item;
         if (c.town()) item = dev.primordia.neoforge.civ.TownTrade.pick(stores, dev.primordia.neoforge.civ.TownTrade.wants(server, c.id()));
         else {
@@ -246,6 +250,19 @@ public final class Robbery {
         tell(server, town, Notify.text("civ.robbery.robbers_from_lie_in", robber.name(), c.name(), at.getX(), at.getZ(), name(item))
                 .withStyle(ChatFormatting.RED));
         return a;
+    }
+
+    /** A captain who patrols the road has beaten the robbers with nobody there: the crate goes on, or back to the Market if the road is closed. */
+    private static void beaten(MinecraftServer server, Town town, Ambush a, List<Container> stores) {
+        Data d = Data.get(server);
+        d.ambushes.remove(town.id());
+        d.setDirty();
+        despawn(town.id());
+        boolean through = a.toTown() ? TownSavedData.get(server).get(a.city()).flatMap(to -> dev.primordia.neoforge.civ.TownTrade.deliver(server, town, to, a.item())).isPresent()
+                : TradeRoutes.deliver(server, a.city(), town, a.item()).isPresent();
+        if (through) return;
+        ItemStack back = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(a.item())).map(i -> new ItemStack(i, TradeRoute.CRATE)).orElse(ItemStack.EMPTY);
+        for (Container c : stores) back = net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(null, c, back, null);
     }
 
     /** Unsettled by dawn: the crate is lost, and the robber's count on this route goes up. */

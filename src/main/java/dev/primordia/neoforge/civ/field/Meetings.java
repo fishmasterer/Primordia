@@ -5,6 +5,8 @@ import dev.primordia.core.part.Stats;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.battle.Plan;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -14,6 +16,8 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.civ.hero.Captains;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -106,7 +110,8 @@ public final class Meetings {
         return fights.get().containsKey(player);
     }
 
-    private static boolean busy(UUID player) {
+    /** Whether a player's army faces another now, or fights it where it stands. */
+    public static boolean busy(UUID player) {
         return meetings.get().containsKey(player) || fights.get().containsKey(player);
     }
 
@@ -130,13 +135,14 @@ public final class Meetings {
         if (busy(p.getUUID())) return;
         Party own = ready(p).orElse(null);
         if (own == null) return;
-        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.LOST).stream().filter(a -> hostile(p, own, a)).toList();
+        double sight = HeroRules.best(Heroes.with(p), HeroGift.SIGHT);
+        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.LOST + sight).stream().filter(a -> hostile(p.server, own, a)).toList();
         seen.get().removeIf(s -> s.player.equals(p.getUUID()) && near.stream().noneMatch(a -> a.id().equals(s.army)));
         RivalArmies.Army nearest = null;
         for (RivalArmies.Army a : near) {
             Pair pair = new Pair(p.getUUID(), a.id());
             double far = far(p, a);
-            if (far <= MeetingRules.SEEN && seen.get().add(pair)) sighted(p, a, far);
+            if (far <= MeetingRules.SEEN + sight && seen.get().add(pair)) sighted(p, a, far);
             if (!parted.get().containsKey(pair) && !taken(a.id()) && (nearest == null || far < far(p, nearest))) nearest = a;
         }
         // Nobody marches into a cave after someone, and a leader inside is met when they come out.
@@ -154,11 +160,11 @@ public final class Meetings {
         return Math.hypot(a.x() - p.getX(), a.z() - p.getZ());
     }
 
-    /** On its way to this player's town, or from a city that is their town's enemy. */
-    private static boolean hostile(ServerPlayer p, Party own, RivalArmies.Army a) {
+    /** On its way to the town a party comes from, or from a city that is that town's enemy. */
+    public static boolean hostile(MinecraftServer server, Party own, RivalArmies.Army a) {
         if (a.town().equals(own.town())) return true;
-        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
-        return t != null && city(p.server, a).filter(c -> RivalCities.relation(p.server, c, t) <= RivalCityRules.HOSTILE).isPresent();
+        Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(own.town()).orElse(null);
+        return t != null && city(server, a).filter(c -> RivalCities.relation(server, c, t) <= RivalCityRules.HOSTILE).isPresent();
     }
 
     private static Optional<RivalCity> city(MinecraftServer server, RivalArmies.Army a) {
@@ -200,7 +206,7 @@ public final class Meetings {
         }
         if (now - m.since < MeetingRules.ANSWER) return;
         if (!m.told) part(server, m); // nobody came to speak
-        else if (MeetingRules.wants(strength(server, own), strength(server, a), martial(server, a))) {
+        else if (MeetingRules.wants(ours(p, own), strength(server, a), martial(server, a))) {
             Notify.news(p, Notify.Tone.DANGER, "civ.meeting.they_attack", city(server, a).map(RivalCity::name).orElse(""));
             p.closeContainer(); // the talk, if it is still open
             start(p, own, a, m);
@@ -224,9 +230,9 @@ public final class Meetings {
         if (c == null) return;
         m.told = true;
         m.speaker = bearer.getId();
-        double us = strength(p.server, own), them = strength(p.server, a);
-        int here = Armies.number(p.server, own), there = number(p.server, a);
-        boolean faster = away(p.server, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us, them, martial(p.server, a));
+        double us = ours(p, own), them = strength(p.server, a);
+        int here = Armies.number(p.server, own) + Captains.joins(p, Armies.number(p.server, own)).stream().mapToInt(x -> Armies.number(p.server, x)).sum(), there = number(p.server, a);
+        boolean faster = away(p, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us, them, martial(p.server, a));
         List<Component> notes = new ArrayList<>();
         notes.add(Notify.text("civ.meeting.numbers", here, there));
         notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
@@ -256,12 +262,12 @@ public final class Meetings {
         switch (action) {
             case FIGHT -> start(p, own, a, m);
             case PART -> {
-                if (!away(p.server, own, a)) return true;
+                if (!away(p, own, a)) return true;
                 Notify.bar(p, Notify.Tone.NOTE, "civ.meeting.parted", city);
                 part(p.server, m);
             }
             case YIELD -> {
-                if (!MeetingRules.yields(strength(p.server, own), strength(p.server, a), martial(p.server, a))) return true;
+                if (!MeetingRules.yields(ours(p, own), strength(p.server, a), martial(p.server, a))) return true;
                 Notify.news(p, Notify.Tone.NEWS, "civ.meeting.yielded", city);
                 part(p.server, m);
                 RivalArmies.giveWay(p.server, a.id());
@@ -334,12 +340,12 @@ public final class Meetings {
         return RivalArmies.units(server, a.id()).stream().mapToInt(RivalArmies.Unit::fit).sum();
     }
 
-    private static double strength(MinecraftServer server, RivalArmies.Army a) {
+    public static double strength(MinecraftServer server, RivalArmies.Army a) {
         double worth = worth(city(server, a).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body()).orElse(null));
         return RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum() * worth;
     }
 
-    private static double strength(MinecraftServer server, Party p) {
+    public static double strength(MinecraftServer server, Party p) {
         return Armies.units(server, p).stream().mapToDouble(u -> u.squad().rank().strength() * u.fit() * worth(Garrisons.look(server, u.squad()).orElse(null))).sum();
     }
 
@@ -350,9 +356,15 @@ public final class Meetings {
         return s.health() * s.attack();
     }
 
-    private static boolean away(MinecraftServer server, Party own, RivalArmies.Army a) {
+    /** The strength a player meets another army with: their own party's, and that of the captains who go with them. */
+    private static double ours(ServerPlayer p, Party own) {
+        return strength(p.server, own) + Captains.joins(p, Armies.number(p.server, own)).stream().mapToDouble(x -> strength(p.server, x)).sum();
+    }
+
+    private static boolean away(ServerPlayer p, Party own, RivalArmies.Army a) {
+        MinecraftServer server = p.server;
         return MeetingRules.getsAway(PartyRules.pace(Armies.units(server, own).stream().map(Armies.Unit::squad).toList()),
-                PartyRules.pace(RivalArmies.units(server, a.id()).stream().map(RivalArmies.Unit::squad).toList()), strength(server, own), strength(server, a), martial(server, a));
+                PartyRules.pace(RivalArmies.units(server, a.id()).stream().map(RivalArmies.Unit::squad).toList()), ours(p, own), strength(server, a), martial(server, a));
     }
 
     private static boolean martial(MinecraftServer server, RivalArmies.Army a) {
