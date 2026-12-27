@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.rival.WarRules;
+import dev.primordia.core.civ.war.ArmyRules;
 import dev.primordia.core.civ.rival.WarRules.Side;
 import dev.primordia.core.civ.rival.Wars;
 
@@ -61,6 +62,7 @@ final class WarTests {
         check("one who is crushing a small side refuses its plea, until the war is old", WarRules.wantsPeace(crushed, plea) && !WarRules.granted(crushed, crusher, plea, theirs, 10) && WarRules.granted(crushed, crusher, plea, theirs, WarRules.EARLY + 1));
         check("two sides of a size let each other go", WarRules.granted(weak, strong, 0.5, -0.5, 10));
         walls();
+        armies();
         dawns();
     }
 
@@ -74,6 +76,25 @@ final class WarTests {
         check("an enemy behind walls is less to be afraid of: peace with them is worth less", Wars.peace(at, List.of(us, behind), w, us, behind, (a, b) -> 1, (a, b) -> 0, 10) < Wars.peace(at, List.of(us, field), w, us, field, (a, b) -> 1, (a, b) -> 0, 10));
         Wars.Dawn d = Wars.dawn(at, List.of(us, field), (a, b) -> 0, (a, b) -> 0, 1, () -> 0);
         check("two that no longer border each other make peace as soon as either weighs it", d.state().wars().isEmpty() && d.events().size() == 1 && d.events().get(0).kind() == Wars.Event.Kind.PEACE);
+    }
+
+    private static void armies() {
+        check("an army is gathered for a siege worth 0.2 with everyone, by chance, certain from 1", ArmyRules.gathers(0.5, 0, 0.49) && !ArmyRules.gathers(0.5, 0, 0.5) && !ArmyRules.gathers(0.2, 0, 0) && ArmyRules.gathers(1.2, 0, 0.99));
+        check("where a lord could do it alone the army still wins the tie", ArmyRules.gathers(0.6, 0.6, 0.1) && !ArmyRules.gathers(0.5, 0.6, 0.1));
+        check("a party is called when over six tenths full and fed", ArmyRules.fit(19, 30, 2, 2) && !ArmyRules.fit(18, 30, 3, 2) && !ArmyRules.fit(30, 30, 1, 2));
+        check("seven tenths of a side's lords may be in armies, rounded up", ArmyRules.room(2, 0) == 2 && ArmyRules.room(3, 0) == 3 && ArmyRules.room(10, 3) == 4 && ArmyRules.room(2, 2) == 0);
+        check("for three days the leader waits for nine tenths of the strength", !ArmyRules.setsOut(89, 100, 1000) && ArmyRules.setsOut(91, 100, 1000) && !ArmyRules.setsOut(80, 100, ArmyRules.WAITS));
+        check("then for three quarters, and a hundredth less each hour: half is enough a day later", ArmyRules.setsOut(76, 100, ArmyRules.WAITS + 1) && !ArmyRules.setsOut(60, 100, ArmyRules.WAITS + 10 * ArmyRules.HOUR)
+                && ArmyRules.setsOut(51, 100, ArmyRules.WAITS + 25 * ArmyRules.HOUR) && ArmyRules.setsOut(1, 100, ArmyRules.WAITS + 80 * ArmyRules.HOUR));
+        check("a day takes 2.6 off the cohesion with one lord joined, 2.9 with two, more if some starve", about(ArmyRules.fall(1, 0, 0), 2.625) && about(ArmyRules.fall(2, 0, 0), 2.875) && ArmyRules.fall(2, 1, 1) > ArmyRules.fall(2, 0, 0));
+        check("so an army lasts about 25 days", (ArmyRules.COHESION - ArmyRules.BREAKS) / ArmyRules.fall(2, 0, 0) > 23 && (ArmyRules.COHESION - ArmyRules.BREAKS) / ArmyRules.fall(1, 0, 0) < 28);
+        check("under 40 it wants less, and under 30 it breaks up unless it is besieging", ArmyRules.will(50) == 1 && about(ArmyRules.will(20), 0.5) && ArmyRules.will(10) == 0 && ArmyRules.breaks(29, false) && !ArmyRules.breaks(31, false)
+                && !ArmyRules.breaks(5, true) && ArmyRules.breaks(0.1, true));
+        check("more than half of it starving ends it", ArmyRules.starves(2, 3) && !ArmyRules.starves(1, 2));
+        java.util.UUID a = java.util.UUID.randomUUID(), b = java.util.UUID.randomUUID(), c = java.util.UUID.randomUUID();
+        var army = new dev.primordia.core.civ.war.LordArmy(a, List.of(b, c), List.of(), java.util.UUID.randomUUID(), a, 0, 0, false, 100, 0);
+        check("the called join one by one, and one who is gone is no longer of it", army.has(b) && !army.isJoined(b) && army.join(b).isJoined(b) && army.join(b).join(b).joined().size() == 1 && !army.join(b).without(b).has(b)
+                && army.join(java.util.UUID.randomUUID()).joined().isEmpty());
     }
 
     private static void dawns() {

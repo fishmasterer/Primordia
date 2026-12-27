@@ -306,12 +306,12 @@ public final class Roamers {
         return Caravans.trade(server, caravan.id()).owner().map(o -> dev.primordia.neoforge.civ.rival.PlayerCaravans.on(server, o)).orElseGet(() -> answers(server, caravan.city()));
     }
 
-    private static int out(RivalCity c) {
+    static int out(RivalCity c) {
         return RivalCityLayout.footprint(c.size()) + 10;
     }
 
     /** Where somebody who comes to a city from a place stops: outside its wall, on their side of it. */
-    private static double[] gate(RivalCity c, double x, double z) {
+    static double[] gate(RivalCity c, double x, double z) {
         double dx = x - (c.x() + 0.5), dz = z - (c.z() + 0.5), l = Math.hypot(dx, dz);
         if (l < 1e-6) return new double[]{c.x() + 0.5 + out(c), c.z() + 0.5};
         return new double[]{c.x() + 0.5 + dx / l * out(c), c.z() + 0.5 + dz / l * out(c)};
@@ -358,6 +358,7 @@ public final class Roamers {
         }
         meet(w);
         LordSieges.step(w, look);
+        LordArmies.step(w, look);
         if (look && !dev.primordia.neoforge.util.SharedTestWorld.is(server)) setOut(w); // on the test server only a test sends anyone out
         w.trouble.removeIf(t -> w.now - t.tick() > RoamRules.TROUBLED || t.band().isPresent() && !w.out.containsKey(t.band().get()) && w.now - t.tick() > RoamRules.FRESH);
         w.keep();
@@ -399,6 +400,8 @@ public final class Roamers {
         RivalCity home = w.city(r.city()).filter(c -> stands(server, c)).orElse(null);
         if (home == null) return null;
         if (r.inside(w.now)) return r;
+        Roamer led = LordArmies.led(w, r); // one who has joined an army goes where its leader goes
+        if (led != null) return led;
         Roamer now = r;
         boolean think = look;
         if (r.inside() != 0) { // they come out of a city fed, and with those who would join
@@ -497,7 +500,11 @@ public final class Roamers {
             case ESCORT, AMBUSH -> {
                 for (RivalRoads.Out o : w.roads) if (o.kind() == RoadParties.Kind.TRADE && o.from().equals(p.target()) && o.at() != null) return new double[]{o.at().x(), o.at().z()};
             }
-            case PATROL, RECRUIT, SUPPLY, HOME, DEFEND, RAID, BESIEGE, GARRISON -> {
+            case FOLLOW -> {
+                Roamer leader = w.out.get(p.target());
+                if (leader != null) return new double[]{leader.x(), leader.z()};
+            }
+            case PATROL, RECRUIT, SUPPLY, HOME, DEFEND, RAID, BESIEGE, GARRISON, MUSTER -> {
                 RivalCity c = w.city(p.target()).orElse(null);
                 if (c != null) return gate(c, r.x(), r.z());
             }
@@ -507,7 +514,11 @@ public final class Roamers {
     }
 
     /** Everything a lord could do now, each with what it is worth ({@link RoamRules}). */
-    private static List<Want> wants(Work w, Roamer r, RivalCity home) {
+    static List<Want> wants(Work w, Roamer r, RivalCity home) {
+        return LordArmies.narrow(w, r, all(w, r, home));
+    }
+
+    private static List<Want> all(Work w, Roamer r, RivalCity home) {
         MinecraftServer server = w.server;
         List<Want> out = new ArrayList<>();
         List<UUID> realm = realm(server, home.id());
@@ -988,7 +999,8 @@ public final class Roamers {
         double[] to = waypoint(server, r);
         double near = switch (r.purpose().goal()) {
             case ESCORT -> 6;
-            case LURK, DEFEND, BESIEGE -> 2;
+            case LURK, DEFEND, BESIEGE, MUSTER -> 2;
+            case FOLLOW -> 6;
             default -> 0;
         };
         boolean stays = Math.hypot(to[0] - r.x(), to[1] - r.z()) <= near;
@@ -1143,6 +1155,7 @@ public final class Roamers {
     public static Component doing(MinecraftServer server, Roamer r) {
         Optional<Roamer> lord = r.purpose().goal() == Goal.HUNT ? get(server, r.purpose().target()).filter(Roamer::lord) : Optional.empty();
         if (lord.isPresent()) return Notify.text("civ.roam.doing.hunt_lord", who(server, lord.get()));
+        if (r.purpose().goal() == Goal.FOLLOW) return Notify.text("civ.roam.doing.follow", get(server, r.purpose().target()).map(o -> who(server, o).getString()).orElse("?"));
         String target = RivalCityData.get(server).get(r.purpose().target()).map(RivalCity::name).orElse("");
         return Notify.text("civ.roam.doing." + r.purpose().goal().name().toLowerCase(java.util.Locale.ROOT), target);
     }
@@ -1294,6 +1307,7 @@ public final class Roamers {
         }
         meet(w);
         LordSieges.step(w, true);
+        LordArmies.step(w, true);
         w.keep();
     }
 

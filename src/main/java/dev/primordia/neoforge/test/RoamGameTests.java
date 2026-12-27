@@ -21,6 +21,7 @@ import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.war.Leaders;
+import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Roamers;
@@ -535,6 +536,56 @@ public final class RoamGameTests {
             helper.assertTrue(Leaders.forTestsReadsBack(at.server), "Kept as written");
         } finally {
             Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** A lord at war calls the other lords of their side, waits for them, and they march as one; without its leader the army is over. */
+    @GameTest(template = "floor", batch = "roam_war_army")
+    public static void lordsGatherAnArmy(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 10);
+        RivalCity foe = city(helper, "Lastholm", AWAY + 900, 30000, at.b.species());
+        Set<UUID> all = Set.of(at.a.id(), at.b.id(), foe.id());
+        MinecraftServer server = at.server;
+        try {
+            Civilizations.ensure(server, List.of(at.a, at.b));
+            RealmWars.forTestsWar(server, at.a.id(), foe.id());
+            Roamer leader = Roamers.forTestsLord(server, at.a.id(), at.a.x() + 40, at.a.z());
+            helper.assertTrue(LordArmies.forTestsGather(server, at.a.id(), foe.id()).isEmpty(), "Nobody gathers an army alone");
+            Roamer called = Roamers.forTestsLord(server, at.b.id(), at.a.x() + 150, at.a.z());
+            var army = LordArmies.forTestsGather(server, at.a.id(), foe.id()).orElseThrow();
+            helper.assertTrue(army.called().equals(List.of(at.b.id())) && army.joined().isEmpty() && !army.marching() && LordArmies.forTestsReadsBack(server), "The other lord of their side is called: " + army);
+            Roamers.forTestsLook(server);
+            helper.assertTrue(at.get(leader).purpose().same(Goal.MUSTER, army.place()) && at.get(called).purpose().same(Goal.FOLLOW, leader.id()),
+                    "The leader waits at a city of theirs and the called one comes: " + at.get(leader).purpose() + ", " + at.get(called).purpose());
+            helper.assertTrue(Roamers.doing(server, at.get(called)).getString().contains("army") && Roamers.doing(server, at.get(leader)).getString().contains("army"), "And both say so");
+            // Beside the leader they have joined, and from then go where the leader goes.
+            Roamers.forTestsPut(server, at.get(called).at(at.get(leader).x() + 8, at.get(leader).z()));
+            Roamers.forTestsLook(server);
+            Roamers.forTestsLook(server);
+            army = LordArmies.of(server, at.a.id()).orElseThrow();
+            helper.assertTrue(army.isJoined(at.b.id()) && at.get(called).purpose().equals(at.get(leader).purpose()) && at.get(called).from(at.get(leader).x(), at.get(leader).z()) <= 8,
+                    "They join and stand with the leader: " + army + ", " + at.get(called).purpose());
+            // With everybody there the wait is over once the leader is at the place.
+            LordArmies.forTestsPut(server, army.clock(1));
+            Roamers.forTestsLook(server);
+            helper.assertTrue(LordArmies.of(server, at.a.id()).filter(dev.primordia.core.civ.war.LordArmy::marching).isPresent(), "All who were called are there, so it sets out");
+            // An army whose leader is gone is over, and those it called think for themselves again.
+            LordArmies.forTestsPut(server, army.march());
+            Roamers.forTestsForget(server, Set.of(at.a.id()));
+            Roamers.forTestsLook(server);
+            helper.assertTrue(LordArmies.of(server, at.b.id()).isEmpty(), "Without its leader there is no army");
+            Roamers.forTestsLook(server);
+            helper.assertTrue(at.out(called) && at.get(called).purpose().goal() != Goal.FOLLOW && at.get(called).purpose().goal() != Goal.MUSTER, "The called one goes about their own again: " + at.get(called).purpose());
+        } finally {
+            LordArmies.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, Set.of(foe.id()));
+            RivalCityWorld.forget(server, foe.id());
+            RivalActs.Data.get(server).forget(foe.id());
+            RivalCityData.get(server).forgetCity(foe.id());
             at.leave();
         }
         helper.succeed();
