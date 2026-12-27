@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.diorama.Backdrop;
@@ -33,6 +34,7 @@ final class EditorStageTests {
         lightHasThreeLamps();
         shadowFallsAwayFromTheSun();
         nothingHidesTheCreature();
+        penHasARealFloor();
         groupsHoldEveryPart(parts);
         sentencesFollowTheRules();
         boxesTurnWithTheBody();
@@ -92,6 +94,24 @@ final class EditorStageTests {
         check("a tree between you and the creature sinks away", Diorama.shown(6, 0, 6, 18, 1) < 0.2);
         check("a tree behind it stands", Diorama.shown(-6, 0, 6, 18, 1) == 1);
         check("a tree well to the side stands", Diorama.shown(3, 12, 6, 18, 1) == 1);
+    }
+
+    private static void penHasARealFloor() {
+        TestPen pen = new TestPen();
+        java.util.function.DoubleBinaryOperator rock = (x, z) -> z > 2 && z < 3 ? 1 : 0;
+        for (int i = 0; i < 40; i++) pen.update(0.05, 1, 0, false, 0.1, 1.2, 2, rock);
+        check("a block in the way stops a walk", pen.z < 2 && pen.y == 0);
+        for (int i = 0; i < 30; i++) pen.update(0.05, 1, 0, i == 0, 0.1, 1.2, 2, rock);
+        check("a jump goes over it", pen.z > 3);
+        pen = new TestPen();
+        for (int i = 0; i < 40; i++) pen.update(0.05, 1, 0, false, 0.1, 1.2, 2, (x, z) -> z > 1 ? -1 : 0);
+        check("walking into a pool goes down to its bed", pen.z > 2 && pen.y == -1 && !pen.airborne());
+        for (Setting s : Setting.values()) {
+            Diorama d = Diorama.of(s, "", 11, 5);
+            check(s + ": it stands on the ground in the middle", d.floor(0, 0) == 0);
+            for (int[] w : d.pool()) check(s + ": the pool has a bed", d.floor(w[0] + 0.5, w[1] + 0.5) == -1);
+            for (Diorama.Prop p : d.props()) for (Diorama.Block b : p.blocks()) if (b.y() == 0 && Diorama.full(b.id())) check(s + ": a rock or a trunk is solid", d.floor(b.x() + 0.5, b.z() + 0.5) >= 1);
+        }
     }
 
     private static void groupsHoldEveryPart(Collection<PartDefinition> parts) {

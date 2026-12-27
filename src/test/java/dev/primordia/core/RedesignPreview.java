@@ -343,7 +343,8 @@ public final class RedesignPreview {
                 {"nether2", "Nether parts: Fungal Maw, Warp Gland, Soul Howl, Thermal Sails (tiers I, II, III)"},
                 {"hush", "Hush parts"}, {"ring", "Planet parts: Verdance, Loft, Selke, Scald, Brumal"},
                 {"ranged", "Ranged parts: Quill back, Acid sac (tiers I, II, III)"},
-                {"space_weapons", "Space weapon parts (tiers I, II, III)"}};
+                {"space_weapons", "Space weapon parts (tiers I, II, III)"},
+                {"elements", "Parts for more than one element: gills, lung sac, slime skin, lidded eyes, lure light"}};
         int n = 1;
         for (String[] s : sheets) {
             if (only.isEmpty() || only.contains(s[0])) sheet(s[0], s[1], new File(out, "parts-" + n + "-" + s[0] + ".png"));

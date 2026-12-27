@@ -394,7 +394,7 @@ public final class TribeRoles {
         Optional<Tribe> t = commandable(p, town, job);
         if (t.isEmpty() || who != null && !Crews.mayLead(p.server, t.get(), job, who)) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
-        if (group.startsWith(dev.primordia.core.civ.crew.CrewShares.SQUAD) && dev.primordia.neoforge.civ.war.Garrisons.of(p.server, town).squads().stream().noneMatch(s -> dev.primordia.core.civ.crew.CrewShares.squad(s.id()).equals(group))) return false;
+        if (group.startsWith(dev.primordia.core.civ.crew.CrewShares.SQUAD) && !dev.primordia.neoforge.civ.war.Garrisons.group(town).equals(group)) return false;
         if (who != null) data.put(data.of(t.get()).withPin(who, "")); // it goes where it leads
         Crews.leader(p.server, town, group, who);
         applyNow(p, t.get());
@@ -575,7 +575,7 @@ public final class TribeRoles {
         }
         if (cleaned != w) data.put(cleaned);
         w = cleaned;
-        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), dev.primordia.neoforge.civ.war.Garrisons.pins(server, t.id(), Crews.pins(server, t, w.pins())), w.jobOrder(), u);
+        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), Crews.pins(server, t, w.pins()), w.jobOrder(), u);
         Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
                 .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));
         Map<dev.primordia.core.tribe.Weapon, BlockPos> racks = TribeTools.racks(server, t, w);
@@ -590,13 +590,12 @@ public final class TribeRoles {
             practise(c, role, level.getGameTime());
             serve(server, t, c, role, WorldClock.day(server));
             boolean armed = dev.primordia.neoforge.civ.war.Garrisons.militia(t.id(), m.id());
-            String job = armed ? Roles.GUARD : w.order() == TribeOrder.WORK && !TribeGoals.away(c) && !dev.primordia.neoforge.civ.war.Garrisons.hurt(server, t.id(), m.id()) ? role : Roles.IDLE;
+            String job = armed ? Roles.GUARD : w.order() == TribeOrder.WORK && !TribeGoals.away(c) ? role : Roles.IDLE;
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
             // Hunters and guards take a weapon from a rack (brief T1; everyone does under the alarm), else show their tool.
-            // A town's guards, troops and militia never do: their parts are their weapons.
-            boolean bare = armed || dev.primordia.neoforge.civ.war.Garrisons.squadOf(server, t.id(), m.id()).isPresent()
-                    || role.equals(Roles.GUARD) && dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent();
+            // A town's guards and militia never do: their parts are their weapons.
+            boolean bare = armed || role.equals(Roles.GUARD) && dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent();
             Optional<dev.primordia.core.tribe.Weapon> weapon = bare ? Optional.empty() : TribeTools.weaponFor(c, role, w.gear(), racks);
             c.setTribeTool(bare ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.

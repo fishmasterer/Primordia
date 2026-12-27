@@ -144,6 +144,7 @@ public final class SaveFiles {
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("left_things", SaveFormats.LEFT_THINGS, dev.primordia.neoforge.moment.LeftThings.CODEC);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);
+        player("elements", SaveFormats.ELEMENTS, dev.primordia.neoforge.dwell.ElementsData.CODEC);
         player("battle_trip", SaveFormats.BATTLE_TRIP, dev.primordia.neoforge.civ.field.FieldTrip.CODEC);
         player("home", null, net.minecraft.core.GlobalPos.CODEC.listOf());
     }

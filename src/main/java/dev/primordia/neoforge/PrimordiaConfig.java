@@ -54,6 +54,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SHIP_WEAPONS_BREAK_BLOCKS;
     public static final ModConfigSpec.BooleanValue SHIP_LIFTS_VILLAGERS;
     public static final ModConfigSpec.BooleanValue RELAXED_FIGHTS;
+    public static final ModConfigSpec.BooleanValue ELEMENTS, RELAXED_ELEMENTS;
     public static final ModConfigSpec.BooleanValue SHIP_SCULPTING;
     public static final ModConfigSpec.BooleanValue WORLD_BREAKER;
     public static final ModConfigSpec.BooleanValue SHIP_FAR_LAND;
@@ -233,6 +234,11 @@ public final class PrimordiaConfig {
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);
+        ELEMENTS = b.comment("Water, dry land, the dark and the sun are hard on bodies not made for them: fins hold your breath for two",
+                "minutes and only gills let you stay under. Off, any fin means you never drown, and light changes nothing.")
+                .define("elements", true);
+        RELAXED_ELEMENTS = b.comment("Relaxed elements: breath under water, and time out of it for a body with no lungs, last twice as long.")
+                .define("relaxedElements", false);
         b.push("wildEvents");
         WILD_EVENTS = b.comment("Things that happen in the wild: set pieces near Creature-stage (and some Tribe-stage) players, with a",
                 "warning first. They belong to a place: everyone near sees the same one, and they never come to claimed land.",

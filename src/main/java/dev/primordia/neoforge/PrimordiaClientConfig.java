@@ -28,8 +28,12 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue HAZARD_EDGES;
     public static final ModConfigSpec.BooleanValue PLANET_COMPASS;
 
+    public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
+
+    /** How much is drawn around creatures' bodies. */
+    public enum CreatureGraphics { PLAIN, RICH }
 
     /** When bracing turns the view to the attacker. */
     public enum FaceAttacker { CONTROLLER, ON, OFF }
@@ -87,6 +91,9 @@ public final class PrimordiaClientConfig {
         STAGED_MOMENTS = b.comment("Scenes the game stages with a moving view, such as the ship that takes you when you begin in the sea: FULL, SHORT (a few seconds) or OFF.",
                 "Screen Shake and Damage Tilt calm their shaking.").defineEnum("stagedMoments", dev.primordia.core.moment.Opening.Length.FULL);
         OPENING_SEEN = b.comment("Whether you have seen the ship's opening before. The game writes this.").define("openingSeen", false);
+        CREATURE_GRAPHICS = b.comment("RICH: creatures have shadows of their own shape, leave footprints, raise dust, push plants aside and get wet, muddy and snowy.",
+                "PLAIN: round shadows and none of that, for a slow computer. It changes at once.")
+                .defineEnum("creatureGraphics", CreatureGraphics.RICH);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",

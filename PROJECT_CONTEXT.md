@@ -35,6 +35,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `GroundShadow`, all tested without the game) and drawn by `EditorStage`; `EditorStage.draw` works in the screen's own space, with
   the creature's transform passed in. Controls are the hide, bone and cord pieces of `client/ui/Hide` (art: `tools/art/make_ui_hide.py`) round one `Shelf` of part tiles, and the panel's sentences come from
   `core/editor/BodyReading`. Its light is painted per corner, so a new setting is a row in `Setting` and one in `Diorama.makings`.
+  What moves in it is worked out without the game and tested in `EditorFeelTests`: `EditorPops` (parts springing out and dropping off, found by
+  comparing drafts, so every edit gets it), `EditorCamera`, `PaintWash` and the test pen's `PracticeDummy`. The mouse always picks from where
+  parts really are, never from where they are drawn on the way.
 - Controllers, splitscreen and what a new screen needs for them: `docs/controllers.md`.
 - The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
   body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new
@@ -253,6 +256,8 @@ recap card at each stage change.
   for all dimensions with the single `Claims.may(player, dim, pos, action)` check) and the world clock
   (`neoforge/clock/WorldClock`, world data `primordia_clock`: game tick, day, repeating work, saved jobs, cooldowns).
   Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
+- Creatures in the world (`docs/creature-graphics.md`, `core/ground`, `neoforge/client/ground/Grounding`): shaped shadows, footprints, dust, wet and
+  muddy hides, glow on the ground, bending plants. Client only; the setting `creatureGraphics` turns it off.
 - Space weapon parts and knocking creatures out: `docs/space-weapon-parts.md` (`core/companion/WeaponRules`, `neoforge/entity/Stuns`).
 
 ### No creature-part items (Sky's rule, 23 Dec 2026)

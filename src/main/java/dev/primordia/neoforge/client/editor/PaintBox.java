@@ -89,7 +89,7 @@ final class PaintBox extends AbstractWidget {
         } else if (x < SHADE_W + 2) {
             grab = y < HUE_Y - 2 ? Grab.SHADE : Grab.HUE;
             drag(mx, my);
-        }
+        } else return false; // the box for a colour's code lies in the gap
         return true;
     }
 

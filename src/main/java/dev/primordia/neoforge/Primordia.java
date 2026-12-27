@@ -251,6 +251,11 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.form.PlayerForm.HUMAN)
                     .serialize(dev.primordia.neoforge.form.PlayerForm.CODEC).copyOnDeath().build());
 
+    /** How dried out a body with no lungs is, and whether a swimmer from before gills was given them. */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.dwell.ElementsData>> ELEMENTS = ATTACHMENTS.register("elements",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.dwell.ElementsData.FRESH)
+                    .serialize(dev.primordia.neoforge.dwell.ElementsData.CODEC).copyOnDeath().build());
+
     /** Tide Pool progress: growth, food eaten and the water spot a Spawnling lives in. */
     public static final Supplier<AttachmentType<dev.primordia.neoforge.tidepool.SpawnlingData>> TIDE_POOL = ATTACHMENTS.register("tide_pool",
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.tidepool.SpawnlingData.NONE)
@@ -290,6 +295,7 @@ public final class Primordia {
         dev.primordia.neoforge.vanilla.Paleontology.registerMod(modBus);
         dev.primordia.neoforge.vanilla.PackRations.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
+        Motes.TYPES.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
@@ -315,6 +321,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.FirstNeighbours.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.dwell.PlayerElements.register();
         dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
@@ -361,6 +368,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.war.Armies.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> dev.primordia.neoforge.civ.war.OldSquads.convert(e.getServer()));
         dev.primordia.neoforge.civ.war.RivalArmies.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
@@ -486,7 +494,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("13");
+        var r = e.registrar("14");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
@@ -564,6 +572,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ElementsPayload.TYPE, dev.primordia.neoforge.network.ElementsPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ElementsClient.receive(msg)));
         r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.genomeDef(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
@@ -587,8 +597,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownCrewsPayload.TYPE, dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
-        r.playToClient(dev.primordia.neoforge.network.TownArmyPayload.TYPE, dev.primordia.neoforge.network.TownArmyPayload.STREAM_CODEC,
-                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townArmy(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.PartyPayload.TYPE, dev.primordia.neoforge.network.PartyPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.party(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.PartyActionPayload.TYPE, dev.primordia.neoforge.network.PartyActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PartyActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townPeople(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,

@@ -168,7 +168,7 @@ public final class Forms {
     // ---- sync --------------------------------------------------------------------------------------------
 
     static SyncFormPayload payload(ServerPlayer p) {
-        return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step());
+        return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step(), get(p).born().id());
     }
 
     /** Hears each body and stage told to clients; for tests, whose players have no client. */
@@ -392,7 +392,8 @@ public final class Forms {
                 speed.addOrUpdateTransientModifier(new AttributeModifier(SPRINT, CombatRules.PLAYER_SPRINT_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             else speed.removeModifier(SPRINT);
         }
-        if (ab.contains(Abilities.SWIM) && p.isInWater())
+        // With the elements off, any swim part means you never drown (PlayerElements keeps the breath otherwise).
+        if (!dev.primordia.neoforge.dwell.PlayerElements.on() && (ab.contains(Abilities.SWIM) || ab.contains(Abilities.GILLS)) && p.isInWater())
             p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
         // Glowing eyes see in the dark (kept above 10 s so night vision never flickers).
         if (ab.contains(Abilities.NIGHT_EYES) && p.tickCount % 40 == 0

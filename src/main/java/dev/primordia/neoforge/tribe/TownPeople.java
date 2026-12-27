@@ -57,8 +57,8 @@ public final class TownPeople {
             if (!m.kin() && p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && c.distanceToSqr(p) <= TAG_RANGE * TAG_RANGE) near.add(c);
         }
         Map<dev.primordia.core.civ.war.Troop.Group, Integer> troops = new java.util.EnumMap<>(dev.primordia.core.civ.war.Troop.Group.class);
-        for (var s : dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.get().id()).squads())
-            if (!s.members().isEmpty()) s.squad().troop().ifPresent(x -> troops.merge(x.role().group(), s.members().size(), Integer::sum));
+        for (var s : dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.get().id()).roster().stacks())
+            s.troop().ifPresent(x -> troops.merge(x.role().group(), s.size(), Integer::sum));
         troops.entrySet().stream().sorted(Map.Entry.<dev.primordia.core.civ.war.Troop.Group, Integer>comparingByValue().reversed()).limit(OrderWheel.MOST_TROOPS)
                 .forEach(e -> crews.put(OrderWheel.troops(e.getKey()).id(), e.getValue()));
         near.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));

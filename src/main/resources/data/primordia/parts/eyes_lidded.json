@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/eyes_lidded",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 4,
+ "cost": 60,
+ "reach": 0.14,
+ "stats": {
+  "perception": 3,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:lidded_eyes"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:at_dawn"
+ }
+}

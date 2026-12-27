@@ -1,32 +1,35 @@
-# Squads
+# Troops, garrisons and parties
 
-Up to eight trained citizens who serve together. A player's town and a rival city keep their garrisons as the same thing, after
-Mount & Blade II: Bannerlord. A player's town has squads now (below); rival cities' garrisons still use their old guards.
+Trained troops who fight for a wage, as in Mount & Blade II: Bannerlord. A stack (`core/civ/war/Squad`) is any number of one troop of
+one species. A player's garrison and party are each a `Roster` of stacks. A rival city's garrison is still kept in squads of up to
+eight, with the same `Squad`.
+
+Troops are numbers, not citizens: nobody in a stack has a name, a House, a job or a place in the town's head count. Whoever has a name,
+a companion or kin, is never in one. The screens keep them apart: names are navy cards, stacks are cream rows (`client/PartyKit`).
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Wages, prices and experience follow Bannerlord's figures; drill, the
 strengths and what weak foes teach are ours. None is playtested.
 
-| Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, a squad |
+| Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, each |
 | --- | --- | --- | --- | --- | --- |
-| I | Levy | 0.6 | 5 | | 2,400 |
-| II | Guard | 1 | 7.5 | 37.5 | 4,400 |
-| III | Veteran | 1.5 | 12.5 | 62.5 | 7,200 |
-| IV | Elite | 2.25 | 20 | 125 | 10,400 |
-| V | Champion | 3.2 | 30 | 250 | 13,600 |
+| I | Levy | 0.6 | 5 | | 300 |
+| II | Guard | 1 | 7.5 | 37.5 | 550 |
+| III | Veteran | 1.5 | 12.5 | 62.5 | 900 |
+| IV | Elite | 2.25 | 20 | 125 | 1,300 |
+| V | Champion | 3.2 | 30 | 250 | 1,700 |
 | VI | Paragon | 4.5 | 42.5 | 250 | |
 
-- **Experience.** A squad has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
-  teaches the squad that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
+- **Experience.** A stack has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
+  teaches the stack that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
   more for felling it, where a tier's power is (2 + tier) x (10 + tier) x 0.02 (`SquadRules.lesson`). A fight nobody sees gives 0.9 of that. A fight against foes less than half as strong,
   or a skirmish without a raid, gives a quarter. Points are added when the fight is over.
 - **Drill** at the Barracks gives each fit member 100 a day as a Levy, 30 as a Guard or Veteran, and nothing above. A better
   Barracks and a good leader multiply it.
-- **Upgrading** is the player's to do: enough experience, bodies that can be it, a part of that sort and tier found, a level 3
-  Barracks from tier IV, and the price. What is left over of the experience is kept. A small squad needs as much as a full one.
-  A newcomer costs all the steps the others were given.
+- **Upgrading** is the player's to do, one troop at a time: each takes the experience of one, a body that can be it, a part of that
+  sort and tier found, a level 3 Barracks from tier IV, and the price. A stack can be split over the ways its line forks.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
-  Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
+  Their body decides which lines they can start on. The kind's traits say who
   beats whom (`SquadRules.edge`).
 - **Braces from behind.** Every brace (the horn line of each land) grows its horn again over the hips from tier III: one, then two,
   then three (`troop_rump_3..5` on the `hips` seat), so that it can be told from behind. The art is the same for every species.
@@ -46,41 +49,33 @@ strengths and what weak foes teach are ours. None is playtested.
   maulers, braces, pincers and elites with pincers behind a shield. The Hills have guards, maulers, rams, quill shooters at 24 blocks
   and elites that shoot and brace. Every land now has its own troops; the common ones serve only where no land is known.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
-- **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
-- **Filling up.** One joins a day. At most a quarter of a town's citizens serve.
-- **Pay.** After 3 days without, a squad stands down.
-- **Militia** are citizens, not squads: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
+- **Wounds.** When a fight is lost, a quarter of those who fell are gone for good. The rest are hurt: at home all are well by the next
+  dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
+- **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
 - **Species and home** stay with a squad when another side takes it in. Home says whether it is a rival city or a player's town.
 
-## In a player's town
+## The garrison
 
-`neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`; `core/civ/war/TownSquad` adds who the members are.
+`neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`: one `Roster` for each town.
 
-- **One Barracks, one squad.** A finished Barracks gets a squad of Levies. When the Barracks goes, its squad stands down.
-- **Who serves.** Families only. At dawn of each online day one citizen joins each squad with room: a guard in no squad first, then
-  someone with nothing to do, never one pinned to a job. A squad the player fills by hand stays as it is. A member's job is held at Guard (`Garrisons.pins`).
-- **Leader.** A befriended creature, kept as the crew leader of the group `squad/<id>`. A good one drills the squad faster, as does
-  a level 2 Barracks. It can be wounded, never lost.
-- **Dawn** (`Garrisons.dawn`): wages from the town fund, wounds, drill, then one new member. The Hall's "Needs you" list names
-  squads that went unpaid and squads that are ready for better parts.
-- **At its post** (`GuardPosts.man`): squads take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
+- **Room** is 24 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
+- **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing.
+- **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
+- **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
+  days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
+- **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
+  to 24 while the alarm lasts. When one falls another takes its place while the garrison has any.
+- **At its post** (`GuardPosts.man`): troops take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
   fights as a Brawler. A post only says where a guard stands: it takes siege engines but no weapons, and a shield or bow hung on it before
   26 Dec 2026 goes back to the first of the town to come within 8 blocks.
 - **Traits** (`SquadMoves`): the shielded take half from shots in front, the shock troops hit shields and spears harder, spears and
   shields stop a charge, a charge's first blow knocks down, and anyone struck from behind takes more.
-- **Falls.** The first fall of a night is a 40 second rest, as before. The next takes the member out of the fight. When the raid is
-  over the fallen are hurt, and if it was lost a quarter of them are gone.
+- **Falls.** The first fall of a night is a 40 second rest. The next takes the troop out of the fight, and `Garrisons.fought` settles it when the raid is over.
 - **Nobody home.** The town holds if its strength is at least half the number of raiders, and its strength decides how many fall
   (`SquadRules.fallenUnseen`).
 - **Militia.** While the alarm lasts, the grown citizens nearest the Hall arm and stand before it. They go down, and never die.
-- **Old saves.** The first time a town is seen, its guards fill its Barracks as squads of Guards. Guards who find no room go on as
-  before and fill the next Barracks.
-- **Army pages** (`client/TownArmyPage`, `ArmyCallUp`, `ArmyUpgrade`, sent by `TownArmyPayload`), beside the Citizens page, for the
-  leader and stewards (`TotemActionPayload.ARMY`). Army lists the squads apart from the companions who lead them. Call up picks
-  whose families serve and in which squad. Upgrade shows a squad's tree and what the next step still needs.
-- **Order wheel.** The first four squads each have a wedge, with the guards' orders and two of their own: Close up and Spread out.
-  On the town's own land a whole squad obeys; past its edge only a war party follows.
+- **Order wheel.** The garrison has a wedge with the guards' orders. On the town's own land all of it obeys; past its edge only a war party follows.
 - **Sieges** are as they were: a siege still counts and fields the town's guards by number.
 - **No weapons.** Troops carry no weapons or shields: their parts are their weapons. A shooter with no shot of its own fires what its
   troop's parts do. They take nothing from a weapon rack, and no sword from a player.
@@ -90,27 +85,38 @@ strengths and what weak foes teach are ours. None is playtested.
   by species, or a spitter's throat sac or trunk and the glands or stack on its shoulders, and the Snow's crest, tusks and hump, which are the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
   with the tier, 0.8 to 1.35 of its species' size; the hitbox stays the same.
 
-## On the march
+## The party
 
 `neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
 
-- **An army is a record.** Up to 3 squads set out with a player from within 96 blocks of their Hall (March on the Army page). Whoever
-  is well leaves the world: the whole creature is kept in the army's file. They stay citizens and squad members. `Garrisons` is
-  the one place a squad lives, a `Party` only names it, and being away is looked up (`Armies.away`).
-- **One banner bearer** walks behind the player, made anew from a member's body, never saved and never hurt. Its flag
-  (`core/anim/ArmyFlag`) shows how many march, and the cloth turns to whoever looks, so the number reads from every side.
+- **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
+- **Size.** 16, or 24 with a Marshal in the town. More may come along: each one over takes 1 from morale, and one leaves each dawn.
+- **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
+- **Morale** (`RosterRules.reasons`) begins at 50. A win gives 10 and a loss takes 20, which wears off by 5 a day. Each day unpaid takes 10,
+  each day hungry 15. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
+- **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
+  (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
 - **Pace.** As fast as the slowest troop, a third faster while its leader is ahead. With no player near, the record walks a straight
   line. It never changes dimension: it waits for its leader. Within 64 blocks it is with them (`Armies.with`).
-- **Orders** on the order wheel off the town's land, for the whole army: Follow me, Hold (camp) and Back to posts (home).
+- **Orders** on the Party screen, or the order wheel off the town's land: follow, camp, go home.
 - **Leader gone.** It waits 5 minutes for a leader who left the game, then goes home.
-- **Meanwhile at home** those who march defend nothing, drill nothing and can't be changed. They are paid and heal. A squad whose
-  Barracks went stands down when it is back.
-- **Coming home.** They stand by the Hall as soon as somebody is there to load it, and stay in the file until their chunk has been
-  saved with them. An old copy of one who marches, from before a crash, is dropped when it loads. Setting out writes the file at once,
-  and each body says itself whether it is out.
-- **For a battle:** `units` (each squad and who can fight), `fighter` (a new creature for the field, for a member or for a squad that
-  knows nobody by name), `fell` and `learnt` as they happen, so a battle that never ends loses nothing but its ending, and
-  `fought` at the end: a beaten army goes home.
+- **For a battle:** `units`, `fighter` (a new creature for the field), `fell` and `learnt` as they happen, so a battle that never ends loses nothing
+  but its ending, and `fought` at the end: a beaten party goes home.
+
+## The Party screen
+
+`client/PartyScreen`, opened by its key, the action wheel or a troop of the column; `PartyPayload`, `PartyActionPayload`, `PartyOrders`.
+
+- The garrison is on the left while the player and the party are within 96 blocks of the Hall. Away from it the left side is the party's orders.
+- What the player changes is a `PartyDraft`: a list of steps, each a move, a raise or a dismissal. Done sends the steps, and the server
+  does them again from what is true there. Nothing is trusted but the steps, and either all of them count or none.
+- Leaders and stewards may move the garrison (`WAR_BANNER`) and spend the fund (`FUND`).
+
+## Old worlds
+
+Before 0.41 squads were citizens. As such a world opens (`OldSquads`), everyone who served becomes a troop of the same rank, line and
+species in the garrison, or in the party they marched with, with their share of what the squad had learnt. They leave the town's head count.
+Citizens who served in none stay as they are.
 
 ## Rival armies
 

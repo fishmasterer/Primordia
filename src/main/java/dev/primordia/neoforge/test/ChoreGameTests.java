@@ -159,8 +159,9 @@ public final class ChoreGameTests {
         c.setGenome(Presets.ALL.get("starter").apply(chief));
         Ownership.assign(c, Owner.settlement(id));
         List<TribeMember> members = new ArrayList<>(List.of(new TribeMember(c.getUUID(), TribeMember.Kind.KIN, Roles.IDLE, 1)));
+        // With food for days: a hungry tribe's idle member forages on whatever grass or water the arenas next door have.
         Tribe t = new Tribe(id, chief, "Chore Tribe", new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
-                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 0, members, 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
+                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 40, members, 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
         TribeSavedData.get(helper.getLevel().getServer()).put(t);
         // It stays idle: when the tribe next shares out its jobs, which goes by the world's clock, it would be sent foraging.
         var jobs = dev.primordia.neoforge.tribe.TribeWorkData.get(helper.getLevel().getServer());

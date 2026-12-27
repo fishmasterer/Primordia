@@ -8,9 +8,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Up to eight trained citizens who serve together: a player's town and a rival city keep their garrisons as these. What a
- * squad earns, eats and becomes is in {@link SquadRules}. Immutable. It holds nobody by name: a town that must know which
- * creature is which keeps that beside it.
+ * Soldiers of one troop who serve together. A rival city's garrison is made of these, eight at most in each. In a player's
+ * party and garrison they are the stacks of a {@link Roster}, of any size. What they earn, eat and become is in
+ * {@link SquadRules}. Immutable. It holds nobody by name.
  *
  * @param rank    what it has learnt
  * @param troop   what its members are, which their body decides; empty while it hasn't been worked out. Its tier is the rank's
@@ -18,7 +18,7 @@ import java.util.UUID;
  * @param hurt    for each hurt member, the day it is back
  * @param species the species its members are of
  * @param home    the rival city or player town they come from, which stays when another takes them in
- * @param xp      what it has learnt since its last upgrade, one pool for all of it
+ * @param xp      what it has learnt since its last upgrade, one pool for all of it, from which one after another is raised
  * @param unpaid  days since it was last paid
  */
 public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Long> hurt, UUID species, Claimant home,
@@ -109,7 +109,7 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
     }
 
     public Squad {
-        size = Math.max(0, Math.min(SquadTuning.now().size(), size));
+        size = Math.max(0, size);
         hurt = List.copyOf(hurt.size() > size ? hurt.subList(0, size) : hurt);
         xp = Math.max(0, xp);
         unpaid = Math.max(0, unpaid);
@@ -143,11 +143,11 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
         return new Squad(id, rank, troop, n, hurt, species, home, xp, unpaid);
     }
 
-    Squad withHurt(List<Long> h) {
+    public Squad withHurt(List<Long> h) {
         return new Squad(id, rank, troop, size, h, species, home, xp, unpaid);
     }
 
-    Squad withXp(int n) {
+    public Squad withXp(int n) {
         return new Squad(id, rank, troop, size, hurt, species, home, n, unpaid);
     }
 
