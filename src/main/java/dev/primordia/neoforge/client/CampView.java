@@ -25,6 +25,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
@@ -52,7 +53,22 @@ public final class CampView {
     public interface Shown {}
 
     /** Somebody standing in the picture: whose body, where its feet are, which way it looks and how large it is. */
-    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale) {}
+    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale, @Nullable Walk walk) {
+        public Stands(CreatureEntity body, Vec3 at, float yaw, float scale) { this(body, at, yaw, scale, null); }
+
+        Stands going(Walk walk) { return new Stands(body, at, yaw, scale, walk); }
+    }
+
+    /** On the way to where it stands: from where, since when and for how long, in milliseconds. */
+    public record Walk(Vec3 from, long since, long takes) {
+        /** For somebody who goes at a brisk pace, but is never long about it. */
+        static Walk now(Vec3 from, Vec3 to) { return new Walk(from, Util.getMillis(), (long) Mth.clamp(from.distanceTo(to) / PACE * 1000, 250, 2200)); }
+
+        double gone() { return Mth.clamp((Util.getMillis() - since) / (double) takes, 0, 1); }
+    }
+
+    /** How fast somebody walks to another place in the picture, in blocks a second, and how many steps that is for a body one block large. */
+    private static final double PACE = 6, STEPS = 1.1;
 
     /** Something more in the picture, drawn after those who stand in it. The pose is the camera's. */
     public interface More { void draw(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers); }
@@ -98,6 +114,12 @@ public final class CampView {
         pointed = null;
         HELD.clear();
         LIT.clear();
+    }
+
+    /** The view ends with the last screen of it. A screen is told that it closes while it is still the one shown, so it can't end the view itself. */
+    @SubscribeEvent
+    public static void over(ClientTickEvent.Post e) {
+        if (eye != null && !(Minecraft.getInstance().screen instanceof Shown)) end();
     }
 
     /** Moves to a shot. The first one is reached from the player's own eyes. */
@@ -413,10 +435,23 @@ public final class CampView {
         PoseStack pose = e.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         drawHeld(mc, cam, pose, buffers);
-        for (Stands s : cast) stand(mc, s, null, cam, pose, buffers);
+        for (Stands s : cast) {
+            if (s.walk() == null || s.walk().gone() >= 1) stand(mc, s, null, cam, pose, buffers);
+            else walk(mc, s, cam, pose, buffers);
+        }
         if (more != null) more.draw(pose, cam, buffers);
         buffers.endBatch();
         if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f, ghostTint);
+    }
+
+    private static void walk(Minecraft mc, Stands s, Vec3 cam, PoseStack pose, MultiBufferSource buffers) {
+        double k = s.walk().gone();
+        Vec3 from = s.walk().from(), at = from.lerp(s.at(), k);
+        float along = (float) CampShots.facing(new double[]{from.x, from.y, from.z}, new double[]{s.at().x, s.at().y, s.at().z});
+        // It turns to the viewer over its last steps.
+        float yaw = Mth.rotLerp((float) Mth.clamp((k - 0.8) / 0.2, 0, 1), along, s.yaw());
+        double phase = from.distanceTo(at) * STEPS / Math.max(0.6, PlaceScreen.size(s.body()) * s.scale() / Math.max(0.1f, s.body().getScale()));
+        stand(mc, new Stands(s.body(), at, yaw, s.scale()), new CreatureRig.Motion(phase, Util.getMillis() / 1000.0, 0, Mth.clamp((1 - k) * 6, 0, 1)), cam, pose, buffers);
     }
 
     /** @param moves how it moves, or null to stand and breathe */
@@ -432,7 +467,7 @@ public final class CampView {
         pose.pushPose();
         try {
             pose.translate(s.at().x - cam.x, s.at().y - cam.y, s.at().z - cam.z);
-            double time = Util.getMillis() / 1000.0 + (c.getUUID().hashCode() & 1023) / 100.0; // not all in one breath
+            double time = Util.getMillis() / 1000.0 + ((c.getUUID().hashCode() ^ s.at().hashCode()) & 1023) / 100.0; // not all in one breath
             float lit = LIT.getOrDefault(c, 0.0).floatValue(); // paler and a little larger under the mouse
             CreatureRenderer.renderBody(c, look.genome(), look.rig(), moves != null ? moves : new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale() * (1 + 0.04f * lit), s.at().x, s.at().y, s.at().z,
                     cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.pack(OverlayTexture.u(0.2f * lit), OverlayTexture.v(false)));

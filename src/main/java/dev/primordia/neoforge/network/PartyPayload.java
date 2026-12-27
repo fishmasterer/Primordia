@@ -7,6 +7,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.SquadNbt;
 import dev.primordia.neoforge.data.GenomeCodecs;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -15,6 +16,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -35,10 +37,11 @@ import java.util.UUID;
  * @param buyer    the city that buys captives from them now, "" without one
  * @param post     the city their town holds that they stand in, whose garrison is the one beside them
  * @param captain  the hero whose party {@code garrison} is instead, or {@link PartyActionPayload#GARRISON}
+ * @param yard     where the garrison stands, or nothing for a party that is met where the player is
  */
 public record PartyPayload(boolean open, String town, String apart, Roster party, Roster garrison, String state, Numbers numbers, boolean commands, boolean spends,
                            List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders,
-                           Captives held, Captives jail, String buyer, Post post, UUID captain) implements CustomPacketPayload {
+                           Captives held, Captives jail, String buyer, Post post, UUID captain, Optional<Yard> yard) implements CustomPacketPayload {
     /**
      * @param most    the most troops of the party, and {@code garrisonMost} of the garrison
      * @param day     the town's online day, by which wounds are told
@@ -80,7 +83,10 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         public static final Post NONE = new Post("", false, 0, 0);
     }
 
-    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", Post.NONE, PartyActionPayload.GARRISON);
+    /** The building the town's troops stand before, the middle of its floor and the ground before its front. */
+    public record Yard(BlockPos middle, BlockPos door) {}
+
+    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", Post.NONE, PartyActionPayload.GARRISON, Optional.empty());
 
     public static final Type<PartyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "party"));
     public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.of(PartyPayload::write, PartyPayload::read);
@@ -128,6 +134,10 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         b.writeVarInt(m.post.limit);
         b.writeVarInt(m.post.needs);
         b.writeUUID(m.captain);
+        b.writeOptional(m.yard, (o, y) -> {
+            o.writeBlockPos(y.middle);
+            o.writeBlockPos(y.door);
+        });
     }
 
     private static PartyPayload read(FriendlyByteBuf b) {
@@ -144,7 +154,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14], n[15]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
-                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, new Post(b.readUtf(), b.readBoolean(), b.readVarInt(), b.readVarInt()), b.readUUID());
+                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, new Post(b.readUtf(), b.readBoolean(), b.readVarInt(), b.readVarInt()), b.readUUID(), b.readOptional(i -> new Yard(i.readBlockPos(), i.readBlockPos())));
     }
 
     private static CompoundTag captives(Captives c) {

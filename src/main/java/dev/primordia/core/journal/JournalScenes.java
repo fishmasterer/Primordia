@@ -463,7 +463,7 @@ public final class JournalScenes {
                     step("They join you at once.", "The town's fund pays.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)))),
             new Scene("squad_upgrades", List.of(
                     step("Fight or drill.", "Troops learn from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Click a gold arrow.", "The bar is full: one is ready.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Click those who are ready.", "The bar is full: one is ready.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Pick a way for each.", "Some go one way, some the other.", kin(Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)))),
             new Scene("march", List.of(
                     step("Press [key:party].", "Near your Hall, move troops across.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
