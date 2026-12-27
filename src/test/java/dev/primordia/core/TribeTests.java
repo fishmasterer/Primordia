@@ -788,6 +788,8 @@ public final class TribeTests {
         long day = 24_000;
         check("marks of skill come with practice", dev.primordia.core.tribe.KinTalent.marks(0) == 0 && dev.primordia.core.tribe.KinTalent.marks(day) == 1
                 && dev.primordia.core.tribe.KinTalent.marks(3 * day) == 2 && dev.primordia.core.tribe.KinTalent.marks(5 * day) == 3);
+        kinStories();
+        kinFaces();
         check("a job nobody sewed clothes for is dressed plainly", dev.primordia.core.look.Dress.Job.of("musician") == dev.primordia.core.look.Dress.Job.PLAIN);
         String bare = "";
         var parts = dev.primordia.core.look.TroopParts.with(RealParts.PARTS);
@@ -800,5 +802,41 @@ public final class TribeTests {
 
     private static int apart(int a, int b) {
         return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+    }
+
+    /** A story holds three deeds: the greatest, in the order they were done. */
+    private static void kinStories() {
+        var hatched = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("HATCHED"), "", 1);
+        var chief = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("BEAT_CHIEF"), "Ashra", 4);
+        var raider = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("BEAT_RAIDER"), "Ashra", 5);
+        var other = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("BEAT_RAIDER"), "Orun", 6);
+        var thief = new dev.primordia.core.tribe.KinStory.Deed(dev.primordia.core.tribe.KinStory.Kind.valueOf("CAUGHT_THIEF"), "Orun", 7);
+        var story = dev.primordia.core.tribe.KinStory.NONE.with(hatched).with(chief).with(raider);
+        check("the first three deeds are told in order", story.deeds().equals(java.util.List.of(hatched, chief, raider)));
+        check("a greater deed takes the place of the least", story.with(other).deeds().equals(java.util.List.of(chief, raider, other)));
+        check("a lesser deed doesn't push out a greater", story.with(other).with(thief).equals(story.with(other)));
+        check("the same deed isn't told twice", story.with(new dev.primordia.core.tribe.KinStory.Deed(raider.kind(), "Ashra", 9)) == story);
+        var id = new java.util.UUID(3, 4);
+        var book = dev.primordia.core.tribe.KinStory.Book.EMPTY.add(id, chief);
+        check("a story is found by its creature and can be forgotten", book.of(id).deeds().size() == 1 && book.of(new java.util.UUID(3, 5)).deeds().isEmpty()
+                && book.without(id).stories().isEmpty() && book.add(id, chief) == book);
+    }
+
+    /** Kin of one body have faces of their own, which never change, and are all close to one size. */
+    private static void kinFaces() {
+        var faces = new java.util.HashSet<Integer>();
+        boolean near = true, same = true;
+        var plain = dev.primordia.core.look.Dress.of(dev.primordia.core.look.Dress.Job.PLAIN, 0, false, 0x169C9C, 0x5E7C16);
+        for (int i = 0; i < 40; i++) {
+            var id = new java.util.UUID(i * 7919L, i * 104729L);
+            int f = dev.primordia.core.look.Dress.face(id);
+            faces.add(f);
+            same &= f == dev.primordia.core.look.Dress.face(id);
+            double size = plain.with(f).size();
+            near &= size >= 0.9 && size <= 1.1;
+        }
+        check("forty kin have many faces: " + faces.size(), faces.size() >= 30);
+        check("a face never changes", same);
+        check("nobody is much larger or smaller for it", near);
     }
 }

@@ -73,6 +73,7 @@ public final class Tribes {
         TribeRivalry.register();
         NightProwlers.register();
         DuskRitual.register();
+        KinStories.register();
         TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
@@ -644,6 +645,7 @@ public final class Tribes {
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
+        KinStories.tell(level.getServer(), c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.HATCHED, "");
         c.celebrate();
         return c;
     }
