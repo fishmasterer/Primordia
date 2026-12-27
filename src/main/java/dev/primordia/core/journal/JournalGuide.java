@@ -459,7 +459,8 @@ public final class JournalGuide {
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
                     "A Spitfry shoots slow spines that break on kelp, so put weeds between you. A Bloatfin swells when bitten: wait until it shrinks. A Linkworm can only be bitten at its tail, and a Driftjaw never gives up but anything outswims it.",
                     "Not all of them are trouble. A Popbladder bursts into food, a Seepling leaks meat as it flees, and a Pebbleshell can't be hurt: bump it and it flies into whatever is in its way. A Lurkjaw sleeps; a zap or a burst wakes it.",
-                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.",
+                    "Each time you grow, some of your hunters are outgrown: they turn and flee you, and become your food.")),
             new Page("tidepool_boss", "The Old One", List.of(
                     "From step 3 a huge shadow may glide past: the Old One. It only bites what swims into its mouth, until a Spawnling at step 4 bites it. Then it fights.",
                     "It gulps, pulling you toward it, sweeps its tail through its depth, and charges in a line. Each has a long tell. After each move one of its three weak spots glows for 3 seconds: only a bite there counts.",

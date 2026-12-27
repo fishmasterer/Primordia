@@ -122,20 +122,20 @@ public final class MicroSwimmers {
         /**
          * Step 1: the orbiter. It circles the nearest Spawnling or school at 2 blocks, closing a little each lap, then
          * darts through for half a heart and swims off to circle again. Easy to bite as it passes: it teaches timing.
-         * Wears the spark gland. Leaves Spawnlings alone once they reach step 4.
+         * Wears the spark gland. Flees Spawnlings from step 3.
          */
-        RINGFIN("Ringfin", Role.ORBITER, 1, HUNTER_FEARS_STEP, 0.22, 4, 1, 5, 2, 2, new String[]{"poison"}),
+        RINGFIN("Ringfin", Role.ORBITER, 1, 3, 0.22, 4, 1, 5, 2, 2, new String[]{"poison"}),
         /**
          * Step 2: the parasite. Small and fast, it latches onto a Spawnling's back and drains growth (never health, never
          * below the current step) until it is shaken off. Wears the sucker mouth. Back spikes keep it off.
          */
-        LEECHLING("Leechling", Role.PARASITE, 2, TidePoolRules.STEPS, 0.14, 3, 0, 4, 1, 2, new String[]{"spikes"}),
+        LEECHLING("Leechling", Role.PARASITE, 2, 4, 0.14, 3, 0, 4, 1, 2, new String[]{"spikes"}),
         /** Step 2: the shooter. Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds; flees when you close. */
-        SPITFRY("Spitfry", Role.SHOOTER, 2, TidePoolRules.STEPS, 0.2, 4, 1, 5, 2, 2, new String[]{"mouths"}),
+        SPITFRY("Spitfry", Role.SHOOTER, 2, 4, 0.2, 4, 1, 5, 2, 2, new String[]{"mouths"}),
         /** Step 3: the puffer. Harmless until hurt or crowded, then it swells to twice its size. Wears the ink sac. */
         BLOATFIN("Bloatfin", Role.PUFFER, 3, 99, 0.3, 10, 0, 7, 4, 2, new String[]{}),
         /** Step 0: the slow seeker. It never gives up, but anything can outswim it. */
-        DRIFTJAW("Driftjaw", Role.SEEKER, 0, 3, 0.24, 6, 1, 4, 2, 2, new String[]{"spikes"}),
+        DRIFTJAW("Driftjaw", Role.SEEKER, 0, 1, 0.24, 6, 1, 4, 2, 2, new String[]{"spikes"}),
         /** Step 3: the Linkworm's head, trailing 4 to 6 segments; only the last segment can be bitten. */
         LINKWORM("Linkworm", Role.CATERPILLAR, 3, TidePoolRules.STEPS, 0.26, 10, 2, 8, 2, 1, new String[]{"zap"}),
         /** One segment of a Linkworm: never rolled on its own. Bitten off the tail, it is 2 meat. */
@@ -143,7 +143,7 @@ public final class MicroSwimmers {
         /** Step 1: the water balloon. Bite it and it bursts: a shove and 3 plant bits. */
         POPBLADDER("Popbladder", Role.BALLOON, 1, 99, 0.24, 1, 0, 1, 0, 1, new String[]{}),
         /** Step 2: the mosquito. Darts in, bites once, flees for 6 seconds, comes back. One bite kills it. Wears cilia. */
-        NIPPER("Nipper", Role.MOSQUITO, 2, TidePoolRules.STEPS, 0.12, 1, 1, 3, 1, 2, new String[]{"poison"}),
+        NIPPER("Nipper", Role.MOSQUITO, 2, 4, 0.12, 1, 1, 3, 1, 2, new String[]{"poison"}),
         /** Step 0: the pool ball. Can't be eaten or hurt; knock it and it flies. */
         PEBBLESHELL("Pebbleshell", Role.POOL_BALL, 0, 99, 0.18, 20, 0, 0, 0, 1, new String[]{}),
         /** Step 1: the leak. Bitten, it survives and leaks meat as it flees: follow it to feed. */
@@ -207,7 +207,17 @@ public final class MicroSwimmers {
 
         /** Whether it flees a Spawnling at this growth step (prey always do; hunters once you outgrow them). */
         public boolean flees(int spawnlingStep) {
-            return role == Role.PREY || role == Role.LEAK || (role == Role.HUNTER || role == Role.ORBITER || role == Role.SEEKER) && spawnlingStep >= fearsStep;
+            return flees(spawnlingStep, spawnlingStep);
+        }
+
+        /** The same, for a Spawnling that looks {@code apparentStep} big: like {@link #chases}, a parasite goes by real size. */
+        public boolean flees(int spawnlingStep, int apparentStep) {
+            return switch (role) {
+                case PREY, LEAK -> true;
+                case HUNTER, ORBITER, SEEKER, MOSQUITO, SHOOTER -> apparentStep >= fearsStep;
+                case PARASITE -> spawnlingStep >= fearsStep;
+                default -> false;
+            };
         }
 
         /** Whether it chases or strikes a Spawnling at this growth step. */
@@ -253,7 +263,7 @@ public final class MicroSwimmers {
     }
 
     /** A Spawnling at this growth step or more is too big for Needlemaws to chase. */
-    public static final int HUNTER_FEARS_STEP = 4;
+    public static final int HUNTER_FEARS_STEP = 2;
     /** Micro-swimmers kept around a hatchling (more each step), the most Gulpers near one, and the spawn band in blocks. */
     public static final int MAX_NEARBY = 6, MAX_APEX = 1;
     public static final double HUNTER_SHARE = 0.3;
@@ -295,6 +305,17 @@ public final class MicroSwimmers {
         for (Kind k : Kind.values()) if (k.fromStep <= spawnlingStep) out.add(k);
         return out;
     }
+
+    /** The kinds a Spawnling outgrows on reaching exactly this step: they chased it a step ago and don't any more. */
+    public static List<Kind> outgrownAt(int step) {
+        List<Kind> out = new ArrayList<>();
+        for (Kind k : Kind.values()) if (step > 0 && k.fromStep < step && k.chases(step - 1) && !k.chases(step)) out.add(k);
+        return out;
+    }
+
+    /** On a step up, how far around swimmers just outgrown take fright, in blocks, and for how many ticks they flee. */
+    public static final double SCARE_RANGE = 16;
+    public static final int SCARE_TICKS = 100;
 
     /** The kinds that first show up at exactly this growth step. */
     public static List<Kind> newAt(int spawnlingStep) {
