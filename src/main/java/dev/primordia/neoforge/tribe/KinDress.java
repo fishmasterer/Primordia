@@ -46,6 +46,9 @@ public final class KinDress {
             if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) c.setDress(town ? 0 : of(c, m.role(), war, colour));
     }
 
+    /** For tests: {@link #dress} for one tribe, now. */
+    public static void forTestsDress(MinecraftServer server, Tribe t) { dress(server, t); }
+
     /** Under arms: raiders are on their way or here, or the chief has called everyone to them. */
     static boolean atArms(MinecraftServer server, Tribe t) {
         TribeWork w = TribeRoles.work(server, t);
