@@ -45,6 +45,8 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.civ.war.DawnRaidRules;
+import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Offers;
@@ -1813,8 +1815,10 @@ public final class CivTests {
                 && dev.primordia.core.civ.rival.Garrisons.rank(4, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 0) == dev.primordia.core.civ.war.Squad.Rank.VETERAN);
         var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.troop(), own.size(), List.of(), own.species(), own.home(), 500, 0);
         RivalCity veteran = big.withRoster(big.roster().withGarrison(List.of(hardened, big.roster().garrison().get(1)))).withHurt(3, 9, 4).beaten(4);
-        check("what it learnt is kept through a defeat", veteran.roster().garrison().get(0).xp() == 500 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
-                && veteran.roster().garrison().get(0).fit(9) == own.size());
+        var after = veteran.roster().garrison();
+        int raw = big.roster().garrison().get(1).size(); // the least trained are hurt first, and then the others
+        check("what it learnt is kept through a defeat", after.get(0).xp() == 500 && after.get(1).fit(8) == Math.max(0, raw - 3) && after.get(0).fit(8) == own.size() - Math.max(0, 3 - raw)
+                && after.get(0).fit(9) == own.size() && after.get(1).fit(9) == raw);
         check("a Martial city's are better, and raising them twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL).mustered()).equals(List.of(V))
                 && veteran.mustered().equals(veteran) && grown.mustered().equals(grown));
         var moved = big.withSpecies(java.util.UUID.randomUUID());
@@ -2716,9 +2720,54 @@ public final class CivTests {
         check("a wave of nobody is over", AssaultRules.meter(1, 0, 0, 0) == 0.5);
         check("the last blow of each wave lands on its beat", SiegeRules.beat(AssaultRules.meter(1, 0, 3, 4), AssaultRules.meter(1, 0, 4, 4)) == SiegeRules.Beat.RALLY
                 && SiegeRules.secondBell(AssaultRules.meter(2, 0, 3, 4), AssaultRules.meter(2, 0, 4, 4)) && SiegeRules.beat(AssaultRules.meter(3, 0, 3, 4), 1) == SiegeRules.Beat.CAPTAIN);
-        double kept = SiegeRules.kept(0.6, true), done = AssaultRules.share(kept, 1);
-        check("what a failed assault keeps, the next one starts from", Math.abs(done - 0.6) < 1e-9 && AssaultRules.laidUp(5, done) == 3 && Math.abs(AssaultRules.meter(1, done, 0, 2) - kept) < 1e-9);
-        check("an assault that got to the chief leaves the first wave beaten", AssaultRules.share(SiegeRules.kept(1, true), 1) == 1);
+        // A raid at dawn: strength decides, and an easy one brings twice the loot.
+        check("a raid is won by a garrison as strong as theirs", DawnRaidRules.odds(5, 5) == DawnRaidRules.Odds.WINS && DawnRaidRules.odds(4.9, 5) == DawnRaidRules.Odds.BEATEN
+                && DawnRaidRules.odds(10, 5) == DawnRaidRules.Odds.EASILY && DawnRaidRules.odds(1, 0) == DawnRaidRules.Odds.EASILY && DawnRaidRules.odds(0, 0) == DawnRaidRules.Odds.BEATEN);
+        check("half of the guards fall in a raid they lose, and at most a quarter in one they beat off", DawnRaidRules.falls(5, 5, 9) == 5 && DawnRaidRules.falls(4, 8, 16) == 2 && DawnRaidRules.falls(0, 5, 9) == 0 && DawnRaidRules.falls(3, 1, 0) == 0);
+
+        // A city that was taken: its garrison is the holder's, for what they may cost.
+        check("a held city may cost 200 a level until its town says otherwise", HeldRules.limit(3, -1) == 600 && HeldRules.limit(3, 50) == 50 && HeldRules.limit(0, -1) == 200);
+        check("the limit goes in steps of 50", HeldRules.stepped(200, true) == 250 && HeldRules.stepped(200, false) == 150 && HeldRules.stepped(210, false) == 200 && HeldRules.stepped(210, true) == 250
+                && HeldRules.stepped(0, false) == 0 && HeldRules.covering(201) == 250 && HeldRules.covering(200) == 200);
+        check("a governor hires as many as the limit still pays: " + HeldRules.hires(9, 90, 100), HeldRules.hires(9, 90, 100) == 2 && HeldRules.hires(1, 0, 100) == 1 && HeldRules.hires(9, 120, 100) == 0);
+        check("one troop for every 6 citizens keeps a city quiet", HeldRules.needs(24) == 4 && HeldRules.needs(25) == 5 && HeldRules.needs(0) == 0);
+        RivalCity seized = city(4, RivalTrait.MERCHANT);
+        var housed = dev.primordia.core.civ.rival.Garrisons.home(seized);
+        var again = seized.withGarrison(dev.primordia.core.civ.rival.Garrisons.of(seized, housed, 1));
+        check("a garrison goes into one roster and back into squads of 8", housed.size() == seized.roster().size() && again.roster().size() == seized.roster().size() && again.roster().garrison().stream().allMatch(x -> x.size() <= 8)
+                && again.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == again.roster().garrison().size());
+        var some = housed.stacks().get(0);
+        var taken = PartyDraft.of(Roster.NONE, housed).with(new PartyDraft.Step(PartyDraft.What.CAPTURE, false, some.species(), PartyDraft.kind(some), "", 2), 1);
+        check("beaten troops become captives of the party", taken.held().size() == 2 && taken.other().size() == housed.size() - 2 && taken.theirs(housed, some.species(), PartyDraft.kind(some)) == some.size() - 2);
+        var staying = CityStanding.fresh(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), 3).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 3, false, true), RivalCityRules.REBEL_BELOW);
+        check("a city that would rebel stays while its garrison is large enough", !RivalCityRules.onlineDay(staying, 4, false, false).holds() && RivalCityRules.kept(staying, 4).holds()
+                && RivalCityRules.kept(staying, 4).loyalty() == RivalCityRules.REBEL_BELOW && RivalCityRules.kept(staying, 4).lastDecayDay() == 4);
+
+        // The camp: a catapult wears down the walls and the gate, a city that is shut in eats what it has, and its garrison may come out.
+        double walls = 0;
+        int stones = 0;
+        for (; walls < 1; stones++) walls = dev.primordia.core.civ.war.BlockadeRules.struckWalls(walls, true);
+        check("a catapult needs 20 stones for a stone wall, one a minute", stones == 20 && dev.primordia.core.civ.war.BlockadeRules.stones(0, 20 * 60 * 20) == 20 && dev.primordia.core.civ.war.BlockadeRules.stones(1180, 1200) == 1 && dev.primordia.core.civ.war.BlockadeRules.stones(1200, 1220) == 0);
+        check("nobody stands on a wall that is gone", dev.primordia.core.civ.war.BlockadeRules.onWall(6, 0) == 6 && dev.primordia.core.civ.war.BlockadeRules.onWall(6, 0.5) == 3 && dev.primordia.core.civ.war.BlockadeRules.onWall(6, 1) == 0);
+        check("a camp shuts a city in when somebody is there half of the day", dev.primordia.core.civ.war.BlockadeRules.shutIn(12000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(11000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(0, 0));
+        RivalCity shut = city(2, RivalTrait.MERCHANT).withLastDay(10), waits = RivalCityRules.catchUp(shut, 20, true), lives = RivalCityRules.catchUp(shut, 20);
+        check("nothing comes into a city that is shut in, and it builds nothing", waits.amount(Resource.FOOD) == 0 && waits.citizens() == shut.citizens() && waits.buildings().equals(shut.buildings())
+                && waits.amount(Resource.MATERIALS) == shut.amount(Resource.MATERIALS) && lives.amount(Resource.FOOD) > 0);
+        java.util.function.IntFunction<List<Integer>> holds = level -> java.util.stream.LongStream.of(0, 500, 1000).mapToObj(food -> dev.primordia.core.civ.war.BlockadeRules.store(
+                city(level, RivalTrait.MERCHANT).withStock(Stockpile.EMPTY.add(Resource.FOOD, food)))).toList();
+        check("a village has food for 4 days as a siege begins, and a great city for 4 to 8: " + holds.apply(5), holds.apply(1).equals(List.of(4, 4, 4)) && holds.apply(5).equals(List.of(4, 6, 8)));
+        check("with its store empty a tenth of a garrison falls out each dawn, and at the second it gives up", dev.primordia.core.civ.war.BlockadeRules.fallOut(30) == 3 && dev.primordia.core.civ.war.BlockadeRules.fallOut(4) == 1 && dev.primordia.core.civ.war.BlockadeRules.fallOut(0) == 0 && !dev.primordia.core.civ.war.BlockadeRules.givesUp(1, 5) && dev.primordia.core.civ.war.BlockadeRules.givesUp(2, 5)
+                && dev.primordia.core.civ.war.BlockadeRules.givesUp(1, 0) && !dev.primordia.core.civ.war.BlockadeRules.givesUp(0, 0) && dev.primordia.core.civ.war.BlockadeRules.days(3, 0) == 5 && dev.primordia.core.civ.war.BlockadeRules.days(0, 1) == 1);
+        check("a garrison comes out when it is half as strong again as the camp, and never against its equals", dev.primordia.core.civ.war.BlockadeRules.sally(12, 18, 12, 5, RivalTrait.MERCHANT, false) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 17, 12, 5, RivalTrait.MERCHANT, false) == 0
+                && dev.primordia.core.civ.war.BlockadeRules.sally(12, 15, 12, 5, RivalTrait.MARTIAL, false) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(3, 30, 1, 5, RivalTrait.MARTIAL, false) == 0);
+        for (long city : new long[] {1, 77, -5_000_000_000L}) {
+            long yes = java.util.stream.LongStream.range(0, 2000).filter(day -> dev.primordia.core.civ.war.BlockadeRules.tries(city, day) < 0.5).count();
+            long turns = java.util.stream.LongStream.range(0, 2000).filter(day -> dev.primordia.core.civ.war.BlockadeRules.tries(city, day) < 0.5 != dev.primordia.core.civ.war.BlockadeRules.tries(city, day + 1) < 0.5).count();
+            check("a last try is made on half of the days, and not on the same ones in a row: " + yes + ", " + turns, yes > 900 && yes < 1100 && turns > 900 && turns < 1100);
+        }
+        check("less is enough while friends fight the camp, and hunger makes it try its luck", dev.primordia.core.civ.war.BlockadeRules.sally(12, 15, 12, 5, RivalTrait.MERCHANT, true) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 14, 12, 5, RivalTrait.MERCHANT, true) == 0
+                && dev.primordia.core.civ.war.BlockadeRules.sally(12, 12, 120, 1, RivalTrait.MERCHANT, false) == 0.5 && dev.primordia.core.civ.war.BlockadeRules.goes(12) == 10);
+        check("the outlook goes from hopeless to easy", dev.primordia.core.civ.war.BlockadeRules.outlook(1, 30) == 0 && dev.primordia.core.civ.war.BlockadeRules.outlook(20, 20) == 2 && dev.primordia.core.civ.war.BlockadeRules.outlook(90, 20) == 4);
         check("half of a wave's beaten guards get up once the square has been empty 30 seconds", AssaultRules.getUp(5) == 3 && AssaultRules.getUp(1) == 1 && AssaultRules.getUp(0) == 0
                 && !AssaultRules.away(580) && AssaultRules.away(600));
         check("a large body's blows count half as much again on a captain", AssaultRules.onCaptain(4, 2.6) == 6 && AssaultRules.onCaptain(4, 1.8) == 4);

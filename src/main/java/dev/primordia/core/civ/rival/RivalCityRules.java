@@ -191,13 +191,18 @@ public final class RivalCityRules {
      * ring the bell, or add a citizen. Income comes in first, and the city eats.
      */
     public static Step day(RivalCity c, long today) {
+        return day(c, today, false);
+    }
+
+    /** @param shutIn a siege camp lets nothing in, and nobody builds; {@link dev.primordia.core.civ.war.BlockadeRules} says who goes hungry */
+    public static Step day(RivalCity c, long today, boolean shutIn) {
         Stockpile s = c.stock();
-        for (var e : income(c).entrySet()) s = s.add(e.getKey(), e.getValue());
+        if (!shutIn) for (var e : income(c).entrySet()) s = s.add(e.getKey(), e.getValue());
         long food = s.amount(Resource.FOOD) - upkeep(c);
         s = s.add(Resource.FOOD, -Math.min(s.amount(Resource.FOOD), upkeep(c)));
         RivalCity fed = c.withStock(s).withLastDay(today);
-        if (food < 2 * upkeep(c)) {
-            int citizens = food < 0 ? Math.max(1, c.citizens() - 1) : c.citizens();
+        if (shutIn || food < 2 * upkeep(c)) {
+            int citizens = food < 0 && !shutIn ? Math.max(1, c.citizens() - 1) : c.citizens();
             return new Step(fed.grown(c.level(), citizens, c.buildings(), fed.stock()), Action.HUNGRY);
         }
         if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RECENT_DEFEAT && c.guardBonus() < RECOVERY_GUARDS * 2)
@@ -221,11 +226,15 @@ public final class RivalCityRules {
     public static final int MAX_CATCH_UP_DAYS = dev.primordia.core.sim.Simulation.MAX_CATCH_UP_DAYS;
 
     public static RivalCity catchUp(RivalCity c, long today) {
+        return catchUp(c, today, false);
+    }
+
+    public static RivalCity catchUp(RivalCity c, long today, boolean shutIn) {
         long behind = today - c.lastDay();
         if (behind <= 0) return c;
         int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
         RivalCity cur = c;
-        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i).city();
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn).city();
         return cur.withLastDay(today);
     }
 
@@ -351,6 +360,12 @@ public final class RivalCityRules {
             n = n.released(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
         }
         return n;
+    }
+
+    /** A held city that would have rebelled on {@code onlineDay} but for the garrison there: its loyalty stays where it could fall no further. */
+    public static CityStanding kept(CityStanding before, long onlineDay) {
+        CityStanding n = before.decayedTo(onlineDay);
+        return n.withLoyalty(REBEL_BELOW).logged(onlineDay, REBEL_BELOW - before.loyalty(), "its garrison keeps it", false);
     }
 
     // ---- tribute ----------------------------------------------------------------------------------------------

@@ -117,6 +117,8 @@ public final class DevShots {
     static final boolean TRIBE = "tribe".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=journal}: every word of the Journal, some with a group open, at three sizes, then poked at random ({@link JournalShots}). */
     static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=siege}: the siege screen ({@link SiegeShots}). */
+    static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
@@ -254,8 +256,8 @@ public final class DevShots {
             if (CreaturesShots.run(mc, tick)) mc.stop();
             return;
         }
-        if (PARTY) {
-            if (PartyShots.run(mc, tick)) mc.stop();
+        if (PARTY || SIEGE) {
+            if (SIEGE ? SiegeShots.run(mc, tick) : PartyShots.run(mc, tick)) mc.stop();
             return;
         }
         if (TRIBE) {
@@ -512,11 +514,11 @@ public final class DevShots {
             case 635 -> shot(mc, "after-9-team-screen");
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
-            case 687 -> mc.setScreen(new TotemScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
+            case 687 -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
                     "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
                     dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
-                    new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false))));
+                    new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP));
             case 705 -> shot(mc, "after-11-totem-tabs");
             case 707 -> {
                 mc.setScreen(null);
@@ -1031,14 +1033,7 @@ public final class DevShots {
             });
             case 430 -> {
                 mc.options.hideGui = false;
-                if (mc.screen instanceof TotemScreen ts) {
-                    try {
-                        var f = TotemScreen.class.getDeclaredField("tab");
-                        f.setAccessible(true);
-                        f.setInt(ts, 3);
-                        ts.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
-                    } catch (ReflectiveOperationException ignored) { }
-                }
+                if (mc.screen instanceof CampScreen camp) camp.show(dev.primordia.core.tribe.CampShots.Page.HUTS);
             }
             case 470 -> shot(mc, "huts-4-huts-tab-styles");
             case 480 -> mc.stop();

@@ -62,6 +62,8 @@ public final class RivalArmies {
     static final int SEES = 48, CHASE = 40 * 20, REST = 120 * 20;
     /** It waits for dusk this far outside the ground its raiders come from. */
     static final int GATHER = 16;
+    /** How near a War Banner one that came out of its city has to be to tear it down. */
+    static final double AT_BANNER = 3.5;
     /** It sets out with this much more time than the way takes. */
     static final double EARLY = 1.2;
 
@@ -183,6 +185,11 @@ public final class RivalArmies {
             return Sent.GONE;
         }
         return muster(server, c, t, want, c.x(), c.z()).isPresent() ? Sent.GONE : Sent.NOBODY;
+    }
+
+    /** Part of a besieged garrison comes out against the camp ({@link Blockade}). Returns the army it is. */
+    static Optional<UUID> sally(MinecraftServer server, RivalCity c, Town t, int want, double x, double z) {
+        return c.roster().army().isPresent() ? Optional.empty() : muster(server, c, t, want, x, z).map(CityArmy::id);
     }
 
     private static Optional<CityArmy> muster(MinecraftServer server, RivalCity c, Town t, int want, double x, double z) {
@@ -327,7 +334,15 @@ public final class RivalArmies {
             return true;
         }
         int number = c.roster().away(WorldClock.day(server));
-        if (!a.home()) {
+        Optional<BlockPos> banner = Sieges.sallied(server, c.id(), a.id());
+        if (banner.isPresent()) {
+            if (number == 0) a = a.homeward(true);
+            else if (!a.home() && a.from(banner.get().getX() + 0.5, banner.get().getZ() + 0.5) <= AT_BANNER) {
+                data.put(c.withArmy(a.homeward(true)));
+                Sieges.sallyWon(server, c.id());
+                return true;
+            }
+        } else if (!a.home()) {
             boolean raids = TownRaids.enabled(server) || SENT_BY_TESTS.get().contains(a.id());
             if (t.isEmpty() || !raids || number == 0) {
                 a = a.homeward(true);
@@ -358,10 +373,11 @@ public final class RivalArmies {
         double tx = c.x(), tz = c.z(), shortOf = 0;
         if (!a.home()) {
             if (t == null) return null;
-            Optional<ServerPlayer> prey = prey(server, level, c, a, t);
-            tx = prey.map(ServerPlayer::getX).orElse((double) t.hall().x());
-            tz = prey.map(ServerPlayer::getZ).orElse((double) t.hall().z());
-            shortOf = prey.isPresent() ? 2 : gather(server, t);
+            Optional<BlockPos> banner = Sieges.sallied(server, c.id(), a.id());
+            Optional<ServerPlayer> prey = banner.isPresent() ? Optional.empty() : prey(server, level, c, a, t);
+            tx = banner.map(b -> b.getX() + 0.5).orElseGet(() -> prey.map(ServerPlayer::getX).orElse((double) t.hall().x()));
+            tz = banner.map(b -> b.getZ() + 0.5).orElseGet(() -> prey.map(ServerPlayer::getZ).orElse((double) t.hall().z()));
+            shortOf = banner.isPresent() ? 1 : prey.isPresent() ? 2 : gather(server, t);
         }
         double far = a.from(tx, tz);
         if (far <= shortOf) return null;

@@ -980,6 +980,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_kin_stories} (KinStories): the deeds told of each creature, by its id. */
+    public static final Migrations<CompoundTag> KIN_STORIES = Versioned.nbt("kin_stories")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
     public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
@@ -1339,6 +1344,9 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> SIEGES = Versioned.nbt("sieges")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::siegeCampsHavePlots)
+            // v3 (sieges in phases): what the walls have lost, how long the camp stood and was manned, a sally, and who leads it. An older siege has
+            // none of it, so the step changes nothing.
+            .step(2, tag -> tag)
             .build();
 
     /** v2 (the camp's plots): what a camp was assembling, in the order it was started, takes a plot each. */
@@ -1409,7 +1417,66 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::tribeWorkAutoOff)
             .step(2, SaveFormats::tribeWorkFreeSpear)
+            .step(3, SaveFormats::tribeWorkArmoury)
             .build();
+
+    /**
+     * v4 (Tribe plan, step 6): one Armoury in place of three weapon racks, and a Drum Circle with a place for each
+     * instrument in place of three stands. The first rack that stands (or is being mended) becomes the tribe's Armoury and
+     * the first such stand its Drum Circle, if it has none yet; they keep their work orders, so every block stays where it
+     * is. The rest stay the tribe's as they were, and so does one still being raised. Whom each rack armed becomes which
+     * weapon each job takes. The jobs themselves are read as the six by {@link dev.primordia.core.job.JobFold}, since a
+     * town keeps all of them.
+     */
+    static CompoundTag tribeWorkArmoury(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Work", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            net.minecraft.nbt.ListTag huts = c.getList("Huts", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            java.util.Set<String> had = new java.util.LinkedHashSet<>();
+            for (net.minecraft.nbt.Tag h : huts)
+                if (h instanceof CompoundTag ht && (ht.getBoolean("Done") || ht.getBoolean("Repair")) && ht.getString("Kind").startsWith("rack_")) had.add(ht.getString("Kind").substring(5));
+            firstBecomes(huts, "rack_", "armoury");
+            firstBecomes(huts, "stand_", "drum_circle");
+            if (!c.contains("Gear")) continue;
+            CompoundTag gear = c.getCompound("Gear");
+            if (gear.getBoolean("FreeSpear")) had.add("spear");
+            CompoundTag arms = gear.getCompound("Arms");
+            gear.remove("Arms");
+            CompoundTag jobs = new CompoundTag();
+            pick(jobs, "hunter", "hunters", "guards", "spear", had, arms);
+            pick(jobs, "guard", "guards", "hunters", "axe", had, arms);
+            if (!jobs.isEmpty()) gear.put("Jobs", jobs);
+        }
+        return in;
+    }
+
+    /** The first standing hut whose kind begins with {@code old} becomes {@code kind}; else the first being mended. Not if there is one already. */
+    private static void firstBecomes(net.minecraft.nbt.ListTag huts, String old, String kind) {
+        CompoundTag best = null;
+        for (net.minecraft.nbt.Tag h : huts) {
+            if (!(h instanceof CompoundTag ht)) continue;
+            if (kind.equals(ht.getString("Kind"))) return;
+            if (!ht.hasUUID("Order") || !ht.getString("Kind").startsWith(old)) continue;
+            if (ht.getBoolean("Done") && (best == null || !best.getBoolean("Done")) || best == null && ht.getBoolean("Repair")) best = ht;
+        }
+        if (best != null) best.putString("Kind", kind);
+    }
+
+    /**
+     * The weapon a job takes from now on, where the chief had set a rack to arm only one of the two: one kept for this
+     * job, else one that wasn't kept for the other. Nothing is written while the usual weapon will do.
+     */
+    private static void pick(CompoundTag jobs, String job, String mine, String theirs, String usual, java.util.Set<String> had, CompoundTag arms) {
+        java.util.List<String> own = new java.util.ArrayList<>(), any = new java.util.ArrayList<>();
+        for (String w : had) {
+            String a = arms.getString(w);
+            if (a.equals(mine)) own.add(w);
+            else if (!a.equals(theirs)) any.add(w);
+        }
+        java.util.List<String> from = own.isEmpty() ? any : own;
+        if (own.isEmpty() && any.size() == had.size()) return; // no rack was set for one of the two: the hardest hitter they have, as before
+        if (!from.isEmpty() && !from.contains(usual)) jobs.putString(job, from.get(0));
+    }
 
     /**
      * v3 (tribe tools, brief T1): the spear a Watch Post gave hunters moves to its own rack. A tribe saved with a Watch

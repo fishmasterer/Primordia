@@ -223,6 +223,9 @@ public final class SeaLifeTests {
         check("a hatchling's water has only its four kinds", at0.keySet().equals(EnumSet.of(Kind.GRAZER, Kind.HUNTER, Kind.DRIFTJAW, Kind.PEBBLESHELL)));
         check("Glimmerfry stay the commonest", at4.get(Kind.GRAZER) > at4.get(Kind.HUNTER));
         check("Gulpers are rare (" + at4.getOrDefault(Kind.GULPER, 0) + " of 2000)", at4.getOrDefault(Kind.GULPER, 0) > 50 && at4.getOrDefault(Kind.GULPER, 0) < 300);
+        check("one Needlemaw and one Driftjaw in a hatchling's water, then Glimmerfry", MicroSwimmers.calmed(Kind.HUNTER, 1, 0) == Kind.HUNTER
+                && MicroSwimmers.calmed(Kind.HUNTER, 1, 1) == Kind.GRAZER && MicroSwimmers.calmed(Kind.DRIFTJAW, 0, 1) == Kind.GRAZER
+                && MicroSwimmers.calmed(Kind.HUNTER, 2, 3) == Kind.HUNTER && MicroSwimmers.calmed(Kind.PEBBLESHELL, 0, 1) == Kind.PEBBLESHELL);
         int schools = 0;
         for (int i = 0; i < 200; i++) if (MicroSwimmers.groupSize(Kind.GRAZER, rng) > 1) schools++;
         check("Glimmerfry come in schools", schools > 100 && MicroSwimmers.groupSize(Kind.GULPER, rng) == 1);

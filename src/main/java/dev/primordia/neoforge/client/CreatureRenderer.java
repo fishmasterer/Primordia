@@ -71,7 +71,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                        MultiBufferSource buffers, int packedLight) {
         // A stalking creature (stealth) is hidden like any invisible mob; spectators still see it.
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
-        if (viewer != null && entity.isInvisibleTo(viewer)) return;
+        if (viewer != null && entity.isInvisibleTo(viewer) || CampView.without(entity)) return;
         packedLight = PoolMeetings.light(entity, packedLight);
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
         TroopLooks.Look look = TroopLooks.of(entity);
@@ -554,6 +554,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
+        // The design from the Armoury is drawn on the arm itself.
+        if (dev.primordia.core.tribe.Weapon.ofTool(tool).isPresent() && !entity.weaponDesign().isEmpty() && dev.primordia.core.look.WeaponLook.arms(genome, PARTS) >= 0) return;
         boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
         boolean held = sculpted || tool.equals("protest_sign") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;

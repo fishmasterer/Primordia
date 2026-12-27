@@ -55,11 +55,11 @@ public record CityRoster(List<Squad> garrison, List<Voice> voices, Optional<City
         return withGarrison(new Roster(garrison).captured(squad, n, today).stacks());
     }
 
-    /** With {@code n} of those at home who can fight hurt until a day. */
+    /** With {@code n} of those at home who can fight hurt until a day, the least trained first. */
     CityRoster hurtAtHome(int n, long until, long today) {
         CityRoster now = this;
         int left = n;
-        for (Squad s : garrison) {
+        for (Squad s : garrison.stream().sorted(java.util.Comparator.comparing(Squad::rank)).toList()) {
             int down = Math.min(left, s.fit(today));
             if (down <= 0 || out(s.id())) continue;
             List<Long> hurt = new ArrayList<>(s.hurt());
