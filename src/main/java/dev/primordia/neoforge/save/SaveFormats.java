@@ -1073,7 +1073,7 @@ public final class SaveFormats {
             .step(3, SaveFormats::bookToShelf)
             .build();
 
-    /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name for the last time. */
+    /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name until it loads and shows its own. */
     private static CompoundTag bookToShelf(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             CompoundTag town = (CompoundTag) t;
@@ -1104,7 +1104,7 @@ public final class SaveFormats {
                 CompoundTag craft = (CompoundTag) v;
                 java.util.UUID design = names.get(craft.getString("Name").toLowerCase(java.util.Locale.ROOT));
                 if (design != null) craft.putUUID("Design", design);
-                else craft.putBoolean("Adopt", true);
+                craft.putBoolean("Adopt", true); // a name is a guess: a vehicle keeps its own where the book gave its design a number
             }
         }
         return in;

@@ -42,7 +42,7 @@ public final class VehicleSavedData extends SavedData {
      * A vehicle a town owns.
      *
      * @param design the saved design it was built from, or null where there is none
-     * @param adopt  it is from before vehicles knew their design and none on the shelf had its name: once it is loaded its own is put there
+     * @param adopt  it is from before vehicles knew their design, so {@code design} is only the one with its name: that is put right once it is loaded
      */
     private record Craft(String name, @Nullable UUID design, boolean adopt) {}
 
@@ -160,11 +160,20 @@ public final class VehicleSavedData extends SavedData {
         setDirty();
     }
 
-    /** A vehicle from before they knew their design is loaded: its own is put on the town's shelf, unless it is there or there is no room. */
-    void adopt(UUID town, UUID vehicle, VehicleDesign d) {
+    /**
+     * A vehicle from before they knew their design is loaded: the design of its name is right if it is the same vehicle, else
+     * another on the town's shelf that is; and with none its own is put there, if there is room.
+     */
+    public void adopt(UUID town, UUID vehicle, VehicleDesign d) {
         Craft c = fleets.getOrDefault(town, Map.of()).get(vehicle);
         if (c == null || !c.adopt()) return;
-        addVehicle(town, vehicle, c.name(), share(town, entry(d, "", null, 0)).map(DesignEntry::id).orElse(null));
+        addVehicle(town, vehicle, c.name(), shelf(town).stream().filter(e -> like(e, d)).min(java.util.Comparator.comparing(e -> !e.id().equals(c.design())))
+                .or(() -> share(town, entry(d, "", null, 0))).map(DesignEntry::id).orElse(null));
+    }
+
+    /** Whether an entry is the same vehicle, perhaps in a line of an older kind. */
+    private static boolean like(DesignEntry e, VehicleDesign d) {
+        return e.same(d.encode()) || e.design().filter(x -> x.withName("").encode().equals(d.withName("").encode())).isPresent();
     }
 
     /** The vehicles a town lost, the last first. */

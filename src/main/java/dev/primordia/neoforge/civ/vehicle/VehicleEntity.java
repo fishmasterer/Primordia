@@ -245,6 +245,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
         ejectPassengers();
     }
 
+    /** Whether this version of the game can read its design; what it is shown as is a cart where it can't. */
+    boolean known() {
+        return unread == null;
+    }
+
+    /** Its design's line, as it was written where it can't be read. */
+    String line() {
+        return unread != null ? unread : design.encode();
+    }
+
     /** Which saved design a refit is to. */
     void refitOf(@Nullable UUID saved) {
         refitOf = saved;
@@ -342,7 +352,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("Design", unread != null ? unread : design.encode());
+        tag.putString("Design", line());
         if (coal > 0) tag.putInt("Coal", coal);
         if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);

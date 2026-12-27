@@ -46,8 +46,8 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
   shared a design or a steward changes it, and nobody a locked one until the leader unlocks it.
   The line is kept as it was written: one the game can't read is greyed in the list and stays in the save.
 - **Which design a vehicle is.** The town's fleet has the saved design's id for each vehicle, so a renamed design still counts what was
-  built from it. A vehicle from before that got the design of its name when the save was upgraded; one with none puts its own on the
-  shelf when it is next loaded (`VehicleSavedData.adopt`).
+  built from it. A vehicle from before that got the design of its name when the save was upgraded, which is only a guess: when it is next
+  loaded it gets the one on the shelf that is the same vehicle, or puts its own there (`VehicleSavedData.adopt`).
 - **Lost vehicles.** A wreck leaves a `LostVehicle` with its town: its design's line, its plate, where, how and when, and what it carried
   most of. 20 are remembered. Build again is a build at full cost that names the lost one; the new vehicle gets its plate
   (`VehiclePlate`, with how often it was rebuilt) and it is no longer lost. Selling one leaves no record.

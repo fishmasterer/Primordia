@@ -599,9 +599,11 @@ public final class Vehicles {
     /** A wreck: half the materials and all the cargo drop where it stood, and its town remembers it, to build it again. */
     public static void wrecked(ServerLevel level, VehicleEntity v, net.minecraft.world.damagesource.DamageSource by) {
         VehicleSavedData data = VehicleSavedData.get(level.getServer());
-        if (v.town() != null && data.fleet(v.town()).containsKey(v.getUUID()))
-            data.lose(v.town(), new LostVehicle(v.getUUID(), data.designOf(v.town(), v.getUUID()), v.design().encode(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), v.blockPosition().immutable()),
+        if (v.town() != null && data.fleet(v.town()).containsKey(v.getUUID())) {
+            if (v.known()) data.adopt(v.town(), v.getUUID(), v.design());
+            data.lose(v.town(), new LostVehicle(v.getUUID(), data.designOf(v.town(), v.getUUID()), v.line(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), v.blockPosition().immutable()),
                     by.getLocalizedDeathMessage(v).getString().replace(v.getDisplayName().getString(), v.design().name()), dev.primordia.neoforge.clock.WorldClock.day(level.getServer()), LostVehicle.cargo(v.hold())));
+        }
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         for (var e : VehicleRules.wreck(v.design()).entrySet()) {
             Item item = representative(e.getKey());
@@ -631,7 +633,7 @@ public final class Vehicles {
     private static void noteJob(ServerLevel level, VehicleEntity v) {
         if (v.town() == null) return;
         VehicleSavedData data = VehicleSavedData.get(level.getServer());
-        data.adopt(v.town(), v.getUUID(), v.design());
+        if (v.known()) data.adopt(v.town(), v.getUUID(), v.design());
         data.setHarvester(v.town(), v.getUUID(),
                 v.design().frame() != null && v.design().frame().stats().purpose() == FrameStats.Purpose.HARVESTER);
     }
