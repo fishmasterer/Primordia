@@ -6,14 +6,12 @@ import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.civ.TownGardens;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.folk.Comfort;
+import dev.primordia.core.civ.folk.Newcomers;
+import dev.primordia.core.civ.folk.Skill;
+import dev.primordia.core.civ.folk.Trade;
+import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.progress.Diet;
-import dev.primordia.core.civ.family.Want;
-import dev.primordia.core.civ.family.Trade;
-import dev.primordia.core.civ.family.Street;
-import dev.primordia.core.civ.family.Favour;
-import dev.primordia.core.civ.family.Step;
-import dev.primordia.core.civ.family.Family;
-import dev.primordia.core.civ.family.FamilyPrice;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.CivilizationRules;
 import dev.primordia.core.civ.rival.CityPlans;
@@ -174,8 +172,7 @@ public final class CivTests {
         handBuilt();
         roadParties();
         SceneTests.run();
-        families();
-        households();
+        townsfolk();
         townChestGoods();
         townRoles();
         townDiplomacy();
@@ -776,89 +773,77 @@ public final class CivTests {
                 && dev.primordia.core.civ.TownRoles.successor(java.util.Map.of()).isEmpty());
     }
 
-    static void families() {
-        check("a town without Houses gets no families", dev.primordia.core.civ.FamilyRules.room(10, 14, 0, 0, 200) == 0);
-        check("places won from rivals stay the players'", dev.primordia.core.civ.FamilyRules.room(14, 23, 5, 4, 200) == 4 && dev.primordia.core.civ.FamilyRules.room(18, 23, 5, 4, 200) == 0);
-        check("families stop at the server's most", dev.primordia.core.civ.FamilyRules.room(98, 200, 0, 186, 100) == 2);
-        check("no families without food, or in an unhappy town", dev.primordia.core.civ.FamilyRules.held(0, false) && dev.primordia.core.civ.FamilyRules.held(5, true) && !dev.primordia.core.civ.FamilyRules.held(1, false));
+    static void townsfolk() {
+        check("a town without Houses gets no newcomers", Newcomers.places(10, 14, 0, 0, 200) == 0);
+        check("places won from rivals stay the players'", Newcomers.places(14, 23, 5, 4, 200) == 4 && Newcomers.places(18, 23, 5, 4, 200) == 0);
+        check("they stop at the server's most", Newcomers.places(98, 200, 0, 186, 100) == 2);
         check("a town counts in full to 40 citizens, by half after", dev.primordia.core.civ.TownScale.counted(40) == 40 && dev.primordia.core.civ.TownScale.counted(100) == 70 && dev.primordia.core.civ.TownScale.counted(-1) == 0);
         check("a big town's caps grow slower", TownGoods.dailyCap(Resource.MATERIALS, 100) == 140 && dev.primordia.core.civ.ClaimNodes.cap(100) == 19);
         check("a crowd eats half", dev.primordia.core.tribe.TribeRules.upkeep(20) == 120 && dev.primordia.core.tribe.TribeRules.upkeep(100) == 360);
-    }
 
-    static void households() {
-        var kindred = java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.KINDRED);
-        var free = java.util.Optional.<dev.primordia.core.civ.rival.HeldKind>empty();
-        check("a family costs 400, less where they like you, more where they don't", FamilyPrice.of(0, free, 0).orElseThrow() == 400 && FamilyPrice.of(50, free, 0).orElseThrow() == 300 && FamilyPrice.of(-1, free, 0).orElseThrow() == 600);
-        check("a Kindred city asks half, whatever the relation", FamilyPrice.of(-60, kindred, 0).orElseThrow() == 200);
-        check("a hostile city sells nobody", FamilyPrice.of(-50, free, 0).isEmpty() && FamilyPrice.of(-49, free, 0).isPresent());
-        check("each one the same day costs a quarter more", FamilyPrice.of(0, free, 1).orElseThrow() == 500 && FamilyPrice.of(0, free, 2).orElseThrow() == 600);
-        check("a city spares one for every 12 citizens, and one more a day", FamilyPrice.offered(0, -1, 5, 30) == 2 && FamilyPrice.offered(0, 5, 6, 30) == 1 && FamilyPrice.offered(1, 5, 9, 30) == 2 && FamilyPrice.offered(0, -1, 5, 3) == 1);
-        check("a shrunken city takes no offer back", FamilyPrice.offered(3, 5, 6, 12) == 3);
-        check("a family fills its House but for a friend's place", dev.primordia.core.civ.FamilyRules.grown(4, false) == 4 && dev.primordia.core.civ.FamilyRules.grown(8, false) == 7
-                && dev.primordia.core.civ.FamilyRules.grown(8, true) == 7 && dev.primordia.core.civ.FamilyRules.grown(4, true) == 3);
-        check("a lost raid scares them off for two days", dev.primordia.core.civ.FamilyRules.scared(5, false, 5) && dev.primordia.core.civ.FamilyRules.scared(5, false, 6)
-                && !dev.primordia.core.civ.FamilyRules.scared(5, false, 7) && !dev.primordia.core.civ.FamilyRules.scared(5, true, 5) && !dev.primordia.core.civ.FamilyRules.scared(-1, false, 0));
-
-        var name = new dev.primordia.core.civ.crew.HouseNames.Name("fern", 1);
-        boolean three = true, sane = true, diet = true;
-        Set<Trade> seen = java.util.EnumSet.noneOf(Trade.class);
-        for (int i = 0; i < 500; i++) {
-            Family f = Family.roll(new java.util.Random(i), Diet.HERBIVORE, name, java.util.Optional.empty());
-            seen.add(f.trade());
-            three &= f.wants().size() == 3 && f.wants().stream().map(w -> w.kind).distinct().count() == 3;
-            sane &= !(f.wants().contains(Want.WORKS) && f.wants().contains(Want.QUIET));
-            diet &= f.trade() != Trade.HUNTER && f.trade() != Trade.FISHER;
-        }
-        check("a family wants one thing of each kind", three);
-        check("and never two that rule each other out", sane);
-        check("a plant eater's family never hunts, and may do anything else", diet && seen.size() == Trade.values().length - 2);
+        var content = TownMood.Band.CONTENT;
+        check("nothing keeps them away from a fed town in a fair mood", Newcomers.stop(true, 4, 3, 5, content, false).isEmpty() && Newcomers.stop(true, 4, 3, 5, TownMood.Band.RESTLESS, false).isEmpty());
+        check("what does is told, the first to put right first", Newcomers.stop(false, 4, 3, 5, content, false).orElseThrow() == Newcomers.Stop.OFF && Newcomers.stop(true, 0, 0, 0, content, false).orElseThrow() == Newcomers.Stop.HOUSES
+                && Newcomers.stop(true, 4, 0, 0, TownMood.Band.WEARY, true).orElseThrow() == Newcomers.Stop.FOOD && Newcomers.stop(true, 4, 0, 5, TownMood.Band.WEARY, true).orElseThrow() == Newcomers.Stop.MOOD
+                && Newcomers.stop(true, 4, 0, 5, content, true).orElseThrow() == Newcomers.Stop.RAID && Newcomers.stop(true, 4, 0, 5, content, false).orElseThrow() == Newcomers.Stop.FULL);
+        check("one a day, one more for every ten empty places", Newcomers.coming(9, content, false) == 1 && Newcomers.coming(10, content, false) == 2 && Newcomers.coming(35, content, false) == 4);
+        check("only one to a Restless town", Newcomers.coming(35, TownMood.Band.RESTLESS, false) == 1);
+        check("two more to a Joyful one, and one where the Houses are comfortable", Newcomers.coming(9, TownMood.Band.JOYFUL, false) == 3 && Newcomers.coming(9, TownMood.Band.JOYFUL, true) == 4 && Newcomers.coming(2, TownMood.Band.JOYFUL, true) == 2);
+        check("a lost raid scares them off for two days", Newcomers.scared(5, false, 5) && Newcomers.scared(5, false, 6) && !Newcomers.scared(5, false, 7) && !Newcomers.scared(5, true, 5) && !Newcomers.scared(-1, false, 0));
+        var from = new java.util.TreeMap<Integer, Integer>();
+        var r = new java.util.Random(3);
+        for (int i = 0; i < 4000; i++) from.merge(Newcomers.from(r, 2), 1, Integer::sum);
+        check("half are the town's own kind while it holds two cities", from.keySet().equals(Set.of(-1, 0, 1)) && Math.abs(from.get(-1) - 2000) < 150);
+        check("and all while it holds none", Newcomers.from(r, 0) == -1);
 
         var q = dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST;
         var home = new dev.primordia.core.civ.CityPlan.Plot(q, 2, 2);
-        var next = new dev.primordia.core.civ.CityPlan.Plot(q, 3, 2);
         var across = new dev.primordia.core.civ.CityPlan.Plot(q, 3, 3);
         var far = new dev.primordia.core.civ.CityPlan.Plot(q, 0, 2);
-        var placed = List.of(at(TownBuilding.HOUSE, home, true), at(TownBuilding.GARDEN, across, true), at(TownBuilding.TEMPLE, far, true), at(TownBuilding.WORKS, next, false));
-        Street s = Street.of(placed, home, false, java.util.Map.of(next.key(), Trade.MINER), Trade.MINER);
-        check("the whole ward is near", Want.GARDEN.met(s) && !Want.TEMPLE.met(s));
-        check("a Works still going up makes no noise", Want.QUIET.met(s) && !Want.WORKS.met(s));
-        check("miners next door to miners", Want.SAME_TRADE.met(s) && !Want.FRIEND.met(s) && !Want.LIVELY.met(s));
-        Street loud = Street.of(List.of(at(TownBuilding.HOUSE, home, true), at(TownBuilding.WORKS, next, true)), home, true, java.util.Map.of(), Trade.MINER);
+        var wards = dev.primordia.core.civ.WardPlan.NONE;
+        check("a Garden in the ward makes a House comfortable", Comfort.of(List.of(at(TownBuilding.HOUSE, home, true), at(TownBuilding.GARDEN, across, true)), home, wards).orElseThrow().equals("garden"));
+        check("one still going up doesn't, nor a Temple far off or a Works next door", Comfort.of(List.of(at(TownBuilding.HOUSE, home, true), at(TownBuilding.GARDEN, across, false), at(TownBuilding.TEMPLE, far, true),
+                at(TownBuilding.WORKS, new dev.primordia.core.civ.CityPlan.Plot(q, 3, 2), true)), home, wards).isEmpty());
         var lot = new dev.primordia.core.civ.CityPlan.Plot(q, 1, 0);
-        check("the lots round the square are one ward", Want.TEMPLE.met(Street.of(List.of(at(TownBuilding.HOUSE, lot, true), at(TownBuilding.TEMPLE, new dev.primordia.core.civ.CityPlan.Plot(q, 0, 1), true)), lot, false, java.util.Map.of(), Trade.MINER)));
-        check("a finished one does", !Want.QUIET.met(loud) && Want.WORKS.met(loud) && Want.FRIEND.met(loud));
+        check("the lots round the square are one ward", Comfort.of(List.of(at(TownBuilding.TEMPLE, new dev.primordia.core.civ.CityPlan.Plot(q, 0, 1), true)), lot, wards).orElseThrow().equals("temple"));
+        var two = List.of(at(TownBuilding.HOUSE, home, true), at(TownBuilding.HOUSE, far, true), at(TownBuilding.GARDEN, across, true));
+        check("half of them is not most", Comfort.count(two, wards) == 1 && !Comfort.most(two, wards) && !Comfort.most(List.of(), wards));
 
-        Family f = Family.of(Trade.MINER, new java.util.Random(1), name, java.util.Optional.empty());
-        check("one want met does nothing", f.dawn(1) == f && f.dawn(0) == f);
-        Family settled = f.dawn(2).dawn(0).dawn(2);
-        check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
-        Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
-        check("in a complete Homes ward each step takes a day less", f.dawn(2, 1).step() == Step.SETTLED && f.dawn(1, 1) == f && f.dawn(2, 1).thanked().dawn(3, 1).dawn(3, 1).step() == Step.ROOTED);
-        check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
-        Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
-        var later = asks.ask().get().dawn();
-        check("it waits three days, and a watch starts over each night", !asks.mayAsk() && later.get().progress() == 0 && later.get().dawn().get().days() == 2 && later.get().dawn().get().dawn().isEmpty());
-        check("a crew leaves before dusk, a meal comes after it", Favour.crewTime(Favour.evening(12000) ? 0 : 6000) && !Favour.evening(6000) && Favour.evening(dev.primordia.core.job.DayRoutine.DUSK_FROM) && !Favour.crewTime(dev.primordia.core.job.DayRoutine.DUSK_FROM));
-        Family rooted = asks.thanked().dawn(3);
-        check("all three on three more root it", settled.thanked().dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
-        check("for good", rooted.dawn(0) == rooted && !rooted.withYoung().expecting());
+        Skill s = Skill.NONE;
+        for (int i = 0; i < 4; i++) s = s.day("miner");
+        check("four days teach nothing yet, and a day off costs nothing", s.good().isEmpty() && s.day("idle") == s);
+        Skill miner = s.day("idle").day("miner");
+        check("the fifth does", miner.good().equals("miner") && miner.day("miner") == miner);
+        Skill turned = miner.day("guard");
+        check("another job starts over, and they stay good at the first until they know it", turned.good().equals("miner") && turned.days() == 1 && turned.day("guard").day("guard").day("guard").day("guard").good().equals("guard"));
 
-        var town = new java.util.LinkedHashMap<String, Family>();
-        for (String p : List.of("a", "b", "c", "d")) town.put(p, rooted);
-        town.put("e", f);
-        check("only the first two of a trade help", Family.helping(town.entrySet()).equals(Set.of("a", "b")));
-        check("people keep the work most of them do", Family.tradeOf(List.of("idle", "miner", "builder", "miner")).equals(java.util.Optional.of(Trade.MINER)) && Family.tradeOf(List.of("idle", "guard")).isEmpty());
+        var best = at(TownBuilding.GRANARY, home, true).atLevel(3);
+        check("a level 3 Granary helps those who bring food in, a level 2 one nobody", Trade.FEED.times(List.of(best), Set.of()) == 1 && Trade.FEED.times(List.of(best.atLevel(2)), Set.of()) == 0 && Trade.DIG.times(List.of(best), Set.of()) == 0);
+        check("what a family gave for good counts once more, and never more than two", Trade.FEED.times(List.of(best), Set.of(Trade.FEED)) == 2 && Trade.FEED.times(List.of(best, best, best), Set.of(Trade.FEED)) == 2);
+        check("each trade has its building, and that says so at level 3", java.util.stream.Stream.of(Trade.values()).allMatch(t -> Trade.of(t.building).orElseThrow() == t && !dev.primordia.core.civ.BuildingLevels.gives(t.building, 3).isEmpty())
+                && dev.primordia.core.civ.BuildingLevels.gives(TownBuilding.WORKS, 3).contains("miners") && !dev.primordia.core.civ.BuildingLevels.gives(TownBuilding.WORKS, 2).contains("miners"));
+
+        var village = CitySize.VILLAGE;
+        var town = CitySize.TOWN;
+        check("troops never make a town bigger", CitySize.counted(5, 90, java.util.Optional.of(village)) == Math.max(5, village.citizens));
+        check("but they keep the size it has", CitySize.counted(2, 90, java.util.Optional.of(town)) == town.citizens && CitySize.counted(2, 3, java.util.Optional.of(town)) == 3);
+        check("its townsfolk always count, and everybody does until its size is known", CitySize.counted(70, 90, java.util.Optional.of(village)) == 70 && CitySize.counted(5, 90, java.util.Optional.empty()) == 90);
 
         java.util.UUID id = java.util.UUID.randomUUID();
         var jobs = dev.primordia.core.tribe.RoleSkills.TALENTS;
         String own = dev.primordia.core.tribe.KinTalent.gift(id, jobs), poor = dev.primordia.core.tribe.KinTalent.flaw(id, jobs);
-        check("a settled family's trade takes the place of the gift one was born with", dev.primordia.core.tribe.KinTalent.gift(id, jobs, "fisher").equals("fisher")
+        check("what one has learnt takes the place of the gift they were born with", dev.primordia.core.tribe.KinTalent.gift(id, jobs, "fisher").equals("fisher")
                 && dev.primordia.core.tribe.KinTalent.gift(id, jobs, "").equals(own) && !dev.primordia.core.tribe.KinTalent.flaw(id, jobs, poor).equals(poor));
         var tribe = dev.primordia.core.tribe.Tribe.found(id, id, "T", new dev.primordia.core.tribe.Tribe.Totem("d", 0, 0, 0),
                 new dev.primordia.core.tribe.ChiefCopy(null, Diet.OMNIVORE, Set.of(), dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0).storeFood(60, 60).tribe();
         for (int i = 0; i < 4; i++) tribe = tribe.join(java.util.UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, 14);
-        check("a House that feeds itself takes nothing from the store", tribe.dusk(1).eaten() == tribe.dusk().eaten() - 6 && tribe.dusk(9).eaten() == 0);
+        check("those who feed themselves take nothing from the store", tribe.dusk(1, true).eaten() == tribe.dusk().eaten() - 6 && tribe.dusk(9, true).eaten() == 0);
+        var empty = tribe.takeFood(60);
+        int before = empty.population();
+        var hungry = java.util.stream.Stream.iterate(empty, t -> t.dusk(0, true).tribe()).skip(1).limit(4).map(dev.primordia.core.tribe.Tribe::population).toList();
+        var camp = java.util.stream.Stream.iterate(empty, t -> t.dusk().tribe()).skip(1).limit(3).map(dev.primordia.core.tribe.Tribe::population).toList();
+        check("from the second hungry day a town loses one each day: " + hungry, hungry.equals(List.of(before, before - 1, before - 2, before - 3)));
+        check("a camp gets its days again after each: " + camp, camp.equals(List.of(before, before - 1, before - 1)));
     }
 
     private static TownBuilding.Placed at(TownBuilding kind, dev.primordia.core.civ.CityPlan.Plot plot, boolean done) {
@@ -993,16 +978,16 @@ public final class CivTests {
     /** The larger systems come one at a time, each once it has something to act on. */
     static void systemsComeOneAtATime() {
         var none = java.util.Set.<String>of();
-        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, false, false, false, 1, CitySize.VILLAGE);
+        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, false, false, 1, CitySize.VILLAGE);
         check("nothing before a building stands", dev.primordia.core.civ.CivTopics.next(fresh, none::contains).isEmpty());
-        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, false, false, false, 1, CitySize.VILLAGE);
+        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, false, false, 1, CitySize.VILLAGE);
         check("the first building brings crews", dev.primordia.core.civ.CivTopics.next(house, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS);
-        check("an empty House waits for a chief to ask", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).isEmpty());
-        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, true, 3, CitySize.CITY);
+        check("then an empty House brings the townsfolk", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.TOWNSFOLK);
+        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY);
         var met = new java.util.ArrayList<String>();
         for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
         check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
-        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
+        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
         check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))

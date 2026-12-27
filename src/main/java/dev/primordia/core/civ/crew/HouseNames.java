@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A name for each of a town's Houses and the family in it, so the People page can say "Fern family". It comes from the
- * House's plot; a family's own name is saved with it ({@code core.civ.family.Family}) and goes before that.
+ * A name for each of a town's Houses, so the People page can say "Fern House". It comes from the
+ * House's plot; one that families gave their Houses is kept ({@code Townsfolk}) and goes before that.
  */
 public final class HouseNames {
     private HouseNames() {}
@@ -26,7 +26,7 @@ public final class HouseNames {
         return of(plots, Map.of());
     }
 
-    /** The same where the families on some of the plots have a name of their own ({@code kept}, by plot): their Houses go by it. */
+    /** The same where the Houses on some of the plots have a name of their own ({@code kept}, by plot): their Houses go by it. */
     public static List<Name> of(List<String> plots, Map<String, Name> kept) {
         Set<Name> used = new HashSet<>(kept.values());
         List<Name> out = new ArrayList<>();

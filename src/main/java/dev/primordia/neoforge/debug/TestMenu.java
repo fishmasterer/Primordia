@@ -90,9 +90,8 @@ final class TestMenu {
     }
 
     private static Tab town(ServerPlayer p) {
-        List<Button> sizes = new ArrayList<>(), favours = new ArrayList<>(), cities = new ArrayList<>(), bars = new ArrayList<>();
+        List<Button> sizes = new ArrayList<>(), cities = new ArrayList<>(), bars = new ArrayList<>();
         for (String s : CivTests.SIZES) sizes.add(go(title(s), "test town size " + s, "Your town, or a new one, at this size: level, buildings and citizens"));
-        for (String f : CivTests.favours()) favours.add(stay(title(f), "test town favour " + f, "A settled family asks for this. Needs a House somebody lives in"));
         List<RivalCity> known = CivTests.cities(p, 4);
         for (RivalCity c : known) {
             cities.add(stay(c.name() + " +", "relation 50 " + c.name(), "Relation with " + c.name() + " to 50: friendly"));
@@ -108,9 +107,9 @@ final class TestMenu {
                         go("My banner", "test go banner", "Your siege camp"), go("Atlas", "test town atlas", "Opens your map of cities"))),
                 new Section("Town size", sizes),
                 new Section("Help it along", List.of(stay("Fill the stores", "test town stock", "Food, materials and money"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"),
-                        stay("Families arrive", "test town arrive", "Those on the road reach your town now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),
+                        stay("Newcomers arrive", "test town arrive", "Those the next dawn would bring come now"), stay("Camp ready", "test town camp", "Everything at your siege camp is finished"),
                         go("Visitors", "summon visitor", "Visitors come to your town"), go("Raid it", "test raid town", "Moves on to night"))),
-                new Section("A family asks for", favours), new Section("How cities see you", cities),
+                new Section("How cities see you", cities),
                 new Section(known.isEmpty() ? "City bars" : "Bars of " + known.get(0).name(), bars)));
     }
 

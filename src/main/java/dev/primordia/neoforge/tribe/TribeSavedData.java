@@ -168,7 +168,7 @@ public final class TribeSavedData extends SavedData {
             mt.putString("Role", m.role());
             mt.putLong("Joined", m.joined());
             if (!m.home().isEmpty()) mt.putString("Home", m.home());
-            if (m.family()) mt.putBoolean("Family", true);
+            if (m.newcomer()) mt.putBoolean("Family", true);
             members.add(mt);
         }
         c.put("Members", members);

@@ -108,11 +108,11 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
      * and the count starts again. Companions are never lost to hunger.
      */
     public Dusk dusk() {
-        return dusk(0);
+        return dusk(0, false);
     }
 
-    /** The same where {@code fed} members eat at home and take nothing from the store. */
-    public Dusk dusk(int fed) {
+    /** The same where {@code fed} members take nothing from the store. From a town that stays hungry one leaves every day, and not only the first time. */
+    public Dusk dusk(int fed, boolean town) {
         int need = TribeRules.upkeep(Math.max(0, population() - fed));
         if (food >= need) return new Dusk(with(food - need, members, freeHatched, nextFreeHatch, 0), need, Optional.empty());
         int days = starvingDays + 1;
@@ -122,7 +122,7 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
         if (newest.isEmpty()) return new Dusk(with(0, members, freeHatched, nextFreeHatch, days), food, Optional.empty());
         List<TribeMember> rest = new ArrayList<>(members);
         rest.remove(newest.get());
-        return new Dusk(with(0, rest, freeHatched, nextFreeHatch, 0), food, Optional.of(newest.get().id()));
+        return new Dusk(with(0, rest, freeHatched, nextFreeHatch, town ? TribeRules.STARVING_DAYS_TO_LEAVE - 1 : 0), food, Optional.of(newest.get().id()));
     }
 
     // ---- members ----------------------------------------------------------------------------------------------
@@ -136,7 +136,7 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
                 starvingDays, foundedDay, joinCounter + 1, peak);
     }
 
-    /** Adds one of a family that moved into the House on {@code home}. */
+    /** Adds a newcomer who moved into the House on {@code home}. */
     public Tribe moveIn(UUID member, String home, int maxMembers) {
         Tribe joined = join(member, TribeMember.Kind.KIN, maxMembers);
         if (joined == this) return this;

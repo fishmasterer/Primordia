@@ -23,7 +23,7 @@ button on any page by its name or what it does.
 |---|---|
 | Try it | A list of systems. Each has a one-tap setup, what to try, what should happen, and its own shortcuts |
 | Set up | Jump to the Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play. "Start over at a stage" forgets your progress first. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food |
-| Town | Go to your Hall, the nearest city or your War Banner. Town size, full stores, families arriving, favours, how cities see you |
+| Town | Go to your Hall, the nearest city or your War Banner. Town size, full stores, newcomers arriving, how cities see you |
 | Give | DNA, parts, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
 | Fight | God mode, heal, clean up. Every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
 | Travel | Every story planet, generated planets and stars near you, space events |
@@ -42,8 +42,7 @@ All start with `/primordia test`.
 | `go <hall, city, sister or banner>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, or your War Banner |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
-| `town arrive` | Families on the road reach your town now |
-| `town favour <favour>` | A settled family asks you for that favour |
+| `town arrive` | Those the next dawn would bring come now |
 | `town atlas` | Open your map of cities |
 | `town war_map` | Open the war map |
 | `town camp` | Finish everything at your siege camp |

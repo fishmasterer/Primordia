@@ -136,35 +136,22 @@ A fourth size, for your own town only.
 - [ ] Watch the game's speed with everybody out by day.
   - **Should happen:** No stutter as you walk about.
 
-### Families
+### Newcomers
 
-Buy families in neighbouring cities. Each keeps a House and its own kind.
+People come to live in your empty Houses by themselves, more to a happy town.
 
-**Set it up:** A town with three empty Houses and money, and you at a friendly city's bell. The city takes a while to build the first time.
+**Set it up:** Your town with empty Houses, food and a Garden, and you at its Hall by day.
 
-- [ ] Use the city's chief, by the bell, then pick Families.
-  - **Should happen:** Up to 4 families, each with a trade and a price. Pointing at one shows its wants.
-- [ ] Buy one, then press Families arrive.
-  - **Should happen:** It walks in at your town and takes an empty House. A message names it.
-- [ ] Go to your Hall and open People, then Families.
-  - **Should happen:** The family is there with its trade, its wants and its step: New.
-- [ ] Turn on Buy one each day at the chief, then press Next dawn.
-  - **Should happen:** A message says the next family has set out.
-
-### Family favours
-
-A settled family asks you for something. One favour done lets it take root.
-
-**Set it up:** A settled family with a young one, and you at its door with lanterns and cooked meat. The shortcuts make it ask.
-
-- [ ] Press Ask: lamps, then place two lanterns within 3 blocks of its door.
-  - **Should happen:** Within 5 seconds the family thanks you.
-- [ ] Press Ask: meal, then Nightfall. Use one of the family with cooked meat.
-  - **Should happen:** It eats it and the family thanks you. Before dusk it says it eats later.
-- [ ] Press Ask: young one, then look 12 blocks outside the streets.
-  - **Should happen:** The young one waits there. Use it with an empty hand and it follows you home.
-- [ ] Press Ask: watch after dusk, and stay near the House for 2 minutes.
-  - **Should happen:** The family thanks you.
+- [ ] Press Newcomers arrive.
+  - **Should happen:** They walk in by the south avenue, and a message says how many came to live in your town.
+- [ ] Go to your Hall and open People.
+  - **Should happen:** The top right says how many come at the next dawn. A House by the Garden says Comfortable.
+- [ ] Click a House in the list, then press House.
+  - **Should happen:** Its page shows its level, what makes it comfortable, and everybody who lives there.
+- [ ] Press Move and pick another House.
+  - **Should happen:** The people of the two Houses change places.
+- [ ] Press Next dawn a few times.
+  - **Should happen:** More come each day, until the Houses are full. The Hall then says it needs more Houses.
 
 ### Town offices
 

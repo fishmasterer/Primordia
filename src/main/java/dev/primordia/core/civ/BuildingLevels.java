@@ -1,5 +1,6 @@
 package dev.primordia.core.civ;
 
+import dev.primordia.core.civ.folk.Trade;
 import dev.primordia.core.work.Blueprint;
 
 import java.util.ArrayDeque;
@@ -92,14 +93,21 @@ public final class BuildingLevels {
         int earns = LevelTuning.now().earns() * (level - 1);
         return switch (kind) {
             case HOUSE -> "Room for " + TownEffects.citizens(level) + " citizens";
-            case GRANARY -> "Food store x" + number(1 + f);
+            case GRANARY -> "Food store x" + number(1 + f) + trade(level, ", and those who bring food in eat nothing from it");
             case WATCHTOWER -> "Shoots " + TownEffects.towerRange(level) + " blocks" + (level >= MAX ? ", and warns of raids 2 days earlier" : "");
             case BARRACKS -> TownEffects.guards(level) + " guard posts";
-            case MARKET, WORKSHOP -> "Earns " + CivTuning.money(earns) + " money a day";
-            case TEMPLE, PLAYHOUSE -> "Entertains " + (int) (dev.primordia.core.civ.mood.MoodValue.LEISURE_CITIZENS.get() * f) + " citizens";
-            case WORKS -> "Jobs for " + (int) (dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.get() * f) + " citizens, x" + number(f) + " pay beside a House";
+            case MARKET -> "Earns " + CivTuning.money(earns + (level >= MAX ? Trade.STALL_MONEY : 0)) + " money a day";
+            case WORKSHOP -> "Earns " + CivTuning.money(earns) + " money a day" + trade(level, ", and buildings near it mend by themselves");
+            case TEMPLE -> "Entertains " + (int) (dev.primordia.core.civ.mood.MoodValue.LEISURE_CITIZENS.get() * f) + " citizens" + trade(level, ", and the wounded mend faster");
+            case PLAYHOUSE -> "Entertains " + (int) (dev.primordia.core.civ.mood.MoodValue.LEISURE_CITIZENS.get() * (f + (level >= MAX ? Trade.CHEER_LEISURE : 0))) + " citizens";
+            case WORKS -> "Jobs for " + (int) (dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.get() * f) + " citizens, x" + number(f) + " pay beside a House" + trade(level, ", and miners bring twice the coal and iron");
             default -> "";
         };
+    }
+
+    /** What the best of a building adds to its trade ({@link Trade}). */
+    private static String trade(int level, String more) {
+        return level >= MAX ? more : "";
     }
 
     private static String number(double n) {

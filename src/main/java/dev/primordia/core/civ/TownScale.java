@@ -1,7 +1,7 @@
 package dev.primordia.core.civ;
 
 /**
- * How a big town counts. Houses bring their own citizens ({@link FamilyRules}), so a town grows past the 40 its numbers
+ * How a big town counts. Houses bring their own citizens ({@link dev.primordia.core.civ.folk.Newcomers}), so a town grows past the 40 its numbers
  * were made for. What a town gets and needs for each citizen (the Town Chest's day, Claim Posts, entertainment, lamps) is
  * full up to {@link #FULL} and half for each one after: a big town is worth more than a small one, but not without end.
  */
