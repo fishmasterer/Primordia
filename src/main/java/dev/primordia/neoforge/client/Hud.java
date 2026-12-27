@@ -653,6 +653,6 @@ public final class Hud {
     }
 
     private static String key(KeyMapping k) {
-        return k.getTranslatedKeyMessage().getString();
+        return PadKeys.cap(k);
     }
 }

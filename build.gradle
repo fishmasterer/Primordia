@@ -195,6 +195,14 @@ tasks.register('shotTests', JavaExec) {
 }
 tasks.named('check') { dependsOn 'shotTests' }
 
+tasks.register('padTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of controllers: one for each splitscreen window, and every screen usable on one.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PadTests'
+}
+tasks.named('check') { dependsOn 'padTests' }
+
 tasks.register('testGuideTests', JavaExec) {
     description = 'Checks the systems on the Test menu, and that docs/test-checklist.md is written from them.'
     group = 'verification'

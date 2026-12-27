@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, CAMERA, MAP }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -29,19 +29,27 @@ public class ActionWheelScreen extends Screen implements PadWheel {
     public ActionWheelScreen() {
         super(Component.translatable("key.primordia.actions"));
         var mc = Minecraft.getInstance();
-        boolean formed = ClientForms.self().isPresent();
+        // In a ship's seat the wheel has the ship's own keys instead of what a body does on foot.
+        boolean aboard = ShipPowerClient.aboard(), formed = ClientForms.self().isPresent() && !aboard;
         entries.add(Action.JOURNAL);
-        if (formed || mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) entries.add(Action.STANCE);
+        if (formed || !aboard && mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) entries.add(Action.STANCE);
         if (formed) entries.add(Action.STYLE);
         if (formed && !ClientState.socialStance && PlayerFormClient.hasHeavy(ClientForms.self().get().genome)) entries.add(Action.HEAVY);
         if (mc.player != null && EvadeClient.usable(mc.player)) entries.add(Action.EVADE);
         if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s && s.getControllingPassenger() == mc.player
                 && (s.crippled() || !ShipClient.deeds().philosophy().isEmpty())
-                || mc.player != null && !mc.player.isPassenger() && GearClient.helper()) entries.add(Action.SHIP_POWER);
+                || mc.player != null && !mc.player.isPassenger() && GearClient.helper()
+                || mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.stats().voice() > 0) entries.add(Action.SHIP_POWER);
         if (mc.player != null && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())) entries.add(Action.PARTY);
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
-        if (DeepClient.atHelm()) entries.add(Action.MAP);
+        if (DeepClient.atHelm() || BattleOrdersClient.on()) entries.add(Action.MAP);
+        if (!aboard) return;
+        if (ShipPowerClient.pilot()) entries.add(Action.CUT);
+        else entries.add(Action.SEAT); // the owner has the helm and stays there
+        entries.add(Action.INSIDE);
+        if (ShipPowerClient.pilot()) entries.add(Action.DOCK);
+        if (BeltClient.crewing()) entries.add(Action.BELT);
     }
 
     @Override
@@ -65,6 +73,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case STANCE -> mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)
                     ? Tidepool.tr("actions.call_mate")
                     : Tidepool.tr(ClientState.socialStance ? "actions.stance_combat" : "actions.stance_social");
+            case MAP -> Tidepool.tr(BattleOrdersClient.on() ? "actions.battle_map" : "actions.map");
             default -> Tidepool.tr("actions." + a.name().toLowerCase(java.util.Locale.ROOT));
         };
     }
@@ -74,6 +83,11 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case JOURNAL -> g.renderItem(new ItemStack(Items.WRITABLE_BOOK), x, y);
             case CAMERA -> g.renderItem(new ItemStack(Items.SPYGLASS), x, y);
             case MAP -> g.renderItem(new ItemStack(Items.FILLED_MAP), x, y);
+            case CUT -> g.renderItem(new ItemStack(Items.BARRIER), x, y);
+            case SEAT -> g.renderItem(new ItemStack(Items.SADDLE), x, y);
+            case INSIDE -> g.renderItem(new ItemStack(Items.IRON_DOOR), x, y);
+            case DOCK -> g.renderItem(new ItemStack(Items.LEAD), x, y);
+            case BELT -> g.renderItem(new ItemStack(Items.IRON_PICKAXE), x, y);
             case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
             case STYLE -> Tidepool.glyph(g, "ability_style", x, y);
             case HEAVY -> Tidepool.glyph(g, "ability_heavy", x, y);
@@ -158,7 +172,15 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case PARTY -> PartyScreen.ask();
             case TEAM -> PlayerFormClient.openTeam();
             case CAMERA -> cycleCamera();
-            case MAP -> DeepClient.openMap();
+            case MAP -> {
+                if (BattleOrdersClient.on()) Minecraft.getInstance().setScreen(new BattleMapScreen());
+                else DeepClient.openMap();
+            }
+            case CUT -> HelmClient.cut();
+            case SEAT -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.NextSeat());
+            case INSIDE -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.GoInside());
+            case DOCK -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.AskDock());
+            case BELT -> BeltClient.swap();
         }
     }
 
