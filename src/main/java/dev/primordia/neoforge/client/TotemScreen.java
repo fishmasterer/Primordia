@@ -8,15 +8,13 @@ import dev.primordia.neoforge.network.OpenTotemPayload;
 import dev.primordia.neoforge.network.TotemActionPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The Totem's screens, on the camp hide skin. Before founding: Found a tribe, with the founder body, what comes with
- * you and what changes, the trait from your play style and the tribe's name. After: one kin's page, and a town's
- * pages; a tribe's own pages are {@link CampScreen}'s. Esc closes it, as vanilla container screens do.
+ * A town's pages at its Totem: its tribe, its people and their jobs, and one kin's page. A tribe's own pages are {@link CampScreen}'s,
+ * and founding one is {@link FoundScreen}'s. Esc closes it, as vanilla container screens do.
  */
 public class TotemScreen extends Screen {
     /** The camp's hide skin, or the town's when the screen was opened from a Town Hall tab. */
@@ -31,11 +29,10 @@ public class TotemScreen extends Screen {
 
     private OpenTotemPayload totem;
     private int tab;
-    private EditBox name;
     public TotemScreen(OpenTotemPayload totem) {
         super(Component.literal("Totem"));
         this.totem = totem;
-        this.town = TownTabs.on() && totem.founded();
+        this.town = TownTabs.on();
         T = town ? TownTabs.T : Theme.TRIBE;
         if (town) {
             String asked = TownTabs.takeAsked();
@@ -46,10 +43,11 @@ public class TotemScreen extends Screen {
     /** Opens the screen, or refreshes it in place if it's already open for this Totem. */
     static void open(OpenTotemPayload msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof TotemScreen s && s.totem.pos().equals(msg.pos()) && s.totem.founded() == msg.founded()) {
+        if (FoundScreen.takes(msg)) return;
+        if (mc.screen instanceof TotemScreen s && s.totem.pos().equals(msg.pos())) {
             s.totem = msg;
             s.rebuildWidgets();
-        } else if (msg.founded() && !TownTabs.on()) CampScreen.open(msg);
+        } else if (!TownTabs.on()) CampScreen.open(msg);
         else mc.setScreen(new TotemScreen(msg));
     }
 
@@ -97,7 +95,7 @@ public class TotemScreen extends Screen {
     }
 
     Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, town || !totem.founded() ? H : NestFrame.H); // as tall as its Nest's, so the row stays put
+        return Tidepool.frame(width, height, W, town ? H : NestFrame.H); // as tall as its Nest's, so the row stays put
     }
 
     /** Where a tab's content starts: under the Totem's tabs, or under the way back to the town's sheet. */
@@ -134,21 +132,6 @@ public class TotemScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         Tidepool.Rect f = frame();
-        String typed = name != null ? name.getValue() : totem.name();
-        name = null;
-        if (!totem.founded()) {
-            int colX = f.x() + 8 + 2 * (f.w() - 16) / 3;
-            name = addRenderableWidget(new EditBox(font, colX + 4, f.y() + 112, (f.w() - 16) / 3 - 8, 16, Component.literal(Tidepool.tr("tribe.name"))));
-            name.setMaxLength(TotemActionPayload.MAX_NAME);
-            name.setValue(typed);
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.not_yet"), b -> onClose(), f.right() - 12 - 90 - 6 - 110, f.bottom() - 28, 90).theme(T));
-            var found = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.found")), b -> {
-                send(TotemActionPayload.FOUND, name.getValue());
-                onClose();
-            }).bounds(f.right() - 12 - 110, f.bottom() - 28, 110, Tidepool.BUTTON_H).theme(T).primary().build());
-            found.active = totem.refusal().isEmpty();
-            return;
-        }
         if (town) {
             addRenderableWidget(TownTabs.back(f.x() + 12, f.y())); // what else the town has is opened from its sheet
         }
@@ -197,63 +180,14 @@ public class TotemScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame();
         T.panel(g, f);
-        T.titlePlate(g, font, town ? TownTabs.pageLabel(townPage()) : totem.founded() ? totem.name() : Tidepool.tr("tribe.found_title"), f.cx(), f.y() + 4);
-        if (!totem.founded()) renderFounding(g, f);
-        else if (tab == 0) renderTribe(g, f);
+        T.titlePlate(g, font, town ? TownTabs.pageLabel(townPage()) : totem.name(), f.cx(), f.y() + 4);
+        if (tab == 0) renderTribe(g, f);
         else if (peopleShown()) people.render(g, font, mouseX, mouseY);
         else if (tab == 1) renderMembers(g, f);
         else if (crewsShown()) crews.render(g, font, mouseX, mouseY);
         else renderJobs(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (totem.founded() && tab == 2 && !crewsShown()) jobTooltip(g, f, mouseX, mouseY);
-    }
-
-    // ---- Found a tribe ----------------------------------------------------------------------------------------
-
-    private void renderFounding(GuiGraphics g, Tidepool.Rect f) {
-        int colW = (f.w() - 16) / 3, top = f.y() + 24, colH = f.h() - 24 - 36;
-        int x0 = f.x() + 8, x1 = x0 + colW, x2 = x1 + colW;
-
-        T.card(g, x0 + 2, top, colW - 4, colH);
-        T.heading(g, font, Tidepool.tr("tribe.founder"), x0 + 8, top + 4, colW - 16);
-        ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, x0 + 8, top + 16, x0 + colW - 8, top + colH - 22,
-                (float) (CreaturePortrait.FRONT + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, true,
-                new dev.primordia.core.look.FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
-        Tidepool.centred(g, font, Tidepool.tr("tribe.kin_body"), x0 + colW / 2, top + colH - 14, T.cardMuted(), false);
-
-        T.card(g, x1 + 2, top, colW - 4, colH);
-        int y = top + 4;
-        T.heading(g, font, Tidepool.tr("tribe.comes_with"), x1 + 8, y, colW - 16);
-        y += 14;
-        for (String line : new String[]{Tidepool.tr("tribe.with_creatures", totem.joining()), Tidepool.tr("tribe.with_food", totem.nestFood()),
-                Tidepool.tr("tribe.with_body"), Tidepool.tr("tribe.with_free_kin", totem.freeLeft())}) {
-            g.drawString(font, Tidepool.fit(font, line, colW - 16), x1 + 8, y, T.cardText(), false);
-            y += 11;
-        }
-        y += 6;
-        T.heading(g, font, Tidepool.tr("tribe.changes"), x1 + 8, y, colW - 16);
-        y += 14;
-        for (String line : Tidepool.tr("tribe.changes_list").split("\n")) {
-            g.drawString(font, Tidepool.fit(font, line, colW - 16), x1 + 8, y, T.cardText(), false);
-            y += 11;
-        }
-
-        T.card(g, x2 + 2, top, colW - 4, colH);
-        y = top + 4;
-        T.heading(g, font, Tidepool.tr("tribe.trait"), x2 + 8, y, colW - 16);
-        y += 14;
-        g.drawString(font, totem.style(), x2 + 8, y, T.head(), false);
-        y += 11;
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.ability", totem.ability()), colW - 16), x2 + 8, y, T.cardMuted(), false);
-        y += 22;
-        g.drawString(font, Tidepool.tr("tribe.name"), x2 + 8, y + 4, T.cardText(), false); // the name box sits under this line
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.claim"), colW - 16), x2 + 8, top + 136, T.cardMuted(), false);
-
-        int fy = f.bottom() - 26;
-        String cost = Tidepool.tr("tribe.cost", totem.cost(), totem.dna());
-        g.drawString(font, cost, f.x() + 14, fy, totem.dna() >= totem.cost() ? T.text() : Tidepool.BAD, false);
-        if (!totem.refusal().isEmpty())
-            g.drawString(font, Tidepool.fit(font, totem.refusal(), f.w() - 250), f.x() + 14, fy + 10, Tidepool.BAD, false);
+        if (tab == 2 && !crewsShown()) jobTooltip(g, f, mouseX, mouseY);
     }
 
     // ---- Tribe tab --------------------------------------------------------------------------------------------

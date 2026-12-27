@@ -81,6 +81,11 @@ public final class FarHerdSender {
             if (chunk == null) continue;
             BlockPos at = new BlockPos(s.x(), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, s.x() & 15, s.z() & 15) + 1, s.z());
             Holder<Biome> biome = level.getBiome(at);
+            if (biome.is(BiomeTags.IS_OCEAN) && level.getFluidState(at.below()).is(net.minecraft.tags.FluidTags.WATER)) {
+                Design shoal = shoal(level, TerraChunks.nativeBiome(level, at), s.seed());
+                if (shoal.key != 0) out.add(new FarHerdsPayload.Herd(shoal.key, new FarHerds.Spot(s.x(), s.z(), FarHerds.SHOAL, s.count(), s.seed())));
+                continue;
+            }
             if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) || !chunk.getFluidState(at.below()).isEmpty()) continue;
             Design d = design(level, TerraChunks.nativeBiome(level, at), s.slot());
             if (d.key != 0) out.add(new FarHerdsPayload.Herd(d.key, s));
@@ -95,6 +100,18 @@ public final class FarHerdSender {
                     .sorted(java.util.Comparator.comparingDouble(d -> -d.spineLength() * d.maxRadius())).toList().get(slot);
             return GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().map(t -> new Design(GenomeSync.key((CompoundTag) t), (CompoundTag) t)).orElse(new Design(0, null));
         });
+    }
+
+    /** One of the kinds that school in a sea. */
+    private static Design shoal(ServerLevel level, Holder<Biome> biome, int seed) {
+        String id = SpawnProbe.biomeId(biome);
+        var kinds = dev.primordia.core.wild.spawn.Habitats.resolve(id, SpawnProbe.biomeTags(biome)).niches().stream()
+                .filter(n -> n.slot() < 0 && n.context() != dev.primordia.core.wild.spawn.Niche.Context.LAND && n.context() != dev.primordia.core.wild.spawn.Niche.Context.CAVE && n.herdMin() >= 3
+                        && (dev.primordia.core.wild.SeaLife.of(n.id()) == dev.primordia.core.wild.SeaLife.Way.GRAZE || dev.primordia.core.wild.SeaLife.of(n.id()) == dev.primordia.core.wild.SeaLife.Way.SCHOOL)).toList();
+        if (kinds.isEmpty()) return new Design(0, null);
+        var niche = kinds.get(Math.floorMod(seed, kinds.size()));
+        return DESIGNS.get().computeIfAbsent(id + "/" + niche.id(), k -> GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, WildSpawns.designForNiche(level, id, biome, niche)).result()
+                .map(t -> new Design(GenomeSync.key((CompoundTag) t), (CompoundTag) t)).orElse(new Design(0, null)));
     }
 
     /** New data may bring new parts, and with them other species. */
