@@ -107,7 +107,7 @@ public final class CivTests {
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
-                case "city_prices" -> cityPrices(p);
+                case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
                 case "workshops" -> {
                     String at = cityPrices(p);
@@ -799,8 +799,10 @@ public final class CivTests {
         toCity(p, t, c);
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
         give(p, want, 4 * TradeRoute.CRATE);
+        var orders = dev.primordia.neoforge.civ.rival.Markets.orders(server, c);
+        if (!orders.isEmpty()) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), orders.get(0).likely(), dev.primordia.core.weapon.Quality.FINE, "Redcrag");
         for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), tier, "Redcrag");
-        return "You are in " + c.name() + " with 2 won weapons and 4 crates of " + new ItemStack(want).getHoverName().getString();
+        return "You are in " + c.name() + " with " + (orders.isEmpty() ? "2 won weapons" : "3 won weapons, one of which the city ordered,") + " and 4 crates of " + new ItemStack(want).getHoverName().getString();
     }
 
     private static String bargain(ServerPlayer p) {
