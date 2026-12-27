@@ -1,0 +1,101 @@
+package dev.primordia.core.debug;
+
+import dev.primordia.core.debug.TestGuides.Guide;
+import dev.primordia.core.debug.TestGuides.Shortcut;
+
+import java.util.List;
+
+import static dev.primordia.core.debug.TestGuides.CLEAR;
+import static dev.primordia.core.debug.TestGuides.DAWN;
+import static dev.primordia.core.debug.TestGuides.GOD;
+import static dev.primordia.core.debug.TestGuides.HALL;
+import static dev.primordia.core.debug.TestGuides.HEAL;
+import static dev.primordia.core.debug.TestGuides.STOCK;
+import static dev.primordia.core.debug.TestGuides.step;
+
+/** What to test last: battles, vehicles and the Space stage. Set up in {@code civ.CivTests} and {@code voyage.SpaceTests}. */
+final class LateGuides {
+    private LateGuides() {}
+
+    private static final String SPACE = "Space", NEXT = "0.42.0";
+
+    private static final Shortcut HOME = new Shortcut("Go home", "space tp home", "Your Launch Pad's world"),
+            TANK = new Shortcut("Full tank", "space energy 99", "Fills your ship"),
+            PAD = new Shortcut("To my ship", "test go ship", "Your Launch Pad, with your ship on it");
+
+    static final List<Guide> ALL = List.of(
+            new Guide("battle", "Field battles", TestGuides.WAR, NEXT, "Two armies on a field of their own, with you in the middle.",
+                    "A battle of 24 against 24. You are taken to the field.",
+                    List.of(step("Look about behind the gold line until the horn sounds.", "Your army forms up by kinds. Nobody crosses the line before the horn."),
+                            step("Hold the order wheel's key, press a number and left click a spot.", "That kind of troop goes there, and the others stay."),
+                            step("Still holding it, press E.", "They charge. The fight looks and sounds heavy, with no stutter."),
+                            step("Send a group round the side of a group that is fighting.", "The one that is struck from the side loses heart and may run."),
+                            step("Win, lose or press Leave.", "The battle says how it ended. You are back where you were, with all your items.")),
+                    List.of(new Shortcut("Sound the horn", "battlefield horn", "The battle starts now"), new Shortcut("Bigger battle", "battlefield fight 60 3", "60 against 60, better troops"),
+                            new Shortcut("Leave", "battlefield leave", "Back to where you were"), GOD)),
+            new Guide("vehicles", "Vehicles", TestGuides.WAR, NEXT, "Build a vehicle from parts and drive it.",
+                    "A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.",
+                    List.of(step("Place the Vehicle Workshop on your town's land and use it.", "The builder opens with ready vehicles to start from."),
+                            step("Pick the Cart, change one part and build it.", "What it costs leaves your bags, and the cart stands by the Workshop."),
+                            step("Get in and drive it over a road, then over grass.", "It steers well, and is faster on the road."),
+                            step("Get out, and use the Bone Whistle on it.", "One of your town's guards climbs aboard.")),
+                    List.of(HALL, STOCK)),
+
+            new Guide("first_flights", "First flights", SPACE, NEXT, "Take off, and learn to fly over your own town.",
+                    "A town with a Launch Pad, and a Dart on it with a full tank. You stand beside it.",
+                    List.of(step("Step into the ship and hold jump.", "It lifts off, and the line at the top shows the first step of flight school."),
+                            step("Fly through the marks of light.", "Each goes out as you pass, and the line counts them."),
+                            step("Do the next steps that the line gives you.", "Each tool you need is on your ship already, and the line says what to do with it."),
+                            step("Land beside the pad and get out.", "The ship slows down by itself and stands level.")),
+                    List.of(PAD, TANK, GOD)),
+            new Guide("ship_inside", "Inside your ship", SPACE, NEXT, "Rooms you can walk about in, even in flight.",
+                    "Your ship on its pad, and you beside it with a chest and a torch.",
+                    List.of(step("Use the ship's bay door.", "You stand inside, in rooms that follow the ship's design."),
+                            step("Put the chest and the torch down, then try to break a wall.", "Your blocks stay. The wall doesn't break."),
+                            step("Use the helm in the cockpit and take off.", "You fly the ship."),
+                            step("High up, press the key to get up from your seat.", "You are inside again while the ship is in the air, and your blocks are where you put them.")),
+                    List.of(PAD, TANK)),
+            new Guide("shipyard", "Shipyard", SPACE, NEXT, "Build your own ship from modules.",
+                    "Your ship on its pad, and you beside it.",
+                    List.of(step("Use the Launch Pad and open the Shipyard.", "Your ship stands there, with a list of modules and its numbers."),
+                            step("Press a module, then click a gold face.", "It joins the ship, and the numbers that change are shown before and after."),
+                            step("Take the landing gear off.", "A red line in the flight check says what is wrong, and you can't build."),
+                            step("Press Fix or put it back, then close without building.", "The red line is gone, and your ship is as it was.")),
+                    List.of(PAD, new Shortcut("All drives", "space unlock", "The better drives, the Ark and the Ward shield"))),
+            new Guide("warps", "Space and warps", SPACE, NEXT, "Leave the sky, cross space and warp to another star.",
+                    "Your ship on its pad with a full tank, every drive and the stars around you charted.",
+                    List.of(step("Fly straight up past the clouds.", "At a height of 320 you are in space, with your planet below you."),
+                            step("In the pilot's seat, press the galaxy map key.", "The map opens on your star and its planets."),
+                            step("Press Galaxy, pick a star inside the circle and warp there.", "It takes ten seconds, then you are at that star."),
+                            step("Fly into the air of a planet there.", "You come down over its land. A mark shows where you will land.")),
+                    List.of(PAD, TANK, HOME, new Shortcut("Chart stars", "space galaxy reveal 60", "Every star within 60"))),
+            new Guide("planet", "Exploring a planet", SPACE, NEXT, "What is on another world, and what its air does to you.",
+                    "You on Hush, on foot, with a Survey Lens and a Turtle Shell to wear against the thin air.",
+                    List.of(step("Walk about with the Turtle Shell on, then take it off.", "Without it a mark over your hunger bar fills up. When it is full it hurts."),
+                            step("Look at a wild creature and use the Survey Lens.", "Its kind is written into the journal's Planets page, and the first pays DNA."),
+                            step("Use the lens on nothing.", "It points to the planet's Waymark, and says how far."),
+                            step("Jump, and drop from a high place.", "You jump higher and fall more slowly than at home.")),
+                    List.of(HOME, GOD, HEAL, new Shortcut("Its apex", "test boss hush", "The apex of Hush"))),
+            new Guide("colony", "Colonies", SPACE, NEXT, "A second home for your town, and a planet you make green.",
+                    "You on Hush with an Outpost Kit and a Turtle Shell, and a ship at home.",
+                    List.of(step("Use the Outpost Kit on level ground.", "An Outpost block stands there, with plots round it. A message says your colony is founded."),
+                            step("Use the Outpost block.", "It shows the colony's plots, goods, cargo and the planet's level."),
+                            step("Press Living planet, then look about.", "The ground turns green round the colony, and the air no longer hurts you."),
+                            step("Press Colony raid and stay close.", "Raiders come down and shoot at the buildings, and a message says how it ended.")),
+                    List.of(new Shortcut("Living planet", "test climate 3", "Brings this planet to its best level"), new Shortcut("Barren planet", "test climate 0", "Brings this planet to its worst level"),
+                            new Shortcut("Colony raid", "space climate threat raid", "Stand by your colony"), new Shortcut("Its next dawn", "space climate dawn 1", "One dawn for this planet and its colonies"), HOME, GOD)),
+            new Guide("empires", "Empires", SPACE, NEXT, "Talk, trade and make friends or enemies among the stars.",
+                    "A town with a ship. An empire is on the line as soon as you start.",
+                    List.of(step("Greet them: friendly, proud or plain.", "They answer in their own way, and their mood shows in how they stand."),
+                            step("Open Ask, and ask about their people.", "They tell you what they honour and what they won't forgive."),
+                            step("Hold the mouse over the meter under them.", "It shows how you stand, and why."),
+                            step("Open Trade and Diplomacy.", "What you can't do from here is dim, and says that it takes a visit.")),
+                    List.of(new Shortcut("Hail again", "test go empire", "The same empire on the line"), PAD, DAWN)),
+            new Guide("corsairs", "Corsairs", SPACE, NEXT, "A fight between ships.",
+                    "Your ship on its pad with a full tank. Get in and climb before you press Two Corsairs.",
+                    List.of(step("Take off, then press Two Corsairs.", "Two ships come at you, and a warning says so."),
+                            step("Pick a weapon on the tool belt and hold attack at one.", "A panel shows its shield, then its hull. The white cross is where your shots land."),
+                            step("Destroy one.", "It breaks up, and sometimes leaves loot."),
+                            step("Let them hit you until your hull is gone.", "Your ship is crippled and never destroyed. You are offered a tow home.")),
+                    List.of(new Shortcut("Two Corsairs", "space corsairs 2", "They attack you now"), new Shortcut("Five Corsairs", "space corsairs 5", "They attack you now"), TANK, PAD, GOD, CLEAR)));
+}
