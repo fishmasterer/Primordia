@@ -137,6 +137,7 @@ public final class CivTests {
                 case "vehicle_wrecks" -> vehicleWrecks(p);
                 case "own_vehicles" -> ownVehicles(p);
                 case "hauling" -> hauling(p);
+                case "farm_vehicles" -> farmVehicles(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -583,7 +584,40 @@ public final class CivTests {
         return ready(p, t) + ". You carry a Vehicle Workshop";
     }
 
-    /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
+    /** A farm wagon before a ripe field, a stock wagon by two cows and a logging wagon before an oak, all the player's own. */
+    private static String farmVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos at = onGround(level, Towns.hallOf(t).offset(26, 0, 0));
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-14, -1, -8), at.offset(14, 9, 18)))
+            level.setBlock(b, b.getY() < at.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-13, 0, 2), at.offset(-7, 0, 16))) {
+            level.setBlock(b.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
+            level.setBlock(b, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7), 2);
+        }
+        own(p, level, at.offset(-10, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON).hold().setItem(0, new ItemStack(Items.WHEAT_SEEDS, 32));
+        own(p, level, at.offset(0, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.STOCK_WAGON);
+        own(p, level, at.offset(9, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.LOGGING_WAGON);
+        for (int x : new int[]{-3, 3}) net.minecraft.world.entity.EntityType.COW.spawn(level, at.offset(x, 0, 1), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE).getHolderOrThrow(net.minecraft.data.worldgen.features.TreeFeatures.OAK).value()
+                .place(level, level.getChunkSource().getGenerator(), level.random, at.offset(9, 0, 9));
+        to(p, level, at.offset(0, 0, -7));
+        p.setYRot(0);
+        return ready(p, t) + ". Three wagons of your own stand before you";
+    }
+
+    private static dev.primordia.neoforge.civ.vehicle.VehicleEntity own(ServerPlayer p, ServerLevel level, BlockPos at, dev.primordia.core.civ.vehicle.VehicleStarter of) {
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(of.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName(of.title);
+        var v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, at, design, null, 0);
+        if (v == null) throw new Refused("there is no room for a wagon by your Hall");
+        v.setOwner(p.getUUID());
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), v.getUUID(), of.title);
+        return v;
+    }
+
+    /** A crewed cart by a loading post with a full chest, and another post 40 blocks off. */
     private static String hauling(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(p.server, t);
@@ -630,6 +664,7 @@ public final class CivTests {
         return ready(p, t) + ". A rover of your own stands here";
     }
 
+    /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
     private static String vehicleWrecks(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(p.server, t);

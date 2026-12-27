@@ -74,6 +74,7 @@ public final class Hud {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = goalsBottom = 0;
+            packShown = false;
         }
 
         /** The creature HUD draws its DNA bar where the XP bar was. */
@@ -88,13 +89,35 @@ public final class Hud {
             if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.AIR_LEVEL) && Minecraft.getInstance().player != null
                     && dev.primordia.neoforge.stage.Stages.isSpawnling(Minecraft.getInstance().player)) e.setCanceled(true);
             // A new level has the place of the action bar's line for its few seconds.
-            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE) && Toasts.levelShows()) e.setCanceled(true);
+            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE) && (Toasts.levelShows() || longLine(e.getGuiGraphics(), Minecraft.getInstance(), e.getPartialTick().getGameTimeDeltaPartialTick(false)))) e.setCanceled(true);
         }
 
         @SubscribeEvent
         public static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
             bossBottom = Math.max(bossBottom, e.getY() + e.getIncrement());
         }
+    }
+
+    /** The widest the action bar's line may be before it is told in several. */
+    private static final int LINE_MOST = 300;
+
+    /** Draws the action bar's line in several, growing upwards, when it is too long for the screen. False when it fits: Minecraft draws it. */
+    private static boolean longLine(GuiGraphics g, Minecraft mc, float partial) {
+        var gui = mc.gui;
+        if (gui.overlayMessageString == null || gui.overlayMessageTime <= 0) return false;
+        int most = Math.min(LINE_MOST, g.guiWidth() - 24);
+        if (mc.font.width(gui.overlayMessageString) <= most) return false;
+        float left = gui.overlayMessageTime - partial;
+        int alpha = Math.min(255, (int) (left * 255 / 20));
+        if (alpha <= 8) return true;
+        int ink = gui.animateOverlayMessageColor ? net.minecraft.util.Mth.hsvToArgb(left / 50, 0.7f, 0.6f, alpha) : alpha << 24 | 0xFFFFFF;
+        var lines = mc.font.split(gui.overlayMessageString, most);
+        int y = g.guiHeight() - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) - 4 - (lines.size() - 1) * 10;
+        for (var line : lines) {
+            g.drawString(mc.font, line, (g.guiWidth() - mc.font.width(line)) / 2, y, ink, true);
+            y += 10;
+        }
+        return true;
     }
 
     static void render(GuiGraphics g, Minecraft mc) {
@@ -229,6 +252,15 @@ public final class Hud {
 
     /** Fine pixels from one member of the pack to the next, and how long their bars are. */
     private static final int PACK_STEP = 24, PACK_BAR = 34;
+    private static boolean packShown;
+
+    /** How far right your companions reach this frame, in {@link Fine} pixels; 0 with none on the screen. */
+    public static double packRight(Fine f) {
+        if (!packShown) return 0;
+        int most = PACK_BAR + 14;
+        for (var m : ClientState.hud.pack()) most = Math.max(most, 5 + Tidepool.font().width(Tidepool.fit(Tidepool.font(), m.name(), 70)));
+        return 6 + 16 + most;
+    }
 
     /**
      * The pack down the left edge in the thin style: a face in its ring, the name, one health line and the order it follows. Far members
@@ -237,6 +269,7 @@ public final class Hud {
     static int roster(GuiGraphics g, Font font, Minecraft mc) {
         var pack = ClientState.hud.pack();
         if (pack.isEmpty()) return ROSTER_Y;
+        packShown = true;
         try (Fine f = Fine.open(g)) {
             // A pack too tall for a small window stands closer, over its own bars but never over each other's faces.
             double step = Math.min(PACK_STEP, Math.max(Fine.MEDAL + 2, (f.h * 0.6 - 8) / pack.size()));
@@ -457,6 +490,7 @@ public final class Hud {
         var t = ClientState.tribe;
         if (!t.shown()) return;
         int x = ROSTER_X, headW = TRIBE_W;
+        if (Toasts.dangerBottom() > y && Toasts.dangerLeft() < x + headW) y = Toasts.dangerBottom() + 2; // a danger reaches this far on a narrow screen
         // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
         boolean town = !t.goods().isEmpty(), raid = !t.raid().isEmpty();
         String skin = town ? "town" : "camp", order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());

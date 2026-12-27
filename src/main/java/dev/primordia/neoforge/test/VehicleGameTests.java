@@ -3,6 +3,8 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.neoforge.civ.vehicle.Errands;
+import dev.primordia.neoforge.civ.vehicle.Pens;
+import dev.primordia.neoforge.civ.vehicle.Works;
 import dev.primordia.neoforge.civ.vehicle.GiantSongs;
 import dev.primordia.neoforge.civ.vehicle.PreachSongs;
 import dev.primordia.neoforge.civ.vehicle.Preaching;
@@ -2042,6 +2044,198 @@ public final class VehicleGameTests {
             guard.discard();
             v.discard();
             cleanUp(helper, t);
+        }).thenSucceed();
+    }
+
+    // ---- farm and animals ------------------------------------------------------------------------------------------
+
+    private static VehicleDesign starter(dev.primordia.core.civ.vehicle.VehicleStarter of) {
+        return VehicleDesign.framed(of.layout(VehicleLooks.DEFAULT));
+    }
+
+    /** A vehicle of a player's own that the player drives, south, on clear ground of nobody's. */
+    private static VehicleEntity driven(GameTestHelper helper, ServerPlayer p, VehicleDesign d) {
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
+        VehicleEntity v = Vehicles.spawn(helper.getLevel(), at, d, null, 0);
+        v.setOwner(p.getUUID());
+        v.setYRot(0);
+        p.moveTo(v.position());
+        helper.assertTrue(p.startRiding(v, true) && v.getControllingPassenger() == p, "The player drives it");
+        return v;
+    }
+
+    private static void ground(GameTestHelper helper, net.minecraft.world.level.block.Block of) {
+        for (BlockPos b : BlockPos.betweenClosed(-3, 0, -3, 11, 0, 11)) helper.setBlock(b, of);
+        for (BlockPos b : BlockPos.betweenClosed(-3, 1, -3, 11, 9, 11)) helper.setBlock(b, net.minecraft.world.level.block.Blocks.AIR);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_farm")
+    public static void aReaperCutsRipeCropsAndADrillSows(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
+        var wheat = (net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT;
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON));
+        try {
+            helper.assertTrue(v.works().size() == 2, "Both are on it: " + v.works());
+            for (int x = -3; x <= 11; x++) for (int z = 5; z <= 11; z++) helper.setBlock(new BlockPos(x, 1, z), wheat.getStateForAge(z % 2 == 0 ? 7 : 3));
+            for (int i = 0; i < 4; i++) { // up the field
+                Works.forTestsStrip(level, v, p);
+                v.setPos(v.getX(), v.getY(), v.getZ() + 1);
+            }
+            int cut = v.hold().countItem(Items.WHEAT);
+            helper.assertTrue(cut == 6, "Two ripe rows 3 wide are in the hold: " + cut);
+            int ripe = 0, young = 0;
+            for (int x = -3; x <= 11; x++) for (int z = 5; z <= 11; z++) {
+                var b = helper.getBlockState(new BlockPos(x, 1, z));
+                if (wheat.isMaxAge(b)) ripe++;
+                else if (b.is(wheat) && wheat.getAge(b) == 0) young++;
+            }
+            helper.assertTrue(young == 6 && ripe == 3 * 15 - 6, "They are planted again, and nothing unripe or beside is touched: " + young + ", " + ripe);
+
+            ground(helper, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+            v.hold().clearContent();
+            v.setPos(helper.absolutePos(new BlockPos(4, 1, 6)).getBottomCenter());
+            Works.forTestsStrip(level, v, p);
+            helper.assertTrue(BlockPos.betweenClosedStream(-3, 0, -3, 11, 0, 11).noneMatch(b -> helper.getBlockState(b).is(net.minecraft.world.level.block.Blocks.FARMLAND)), "With no seeds it tills nothing");
+            v.hold().setItem(0, new ItemStack(Items.CARROT, 5));
+            Works.forTestsStrip(level, v, p);
+            long sown = BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).filter(b -> helper.getBlockState(b).is(net.minecraft.world.level.block.Blocks.CARROTS)).count();
+            helper.assertTrue(sown == 3 && v.hold().countItem(Items.CARROT) == 2, "A strip of 3 is tilled and sown: " + sown);
+
+            // A full hold stops it, and nothing is lost.
+            ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
+            for (BlockPos b : BlockPos.betweenClosed(-3, 1, -3, 11, 1, 11)) helper.setBlock(b, wheat.getStateForAge(7));
+            for (int i = 0; i < v.holdSlots(); i++) v.hold().setItem(i, new ItemStack(Items.STONE, 64));
+            Works.forTestsStrip(level, v, p);
+            helper.assertTrue(!Works.forTestsOn(v) && BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).allMatch(b -> wheat.isMaxAge(helper.getBlockState(b))), "With a full hold it stops and cuts nothing");
+
+            // The driver's key turns it on and off, once a tap.
+            v.hold().clearContent();
+            p.jumping = true;
+            Works.tick(level, v);
+            Works.tick(level, v);
+            helper.assertTrue(Works.forTestsOn(v), "A tap starts it, and holding the key doesn't stop it");
+            p.jumping = false;
+            Works.tick(level, v);
+            p.jumping = true;
+            Works.tick(level, v);
+            p.jumping = false;
+            helper.assertTrue(!Works.forTestsOn(v), "Another tap stops it");
+
+            // Not on another player's land.
+            v.hold().clearContent();
+            ServerPlayer other = TestPlayers.mock(helper);
+            var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, other.getUUID());
+            for (BlockPos b : List.of(v.blockPosition(), v.blockPosition().offset(0, 0, 6), v.blockPosition().offset(-4, 0, 6), v.blockPosition().offset(4, 0, 6)))
+                dev.primordia.neoforge.claim.Claims.claim(p.server, dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), b), land, 99, null);
+            Works.forTestsStrip(level, v, p);
+            helper.assertTrue(v.hold().isEmpty(), "It cuts nothing on someone else's land");
+            dev.primordia.neoforge.claim.Claims.releaseAll(p.server, land);
+        } finally {
+            v.discard();
+            ground(helper, net.minecraft.world.level.block.Blocks.STONE);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_saw")
+    public static void aSawFellsATreeAndPlantsAnotherButNoHouse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        ground(helper, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.LOGGING_WAGON));
+        try {
+            int far = (int) Math.floor(v.getZ() + v.length()[1] + 0.9) - helper.absolutePos(BlockPos.ZERO).getZ();
+            BlockPos root = new BlockPos(4, 1, far);
+            Runnable logs = () -> {
+                for (int y = 0; y < 5; y++) helper.setBlock(root.above(y), net.minecraft.world.level.block.Blocks.OAK_LOG);
+            };
+            var leaf = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState();
+            Runnable leaves = () -> {
+                for (BlockPos b : BlockPos.betweenClosed(root.offset(-2, 3, -2), root.offset(2, 5, 2))) if (helper.getBlockState(b).isAir()) {
+                    int d = Math.abs(b.getX() - root.getX()) + Math.abs(b.getZ() - root.getZ()) + Math.max(0, b.getY() - root.getY() - 4);
+                    helper.setBlock(b, leaf.setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, Math.max(1, d)));
+                }
+            };
+            logs.run();
+            helper.assertTrue(Works.forTestsSaw(level, v, p) && v.hold().isEmpty() && helper.getBlockState(root).is(net.minecraft.world.level.block.Blocks.OAK_LOG), "A bare post is no tree");
+            leaves.run();
+            helper.setBlock(root.offset(-1, 1, 0), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+            helper.assertTrue(Works.forTestsSaw(level, v, p) && v.hold().isEmpty(), "Nor is one with boards on it");
+            helper.setBlock(root.offset(-1, 1, 0), net.minecraft.world.level.block.Blocks.AIR);
+            v.hold().setItem(0, new ItemStack(Items.BIRCH_SAPLING, 1));
+            v.hold().setItem(1, new ItemStack(Items.OAK_SAPLING, 1));
+            helper.assertTrue(Works.forTestsSaw(level, v, p) && v.hold().countItem(Items.OAK_LOG) == 5, "A tree comes down, all its logs aboard: " + v.hold().countItem(Items.OAK_LOG));
+            helper.assertTrue(helper.getBlockState(root).is(net.minecraft.world.level.block.Blocks.OAK_SAPLING) && v.hold().countItem(Items.BIRCH_SAPLING) == 1, "And a sapling of its kind stands in its place: " + helper.getBlockState(root));
+            helper.assertTrue(BlockPos.betweenClosedStream(root.offset(-2, 3, -2), root.offset(2, 5, 2)).allMatch(b -> helper.getBlockState(b).isAir()), "Its leaves are gone with it");
+        } finally {
+            v.discard();
+            ground(helper, net.minecraft.world.level.block.Blocks.STONE);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_pen")
+    public static void aPenTakesAnimalsAndVillagersAndNothingIsLost(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        ground(helper, net.minecraft.world.level.block.Blocks.STONE);
+        AABB near = new AABB(helper.absolutePos(new BlockPos(4, 1, 4))).inflate(14);
+        level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, near).forEach(net.minecraft.world.entity.Entity::discard);
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.STOCK_WAGON));
+        try {
+            helper.assertTrue(v.stalls().size() == 4, "There are four places in it");
+            var cow = helper.spawn(net.minecraft.world.entity.EntityType.COW, 7, 1, 4);
+            cow.setCustomName(Component.literal("Daisy"));
+            var folk = helper.spawn(net.minecraft.world.entity.EntityType.VILLAGER, 1, 1, 4);
+            folk.setVillagerXp(33);
+            var wolf = helper.spawn(net.minecraft.world.entity.EntityType.WOLF, 7, 1, 6);
+            wolf.setTame(true, false);
+            wolf.setOwnerUUID(UUID.randomUUID());
+            helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, 1, 1, 6);
+            Pens.press(level, v, p);
+            helper.assertTrue(v.penned().size() == 2 && cow.isRemoved() && folk.isRemoved() && !wolf.isRemoved(), "The cow and the villager get in, and somebody else's wolf doesn't: " + v.penned().size());
+            helper.assertTrue(v.seenPenned().getList("In", 10).size() == 2 && !v.seenPenned().toString().contains("Brain"), "They are seen in it");
+
+            VehicleEntity again = Vehicles.VEHICLE.get().create(level);
+            again.load(v.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(again.penned().equals(v.penned()), "They are saved with it");
+
+            Pens.press(level, v, p);
+            var cows = level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class, near);
+            var people = level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, near);
+            helper.assertTrue(v.penned().isEmpty() && cows.size() == 1 && cows.get(0).getCustomName().getString().equals("Daisy") && people.size() == 1 && people.get(0).getVillagerXp() == 33, "They walk out as they went in");
+            helper.assertTrue(!cows.get(0).isInWall() && !v.getBoundingBox().intersects(cows.get(0).getBoundingBox()), "On clear ground beside it");
+
+            Pens.press(level, v, p);
+            helper.assertTrue(v.penned().size() == 2, "Aboard again: " + v.penned().size());
+            v.discard();
+            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class, near).size() == 1 && level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, near).size() == 1, "When the vehicle is no more they are out");
+        } finally {
+            v.discard();
+            level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, near).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_trawl")
+    public static void aTrawlNetFillsAsTheBoatSails(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        ground(helper, net.minecraft.world.level.block.Blocks.STONE);
+        for (BlockPos b : BlockPos.betweenClosed(-3, 1, -3, 11, 3, 11)) helper.setBlock(b, b.getX() == -3 || b.getX() == 11 || b.getZ() == -3 || b.getZ() == 11 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.WATER);
+        VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.TRAWLER));
+        v.setPos(helper.absolutePos(new BlockPos(4, 3, 4)).getBottomCenter().add(0, 0.5, 0));
+        helper.startSequence().thenIdle(10).thenExecute(() -> {
+            helper.assertTrue(v.works().contains(dev.primordia.core.civ.vehicle.Work.TRAWL) && v.isInWater(), "It floats with its net out");
+            helper.assertTrue(v.hold().isEmpty(), "Lying still it catches nothing");
+            Works.forTestsHaul(v);
+            v.setPos(v.getX(), v.getY(), v.getZ() + 0.4);
+        }).thenWaitUntil(() -> helper.assertTrue(!v.hold().isEmpty(), "A catch comes in as it goes")).thenExecute(() -> {
+            helper.assertTrue(v.hold().getItem(0).is(net.minecraft.tags.ItemTags.FISHES), "It is fish: " + v.hold().getItem(0));
+            v.discard();
+            ground(helper, net.minecraft.world.level.block.Blocks.STONE);
         }).thenSucceed();
     }
 }

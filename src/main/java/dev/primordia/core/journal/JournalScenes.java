@@ -414,6 +414,11 @@ public final class JournalScenes {
                     step("A Loading Post by a chest.", "Park within 7 blocks of it.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
                     step("Use it to turn it round.", "It fills holds or empties them.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:wheat", Spot.RIGHT)),
                     step("Your crew runs the loop.", "Whistle, then pick two posts.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("farm_vehicles", List.of(
+                    step("Reap and sow as you drive.", "Tap jump to start and stop.", you(Spot.LEFT), item("minecraft:wheat", Spot.MID), item("minecraft:wheat_seeds", Spot.RIGHT)),
+                    step("Drive a saw at a tree.", "Logs aboard, a sapling in its place.", you(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
+                    step("Stop by animals and tap jump.", "A pen carries 4 of them.", you(Spot.LEFT), item("minecraft:oak_fence", Spot.MID), wild(Spot.RIGHT)),
+                    step("A net fills as you sail.", "The fish go to the hold.", you(Spot.LEFT), item("minecraft:cod", Spot.MID), item("minecraft:chest", Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),
