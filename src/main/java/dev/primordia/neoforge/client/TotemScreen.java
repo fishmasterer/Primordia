@@ -965,6 +965,8 @@ public class TotemScreen extends Screen {
         }
         addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), z -> { selectedMember = null; rebuildWidgets(); },
                 f.right() - 12 - 50, f.bottom() - 28, 50, 14).theme(T));
+        if (town && totem.chief()) addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.hero.page"), z -> HeroScreen.ask(open.id()),
+                f.right() - 12 - 50 - 4 - 70, f.bottom() - 28, 70, 14).theme(T));
         if (!tabs.command() || !open.here()) return;
         // The job buttons, then Unpin, in up to two rows inside the frame: the second row stops short of Back
         // (tribe playtest, Dec 2026: eight jobs and Unpin ran past the panel's right edge).
@@ -973,7 +975,7 @@ public class TotemScreen extends Screen {
         int n = jobs.size() + (open.pinned() ? 1 : 0);
         if (n == 0) return;
         int gap = 4, perRow = Math.max(1, (n + 1) / 2), bw = Math.min(72, (w - (perRow - 1) * gap) / perRow);
-        int secondRowW = f.right() - 12 - 50 - 6 - x; // room left of Back
+        int secondRowW = f.right() - 12 - 50 - 6 - (town && totem.chief() ? 74 : 0) - x; // room left of Back and Hero
         if (n - perRow > 0) bw = Math.min(bw, (secondRowW - (n - perRow - 1) * gap) / (n - perRow));
         for (int i = 0; i < n; i++) {
             int bx = x + (i % perRow) * (bw + gap), by = f.bottom() - 49 + (i / perRow) * 17;

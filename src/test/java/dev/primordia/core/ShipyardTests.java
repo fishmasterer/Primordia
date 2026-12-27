@@ -105,6 +105,7 @@ public final class ShipyardTests {
             shown();
             records();
             rooms();
+            doorStates();
             livingRooms();
             insides();
             fits();
@@ -613,8 +614,14 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.4
-                    && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.4 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
+            // The frame of a bay door stands out before its way in and up past its deck: a click on the door in it lands, one on a jamb need not.
+            java.util.Set<Integer> doors = new java.util.HashSet<>();
+            for (Placed door : l.of(ModuleKind.BAY_DOOR)) for (ShipLayout.Cell cell : door.cells()) doors.add(ShipMesh.cellKey(cell.x(), cell.y(), cell.z()));
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) {
+                double out = doors.contains(f.cell()) ? 0.65 : 0.4, over = doors.contains(f.cell()) ? 1.5 : 0.3;
+                for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + out
+                        && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + out && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + over);
+            }
             check("a click on any of its modules lands", covered);
         }
         Placed station = b.of(ModuleKind.STATION).get(0);
@@ -1898,6 +1905,32 @@ public final class ShipyardTests {
         check(s.name() + ": every room is reached", r.pieces().keySet().containsAll(r.facing().keySet()) && been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
         check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= Rooms.LOW_X && p.y() >= 0 && p.z() >= Rooms.LOW_Z && p.x() < Rooms.LOW_X + Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LOW_Z + Rooms.LONG));
         for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
+            check(s.name() + ": its door is two wide and three high for each bay door", r.pieces().values().stream().filter(x -> x == Rooms.Piece.DOOR).count() == 2L * Rooms.DOOR_HIGH * s.of(ModuleKind.BAY_DOOR).size());
+    }
+
+    /** When a bay door stands open to walk through, and what it says when it doesn't: the first reason that holds. */
+    static void doorStates() {
+        var S = dev.primordia.core.voyage.ShipDoor.State.class.getEnumConstants();
+        java.util.function.Function<boolean[], dev.primordia.core.voyage.ShipDoor.State> of = b -> dev.primordia.core.voyage.ShipDoor.state(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7] ? 0.2 : 0);
+        //                              door   space  docked work   crippled ground still  ramp up
+        check("landed, at rest, ramp down: open", of.apply(new boolean[]{true, false, false, false, false, true, true, false}).open());
+        String[] why = {"NONE", "SPACE", "DOCKED", "WORK", "CRIPPLED", "FLYING", "MOVING", "RAMP"};
+        for (int k = 0; k < why.length; k++) {
+            boolean[] b = {true, false, false, false, false, true, true, false};
+            b[k] = k == 0 || k == 5 || k == 6 ? false : true;
+            check("shut: " + why[k], of.apply(b).name().equals(why[k]) && !of.apply(b).open());
+            // Whatever else is so as well, an earlier reason is the one given.
+            for (int later = k + 1; later < why.length; later++) b[later] = later == 5 || later == 6 ? false : true;
+            check("the first reason is given: " + why[k], of.apply(b).name().equals(why[k]));
+        }
+        check("each has its own line", java.util.Arrays.stream(S).map(dev.primordia.core.voyage.ShipDoor.State::key).distinct().count() == S.length);
+        String lang;
+        try {
+            lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        for (var st : S) if (st != dev.primordia.core.voyage.ShipDoor.State.NONE) check("the display can say " + st, lang.contains("\"primordia.msg." + st.key() + "\""));
     }
 
     /** The ship with this room joined where it can be walked to, or as it was if there is no such place. */
@@ -2552,8 +2585,38 @@ public final class ShipyardTests {
                 // A cockpit's belly and flanks may bulge out of its cells too: a wide head is broader than the neck it sits on.
                 boolean bulges = Modules.get(id).orElseThrow().kind() == ModuleKind.COCKPIT && j.with().equals("open");
                 double down = bulges && j.sides().equals(Set.of(Side.DOWN)) ? 5.5 : 1.5, left = bulges && j.sides().equals(Set.of(Side.LEFT)) ? 5.5 : 1.5, right = bulges && j.sides().equals(Set.of(Side.RIGHT)) ? 5.5 : 1.5;
+                // A bay door's frame stands before its way out, which is always clear, and up past its cell: the doorway is taller than a deck.
+                if (Modules.get(id).orElseThrow().kind() == ModuleKind.BAY_DOOR && j.with().equals("open") && j.sides().equals(Set.of(Modules.get(id).orElseThrow().open()))) {
+                    up = 11.5;
+                    right = Math.max(right, 2.5);
+                }
                 check(id + "'s joints stay by its cell", b.x0() >= -left && b.y0() >= -down && b.z0() >= -back && b.x1() <= 16 * z.wide() + right && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
             }
+        }
+        // Every bay door has a doorway to walk through upright: a frame round it, and nothing of the module in it before the hinge.
+        for (String id : Modules.ids()) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            if (v.kind() != ModuleKind.BAY_DOOR) continue;
+            ShipAnim.Anim hinge = v.boxes().stream().flatMap(x -> x.anims().stream()).filter(x -> x.on() == ShipAnim.On.RAMP && x.does() == ShipAnim.Does.SWING).findFirst().orElseThrow();
+            boolean front = v.open() == Side.FRONT;
+            float mid = hinge.at()[front ? 0 : 2], sill = hinge.at()[1], out = hinge.at()[front ? 2 : 0];
+            float wide = (float) (dev.primordia.core.voyage.ShipDoor.WIDE * 4), high = (float) (dev.primordia.core.voyage.ShipDoor.HIGH * 8); // sixteenths of a cell 4 blocks wide and 2 high
+            check(id + " opens to the front or the right", front || v.open() == Side.RIGHT);
+            boolean clear = true, jambs = false, lintel = false;
+            for (ShipMesh.Box x : v.boxes()) {
+                if (x.moves() != ShipMesh.Moves.STILL) continue;
+                float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o1 = front ? x.z1() : x.x1();
+                clear &= !(o1 > out + 0.2f && a1 > mid - wide / 2 + 0.01f && a0 < mid + wide / 2 - 0.01f && x.y1() > sill + 0.01f && x.y0() < sill + high - 0.01f);
+            }
+            check(id + " has nothing of its own in its doorway", clear);
+            for (ModuleVariant.Joint j : Modules.joints(id)) if (j.with().equals("open") && j.sides().equals(Set.of(v.open()))) for (ShipMesh.Box x : j.boxes()) {
+                float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o0 = front ? x.z0() : x.x0();
+                jambs |= a1 <= mid - wide / 2 + 0.01f && x.y1() >= sill + high - 0.01f && x.y0() <= sill && o0 >= out - 0.01f;
+                lintel |= a0 <= mid - wide / 2 && a1 >= mid + wide / 2 && Math.abs(x.y0() - (sill + high)) < 0.01f;
+            }
+            check(id + " has a frame round a doorway two blocks wide and 2.6 high", jambs && lintel);
+            // Its ramp is no wider than the doorway, or it would fold up through the jambs.
+            check(id + "'s ramp fits between its jambs", v.boxes().stream().filter(x -> x.moves() == ShipMesh.Moves.RAMP).allMatch(x -> (front ? x.x0() : x.z0()) >= mid - wide / 2 - 0.05f && (front ? x.x1() : x.z1()) <= mid + wide / 2 + 0.05f)); // pieces that slide past each other lie a hair apart
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }

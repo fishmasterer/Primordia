@@ -157,6 +157,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientTribes.update(msg));
     }
 
+    public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> HeroScreen.got(msg));
+    }
+
     public static void townPeople(dev.primordia.neoforge.network.TownPeoplePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.townPeople = msg);
     }
@@ -272,6 +276,8 @@ public final class ClientPayloadHandlers {
     public static void fieldSides(dev.primordia.neoforge.network.FieldSidesPayload msg) { BattleHud.accept(msg); }
 
     public static void fieldBlow(dev.primordia.neoforge.network.FieldBlowPayload msg) { BattleHud.accept(msg); }
+
+    public static void fieldFall() { BattleView.fell(); }
 
     public static void fieldMap(dev.primordia.neoforge.network.FieldMapPayload msg) { FieldMapView.accept(msg); }
 }

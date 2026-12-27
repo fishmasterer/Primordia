@@ -138,6 +138,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Server: the design a refit turns it into, and the game time it's done. */
     @Nullable private VehicleDesign refitTo;
     private long refitDone;
+    /** The saved design a refit is to, if there is one. */
+    @Nullable private UUID refitOf;
+    private VehiclePlate plate = VehiclePlate.NONE;
+    /** Its design's line where this version of the game can't read it, kept so that saving the vehicle doesn't lose it. */
+    @Nullable private String unread;
     /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
     @Nullable private net.minecraft.core.GlobalPos home;
     private long knockedAt;
@@ -235,8 +240,32 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Starts a refit (server): paid for already, done at {@code done}. */
     public void startRefit(VehicleDesign to, long done) {
         refitTo = to;
+        refitOf = null;
         refitDone = done;
         ejectPassengers();
+    }
+
+    /** Whether this version of the game can read its design; what it is shown as is a cart where it can't. */
+    boolean known() {
+        return unread == null;
+    }
+
+    /** Its design's line, as it was written where it can't be read. */
+    String line() {
+        return unread != null ? unread : design.encode();
+    }
+
+    /** Which saved design a refit is to. */
+    void refitOf(@Nullable UUID saved) {
+        refitOf = saved;
+    }
+
+    public VehiclePlate plate() {
+        return plate;
+    }
+
+    public void setPlate(VehiclePlate p) {
+        plate = p;
     }
 
     /** Finishes a refit now: the new design, a full hull, and anything the smaller hold can't keep set down beside it. */
@@ -250,7 +279,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             ItemStack s = hold.removeItemNoUpdate(i);
             if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
         }
-        if (town != null) VehicleSavedData.get(sl.getServer()).addVehicle(town, getUUID(), to.name());
+        if (town != null) VehicleSavedData.get(sl.getServer()).addVehicle(town, getUUID(), to.name(), refitOf);
         sl.playSound(null, blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.3f);
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1, getZ(), 12, 1, 0.5, 1, 0);
     }
@@ -260,6 +289,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         this.town = town;
         entityData.set(DATA_DESIGN, d.encode());
         design = d;
+        unread = null;
         applyStats(fresh);
     }
 
@@ -322,7 +352,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("Design", design.encode());
+        tag.putString("Design", line());
         if (coal > 0) tag.putInt("Coal", coal);
         if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);
@@ -334,7 +364,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (refitTo != null) {
             tag.putString("RefitTo", refitTo.encode());
             tag.putLong("RefitDone", refitDone);
+            if (refitOf != null) tag.putUUID("RefitOf", refitOf);
         }
+        tag.put("Plate", plate.save());
         tag.putString("Crew", crewMode.id);
         if (knockedOut()) {
             tag.putBoolean("KnockedOut", true);
@@ -354,6 +386,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             entityData.set(DATA_DESIGN, d.encode());
             applyStats(false);
         });
+        unread = VehicleDesign.decode(tag.getString("Design")).isPresent() || tag.getString("Design").isBlank() ? null : tag.getString("Design");
         town = tag.hasUUID("Town") ? tag.getUUID("Town") : null;
         super.readAdditionalSaveData(tag);
         NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
@@ -361,6 +394,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         for (int i = 0; i < items.size(); i++) hold.setItem(i, items.get(i));
         refitTo = tag.contains("RefitTo") ? VehicleDesign.decode(tag.getString("RefitTo")).orElse(null) : null;
         refitDone = tag.getLong("RefitDone");
+        refitOf = tag.hasUUID("RefitOf") ? tag.getUUID("RefitOf") : null;
+        plate = VehiclePlate.load(tag.getCompound("Plate"));
         crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId(tag.getString("Crew"));
         crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
         trip = tag.contains("Trip") ? Errands.Trip.load(tag.getCompound("Trip")) : null;
@@ -1212,7 +1247,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             // Whoever rode one that breaks up in the air comes down softly.
             if (aloft) for (Entity e : getPassengers()) if (e instanceof LivingEntity l)
                 l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200, 0, false, false));
-            Vehicles.wrecked((ServerLevel) level(), this);
+            Vehicles.wrecked((ServerLevel) level(), this, source);
         }
         super.die(source);
     }

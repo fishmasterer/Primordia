@@ -35,11 +35,13 @@ import java.util.Map;
  * @param fieldHealth     how many times its health a troop has on a battlefield, so that lines grind and don't melt
  * @param fieldShots      how many times 24 shots a shooter has there, and 6 a thrower
  * @param fieldShotHurts  how many times as much each shot hurts there: with the health troops have, shooters would count for little
+ * @param fieldPlayerHurts how many times as much a player's own blow hurts a troop there, for the same reason
+ * @param fieldHurtsPlayer how many times as much a troop's blows and shots hurt a player there, whose health is plain while fights last longer
  * @param fieldWaitsHeld  ticks a soldier there waits for its foe to open up before it strikes anyway, in a held line
  * @param fieldWaitsAdvance the same in an advance
  */
-public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double eats, double levyPrice, double guardPrice, double veteranPrice, double elitePrice, double championPrice, double paragonPrice, double fieldHealth, double fieldShots, double fieldShotHurts, int fieldWaitsHeld, int fieldWaitsAdvance) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.25, 3, 3.75, 4.75, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 1, 25, 50, 125, 250, 500, 1000, 2.5, 1.5, 1.4, 14, 7);
+public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double eats, double levyPrice, double guardPrice, double veteranPrice, double elitePrice, double championPrice, double paragonPrice, double fieldHealth, double fieldShots, double fieldShotHurts, double fieldPlayerHurts, double fieldHurtsPlayer, int fieldWaitsHeld, int fieldWaitsAdvance) {
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.25, 3, 3.75, 4.75, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 1, 25, 50, 125, 250, 500, 1000, 2.5, 1.5, 1.4, 1.5, 0.65, 14, 7);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -93,6 +95,8 @@ public record SquadTuning(int size, double levyStrength, double veteranStrength,
                 of(left, "field_health", u.fieldHealth, 0.5, 10),
                 of(left, "field_shots", u.fieldShots, 0.25, 10),
                 of(left, "field_shot_hurts", u.fieldShotHurts, 0.1, 10),
+                of(left, "field_player_hurts", u.fieldPlayerHurts, 0.1, 10),
+                of(left, "field_hurts_player", u.fieldHurtsPlayer, 0, 10),
                 (int) of(left, "field_waits_held", u.fieldWaitsHeld, 0, 200),
                 (int) of(left, "field_waits_advance", u.fieldWaitsAdvance, 0, 200));
         for (String id : left.keySet()) problems.add("unknown squads number " + id);

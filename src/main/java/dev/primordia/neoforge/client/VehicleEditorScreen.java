@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.vehicle.DesignEntry;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
@@ -34,16 +35,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The Vehicle Workshop's screen: the Shipyard's editor, for vehicles. The parts are the vehicle parts, in lists by what they
  * are for; the check, the numbers and the cost are a vehicle's; and it starts from a starter, a design in the town's
- * blueprint book, or one of the vehicles the town has, which is then refitted and not built anew. What it builds goes to the
+ * garage or their town's shelf, or one of the vehicles the town has, which is then refitted and not built anew. What it builds goes to the
  * server as the Workshop's messages always have, and the server checks it all again.
  */
 public class VehicleEditorScreen extends ShipEditorScreen {
@@ -88,13 +91,25 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     }
 
     private WorkshopPayloads.Open open;
-    /** The town's blueprint book, the last saved first. */
-    private final List<VehicleDesign> book = new ArrayList<>();
+    /** The designs in each list by where they stand in it, or none for one that can't be read here. */
+    private final Map<UUID, Optional<VehicleDesign>> read = new HashMap<>();
+    /** The saved design on the screen, or null. */
+    private WorkshopPayloads.Card card;
+    /** The lost vehicle that this would be again, or null. */
+    private WorkshopPayloads.Lost lost;
     /** The town's vehicle that is being changed and how it is now, or null for a new one. */
     private WorkshopPayloads.Mine mine;
     private VehicleDesign was;
     /** Sell was pressed once. */
     private boolean selling;
+    /** Delete was pressed once. */
+    private boolean deleting;
+    /** What was asked before a design is saved: another has its name, or there is no room and one has to go. */
+    private enum Asked { NOTHING, NAME, ROOM }
+    private Asked asked = Asked.NOTHING;
+    /** Whether that was for the town's shelf, which one has the name, and which one was picked to go. */
+    private boolean sharing;
+    private WorkshopPayloads.Card taken, going;
     /** The starter on the screen while nothing was changed on it, so that another may take its place. */
     private ShipLayout untouched;
     private ShipLayout statsOf, costOf;
@@ -105,7 +120,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     public VehicleEditorScreen(WorkshopPayloads.Open msg) {
         super(Tidepool.tr("vehicle.editor.title"), msg.pos(), ShipLayout.empty(""), first(msg), STARTERS);
         hear(msg);
-        if (book.isEmpty()) untouched = design;
+        if (open.garage().isEmpty() && open.shelf().isEmpty()) untouched = design;
         if (open.mine().stream().anyMatch(m -> m.can() == WorkshopPayloads.Can.CHANGE)) listFirst(); // the town's vehicles stand at its top
     }
 
@@ -127,8 +142,14 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     private void hear(WorkshopPayloads.Open msg) {
         open = msg;
         costOf = null;
-        book.clear();
-        for (String s : msg.book()) VehicleDesign.decode(s).ifPresent(book::add);
+        read.clear();
+        for (WorkshopPayloads.Card c : msg.garage()) read.put(c.id(), VehicleDesign.decode(c.code()));
+        for (WorkshopPayloads.Card c : msg.shelf()) read.put(c.id(), VehicleDesign.decode(c.code()));
+        for (WorkshopPayloads.Lost l : msg.lost()) read.put(l.id(), VehicleDesign.decode(l.code()));
+        // What was picked, as it is now.
+        card = card == null ? null : java.util.stream.Stream.concat(msg.garage().stream(), msg.shelf().stream()).filter(c -> c.id().equals(card.id())).findFirst().orElse(null);
+        lost = lost == null ? null : msg.lost().stream().filter(l -> l.id().equals(lost.id())).findFirst().orElse(null);
+        settled();
     }
 
     /** The Workshop has news: the design on the screen stays. */
@@ -138,6 +159,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             anew();
             say(Tidepool.tr("vehicle.editor.gone"));
         }
+        if (!msg.says().isEmpty()) say(msg.says());
         rebuildWidgets();
     }
 
@@ -195,7 +217,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** The Shipyard's words, but for those a vehicle has of its own. */
     @Override
     String word(String key, Object... args) {
-        String own = key.replaceFirst("^voyage\\.", "vehicle.") + (mine != null && key.startsWith("voyage.editor.refit") ? ".mine" : "");
+        String own = key.replaceFirst("^voyage\\.", "vehicle.") + (!key.startsWith("voyage.editor.refit") ? "" : mine != null ? ".mine" : lost != null ? ".lost" : "");
         return Tidepool.tr(I18n.exists("primordia.ui." + own) ? own : key, args);
     }
 
@@ -203,7 +225,9 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     /** Works on a new vehicle, and not on one the town has. */
     private void anew() {
-        selling = false;
+        settled();
+        card = null;
+        lost = null;
         mine = null;
         was = null;
         from = ShipLayout.empty("");
@@ -214,9 +238,11 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     private void change(WorkshopPayloads.Mine m) {
         VehicleDesign d = VehicleDesign.decode(m.design()).orElse(null);
         if (d == null) return;
+        settled();
+        card = null;
+        lost = null;
         mine = m;
         was = d;
-        selling = false;
         from = design = d.layout();
         nameValue = d.name();
         untouched = null;
@@ -226,12 +252,41 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     @Override
     void take(Own own) {
-        if (own.kind() == Own.Kind.OUT) change(open.mine().get(own.row()));
-        else whole(own.ship(), own.row() < starters());
+        if (asked == Asked.ROOM && own.kind() != Own.Kind.GARAGE && own.kind() != Own.Kind.TOWN) {
+            sayFull();
+            return;
+        }
+        switch (own.kind()) {
+            case OUT -> change(open.mine().get(own.row()));
+            case GARAGE, TOWN -> {
+                WorkshopPayloads.Card c = card(own);
+                if (asked == Asked.ROOM) letGo(c, own.kind() == Own.Kind.TOWN);
+                else {
+                    whole(own.ship(), false);
+                    card = c;
+                }
+            }
+            case LOST -> {
+                anew();
+                whole(own.ship(), false);
+                lost = open.lost().get(own.row());
+            }
+            default -> whole(own.ship(), true);
+        }
+    }
+
+    /** Nothing is asked any more, and nothing was pressed once. */
+    private void settled() {
+        selling = deleting = false;
+        asked = Asked.NOTHING;
+        taken = going = null;
     }
 
     /** Puts a whole vehicle in place of what is there. */
     private void whole(ShipLayout l, boolean starter) {
+        settled();
+        card = null;
+        lost = null;
         nameValue = l.name();
         change(l);
         untouched = starter ? design : null;
@@ -334,26 +389,55 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     @Override
     void refit() {
-        send(mine != null ? WorkshopPayloads.Action.REFIT : WorkshopPayloads.Action.BUILD);
+        if (mine != null) send(WorkshopPayloads.Action.REFIT, mine.id());
+        else send(WorkshopPayloads.Action.BUILD, lost == null ? null : lost.id());
         onClose();
     }
 
-    private void send(int action) {
-        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), action, code(), which()));
+    private void send(int action, UUID which) {
+        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), action, code(), Optional.ofNullable(which)));
     }
 
-    private Optional<java.util.UUID> which() {
-        return Optional.ofNullable(mine).map(WorkshopPayloads.Mine::id);
-    }
-
-    private void save() {
+    /** Saves the design to the player's garage or shares it with the town. Asks first where that needs an answer. */
+    private void save(boolean share) {
+        Tidepool.click();
+        settled();
+        sharing = share;
         VehicleDesign d = made();
-        send(WorkshopPayloads.Action.SAVE);
-        VehicleBook.Kept kept = VehicleBook.keep(book, d);
-        book.clear();
-        book.addAll(kept.book());
-        say(kept.as().map(b -> Tidepool.tr("vehicle.editor.saved", b.name())).orElseGet(() -> Tidepool.tr("vehicle.editor.book_full", VehicleRules.BOOK_SIZE)));
+        List<WorkshopPayloads.Card> into = share ? open.shelf() : open.garage();
+        List<DesignEntry> all = into.stream().map(WorkshopPayloads.Card::entry).toList();
+        int most = share ? VehicleRules.SHELF_SIZE : VehicleRules.GARAGE_SIZE;
+        var clash = VehicleBook.clash(all, d.name(), d.encode());
+        if (clash.isPresent()) {
+            asked = Asked.NAME;
+            taken = into.get(all.indexOf(clash.get()));
+            say(Tidepool.tr(share ? "vehicle.editor.name_taken.town" : "vehicle.editor.name_taken", taken.name()));
+        } else if (all.size() >= most && VehicleBook.has(all, d.name(), d.encode()).isEmpty()) room();
+        else send(share ? WorkshopPayloads.Action.SHARE : WorkshopPayloads.Action.SAVE, null);
         rebuildWidgets();
+    }
+
+    /** Asks which saved design to let go, to be picked in the list. */
+    private void room() {
+        asked = Asked.ROOM;
+        open(STARTERS);
+        sayFull();
+    }
+
+    private void sayFull() {
+        say(Tidepool.tr(sharing ? "vehicle.editor.full.town" : "vehicle.editor.full", sharing ? VehicleRules.SHELF_SIZE : VehicleRules.GARAGE_SIZE));
+    }
+
+    /** One was picked to go: it goes on the second press. */
+    private void letGo(WorkshopPayloads.Card c, boolean onShelf) {
+        if (onShelf != sharing || !c.mine()) sayFull();
+        else if (!c.equals(going)) {
+            going = c;
+            say(Tidepool.tr("vehicle.editor.let_go_sure", c.name()));
+        } else {
+            send(WorkshopPayloads.Action.SWAP, c.id());
+            settled();
+        }
     }
 
     /** What is carried changes while the screen is open, and so does what the Workshop has left to do. */
@@ -443,7 +527,13 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     String[] section(Entry e) {
         VehiclePartSpec s = spec(e);
         if (s == null && e.own() != null) {
-            String of = "primordia.ui.vehicle.whole." + (e.own().kind() == Own.Kind.OUT ? "mine" : e.own().row() < starters() ? "starter" : "book");
+            String of = "primordia.ui.vehicle.whole." + switch (e.own().kind()) {
+                case OUT -> "mine";
+                case LOST -> "lost";
+                case GARAGE -> "garage";
+                case TOWN -> "town";
+                default -> "starter";
+            };
             return new String[]{I18n.get(of), I18n.get(of + ".hint")};
         }
         if (s == null) return null;
@@ -554,18 +644,20 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         List<Entry> out = new ArrayList<>();
         String want = searched.strip().toLowerCase(Locale.ROOT);
         if (group == STARTERS && want.isEmpty()) {
-            int row = 0;
             for (int i = 0; i < open.mine().size(); i++) {
                 WorkshopPayloads.Mine m = open.mine().get(i);
                 ShipLayout l = VehicleDesign.decode(m.design()).map(VehicleDesign::layout).orElseGet(() -> ShipLayout.empty(m.name()));
                 out.add(Entry.of(new Own(Own.Kind.OUT, l, i, Tidepool.tr(m.equals(mine) ? "vehicle.editor.mine.now" : "vehicle.editor.mine.change"))));
             }
-            List<Entry> starters = new ArrayList<>();
+            for (int i = 0; i < open.lost().size(); i++) {
+                WorkshopPayloads.Lost l = open.lost().get(i);
+                out.add(Entry.of(new Own(Own.Kind.LOST, shape(l.id(), l.name()), i, Tidepool.tr("vehicle.editor.lost", l.day()))));
+            }
+            cards(out, Own.Kind.GARAGE, open.garage());
+            cards(out, Own.Kind.TOWN, open.shelf());
+            int row = 0;
             VehicleLooks looks = looks();
-            for (VehicleStarter s : VehicleStarter.values()) if (!s.flies() || air()) starters.add(Entry.of(new Own(Own.Kind.PLAN, s.layout(looks), row++, s.about)));
-            row = starters();
-            for (VehicleDesign d : book) out.add(Entry.of(new Own(Own.Kind.PLAN, d.layout(), row++, Tidepool.tr("vehicle.editor.in_book"))));
-            out.addAll(starters);
+            for (VehicleStarter s : VehicleStarter.values()) if (!s.flies() || air()) out.add(Entry.of(new Own(Own.Kind.PLAN, s.layout(looks), row++, s.about)));
             out.add(new Entry(null, null, null));
             return out;
         }
@@ -579,9 +671,31 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         return out;
     }
 
-    /** How many rows are starters: a design in the book has a number past them. */
-    private static int starters() {
-        return VehicleStarter.values().length;
+    private void cards(List<Entry> out, Own.Kind kind, List<WorkshopPayloads.Card> all) {
+        for (int i = 0; i < all.size(); i++) out.add(Entry.of(new Own(kind, shape(all.get(i).id(), all.get(i).name()), i, about(all.get(i), kind == Own.Kind.TOWN))));
+    }
+
+    /** A saved design's parts, or none where it can't be read. */
+    private ShipLayout shape(UUID id, String name) {
+        return read.getOrDefault(id, Optional.empty()).map(VehicleDesign::layout).orElseGet(() -> ShipLayout.empty(name));
+    }
+
+    /** A saved design's line in the list: what stands in its way first, then how many there are, then who made it. */
+    private String about(WorkshopPayloads.Card c, boolean onShelf) {
+        String lacks = lacks(c.id());
+        if (!lacks.isEmpty()) return lacks;
+        if (c.locked()) return Tidepool.tr("vehicle.editor.card.locked");
+        if (c.built() > 0) return Tidepool.tr("vehicle.editor.card.built", c.built());
+        return !onShelf ? Tidepool.tr("vehicle.editor.card.garage") : c.author().isEmpty() ? Tidepool.tr("vehicle.editor.card.town") : Tidepool.tr("vehicle.editor.card.by", c.author());
+    }
+
+    /** What a saved design needs that this world or this town hasn't got, or "". */
+    private String lacks(UUID id) {
+        VehicleDesign d = read.getOrDefault(id, Optional.empty()).orElse(null);
+        if (d == null) return Tidepool.tr("vehicle.editor.card.unread");
+        long gone = d.layout().modules().stream().filter(p -> VehicleParts.get(p.id()).isEmpty()).map(ShipLayout.Placed::id).distinct().count();
+        if (gone > 0) return Tidepool.tr("vehicle.editor.card.parts_gone", gone);
+        return !air() && FrameStats.domain(d.layout()) == Domain.AIR ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
     }
 
     private static VehiclePartSpec spec(Entry e) {
@@ -597,10 +711,18 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         return s != null && s.on().equals(Set.of(Domain.AIR));
     }
 
+    private WorkshopPayloads.Card card(Own own) {
+        return (own.kind() == Own.Kind.TOWN ? open.shelf() : open.garage()).get(own.row());
+    }
+
     /** What flies waits for the town to hold enough cities. */
     @Override
     String unlock(Entry e) {
         if (e.own() != null) {
+            if (e.own().kind() == Own.Kind.LOST) return read.get(open.lost().get(e.own().row()).id()).isEmpty() ? Tidepool.tr("vehicle.editor.card.unread") : "";
+            // One that can't be read is there only to be let go.
+            if (e.own().kind() == Own.Kind.GARAGE || e.own().kind() == Own.Kind.TOWN)
+                return asked == Asked.ROOM || read.get(card(e.own()).id()).isPresent() ? "" : Tidepool.tr("vehicle.editor.card.unread");
             WorkshopPayloads.Can can = e.own().kind() == Own.Kind.OUT ? open.mine().get(e.own().row()).can() : WorkshopPayloads.Can.CHANGE;
             return can == WorkshopPayloads.Can.CHANGE ? "" : Tidepool.tr("vehicle.editor.mine." + can.name().toLowerCase(Locale.ROOT));
         }
@@ -625,8 +747,22 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     @Override
     String tipFor(Entry e) {
-        if (e.own() != null && !unlock(e).isEmpty()) return Notify.text("civ.vehicles.cant_change." + open.mine().get(e.own().row()).can().name().toLowerCase(Locale.ROOT), VehicleRules.EDIT_RANGE).getString();
-        if (e.own() != null) return Tidepool.tr(e.own().kind() == Own.Kind.OUT ? "vehicle.editor.mine.tip" : e.own().row() < starters() ? "vehicle.editor.starter.tip" : "vehicle.editor.in_book.tip");
+        if (e.own() != null) switch (e.own().kind()) {
+            case OUT -> {
+                return unlock(e).isEmpty() ? Tidepool.tr("vehicle.editor.mine.tip")
+                        : Notify.text("civ.vehicles.cant_change." + open.mine().get(e.own().row()).can().name().toLowerCase(Locale.ROOT), VehicleRules.EDIT_RANGE).getString();
+            }
+            case LOST -> {
+                return open.lost().get(e.own().row()).about() + "\n" + (unlock(e).isEmpty() ? Tidepool.tr("vehicle.editor.lost.tip") : Tidepool.tr("vehicle.editor.card.unread.tip"));
+            }
+            case GARAGE, TOWN -> {
+                if (!unlock(e).isEmpty()) return Tidepool.tr("vehicle.editor.card.unread.tip");
+                return Tidepool.tr(asked == Asked.ROOM ? "vehicle.editor.let_go.tip" : "vehicle.editor.card.tip");
+            }
+            default -> {
+                return Tidepool.tr("vehicle.editor.starter.tip");
+            }
+        }
         if (e.module() == null) return Tidepool.tr("vehicle.editor.empty_ship.tip");
         return super.tipFor(e);
     }
@@ -745,22 +881,73 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     // ---- the keys' line and the paint -------------------------------------------------------------------------
 
-    /** Into the blueprint book, and to and from the vehicles the town has. */
+    /** Into the garage and onto the town's shelf, what can be done with a saved design, and to and from the vehicles the town has. */
     @Override
     void doors(List<Button> row) {
-        Button save = hint("", Tidepool.tr("vehicle.editor.save"), b -> save(), false, "vehicle.editor.save.tip");
+        if (asked == Asked.ROOM) settled(); // the list was closed with none picked
+        if (asked == Asked.NAME) {
+            if (taken.mine()) row.add(hint("", Tidepool.tr("vehicle.editor.replace"), b -> answer(WorkshopPayloads.Action.REPLACE), true, "vehicle.editor.replace.tip"));
+            row.add(hint("", Tidepool.tr("vehicle.editor.keep_both"), b -> answer(sharing ? WorkshopPayloads.Action.SHARE : WorkshopPayloads.Action.SAVE), true, "vehicle.editor.keep_both.tip"));
+            row.add(hint("", Tidepool.tr("vehicle.editor.dont_save"), b -> {
+                Tidepool.click();
+                settled();
+                say("");
+                rebuildWidgets();
+            }, false, "vehicle.editor.dont_save.tip"));
+            return;
+        }
+        Button save = hint("", Tidepool.tr("vehicle.editor.save"), b -> save(false), false, "vehicle.editor.save.tip");
         save.active = sound();
         row.add(save);
+        Button share = hint("", Tidepool.tr("vehicle.editor.share"), b -> save(true), false, "vehicle.editor.share.tip");
+        share.active = sound();
+        row.add(share);
+        if (card != null && mine == null) {
+            if (card.mine()) row.add(hint("", Tidepool.tr(deleting ? "vehicle.editor.delete_sure" : "vehicle.editor.delete"), b -> delete(), deleting, "vehicle.editor.delete.tip"));
+            if (open.leads() && open.shelf().contains(card)) row.add(hint("", Tidepool.tr(card.locked() ? "vehicle.editor.unlock" : "vehicle.editor.lock"), b -> {
+                Tidepool.click();
+                send(WorkshopPayloads.Action.LOCK, card.id());
+            }, card.locked(), "vehicle.editor.lock.tip"));
+        }
         if (mine != null) row.add(hint("", Tidepool.tr("vehicle.editor.as_new"), b -> {
             anew();
             Tidepool.click();
             rebuildWidgets();
         }, false, "vehicle.editor.as_new.tip"));
-        else if (!open.mine().isEmpty()) row.add(hint("", Tidepool.tr("vehicle.editor.mine"), b -> {
+        else if (card == null && !open.mine().isEmpty()) row.add(hint("", Tidepool.tr("vehicle.editor.mine"), b -> {
             Tidepool.click();
             open(STARTERS);
         }, false, "vehicle.editor.mine.open.tip"));
         if (mine != null) row.add(hint("", Tidepool.tr(selling ? "vehicle.editor.sell_sure" : "vehicle.editor.sell"), b -> sell(), selling, "vehicle.editor.sell.tip"));
+    }
+
+    /** Development screenshots: the first design of the garage opened, and then another saved under its name; or the first lost vehicle. */
+    void devGarage(boolean ask, boolean gone) {
+        take(new Own(gone ? Own.Kind.LOST : Own.Kind.GARAGE, shape(gone ? open.lost().get(0).id() : open.garage().get(0).id(), ""), 0, ""));
+        devOpen(0, "");
+        if (!ask) return;
+        design = VehicleStarter.CART_STARTER.layout(looks()).withName(nameValue);
+        save(false);
+    }
+
+    /** What to do about a name that is taken: put this in its place, or keep both, for which there must be room. */
+    private void answer(int action) {
+        Tidepool.click();
+        if (action != WorkshopPayloads.Action.REPLACE && (sharing ? open.shelf().size() >= VehicleRules.SHELF_SIZE : open.garage().size() >= VehicleRules.GARAGE_SIZE)) {
+            room();
+            return;
+        }
+        send(action, action == WorkshopPayloads.Action.REPLACE ? taken.id() : null);
+        settled();
+        rebuildWidgets();
+    }
+
+    /** Deletes the saved design on the screen, on the second press. What is on the screen stays there. */
+    private void delete() {
+        Tidepool.click();
+        if (deleting) send(WorkshopPayloads.Action.DELETE, card.id());
+        deleting = !deleting;
+        rebuildWidgets();
     }
 
     /** Sells the parked vehicle, on the second press. */
@@ -771,7 +958,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             rebuildWidgets();
             return;
         }
-        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), WorkshopPayloads.Action.SELL, was.encode(), which()));
+        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), WorkshopPayloads.Action.SELL, was.encode(), Optional.of(mine.id())));
         onClose();
     }
 

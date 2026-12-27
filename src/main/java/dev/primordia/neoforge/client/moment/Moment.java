@@ -32,6 +32,9 @@ public interface Moment {
 
     default void skip() {}
 
+    /** The skip key was pressed, not held: a moment may use it for something of its own. */
+    default void pressed(double seconds) {}
+
     /** Whether the skip hint shows before the player has pressed anything. */
     default boolean hintAtOnce() { return false; }
 

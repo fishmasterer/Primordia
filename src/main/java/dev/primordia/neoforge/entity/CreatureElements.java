@@ -17,6 +17,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import javax.annotation.Nullable;
@@ -65,8 +66,17 @@ public final class CreatureElements {
     /** The layer something is in, or null in the shallows, where everyone can go. */
     @Nullable
     private static Dwelling layer(Entity e) {
-        if (!e.isInWaterOrBubble()) return Dwelling.LAND;
-        return e.isUnderWater() || !e.onGround() && e.getFluidHeight(FluidTags.WATER) > e.getFluidJumpThreshold() ? Dwelling.WATER : null;
+        if (e.isUnderWater() || afloat(e)) return Dwelling.WATER;
+        return e.isInWaterOrBubble() ? null : Dwelling.LAND;
+    }
+
+    /**
+     * Whether it swims, with nothing underfoot: deep in the water, or with more water under it. How deep it sits isn't
+     * enough, as a swimmer at the top bobs about the very depth that Minecraft floats it at.
+     */
+    private static boolean afloat(Entity e) {
+        return !e.onGround() && !e.isPassenger() && !(e instanceof Player p && p.getAbilities().flying)
+                && (e.getFluidHeight(FluidTags.WATER) > e.getFluidJumpThreshold() || e.level().getFluidState(e.blockPosition().below()).is(FluidTags.WATER));
     }
 
     private boolean reaches(@Nullable Dwelling layer) { return layer == null || canStay(layer); }
