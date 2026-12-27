@@ -95,7 +95,7 @@ public final class BuildingLevels {
             case HOUSE -> "Room for " + TownEffects.citizens(level) + " citizens";
             case GRANARY -> "Food store x" + number(1 + f) + trade(level, ", and " + Trade.FEEDS + " who bring food in eat nothing from it");
             case WATCHTOWER -> "Shoots " + TownEffects.towerRange(level) + " blocks" + (level >= MAX ? ", and warns of raids 2 days earlier" : "");
-            case BARRACKS -> TownEffects.guards(level) + " guard posts";
+            case BARRACKS -> TownEffects.guards(level) + " guard posts" + (level == dev.primordia.core.civ.war.CaptiveRules.JAIL_LEVEL ? ", and a Jail for " + dev.primordia.core.civ.war.CaptiveRules.JAIL + " captives" : "");
             case MARKET -> "Earns " + CivTuning.money(earns + (level >= MAX ? Trade.STALL_MONEY : 0)) + " money a day";
             case WORKSHOP -> "Earns " + CivTuning.money(earns) + " money a day" + trade(level, ", and buildings near it mend by themselves");
             case TEMPLE -> "Entertains " + (int) (dev.primordia.core.civ.mood.MoodValue.LEISURE_CITIZENS.get() * f) + " citizens" + trade(level, ", and the wounded mend faster");
