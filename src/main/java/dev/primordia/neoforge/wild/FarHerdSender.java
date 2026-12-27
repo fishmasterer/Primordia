@@ -9,6 +9,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.species.GenomeSync;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.wild.spawn.SpawnProbe;
 import dev.primordia.neoforge.wild.spawn.WildSpawner;
 import net.minecraft.core.BlockPos;
@@ -21,14 +22,18 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -53,9 +58,10 @@ public final class FarHerdSender {
 
     @SubscribeEvent
     static void tick(PlayerTickEvent.Post e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || Math.floorMod(p.server.getTickCount() + p.getId() * 7, EVERY) != 0) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || Math.floorMod(p.server.getTickCount() + p.getId() * 7, EVERY) != 0
+                || !p.connection.hasChannel(FarHerdsPayload.TYPE)) return;
         List<FarHerdsPayload.Herd> now = near(p), was = TOLD.get().getOrDefault(p.getUUID(), List.of());
-        if (now.equals(was)) return;
+        if (new HashSet<>(now).equals(new HashSet<>(was))) return; // walking only changes which is nearest
         for (FarHerdsPayload.Herd h : now) for (Design d : DESIGNS.get().values()) if (d.key == h.key()) GenomeSync.ensureSent(p, d.key, d.tag);
         if (Net.send(p, new FarHerdsPayload(now))) TOLD.get().put(p.getUUID(), now);
     }
@@ -66,14 +72,17 @@ public final class FarHerdSender {
         if (level.dimension() != Level.OVERWORLD || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || WildSpawner.config().density() <= 0) return List.of();
         int sees = Math.min(p.requestedViewDistance(), p.server.getPlayerList().getViewDistance()) * 16;
         List<FarHerdsPayload.Herd> out = new ArrayList<>();
+        // The hashed seed clients have anyway: the real one could be worked back from what is sent.
+        long world = BiomeManager.obfuscateSeed(level.getSeed());
         // From a little nearer than they are drawn, so that a step back doesn't wait for news.
-        for (FarHerds.Spot s : FarHerds.around(level.getSeed(), p.getX(), p.getZ(), FarHerds.NEAREST - 24, sees + 16, level.getGameTime())) {
+        for (FarHerds.Spot s : FarHerds.around(world, p.getX(), p.getZ(), FarHerds.NEAREST - 24, sees + 16, level.getGameTime())) {
             if (out.size() >= FarHerds.MOST) break;
-            if (!level.hasChunk(s.x() >> 4, s.z() >> 4)) continue;
-            BlockPos at = new BlockPos(s.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE, s.x(), s.z()), s.z());
+            LevelChunk chunk = level.getChunkSource().getChunkNow(s.x() >> 4, s.z() >> 4); // never waits for land to be made
+            if (chunk == null) continue;
+            BlockPos at = new BlockPos(s.x(), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, s.x() & 15, s.z() & 15) + 1, s.z());
             Holder<Biome> biome = level.getBiome(at);
-            if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) || !level.getFluidState(at.below()).isEmpty()) continue;
-            Design d = design(level, biome, s.slot());
+            if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) || !chunk.getFluidState(at.below()).isEmpty()) continue;
+            Design d = design(level, TerraChunks.nativeBiome(level, at), s.slot());
             if (d.key != 0) out.add(new FarHerdsPayload.Herd(d.key, s));
         }
         return out;
@@ -87,6 +96,10 @@ public final class FarHerdSender {
             return GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().map(t -> new Design(GenomeSync.key((CompoundTag) t), (CompoundTag) t)).orElse(new Design(0, null));
         });
     }
+
+    /** New data may bring new parts, and with them other species. */
+    @SubscribeEvent
+    static void reloaded(OnDatapackSyncEvent e) { if (e.getPlayer() == null) DESIGNS.get().clear(); }
 
     /** A client forgets them with the world it is in. */
     private static void forget(PlayerEvent e) { TOLD.get().remove(e.getEntity().getUUID()); }

@@ -62,8 +62,8 @@ Only in the overworld, and only at RICH. `core/air` and `core/wild/FarHerds` hol
 | Far herds | `FarHerds`, `FarHerdSender`, `FarHerdsClient` | See below |
 
 Real wild creatures live only within about 96 blocks of a player. The herds seen from 100 blocks on are figures that show which
-wild species lives in that land: they can't be reached, hunted or counted, and shrink away before anybody gets there. The world's seed and
-the time say where each herd is, so nothing is saved. Every 2 seconds the server works out the herds near each player, in loaded
+wild species lives in that land: they can't be reached, hunted or counted, and shrink away before anybody gets there. The world's hashed seed
+(the one clients have anyway) and the time say where each herd is, so nothing is saved. Every 2 seconds the server works out the herds near each player, in loaded
 land only, and sends the list (`FarHerdsPayload`: a design's key, a place, a count and a seed for each, 12 herds at most) if it has
 changed. The client works out every member's place and step from that, 60 figures at most. They are drawn 1.6 to 2.6 times life
 size, as they could not be told from the grass otherwise. With mob spawning off there are none.
