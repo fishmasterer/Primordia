@@ -31,10 +31,23 @@ public final class FarHerds {
     /**
      * One herd.
      *
-     * @param slot which of its land's species it is, from the biggest: two in three herds are of the two biggest
+     * @param slot which of its land's species it is, from the biggest: two in three herds are of the two biggest; {@link #SHOAL} for one in the sea
      * @param seed what its members' places are drawn from
      */
     public record Spot(int x, int z, int slot, int count, int seed) {}
+
+    /** The slot of a shoal: it breaks the surface of the sea far out, a back here and a leap there. */
+    public static final int SHOAL = 16;
+
+    /** How high a member's feet are over the water: under it but for its back, and now and then up in a leap. */
+    public static double overWater(Spot s, int i, double time) {
+        double t = time / 90 + new SplittableRandom(s.seed * 53L + i).nextDouble() * 5;
+        long round = (long) Math.floor(t);
+        double k = t - round;
+        boolean leaps = new SplittableRandom(s.seed * 53L + i * 977L + round).nextInt(5) == 0;
+        if (leaps && k < 0.3) return -0.6 + 1.9 * Math.sin(Math.PI * k / 0.3);
+        return -0.6 + 0.15 * Math.sin(2 * Math.PI * k);
+    }
 
     /** Where one member is, which way it faces (degrees, as a body's yaw) and how far it is through a step, or less than 0: it stands. */
     public record Place(double x, double z, double yaw, double step) {}

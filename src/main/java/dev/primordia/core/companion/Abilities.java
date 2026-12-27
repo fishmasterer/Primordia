@@ -70,6 +70,7 @@ public final class Abilities {
     /** Lure light: lifts the dark near it, and is noticed from further off. The social display has the same id. */
     public static final String GLOW = "primordia:glow";
     /** Antennae: every so often, creatures near show through rock. */
+    public static final String SIDE_LINE = "primordia:side_line";
     public static final String ECHO = "primordia:echo";
 
     /** Spark gland on land (the Tide Pool's zap): the next bite stuns, then it recharges. */
@@ -126,6 +127,7 @@ public final class Abilities {
             .builtin(SLIME_SKIN, AbilityDef.passive(SLIME_SKIN, "Slime skin", "A body with no lungs lasts two minutes out of water."))
             .builtin(LIDDED_EYES, AbilityDef.passive(LIDDED_EYES, "Lidded eyes", "The open sky never dazzles you."))
             .builtin(GLOW, AbilityDef.passive(GLOW, "Glow", "Lights the dark around you, but hunters notice you from twice as far."))
+            .builtin(SIDE_LINE, AbilityDef.passive(SIDE_LINE, "Side line", "Under water you feel schools and big bodies within 32 blocks. A strip at the top shows where."))
             .builtin(ECHO, AbilityDef.passive(ECHO, "Echo", "Every 20 seconds you feel where creatures near you are, even through rock."))
             .builtin(TOUCH_SHOCK, AbilityDef.passive(TOUCH_SHOCK, "Touch shock", "Your next bite stuns for a moment, then the gland recharges."))
             .builtin(INK_PUFF, AbilityDef.passive(INK_PUFF, "Ink puff", "When hurt, a puff of ink behind you makes the chaser lose you for a few seconds."))

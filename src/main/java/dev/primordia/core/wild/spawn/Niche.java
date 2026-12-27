@@ -68,14 +68,19 @@ public record Niche(String id, int slot, Context context, Bucket bucket, int wei
         }
     }
 
-    /** Limits on what the generator may build for this niche. Empty lists mean no limit. */
-    public record Body(List<String> diet, List<String> plans, List<String> abilities, String move, double maxScale) {
+    /** Limits on what the generator may build for this niche. Empty lists mean no limit. {@code parts} are always worn, a mouth among them in place of its own. */
+    public record Body(List<String> diet, List<String> plans, List<String> abilities, String move, double maxScale, List<String> parts) {
         public static final Body ANY = new Body(List.of(), List.of(), List.of(), "walker", 0);
+
+        public Body(List<String> diet, List<String> plans, List<String> abilities, String move, double maxScale) {
+            this(diet, plans, abilities, move, maxScale, List.of());
+        }
 
         public Body {
             diet = List.copyOf(diet);
             plans = List.copyOf(plans);
             abilities = List.copyOf(abilities);
+            parts = List.copyOf(parts);
         }
     }
 }
