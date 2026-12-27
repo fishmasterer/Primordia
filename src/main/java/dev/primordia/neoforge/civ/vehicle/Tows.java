@@ -1,9 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
-import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.vehicle.VehiclePad;
-import dev.primordia.neoforge.civ.TownSavedData;
-import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
@@ -16,7 +13,6 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -58,7 +54,7 @@ public final class Tows {
 
     static boolean stands(MinecraftServer server, GlobalPos workshop) {
         ServerLevel level = server.getLevel(workshop.dimension());
-        return level != null && level.getBlockState(workshop.pos()).is(Vehicles.WORKSHOP.get());
+        return level != null && level.getBlockState(workshop.pos()).getBlock() instanceof VehicleWorkshopBlock;
     }
 
     /** Whether nobody uses a vehicle: no rider, no crew's orders, no work on it, and no fight round it. */
@@ -87,7 +83,7 @@ public final class Tows {
             }
             missed.get().remove(id);
             data.setTow(id, null);
-            if (town != null) tell(server, town, "civ.vehicles.tow.lost", data.fleet(town).get(id));
+            if (town != null) Owners.tell(server, town, "civ.vehicles.tow.lost", data.fleet(town).get(id));
         });
     }
 
@@ -95,29 +91,24 @@ public final class Tows {
         ServerLevel to = server.getLevel(tow.workshop().dimension());
         if (!idle(v) || to == null) {
             data.setTow(v.getUUID(), null);
-            tell(server, v.town(), "civ.vehicles.tow.off", v.design().name());
+            Owners.tell(server, v.keeper(), "civ.vehicles.tow.off", v.design().name());
             return;
         }
         to.getChunk(tow.workshop().pos());
         if (!stands(server, tow.workshop())) {
             data.setTow(v.getUUID(), null);
-            tell(server, v.town(), "civ.vehicles.tow.no_pad", v.design().name());
+            Owners.tell(server, v.keeper(), "civ.vehicles.tow.no_pad", v.design().name());
             return;
         }
         // While the pad is taken it waits where it is.
         if (!Pads.park(to, tow.workshop().pos(), v)) {
-            if (tow.at() + LOOK_EVERY > server.overworld().getGameTime()) tell(server, v.town(), "civ.vehicles.tow.waits", v.design().name());
+            if (tow.at() + LOOK_EVERY > server.overworld().getGameTime()) Owners.tell(server, v.keeper(), "civ.vehicles.tow.waits", v.design().name());
             return;
         }
         data.setTow(v.getUUID(), null);
         Vec3 at = tow.workshop().pos().getCenter();
         to.playSound(null, at.x, at.y, at.z, dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_CREAK.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.9f);
-        tell(server, v.town(), "civ.vehicles.tow.home", v.design().name());
-    }
-
-    private static void tell(MinecraftServer server, UUID town, String key, Object... args) {
-        Optional<Town> t = TownSavedData.get(server).get(town);
-        t.ifPresent(x -> Notify.newsAll(server, RivalCities.members(server, x), Notify.Tone.NEWS, key, args));
+        Owners.tell(server, v.keeper(), "civ.vehicles.tow.home", v.design().name());
     }
 
     /** Makes every tow due now (tests). */

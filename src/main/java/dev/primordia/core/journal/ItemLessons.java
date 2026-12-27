@@ -92,6 +92,7 @@ public final class ItemLessons {
             Map.entry("survey_flag", "travel"),
             Map.entry("shaper_stake", "travel"),
             Map.entry("vehicle_workshop", "vehicles"),
+            Map.entry("field_workshop", "own_vehicles"),
             Map.entry("charter", "charters"),
             Map.entry("guard_post", "defence"),
             Map.entry("war_banner", "siege"),

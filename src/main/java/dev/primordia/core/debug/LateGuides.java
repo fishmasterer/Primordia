@@ -51,6 +51,14 @@ final class LateGuides {
                             step("Use the Builder's Mallet on the damaged wagon until it is whole, then once more.", "Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.")),
                     List.of(HALL)),
 
+            new Guide("own_vehicles", "Vehicles of your own", TestGuides.WAR, "0.42.0", "A Field Workshop builds vehicles that are yours and not your town's.",
+                    "A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.",
+                    List.of(step("Hold the Field Workshop and place it on clear ground, then use it.", "An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles."),
+                            step("Pick the Cart and Change it first. Look for the weapons.", "They are greyed, and a line says that a vehicle of your own can't carry them."),
+                            step("Build the Cart, then open the Yard again and try to build one more.", "It says that you have 2 of 2."),
+                            step("With a second player, not of your team or town, use the rover and strike it.", "A line says whose it is. They can't open it, drive it or hurt it.")),
+                    List.of(HALL, STOCK)),
+
             new Guide("first_flights", "First flights", SPACE, NEXT, "Take off, and learn to fly over your own town.",
                     "A town with a Launch Pad, and a Dart on it with a full tank. You stand beside it.",
                     List.of(step("Step into the ship and hold jump.", "It lifts off, and the line at the top shows the first step of flight school."),

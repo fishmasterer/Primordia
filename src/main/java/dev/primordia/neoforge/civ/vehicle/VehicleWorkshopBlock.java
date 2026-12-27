@@ -28,7 +28,7 @@ import javax.annotation.Nullable;
 /**
  * The Vehicle Workshop (research 5, "Vehicles"): a town member uses it to design a vehicle from parts, pays the
  * vanilla materials, and it goes up on the pad before the block ({@link Pads}), where it is changed and mended too. It
- * works once the town has a finished Workshop building.
+ * works once the town has a finished Workshop building. The Field Workshop is the same block for vehicles of a player's own.
  */
 public class VehicleWorkshopBlock extends BaseEntityBlock {
     public static final MapCodec<VehicleWorkshopBlock> CODEC = simpleCodec(VehicleWorkshopBlock::new);
@@ -109,6 +109,6 @@ public class VehicleWorkshopBlock extends BaseEntityBlock {
     @Override
     public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext ctx,
                                 java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
-        lines.add(net.minecraft.network.chat.Component.translatable("block.primordia.vehicle_workshop.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(net.minecraft.network.chat.Component.translatable(getDescriptionId() + ".tip").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

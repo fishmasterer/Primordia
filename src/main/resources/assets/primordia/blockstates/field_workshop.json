@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "primordia:block/field_workshop" },
+    "facing=east": { "model": "primordia:block/field_workshop", "y": 90 },
+    "facing=south": { "model": "primordia:block/field_workshop", "y": 180 },
+    "facing=west": { "model": "primordia:block/field_workshop", "y": 270 }
+  }
+}

@@ -78,6 +78,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private VehicleDesign design = VehicleDesign.starter(VehicleLooks.DEFAULT);
     private VehicleRules.Stats stats = VehicleRules.stats(design);
     @Nullable private UUID town;
+    /** Whose own it is, where it is no town's. */
+    @Nullable private UUID owner;
     private final SimpleContainer hold = new SimpleContainer(VehicleRules.MAX_HOLD);
     private VehicleRules.Ground ground = VehicleRules.Ground.ROUGH;
     /** Server: the rival city whose land it is on, for {@code Arrived}. */
@@ -183,6 +185,22 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Nullable
     public UUID town() {
         return town;
+    }
+
+    /** The player whose own vehicle it is, or null. */
+    @Nullable
+    public UUID owner() {
+        return owner;
+    }
+
+    public void setOwner(@Nullable UUID player) {
+        owner = player;
+    }
+
+    /** Whom it is kept for in {@link VehicleSavedData}: its town, else the player whose own it is, else null. */
+    @Nullable
+    public UUID keeper() {
+        return town != null ? town : owner;
     }
 
     /** The hold: the first {@link #holdSlots()} slots are usable. */
@@ -296,7 +314,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** One second for its plate: how far it went, on its own wheels, and whether a load was taken off it. */
     private void record() {
-        if (town == null || sortie != null || knockedOut()) return;
+        if (keeper() == null || sortie != null || knockedOut()) return;
         // Not where it was towed or taken: nothing drives this far in a second.
         if (wentLately > 0.05 && wentLately < 40) plate = plate.went(wentLately);
         if (hold.isEmpty()) {
@@ -316,7 +334,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             ItemStack s = hold.removeItemNoUpdate(i);
             if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
         }
-        if (town != null) VehicleSavedData.get(sl.getServer()).addVehicle(town, getUUID(), to.name(), refitOf);
+        if (keeper() != null) VehicleSavedData.get(sl.getServer()).addVehicle(keeper(), getUUID(), to.name(), refitOf);
         sl.playSound(null, blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.3f);
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1, getZ(), 12, 1, 0.5, 1, 0);
     }
@@ -393,6 +411,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (coal > 0) tag.putInt("Coal", coal);
         if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);
+        if (owner != null) tag.putUUID("Owner", owner);
         NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, hold.getItem(i));
         CompoundTag h = new CompoundTag();
@@ -427,6 +446,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         });
         unread = VehicleDesign.decode(tag.getString("Design")).isPresent() || tag.getString("Design").isBlank() ? null : tag.getString("Design");
         town = tag.hasUUID("Town") ? tag.getUUID("Town") : null;
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         super.readAdditionalSaveData(tag);
         NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("Hold"), items, registryAccess());
@@ -523,7 +543,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         if (player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem && Errands.pointed(sp, this)) return InteractionResult.CONSUME;
         if (!Vehicles.mayUse(sp, this)) {
-            Notify.bar(sp, Notify.Tone.DANGER, "civ.vehicle_entity.this_vehicle_belongs_another");
+            Notify.bar(sp, Notify.Tone.DANGER, owner != null ? "civ.vehicles.own.theirs" : "civ.vehicle_entity.this_vehicle_belongs_another");
             return InteractionResult.CONSUME;
         }
         if (refitting()) {
@@ -1254,7 +1274,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (level() instanceof ServerLevel l && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && Guard.keeps(l, this, source)) return false;
         boolean hit = super.hurt(source, (float) (amount * armour(source)));
         if (hit) struckAt = level().getGameTime();
-        if (hit && town != null && source.getEntity() instanceof LivingEntity && !level().isClientSide) {
+        if (hit && keeper() != null && source.getEntity() instanceof LivingEntity && !level().isClientSide) {
             if (level().getGameTime() - foughtAt > VehiclePlate.FIGHT_ENDS) plate = plate.fought();
             foughtAt = level().getGameTime();
         }
@@ -1321,8 +1341,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide && reason.shouldDestroy() && town != null)
-            VehicleSavedData.get(((ServerLevel) level()).getServer()).removeVehicle(town, getUUID());
+        if (!level().isClientSide && reason.shouldDestroy() && keeper() != null)
+            VehicleSavedData.get(((ServerLevel) level()).getServer()).removeVehicle(keeper(), getUUID());
         super.remove(reason);
     }
 

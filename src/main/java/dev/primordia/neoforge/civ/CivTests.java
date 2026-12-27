@@ -121,6 +121,7 @@ public final class CivTests {
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
                 case "vehicle_wrecks" -> vehicleWrecks(p);
+                case "own_vehicles" -> ownVehicles(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -532,6 +533,26 @@ public final class CivTests {
     }
 
     /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
+    private static String ownVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName("Rover");
+        var rover = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, Towns.hallOf(t).offset(5, 0, 5), design, null, 0);
+        if (rover == null) throw new Refused("there is no room for a cart by your Hall");
+        rover.setOwner(p.getUUID());
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), rover.getUUID(), "Rover");
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.civ.vehicle.Vehicles.FIELD_WORKSHOP_ITEM.get(), 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.OAK_LOG, 32);
+        give(p, Items.STICK, 32);
+        give(p, Items.IRON_INGOT, 32);
+        give(p, Items.CHEST, 4);
+        return ready(p, t) + ". A rover of your own stands here";
+    }
+
     private static String vehicleWrecks(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(p.server, t);

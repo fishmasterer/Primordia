@@ -242,6 +242,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         ShipLayout l = design;
         List<Line> out = new ArrayList<>();
         if (mine != null && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(was, made(), air()).get(0), true, null, null, null, false, "", Optional::empty));
+        if (open.own()) l.modules().stream().filter(p -> armed(VehicleParts.spec(p).orElse(null))).findFirst().ifPresent(p -> out.add(new Line(Tidepool.tr("vehicle.editor.unarmed.line"), true, p, null, null, false, "", Optional::empty)));
         for (VehicleCheck.Issue i : VehicleCheck.of(l, air())) out.add(new Line(i.text(), i.error(), i.where(), null, null, false, "", () -> VehicleCheck.fix(i, l)));
         return out;
     }
@@ -253,6 +254,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         if (!open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
         boolean harvests = stats().purpose() == FrameStats.Purpose.HARVESTER;
+        if (open.own()) return open.fleet().room(false) ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
         return open.fleet().room(harvests) ? "" : Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests), open.fleet().most(harvests)).getString();
     }
 
@@ -384,6 +386,11 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return s != null && s.on().equals(Set.of(Domain.AIR));
     }
 
+    /** Whether a part is a weapon that a player's own vehicle can't have. */
+    private boolean armed(VehiclePartSpec s) {
+        return open.own() && s != null && s.group() == Group.FIGHT;
+    }
+
     /** The parts this world has, but for those of the air where nothing flies. */
     private List<String> all() {
         return VehicleParts.ids().stream().filter(id -> open.air() != WorkshopPayloads.Open.AIR_OFF || !airOnly(VehicleParts.get(id).map(VehicleParts.Part::does).orElse(null))).toList();
@@ -392,7 +399,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     /** Fills the shelf: the open list in its order, or whatever has the word that is looked for in its name. */
     private void fill() {
         String want = searched.strip().toLowerCase(Locale.ROOT);
-        Object of = List.of(want, group, VehicleParts.version(), open.air());
+        Object of = List.of(want, group, VehicleParts.version(), open.air(), open.own());
         if (of.equals(shelfOf)) return;
         shelfOf = of;
         shelf.clear();
@@ -408,6 +415,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     /** What flies waits for the town to hold enough cities. */
     @Override
     String unlock(Entry e) {
+        if (armed(spec(e))) return Tidepool.tr("vehicle.editor.unarmed");
         return !air() && airOnly(spec(e)) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
     }
 

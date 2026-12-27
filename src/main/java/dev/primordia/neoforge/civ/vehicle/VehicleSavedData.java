@@ -29,7 +29,8 @@ import java.util.UUID;
 
 /**
  * Vehicles, readable with nobody online: each player's garage of saved designs, each town's shelf of them, every vehicle a
- * town owns or is building, for the daily upkeep and the limit, those it lost and what lies about of them.
+ * town or player owns or is building, for the daily upkeep and the limit, those they lost and what lies about of them. What is kept
+ * for a town is kept in the same way for a player with vehicles of their own, under the player's id ({@link Owners}).
  */
 public final class VehicleSavedData extends SavedData {
     public static final String NAME = "primordia_vehicles";
@@ -45,6 +46,9 @@ public final class VehicleSavedData extends SavedData {
      * @param adopt  it is from before vehicles knew their design, so {@code design} is only the one with its name: that is put right once it is loaded
      */
     private record Craft(String name, @Nullable UUID design, boolean adopt) {}
+
+    /** The keepers of what follows that are players with vehicles of their own; the others are towns. */
+    private final Set<UUID> own = new HashSet<>();
 
     private final Map<UUID, Map<UUID, Craft>> fleets = new LinkedHashMap<>();
     /** The vehicles a town lost, the last first. */
@@ -67,6 +71,16 @@ public final class VehicleSavedData extends SavedData {
 
     public static VehicleSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    /** Whether a keeper of vehicles is a player, with vehicles of their own, and not a town. */
+    public boolean own(UUID keeper) {
+        return own.contains(keeper);
+    }
+
+    /** Notes that a player keeps vehicles of their own. */
+    public void keepsOwn(UUID player) {
+        if (own.add(player)) setDirty();
     }
 
     /** A player's own designs. */
@@ -322,9 +336,11 @@ public final class VehicleSavedData extends SavedData {
         ids.addAll(builds.keySet());
         ids.addAll(lost.keySet());
         ids.addAll(wrecks.keySet());
+        ids.addAll(own);
         for (UUID id : ids) {
             CompoundTag c = new CompoundTag();
             c.putUUID("Town", id);
+            if (own.contains(id)) c.putBoolean("Own", true); // it is a player
             c.put("Shelf", designs(shelf(id)));
             ListTag f = new ListTag();
             fleets.getOrDefault(id, Map.of()).forEach((v, craft) -> {
@@ -420,6 +436,7 @@ public final class VehicleSavedData extends SavedData {
             CompoundTag c = (CompoundTag) t;
             if (!c.hasUUID("Town")) continue;
             UUID id = c.getUUID("Town");
+            if (c.getBoolean("Own")) d.own.add(id);
             List<DesignEntry> shelf = designs(c.getList("Shelf", Tag.TAG_COMPOUND));
             if (!shelf.isEmpty()) d.shelves.put(id, shelf);
             Map<UUID, Craft> f = new LinkedHashMap<>();

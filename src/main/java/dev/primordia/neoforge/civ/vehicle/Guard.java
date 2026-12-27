@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What keeps a town's vehicle whole (docs/vehicles.md, "Who may do what"): who may hurt it, a mallet that mends it where it is, and the
+ * What keeps a town's vehicle, or a player's own, whole (docs/vehicles.md, "Who may do what"): who may hurt it, a mallet that mends it where it is, and the
  * tow home of one that is left in another town's way.
  */
 final class Guard {
@@ -40,21 +40,22 @@ final class Guard {
         return by instanceof OwnableEntity o ? o.getOwnerUUID() : null;
     }
 
-    /** Whether a blow on one of a town's vehicles counts for nothing. A player whose blow does is told why. */
+    /** Whether a blow on somebody's vehicle counts for nothing. A player whose blow does is told why. */
     static boolean keeps(ServerLevel level, VehicleEntity v, DamageSource source) {
-        if (v.town() == null || v.sortie() != null) return false;
+        if (v.keeper() == null || v.sortie() != null) return false;
         MinecraftServer server = level.getServer();
+        UUID side = Owners.side(server, v.keeper()); // null for the own of a player with no town, whom nobody is at war with
         UUID player = player(source.getEntity()), theirs = player == null ? null : RivalCities.townOf(server, player).map(Town::id).orElse(null);
-        WreckRules.Striker by = player != null ? v.town().equals(theirs) ? WreckRules.Striker.OWN : WreckRules.Striker.PLAYER
+        WreckRules.Striker by = player != null ? Owners.owns(server, player, v.keeper()) ? WreckRules.Striker.OWN : WreckRules.Striker.PLAYER
                 : source.getEntity() instanceof LivingEntity ? WreckRules.Striker.CREATURE : WreckRules.Striker.NOBODY;
         boolean war = switch (by) {
-            case PLAYER -> theirs != null && TownWars.between(server, theirs, v.town()).isPresent();
-            case NOBODY -> TownWars.switchOn() && TownWars.wars(server).stream().anyMatch(w -> v.town().equals(w.attacker()) || v.town().equals(w.defender()));
+            case PLAYER -> theirs != null && side != null && !theirs.equals(side) && TownWars.between(server, theirs, side).isPresent();
+            case NOBODY -> TownWars.switchOn() && TownWars.wars(server).stream().anyMatch(w -> w.attacker().equals(side) || w.defender().equals(side));
             default -> false;
         };
-        boolean home = Claims.ownerAt(server, level.dimension(), v.blockPosition()).filter(new Claimant(Claimant.SETTLEMENT, v.town())::equals).isPresent();
+        boolean home = Claims.ownerAt(server, level.dimension(), v.blockPosition()).filter(land -> Owners.land(server, v.keeper(), land)).isPresent();
         if (WreckRules.hurts(by, KnockOuts.spared(level, v), war, home, v.getPassengers().isEmpty())) return false;
-        if (by == WreckRules.Striker.PLAYER && source.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, war ? "civ.vehicles.guard.home" : "civ.vehicles.guard.theirs");
+        if (by == WreckRules.Striker.PLAYER && source.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, war ? "civ.vehicles.guard.home" : v.owner() != null ? "civ.vehicles.own.guard" : "civ.vehicles.guard.theirs");
         return true;
     }
 
@@ -95,8 +96,8 @@ final class Guard {
 
     /** One second of a vehicle on this land: one that stands empty on another town's pad or in its gate for long enough is towed home. */
     static void inTheWay(ServerLevel level, VehicleEntity v, Optional<Claimant> land) {
-        UUID other = land.filter(o -> Claimant.SETTLEMENT.equals(o.kind()) && !o.id().equals(v.town())).map(Claimant::id).orElse(null);
-        if (v.town() == null || other == null || !v.getPassengers().isEmpty() || v.trip() != null || v.refitting() || KnockOuts.fighting(level, v)) {
+        UUID other = land.filter(o -> v.keeper() != null && Claimant.SETTLEMENT.equals(o.kind()) && !Owners.land(level.getServer(), v.keeper(), o)).map(Claimant::id).orElse(null);
+        if (other == null || !v.getPassengers().isEmpty() || v.trip() != null || v.refitting() || KnockOuts.fighting(level, v)) {
             v.inTheWay = 0;
             return;
         }

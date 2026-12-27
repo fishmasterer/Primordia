@@ -115,6 +115,11 @@ public final class VehicleRules {
         return d.parts().stream().anyMatch(p -> p.siegeJob() || p.plating());
     }
 
+    /** Whether it has a weapon aboard. Only a town builds those: a player's own vehicle has none. */
+    public static boolean armed(VehicleDesign d) {
+        return FleetRules.purpose(d) == FrameStats.Purpose.MILITARY;
+    }
+
     public static boolean valid(VehicleDesign d) {
         return problems(d).isEmpty();
     }

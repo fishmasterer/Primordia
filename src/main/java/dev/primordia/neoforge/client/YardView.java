@@ -86,7 +86,7 @@ public final class YardView {
         if (there) return;
         workshop = null;
         seen = null;
-        if (mc.level == null || mc.player == null || !mc.level.isLoaded(at) || !mc.level.getBlockState(at).is(Vehicles.WORKSHOP.get())) return;
+        if (mc.level == null || mc.player == null || !mc.level.isLoaded(at) || !(mc.level.getBlockState(at).getBlock() instanceof dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock)) return;
         workshop = at.immutable();
         pad = Pads.of(mc.level, workshop);
         floor = Pads.survey(mc.level, pad).floor();

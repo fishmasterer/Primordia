@@ -138,6 +138,27 @@ In a siege or a raid of its town everyone counts but a player who isn't at war w
   of its cost, as at the Workshop. Not while they fight there.
 - **In the way.** A vehicle that stands empty on another town's pad or in its gate for 10 minutes is towed home.
 
+## Vehicles of your own
+
+A **Field Workshop** (`Vehicles.FIELD_WORKSHOP`, the Vehicle Workshop's block and block entity over again) builds vehicles that are a
+player's and no town's. It asks for the Civilization stage or a town, stands anywhere the player may build, and needs its pad clear.
+
+`Owners` answers whose a vehicle is. A **keeper** is a town's id or a player's: `VehicleEntity.keeper` is the town, else the
+`owner`, and `VehicleSavedData` keeps fleets, wrecks, lost vehicles and tows by it, with a mark (`own`) on those that are players. So `town()` is
+null for a player's own, and whatever asks for a town's vehicles (upkeep, the town's limit, sieges, preaching, wellsprings, crews sent on errands) passes them by.
+
+| What | Who |
+| --- | --- |
+| Drive it, open its hold | its owner, the members of the town they live in, their team |
+| Change, scrap, tow or rebuild it | its owner |
+| Its wreck | its owner; an enemy at war after 10 minutes, as for a town's |
+| Strike it | its owner off their own land; a player whose town is at war with the owner's town, not on the owner's or their town's land. The rest is as in the table above, by the owner's town |
+
+- **Limit.** 2, those being built counted; the server setting `personalVehicles` (0 turns Field Workshops off, and what stands stays).
+- **No weapons** (`VehicleRules.armed`), by a build or a change. No upkeep, and no held city makes them cheaper.
+- **Leaving a town** changes nothing: the vehicle goes with its owner.
+- **Paying from chests** by a pad takes only from those the player could open by hand, at either Workshop (`Pads.open`).
+
 ## The pad
 
 A Vehicle Workshop has a pad before it, on the side it faces: 9 blocks wide, 11 long and 7 high (`VehiclePad`). It is ground, not

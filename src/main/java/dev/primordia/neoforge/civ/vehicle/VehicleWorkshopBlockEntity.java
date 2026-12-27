@@ -30,6 +30,7 @@ import java.util.UUID;
  */
 public class VehicleWorkshopBlockEntity extends BlockEntity {
     @Nullable private VehicleDesign building;
+    /** The town it is for, or at a Field Workshop the player whose own it will be; and who had it built. */
     @Nullable private UUID town, builder;
     /** The saved design it is, and the lost vehicle it is to be again. */
     @Nullable private UUID saved, again;

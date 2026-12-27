@@ -403,6 +403,21 @@ A wrecked vehicle keeps its cargo where it lies, and a mallet mends one on the r
 - [ ] Use the Builder's Mallet on the damaged wagon until it is whole, then once more.
   - **Should happen:** Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.
 
+### Vehicles of your own
+
+A Field Workshop builds vehicles that are yours and not your town's.
+
+**Set it up:** A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.
+
+- [ ] Hold the Field Workshop and place it on clear ground, then use it.
+  - **Should happen:** An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles.
+- [ ] Pick the Cart and Change it first. Look for the weapons.
+  - **Should happen:** They are greyed, and a line says that a vehicle of your own can't carry them.
+- [ ] Build the Cart, then open the Yard again and try to build one more.
+  - **Should happen:** It says that you have 2 of 2.
+- [ ] With a second player, not of your team or town, use the rover and strike it.
+  - **Should happen:** A line says whose it is. They can't open it, drive it or hurt it.
+
 ### First flights
 
 Take off, and learn to fly over your own town.

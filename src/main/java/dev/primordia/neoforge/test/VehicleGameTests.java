@@ -1118,6 +1118,128 @@ public final class VehicleGameTests {
         }).thenSucceed();
     }
 
+    /** A Field Workshop with a clear pad to its north, and the player by it. */
+    private static VehicleWorkshopBlockEntity field(GameTestHelper helper, ServerPlayer p) {
+        yard(helper, p);
+        helper.setBlock(YARD, Vehicles.FIELD_WORKSHOP.get().defaultBlockState());
+        return (VehicleWorkshopBlockEntity) helper.getBlockEntity(YARD);
+    }
+
+    /** A player's own vehicle in the middle of the pad. */
+    private static VehicleEntity ownOnPad(GameTestHelper helper, VehicleDesign d, ServerPlayer p) {
+        VehicleEntity v = Vehicles.spawn(helper.getLevel(), helper.absolutePos(YARD.north(6)), d, null, 180);
+        v.setOwner(p.getUUID());
+        v.setHome(helper.absolutePos(YARD));
+        VehicleSavedData data = VehicleSavedData.get(helper.getLevel().getServer());
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), v.getUUID(), d.name());
+        return v;
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
+    public static void aFieldWorkshopBuildsAPlayersOwn(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        var server = p.server;
+        BlockPos at = helper.absolutePos(YARD);
+        VehicleWorkshopBlockEntity be = field(helper, p);
+        VehicleDesign cart = VehicleDesign.starter(VehicleLooks.DEFAULT).withName("Rover");
+        p.getInventory().add(new ItemStack(Items.OAK_PLANKS, 64));
+        p.getInventory().add(new ItemStack(Items.STICK, 64));
+        p.getInventory().add(new ItemStack(Items.CHEST, 8));
+        p.getInventory().add(new ItemStack(Items.IRON_INGOT, 64));
+        Vehicles.action(p, at, WorkshopPayloads.Action.BUILD, cart.encode(), null);
+        helper.assertTrue(be.building().isEmpty(), "Not before the Civilization stage");
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+        VehicleDesign ram = parts(design(VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM));
+        helper.assertTrue(VehicleRules.armed(ram) && Vehicles.startBuild(p, be, p.getUUID(), ram).isPresent() && be.building().isEmpty(), "No weapons on one's own");
+        Vehicles.action(p, at, WorkshopPayloads.Action.BUILD, cart.encode(), null);
+        helper.assertTrue(be.building().isPresent(), "With no town: " + Vehicles.view(p, at).pad());
+        helper.assertTrue(Vehicles.view(p, at).own() && Vehicles.view(p, at).fleet().vehicles() == 1, "One under way counts");
+        be.finishNow(helper.getLevel().getGameTime());
+        AABB pad = new AABB(at.north(6)).inflate(0.2);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getEntitiesOfClass(VehicleEntity.class, pad).size() == 1, "It stands on the pad")).thenExecute(() -> {
+            VehicleEntity v = helper.getLevel().getEntitiesOfClass(VehicleEntity.class, pad).get(0);
+            var data = VehicleSavedData.get(server);
+            helper.assertTrue(v.town() == null && p.getUUID().equals(v.owner()) && data.own(p.getUUID()) && data.fleet(p.getUUID()).size() == 1, "The player's own");
+            CompoundTag tag = new CompoundTag();
+            v.saveWithoutId(tag);
+            VehicleEntity copy = Vehicles.VEHICLE.get().create(helper.getLevel());
+            copy.load(tag);
+            helper.assertTrue(p.getUUID().equals(copy.owner()) && copy.town() == null, "After a restart too");
+            var again = VehicleSavedData.load(data.save(new CompoundTag(), helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+            helper.assertTrue(again.own(p.getUUID()) && again.fleet(p.getUUID()).size() == 1, "And in the list");
+            helper.assertTrue(Vehicles.startRefit(p, at, p.getUUID(), v.getUUID(), ram).isPresent() && !v.refitting(), "Nor weapons by a change");
+            v.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(YARD.getX() + 0.5, YARD.getY(), YARD.getZ() - 30)));
+            ownOnPad(helper, cart, p).moveTo(v.position());
+            var why = Vehicles.startBuild(p, be, p.getUUID(), cart);
+            helper.assertTrue(why.isPresent() && why.get().equals(Component.translatable("primordia.msg.civ.vehicles.own.limit", 2, 2).getString()), "No third: " + why);
+            Town t = town(helper, p, true);
+            helper.assertTrue(Vehicles.view(p, at).fleet().vehicles() == 2 && Vehicles.fleet(server, t.id()).vehicles() == 0, "Not in the town's count");
+            helper.assertTrue(Vehicles.payUpkeep(server, t, data, TownSavedData.get(server), 1), "Nor its upkeep");
+            cleanUp(helper, t);
+            noYard(helper);
+            helper.assertTrue(data.fleet(p.getUUID()).isEmpty(), "Gone ones leave the list");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
+    public static void whoMayUseAndHurtAPlayersOwnVehicle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper), mate = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        for (ServerPlayer x : List.of(p, mate, q)) x.setGameMode(GameType.SURVIVAL);
+        field(helper, p);
+        VehicleEntity v = ownOnPad(helper, VehicleDesign.starter(VehicleLooks.DEFAULT).withName("Rover"), p);
+        v.hold().setItem(0, new ItemStack(Items.WHEAT, 12));
+        var hits = level.damageSources();
+        Town a = null, b = null;
+        var switched = dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch;
+        try {
+            helper.assertTrue(Vehicles.mayUse(p, v) && !Vehicles.mayUse(mate, v) && !Vehicles.mayUse(q, v), "Its owner's alone at first");
+            dev.primordia.neoforge.team.Teams.offer(p, mate);
+            dev.primordia.neoforge.team.Teams.offer(mate, p);
+            helper.assertTrue(Vehicles.mayUse(mate, v) && !Vehicles.mayUse(q, v), "Then their team's");
+            BlockPos at = helper.absolutePos(YARD);
+            dev.primordia.neoforge.stage.Stages.markCompleted(mate, dev.primordia.core.stage.Stage.CIVILIZATION);
+            helper.assertTrue(!Vehicles.sell(mate, at, p.getUUID(), v.getUUID(), v.design()) && Vehicles.view(mate, at).mine().isEmpty() && Vehicles.view(p, at).mine().size() == 1, "But only the owner changes or scraps it");
+            helper.assertTrue(!v.hurt(hits.playerAttack(q), 2) && !v.hurt(hits.playerAttack(mate), 2) && !v.hurt(hits.lava(), 4), "With no town nobody else hurts it");
+            v.invulnerableTime = 0;
+            helper.assertTrue(v.hurt(hits.playerAttack(p), 2), "Its owner may");
+            a = town(helper, p, false);
+            b = town(helper, q, false);
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
+            v.invulnerableTime = 0;
+            helper.assertTrue(!v.hurt(hits.playerAttack(q), 2), "Nor another town in peace");
+            dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, b.id(), a.id(), null, 0);
+            v.invulnerableTime = 0;
+            helper.assertTrue(v.hurt(hits.playerAttack(q), 2), "An enemy of its owner's town may");
+            v.hurt(hits.genericKill(), 1000);
+            var lost = VehicleSavedData.get(server).lost(p.getUUID());
+            helper.assertTrue(lost.size() == 1 && VehicleSavedData.get(server).lost(a.id()).isEmpty(), "Its owner can build it again");
+            helper.assertTrue(count(Wrecks.forTestsHeld(server, p.getUUID()), Items.WHEAT) == 12, "Its wreck has the cargo");
+        } finally {
+            if (a != null) dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = switched;
+        }
+        Town mine = a, theirs = b;
+        AABB here = new AABB(helper.absolutePos(YARD.north(6))).inflate(8);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(WreckEntity.class, here).size() == 1, "One husk")).thenExecute(() -> {
+            WreckEntity husk = level.getEntitiesOfClass(WreckEntity.class, here).get(0);
+            for (ServerPlayer x : List.of(mate, q, p)) {
+                x.moveTo(husk.position());
+                husk.interact(x, net.minecraft.world.InteractionHand.MAIN_HAND);
+                helper.assertTrue(x.containerMenu != x.inventoryMenu == (x == p), "The owner's alone to open");
+            }
+            p.closeContainer();
+            Wrecks.forTestsForget(server, p.getUUID());
+            dev.primordia.neoforge.team.Teams.leave(mate);
+            noYard(helper);
+            cleanUp(helper, theirs);
+            cleanUp(helper, mine);
+        }).thenSucceed();
+    }
+
     @GameTest(template = "floor", batch = "vehicle_build")
     public static void onlyAnEnemyAtWarHurtsATownsVehicle(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
