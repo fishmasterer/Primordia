@@ -130,7 +130,23 @@ public enum ApexFx {
     /** v: r. */
     CROAK_EDGE(-1, (p, x, y, z, v, t, s) -> BlockFx.reach(p, x, y, z, v[0], 0, 0, 0, t)),
     /** v: from r, to r. */
-    CROAK(36, (p, x, y, z, v, t, s) -> BlockFx.wave(p, x, y, z, v[0], v[1], 12, 0, 0, 0.9, t, s));
+    CROAK(36, (p, x, y, z, v, t, s) -> BlockFx.wave(p, x, y, z, v[0], v[1], 12, 0, 0, 0.9, t, s)),
+
+    // The coast and the hills.
+    /** A reef of a shell that nobody is in. v: yaw, how wide. */
+    SHELL(-1, (p, x, y, z, v, t, s) -> WreckFx.shell(p, x, y, z, v[0], v[1])),
+    /** v: yaw, r, from, to, ticks, r of the body that swings it. */
+    ANCHOR(v -> v[4] + WreckFx.ANCHOR_ENDS, (p, x, y, z, v, t, s) -> WreckFx.anchor(p, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], t)),
+    /** v: yaw it rolls, blocks a tick. */
+    BARREL(-1, (p, x, y, z, v, t, s) -> WreckFx.barrel(p, x, y, z, v[0], v[1], t)),
+    /** A barrel breaks. v: yaw it rolled. */
+    STAVES(WreckFx.STAVE_TICKS, (p, x, y, z, v, t, s) -> WreckFx.staves(p, x, y, z, v[0], t, s)),
+    /** Something rolled up in its own slates. v: yaw, how high, blocks a tick. */
+    BALL(-1, (p, x, y, z, v, t, s) -> WreckFx.slateBall(p, x, y, z, v[0], v[1], v[2], t)),
+    /** v: to where, ticks it flies, ticks it sticks there. */
+    SLATE(v -> v[3] + v[4], (p, x, y, z, v, t, s) -> WreckFx.slate(p, x, y, z, v[0], v[1], v[2], v[3], v[4], t, s)),
+    /** Rocks that roll outwards all round. v: from r, to r, ticks. A stone stops them. */
+    ROCKS(v -> v[2] + WreckFx.ROCK_ENDS, (p, x, y, z, v, t, s) -> WreckFx.rocks(p, x, y, z, v[0], v[1], v[2], t, s));
 
     private interface Drawn { void draw(FxPen pen, double x, double y, double z, float[] v, double age, int seed); }
 
@@ -160,19 +176,19 @@ public enum ApexFx {
     public double ticks(float[] v) { return life.ticks(v); }
 
     /** Whether a stone in its way stops it, so it is worth knowing how far the way is open. */
-    public boolean stopped() { return this == WAVE; }
+    public boolean stopped() { return this == WAVE || this == ROCKS; }
 
     /** Its numbers with every way they name turned by {@code yaw}. */
     public float[] turned(float[] v, double yaw) {
         int at = switch (this) {
-            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE, FIRE_LINE, BEAM, LANE, GUST, DRAWS, SNOWBANK, BREATH, HERD -> 0;
+            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE, FIRE_LINE, BEAM, LANE, GUST, DRAWS, SNOWBANK, BREATH, HERD, SHELL, ANCHOR, BARREL, STAVES, BALL -> 0;
             case REACH, MIRE_SHADOW, FLAMES -> 1;
             case WAVE -> 3;
             default -> -1;
         };
         float[] out = v.clone();
         if (at >= 0 && at < v.length) out[at] += (float) yaw;
-        if (this == DASH || this == STREAM || this == TONGUE || this == CAP_FLIES || this == PLUME) {
+        if (this == DASH || this == STREAM || this == TONGUE || this == CAP_FLIES || this == PLUME || this == SLATE) {
             double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw));
             out[0] = (float) (v[0] * c - v[2] * n);
             out[2] = (float) (v[2] * c + v[0] * n);

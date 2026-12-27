@@ -326,7 +326,7 @@ public final class BargainScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         CityBargain.Deal d = sum();
         double balance = empty() ? 0 : CityBargain.balance(d);
-        var them = mc.level != null && mc.level.getEntity(deal.entity()) instanceof CreatureEntity c && c.genome().isPresent() ? new Hall.Sitter(c.genome().get(), c.getUUID().hashCode()) : null;
+        var them = mc.level != null && mc.level.getEntity(deal.entity()) instanceof CreatureEntity c && c.genome().isPresent() ? new Hall.Sitter(c.genome().get(), c.getUUID().hashCode(), c.dress()) : null;
         var me = mc.player == null ? null : ClientForms.self().map(f -> new Hall.Sitter(f.genome, mc.player.getUUID().hashCode())).orElse(null);
         hall.seat(me, them);
         hall.lay(things(false), things(true));

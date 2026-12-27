@@ -51,7 +51,9 @@ public record FightPose(double[] of, int key) {
         /** The tool it holds tipped over ahead: 0 as it is carried, a quarter turn level, more points it down; back over the shoulder below 0. Radians. */
         TOOL,
         /** How far a tool in a hand is aimed by the work, and not by the way the forearm points: 0 to 1. */
-        AIM
+        AIM,
+        /** Out of its shell, which is then not drawn on it: 1 or 0. */
+        BARE
     }
 
     private static final int N = Ch.values().length;

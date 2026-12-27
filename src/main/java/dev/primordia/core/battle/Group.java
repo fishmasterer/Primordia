@@ -21,10 +21,14 @@ public final class Group {
     public final Troop.Group type;
     /** Everyone who came, in the order of their places in the shape; the fallen are taken out of {@link #standing}. */
     final List<Fighter> all = new ArrayList<>(), standing = new ArrayList<>();
-    double strengthAtStart, wholeAtStart, body = 1, deep = 1;
+    /** Those of a later wave who are still on their way to it, and the way they take. */
+    final List<Fighter> coming = new ArrayList<>();
+    double[][] comeWay;
+    int comeMade = -10_000;
+    double body = 1, deep = 1;
 
-    double nerve = 100;
-    boolean broken, rallied;
+    /** Whether most of those who are left have run. Those who haven't fight on. */
+    boolean broken;
     int brokeAt, lastBlow = -10_000, lastStruck = -10_000, lastLoosed = -10_000;
     /** The last blow it took hand to hand. */
     int lastHit = -10_000;
@@ -93,9 +97,22 @@ public final class Group {
         return n;
     }
 
-    /** 0 to 100. At nothing it breaks and runs. */
+    /** How much of the courage they came with those who haven't fallen still have, of 100. Whoever ran has none. */
     public double nerve() {
-        return nerve;
+        double has = 0, had = 0;
+        for (Fighter f : all) if (!f.fallen) {
+            had += f.heart;
+            if (f.up() && !f.runs) has += Math.max(0, f.nerve);
+        }
+        return had <= 0 ? 0 : Math.min(100, 100 * has / had);
+    }
+
+    /** Those who hold, or the ones who still run when nobody does. */
+    List<Fighter> left() {
+        if (!standing.isEmpty()) return standing;
+        List<Fighter> run = new ArrayList<>();
+        for (Fighter f : all) if (f.up()) run.add(f);
+        return run;
     }
 
     public boolean broken() {
@@ -144,18 +161,10 @@ public final class Group {
         return false;
     }
 
-    /** Whether its captain, or the player who leads its side, stands close enough to steady one. */
-    boolean captainNear(Fighter f) {
+    /** Whether the player who leads its side stands close enough to steady one. */
+    boolean steadied(Fighter f) {
         Fighter l = army.leader;
-        if (l != null && l.played && l.up() && l.off(f) < 8) return true;
-        for (Fighter o : standing) if (o.captain) return o.off(f) < 8;
-        return false;
-    }
-
-    /** Whether it stands in the first rank, or there are no ranks now. */
-    boolean front(Fighter f) {
-        int i = standing.indexOf(f);
-        return stance == Stance.CHARGE || shape == Shape.RING || places == null || i < 0 || i >= places.length || places[i][1] > places[0][1] - 0.5;
+        return l != null && l.played && l.up() && l.off(f) < 8;
     }
 
     /** One leaves its place for good: the one behind steps up, and the next behind that one, so the front stays whole. */
@@ -181,7 +190,7 @@ public final class Group {
 
     /** Whether it still counts in the fight. */
     boolean fights() {
-        return !broken && !standing.isEmpty();
+        return !standing.isEmpty();
     }
 
     boolean has(Troop.Trait t) {
@@ -251,6 +260,7 @@ public final class Group {
 
     /** Works out its middle again. */
     void middle() {
+        List<Fighter> standing = left();
         if (standing.isEmpty()) return;
         double sx = 0, sz = 0;
         for (Fighter f : standing) {
