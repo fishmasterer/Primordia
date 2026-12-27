@@ -121,7 +121,7 @@ public final class SpaceTests {
     private static String onHush(ServerPlayer p) {
         String said = toShip(p);
         if (said.startsWith(NO)) return said;
-        if (Voids.tp(p, "hush") != 1) return NO + "Hush isn't open";
+        if (Voids.tp(p, "primordia:hush") != 1) return NO + "Hush isn't open";
         if (p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
         else give(p, Items.TURTLE_HELMET, 1);
         give(p, Voyage.SURVEY_LENS.get(), 1);

@@ -154,8 +154,18 @@ public final class CivTests {
         for (int x = at.getX() - reach >> 4; x <= at.getX() + reach >> 4; x++) for (int z = at.getZ() - reach >> 4; z <= at.getZ() + reach >> 4; z++) level.getChunk(x, z);
     }
 
+    /** Back to their tribe's Totem, if they lead a tribe and are far from it. */
+    private static void toTotem(ServerPlayer p) {
+        Tribes.ledBy(p).ifPresent(t -> {
+            ServerLevel home = Tribes.levelOf(p.server, t);
+            BlockPos totem = Tribes.totemPos(t);
+            if (home != null && (p.level() != home || !p.blockPosition().closerThan(totem, 24))) to(p, home, totem.offset(0, 0, 3));
+        });
+    }
+
     /** Skips the player on to a stage. Without a tribe that founds one, so it tries the best spots round about in turn. */
     private static void foundOn(ServerPlayer p, String stage, String what) {
+        toTotem(p); // a tribe's town goes on its own land, wherever the player has wandered off to
         ServerLevel level = p.serverLevel();
         List<BlockPos> spots = Stages.leadsTribe(p) ? List.of(p.blockPosition()) : openLand(level, p.blockPosition());
         for (BlockPos at : spots) {
@@ -311,6 +321,18 @@ public final class CivTests {
         return true;
     }
 
+    /** The middle of a free plot of the town, levelled, for something that isn't one of its buildings. */
+    public static Optional<BlockPos> openPlot(MinecraftServer server, Town t) {
+        ServerLevel level = Towns.levelOf(server, t);
+        if (level == null) return Optional.empty();
+        BlockPos hall = Towns.hallOf(t);
+        load(level, hall, CityPlan.edge(Towns.size(server, t).rings) + 16);
+        Set<CityPlan.Plot> taken = new HashSet<>();
+        TownSavedData.get(server).buildings(t.id()).forEach(b -> taken.addAll(b.plots()));
+        return CityPlan.plots(Towns.size(server, t).rings).stream().filter(q -> !taken.contains(q) && level(level, t, q)).findFirst()
+                .map(q -> hall.offset(q.minX() + CityPlan.PLOT / 2, 0, q.minZ() + CityPlan.PLOT / 2));
+    }
+
     private static boolean natural(BlockState s) {
         return s.isAir() || s.canBeReplaced() || !s.getFluidState().isEmpty() || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND)
                 || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SNOW) || s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)
@@ -422,6 +444,7 @@ public final class CivTests {
         if (!Stages.leadsTribe(p)) {
             foundOn(p, Stage.TRIBE, "tribe");
         }
+        toTotem(p);
         if (Stage.TRIBE.equals(Stages.current(p))) Stages.completeCurrent(p);
         if (!Towns.readyToFound(p)) throw new Refused("the Tribe stage could not be finished");
         give(p, Primordia.TOWN_HALL_ITEM.get(), 1);

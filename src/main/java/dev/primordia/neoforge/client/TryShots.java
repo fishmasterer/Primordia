@@ -44,7 +44,7 @@ final class TryShots {
         }
         if (tick < 80) return;
         int page = (tick - 80) / PAGE;
-        if (page <= PAGES) {
+        if (page <= PAGES + 1) {
             if (mc.screen instanceof TestMenuScreen s) menu(mc, s, page, (tick - 80) % PAGE);
             return;
         }
@@ -70,6 +70,14 @@ final class TryShots {
     private static final int PAGES = SEEN.size();
 
     private static void menu(Minecraft mc, TestMenuScreen s, int page, int step) {
+        if (page == PAGES + 1) { // the window halved, as in split screen
+            if (step == 1) mc.getWindow().setWindowed(mc.getWindow().getScreenWidth() / 2, mc.getWindow().getScreenHeight());
+            if (step == 5) DevShots.shot(mc, "try-menu-narrow");
+            if (step == 6) s.choose("Bosses and raids");
+            if (step == 9) DevShots.shot(mc, "try-menu-narrow-tool");
+            if (step == 10) mc.getWindow().setWindowed(mc.getWindow().getScreenWidth() * 2, mc.getWindow().getScreenHeight());
+            return;
+        }
         if (page == PAGES) { // a search from its box
             if (step == 1) s.keyPressed(GLFW.GLFW_KEY_F, 0, GLFW.GLFW_MOD_CONTROL);
             if (step == 2) s.search("raid");

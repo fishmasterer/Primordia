@@ -1319,25 +1319,24 @@ public final class Voids {
         }
         var d = Voyage.Data.get(p.server);
         BlockPos pad = d.pad(town.get().id()).map(Voyage.Site::pos).orElse(null);
+        var small = dev.primordia.core.voyage.ship.ShipClass.A;
         if (pad == null) {
+            // Beside the player if a deck fits there; else one of the town's free plots is levelled for it.
             for (int dx = 2; dx <= 10 && pad == null; dx++)
                 for (int dz = -4; dz <= 4 && pad == null; dz++) {
                     BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(dx, 0, dz));
-                    if (level.getBlockState(at.below()).isSolid() && Voyage.forTestsPlacePad(p, level, at).isEmpty()) pad = at;
+                    Decks.Look look = Decks.look(level, at, town.get().id(), small);
+                    if (look.blocked().isEmpty() && look.away().isEmpty() && level.getBlockState(at.below()).isSolid() && Voyage.forTestsPlacePad(p, level, at).isEmpty()) pad = at;
                 }
-            // None beside the player: any free spot on the town's land, nearest the Hall first.
-            BlockPos hall = dev.primordia.neoforge.civ.Towns.hallOf(town.get());
-            for (int r = 6; r <= 60 && pad == null; r += 3)
-                for (int i = 0; i < 24 && pad == null; i++) {
-                    BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                            hall.offset((int) (r * Math.cos(i * Math.PI / 12)), 0, (int) (r * Math.sin(i * Math.PI / 12))));
-                    if (level.getBlockState(at.below()).isSolid() && Voyage.forTestsPlacePad(p, level, at).isEmpty()) pad = at;
-                }
-            if (pad == null) return fail(src, "No spot on your town's land near you for the pad. Stand inside your town and try again.");
+            if (pad == null) pad = dev.primordia.neoforge.civ.CivTests.openPlot(p.server, town.get()).filter(at -> Voyage.forTestsPlacePad(p, level, at).isEmpty()).orElse(null);
+            if (pad == null) return fail(src, "No spot on your town's land for the pad and its deck. Try more level land.");
         }
         if (Voyage.forTestsBody(p).isEmpty()) {
+            if (!Decks.look(level, pad, town.get().id(), small).state().ready()) Decks.forTestsLay(level, pad, small);
             for (var e : dev.primordia.core.voyage.Hull.DART.cost.entrySet()) p.getInventory().add(stack(e.getKey(), e.getValue()));
             Voyage.forTestsUsePad(p, level, pad);
+            for (int i = 0; i < 64 && DryDock.forTestsJob(p.server, p.getUUID()).isPresent(); i++) DryDock.forTestsStep(p.server, p.getUUID()); // the dry dock's work, at once
+            if (d.ship(p.getUUID()).isEmpty()) return fail(src, "The ship could not be built at your Launch Pad (see the message above). Clear the ground round it and try again.");
         }
         d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withEnergy(r.stats().tank())));
         BlockPos at = pad;

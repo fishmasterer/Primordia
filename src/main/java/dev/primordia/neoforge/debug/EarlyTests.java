@@ -66,14 +66,14 @@ final class EarlyTests {
         return Optional.ofNullable(switch (id) {
             case "hatching" -> hatching(p);
             case "tide_pool" -> tidePool(p);
-            case "editor" -> then(TestTools.nest(p, 3), () -> {
+            case "editor" -> then(nest(p), () -> {
                 EvolutionData d = Evolution.get(p);
                 for (String part : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(part);
                 Evolution.set(p, d.addDna(1000));
                 return "Every part is unlocked, and a Nest is beside you";
             });
             case "friends" -> then(creature(p, 1), () -> herd(p));
-            case "fighting" -> then(TestTools.nest(p, 3), () -> TestTools.boss(p, "alpha"));
+            case "fighting" -> then(nest(p), () -> TestTools.boss(p, "alpha"));
             case "apex" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "badlands");
@@ -86,14 +86,14 @@ final class EarlyTests {
                 WorldClock.skipToNight(p.server);
                 return herd(p);
             });
-            case "nest" -> TestTools.nest(p, 3);
+            case "nest" -> nest(p);
             case "pack" -> then(creature(p, 3), () -> {
                 CivTests.friends(p, 3);
                 give(p, Primordia.BONE_WHISTLE.get(), 1);
                 return "You have three companions and a Bone Whistle";
             });
             case "eggs" -> then(creature(p, 1), () -> eggs(p));
-            case "nest_raid" -> then(TestTools.nest(p, 3), () -> TestTools.raid(p, "nest"));
+            case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player"
                     : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
@@ -114,7 +114,24 @@ final class EarlyTests {
     /** A creature on land, of at least this evolution level. */
     private static String creature(ServerPlayer p, int level) {
         if ((!Forms.isEvolved(p) || Stages.isSpawnling(p)) && StageSkip.run(p, Stage.CREATURE) == 0) return NO + "the Creature stage could not be reached here";
+        ashore(p);
         return Evolution.get(p).level() < level ? TestTools.level(p, level) : "";
+    }
+
+    private static String nest(ServerPlayer p) {
+        return then(creature(p, 3), () -> TestTools.nest(p, 3));
+    }
+
+    /** Out of the water, if there is dry ground near. */
+    private static void ashore(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (level.getFluidState(p.blockPosition()).isEmpty()) return;
+        for (int r = 4; r <= 48; r += 4) for (int i = 0; i < 8; i++) {
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset((int) (r * Math.cos(i * Math.PI / 4)), 0, (int) (r * Math.sin(i * Math.PI / 4))));
+            if (!level.getFluidState(at.below()).isEmpty()) continue;
+            stand(p, level, at);
+            return;
+        }
     }
 
     private static String hatching(ServerPlayer p) {

@@ -171,6 +171,7 @@ public final class TestTools {
         long from = System.nanoTime();
         dev.primordia.neoforge.civ.field.Fields.leave(p);
         SpaceTests.goHome(p);
+        clear(p); // the last test's bosses and raids would join in
         String said = CivTests.setUp(p, id).or(() -> EarlyTests.setUp(p, id)).or(() -> SpaceTests.setUp(p, id)).orElse(SpaceTests.NO + "nothing sets this up yet");
         com.mojang.logging.LogUtils.getLogger().info("Test setup {} at {}: {} ({} ms)", id, p.blockPosition().toShortString(), said, (System.nanoTime() - from) / 1_000_000);
         if (said.startsWith(SpaceTests.NO)) return said;
