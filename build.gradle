@@ -153,6 +153,13 @@ tasks.register('livingSkinTests', JavaExec) {
     mainClass = 'dev.primordia.core.LivingSkinTests'
 }
 tasks.named('check') { dependsOn 'livingSkinTests' }
+tasks.register('wingTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the glide: it swoops, turns and always comes down.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WingTests'
+}
+tasks.named('check') { dependsOn 'wingTests' }
 tasks.register('vanillaBridgeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the vanilla bridges borrowed from other mods.'
@@ -885,6 +892,24 @@ tasks.register('flightPreview', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.FlightPreview'
     args = [project.findProperty('out') ?: "${buildDir}/flight"]
+}
+
+// ./gradlew glidePreview -Pout=/tmp/glide.png [-Pfirst=0] [-Pevery=6]   (a player's glide as a sheet; -Pout=/tmp/glide for a film's pictures, 60 a second)
+tasks.register('glidePreview', JavaExec) {
+    group = 'verification'
+    description = "Renders a player's glide to a contact sheet or a film's pictures (software rasteriser, no game needed)."
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GlidePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/glide.png", project.findProperty('first') ?: '0', project.findProperty('every') ?: '6']
+}
+
+// ./gradlew wingPreview -Pout=/tmp/wings.png   [-Pround=90]   (every kind of wing folded, beating, gliding, diving and landing; -Pout=/tmp/wings for a film's pictures)
+tasks.register('wingPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders every kind of wing through all it does, to a contact sheet or a film (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WingPreview'
+    args = [project.findProperty('out') ?: "${buildDir}/wings.png", project.findProperty('round') ?: '28']
 }
 
 // ./gradlew idlePreview -Pout=/tmp/idle   (frames of sleep and the idle acts: curl, wake-up stretch and yawn, look around, scratch, sit, hop, shake)

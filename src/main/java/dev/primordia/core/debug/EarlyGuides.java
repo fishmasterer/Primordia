@@ -81,7 +81,7 @@ final class EarlyGuides {
                             step("Hit it, and shoot at it or run far off.", "It comes after you, and throws earth at whoever stays far away."),
                             step("Fill its stagger bar, and bring it to half health.", "It falls over. After that it roars, and its stomp lands twice."),
                             step("Beat it.", "It leaves DNA, a part sample and bones.")),
-                    List.of(new Shortcut("Another giant", "test boss giant", "A roaming giant. In deep water, a drifting one"), HEAL, GOD, CLEAR)),
+                    List.of(new Shortcut("Another giant", "test boss giant", "A roaming giant. In deep water a drifting one, in a high cave a burrowing one"), HEAL, GOD, CLEAR)),
             new Guide("wild_events", "Wild events", BODY, NEXT, "The shows the wild puts on: hunters, falling stars, a ship that takes a creature.",
                     "Night, and wild creatures beside you. Each shortcut starts an event, if the land suits it.",
                     List.of(step("Press Night Lurker, away from any Nest.", "A warning first. Then eyes in the dark, a growl and a big hunter. Torchlight holds it off."),

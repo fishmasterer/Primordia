@@ -83,6 +83,13 @@ public final class Elements {
         /** Whether the dark takes nothing from it. */
         public boolean seesInDark() { return born == Dwelling.UNDERGROUND || has(Abilities.NIGHT_EYES) || has(Abilities.GLOW); }
 
+        /** The same body with its own light put out. Eyes made for the dark still see. */
+        public Body snuffed() {
+            Set<String> left = new java.util.HashSet<>(abilities);
+            left.remove(Abilities.GLOW);
+            return new Body(born, left);
+        }
+
         /** Whether open daylight takes nothing from it. */
         public boolean bearsGlare() { return born != Dwelling.UNDERGROUND || has(Abilities.LIDDED_EYES); }
 

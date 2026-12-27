@@ -673,6 +673,9 @@ public class CreatureEntity extends TamableAnimal {
         return isGiant() ? dev.primordia.neoforge.voyage.PlanetGiants.beside(this, passenger) : super.getDismountLocationForPassenger(passenger);
     }
 
+    /** A Burrowing Giant (server): one of the diggers of the caves, grown huge. */
+    public boolean burrows() { return isGiant() && wildMark != null && wildMark.niche.equals(dev.primordia.core.progress.GiantRules.DIGGERS); }
+
     /** The way a roaming giant is heading (not saved). */
     public float giantHeading = Float.NaN;
 
@@ -1125,6 +1128,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.UnderGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
         // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
@@ -1263,7 +1267,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT && !isTame()) {
             // A giant's fixed numbers are for the wild one only: one that ended up in a pack (older saves) uses its parts.
             // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
-            setBase(Attributes.MAX_HEALTH, isAquatic() ? dev.primordia.core.progress.GiantRules.SEA_HEALTH : dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.MAX_HEALTH, isAquatic() ? dev.primordia.core.progress.GiantRules.SEA_HEALTH : burrows() ? dev.primordia.core.progress.GiantRules.CAVE_HEALTH : dev.primordia.core.progress.GiantRules.HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
@@ -3507,6 +3511,8 @@ public class CreatureEntity extends TamableAnimal {
         if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
         wasDowned = isDowned();
         wasSwinging = swinging;
+        if (isGliding() && getY() - yo > 0.08 && !animator.flapping()) animator.flap(); // it climbs by its wings
+        if (isGliding()) animator.landing(getY() < yo && !level().noCollision(this, getBoundingBox().expandTowards(0, -2, 0)));
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,

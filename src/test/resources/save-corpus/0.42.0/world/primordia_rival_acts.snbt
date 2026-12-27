@@ -1,0 +1,39 @@
+{
+    DataVersion: 2,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {},
+    Minds: {
+        46f5d2b2-ff6b-81a1-9865-d2be37da7e4e: {
+            Left: 100,
+            Round: 1L
+        },
+        8364c625-fde1-f545-a763-e58e40fd6ac2: {
+            Left: 100,
+            Round: 1L
+        },
+        a8be58f9-8002-8106-0997-5e25d6245d97: {
+            Left: 100,
+            Nemesis: [I; -450016148, 2123856176, -937445269, 1924469001],
+            Round: 1L
+        },
+        a8be58f9-8011-c349-e15c-81e09fdb4116: {
+            Left: 100,
+            Round: 1L
+        },
+        a8be58f9-8021-058c-b921-a59b69922495: {
+            Left: 100,
+            Round: 1L
+        },
+        e52d4c6c-7e97-7930-c81f-b86b72b51109: {
+            Left: 100,
+            Round: 1L
+        },
+        e52d4c6c-7ea6-bb73-9fe4-dc263c6bf488: {
+            Left: 100,
+            Round: 1L
+        }
+    },
+    Partner: {},
+    Pending: {}
+}

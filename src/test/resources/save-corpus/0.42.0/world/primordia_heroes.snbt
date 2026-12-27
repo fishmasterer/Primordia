@@ -1,0 +1,73 @@
+{
+    DataVersion: 2,
+    Begun: [
+        [I; -1787765274, 644956871, -1719143336, -1815846702],
+        [I; 1967977097, -1123268108, -1588565230, 1738900946]
+    ],
+    Heroes: [
+        {
+            Day: -1L,
+            Id: [I; 1563127990, -67026563, -1598578620, 1753169542],
+            Kind: "COMPANION",
+            Name: "Bradroup",
+            Owner: [I; -1787765274, 644956871, -1719143336, -1815846702],
+            Pay: 0,
+            Perks: [],
+            Points: {},
+            Today: {},
+            Unpaid: 0
+        },
+        {
+            Day: 1L,
+            Id: [I; -1849574159, -1049213460, -1658771630, -1384144678],
+            Kind: "COMPANION",
+            Name: "Droujeeg",
+            Owner: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+            Pay: 0,
+            Perks: [],
+            Points: {
+                leading: 12500,
+                scouting: 8
+            },
+            Today: {
+                scouting: 8
+            },
+            Unpaid: 0
+        },
+        {
+            Day: 1L,
+            Id: [I; 1684621393, -960411362, -1529396427, -1928281583],
+            Kind: "COMPANION",
+            Name: "Tig",
+            Owner: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+            Pay: 0,
+            Perks: [],
+            Points: {
+                scouting: 9
+            },
+            Today: {
+                scouting: 9
+            },
+            Unpaid: 0
+        },
+        {
+            Day: 1L,
+            Id: [I; -723726037, -1554626688, -1771347401, 1054384233],
+            Kind: "COMPANION",
+            Name: "Yeeseen",
+            Owner: [I; 1967977097, -1123268108, -1588565230, 1738900946],
+            Pay: 0,
+            Perks: [],
+            Points: {
+                scouting: 6
+            },
+            Today: {
+                scouting: 6
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {
+        fb6e5c15-4840-45a8-8b1a-b8abb9e7e6df: 0L
+    }
+}

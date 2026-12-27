@@ -58,10 +58,15 @@ public enum Inside {
      * @param other  a wall's other side, a deck's underside
      * @param facing where the first side of a wall or a window looks, or along what a ceiling's pipes run
      * @param pane   which part of a window it is: from the right as seen from the room, 0 to 2, and 3 more for each block up
+     * @param zone   what the room over a deck is for; {@link Zone#NONE} for all else, and for a roof
      */
-    public record Look(Inside style, Inside other, Detail detail, Side facing, int pane) {
+    public record Look(Inside style, Inside other, Detail detail, Side facing, int pane, Zone zone) {
+        Look(Inside style, Inside other, Detail detail, Side facing, int pane) {
+            this(style, other, detail, facing, pane, Zone.NONE);
+        }
+
         Look with(Inside other) {
-            return new Look(style, other, detail, facing, pane);
+            return new Look(style, other, detail, facing, pane, zone);
         }
     }
 }

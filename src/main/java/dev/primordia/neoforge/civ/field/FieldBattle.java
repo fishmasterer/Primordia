@@ -940,7 +940,7 @@ final class FieldBattle {
         writeDown();
         ranks();
         for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) AfterBattle.won(level.getServer(), forces.get(a), beaten(a, false), beaten(a, true));
-        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+        for (var e : forces.entrySet()) for (var foe : forces.entrySet()) if (foe.getKey() != e.getKey()) e.getValue().fought(level.getServer(), outcome(e.getKey()), foe.getValue());
     }
 
     /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */

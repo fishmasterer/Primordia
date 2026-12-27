@@ -18,10 +18,6 @@ public final class RosterRules {
     public static final int GARRISON = 24;
     /** A party sets out with food for so many days, and carries that many at most. */
     public static final int PACK_DAYS = 3, MOST_DAYS = 10;
-    /** Days without pay or food after which some leave, and the share of a stack that does each dawn. */
-    public static final int PATIENCE = 2;
-    public static final double LEAVE = 0.1;
-
     /** The most troops a party may have. */
     public static int party(int rank, boolean marshal) {
         return PARTY + PER_RANK * Math.max(0, Math.min(RANKS, rank)) + (marshal ? MARSHAL : 0);
@@ -52,21 +48,55 @@ public final class RosterRules {
         return troops <= 0 ? 0 : Math.max(0, food) / eats(troops);
     }
 
-    /** What is left of a stack at dawn after so many days in a row without pay or food: one in ten leaves, the hurt last. */
-    public static Squad leaves(Squad s, int daysWithout) {
-        return daysWithout <= PATIENCE || s.size() == 0 ? s : fewer(s, (int) Math.ceil(s.size() * LEAVE));
-    }
-
     /** A stack without {@code n} of its own, the hurt last to go. What those had learnt goes with them. */
     public static Squad fewer(Squad s, int n) {
         int left = Math.max(0, s.size() - Math.max(0, n));
         return left == s.size() ? s : s.withXp(s.size() == 0 ? 0 : (int) ((long) s.xp() * left / s.size())).withSize(left);
     }
 
-    /** One of a party that is over its limit goes: of the lowest rank there is. */
-    public static Roster.Split crowded(Roster r, int most, long day) {
-        Squad least = r.stacks().stream().min(java.util.Comparator.comparing(Squad::rank).thenComparing(Squad::size)).orElse(null);
-        return least == null || r.size() <= most ? new Roster.Split(r, java.util.Optional.empty()) : r.take(least.id(), 1, day);
+    /** How many leave each dawn while there are more than fit: a quarter of those too many, and one at least. */
+    public static int crowded(int troops, int most) {
+        return troops <= most ? 0 : Math.max(1, (troops - most) / 4);
+    }
+
+    /** What an unpaid garrison loses each dawn beside those its morale loses it, however few were unpaid. */
+    public static final int UNPAID_GARRISON = 5;
+    /** With morale under this some leave each dawn, and no more of them than the chance of a troop of level {@code MANY_LEVEL} would take. */
+    public static final double LEAVES_UNDER = 10, MANY_LEVEL = 20;
+
+    /** The chance at dawn that a troop of this level leaves with this morale, which can be below 0. */
+    public static double leaves(double level, double morale) {
+        return morale >= LEAVES_UNDER ? 0 : 1 - Math.pow(Math.min(1, level / 100), (LEAVES_UNDER - morale) / 100);
+    }
+
+    /** What is left after a dawn with this morale: each may leave by its own chance, the last stack asked first, and in a stack the hurt. */
+    public static Roster disheartened(Roster r, double morale, java.util.Random luck) {
+        int most = (int) (r.size() * leaves(MANY_LEVEL, morale));
+        List<Squad> out = new ArrayList<>(r.stacks());
+        for (int i = out.size() - 1; i >= 0 && most > 0; i--) {
+            Squad s = out.get(i);
+            double chance = leaves(WoundTuning.now().level(s.rank().tier()), morale);
+            int go = 0;
+            for (int k = 0; k < s.size() && go < most; k++) if (luck.nextDouble() < chance) go++;
+            out.set(i, gone(s, go));
+            most -= go;
+        }
+        return new Roster(out);
+    }
+
+    /** Without so many, from the last stack on, and in a stack the hurt first. */
+    public static Roster gone(Roster r, int n) {
+        List<Squad> out = new ArrayList<>(r.stacks());
+        for (int i = out.size() - 1; i >= 0 && n > 0; i--) {
+            int go = Math.min(n, out.get(i).size());
+            out.set(i, gone(out.get(i), go));
+            n -= go;
+        }
+        return new Roster(out);
+    }
+
+    private static Squad gone(Squad s, int n) {
+        return n <= 0 ? s : fewer(s, n).withHurt(s.hurt().subList(Math.min(n, s.hurt().size()), s.hurt().size()));
     }
 
     /**
@@ -90,31 +120,43 @@ public final class RosterRules {
 
     /** A party's morale with nothing to raise or lower it, as in Bannerlord. */
     public static final int MORALE = 50;
-    /** What each dawn without pay or food takes from it, and each troop over the limit, down to the most that takes. */
-    public static final int UNPAID = 10, HUNGRY = 15, CROWDED = 1, MOST_CROWDED = 20;
-    /** What a fight does to it, the most that recent fights do, and how much of it wears off each dawn. */
-    public static final int WON = 10, LOST = -20, MOST_SPIRIT = 30, WEARS_OFF = 5;
+    /** What it takes from morale while nobody is paid, or a part of it for a part of them, and while they have nothing to eat. */
+    public static final int UNPAID = 20, HUNGRY = 30;
+    /** What each dawn like that adds to recent events: without pay, by the share of them, and again for what that share grew; and hungry, from the second on. */
+    public static final double UNPAID_DAWN = 3, HUNGRY_DAWN = 5;
+    /** What a lost fight does to recent events, the most they ever come to, and the share of them that wears off each dawn. */
+    public static final double LOST = -20, MOST_SPIRIT = 100, WEARS_OFF = 0.1;
 
     /** One thing that raises or lowers a party's morale. */
     public record Reason(String key, int amount) {}
 
     /** What makes up a party's morale; those that do nothing aren't listed. */
-    public static List<Reason> reasons(Roster r, int most, int hungry, int spirit) {
+    public static List<Reason> reasons(Roster r, int most, int hungry, double spirit) {
         return reasons(r, most, hungry, spirit, 0);
     }
 
     /** The same with what a hero who goes with them adds. */
-    public static List<Reason> reasons(Roster r, int most, int hungry, int spirit, int heroes) {
-        int unpaid = r.stacks().stream().mapToInt(Squad::unpaid).max().orElse(0);
+    public static List<Reason> reasons(Roster r, int most, int hungry, double spirit, int heroes) {
         List<Reason> out = new ArrayList<>(List.of(new Reason("base", MORALE)));
-        for (Reason x : List.of(new Reason("spirit", spirit), new Reason("heroes", heroes), new Reason("unpaid", -UNPAID * unpaid), new Reason("hungry", -HUNGRY * hungry),
-                new Reason("crowded", -Math.min(MOST_CROWDED, CROWDED * Math.max(0, r.size() - most))))) if (x.amount() != 0) out.add(x);
+        for (Reason x : List.of(new Reason("spirit", (int) Math.round(spirit)), new Reason("heroes", heroes), new Reason("unpaid", (int) -Math.round(UNPAID * unpaid(r))),
+                new Reason("hungry", hungry > 0 ? -HUNGRY : 0), new Reason("crowded", (int) -Math.round(Math.sqrt(Math.max(0, r.size() - most)))))) if (x.amount() != 0) out.add(x);
         return out;
     }
 
-    /** 0 to 100. */
+    /** The share of their wages that wasn't paid at the last dawn. */
+    public static double unpaid(Roster r) {
+        double all = r.stacks().stream().mapToDouble(SquadRules::wage).sum();
+        return all <= 0 ? 0 : r.stacks().stream().filter(s -> s.unpaid() > 0).mapToDouble(SquadRules::wage).sum() / all;
+    }
+
+    /** 0 to 100, as it is shown and as they fight. */
     public static int morale(List<Reason> reasons) {
-        return Math.max(0, Math.min(100, reasons.stream().mapToInt(Reason::amount).sum()));
+        return Math.max(0, Math.min(100, sum(reasons)));
+    }
+
+    /** The same however low it is, for who leaves. */
+    public static int sum(List<Reason> reasons) {
+        return reasons.stream().mapToInt(Reason::amount).sum();
     }
 
     /** The courage a fighter starts a battle with beyond its own: 25 either way at the ends. */
@@ -122,41 +164,82 @@ public final class RosterRules {
         return (morale - MORALE) * 0.5;
     }
 
-    /** What a fight leaves of what those before it did. */
-    public static int spirit(int was, boolean won) {
-        return Math.max(-MOST_SPIRIT, Math.min(MOST_SPIRIT, was + (won ? WON : LOST)));
+    /** Recent events with one more. */
+    public static double spirit(double was, double more) {
+        return Math.max(-MOST_SPIRIT, Math.min(MOST_SPIRIT, was + more));
     }
 
-    /** That a dawn later. */
-    public static int wornOff(int spirit) {
-        return spirit > 0 ? Math.max(0, spirit - WEARS_OFF) : Math.min(0, spirit + WEARS_OFF);
+    /** What a win counts for by where it is: in the open, or at a town that is raided or goes out to raid. */
+    public static final double IN_THE_FIELD = 0.5, AT_A_PLACE = 0.6;
+
+    /**
+     * What a won fight adds to them: half of the renown it is worth, and a little. Beating a few weak foes is next to nothing.
+     *
+     * @param ours   the power of the winners as it began ({@link SquadRules#power}), and {@code theirs} of the beaten
+     * @param where  {@link #IN_THE_FIELD} or {@link #AT_A_PLACE}
+     */
+    public static double won(double ours, double theirs, double where) {
+        if (theirs <= 0) return 0.5;
+        double odds = Math.min(10, (theirs + 10) / (ours + 10)); // so that a handful who beat a few more are not proud beyond measure
+        return 0.5 + 0.5 * 0.75 * where * Math.pow(theirs, 0.75) * Math.pow(odds, 0.45);
+    }
+
+    /** Recent events a dawn later: a tenth of them has worn off, and going without pay or food adds to them. {@code was} is the share unpaid the dawn before. */
+    public static double dawn(double spirit, double was, double unpaid, int hungry) {
+        return spirit(spirit * (1 - WEARS_OFF), -UNPAID_DAWN * (unpaid + Math.max(0, unpaid - was)) - (hungry > 1 ? HUNGRY_DAWN : 0));
     }
 
     // ---- wounds -----------------------------------------------------------------------------------------------------
 
     /** The day someone hurt on the road is well again: none. A share of them mends each dawn instead. */
     public static final long ROAD = Long.MAX_VALUE;
-    /** On the road one in so many of a stack's hurt mends each dawn, and one more with a healer in their town. */
-    public static final int MENDS = 5;
+    /** How many mend each dawn on the road, whatever the size of the party, and at home. */
+    public static final int MENDS = 5, MENDS_HOME = 15;
+    /** The share of the healthy who fall ill each dawn without food, on the road and in a garrison. */
+    public static final double STARVED = 0.25, STARVED_HOME = 0.1;
 
     /** These hurt are on the road now. */
     public static Squad marching(Squad s, long day) {
         return s.withHurt(java.util.Collections.nCopies(s.size() - s.fit(day), ROAD));
     }
 
-    /** These hurt are home now, where all of them are well by the next dawn. */
+    /** These hurt are home now, where a stack is well by the next dawn if there are beds enough ({@link #beds}). */
     public static Squad resting(Squad s, long day) {
         return s.withHurt(java.util.Collections.nCopies(s.size() - s.fit(day), day + 1));
     }
 
-    /** A dawn on the road. */
-    public static Squad mended(Squad s, long day, boolean healer) {
-        return mended(s, day, healer, 0);
+    /** At home so many are well again each dawn, one stack after the other from any of them on. Says of each of the hurt when that is. */
+    public static Roster beds(Roster r, long day, java.util.Random luck) {
+        List<Squad> out = new ArrayList<>(r.stacks());
+        int n = 0, from = out.isEmpty() ? 0 : luck.nextInt(out.size());
+        for (int i = 0; i < out.size(); i++) {
+            int at = (from + i) % out.size();
+            List<Long> back = new ArrayList<>();
+            for (int k = out.get(at).size() - out.get(at).fit(day); k > 0; k--) back.add(day + 1 + n++ / MENDS_HOME);
+            out.set(at, out.get(at).withHurt(back));
+        }
+        return new Roster(out);
     }
 
-    /** The same with the share of them a hero who goes with them mends besides. */
-    public static Squad mended(Squad s, long day, boolean healer, double more) {
-        int hurt = s.size() - s.fit(day);
-        return hurt == 0 ? s : s.withHurt(java.util.Collections.nCopies(Math.max(0, hurt - (int) Math.ceil(hurt * (1.0 / MENDS + more) - 1e-9) - (healer ? 1 : 0)), ROAD));
+    /** A dawn without food: nobody mends, and this share of the healthy of each stack is hurt until {@code back}. Nobody dies of it. */
+    public static Roster starved(Roster r, double share, long back) {
+        return r.each(s -> s.withHurt(java.util.Collections.nCopies(s.hurt().size() + (int) Math.round((s.size() - s.hurt().size()) * share), back)));
+    }
+
+    /** How many a party mends at dawn: twice as many with a healer in its town, and {@code more} is what a hero who goes with it adds, as a share. */
+    public static int mends(boolean healer, double more) {
+        return (int) Math.round(MENDS * (1 + (healer ? WoundTuning.now().perSkill() * WoundTuning.now().healerSkill() : 0) + more));
+    }
+
+    /** A dawn on the road: so many of the hurt are well, one stack after the other from any of them on. */
+    public static Roster mended(Roster r, long day, int n, java.util.Random luck) {
+        List<Squad> out = new ArrayList<>(r.stacks());
+        int from = out.isEmpty() ? 0 : luck.nextInt(out.size());
+        for (int i = 0; i < out.size() && n > 0; i++) {
+            int at = (from + i) % out.size(), hurt = out.get(at).size() - out.get(at).fit(day), well = Math.min(n, hurt);
+            out.set(at, out.get(at).withHurt(java.util.Collections.nCopies(hurt - well, ROAD)));
+            n -= well;
+        }
+        return new Roster(out);
     }
 }

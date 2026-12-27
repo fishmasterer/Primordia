@@ -307,11 +307,12 @@ public final class Rooms {
                 if (out.get(c.at(x, y, z)) != Piece.FREE) looks.put(c.at(x, y, z), new Inside.Look(style, style, Inside.Detail.NONE, facing.getOrDefault(c.at(x, y, z), Side.BACK), 0));
             for (int x = 0; x <= ACROSS; x++) for (int z = 0; z <= ACROSS; z++) {
                 Spot floor = c.at(x, 0, z), top = c.at(x, UP, z);
-                looks.merge(floor, new Inside.Look(style, style, Inside.Detail.NONE, Side.BACK, 0), (was, now) -> new Inside.Look(style, was.other(), was.detail(), was.facing(), 0));
+                Zone zone = Zone.of(c.kind, c.room);
+                looks.merge(floor, new Inside.Look(style, style, Inside.Detail.NONE, Side.BACK, 0, zone), (was, now) -> new Inside.Look(style, was.other(), was.detail(), was.facing(), 0, zone));
                 // Pipes run the length of the ceiling, to either side of the lamps.
                 boolean pipes = (x == 1 || x == 4) && z > 0 && z < ACROSS && !c.passage() && out.get(top) != Piece.LIGHT && out.get(top) != Piece.LADDER;
                 Inside.Look under = new Inside.Look(style, style, pipes ? c.kind == ModuleKind.COCKPIT || x == 1 ? Inside.Detail.PIPES : Inside.Detail.LOCKER : Inside.Detail.NONE, Side.BACK, 0);
-                looks.merge(top, under, (was, now) -> new Inside.Look(was.style(), style, now.detail(), now.facing(), 0));
+                looks.merge(top, under, (was, now) -> new Inside.Look(was.style(), style, now.detail(), now.facing(), 0, was.zone()));
             }
             for (Side s : FLAT) for (int along = 0; along <= ACROSS; along++) for (int up = 1; up < UP; up++) {
                 Spot at = c.by(s, 0, along, up);

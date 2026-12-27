@@ -114,15 +114,19 @@ public class InteriorGameTests {
             in.setBlockAndUpdate(seat, Blocks.CHEST.defaultBlockState());
             ((ChestBlockEntity) in.getBlockEntity(seat)).setItem(0, new ItemStack(Items.EMERALD, 7));
             in.setBlockAndUpdate(deck, Interiors.WALL.get().defaultBlockState());
+            BlockPos floor = shell.all(Rooms.Piece.DECK_COCKPIT).stream().map(place).filter(q -> !q.equals(deck)).findFirst().orElseThrow();
+            in.setBlockAndUpdate(floor, in.getBlockState(floor).setValue(Interiors.DeckBlock.ZONE, dev.primordia.core.voyage.ship.Zone.NONE)); // from before a floor told what its room is for
             s.setOnGround(true);
             helper.assertTrue(Interiors.leave(p, true) && Interiors.enter(p, s), "Out and in again");
             helper.assertTrue(in.getBlockState(seat).is(Interiors.SEAT.get()) && in.getBlockState(deck).is(Interiors.DECK_COCKPIT.get()), "The new pieces are there");
             helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(6), e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 7).size() == 1, "And what the chest held is by the door");
+            helper.assertTrue(shell.all(Rooms.Piece.LIGHT).stream().allMatch(q -> in.getBlockState(place.apply(q)).getLightEmission(in, place.apply(q)) == 15), "The lamps give what crops need, however soft they look");
             shell.facing().forEach((q, side) -> helper.assertTrue(in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepX() == side.x
                     && in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepZ() == side.z, "It looks " + side));
             shell.looks().forEach((q, look) -> {
                 var as = in.getBlockState(place.apply(q));
                 helper.assertTrue(!as.hasProperty(Interiors.STYLE) || as.getValue(Interiors.STYLE) == look.style(), "It is fitted out as " + look.style());
+                helper.assertTrue(!as.hasProperty(Interiors.DeckBlock.ZONE) || as.getValue(Interiors.DeckBlock.ZONE) == look.zone(), "It is the floor of " + look.zone());
             });
             helper.assertTrue(in.getBlockEntity(one.apply(Rooms.Piece.HELM)) instanceof Interiors.PanelBlockEntity, "The helm has a screen");
             p.teleportTo(in, seat.getX() + 0.5, seat.getY() + 0.4, seat.getZ() + 0.5, 0, 0);
