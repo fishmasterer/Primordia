@@ -50,6 +50,15 @@ public record Skin(float[] uv, boolean glow) {
         return new float[]{(float) (uv[i] + (uv[i + 2] - uv[i]) * fu), (float) (uv[i + 1] + (uv[i + 3] - uv[i + 1]) * fv)};
     }
 
+    /**
+     * Whether a face has no picture: the rim of a fin with no thickness. It must not be drawn, as it would show whatever lies
+     * beside its line in the atlas, as dashes round the fin's whole rectangle.
+     */
+    public boolean bare(int face) {
+        int i = face * 4;
+        return Math.abs(uv[i + 2] - uv[i]) < 0.01f || Math.abs(uv[i + 3] - uv[i + 1]) < 0.01f;
+    }
+
     /** The same skin with every face shifted by (du, dv) pixels (eye expression frames). */
     public Skin shifted(double du, double dv) {
         float[] f = uv.clone();

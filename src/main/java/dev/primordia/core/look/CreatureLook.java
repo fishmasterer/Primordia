@@ -1597,8 +1597,10 @@ public final class CreatureLook {
                 // Flat parts are zero-thickness planes; keep a hair of depth so the box stays well formed.
                 // A cube's own axes are turned by its pose; stretch its sizes by how much each lines up with a model axis.
                 double by = less == null ? 1 : less.by, kx = by * axisScale(ex, st), ky = by * axisScale(ey, st), kz = by * axisScale(en, st);
-                out.add(OrientedBox.skinned(centre, ax, ay, az, Math.max(size.x() * PX / 2 * kx + inf, PLANE),
-                        Math.max(size.y() * PX / 2 * ky + inf, PLANE), Math.max(size.z() * PX / 2 * kz + inf, PLANE), skin));
+                // Fins along a back overlap in one plane: each a hair thicker than the last, they don't flicker through one another.
+                double plane = PLANE * (1 + (out.size() & 7) * 0.75);
+                out.add(OrientedBox.skinned(centre, ax, ay, az, Math.max(size.x() * PX / 2 * kx + inf, plane),
+                        Math.max(size.y() * PX / 2 * ky + inf, plane), Math.max(size.z() * PX / 2 * kz + inf, plane), skin));
             }
         }
     }
