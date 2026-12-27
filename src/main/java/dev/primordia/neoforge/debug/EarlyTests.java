@@ -89,6 +89,7 @@ final class EarlyTests {
                 return TestTools.boss(p, "giant");
             });
             case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
+            case "low_tribes" -> then(creature(p, 3), () -> low(p, "sea"));
             case "wild_events" -> then(creature(p, 3), () -> {
                 WorldClock.skipToNight(p.server);
                 return herd(p);
@@ -194,6 +195,14 @@ final class EarlyTests {
         p.teleportTo(level, at.getX() + 0.5, at.getY() + 0.1, at.getZ() + (what.equals("crystal_chamber") ? 0.5 : 5.5), // beside the great bones, and where no crystal grows
                 p.getYRot(), p.getXRot());
         return "In the rock under where you stood";
+    }
+
+    static final String NO_ROOM = "there is no room for them near here. They need deep sea or wide caves, so use an ordinary world";
+
+    /** A tribe of the sea or of the caves, and the player at its gate. */
+    static String low(ServerPlayer p, String where) {
+        var r = dev.primordia.neoforge.tribe.LowTribes.visit(p, where.equals("sea") ? dev.primordia.core.dwell.Dwelling.WATER : dev.primordia.core.dwell.Dwelling.UNDERGROUND);
+        return r == null ? NO + NO_ROOM : "You are at the gate of the " + r.name();
     }
 
     /** One of the wild's events, round the player now. */

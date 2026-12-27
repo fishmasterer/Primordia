@@ -33,6 +33,21 @@ A strong lord besieges an enemy city, takes it, and it belongs to their side.
 - [ ] Once it is taken, press Open the war map.
   - **Should happen:** The city is listed with the other side now.
 
+### Rival lords gather an army
+
+A lord at war calls the other lords of their side, waits for them, and they march as one.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day, its lord beside you. The cities take a while to build the first time.
+
+- [ ] Press Gather an army.
+  - **Should happen:** A red line in chat says who gathers an army, at which city, and against whom.
+- [ ] Right-click the bearer before you.
+  - **Should happen:** The line says they are gathering an army at that city.
+- [ ] Press All have come, and wait ten seconds.
+  - **Should happen:** Chat says the army marches. The called lord's column now walks right behind the leader's.
+- [ ] Follow them for a while.
+  - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
+
 ### Weapons for your troops
 
 Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.
@@ -263,6 +278,21 @@ Places to come upon on the sea floor and in the caves, with something for each p
   - **Should happen:** It tells an old tale and gives 20 DNA.
 - [ ] Swim out over the sea, 10 blocks deep or more, and press Warm chimneys.
   - **Should happen:** Bubbles rise from them. The warm water heals you, and three crusts give DNA.
+
+### Tribes below
+
+A free tribe that lives on the sea floor, and one that lives in the caves.
+
+**Set it up:** A creature body, at the gate of a camp on the sea floor.
+
+- [ ] Swim through the camp, over its huts and into one.
+  - **Should happen:** Its people swim about, pick what grows there and gather at the vent. They leave you alone.
+- [ ] Strike one of them, then swim off.
+  - **Should happen:** The camp turns on you, and lets you go once you are 48 blocks away.
+- [ ] Press Cave tribe. Walk in through the gate.
+  - **Should happen:** A hall of rock with a carved face, rooms in the wall and mushroom huts round a crack of lava.
+- [ ] Walk out by the gate again.
+  - **Should happen:** A dug way leads on to a cave.
 
 ### Wild events
 
