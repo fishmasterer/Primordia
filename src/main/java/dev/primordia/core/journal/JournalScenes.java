@@ -466,7 +466,7 @@ public final class JournalScenes {
                     step("Its bearer speaks.", "Fight, scare them off or turn away.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("Win, and there is no raid.", "Their city is weaker for days.", you(Spot.LEFT), kin(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("captives", List.of(
-                    step("Win a fight.", "Half of the fallen foes are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Win a fight.", "The foes knocked out are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),
                     step("Take them in, or sell them.", "Any city pays for them.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)))),
             new Scene("won_field", List.of(

@@ -84,10 +84,15 @@ public final class SquadRules {
         return s.size() == 0 || n == 0 ? s : s.withXp((int) Math.min(most, s.xp() + n));
     }
 
-    /** What a soldier's tier counts for in a blow, whether it deals it or takes it. */
-    private static double power(int tier) {
+    /** What a soldier's tier counts for. */
+    public static double power(int tier) {
         int t = Math.max(1, tier);
-        return (2 + t) * (10 + t) * 0.02 + SquadTuning.now().hitLeast();
+        return (2 + t) * (10 + t) * 0.02;
+    }
+
+    /** The same in a blow, whether it deals it or takes it. */
+    private static double blow(int tier) {
+        return power(tier) + SquadTuning.now().hitLeast();
     }
 
     /**
@@ -95,7 +100,7 @@ public final class SquadRules {
      * it felled the foe. Health counts as a hundred, whatever ours is, so the figures are Bannerlord's.
      */
     public static double lesson(int by, int tier, double share, boolean felled) {
-        return SquadTuning.now().hit() * power(by) * power(tier) * 100 * (Math.max(0, Math.min(1, share)) + (felled ? 1 : 0));
+        return SquadTuning.now().hit() * blow(by) * blow(tier) * 100 * (Math.max(0, Math.min(1, share)) + (felled ? 1 : 0));
     }
 
     /** What soldiers of tier {@code by} would learn, had a town of this strength no others, from so many raiders nobody saw it meet: it fells as many as it can, half a Guard to each. */
