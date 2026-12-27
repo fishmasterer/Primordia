@@ -10,6 +10,7 @@ import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.PartyDraft;
+import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
@@ -40,6 +41,7 @@ final class HeroTests {
         forHire();
         duties();
         captains();
+        wits();
     }
 
     private static Hero hero(int n) {
@@ -147,10 +149,48 @@ final class HeroTests {
         check("a hero keeps a duty through all else that changes", b.of(PLAYER).getFirst().learnt(HeroSkill.LEADING, 10, 1).called("Asha").duty().equals(Duty.FOLLOW));
     }
 
+    private static PartyWits.Other other(double x, double strength, double pace, boolean comes) {
+        return new PartyWits.Other(java.util.UUID.randomUUID(), x, 0, strength, pace, comes);
+    }
+
+    private static PartyWits.Act wits(PartyWits.Other own, List<PartyWits.Other> friends, boolean runs, PartyWits.Other... foes) {
+        return PartyWits.decide(own, friends, friends, List.of(foes), own.x(), own.z(), CaptainRules.KEEPS, runs, false);
+    }
+
+    /** What a captain makes of armies near them, as Bannerlord's lords do. */
+    private static void wits() {
+        var own = other(0, 100, 4.3, false);
+        var none = List.<PartyWits.Other>of();
+        check("nobody near, nothing to do", wits(own, none, true).what() == PartyWits.What.CARRY_ON);
+        check("a weaker one who comes here is met", wits(own, none, true, other(100, 60, 4.3, true)).what() == PartyWits.What.ATTACK);
+        check("one as fast who goes elsewhere is let go", wits(own, none, true, other(100, 60, 4.3, false)).what() == PartyWits.What.CARRY_ON);
+        check("a slower one is run down", wits(own, none, true, other(100, 60, 3.2, false)).what() == PartyWits.What.ATTACK);
+        check("one close by is fought whatever its pace", wits(own, none, true, other(20, 60, 6, false)).what() == PartyWits.What.ATTACK);
+        check("nobody goes further than they keep", wits(own, none, true, other(CaptainRules.KEEPS + 1, 60, 1, true)).what() == PartyWits.What.CARRY_ON);
+        check("equals pass each other by", wits(own, none, true, other(40, 98, 4.3, true)).what() == PartyWits.What.CARRY_ON);
+        check("a stronger one far off is none of theirs", wits(own, none, true, other(90, 300, 4.3, true)).what() == PartyWits.What.CARRY_ON);
+        check("a stronger one close by is run from", wits(own, none, true, other(40, 200, 4.3, false)).what() == PartyWits.What.FLEE);
+        check("unless they go with somebody", wits(own, none, false, other(40, 200, 4.3, false)).what() == PartyWits.What.CARRY_ON);
+        check("two who are weaker each, but not together", wits(own, none, true, other(20, 80, 4.3, true), other(30, 80, 4.3, true)).what() == PartyWits.What.FLEE);
+        check("a friend beside them tips it", wits(own, List.of(other(-10, 150, 4.3, false)), true, other(20, 200, 4.3, true)).what() == PartyWits.What.ATTACK);
+        check("one too far to help doesn't", wits(own, List.of(other(-90, 150, 4.3, false)), true, other(20, 200, 4.3, true)).what() == PartyWits.What.FLEE);
+        check("strength fades with the way", PartyWits.beside(PartyWits.TOGETHER) == 1 && PartyWits.beside(PartyWits.SEES) == 0 && Math.abs(PartyWits.beside(48) - 0.5) < 1e-9);
+
+        var foe = other(40, 200, 4.3, false);
+        double[] home = PartyWits.away(own, List.of(foe), List.of(new double[] {-200, 0}, new double[] {100, 0})), wild = PartyWits.away(own, List.of(foe), List.of(new double[] {100, 0}));
+        check("they run home, not past the foe", home[0] == -200 && home[1] == 0);
+        check("and with nowhere safe, straight away from it", wild[0] < -PartyWits.SEES + 1 && Math.abs(wild[1]) < 1e-6);
+        check("an army is coming to what lies on its way, not to what is behind it", PartyWits.passes(0, 0, 1000, 0, 500, 40) && !PartyWits.passes(0, 0, 1000, 0, 500, 60) && !PartyWits.passes(0, 0, 1000, 0, -100, 0));
+        check("a third hurt or half gone is worn, and home until nearly all are well", PartyWits.worn(12, 8, 12) && !PartyWits.worn(12, 9, 12) && PartyWits.worn(5, 5, 11) && !PartyWits.worn(6, 6, 12) && PartyWits.mending(9, 8) && !PartyWits.mending(10, 9));
+        check("a garrison keeps half its places filled", PartyWits.spares(20, 24) == 8 && PartyWits.spares(12, 24) == 0 && PartyWits.spares(13, 25) == 0);
+        var lost = UnseenFight.of(300, 100, 30, 10, 0.5);
+        check("an easy win is cheap: " + lost.own(), lost.won() && lost.own() <= 3 && lost.turned().own() == lost.foes() && !lost.turned().won());
+    }
+
     private static void captains() {
         check("they start no fight between equals", !UnseenFight.dares(100, 100) && UnseenFight.dares(111, 100));
         var even = UnseenFight.of(100, 100, 20, 20, 0.5);
-        check("equals: luck decides, and it costs both", even.won() && even.own() == 10 && even.foes() == 12 && !UnseenFight.of(100, 100, 20, 20, 0.4).won());
+        check("equals: luck decides, and it costs both", even.won() && even.own() == 12 && even.foes() == 12 && !UnseenFight.of(100, 100, 20, 20, 0.4).won());
         var easy = UnseenFight.of(300, 60, 30, 6, 0);
         check("a far stronger one loses few: " + easy.own(), easy.won() && easy.own() <= 4 && easy.foes() == 4);
         boolean sane = true;

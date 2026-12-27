@@ -993,7 +993,7 @@ public final class SaveFormats {
     /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
     public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
-            // v2 (captains and governors): optional {@code Duty} of each. An older world has none, so the step changes nothing: it
+            // v2 (captains and governors): optional {@code Duty} of each, and {@code SetOut} of one who leads. An older world has none, so the step changes nothing: it
             // warns an older release before it drops them.
             .step(1, tag -> tag)
             .build();

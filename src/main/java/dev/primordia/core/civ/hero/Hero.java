@@ -20,8 +20,9 @@ import java.util.UUID;
  * @param pay    credits a day that its player's town owes it, before the world's money scale, or 0 for one who came for nothing
  * @param unpaid dawns in a row without it
  * @param duty   what they do away from their player
+ * @param setOut how many troops they last set out with, for one who leads a party
  */
-public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, Integer> points, Set<HeroPerk> perks, Today today, int pay, int unpaid, Duty duty) {
+public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, Integer> points, Set<HeroPerk> perks, Today today, int pay, int unpaid, Duty duty, int setOut) {
     public enum Kind {
         /** The player's own species, hatched at their Totem. */
         KIN,
@@ -59,7 +60,7 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, I
     }
 
     public static Hero named(UUID id, UUID owner, Kind kind, String name) {
-        return new Hero(id, owner, kind, name, Map.of(), Set.of(), Today.NONE, 0, 0, Duty.NONE);
+        return new Hero(id, owner, kind, name, Map.of(), Set.of(), Today.NONE, 0, 0, Duty.NONE, 0);
     }
 
     public int points(HeroSkill s) {
@@ -75,30 +76,34 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, I
         Map<HeroSkill, Integer> p = new EnumMap<>(HeroSkill.class);
         p.putAll(points);
         p.put(s, n);
-        return new Hero(id, owner, kind, name, p, perks, today, pay, unpaid, duty);
+        return new Hero(id, owner, kind, name, p, perks, today, pay, unpaid, duty, setOut);
     }
 
     public Hero withPerk(HeroPerk perk) {
         Set<HeroPerk> c = EnumSet.of(perk);
         c.addAll(perks);
-        return new Hero(id, owner, kind, name, points, c, today, pay, unpaid, duty);
+        return new Hero(id, owner, kind, name, points, c, today, pay, unpaid, duty, setOut);
     }
 
     public Hero called(String n) {
-        return n.equals(name) ? this : new Hero(id, owner, kind, n, points, perks, today, pay, unpaid, duty);
+        return n.equals(name) ? this : new Hero(id, owner, kind, n, points, perks, today, pay, unpaid, duty, setOut);
     }
 
     /** After something taught it {@code n} points of a skill on this day. */
     public Hero learnt(HeroSkill s, int n, long day) {
         Hero h = withPoints(s, points(s) + n);
-        return new Hero(id, owner, kind, name, h.points, perks, today.with(s, n, day), pay, unpaid, duty);
+        return new Hero(id, owner, kind, name, h.points, perks, today.with(s, n, day), pay, unpaid, duty, setOut);
     }
 
     public Hero withPay(int credits, int dawnsWithout) {
-        return new Hero(id, owner, kind, name, points, perks, today, credits, dawnsWithout, duty);
+        return new Hero(id, owner, kind, name, points, perks, today, credits, dawnsWithout, duty, setOut);
     }
 
     public Hero on(Duty d) {
-        return d.equals(duty) ? this : new Hero(id, owner, kind, name, points, perks, today, pay, unpaid, d);
+        return d.equals(duty) ? this : new Hero(id, owner, kind, name, points, perks, today, pay, unpaid, d, setOut);
+    }
+
+    public Hero withSetOut(int troops) {
+        return troops == setOut ? this : new Hero(id, owner, kind, name, points, perks, today, pay, unpaid, duty, troops);
     }
 }

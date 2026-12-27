@@ -85,13 +85,22 @@ party then walks home by itself and joins the garrison, more than it has room fo
 - **On the war map** each party of the town is a banner, and a row in the list. Clicking one of your own gives it a duty: follow, guard a
   place, the town or a pinned plan, patrol the road to a city or town the town trades with, or go with a member or a city's trader.
 - **They walk by themselves**, with nobody near, but only while their own player is on: nobody loses troops in a fight they are away for. While that player
-  is off a captain stays put, starts no fight, joins none and drives off no robbers. The troops still eat and are paid at the town's dawns. One who guards or patrols goes home for more
-  food with a day's left.
+  is off a captain stays put, starts no fight, joins none and drives off no robbers. The troops still eat and are paid at the town's dawns. They walk at their slowest troop's pace, and hurry only after a player.
 - **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
-  tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to half its troops fall, the fewer the
+  tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to 60% of its troops fall, far fewer the
   weaker the other side was, and the loser 60%. As in any fight, most of those are only hurt. The rule is
   `core/civ/war/UnseenFight`, for any two parties that no player sees.
-- **They bring nothing yet.** A captain who wins alone brings neither loot nor captives.
+- **What they make of others** is `core/civ/war/PartyWits`, after `DefaultMobilePartyAIModel` in Bannerlord. A captain weighs their own strength and
+  that of captains near them against a foe and nine tenths of what is near the foe. Others count in full within 24 blocks and not at all from 72.
+  They go for whoever is a tenth weaker, if that one is slower or is coming to what they keep: nobody chases what they can't catch. They run
+  from whoever is stronger, from about 60 blocks and sooner the stronger it is, to the town, a held city or a stronger friend within 400 blocks,
+  or straight away. One who goes with a player stays with them. A stronger army that gets within 12 blocks catches them, but not within 96 of the Hall.
+- **Fights** are for all who are within 24 blocks on either side. The winner takes what was on the fallen: money for the town, food, and captives, as many
+  as they can guard.
+- **Going home.** One who guards or patrols goes home by themselves with a day's food left, with a third hurt, with fewer than half of those they set
+  out with (`Hero.setOut`), or with as many captives as they can guard while the Jail has room. At home the hurt are well at the next dawn, the captives
+  go to the Jail, and troops of the garrison take the places of the dead, though half of what the garrison may hold always stays. Then they go back.
+- **Not as there:** a fight is over at once, where Bannerlord's go on in rounds that others can join or break off.
 - **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together.
 - **Robbers.** A patrol strong enough drives off those who come for a caravan on its road, and wins back one that was held. An escort does the
   same for a trader within 64 blocks.

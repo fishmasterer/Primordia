@@ -252,6 +252,11 @@ public final class Garrisons {
         return CaptiveRules.jail(barracks(server, town));
     }
 
+    /** How many more captives the town can hold. */
+    public static int jailRoom(MinecraftServer server, UUID town) {
+        return Math.max(0, jail(server, town) - of(server, town).jail().size());
+    }
+
     private static List<Integer> barracks(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.done()).map(TownBuilding.Placed::level).toList();
     }
