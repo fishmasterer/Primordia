@@ -94,6 +94,26 @@ public final class DeathFx {
                 new Cue(54, 0, ApexFx.HAND, Dye.SOUL, 0, -r * 2, 0, 0, 0.9f),
                 new Cue(64, 0, ApexFx.SPLASH, Dye.ASH, 0, r * 0.6, 0, 0, (float) r, (float) r * 2.2f),
                 new Cue(65, 0, ApexFx.CLOUD, Dye.ASH, 0, r * 0.6, 0, 0, (float) r, 26)));
+        OWN.put("wreck", r -> List.of(
+                new Cue(12, 0, ApexFx.BURST, Dye.SAND, 0, r, 0, 0, 1),
+                new Cue(20, 0, ApexFx.BURST, Dye.SAND, 0, -r, 0, 0, 1),
+                // What it kept in there comes out by itself.
+                new Cue(24, 48, ApexFx.BARREL, Dye.SAND, r + 0.3, -r * 0.6, 0, 0, 0, 0.1f),
+                new Cue(48, 0, ApexFx.STAVES, Dye.SAND, r + 0.3, -r * 0.6, 0, 0, 0),
+                new Cue(56, 0, ApexFx.SPLASH, Dye.SAND, 0, 0, 0, 0, (float) r * 1.2f, (float) r * 2.6f),
+                new Cue(56, 0, ApexFx.WAVE, Dye.SAND, 0, 0, 0, 0, (float) r, (float) r + 3, 9, 0, 0, 0.7f),
+                new Cue(80, 0, ApexFx.BURST, Dye.SAND, 0, r, 0, 0, 1.3f),
+                new Cue(82, 0, ApexFx.SPLASH, Dye.WATER, 0, 0, 0, 0, (float) r, (float) r * 1.8f)));
+        OWN.put("scree", r -> List.of(
+                new Cue(14, 0, ApexFx.SLATE, Dye.DUST, 0, r * 0.5, 1.8, 0, 0.4f, -1.8f, (float) r * 0.7f, 9, 84),
+                new Cue(24, 0, ApexFx.SLATE, Dye.DUST, 0, -r * 0.5, 1.9, 0, 0.2f, -1.9f, (float) -r * 0.8f, 9, 74),
+                new Cue(33, 0, ApexFx.SLATE, Dye.DUST, r * 0.4, 0, 1.8, 0, (float) r, -1.8f, (float) r * 0.5f, 9, 65),
+                new Cue(40, 0, ApexFx.SLATE, Dye.DUST, -r * 0.4, 0, 1.7, 0, (float) -r, -1.7f, (float) r * 0.4f, 8, 58),
+                new Cue(46, 0, ApexFx.SLATE, Dye.DUST, 0, 0, 1.7, 0, (float) r, -1.7f, (float) -r * 0.7f, 8, 52),
+                new Cue(66, 0, ApexFx.SPLASH, Dye.DUST, 0, r * 0.4, 0, 0, (float) r, (float) r * 2.2f),
+                new Cue(67, 0, ApexFx.ROCKS, Dye.DUST, 0, 0, 0, 0, (float) r, (float) r + 3.5f, 14),
+                new Cue(70, 0, ApexFx.CLOUD, Dye.DUST, 0, 0, 0, 0, (float) r * 0.9f, 24),
+                new Cue(92, 0, ApexFx.SPARKS, Dye.GOLD, 0, r * 0.4, 1, 0, 0.6f)));
         OWN.put("sun", r -> List.of(
                 new Cue(6, 20, ApexFx.SUN, Dye.GOLD, r * 0.6, 0, 1.9, 0, 1.3f),
                 new Cue(20, 0, ApexFx.SUNBURST, Dye.GOLD, r * 0.6, 0, 2.2, 0, 6),

@@ -192,7 +192,7 @@ final class Drill {
                 return false;
             }
             if (g.engaged(now) && g.chargedAt < 0) g.chargedAt = now;
-            if (g.chargedAt > 0 && now - g.chargedAt > 50 && !t.broken && t.count() > 2 && !t.shooters()) {
+            if (g.chargedAt > 0 && now - g.chargedAt > 50 && t.count() > 2 && !t.shooters()) {
                 g.chargedAt = -1;
                 g.clearUntil = now + 140; // up to five seconds on, and two to form up again
                 double ox = g.x - x(t), oz = g.z - z(t), o = Math.max(0.1, Math.hypot(ox, oz));

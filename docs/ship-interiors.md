@@ -90,6 +90,12 @@ time someone goes in.
 - **Who lives there shows**, in plain ships: a picture of the crew, notes or a jacket on a wall here and there, a rug in the Quarters, a plant in a
   corner of the rooms to be in, blankets on the bunks and a mug by the levers. None of it is a block. A block or a frame that a player
   puts there takes its place, and the plant and rug can be walked through and over. Some of the bridge's switches go on and off.
+- **The shelf of finds** (`FindShelf`, pure; `Shelves` on the server, `ShelfClient`): niches in the Quarters' wall with a solid globe for each world the
+  ship's owner has landed on, home first, then in the order they were reached. It holds twelve: home and the newest eleven. Look at a globe
+  for its name, and use it to open that world's page in your Journal. A made planet has its real ground; home and the story's planets have
+  it once somebody flew among them, and land made up in their own colours until then. It is for show only. A maker's ship has it too. It takes
+  the wall with the clearest floor before it, and moves to another when a player puts a block there. Nothing of it is a block or saved:
+  the landings are the ones the Journal has always kept, so an old save's shelf is full at once. A globe is about 350 faces, drawn up once with the wall.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.
 - `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.

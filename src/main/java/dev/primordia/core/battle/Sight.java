@@ -1,6 +1,7 @@
 package dev.primordia.core.battle;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** What one side can see of the other. Its commander and groups know nothing else, so a wood or a ridge hides a march from them. */
@@ -23,7 +24,7 @@ final class Sight {
 
         Seen(Group group) {
             this.group = group;
-            strength = group.strengthAtStart;
+            strength = group.strength();
             saw();
         }
 
@@ -74,8 +75,9 @@ final class Sight {
         for (Group e : army.enemy.groups) {
             Seen s = seen.computeIfAbsent(e, Seen::new);
             s.now = false;
-            if (e.standing.isEmpty()) continue;
-            Fighter a = near(e), b = e.standing.get(tick / 10 % e.count());
+            List<Fighter> left = e.left();
+            if (left.isEmpty()) continue;
+            Fighter a = near(e), b = left.get(tick / 10 % left.size());
             for (Group g : army.groups) if (!g.standing.isEmpty() && (sees(near(g), a) || sees(g.standing.get(tick / 10 % g.count()), b))) {
                 s.now = true;
                 break;
@@ -84,7 +86,7 @@ final class Sight {
             if (s.now) {
                 s.at = tick;
                 s.saw();
-                s.strength = e.strength() * (0.5 + e.nerve / 200);
+                s.strength = e.strength() * (0.5 + e.nerve() / 200);
             }
         }
     }
@@ -92,7 +94,7 @@ final class Sight {
     private static Fighter near(Group g) {
         Fighter best = null;
         double least = Double.MAX_VALUE;
-        for (Fighter f : g.standing) if (f.off(g.x, g.z) < least) {
+        for (Fighter f : g.left()) if (f.off(g.x, g.z) < least) {
             least = f.off(g.x, g.z);
             best = f;
         }
@@ -111,7 +113,7 @@ final class Sight {
         return seen.computeIfAbsent(enemy, Seen::new);
     }
 
-    /** Their power still standing as far as this side can tell: each by its wage. That a group has broken is heard by all. */
+    /** Their power still standing as far as this side can tell: each by its wage. That one has run is heard by all. */
     double power(java.util.function.Predicate<Group> sort) {
         double n = 0;
         for (Group e : army.enemy.groups) if (e.fights() && sort.test(e)) n += of(e).count() * e.worth();

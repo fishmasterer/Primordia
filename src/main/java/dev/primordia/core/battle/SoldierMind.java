@@ -70,7 +70,7 @@ final class SoldierMind {
 
     /** Each at whoever is nearest, and nothing else. */
     private void mob(Fighter f, int now) {
-        if (f.group == null ? f.army.broken : f.group.broken) {
+        if (f.group == null ? !f.army.stands() : f.runs) {
             f.foe = null;
             go(f, f.x + f.army.home.x * 12, f.z + f.army.home.z * 12, 1.5);
             return;
@@ -98,13 +98,17 @@ final class SoldierMind {
 
     private void rank(Fighter f, int now) {
         Group g = f.group;
-        if (f.runs || g.stance == Group.Stance.RUN || g.broken) {
+        if (f.runs || g.stance == Group.Stance.RUN) {
             f.foe = null;
             flee(f, g);
             return;
         }
+        if (g.coming.contains(f)) {
+            come(f, g, now);
+            return;
+        }
         boolean think = now % (f.tier >= 4 ? 5 : f.tier >= 2 ? 10 : 20) == f.thinkAt % (f.tier >= 4 ? 5 : 10);
-        if (f.foe != null && (!f.foe.up() || f.foe.group != null && f.foe.group.broken && g.order.target() != f.foe.group && f.off(f.foe) > 5)) f.foe = null;
+        if (f.foe != null && (!f.foe.up() || f.foe.runs && g.order.target() != f.foe.group && f.off(f.foe) > 5)) f.foe = null;
         double range = g.order.shoot() ? f.range() : 0;
         if (think || f.foe == null && now % 5 == f.thinkAt % 5) f.foe = pick(f, g, range);
         f.lookX = g.faceX;
@@ -167,6 +171,19 @@ final class SoldierMind {
         return f.hurt() && f.foes > 0 && (g.stance == Group.Stance.CHARGE ? f.off(g.x, g.z) < 12 : f.off(f.placeX, f.placeZ) < 3.5);
     }
 
+    /** To its group from the edge of the field, with a blow for whoever stands in its way. */
+    private void come(Fighter f, Group g, int now) {
+        if (f.foe != null && (f.foe.runs || f.off(f.foe) > 6 + f.strikes())) f.foe = null;
+        if (f.foe == null && now % 5 == f.thinkAt % 5) for (Fighter e : f.army.enemy.fighters) if (e.up() && !e.runs && f.off(e) < (f.foe == null ? 4 + f.strikes() : f.off(f.foe))) f.foe = e;
+        if (f.foe != null) {
+            fight(f, 1.3);
+            return;
+        }
+        if (g.comeWay != null) while (f.comeAt < g.comeWay.length - 1 && f.off(g.comeWay[f.comeAt][0], g.comeWay[f.comeAt][1]) < 6) f.comeAt++;
+        double[] to = g.comeWay == null || f.comeAt >= g.comeWay.length - 1 ? new double[] {g.x, g.z} : g.comeWay[f.comeAt];
+        go(f, to[0], to[1], 1.5);
+    }
+
     /** Home, each by its own line, and by a way round only where there is something in the way. */
     private void flee(Fighter f, Group g) {
         double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
@@ -205,19 +222,20 @@ final class SoldierMind {
         Fighter best = null;
         double least = 1e9;
         for (Group e : f.army.enemy.groups) {
-            if (e.standing.isEmpty() || e.off(f.x, f.z) > far + 26) continue;
+            if (e.off(f.x, f.z) > far + 26) continue;
             if (range > 0 && !f.army.sight.of(e).now) continue;
-            for (Fighter o : e.standing) {
+            for (Fighter o : e.all) {
+                if (!o.up()) continue;
                 double d = f.off(o);
                 if (d > far) continue;
                 double c = d;
                 if (range > 0) {
                     if (d < 3.5) c -= 20;
-                    c += e.broken ? 12 : 0;
+                    c += o.runs ? 12 : 0;
                     c -= e == g.foe ? 5 : 0;
                 } else {
                     if (o.foes >= CROWD && o != f.foe) c += 7;
-                    if (e.broken) c += e == want ? 0 : 9;
+                    if (o.runs) c += e == want ? 0 : 9;
                     if (e == want) c -= 1.5;
                     if (f.tier >= 3) c -= (Blows.front(o, f.x, f.z) ? 0 : 1.6) + 1.4 * (1 - o.health / o.whole);
                 }
@@ -294,7 +312,7 @@ final class SoldierMind {
     /** A rival leader: behind the line where all can see it, and a blow for whoever gets through. Players lead as they like. */
     private void lead(Fighter f, int now) {
         Commander c = f.army.commander;
-        if (f.army.broken) {
+        if (!f.army.stands()) {
             f.foe = null;
             go(f, f.x + f.army.home.x * 12, f.z + f.army.home.z * 12, 1.5);
             return;

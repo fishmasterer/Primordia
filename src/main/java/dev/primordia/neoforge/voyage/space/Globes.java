@@ -6,16 +6,19 @@ import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.deep.BallGround;
 import dev.primordia.core.galaxy.deep.BallLook;
 import dev.primordia.core.galaxy.deep.BallLooks;
 import dev.primordia.core.galaxy.deep.BallMap;
 import dev.primordia.core.galaxy.deep.BallSurvey;
 import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.Climates;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.Planets;
@@ -45,6 +48,7 @@ import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,6 +103,38 @@ public final class Globes {
     static Optional<BallMap> map(String planet) {
         var made = maps.get().get(planet);
         return made == null ? Optional.empty() : made.getNow(Optional.empty());
+    }
+
+    // ---- the small ones on a ship's shelf ----------------------------------------------------------------------
+
+    /** The small globes as they were painted, by their world, its water, and whether its real ground was known. */
+    private static final ServerScoped<Map<String, CompletableFuture<List<Integer>>>> small = ServerScoped.of(HashMap::new); // memory-only: painted again
+
+    /**
+     * What a world's globe on the shelf of finds is painted with ({@link FindShelf}), or empty while that is being worked out. A made planet
+     * has its real ground; home and the story's have it once their stars were flown among, and until then land made up in their own colours.
+     */
+    public static Optional<List<Integer>> small(MinecraftServer server, String world, @Nullable ServerPlayer owner) {
+        boolean home = world.equals(FindShelf.HOME);
+        BlockPos middle = home ? homeMiddle(server, owner) : BlockPos.ZERO;
+        Optional<BallMap> known = map(home ? "home " + middle.getX() + " " + middle.getZ() : world);
+        int[] water = Climates.waterOf(server, world);
+        String key = world + " " + (home ? middle.toShortString() : "") + java.util.Arrays.toString(water) + known.isPresent();
+        CompletableFuture<List<Integer>> done = small.get().get(key);
+        if (done != null) return Optional.ofNullable(done.getNow(null));
+        Optional<PlanetRecipe> made = home || BallLook.story(world).isPresent() ? Optional.empty() : Landings.rolled(server, world);
+        if (made.isEmpty() && dev.primordia.core.galaxy.PlanetId.ofDimension(world).isPresent()) return Optional.empty(); // its star is still being rolled
+        int plain = 0x9A9080;
+        return Optional.ofNullable(small.get().computeIfAbsent(key, k -> {
+            return CompletableFuture.supplyAsync(() -> {
+                BallLook look = made.map(r -> BallLooks.of(r, Globes::fromAfar).on(known.or(() -> BallLooks.map(r, Globes::fromAfar)).orElse(null)))
+                        .orElseGet(() -> (home ? BallLook.HOME : BallLook.story(world).orElseGet(() -> BallLook.plain(plain, plain >> 1 & 0x7F7F7F, plain))).surveyed(known.orElse(null)));
+                return FindShelf.paint(new BallGround(water.length < 2 ? look : look.watered(water[0], water[1]), world.hashCode()));
+            }, Util.backgroundExecutor()).exceptionally(e -> {
+                com.mojang.logging.LogUtils.getLogger().error("Primordia could not paint the small globe of {}", world, e);
+                return java.util.Collections.nCopies(FindShelf.SPECKS.size(), plain);
+            });
+        }).getNow(null));
     }
 
     // ---- home and the story's planets -------------------------------------------------------------------------
