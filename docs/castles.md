@@ -63,7 +63,7 @@ place's sheet, click how it is held and pick a name.
 
 ## Lords and castles
 
-In a war lords besiege castles as they besiege cities (`docs/sieges.md`, "Lords who besiege"), raid the tribes of castles, come to defend their own, and leave
+In a war lords besiege castles as they besiege cities (`docs/sieges.md`, "Lords who besiege"), alone or with an army (`docs/lord-armies.md`), raid the tribes of castles, come to defend their own, and leave
 troops in one that has few. A castle is never a side's last place, and taking it makes no side bigger, so neither of those rules holds a lord back.
 One that a player's town holds is left alone, as its cities are.
 
