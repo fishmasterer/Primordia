@@ -549,7 +549,7 @@ public final class PartyScreen extends Screen {
         hovers.clear();
         Tidepool.Rect f = frame();
         T.panel(g, f);
-        T.titlePlate(g, font, Tidepool.tr("party.title"), f.cx(), f.y() + 4);
+        T.titlePlate(g, font, post() ? view.post().city() : Tidepool.tr("party.title"), f.cx(), f.y() + 4);
         head(g, true, Tidepool.tr(captives ? "party.captives.yours" : "party.yours"));
         if (sells()) buyer(g);
         else if (captives ? home() : garrison()) head(g, false, "");

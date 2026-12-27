@@ -34,6 +34,8 @@ import java.util.function.Supplier;
  * towns the camp has three plots, and the night opens the assault.
  */
 public class SiegeCampScreen extends Screen {
+    /** The widest a line of a hint gets, so that it fits a window of 320. */
+    private static final int TIP = 200;
     private static final Theme T = Theme.CIV;
     private static final int HEADS = 13, FOOT = 37, PICTURE = 74, ROW = 20, PLOT = 46, WAY = 31, WORK = 24;
     private static final int SCENE_W = 552, SCENE_H = 210;
@@ -274,7 +276,8 @@ public class SiegeCampScreen extends Screen {
         foot(g, f);
         for (Renderable r : renderables) r.render(g, mx, my, pt);
         for (Hover h : hovers) if (h.at().contains(mx, my)) {
-            T.tooltip(g, font, h.lines().get(), mx, my, width, height);
+            T.tooltip(g, font, h.lines().get().stream().flatMap(s -> s.isEmpty() ? java.util.stream.Stream.of(s)
+                    : font.getSplitter().splitLines(s, TIP, net.minecraft.network.chat.Style.EMPTY).stream().map(net.minecraft.network.chat.FormattedText::getString)).toList(), mx, my, width, height);
             break;
         }
     }

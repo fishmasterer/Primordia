@@ -94,9 +94,10 @@ public final class CityTakenScreen extends Screen {
         List<String> out = new ArrayList<>();
         for (Resource r : Resource.values()) {
             long n = s.of(msg.stock().get(r.ordinal()));
-            if (n > 0) out.add(r == Resource.WEALTH ? Tidepool.money(RivalCityRules.worth(n)) : n + " " + r.name().toLowerCase(java.util.Locale.ROOT));
+            if (n > 0 && r != Resource.WEALTH) out.add(n + " " + r.name().toLowerCase(java.util.Locale.ROOT));
         }
-        if (s.purse && msg.purse() > 0) out.add(Tidepool.tr("taken.purse", Tidepool.number(msg.purse())));
+        int money = RivalCityRules.worth(s.of(msg.stock().get(Resource.WEALTH.ordinal()))) + (s.purse ? msg.purse() : 0);
+        if (money > 0) out.addFirst(Tidepool.money(money));
         return out.isEmpty() ? Tidepool.tr("taken.nothing") : String.join(", ", out);
     }
 
