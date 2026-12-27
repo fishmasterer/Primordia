@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -42,7 +43,7 @@ public final class HeroScreen extends Screen {
     /** The skill whose talents are to be chosen from now, and at which level. */
     @Nullable private HeroSkill choosing;
     private int choosingAt;
-    private boolean sure, changed;
+    private boolean sure, changed, story;
     private final List<Hover> hovers = new ArrayList<>();
 
     private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
@@ -71,8 +72,10 @@ public final class HeroScreen extends Screen {
     static void got(HeroPayload msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof HeroScreen s) {
+            UUID was = s.view.id();
             s.view = msg;
             s.choosing = null;
+            s.story = s.story && s.view.id().equals(was);
             s.sure = false;
             s.rebuildWidgets();
         } else mc.setScreen(new HeroScreen(msg, mc.screen));
@@ -155,6 +158,15 @@ public final class HeroScreen extends Screen {
             }, p.cx() - 30, p.bottom() - 24, 60, 18).theme(T));
             return;
         }
+        if (story) {
+            Tidepool.Rect p = popup();
+            addRenderableWidget(TidepoolButton.of(tr("back"), b -> tell(false), p.cx() - 30, p.bottom() - 24, 60, 18).theme(T));
+            return;
+        }
+        if (!view.story().isEmpty()) {
+            Tidepool.Rect l = who();
+            addRenderableWidget(TidepoolButton.of(tr("story"), b -> tell(true), l.right() - 5 - 38, l.y() + 47, 38, 14).theme(T));
+        }
         for (HeroSkill s : HeroSkill.values()) if (open(s) > 0) addRenderableWidget(new FocusCard(skill(s.ordinal()), Component.literal(name(s)), () -> {
             choosing = s;
             choosingAt = open(s);
@@ -177,6 +189,11 @@ public final class HeroScreen extends Screen {
             var b = addRenderableWidget(TidepoolButton.of(tr(key(view.about())), z -> decide(Action.valueOf(view.about().name()), ""), f.right() - 9 - 54 - 4 - 104, y, 104, 18).theme(T)).primary();
             b.active = view.why().isEmpty();
         }
+    }
+
+    private void tell(boolean on) {
+        story = on;
+        rebuildWidgets();
     }
 
     private void decide(Action a, String perk) {
@@ -225,7 +242,7 @@ public final class HeroScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
         hovers.clear();
-        boolean picks = choosing != null;
+        boolean picks = choosing != null || story;
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.fitTitle(font, view.name(), f.w() - 60), f.cx(), f.y() + 4);
@@ -237,14 +254,15 @@ public final class HeroScreen extends Screen {
         if (picks) {
             above(g);
             Tidepool.scrim(g, width, height);
-            choose(g, mx, my);
+            if (story) story(g);
+            else choose(g, mx, my);
         }
         for (Renderable r : renderables) r.render(g, mx, my, partialTick);
         if (!picks) for (Hover h : hovers) if (h.at().contains(mx, my)) T.tooltip(g, font, h.lines().get().stream().filter(s -> !s.isEmpty()).toList(), mx, my, width, height);
     }
 
     private boolean focused(HeroSkill s) {
-        return choosing == null && getFocused() instanceof FocusCard c && c.getY() == skill(s.ordinal()).y();
+        return choosing == null && !story && getFocused() instanceof FocusCard c && c.getY() == skill(s.ordinal()).y();
     }
 
     /** Their face, what they are, what they do, what they are paid, and what they wear. */
@@ -329,6 +347,24 @@ public final class HeroScreen extends Screen {
         }
     }
 
+    /** The pop-up with their deeds, each with its day: the same story their page as one of the kin told. */
+    private void story(GuiGraphics g) {
+        Tidepool.Rect p = popup();
+        T.panel(g, p);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("hero.story.of", view.name()), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
+        int days = 0, y = p.y() + 28;
+        for (KinStory.Deed d : view.story()) days = Math.max(days, font.width(day(d)) + 8);
+        for (KinStory.Deed d : view.story()) {
+            g.drawString(font, day(d), p.x() + 10, y, T.cardHead(), false);
+            g.drawString(font, Tidepool.fit(font, KinScreen.told(d), p.w() - 20 - days), p.x() + 10 + days, y, T.text(), false);
+            y += 15;
+        }
+    }
+
+    private static String day(KinStory.Deed d) {
+        return Tidepool.tr("kin_page.day", d.day());
+    }
+
     // ---- for pictures ------------------------------------------------------------------------------------------------
 
     /** Opens it over what is open now, with this in it, and with the choice of a skill's talent if one is given. */
@@ -338,5 +374,11 @@ public final class HeroScreen extends Screen {
         s.choosing = choose;
         s.choosingAt = choose == null ? 0 : s.open(choose);
         mc.setScreen(s);
+    }
+
+    /** The same with their story open. */
+    static void forShotsStory(HeroPayload msg) {
+        forShots(msg, null);
+        if (Minecraft.getInstance().screen instanceof HeroScreen s) s.tell(true);
     }
 }
