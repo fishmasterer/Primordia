@@ -66,8 +66,11 @@ public final class SeaDefence {
         }
         float thorns = guarding(p, body.get(), biter);
         if (thorns <= 0) return;
-        // No attacker on the source: the Spawnling bite rule would otherwise turn it into an ordinary bite.
-        biter.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), thorns);
+        // A small swimmer that dies of it is the Spawnling's kill. Anything else is pricked with no attacker named, so the
+        // Old One's fight doesn't start by itself and a drowned doesn't take it as an attack.
+        if (biter instanceof MicroSwimmer m && m.kind() != dev.primordia.core.tidepool.MicroSwimmers.Kind.OLD_ONE)
+            WaterPowers.byPart(() -> m.hurt(p.damageSources().thorns(p), thorns));
+        else biter.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), thorns);
         if (biter instanceof MicroSwimmer m) m.wary();
         else if (biter instanceof Mob mob) mob.setTarget(null);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.PLAYERS, 0.4f, 1.8f);
@@ -91,7 +94,8 @@ public final class SeaDefence {
         boolean any = false;
         for (MicroSwimmer m : p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(SwimDefence.POISON_RANGE),
                 m -> !m.isMate() && m.getTarget() == p)) {
-            m.hurt(p.damageSources().magic(), dose);
+            if (m.kind() == dev.primordia.core.tidepool.MicroSwimmers.Kind.OLD_ONE) m.hurt(p.damageSources().magic(), dose);
+            else WaterPowers.byPart(() -> m.hurt(p.damageSources().indirectMagic(p, p), dose));
             m.wary();
             any = true;
         }

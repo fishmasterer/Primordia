@@ -30,11 +30,11 @@ public final class WeaponSheet {
     static final PartLookup PARTS = WeaponLook.with(RealParts.PARTS);
     static final ArtLookup ART = WeaponLook.artWith(id -> java.util.Optional.ofNullable(RealParts.art(id, id)));
 
-    /** A sculpted body with clawed arms. */
+    /** A sculpted body with clawed arms and a bladed tail. */
     static Genome body(String kit) {
         Genome g = new Genome(Genome.CURRENT_FORMAT, new UUID(1, 2), "Rinlop", new UUID(1, 2),
                 List.of(new SpineSegment(0, .22, 0), new SpineSegment(.5, .34, 0), new SpineSegment(1, .24, 8)), 1.3, List.of(), new Paint(0x8A6A48, 0xE2C99A, 0x4A3A34, "none"), 1, 0);
-        for (String p : List.of("eyes_basic", "mouth_basic", "leg_strider", "arm_claw")) g = GenomeEdits.addPart(g, RealParts.PARTS.get("primordia:" + p).orElseThrow());
+        for (String p : List.of("eyes_basic", "mouth_basic", "leg_strider", "arm_claw", "tail_blade")) g = GenomeEdits.addPart(g, RealParts.PARTS.get("primordia:" + p).orElseThrow());
         return kit == null ? g : HomeBodies.wear(g, "primordia:" + kit, RealParts.PARTS);
     }
 
@@ -46,7 +46,7 @@ public final class WeaponSheet {
     static final List<Design> DESIGNS = new ArrayList<>();
 
     static {
-        for (Piece p : Piece.values()) DESIGNS.add(Design.FIRST.with(p));
+        for (Piece p : Piece.values()) DESIGNS.add(Design.first(p.family).with(p));
     }
 
     public static void main(String[] args) throws IOException {
@@ -58,22 +58,23 @@ public final class WeaponSheet {
         LookPreview r = new LookPreview(cw * cols, ch * rows);
         Genome body = body(null);
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
-        int arms = WeaponLook.arms(body, RealParts.PARTS);
         for (int i = 0; i < DESIGNS.size(); i++) {
             Genome shown = WeaponLook.on(body, DESIGNS.get(i), RealParts.PARTS);
+            boolean claw = DESIGNS.get(i).family() == dev.primordia.core.weapon.Piece.Family.CLAW, tail = DESIGNS.get(i).family() == dev.primordia.core.weapon.Piece.Family.TAIL;
+            int on = WeaponLook.place(body, DESIGNS.get(i).family(), RealParts.PARTS);
             CreatureLook look = CreatureLook.build(shown, PARTS, rig, ART);
             CreatureLook.Mesh mesh = mesh(shown, look, rig);
             Vec3 middle = Vec3.ZERO;
             int n = 0;
-            for (int b = 0; b < mesh.boxes().size(); b++) if (mesh.owners().get(b) == arms && mesh.boxes().get(b).center().x() > 0) {
+            for (int b = 0; b < mesh.boxes().size(); b++) if (mesh.owners().get(b) == on && (!claw || mesh.boxes().get(b).center().x() > 0)) {
                 middle = middle.add(mesh.boxes().get(b).center());
                 n++;
             }
-            LookPreview.Cam cam = LookPreview.Cam.orbit(middle.scale(1.0 / Math.max(1, n)), 112, 10, 2.6, i % cols * cw, i / cols * ch, cw, ch);
+            LookPreview.Cam cam = LookPreview.Cam.orbit(middle.scale(1.0 / Math.max(1, n)), tail ? 60 : claw ? 112 : 130, 10, tail ? 3.4 : claw ? 2.6 : 1.9, i % cols * cw, i / cols * ch, cw, ch);
             r.clear(0x3A2A22, 0x6B4C36, cam);
             for (int b0 = 0; b0 < mesh.boxes().size(); b0++) {
                 OrientedBox b = mesh.boxes().get(b0);
-                if (mesh.owners().get(b0) != arms || b.center().x() <= 0) continue;
+                if (mesh.owners().get(b0) != on || claw && b.center().x() <= 0) continue;
                 r.box(cam, b, look.atlas(), switch (b.paint()) {
                     case BASE -> shown.paint().base();
                     case ACCENT -> shown.paint().accent();

@@ -56,7 +56,7 @@ public final class Tows {
         return com.mojang.datafixers.util.Either.right(Notify.text(key).getString());
     }
 
-    private static boolean stands(MinecraftServer server, GlobalPos workshop) {
+    static boolean stands(MinecraftServer server, GlobalPos workshop) {
         ServerLevel level = server.getLevel(workshop.dimension());
         return level != null && level.getBlockState(workshop.pos()).is(Vehicles.WORKSHOP.get());
     }

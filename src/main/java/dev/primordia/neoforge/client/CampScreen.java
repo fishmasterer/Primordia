@@ -39,9 +39,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -59,8 +56,8 @@ import java.util.UUID;
 /**
  * The Totem's screen (docs/tribe-screens.md): the camp itself, seen from another spot for each page ({@link CampView}), with small words over
  * it and no panel. Camp is the Totem and the fire, Kin has everyone standing by the fire, Work looks down on who does what, Huts shows a
- * hut where it would go, and Rivals has the other chiefs round your fire, the warmest nearest. A town's pages, and founding a tribe, are
- * {@link TotemScreen}'s. The server checks everything asked for and sends the screen's facts again.
+ * hut where it would go, and Rivals has the other chiefs round your fire, the warmest nearest. A town's pages are
+ * {@link TotemScreen}'s, and founding a tribe is {@link FoundScreen}'s. The server checks everything asked for and sends the screen's facts again.
  */
 public class CampScreen extends Screen implements CampView.Shown {
     /** Where things are, sent just before the screen opens. */
@@ -223,29 +220,9 @@ public class CampScreen extends Screen implements CampView.Shown {
         return bodies = out;
     }
 
-    /** The floor at a spot, near the height it was laid out at. */
-    private Vec3 floor(double[] at) {
-        Vec3 up = new Vec3(at[0], at[1] + 2.6, at[2]);
-        BlockHitResult hit = minecraft.level.clip(new ClipContext(up, up.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, minecraft.player));
-        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? new Vec3(at[0], at[1], at[2]) : hit.getLocation();
-    }
+    private static Vec3 floor(double[] at) { return CampView.floor(at); }
 
-    /** The steps aside that somebody takes whose place is taken by a wall or a drum, to the side and to the back. */
-    private static final double[][] ASIDE = {{0, 0}, {0.9, 0}, {-0.9, 0}, {0, 1.2}, {1.6, 0.6}, {-1.6, 0.6}, {0, 2.4}, {2.4, 0}, {-2.4, 0}};
-
-    /** The floor at a spot, or at the first one beside it that has room to stand on. */
-    private Vec3 free(double[] at, double[] dir) {
-        for (double[] by : ASIDE) {
-            Vec3 to = floor(new double[]{at[0] + dir[1] * by[0] - dir[0] * by[1], at[1], at[2] - dir[0] * by[0] - dir[1] * by[1]});
-            if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
-        }
-        return floor(at);
-    }
-
-    private boolean open(Vec3 at) {
-        BlockPos p = BlockPos.containing(at);
-        return minecraft.level.getBlockState(p).getCollisionShape(minecraft.level, p).isEmpty();
-    }
+    private static Vec3 free(double[] at, double[] dir) { return CampView.free(at, dir); }
 
     // ---- who stands in the picture ---------------------------------------------------------------------------------------
 
@@ -1051,7 +1028,7 @@ public class CampScreen extends Screen implements CampView.Shown {
             facts(f, tabs().rivals().isEmpty() ? Tidepool.tr("tribe.no_rivals") : tr("all_won"), WHITE, "", SOFT);
             return;
         }
-        String way = r.route().isEmpty() || r.target() <= 0 || r.won() ? "" : ". " + tr("way", Tidepool.tr("tribe.route." + r.route()), r.progress(), r.target());
+        String way = r.route().isEmpty() || r.target() <= 0 || r.won() ? "" : ". " + (!r.route().equals("raid") && r.progress() >= r.target() ? tr("offers") : tr("way", Tidepool.tr("tribe.route." + r.route()), r.progress(), r.target()));
         String prize = r.prize().isEmpty() ? "" : ". " + Tidepool.tr("tribe.rival_prize", r.prize());
         String who = Tidepool.tr("tribe.rival_line", r.members(), r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden())) + (r.bonds().isEmpty() ? "" : ". " + r.bonds());
         facts(f, r.name() + ": " + mood(r) + way + prize, GOLD, (r.where().isEmpty() ? "" : r.where() + ". ") + who, SOFT);

@@ -1,0 +1,207 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_long_tail",
+    "texture_width": 32,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "tail_end",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ext0",
+     "parent": "tail_end",
+     "pivot": [
+      0,
+      0,
+      2.5
+     ],
+     "rotation": [
+      -5,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        -2.5,
+        -3.5
+       ],
+       "size": [
+        5,
+        5,
+        6
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ext1",
+     "parent": "ext0",
+     "pivot": [
+      0,
+      0,
+      -3.0
+     ],
+     "rotation": [
+      5,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.0,
+        -2.0,
+        -9.0
+       ],
+       "size": [
+        4,
+        4,
+        6
+       ],
+       "uv": [
+        0,
+        11
+       ]
+      },
+      {
+       "origin": [
+        -2.5,
+        -2.5,
+        -6.5
+       ],
+       "size": [
+        5,
+        5,
+        1
+       ],
+       "uv": [
+        0,
+        29
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ext2",
+     "parent": "ext1",
+     "pivot": [
+      0,
+      0,
+      -8.5
+     ],
+     "rotation": [
+      5,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        -13.5
+       ],
+       "size": [
+        3,
+        3,
+        5
+       ],
+       "uv": [
+        0,
+        21
+       ]
+      },
+      {
+       "origin": [
+        -2.0,
+        -2.0,
+        -12.0
+       ],
+       "size": [
+        4,
+        4,
+        1
+       ],
+       "uv": [
+        12,
+        29
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ext3",
+     "parent": "ext2",
+     "pivot": [
+      0,
+      0,
+      -13.0
+     ],
+     "rotation": [
+      5,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1.0,
+        -17.0
+       ],
+       "size": [
+        3,
+        2,
+        4
+       ],
+       "uv": [
+        16,
+        21
+       ]
+      }
+     ]
+    },
+    {
+     "name": "collar",
+     "parent": "ext3",
+     "pivot": [
+      0,
+      0,
+      -16.5
+     ]
+    }
+   ]
+  }
+ ]
+}

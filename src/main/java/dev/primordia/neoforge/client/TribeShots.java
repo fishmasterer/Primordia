@@ -214,12 +214,11 @@ final class TribeShots {
         }));
         step(60, () -> shot(mc, "01-found-a-tribe-screen"));
         step(10, () -> {
-            mc.setScreen(null);
-            onFoot(mc, true);
-            look(mc, totem, 0, 0, 7);
             server(mc, p -> {
-                if (p.serverLevel().getBlockEntity(totem) instanceof TotemBlockEntity be)
+                if (p.serverLevel().getBlockEntity(totem) instanceof TotemBlockEntity be) {
                     tribe = Tribes.found(p, be, "").map(Tribe::id).orElse(null);
+                    Tribes.openScreen(p, be); // the screen that is open shows the founding
+                }
                 LOG.info("Tribe shots: founded {}", tribe);
                 if (tribe != null) rivals = Rivals.appearAll(p.server, TribeSavedData.get(p.server).get(tribe).orElseThrow());
                 LOG.info("Tribe shots: {} rivals", rivals.size());
@@ -227,7 +226,12 @@ final class TribeShots {
             });
         });
         step(50, () -> shot(mc, "02-the-founding"));
-        step(80, () -> shot(mc, "03-just-founded"));
+        step(100, () -> {
+            mc.setScreen(null);
+            onFoot(mc, true);
+            look(mc, totem, 0, 0, 7);
+        });
+        step(30, () -> shot(mc, "03-just-founded"));
         // ---- the first kin: the game's own clock, run fast --------------------------------------------------------
         step(10, () -> cmd(mc, "tick rate 100"));
         when(() -> {

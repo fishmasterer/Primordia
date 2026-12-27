@@ -15,10 +15,17 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
     /** Credits a plain weapon of each tier is worth. */
     private static final double[] WORTH = {60, 165, 450, 1250};
 
+    public Piece.Family family() { return design.family(); }
+
+    /** For claws and jaws; a tail has {@link #tail}. */
     public WeaponStats stats() { return WeaponStats.of(design, quality); }
 
     /** What it counts as against another player, unless the server is at war. */
     public WeaponStats heldStats() { return WeaponStats.of(design.heldTo(WeaponStats.PLAYER_TIER), quality); }
+
+    public TailStats tail() { return TailStats.of(design, quality); }
+
+    public TailStats heldTail() { return TailStats.of(design.heldTo(WeaponStats.PLAYER_TIER), quality); }
 
     public String title() { return (quality == Quality.PLAIN ? "" : quality.title + " ") + (quality == Quality.PLAIN ? design.title() : design.title().toLowerCase(java.util.Locale.ROOT)); }
 

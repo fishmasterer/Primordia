@@ -1,9 +1,8 @@
 package dev.primordia.core.tribe;
 
 /**
- * The trade pact (Dec 2026): a full trade route no longer wins a rival by itself. It earns a meeting with the chief,
- * who names a price in loads of the goods it is asking for, and the rival joins once the pact is paid (after Spore's
- * Civilization stage, where enough trade lets you buy a city outright). The price can be haggled down: the chief has
+ * The trade pact (Dec 2026): once a rival has been traded with a little ({@link RivalRules#PACT_POINTS}), its chief
+ * names a price in loads of the goods it is asking for. Paid once, the pact warms the rival by {@link RivalWants#PACT}. The price can be haggled down: the chief has
  * a lowest price it keeps to itself, and every offer under it costs a try. Out of tries, it won't talk terms again
  * until tomorrow.
  *

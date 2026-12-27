@@ -62,8 +62,10 @@ public final class AtlasPainter {
             Map.entry("node", new String[]{"..#..", ".#n#.", "#nNn#", ".#n#.", "..#.."}),
             Map.entry("rumour", new String[]{".####.", "##..##", "...##.", "..##..", "......", "..##.."}),
             Map.entry("pin", new String[]{".###.", "#ccc#", "#ccc#", ".###.", "..#..", "..#.."}),
+            Map.entry("band", new String[]{"#######", "#ccgcc#", "#cgggc#", "#CCgCC#", "#######", "#......", "#......"}),
             Map.entry("member", new String[]{".##.", "#cc#", ".##.", "#cc#", "#cc#"}),
             Map.entry("due", new String[]{"#.....#", "##...##", ".##.##.", "..###..", ".##.##.", "#.#.#.#", ".#...#."}),
+            Map.entry("wreck", new String[]{".###...", "#ccc#..", "#c#c#..", "#ccccc#", "#c#c#c#", "#ccccc#", ".#####."}),
             Map.entry("stop", new String[]{"#...#", ".#.#.", "..#..", ".#.#.", "#...#"}));
 
     public static int iconHeight(String icon) { return ICONS.get(icon).length; }

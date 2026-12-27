@@ -170,7 +170,7 @@ public final class Forms {
 
     static SyncFormPayload payload(ServerPlayer p) {
         return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step(), get(p).born().id(),
-                dev.primordia.neoforge.weapon.Weapons.worn(p).map(w -> w.design().code()).orElse(""));
+                dev.primordia.core.weapon.Design.codes(dev.primordia.neoforge.weapon.Weapons.worn(p).stream().map(dev.primordia.core.weapon.Weapon::design).toList()));
     }
 
     /** Hears each body and stage told to clients; for tests, whose players have no client. */
@@ -512,6 +512,11 @@ public final class Forms {
             if (!dev.primordia.core.wild.NetherRules.paysDna(maw)) return;
             nutrition = dev.primordia.core.wild.NetherRules.MAW_NUTRITION;
         }
+        ate(p, nutrition);
+    }
+
+    /** {@code p} had a meal that suits its body: DNA for it, less for each one more in a row, and the day's instinct. */
+    public static void ate(ServerPlayer p, int nutrition) {
         int meals = recentMeals.get().getOrDefault(p.getUUID(), 0);
         Progression.giveDna(p, DnaRewards.food(nutrition, meals), "ate");
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.EAT);

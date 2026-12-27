@@ -1,0 +1,161 @@
+package dev.primordia.core;
+
+import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.core.civ.roam.RoamRules;
+import dev.primordia.core.civ.roam.RoamRules.Want;
+import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.civ.roam.Roamer.Goal;
+import dev.primordia.core.civ.war.Roster;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Lords and robbers on the roads (docs/roaming-parties.md): what each does, and why. Run with the other Civilization rule tests. */
+final class RoamTests {
+    private RoamTests() {}
+
+    private static final UUID HOME = new UUID(0, 1), SISTER = new UUID(0, 2), BAND = new UUID(0, 9);
+
+    private static void check(String name, boolean ok) {
+        CivTests.check("roaming: " + name, ok);
+    }
+
+    static void run() {
+        numbers();
+        needsComeFirst();
+        threats();
+        patrols();
+        robbers();
+        ways();
+    }
+
+    private static void numbers() {
+        check("a village's lord has 12 troops, a great city's ruler 36, and nobody over 40", RoamRules.troops(1, false) == 12 && RoamRules.troops(5, true) == 36 && RoamRules.troops(9, true) == 40);
+        for (int level = 1; level <= 5; level++)
+            for (int n = RoamRules.LEAST; n <= RoamRules.FULL; n++) {
+                int[] t = RoamRules.tiers(n, level);
+                int sum = 0;
+                boolean falls = true;
+                for (int i = 0; i < t.length; i++) {
+                    sum += t[i];
+                    falls &= t[i] >= 0 && (i == 0 || t[i] <= t[0]);
+                }
+                if (sum != n || !falls || t.length != level) check(n + " troops of a level " + level + " city are all there, most of the lowest tier", false);
+            }
+        boolean sizes = true;
+        for (long seed = -50; seed < 50; seed++) sizes &= RoamRules.band(seed) >= RoamRules.BAND_LEAST && RoamRules.band(seed) <= RoamRules.BAND_MOST;
+        check("robbers come 4 to 8 strong", sizes);
+        List<Roamer> out = new ArrayList<>();
+        for (int i = 0; i < 2; i++) out.add(party(Roamer.Kind.LORD, HOME, Goal.PATROL));
+        check("two lords of one ruler at most", !RoamRules.room(out, Roamer.Kind.LORD, List.of(HOME, SISTER)) && RoamRules.room(out, Roamer.Kind.LORD, List.of(new UUID(5, 5))));
+        for (int i = 0; i < 2; i++) out.add(party(Roamer.Kind.BAND, HOME, Goal.LURK));
+        check("and two bands", !RoamRules.room(out, Roamer.Kind.BAND, List.of()));
+        while (out.size() < RoamRules.MOST) out.add(party(Roamer.Kind.LORD, new UUID(7, out.size()), Goal.PATROL));
+        check("ten parties in a world, whoever they are", !RoamRules.room(out, Roamer.Kind.LORD, List.of(new UUID(8, 8))));
+    }
+
+    private static Roamer party(Roamer.Kind kind, UUID city, Goal goal) {
+        return new Roamer(UUID.randomUUID(), kind, city, "", Roster.NONE, new Roamer.Purpose(goal, city, 0, 0, 0), "minecraft:overworld", 0, 0, 0, 0, 3, 0, 0, 0, Optional.empty());
+    }
+
+    private static Goal does(List<Want> wants) {
+        return RoamRules.best(wants, Optional.empty()).map(Want::goal).orElse(null);
+    }
+
+    /** A lord 200 blocks from home with a road to patrol, and whatever else is asked of them. */
+    private static List<Want> lord(int food, int troops, long daysOut, Want... more) {
+        List<Want> wants = new ArrayList<>(List.of(more));
+        wants.add(new Want(Goal.SUPPLY, HOME, 0, 0, RoamRules.supply(food, 200)));
+        wants.add(new Want(Goal.RECRUIT, HOME, 0, 0, RoamRules.recruit(troops, 24, 200)));
+        wants.add(new Want(Goal.HOME, HOME, 0, 0, RoamRules.home(daysOut)));
+        wants.add(new Want(Goal.PATROL, SISTER, 400, 0, RoamRules.patrol(200, 1, Long.MAX_VALUE, 0)));
+        return wants;
+    }
+
+    private static void needsComeFirst() {
+        check("fed, at full strength and newly out, a lord keeps a road", does(lord(3, 24, 0)) == Goal.PATROL);
+        check("with one dawn of food left they go for more", does(lord(1, 24, 0)) == Goal.SUPPLY);
+        check("with half their troops gone they go for new ones", does(lord(3, 11, 0)) == Goal.RECRUIT && does(lord(3, 13, 0)) == Goal.PATROL);
+        check("hunger comes before troops", does(lord(0, 5, 0)) == Goal.SUPPLY);
+        check("after four days out they go home", does(lord(3, 24, 3)) == Goal.PATROL && does(lord(3, 24, 4)) == Goal.HOME);
+        check("but not hungry: they eat on the way", does(lord(0, 24, 4)) == Goal.SUPPLY);
+        check("nothing is worth more for being far away", RoamRules.near(0) == 1 && RoamRules.near(300) == 0.5 && RoamRules.near(900) < RoamRules.near(600));
+    }
+
+    private static void threats() {
+        Want raid = new Want(Goal.DEFEND, SISTER, 0, 0, RoamRules.defend(400, 400, 4.3, 3000, false, 2));
+        check("raiders coming to a city of their ruler's call a lord there", does(lord(3, 24, 0, raid)) == Goal.DEFEND);
+        check("even one who has lost some troops, but not one with half of them gone or one who starves", does(lord(3, 13, 0, raid)) == Goal.DEFEND && does(lord(3, 11, 0, raid)) == Goal.RECRUIT && does(lord(0, 24, 0, raid)) == Goal.SUPPLY);
+        check("a lord who can't be there in time doesn't try", RoamRules.defend(300, 300, 4.3, 600, false, 2) == 0 && RoamRules.defend(120, 120, 4.3, 600, false, 2) > 0);
+        check("the ruler's own city comes first", RoamRules.defend(300, 300, 4.3, 3000, true, 2) > RoamRules.defend(300, 300, 4.3, 3000, false, 2));
+        Want robbers = new Want(Goal.HUNT, BAND, 0, 0, RoamRules.hunt(24, 6, 250, 100, 0, 1));
+        check("robbers somebody saw are gone after", does(lord(3, 24, 0, robbers)) == Goal.HUNT);
+        check("raiders come before robbers", does(lord(3, 24, 0, robbers, raid)) == Goal.DEFEND);
+        check("a lord too weak for them leaves robbers be", RoamRules.hunt(8, 6, 100, 0, 0, 1) == 0 && RoamRules.hunt(9, 6, 100, 0, 0, 1) > 0);
+        check("nobody looks for robbers a day after they were seen, or chases them for ever", RoamRules.hunt(24, 6, 100, RoamRules.FRESH + 1, 0, 1) == 0 && RoamRules.hunt(24, 6, 100, 0, RoamRules.CHASE + 1, 1) == 0);
+        Want traders = new Want(Goal.ESCORT, HOME, 0, 0, RoamRules.escort(150, 1000));
+        check("traders on a road that had trouble are guarded", does(lord(3, 24, 0, traders)) == Goal.ESCORT);
+        check("on a quiet road they go alone", RoamRules.escort(150, RoamRules.TROUBLED + 1) == 0 && RoamRules.escort(150, Long.MAX_VALUE) == 0);
+        check("robbers in sight come before the traders", does(lord(3, 24, 0, traders, robbers)) == Goal.HUNT);
+    }
+
+    private static void patrols() {
+        check("a road nobody walked for days comes before one walked today", RoamRules.patrol(300, 4, Long.MAX_VALUE, 0) > RoamRules.patrol(0, 0, Long.MAX_VALUE, 0));
+        check("and a troubled road before a quiet one", RoamRules.patrol(100, 1, 500, 0) > RoamRules.patrol(100, 1, Long.MAX_VALUE, 0));
+        check("a road another lord walks already counts for half, so lords spread out", RoamRules.patrol(100, 1, Long.MAX_VALUE, 1) == RoamRules.patrol(100, 1, Long.MAX_VALUE, 0) / 2);
+        check("a lord slower than robbers run goes after them less, never under half, and one as fast or faster goes as ever",
+                RoamRules.hunt(24, 6, 100, 0, 0, 0.8) < RoamRules.hunt(24, 6, 100, 0, 0, 1) && RoamRules.hunt(24, 6, 100, 0, 0, 0.1) >= RoamRules.hunt(24, 6, 100, 0, 0, 1) / 2 && RoamRules.hunt(24, 6, 100, 0, 0, 1.4) == RoamRules.hunt(24, 6, 100, 0, 0, 1));
+        check("no lord walks past robbers in sight: at 64 blocks they come before a patrol under way on a troubled road unwalked for days",
+                RoamRules.hunt(24, 6, 64, 0, 0, 0.9) > RoamRules.patrol(0, 4, 0, 0) * RoamRules.KEEPS && RoamRules.hunt(24, 6, 64, 0, 0, 1) < RoamRules.supply(0, 150) * RoamRules.KEEPS);
+        check("a thin party thinks twice about defending: half as strong as the raiders, it counts a quarter of what a lord twice as strong does",
+                RoamRules.defend(100, 100, 4.3, 3000, false, 0.5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2) / 4 && RoamRules.defend(100, 100, 4.3, 3000, false, 5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2));
+        check("distance is weighed against the usual gap between cities: next door is as near on a wide map as on a small one",
+                RoamRules.gap(List.of(new double[]{0, 0}, new double[]{600, 0}, new double[]{600, 900})) == 700 && RoamRules.far(700, 700) == RoamRules.HALVES && RoamRules.near(RoamRules.far(1000, 1000)) == 0.5
+                        && RoamRules.gap(List.of(new double[]{0, 0})) == RoamRules.HALVES && RoamRules.gap(List.of(new double[]{0, 0}, new double[]{9000, 0})) == RoamRules.GAP_MOST);
+        check("a friend close by counts whole in a fight, one further off for less, and none beyond three times the reach",
+                RoamRules.beside(RoamRules.CATCH) == 1 && RoamRules.beside(2 * RoamRules.CATCH) == 0.5 && RoamRules.beside(3 * RoamRules.CATCH) == 0);
+        check("a patrol is always worth something, so no lord is ever without a reason", RoamRules.patrol(RoamRules.REACH, 0, Long.MAX_VALUE, 0) > 0);
+        // What a party is about counts for more, so it doesn't turn round at every look.
+        Want a = new Want(Goal.PATROL, HOME, 0, 0, 1.0), b = new Want(Goal.PATROL, SISTER, 0, 0, 1.2);
+        check("a lord keeps to what they are about unless something is clearly better", RoamRules.best(List.of(a, b), Optional.of(new Roamer.Purpose(Goal.PATROL, HOME, 0, 0, 0))).orElseThrow() == a
+                && RoamRules.best(List.of(a, b), Optional.empty()).orElseThrow() == b
+                && RoamRules.best(List.of(a, new Want(Goal.PATROL, SISTER, 0, 0, 1.4)), Optional.of(new Roamer.Purpose(Goal.PATROL, HOME, 0, 0, 0))).orElseThrow() != a);
+        check("of two things as good, always the same one", RoamRules.best(List.of(a, new Want(Goal.PATROL, SISTER, 0, 0, 1.0)), Optional.empty()).equals(RoamRules.best(List.of(new Want(Goal.PATROL, SISTER, 0, 0, 1.0), a), Optional.empty())));
+        check("with nothing worth doing there is nothing to do", RoamRules.best(List.of(new Want(Goal.HOME, HOME, 0, 0, 0)), Optional.empty()).isEmpty());
+    }
+
+    private static void robbers() {
+        double none = Double.MAX_VALUE;
+        check("robbers wait by their road", RoamRules.band(false, none, none) == Goal.LURK);
+        check("go for traders they see", RoamRules.band(false, none, 0) == Goal.AMBUSH);
+        check("carry home what they took", RoamRules.band(true, none, 0) == Goal.CARRY);
+        check("and run from a lord, whatever they were about", RoamRules.band(true, RoamRules.SEES, 0) == Goal.FLEE && RoamRules.band(false, RoamRules.SEES + 1, none) == Goal.LURK);
+        RouteLine road = new RouteLine(RouteLine.straight(new RouteLine.Point(0, 0), new RouteLine.Point(600, 0)));
+        boolean beside = true;
+        for (double roll = 0; roll <= 1; roll += 0.1) {
+            double[] h = RoamRules.hideout(road, roll);
+            beside &= h[0] >= 199 && h[0] <= 401 && Math.abs(Math.abs(h[1]) - RoamRules.BESIDE) < 1.5;
+        }
+        check("they hide beside the middle third of a road", beside);
+    }
+
+    private static void ways() {
+        RouteLine road = new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(200, 0), new RouteLine.Point(200, 200)));
+        double[] on = RoamRules.next(road, 20, 0, 200, 200);
+        check("a party keeps to the road, round its bend", on[0] > 20 && on[0] <= 60 && on[1] == 0);
+        double[] bend = RoamRules.next(road, 195, 3, 200, 200);
+        check("and turns where the road turns", bend[1] > 3 && Math.abs(bend[0] - 200) <= 6);
+        double[] back = RoamRules.next(road, 200, 150, 0, 0);
+        check("either way", back[0] == 200 && back[1] < 150);
+        double[] off = RoamRules.next(road, 20, 30, 200, 200);
+        check("from beside it, it comes back to it further on", off[1] == 0 && off[0] > 50);
+        double[] wild = RoamRules.next(road, 20, 300, 400, 300);
+        check("where no road serves it goes straight", wild[0] == 400 && wild[1] == 300);
+        double[] end = RoamRules.next(road, 200, 190, 200, 200);
+        check("the last stretch is straight to the place", end[0] == 200 && end[1] == 200);
+        double[] away = RoamRules.away(10, 0, 0, 0, 5);
+        check("running is straight away from whoever comes", away[0] == 15 && away[1] == 0);
+    }
+}

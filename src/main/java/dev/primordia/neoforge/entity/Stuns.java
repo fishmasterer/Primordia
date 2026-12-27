@@ -59,6 +59,41 @@ public final class Stuns {
         }
     }
 
+    /** One slam of a crafted tail, whoever makes it: the same for all it hits. A blunt one of a player's knocks out one troop at most. */
+    public static final class Slam extends Blow {
+        public final dev.primordia.core.weapon.Weapon tail;
+        private boolean spent;
+
+        public Slam(DamageSource s, dev.primordia.core.weapon.Weapon tail) {
+            super(s, Kind.TAIL_SLAM);
+            this.tail = tail;
+        }
+
+        private boolean blunt() { return tail.tail().kind() == dev.primordia.core.weapon.Piece.Kind.BLUNT; }
+    }
+
+    /** Slows someone a crafted weapon hit: never a boss, and no more often than a stun may ({@link WeaponRules#SLOW_EVERY_TICKS}), with which it shares its wait. */
+    public static void slow(LivingEntity target, int ticks) {
+        if (boss(target) || target.isDeadOrDying()) return;
+        if (maySlow(target)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
+    }
+
+    /** Holds someone where they stand, under the same limits as {@link #slow}: they can still turn and strike. */
+    public static void hold(LivingEntity target, int ticks) {
+        if (boss(target) || target.isDeadOrDying()) return;
+        if (maySlow(target)) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, HOLD));
+    }
+
+    /** A slowness that leaves no speed at all. */
+    private static final int HOLD = 9;
+
+    /** Whether nothing has slowed it lately; from now on something has. */
+    private static boolean maySlow(LivingEntity target) {
+        long now = target.level().getGameTime();
+        slowed.get().values().removeIf(at -> now - at >= WeaponRules.SLOW_EVERY_TICKS);
+        return slowed.get().putIfAbsent(target.getUUID(), now) == null;
+    }
+
     /** {@code base}, as a blow of this kind deals it. */
     static DamageSource blow(DamageSource base, Kind k) {
         return WeaponRules.MELEE.contains(k) ? new Weapon(base, k, k.stuns()) : base;
@@ -70,7 +105,7 @@ public final class Stuns {
         return WeaponRules.MELEE.contains(k) ? blow(base, k) : new Blow(base, k);
     }
 
-    /** When each player or tame creature was last slowed by a stun. */
+    /** When each creature or player was last slowed by a stun or a crafted weapon. */
     private static final ServerScoped<Map<UUID, Long>> slowed = ServerScoped.of(HashMap::new); // memory-only: seconds long
 
     public static void register() {
@@ -101,6 +136,7 @@ public final class Stuns {
         if (!(s.getEntity() instanceof ServerPlayer p)) return false;
         if (stuns(s)) return true;
         if (s.getDirectEntity() != p || !s.is(DamageTypes.PLAYER_ATTACK)) return false;
+        if (s instanceof Slam m) return m.blunt();
         if (s instanceof Blow b && b.kind != null) return Forms.fight(p).blunt().contains(b.kind);
         // A weapon worn takes the place of whatever the arm under it was.
         var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p);
@@ -115,6 +151,10 @@ public final class Stuns {
         if (damage < health + extra || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (!knocksOut(s) && c.getRandom().nextDouble() < c.diesInBattle()) return;
         e.setNewDamage(WeaponRules.takes(damage, health, extra));
+        if (s instanceof Slam m && m.blunt() && s.getEntity() instanceof ServerPlayer) {
+            if (m.spent) return; // it stays up, on its last legs
+            m.spent = true;
+        }
         c.knockOut(null);
         NeoForge.EVENT_BUS.post(new BattleFallEvent(c, false, s));
         mark(s, ShotFeedbackPayload.KNOCKED_OUT);
@@ -157,7 +197,10 @@ public final class Stuns {
     }
 
     /** Test hook: forget what players have done to each other. */
-    public static void resetForTest() { budgets.get().clear(); }
+    public static void resetForTest() {
+        budgets.get().clear();
+        slowed.get().clear();
+    }
 
     /** What reaches its health: a stun leaves the last point, and knocks out what it would have killed. */
     private static void lands(LivingDamageEvent.Pre e) {
@@ -202,9 +245,7 @@ public final class Stuns {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY(0.6), target.getZ(), 12,
                 target.getBbWidth() * 0.4, target.getBbHeight() * 0.25, target.getBbWidth() * 0.4, 0.15);
         if (!(target instanceof Player) && !(target instanceof CreatureEntity c && c.isTame())) return;
-        long now = level.getGameTime();
-        slowed.get().values().removeIf(at -> now - at >= WeaponRules.SLOW_EVERY_TICKS);
-        if (slowed.get().putIfAbsent(target.getUUID(), now) == null)
+        if (maySlow(target))
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, WeaponRules.SLOW_TICKS, 1));
     }
 }

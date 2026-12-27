@@ -496,14 +496,14 @@ public final class RivalActs {
 
     // ---- telling ----------------------------------------------------------------------------------------------------
 
-    static List<Town> townsKnowing(MinecraftServer server, UUID city) {
+    public static List<Town> townsKnowing(MinecraftServer server, UUID city) {
         List<Town> out = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all())
             if (RivalCityData.get(server).existing(city, t.id()).map(CityStanding::met).orElse(false)) out.add(t);
         return out;
     }
 
-    static void tell(MinecraftServer server, Town t, Component msg) {
+    public static void tell(MinecraftServer server, Town t, Component msg) {
         for (UUID m : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) dev.primordia.neoforge.util.Notify.event(p, "town", msg);

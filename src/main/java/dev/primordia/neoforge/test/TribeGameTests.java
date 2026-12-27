@@ -17,6 +17,12 @@ import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.TotemBlock;
 import dev.primordia.neoforge.tribe.TotemBlockEntity;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.nest.Migrations;
+import dev.primordia.neoforge.nest.NestFeatures;
+import dev.primordia.neoforge.nest.NestLedger;
+import dev.primordia.neoforge.nest.NestList;
+import dev.primordia.neoforge.nest.NestProgress;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import net.minecraft.core.BlockPos;
@@ -352,6 +358,71 @@ public final class TribeGameTests {
         });
     }
 
+    /** Puts the player on a migration to a site at their Nest, scent in hand. */
+    private static void migrate(GameTestHelper helper, ServerPlayer p) {
+        BlockPos site = helper.absolutePos(NEST);
+        var dim = helper.getLevel().dimension();
+        NestFeatures.set(p, NestFeatures.get(p).withScent(4, dim.location().toString(), site.getX(), site.getZ(), WorldClock.now(p.server), 0));
+        p.getInventory().add(Migrations.scentFor(dim, site));
+    }
+
+    /** Why the player can't travel from {@link #NEST} to a second Nest of theirs, as the Nests tab says it; "" if they can. */
+    private static String travelRefusal(GameTestHelper helper, ServerPlayer p) {
+        BlockPos second = new BlockPos(5, 1, 1);
+        if (!helper.getBlockState(second).is(Primordia.NEST.get())) helper.setBlock(second, Primordia.NEST.get());
+        NestBlockEntity from = (NestBlockEntity) helper.getBlockEntity(NEST), to = (NestBlockEntity) helper.getBlockEntity(second);
+        if (!to.isOwner(p)) to.claim(p);
+        NestLedger.record(from);
+        NestLedger.record(to);
+        return NestList.cards(p, from.getBlockPos()).stream().filter(c -> c.at().pos().equals(to.getBlockPos())).findFirst().orElseThrow().travel().refusal();
+    }
+
+    private static boolean carriesScent(ServerPlayer p) {
+        return p.getInventory().items.stream().anyMatch(Migrations::isScent);
+    }
+
+    /** Founding a tribe turns migration off, as its screen says: one still open ends, and Nest travel works again. */
+    @GameTest(template = "floor", batch = "tribe_found_migrating")
+    public static void foundingEndsAMigration(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        migrate(helper, p);
+        helper.assertTrue(travelRefusal(helper, p).equals("nest.travel.migrating"), "No travel on a migration: " + travelRefusal(helper, p));
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, "Settled Tribe").orElseThrow();
+        helper.assertFalse(NestFeatures.get(p).migrating(), "Founding ends the migration");
+        helper.assertFalse(carriesScent(p), "and takes the scent");
+        helper.assertTrue(travelRefusal(helper, p).isEmpty(), "A chief travels: " + travelRefusal(helper, p));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A chief saved with a migration still open (up to 0.41.0 founding left it so) is freed by the next check. */
+    @GameTest(template = "floor", batch = "tribe_found_stuck")
+    public static void aChiefStuckMigratingIsFreed(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, "Stuck Tribe").orElseThrow();
+        migrate(helper, p);
+        var nbt = net.minecraft.nbt.NbtOps.INSTANCE;
+        NestFeatures.set(p, NestProgress.CODEC.parse(nbt, NestProgress.CODEC.encodeStart(nbt, NestFeatures.get(p)).getOrThrow()).getOrThrow());
+        helper.assertTrue(NestFeatures.get(p).migrating() && carriesScent(p), "The old save loads with its migration open");
+        helper.assertTrue(travelRefusal(helper, p).isEmpty(), "It doesn't hold a chief back: " + travelRefusal(helper, p));
+        helper.assertFalse(Migrations.tryArrive(p, (NestBlockEntity) helper.getBlockEntity(NEST)), "nor can a chief finish it");
+        int dna = Evolution.get(p).dna();
+        Migrations.check(p);
+        helper.assertFalse(NestFeatures.get(p).migrating(), "The next check ends it");
+        helper.assertTrue(!carriesScent(p) && Evolution.get(p).dna() == dna, "and takes the scent, with no reward");
+        p.getInventory().add(Migrations.scentFor(helper.getLevel().dimension(), helper.absolutePos(NEST)));
+        Migrations.check(p);
+        helper.assertFalse(carriesScent(p), "A scent left in a chest goes too, once picked up");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_found", timeoutTicks = 200)
     public static void foundingATribe(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);
@@ -607,8 +678,23 @@ public final class TribeGameTests {
         ownNestsAround(helper, p);
         freeLand(helper);
         BlockPos at = helper.absolutePos(TOTEM);
+        CreatureEntity pack = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        pack.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pack.tame(p);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 2));
+        wild.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        java.util.List<Integer> would = Tribes.joining(p, helper.getLevel(), at);
+        helper.assertTrue(would.contains(pack.getId()) && !would.contains(wild.getId()), "The screen shows the creatures that would join, and no wild ones: " + would);
         Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.FOUND, "Mossback\u00a7c Tribe");
         Tribe tribe = Tribes.ledBy(p).orElseThrow();
+        helper.assertTrue(tribe.find(pack.getUUID()).isPresent(), "And they did");
+        BlockPos fire = dev.primordia.neoforge.tribe.TribeLife.fire(helper.getLevel(), tribe);
+        var burns = helper.getLevel().getBlockState(fire);
+        helper.assertTrue(burns.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock && burns.getValue(net.minecraft.world.level.block.CampfireBlock.LIT) && fire.closerThan(at, 5),
+                "Its first fire burns by the Totem: " + burns + " at " + fire);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeView.build(p).looks().stream().anyMatch(l -> l.totem().equals(at) && l.name().equals(tribe.name())), "Everybody near is told the name the Totem bears");
+        pack.discard();
+        wild.discard();
         helper.assertTrue(tribe.name().equals("Mossbackc Tribe"), "Formatting codes are dropped from typed names: " + tribe.name());
         var data = TribeSavedData.get(p.server);
         data.put(new Tribe(tribe.id(), tribe.chief(), tribe.name(), tribe.totem(), tribe.copy(), 0, tribe.members(), 0, 0, 0,

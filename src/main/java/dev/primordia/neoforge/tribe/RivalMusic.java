@@ -240,10 +240,8 @@ public final class RivalMusic {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
             return true;
         }
-        if (!r.trialOpen(now)) {
-            // A wait past the day's end is the once-a-day rest after a good performance or the day's last try.
-            if (r.trialWaitTicks(now) >= nextDayAt(p.server) - now - 20) Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
-            else Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.catch_breath", r.name(), Rivals.minutesToNextTrial(p.server, r));
+        if (!r.trialOpen(now) || r.heardEnough(WorldClock.day(p.server))) { // the day's last try failed, or three were good
+            Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
             return true;
         }
         if (!RivalRules.listens(RivalRules.mood(Rivals.meter(p.server, r)), Rivals.fedToday(p.server, r))) {
@@ -386,11 +384,11 @@ public final class RivalMusic {
 
     private static RhythmCallPayload message(ServerPlayer p, Running run) {
         Call c = run.call();
-        int needed = RivalRules.TRIALS_TO_WIN, nights = 0;
+        int needed = dev.primordia.core.tribe.RivalWants.JOIN, nights = 0;
         String title = "";
         if (!run.practice()) {
             Optional<RivalTribe> r = RivalSavedData.get(p.server).get(run.rival);
-            nights = r.map(x -> x.trials().passed()).orElse(0);
+            nights = r.map(x -> Rivals.warmth(p.server, x)).orElse(0);
             title = r.map(RivalTribe::name).orElse("");
         }
         int carried = 0;
@@ -438,20 +436,11 @@ public final class RivalMusic {
         if (run.rehearsed && rh != null) rh.used = true;
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         Songs.end(p, run, passed ? 1 : 2);
-        boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
-        // A full band's good performance counts for two (never past the win), if the tribe has the Show for it
-        // (TribeRules.performanceCap; instrument stands add to Show).
-        double show = RivalSavedData.get(server).get(run.rival).flatMap(x -> TribeSavedData.get(server).get(x.tribe()))
-                .map(t -> TribeTools.show(server, t)).orElse(0.0);
-        int worth = Math.min(MusicRules.worth(run.band), dev.primordia.core.tribe.TribeRules.performanceCap(show));
-        boolean capped = passed && worth < MusicRules.worth(run.band);
         int fails = failsToday(server, run.rival);
         if (passed) {
-            for (int n = 0; n < worth; n++) {
-                if (RivalSavedData.get(server).get(run.rival).map(RivalTribe::won).orElse(true)) break;
-                Rivals.trialPassed(server, run.rival);
-            }
-            Rivals.restUntil(server, run.rival, nextDayAt(server)); // one performance a day
+            Rivals.trialPassed(server, run.rival, run.band);
+            if (dev.primordia.core.tribe.RivalWants.flawless(run.band, run.missed())
+                    && RivalSavedData.get(server).get(run.rival).filter(x -> x.kind() == dev.primordia.core.tribe.RivalKind.MUSICAL).isPresent()) RivalMeetings.met(server, run.rival);
         } else {
             Rivals.trialFailed(server, run.rival);
             fails++;
@@ -465,19 +454,11 @@ public final class RivalMusic {
             ServerLevel level = Rivals.levelOf(server, r.camp().dim());
             BlockPos camp = RivalCamps.campPos(r);
             if (level != null) level.sendParticles(ParticleTypes.HEART, camp.getX() + 0.5, camp.getY() + 2.5, camp.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
-            // A win has its own line (Rivals.trialPassed).
-            if (r.heardEnough()) Notify.event(p, "tribe", "tribe.rival_music.not_friends_yet", r.name());
-            else if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), r.trials().passed(), RivalRules.TRIALS_TO_WIN);
-            // A full band that counted once for want of Show says so, and what Show it needs.
-            if (capped && !r.won()) Notify.news(p, Notify.Tone.HINT, "tribe.rival_music.show_too_low",
-                    String.format(java.util.Locale.ROOT, "%.1f", show), (int) dev.primordia.core.tribe.TribeRules.SHOW_FOR_DOUBLE);
+            if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), Rivals.warmth(server, r), dev.primordia.core.tribe.RivalWants.JOIN);
             return;
         }
         Notify.event(p, "tribe", reason, r.name());
-        String retry = !RhythmRules.triesLeftToday(fails) ? "tribe.rival_music.retry_tomorrow"
-                : drums ? "tribe.rival_music.retry_drum_circle"
-                : r.trialOpen(server.overworld().getGameTime()) ? "tribe.rival_music.retry_goodwill" : "tribe.rival_music.retry_breather";
-        Notify.news(p, Notify.Tone.HINT, retry);
+        Notify.news(p, Notify.Tone.HINT, RhythmRules.triesLeftToday(fails) ? "tribe.rival_music.retry_now" : "tribe.rival_music.retry_tomorrow");
     }
 
     /** The client's result for a call, whatever song it is of. */
@@ -549,7 +530,7 @@ public final class RivalMusic {
     public static void forTestsRested(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> RivalSavedData.get(server).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(),
                 r.seed(), r.species(), r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(), r.totemStanding(), r.chiefDownUntil(),
-                r.goodwill(), r.raid(), r.trade(), new RivalTribe.Trials(r.trials().passed(), -1), r.wonBy(), r.dwelling())));
+                r.goodwill(), r.raid(), r.trade(), new RivalTribe.Trials(r.trials().passed(), -1), r.wonBy(), r.dwelling(), r.meeting())));
         failsToday.get().remove(rival);
     }
 

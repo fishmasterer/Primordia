@@ -1,0 +1,183 @@
+{
+  "biomes": [
+    "#minecraft:is_ocean"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "kelp_grazers",
+      "context": "water",
+      "bucket": "common",
+      "weight": 4,
+      "herd": [
+        5,
+        8
+      ],
+      "where": {
+        "sky": true,
+        "near_blocks": [
+          "#primordia:sea_weeds"
+        ],
+        "min_depth": 4
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "reef_pickers",
+      "context": "water",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        4,
+        6
+      ],
+      "where": {
+        "sky": true,
+        "near_blocks": [
+          "#minecraft:coral_blocks"
+        ]
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "shellers",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 3,
+      "herd": [
+        1,
+        3
+      ],
+      "where": {
+        "sky": true,
+        "min_depth": 3
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "diet": [
+          "herbivore"
+        ],
+        "parts": [
+          "primordia:body_shell"
+        ]
+      }
+    },
+    {
+      "id": "lurkers",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        1,
+        1
+      ],
+      "where": {
+        "sky": true,
+        "min_depth": 5
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "diet": [
+          "carnivore"
+        ]
+      }
+    },
+    {
+      "id": "sea_pack",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        3,
+        3
+      ],
+      "where": {
+        "sky": true,
+        "min_depth": 8
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "diet": [
+          "carnivore"
+        ]
+      }
+    },
+    {
+      "id": "glow_hunters",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        1,
+        2
+      ],
+      "where": {
+        "max_light": 4,
+        "min_depth": 10
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "diet": [
+          "carnivore"
+        ],
+        "parts": [
+          "primordia:lure_light"
+        ]
+      }
+    },
+    {
+      "id": "drifters",
+      "context": "surface",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        2,
+        4
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious",
+        "parts": [
+          "primordia:mouth_filter"
+        ]
+      }
+    }
+  ]
+}

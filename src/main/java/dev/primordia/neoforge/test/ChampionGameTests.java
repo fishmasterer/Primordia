@@ -94,7 +94,10 @@ public final class ChampionGameTests {
         /** Runs {@code then} once the camp's people are out. */
         void whenShown(Consumer<CreatureEntity> then) {
             boolean[] ran = {false};
+            int[] waited = {0};
             eachTick(() -> {
+                if (!ran[0] && ++waited[0] == 180) helper.fail("The camp isn't out: chief " + chief() + ", guards " + guards().stream().map(g -> g.blockPosition().toShortString()).toList() + " of " + record().members()
+                        + ", " + record() + ", player at " + p.blockPosition().toShortString() + (p.isAlive() ? "" : ", dead"));
                 if (ran[0] || chief() == null || guards().size() < 6) return;
                 ran[0] = true;
                 then.accept(chief());
@@ -209,8 +212,10 @@ public final class ChampionGameTests {
     public static void musicWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
-            // One performance a day each, as a tribe without the Show for a full band's double (TribeRules.performanceCap) needs.
-            for (int round = 0; round < RivalRules.TRIALS_TO_WIN; round++) {
+            // Half warm already: a day's three songs take it to 90, and it joins when the chief says yes.
+            dev.primordia.neoforge.faction.Relations.change(c.p.server, dev.primordia.core.faction.Side.tribe(c.record().tribe()),
+                    dev.primordia.core.faction.Side.tribe(c.rival), 45 - Rivals.meter(c.p.server, c.record()));
+            for (int round = 0; round < dev.primordia.core.tribe.RivalWants.SONGS_A_DAY && !c.record().offers(Rivals.meter(c.p.server, c.record())); round++) {
                 RivalMusic.forTestsRested(c.p.server, c.rival);
                 RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, 4);
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);
@@ -219,6 +224,8 @@ public final class ChampionGameTests {
                     peaceful(helper, chief, "a tune");
                 }
             }
+            helper.assertFalse(c.record().won(), "It waits for a yes");
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsAccept(c.p.server, c.rival), "It offers to join");
             won(c, chief);
             c.done(chief);
         });
@@ -254,10 +261,15 @@ public final class ChampionGameTests {
             for (CreatureEntity e : c.guards()) helper.assertFalse(e.attacksOnSight(c.p), "Its guards don't hunt you");
             helper.assertFalse(chief.attacksOnSight(c.p), "Nor does it");
             for (int i = 0; !c.record().pactReady(); i++) {
-                helper.assertTrue(i < RivalRules.TRADE_GOAL && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
+                helper.assertTrue(i < RivalRules.PACT_POINTS && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
                 peaceful(helper, chief, "a deal");
             }
+            int before = Rivals.meter(c.p.server, c.record());
             helper.assertTrue(Rivals.sealPact(c.p.server, c.rival), "The pact is sealed");
+            helper.assertTrue(Rivals.meter(c.p.server, c.record()) == before + dev.primordia.core.tribe.RivalWants.PACT && !c.record().won(), "It warms the rival, and wins nothing by itself");
+            for (int i = 0; i < 40 && !c.record().offers(Rivals.meter(c.p.server, c.record())); i++) Rivals.deliver(c.p.server, c.rival, true);
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsAccept(c.p.server, c.rival), "More deals, and it offers to join");
+            helper.assertTrue(c.record().wonBy().orElseThrow() == dev.primordia.core.tribe.RivalTribe.Route.TRADE, "as a trade friend");
             won(c, chief);
             helper.getLevel().setDayTime(was);
             c.done(chief);

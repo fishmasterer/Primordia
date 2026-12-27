@@ -1,0 +1,121 @@
+package dev.primordia.core.civ.roam;
+
+import dev.primordia.core.civ.war.Roster;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, or a band of robbers.
+ * It is a place and a list of numbers; bodies walk for it only while somebody is near. It is never out without a
+ * {@link Purpose}. Immutable; its rules are {@link RoamRules}.
+ *
+ * @param city   the city its lord serves; for a band, the city whose traders it is after
+ * @param name   its lord's own name; empty for a band
+ * @param roster its troops, who are not of the city's garrison
+ * @param hx     where a band hides, with {@code hz}; a lord's is their city
+ * @param food   dawns it can still feed its troops
+ * @param setOut the server day it set out
+ * @param inside the tick until which it is within a city's walls, where nobody sees it; 0 on the road
+ * @param until  the tick a band gives up at the latest; 0 for a lord
+ * @param loot   what a band took and carries
+ */
+public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
+                     int food, long setOut, long inside, long until, Optional<Loot> loot) {
+    public enum Kind { LORD, BAND }
+
+    /** Why a party is on the road. Saved by name: add at the end, never rename. */
+    public enum Goal {
+        /** A lord walks a road of their city to its end, to be seen on it. */
+        PATROL,
+        /** A lord walks beside their city's traders on a road that had trouble. */
+        ESCORT,
+        /** A lord is after robbers that somebody saw. */
+        HUNT,
+        /** A lord stands at a city of their ruler's that raiders are coming to. */
+        DEFEND,
+        /** A lord goes to a city of their ruler's for new troops. */
+        RECRUIT,
+        /** A lord goes to the nearest city of their ruler's for food. */
+        SUPPLY,
+        /** A lord has been out long enough and goes home to rest. */
+        HOME,
+        /** Robbers wait by a road for traders nobody guards. */
+        LURK,
+        /** Robbers go for the traders they saw. */
+        AMBUSH,
+        /** Robbers carry what they took back to where they hide. */
+        CARRY,
+        /** Robbers run from a lord. */
+        FLEE;
+
+        public static Optional<Goal> byId(String id) {
+            for (Goal g : values()) if (g.name().equalsIgnoreCase(id)) return Optional.of(g);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * What a party is about now, and where that takes it.
+     *
+     * @param target the city it goes to or whose traders it is with, or the party it is after or runs from
+     * @param since  the tick it took this up
+     */
+    public record Purpose(Goal goal, UUID target, double x, double z, long since) {
+        public Purpose to(double nx, double nz) {
+            return new Purpose(goal, target, nx, nz, since);
+        }
+
+        public boolean same(Goal g, UUID t) {
+            return goal == g && target.equals(t);
+        }
+    }
+
+    /** Goods taken from traders: whose, for whom, and how many crates of what. */
+    public record Loot(UUID from, UUID to, String item, int crates) {}
+
+    public Roamer {
+        food = Math.max(0, food);
+    }
+
+    public Roamer at(double nx, double nz) {
+        return nx == x && nz == z ? this : new Roamer(id, kind, city, name, roster, purpose, dim, nx, nz, hx, hz, food, setOut, inside, until, loot);
+    }
+
+    public Roamer with(Purpose p) {
+        return new Roamer(id, kind, city, name, roster, p, dim, x, z, hx, hz, food, setOut, inside, until, loot);
+    }
+
+    public Roamer with(Roster r) {
+        return new Roamer(id, kind, city, name, r, purpose, dim, x, z, hx, hz, food, setOut, inside, until, loot);
+    }
+
+    /** As if it had set out on another day. */
+    public Roamer withSetOut(long day) {
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, day, inside, until, loot);
+    }
+
+    public Roamer withFood(int dawns) {
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, dawns, setOut, inside, until, loot);
+    }
+
+    public Roamer withInside(long tick) {
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, tick, until, loot);
+    }
+
+    public Roamer with(Optional<Loot> l) {
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, inside, until, l);
+    }
+
+    public boolean lord() {
+        return kind == Kind.LORD;
+    }
+
+    public boolean inside(long now) {
+        return inside > now;
+    }
+
+    public double from(double ox, double oz) {
+        return Math.hypot(ox - x, oz - z);
+    }
+}

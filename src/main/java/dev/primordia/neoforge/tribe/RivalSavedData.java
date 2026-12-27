@@ -220,6 +220,7 @@ public final class RivalSavedData extends SavedData {
         c.putInt("TrialsPassed", r.trials().passed());
         c.putLong("TrialRetryAt", r.trials().retryAt());
         r.wonBy().ifPresent(w -> c.putString("WonBy", w.name()));
+        if (!r.meeting().equals(RivalTribe.Meeting.NONE)) c.put("Meeting", writeMeeting(r.meeting()));
         if (r.dwelling() != dev.primordia.core.dwell.Dwelling.LAND) c.putString("Dwelling", r.dwelling().id());
         return c;
     }
@@ -249,8 +250,33 @@ public final class RivalSavedData extends SavedData {
                 c.getInt("Goodwill"), raid.length == 2 ? new RivalTribe.Raid(raid[0], raid[1]) : RivalTribe.Raid.NONE,
                 readTrade(tr),
                 new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialRetryAt") ? c.getLong("TrialRetryAt") : c.contains("TrialDay") && c.getLong("TrialDay") >= 0 ? 0 : -1), won,
-                dev.primordia.core.dwell.Dwelling.byId(c.getString("Dwelling")));
+                dev.primordia.core.dwell.Dwelling.byId(c.getString("Dwelling")), c.contains("Meeting") ? readMeeting(c.getCompound("Meeting")) : RivalTribe.Meeting.NONE);
     }
+
+    private static CompoundTag writeMeeting(RivalTribe.Meeting m) {
+        CompoundTag c = new CompoundTag();
+        c.putBoolean("Met", m.met());
+        c.putLong("MetDay", m.metDay());
+        c.putInt("Loads", m.loads());
+        c.putLong("LoadDay", m.loadDay());
+        c.putLong("LostDay", m.lostDay());
+        c.putBoolean("Pact", m.pact());
+        c.putLong("SongDay", m.songDay());
+        c.putInt("Songs", m.songs());
+        c.putInt("Visits", m.visits());
+        if (m.owed() > 0) c.putInt("Owed", m.owed());
+        return c;
+    }
+
+    private static RivalTribe.Meeting readMeeting(CompoundTag c) {
+        return new RivalTribe.Meeting(c.getBoolean("Met"), day(c, "MetDay"), c.getInt("Loads"), day(c, "LoadDay"), day(c, "LostDay"),
+                c.getBoolean("Pact"), day(c, "SongDay"), c.getInt("Visits"), c.getInt("Owed"), c.getInt("Songs"));
+    }
+
+    private static long day(CompoundTag c, String key) { return c.contains(key) ? c.getLong(key) : -1; }
+
+    /** For tests: a rival written and read again. */
+    public static RivalTribe forTestsRoundTrip(RivalTribe r) { return read(write(r)); }
 
     /** The trade route as saved (v2 and later; {@code SaveFormats.rivalTradePoints} turned older deliveries into points). */
     public static RivalTribe.Trade readTrade(CompoundTag tr) {
