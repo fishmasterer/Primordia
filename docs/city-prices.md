@@ -12,15 +12,15 @@ A crate is 16 of one item. A market deals in the 18 goods of `RivalCityRules.GOO
 
 | People | Needs, of each good | Uses a day | Makes a day: speciality, from its land, other, wanted | Keeper's purse |
 | --- | --- | --- | --- | --- |
-| 12 (level 1) | 6 crates | 1 | 1.6, 1.3, 1, 0.6 | 600 |
-| 24 (level 2) | 9 | 1.5 | 2.4, 1.95, 1.5, 0.9 | 1,200 |
-| 24 (level 3) | 9 | 1.5 | 2.4, 1.95, 1.5, 0.9 | 1,800 |
-| 40 (level 4) | 13 | 2.17 | 3.5, 2.8, 2.2, 1.3 | 2,400 |
+| 12 (level 1) | 6 crates | 3 | 4.8, 3.9, 3, 1.8 | 600 |
+| 24 (level 2) | 9 | 4.5 | 7.2, 5.9, 4.5, 2.7 | 1,200 |
+| 24 (level 3) | 9 | 4.5 | 7.2, 5.9, 4.5, 2.7 | 1,800 |
+| 40 (level 4) | 13 | 6.5 | 10.4, 8.5, 6.5, 3.9 | 2,400 |
 
-- A city needs 3 crates of each good and one more for every 4 people, and uses a sixth of that a day. It uses less of what is scarce and
+- A city needs 3 crates of each good and one more for every 4 people, and uses half of that a day. It uses less of what is scarce and
   more of what is plentiful, so left alone its stock settles at what it makes against what it uses: 1.6 times its need of its
   speciality, 1.3 times of what its land gives, all of the rest, and 0.6 of what it wants. "Other" goods come with passing traders.
-- A gap closes by a sixth each day, so half of what a town sells is used up in 4 days.
+- A gap closes by half each day, so three quarters of what a town sells is used up in 2 days.
 - A besieged city gets nothing in, and only uses.
 - It is the city's own stock: every town and caravan shares it.
 
@@ -78,15 +78,15 @@ good to carry from one met city to another.
 ## Pace
 
 `TradePriceSim` (in the core tests) sells crates day by day under these prices and the ones before cities had prices. With all three wants in turn a
-neutral city's bar fills in 19, 9 and 6 days on a trail, road and rail (17, 9 and 6 before). With one want alone it takes 19, 11 and 10. The fund gets
-about a quarter less than from flat prices: 5,100 in 24 days on a road, where it was 7,200.
-A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 100 to 240 on the first trip, and about 10 a day when that one good
-is carried between the same two cities every day. So a trader goes round.
+neutral city's bar fills in 17, 9 and 6 days on a trail, road and rail, the same as before. With one want alone it takes 17, 10 and 9 (20, 16 and 12 before). The fund gets
+about a quarter less than from flat prices: 5,600 in 24 days on a road, where it was 7,200.
+A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 100 to 240 on the first trip. Carrying that one
+good between the same two cities every day pays about a third of that a trip, and going round three goods, one a day, about three quarters.
 
 ## Saving
 
 World data `primordia_city_markets`, version 1, a file of its own: each city's stock, land goods, day, purse and what towns bought there; the
-caravans on the road; and the prices each player has seen. A city that isn't in it starts today. Its goods start where they would settle, except those that
+caravans on the road; and the prices each player has seen. An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

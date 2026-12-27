@@ -46,6 +46,8 @@ import java.util.UUID;
 public final class Markets {
     private Markets() {}
 
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
     /** Days a town's purchases are remembered, so that what it sells straight back wins nothing, and days a price a player saw is. */
     static final int BOUGHT_DAYS = 6, SEEN_DAYS = 20;
     /** What robbing a caravan costs a player's town with the city that sent it, and with the one that waits for it. */
@@ -133,36 +135,55 @@ public final class Markets {
         static Data load(CompoundTag saved, HolderLookup.Provider registries) {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.CITY_MARKETS);
             Data d = new Data();
-            CompoundTag cs = tag.getCompound("Cities");
-            for (String id : cs.getAllKeys()) {
-                CompoundTag c = cs.getCompound(id), st = c.getCompound("Stock"), bo = c.getCompound("Bought");
-                Shelves s = new Shelves();
-                for (String item : st.getAllKeys()) s.stock.put(item, clean(st.getDouble(item)));
-                for (String k : bo.getAllKeys()) if (bo.getLongArray(k).length == 2) s.bought.put(k, new Bought((int) bo.getLongArray(k)[0], bo.getLongArray(k)[1]));
-                List<String> land = new ArrayList<>();
-                for (Tag t : c.getList("Land", Tag.TAG_STRING)) land.add(t.getAsString());
-                s.land = List.copyOf(land);
-                s.day = c.getLong("Day");
-                s.purse = Math.max(0, c.getInt("Purse"));
-                d.cities.put(UUID.fromString(id), s);
-            }
-            for (Tag t : tag.getList("Loads", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) t;
-                d.loads.add(new Load(c.getUUID("From"), c.getUUID("To"), c.getString("Item"), c.getInt("Crates"), c.getLong("Day")));
-            }
-            CompoundTag se = tag.getCompound("Seen");
-            for (String player : se.getAllKeys()) {
-                Map<UUID, Seen> by = new HashMap<>();
+            CompoundTag cs = tag.getCompound("Cities"), se = tag.getCompound("Seen");
+            for (String id : cs.getAllKeys()) each("city " + id, () -> d.cities.put(UUID.fromString(id), city(cs.getCompound(id))));
+            for (Tag t : tag.getList("Loads", Tag.TAG_COMPOUND)) each("caravan", () -> d.loads.add(caravan((CompoundTag) t)));
+            for (String player : se.getAllKeys()) each("player " + player, () -> {
+                UUID who = UUID.fromString(player);
                 CompoundTag c = se.getCompound(player);
-                for (String city : c.getAllKeys()) {
-                    CompoundTag pays = c.getCompound(city).getCompound("Pays");
-                    Map<String, Integer> m = new HashMap<>();
-                    for (String item : pays.getAllKeys()) m.put(item, pays.getInt(item));
-                    by.put(UUID.fromString(city), new Seen(c.getCompound(city).getLong("Day"), Map.copyOf(m)));
-                }
-                d.seen.put(UUID.fromString(player), by);
-            }
+                Map<UUID, Seen> by = new HashMap<>();
+                for (String city : c.getAllKeys()) each("prices of " + city, () -> by.put(UUID.fromString(city), seen(c.getCompound(city))));
+                d.seen.put(who, by);
+            });
             return d;
+        }
+
+        /** Reads one entry. A broken one is left out, so that it never costs the rest of the file. */
+        private static void each(String what, Runnable read) {
+            try {
+                read.run();
+            } catch (RuntimeException e) {
+                LOG.warn("City markets: the {} can't be read and is left out", what, e);
+            }
+        }
+
+        private static Shelves city(CompoundTag c) {
+            CompoundTag st = c.getCompound("Stock"), bo = c.getCompound("Bought");
+            Shelves s = new Shelves();
+            for (String item : st.getAllKeys()) s.stock.put(item, clean(st.getDouble(item)));
+            for (String k : bo.getAllKeys()) {
+                long[] b = bo.getLongArray(k);
+                if (b.length == 2) s.bought.put(k, new Bought((int) b[0], b[1]));
+            }
+            List<String> land = new ArrayList<>();
+            for (Tag t : c.getList("Land", Tag.TAG_STRING)) land.add(t.getAsString());
+            s.land = List.copyOf(land);
+            s.day = c.getLong("Day");
+            s.purse = Math.max(0, c.getInt("Purse"));
+            return s;
+        }
+
+        private static Load caravan(CompoundTag c) {
+            Load l = new Load(c.getUUID("From"), c.getUUID("To"), c.getString("Item"), c.getInt("Crates"), c.getLong("Day"));
+            if (!RivalCityRules.GOODS.contains(l.item()) || l.crates() < 1 || l.crates() > 64) throw new IllegalArgumentException("No such load: " + l);
+            return l;
+        }
+
+        private static Seen seen(CompoundTag c) {
+            CompoundTag pays = c.getCompound("Pays");
+            Map<String, Integer> m = new HashMap<>();
+            for (String item : pays.getAllKeys()) m.put(item, pays.getInt(item));
+            return new Seen(c.getLong("Day"), Map.copyOf(m));
         }
 
         private static double clean(double n) {

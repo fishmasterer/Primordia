@@ -23,7 +23,7 @@ import java.util.Map;
  */
 public record MarketTuning(double keep, double citizens, double days, double speciality, double land, double other, double want, double least, double most,
                            double trouble, double dire, double purse, int caravan) {
-    public static final MarketTuning USUAL = new MarketTuning(3, 4, 6, 1.6, 1.3, 1, 0.6, 0.3, 3, 1.6, 2.5, 600, 3);
+    public static final MarketTuning USUAL = new MarketTuning(3, 4, 2, 1.6, 1.3, 1, 0.6, 0.3, 3, 1.6, 2.5, 600, 3);
     private static volatile MarketTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

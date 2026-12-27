@@ -152,6 +152,18 @@ public final class MarketGameTests {
         var registries = helper.getLevel().registryAccess();
         CompoundTag saved = Markets.Data.get(server).save(new CompoundTag(), registries);
         helper.assertTrue(Markets.Data.FACTORY.deserializer().apply(saved, registries).save(new CompoundTag(), registries).equals(saved) && !saved.getList("Loads", 10).isEmpty(), "Saved whole");
+        // One broken entry of each kind is left out, and never costs the rest.
+        CompoundTag broken = saved.copy(), odd = new CompoundTag();
+        broken.getCompound("Cities").put("not a city", new CompoundTag());
+        odd.putString("Item", LEATHER);
+        broken.getList("Loads", 10).add(0, odd);
+        CompoundTag prices = new CompoundTag();
+        prices.put("not a city", new CompoundTag());
+        broken.getCompound("Seen").put("not a player", new CompoundTag());
+        broken.getCompound("Seen").put(p.getUUID().toString(), prices);
+        CompoundTag read = Markets.Data.FACTORY.deserializer().apply(broken, registries).save(new CompoundTag(), registries);
+        helper.assertTrue(read.getCompound("Cities").equals(saved.getCompound("Cities")) && read.get("Loads").equals(saved.get("Loads"))
+                && !read.getCompound("Seen").contains("not a player") && read.getCompound("Seen").getCompound(p.getUUID().toString()).isEmpty(), "A broken entry is skipped and the rest is read");
         Markets.forTestsTick(server);
         helper.assertTrue(Markets.load(server, from.id(), to.id()).isPresent(), "Still on the road in the morning");
         helper.getLevel().setDayTime(helper.getLevel().getDayTime() + 11_000);

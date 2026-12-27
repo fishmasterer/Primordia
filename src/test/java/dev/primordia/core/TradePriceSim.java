@@ -60,14 +60,21 @@ public final class TradePriceSim {
         return new CityGoods.Good(item, stock, CityGoods.need(c.citizens()), d.pays(TownIncome.crate(item)), markUp);
     }
 
-    /** What a trader makes a day, day after day, who takes up to {@code load} crates from a city that makes the good to one of the same size that wants it. */
-    static int trader(int level, int load, int days) {
+    /** The most a trader makes a trip, in the long run, going every so many days: the best of taking few crates or many. */
+    static int steady(int level, int every) {
+        int best = 0;
+        for (int load = 1; load <= 16; load++) best = Math.max(best, trader(level, load, 30, every));
+        return best;
+    }
+
+    /** What the last of so many trips makes, one {@code every} so many days, for a trader who takes up to {@code load} crates from a city that makes the good to one of the same size that wants it. */
+    static int trader(int level, int load, int trips, int every) {
         RivalCity c = city(level, 0);
         String item = "minecraft:leather";
         RivalCity from = c.withWants(c.wants(), item, 0), to = c.withWants(List.of(item, "minecraft:sand", "minecraft:wheat"), c.speciality(), 0);
         double has = CityGoods.rest(from, item, List.of()), lacks = CityGoods.rest(to, item, List.of());
         int made = 0;
-        for (int day = 1; day <= days; day++) {
+        for (int trip = 1; trip <= trips; trip++) {
             CityGoods.Good a = good(from, item, has, 0.2, CivDifficulty.NORMAL), b = good(to, item, lacks, 0.2, CivDifficulty.NORMAL);
             made = 0;
             int n = 0, spent = 0;
@@ -76,8 +83,8 @@ public final class TradePriceSim {
                 made += b.pays(n) - a.asks(n);
                 n++;
             }
-            has = CityGoods.after(has - n, CityGoods.rest(from, item, List.of()), 1, false);
-            lacks = CityGoods.after(lacks + n, CityGoods.rest(to, item, List.of()), 1, false);
+            has = CityGoods.after(has - n, CityGoods.rest(from, item, List.of()), every, false);
+            lacks = CityGoods.after(lacks + n, CityGoods.rest(to, item, List.of()), every, false);
         }
         return made;
     }
@@ -121,13 +128,13 @@ public final class TradePriceSim {
                 System.out.printf("%6d      %-10s | %4s %7d | %4s %7d | %4s %7d%n", perDay, goods == 3 ? "3 wants" : goods == 1 ? "1 want" : "1 unwanted",
                         day(b), b.credits(), day(n), n.credits(), day(big), big.credits());
             }
-        System.out.println("level  people | crates needed  used a day | made a day: speciality, land, other, want | purse | trader a day, first and later");
+        System.out.println("level  people | crates needed  used a day | made a day: speciality, land, other, want | purse | one good: first trip, every day, every third day");
         for (int level : new int[]{1, 2, 3, 4}) {
             RivalCity c = city(level, 0);
             double uses = CityGoods.uses(c.citizens());
             MarketTuning t = MarketTuning.now();
-            System.out.printf("%5d  %6d | %13.1f  %10.2f | %.2f, %.2f, %.2f, %.2f | %.0f | %d, %d%n", level, c.citizens(), CityGoods.need(c.citizens()), uses, uses * t.speciality(), uses * t.land(),
-                    uses * t.other(), uses * t.want(), CityGoods.purse(level), trader(level, 16, 1), trader(level, 16, 10));
+            System.out.printf("%5d  %6d | %13.1f  %10.2f | %.2f, %.2f, %.2f, %.2f | %.0f | %d, %d, %d%n", level, c.citizens(), CityGoods.need(c.citizens()), uses, uses * t.speciality(), uses * t.land(),
+                    uses * t.other(), uses * t.want(), CityGoods.purse(level), trader(level, 16, 1, 1), steady(level, 1), steady(level, 3));
         }
         // Dumping cannot make a city grow faster than its houses allow, but food sold does feed it.
         for (int level : new int[]{1, 2, 4}) {

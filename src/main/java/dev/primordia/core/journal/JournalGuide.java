@@ -396,7 +396,7 @@ public final class JournalGuide {
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
-                    "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up what you sold over about a week. The keeper has only so much to spend, and a full purse again each morning.",
+                    "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up most of what you sold in two or three days. The keeper has only so much to spend, and a full purse again each morning.",
                     "Bring goods in your bag, or in a town vehicle parked near by. With a trade route open, the crates you sell also fill your Trade bar, as many a day as the route carries. Goods it wants fill it fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),

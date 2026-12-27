@@ -2156,7 +2156,11 @@ public final class CivTests {
         double[] gain = {0};
         check("a caravan carries a few crates to where they are dearer, never the last ones", CityGoods.load(100, 6, 10, 6, 3, gain) == t.caravan() && gain[0] > 0
                 && CityGoods.load(100, 6, 1.5, 6, 0, gain) == 0 && CityGoods.load(100, 6, 3, 6, 9, gain) == 0);
-        check("carrying a good to who wants it pays, and less when it is done every day", TradePriceSim.trader(2, 16, 1) > 100 && TradePriceSim.trader(2, 16, 10) < TradePriceSim.trader(2, 16, 1));
+        for (int level : new int[]{1, 2, 4}) {
+            double first = TradePriceSim.trader(level, 16, 1, 1), daily = TradePriceSim.steady(level, 1) / first, round = TradePriceSim.steady(level, 3) / first;
+            check("one good carried every day pays about a third of the first trip, and three in turn about four fifths, at level " + level + ": " + daily + ", " + round,
+                    first > 100 && daily > 0.2 && daily < 0.45 && round > 0.65 && round < 0.95);
+        }
     }
 
     static void tradeContracts() {
