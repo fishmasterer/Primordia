@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "primordia:block/meeting_stone_side",
+    "end": "primordia:block/meeting_stone_top"
+  }
+}

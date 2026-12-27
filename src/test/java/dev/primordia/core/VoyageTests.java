@@ -251,11 +251,13 @@ public final class VoyageTests {
 
     static void hazards() {
         check("swimmers hold their breath", near(Hazard.NO_AIR.resist(Set.of("primordia:swim"), Set.of()), 0.4));
-        check("nothing eaten changes nothing", near(Meal.pace(null, List.of(Hazard.COLD), Set.of(), Set.of()), 1) && near(Meal.pace(Meal.STEW, List.of(), Set.of(), Set.of()), 1));
+        check("nothing eaten changes nothing", near(Meal.pace(List.of(), List.of(Hazard.COLD), Set.of(), Set.of()), 1) && near(Meal.pace(Meal.STEW, List.of(), Set.of(), Set.of()), 1));
         for (Hazard h : Hazard.values()) {
             check("a meal halves its hazard", near(Meal.pace(Meal.against(h), List.of(h), Set.of(), Set.of()), 0.5) && near(Meal.pace(Meal.against(h), List.of(h), Set.of("primordia:swim"), Set.of()), 0.5));
             for (Meal m : Meal.values()) if (m.hazard != h) check("and no other", near(Meal.pace(m, List.of(h), Set.of(), Set.of()), 1));
         }
+        check("two meals do both", near(Meal.pace(List.of(Meal.STEW, Meal.PIE), List.of(Hazard.COLD, Hazard.DARK), Set.of(), Set.of()), 0.5));
+        for (Meal m : Meal.values()) for (Meal.Need n : m.needs) check("a pot takes half, and never nothing", n.count(false) == n.count() && n.count(true) >= 1 && n.count(true) * 2 - n.count() <= 1 && n.count(true) <= n.count());
         check("with two hazards it does its share", near(Meal.pace(Meal.STEW, List.of(Hazard.COLD, Hazard.DARK), Set.of(), Set.of()), 0.75)
                 && near(Meal.pace(Meal.STEW, List.of(Hazard.COLD, Hazard.DARK), Set.of("primordia:night_eyes"), Set.of()), 0.5));
         check("a worn piece covers its hazard", near(Hazard.NO_AIR.resist(Set.of(), Set.of(Hazard.NO_AIR)), 1));

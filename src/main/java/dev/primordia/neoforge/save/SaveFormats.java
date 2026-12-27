@@ -205,6 +205,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
+    public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())
@@ -788,6 +793,9 @@ public final class SaveFormats {
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
             .step(6, SaveFormats::squadsAreWhoTheyAre)
+            // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
+            // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
+            .step(7, tag -> tag)
             .build();
 
     /**

@@ -110,6 +110,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Weapon | What a creature wears in place of its own claws, mouth, tail tip or the part it shoots from, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. **Jaws**: Teeth, a Brow, a Jaw bone and a Hinge, for plain blows too. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. A **shooter**: a Dart, a Muzzle, a Barrel and a Sac, for shots. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Made part | A weapon you own, won or made, on the Made parts tab of the creature editor. **Put on**, **Take off** and **Shape another** are its words | crafted part, equip, unequip |
 | Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
 | Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
@@ -416,6 +417,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Rift drive; Heart drive | The level 4 and level 5 drives. A badge puts their licences on sale at the empires' yards, and allies give them | hyperdrive |
 | Heart (of the galaxy) | The inner half of the Gloam's space, round the Kiln. Only a level 4 drive or better goes further in | core |
 | Spice | One of seven trade goods, one grown on each planet (Moonsalt, Brinepearl, Emberpepper, Frostclove, Glowmace, Skyanise, Dustroot); sold by the lot of 4 (names are placeholders) | resource, cargo |
+| Add-on | A block that makes one room of a ship better wherever it stands aboard: the Spice Rack, Cold Box and Stock Pot are the Galley's | upgrade, module (that is a part of a ship) |
 | Trade Post | The pavilion near a planet's landing zone where an empire's envoy buys and sells spice | market, shop, station |
 | Empire | One of about 25 rival spacefaring peoples. The nearest four (the Vashti Exchange, the Korrund Ascendancy, the Lumen Choir, the Tessellate) run Trade Posts; each holds stars and has a standing with your town (names are placeholders) | faction, alien race |
 | Envoy | The empire's person at a Trade Post; you trade, give gifts and ask for alliance, war or peace through them | ambassador, trader, merchant |
