@@ -48,6 +48,8 @@ public final class Fighter {
     int shots, still, hand = 1, foes, thinkAt, stuck;
     /** Blocks it has run in one direction: what a charge gains from. */
     double run;
+    /** A player's: when a guard last turned their blow aside, and when their roar last steadied anyone. */
+    int turnedAt = -10_000, roaredAt = -10_000;
     double lastX, lastZ, placeX, placeZ;
     /** Kept by {@link Melee}: when its blow lands (-1 for none), when it may begin another, until when it is open, guards, or may hit back at once. */
     int landsAt = -1, windFrom, readyAt, openUntil, guardFrom, guardUntil, answerUntil, waits;

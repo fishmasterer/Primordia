@@ -49,6 +49,10 @@ final class Melee {
     /** So many tiers above its striker, a quick blow alone doesn't break off its slow one. */
     private static final int UNSHAKEN = 3;
 
+    /** Blocks a player has to sprint for a charge, how much more their blow does on one who can't answer it, and ticks they can't strike after a guard. */
+    static final double PLAYER_RUN = 8, OPENING = 1.5;
+    static final int TURNED = 12;
+
     private final Battle battle;
     private final SplittableRandom luck;
 
@@ -186,11 +190,7 @@ final class Melee {
     /** The one a blow is meant for may see it, and then answers it as well as it knows how, or doesn't. */
     private void warn(Fighter by, Fighter to, int now) {
         if (to.played || to.army.timed || now < to.downUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return;
-        double sees = Math.min(MOST, SEES + TIER * to.tier + (to.group == null ? 0 : switch (to.group.stance) {
-            case HOLD -> HELD;
-            case WALK -> WALKING;
-            default -> 0;
-        }));
+        double sees = sees(to);
         if (by.blow == QUICK) sees *= HARD;
         if (now < to.openUntil) sees *= 0.35;
         if (now < to.guardUntil && to.guardFor != by || to.steps(now)) sees *= 0.5; // busy with another
@@ -231,6 +231,15 @@ final class Melee {
         to.guardFrom = from;
         to.guardUntil = by.landsAt + LINGER;
         to.guardFor = by;
+    }
+
+    /** The chance that it sees a blow coming. */
+    private static double sees(Fighter f) {
+        return Math.min(MOST, SEES + TIER * f.tier + (f.group == null ? 0 : switch (f.group.stance) {
+            case HOLD -> HELD;
+            case WALK -> WALKING;
+            default -> 0;
+        }));
     }
 
     private boolean answers(Fighter f, int tier) {
@@ -284,6 +293,20 @@ final class Melee {
     Battle.Blow sweeps(Fighter by, Fighter to, int now) {
         if (guards(by, to, now)) return new Battle.Blow(Battle.Met.GUARDED, 0, false);
         return new Battle.Blow(Battle.Met.HIT, Blows.blow(by, to, 0) * (0.8 + 0.4 * luck.nextDouble()) * SWEEP.times, false);
+    }
+
+    /** What comes of a player's blow, which nobody sees wound up: whoever faces them and has a hand free may still turn it aside, and then hits back. */
+    Battle.Blow played(Fighter by, Fighter to, int now) {
+        boolean charge = by.run >= PLAYER_RUN;
+        by.run = 0;
+        if (charge) return Blows.stops(to, by) ? new Battle.Blow(Battle.Met.STOPPED, 1.5, false) : new Battle.Blow(Battle.Met.HIT, OPENING, true);
+        if (now < to.downUntil || now < to.openUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
+        if (guards(by, to, now) || to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < sees(to) * HARD) {
+            by.turnedAt = now;
+            if (!to.shoots) to.foe = by;
+            return turned(by, to, now);
+        }
+        return new Battle.Blow(Battle.Met.HIT, 1, false);
     }
 
     private Battle.Blow turned(Fighter by, Fighter to, int now) {

@@ -51,6 +51,8 @@ public final class EvadeClient {
 
     static EvadeStatePayload state = EvadeStatePayload.NONE;
     private static int held = -1;
+    /** Whether the use button braces on a battlefield ({@link BattleView#guards}), and whether it is what holds this one: it never sidesteps. */
+    private static boolean guarded, byUse;
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
@@ -70,6 +72,10 @@ public final class EvadeClient {
         LocalPlayer p = mc.player;
         boolean pressed = false;
         while (EVADE.consumeClick()) pressed = true;
+        boolean guard = BattleView.guards(mc);
+        if (held < 0) byUse = guard && !guarded && !pressed;
+        pressed |= byUse;
+        guarded = guard;
         if (p == null) {
             held = -1;
             return;
@@ -83,8 +89,8 @@ public final class EvadeClient {
         if (!can) {
             send(EvadePayload.RELEASE, 0, 0);
             held = -1;
-        } else if (!EVADE.isDown()) {
-            if (held <= TAP_TICKS) step(p);
+        } else if (byUse ? !guard : !EVADE.isDown()) {
+            if (held <= TAP_TICKS && !byUse) step(p);
             else send(EvadePayload.RELEASE, 0, 0);
             held = -1;
         } else {
