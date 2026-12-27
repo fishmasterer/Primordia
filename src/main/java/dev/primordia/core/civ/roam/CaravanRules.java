@@ -31,6 +31,47 @@ public final class CaravanRules {
         return Math.max(0, money - START) / 5;
     }
 
+    // A player's own, as in Bannerlord too: what it costs is what it sets out with.
+    private static final int SMALL = 3_000, LARGE = 4_500, LARGE_ROOM = 20;
+    /** A player's caravan never has less than this in the morning, while its owner can add what is missing. */
+    public static final int FLOOR = START / 2;
+
+    public static int price(boolean large) {
+        return large ? LARGE : SMALL;
+    }
+
+    public static int room(boolean large) {
+        return large ? LARGE_ROOM : ROOM;
+    }
+
+    /** The guards of a player's caravan from a city of this level: half as many again as the city's own, or two and a half times as many. */
+    public static int guards(int cityLevel, boolean large) {
+        return (int) Math.round(guards(cityLevel) * (large ? 2.5 : 1.5));
+    }
+
+    /**
+     * A morning of a player's caravan.
+     *
+     * @param pays  what its owner gets: a tenth of what it has over {@link #START}
+     * @param asks  what its owner is to add, for it to have {@link #FLOOR} again
+     * @param money what it has left without that
+     */
+    public record Morning(double pays, double asks, double money) {}
+
+    /**
+     * @param wages what its guards are paid a day
+     * @param there whether its owner is on: nobody's purse is drawn on while they are away
+     */
+    public static Morning morning(double money, double wages, boolean there) {
+        double pays = Math.max(0, money - START) / 10, left = Math.max(0, money - pays - Math.max(0, wages));
+        return new Morning(pays, there ? Math.max(0, FLOOR - left) : 0, left);
+    }
+
+    /** How much of what it pays is earned by trade. The rest is its owner's own money coming back, of which {@code own} is still in it. */
+    public static double earned(double money, double own, double pays) {
+        return Math.min(pays, Math.max(0, money - own));
+    }
+
     /** Ticks it stays in a city: every hour, a thousand ticks, it has a chance of one in three to go. {@code roll} is from 0 to 1. */
     public static long stay(double roll) {
         return 1000L * Math.max(1, Math.min(12, (long) Math.ceil(Math.log(Math.max(1e-9, 1 - roll)) / Math.log(2 / 3.0))));

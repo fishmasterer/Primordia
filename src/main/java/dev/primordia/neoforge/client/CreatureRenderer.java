@@ -338,11 +338,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
         }
 
+        WingTrails.drawn(entity, motion, boxes, last, camera);
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
         poseStack.popPose();
     }
 
-    private static final ResourceLocation CLOAK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/cloak.png");
+    /** The cloth of a {@link dev.primordia.core.anim.Cloak}, grey, to be tinted. */
+    public static final ResourceLocation CLOAK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/cloak.png");
     /** Each body's cloak, cut once. Render thread only. */
     private static final java.util.Map<CreatureRig, dev.primordia.core.anim.Cloak> CLOAKS = new java.util.WeakHashMap<>();
 

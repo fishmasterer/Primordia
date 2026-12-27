@@ -503,6 +503,9 @@ public final class ImpressEncounter {
 
     /** A new friend can be named by whoever won it for this long; after that it takes a Name Tag. */
     private static final int NAME_TICKS = 20 * 60 * 5;
+
+    /** Whether it came to trust someone in the last fifteen seconds. */
+    public boolean justWon(long now) { return nameUntil - now > NAME_TICKS - 20 * 15; }
     private UUID namedBy;
     private long nameUntil;
 
