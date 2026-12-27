@@ -57,7 +57,7 @@ public final class AfterBattle {
         int fell = fallen.stream().mapToInt(Captured.Down::n).sum(), money = CivTuning.money(LootRules.money(tiers)), food = LootRules.food(tiers.values().stream().mapToInt(i -> i).sum());
         if (money > 0) Money.earnFund(server, p.town(), money, MoneyRules.LOOT);
         if (food > 0) Armies.feed(server, p.id(), food);
-        if (won.ledger() == null || tiers.isEmpty() && got.isEmpty()) return;
+        if (tiers.isEmpty() && got.isEmpty()) return;
         ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
         if (money > 0 && leader != null) Notify.event(leader, "town", "civ.loot.found", Money.text(money), food);
         TOLD.get().put(p.leader().id(), report(server, own.party(), p, got, fell, money, food));
