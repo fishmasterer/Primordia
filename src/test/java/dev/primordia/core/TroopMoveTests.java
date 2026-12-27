@@ -56,6 +56,7 @@ public final class TroopMoveTests {
         kits();
         timing();
         jolts();
+        tails();
         farOff();
         bodies(a.length > 0);
         cost();
@@ -143,6 +144,36 @@ public final class TroopMoveTests {
         check("a blow on the guard knocks it back", z[0] < held - 0.02);
         check("once, and it comes back up", Math.abs(z[10] - held) < 0.02 && z[5] > z[0]);
         check("and the next blow knocks it back again", z[12] < held - 0.02 && Math.abs(z[23] - held) < 0.02);
+    }
+
+    /** A club's tail curls forward over the back however high it is held: past upright it used to turn round in one tick. */
+    private static void tails() {
+        double most = 0;
+        String who = "";
+        for (int row = 0; row < WildSheet.BIOMES.length; row++) for (String id : new String[]{"great_maul", "thorn_harrier"}) {
+            TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(RealParts.species(row == 0 ? 3 : 82, row == 0 ? 2 : row, 1), Troop.byId(id).orElseThrow());
+            List<OrientedBox> last = null;
+            while (one.tick < TroopMovesPreview.LENGTH) {
+                one.step();
+                CreatureRig.Motion m = one.anim.motion(1);
+                CreatureLook.Mesh mesh = one.look.mesh(PARTS, one.rig, one.rig.pose(m, CreatureRig.FLAT), m, 0, FaceInput.NONE);
+                List<OrientedBox> club = new ArrayList<>();
+                for (int k = 0; k < mesh.boxes().size(); k++) {
+                    int o = mesh.owners().get(k);
+                    if (o >= 0 && one.of.genome().parts().get(o).partId().startsWith("primordia:troop_club")) club.add(mesh.boxes().get(k));
+                }
+                // Turning back to front is 180 degrees; the whip of the blow itself comes to about 110 at the very end.
+                if (last != null) for (int k = 0; k < club.size(); k++) {
+                    double turn = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, club.get(k).ay().dot(last.get(k).ay())))));
+                    if (turn > most) {
+                        most = turn;
+                        who = id + " " + row + " at " + one.tick;
+                    }
+                }
+                last = club;
+            }
+        }
+        check("a club's tail never turns back to front: " + Math.round(most) + " degrees in a tick, " + who, most < 140);
     }
 
     /** Far off, a few shared poses stand for all there are, and they differ. */

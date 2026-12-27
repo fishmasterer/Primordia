@@ -537,6 +537,10 @@ public final class CreatureLook {
         // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
         double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy()), hop);
         Vec3 tailEnd = joint;
+        // A fighting tail goes no higher than nearly upright.
+        tilt = Math.min(tilt, Math.max(tilt - fight.get(FightPose.Ch.TAIL), (TAIL_UPRIGHT - Math.asin(clamp(dir.y(), -1, 1))) / 2.7));
+        // Its right is carried along it, and not worked out again from where it points: past upright that would turn it back to front.
+        Vec3 tailRight = Vec3.UP.cross(dir.flatDir()).normalize();
         for (Kind k : new Kind[]{Kind.TAIL2, Kind.TAIL3}) {
             Piece p = piece(k);
             double follow = k == Kind.TAIL2 ? 1 : 1.7;
@@ -545,12 +549,12 @@ public final class CreatureLook {
             double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving) * (1 - glee) * (1 - life.rest())
                     + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving * (1 - glee)
                     + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
-                    // Asleep it wraps round toward the head on the sleeping side, the tip flicking in dreams.
+                    // Asleep it wraps round toward the head on the sleeping tailRight, the tip flicking in dreams.
                     - 0.85 * sleepSide * life.rest() + (k == Kind.TAIL3 ? 0.3 * dreaming * Math.sin(2 * Math.PI * 4 * t) : 0);
-            Vec3 flat = dir.flatDir();
-            Vec3 side = Vec3.UP.cross(flat).normalize();
-            Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
-            d = BodyMesher.rotate(d, Vec3.UP, (wag * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * bend) * follow + 0.5 * fight.get(FightPose.Ch.CURL)).normalize();
+            Vec3 d = BodyMesher.rotate(dir, tailRight, -tilt * follow);   // tip up
+            double round = (wag * (1 - 0.7 * fight.get(FightPose.Ch.ON)) + 0.6 * bend) * follow + 0.5 * fight.get(FightPose.Ch.CURL);
+            d = BodyMesher.rotate(d, Vec3.UP, round).normalize();
+            tailRight = BodyMesher.rotate(tailRight, Vec3.UP, round).normalize();
             Vec3 end = joint.add(d.scale(p.d * PX));
             if (tailless()) { }
             else if (kit != null) {
@@ -562,8 +566,7 @@ public final class CreatureLook {
             dir = d;
             tailEnd = end;
         }
-        Vec3 tailUp = dir.upAcross();
-        Frame tailTip = new Frame(tailEnd.sub(dir.scale(PX)), tailUp.cross(dir).normalize(), tailUp, dir);
+        Frame tailTip = new Frame(tailEnd.sub(dir.scale(PX)), tailRight, dir.cross(tailRight).normalize(), dir);
 
         // Head: raised above the back, turned toward where the creature looks, dipping on a sniff, lagging
         // the breath by 4 ticks.
@@ -1172,6 +1175,9 @@ public final class CreatureLook {
         Vec3 at = right.scale((x[0] + x[1]) / 2).add(Vec3.UP.scale(y[0] - up[0] * tall)).add(ahead.scale(z[0] + 0.2 * (z[1] - z[0])));
         pose(out, art, new Frame(at, right, BodyMesher.rotate(Vec3.UP, right, tip), BodyMesher.rotate(ahead, right, tip)), bones, 0, 0, b -> true, new Vec3(wide, tall, wide));
     }
+
+    /** How high a fighting tail is held at most, radians. */
+    private static final double TAIL_UPRIGHT = 1.25;
 
     /** About how far a mouth sticks out of the head, pixels. */
     private static final double MOUTH_AHEAD = 4;
