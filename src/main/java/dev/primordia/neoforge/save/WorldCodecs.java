@@ -137,19 +137,25 @@ public final class WorldCodecs {
      * A compound whose keys are the map's keys (a UUID as text, say), in insertion order. Entries whose key or value
      * can't be read are skipped.
      */
-    public static <K, V> Codec<Map<K, V>> map(Codec<K> key, Codec<V> value) {
+    public static <K, V> Codec<Map<K, V>> map(Codec<K> key, Codec<V> value) { return map(key, value, () -> {}); }
+
+    /** The same map, for what players own: {@code skipped} runs when entries were left out, as in {@link #list(Codec, Runnable)}. */
+    public static <K, V> Codec<Map<K, V>> map(Codec<K> key, Codec<V> value, Runnable skipped) {
         return new Codec<>() {
             @Override
             public <T> DataResult<Pair<Map<K, V>, T>> decode(DynamicOps<T> ops, T input) {
                 Optional<MapLike<T>> map = ops.getMap(input).result();
                 Map<K, V> out = new LinkedHashMap<>();
+                boolean[] left = {false};
                 if (map.isPresent()) {
                     map.get().entries().forEach(e -> {
                         Optional<K> k = key.parse(ops, e.getFirst()).result();
                         Optional<V> v = value.parse(ops, e.getSecond()).result();
                         if (k.isPresent() && v.isPresent()) out.put(k.get(), v.get());
+                        else left[0] = true;
                     });
                 }
+                if (left[0]) skipped.run();
                 return DataResult.success(Pair.of(Collections.unmodifiableMap(out), input));
             }
 

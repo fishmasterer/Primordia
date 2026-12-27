@@ -35,15 +35,15 @@ public final class WeaponsData extends WorldStore<Armoury> {
     ).apply(i, Weapon::new));
 
     public static final Codec<WeaponBook> BOOK = RecordCodecBuilder.create(i -> i.group(
-            WorldCodecs.field(WorldCodecs.map(WorldCodecs.byId(Piece::byId, Piece::id, "weapon piece"), Codec.DOUBLE), "Points", Map.of()).forGetter(WeaponBook::points),
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.byId(Piece::byId, Piece::id, "weapon piece"), Codec.DOUBLE, WeaponsData::backUp), "Points", Map.of()).forGetter(WeaponBook::points),
             WorldCodecs.field(Codec.DOUBLE, "Skill", CarvingRules.FIRST_SKILL).forGetter(WeaponBook::skill),
             WorldCodecs.field(Codec.DOUBLE, "Stamina", CarvingRules.maxStamina(CarvingRules.FIRST_SKILL)).forGetter(WeaponBook::stamina),
-            WorldCodecs.field(WorldCodecs.list(WEAPON, () -> SaveBackups.skipped(NAME)), "Weapons", List.of()).forGetter(WeaponBook::weapons),
-            WorldCodecs.field(WorldCodecs.list(DESIGN), "Designs", List.of()).forGetter(WeaponBook::designs)
+            WorldCodecs.field(WorldCodecs.list(WEAPON, WeaponsData::backUp), "Weapons", List.of()).forGetter(WeaponBook::weapons),
+            WorldCodecs.field(WorldCodecs.list(DESIGN, WeaponsData::backUp), "Designs", List.of()).forGetter(WeaponBook::designs)
     ).apply(i, WeaponBook::new));
 
-    static final Codec<Armoury> CODEC = RecordCodecBuilder.create(i -> i.group(
-            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, BOOK), "Books", Map.of()).forGetter(Armoury::books),
+    public static final Codec<Armoury> CODEC = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, BOOK, WeaponsData::backUp), "Books", Map.of()).forGetter(Armoury::books),
             WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID_TEXT), "Chiefs", List.of()).forGetter(a -> List.copyOf(a.chiefs()))
     ).apply(i, (books, chiefs) -> new Armoury(books, Set.copyOf(chiefs))));
 
@@ -53,6 +53,9 @@ public final class WeaponsData extends WorldStore<Armoury> {
     private WeaponsData(Armoury armoury) {
         super(KIND, armoury);
     }
+
+    /** Something in the file couldn't be read, and the next save will be without it. */
+    private static void backUp() { SaveBackups.skipped(NAME); }
 
     static WeaponsData get(MinecraftServer server) {
         return KIND.get(server);

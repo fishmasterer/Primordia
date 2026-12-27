@@ -251,4 +251,28 @@ public final class WeaponGameTests {
         helper.assertTrue(codec.parse(ops, mixed).getOrThrow().isEmpty() && told[0] == 1, "One left out, and told once");
         helper.succeed();
     }
+
+    /** One broken book takes no other with it, and a piece nobody knows only itself. */
+    @GameTest(template = "floor", batch = "weapon_make")
+    public static void oneBrokenBookIsLeftOutAlone(GameTestHelper helper) {
+        var codec = dev.primordia.neoforge.weapon.WeaponsData.CODEC;
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        UUID a = new UUID(1, 1), b = new UUID(1, 2);
+        Weapon w = new Weapon(new UUID(2, 1), Design.FIRST, Quality.PLAIN, "me", false, Optional.empty());
+        var all = dev.primordia.core.weapon.Armoury.EMPTY.with(a, x -> x.with(w)).with(b, x -> x.with(w));
+        var tag = (net.minecraft.nbt.CompoundTag) codec.encodeStart(ops, all).getOrThrow();
+        var books = tag.getCompound("Books");
+        var points = new net.minecraft.nbt.CompoundTag();
+        points.putDouble("piece_of_tomorrow", 4);
+        points.putDouble(Piece.LONG_HOOK.id(), 3);
+        books.getCompound(a.toString()).put("Points", points);
+        books.putString(b.toString(), "broken");
+        var read = codec.parse(ops, tag).getOrThrow();
+        helper.assertTrue(read.books().size() == 1 && read.of(a).weapons().equals(java.util.List.of(w)), "The whole book is read");
+        helper.assertTrue(read.of(a).points().equals(java.util.Map.of(Piece.LONG_HOOK, 3.0)), "And what is known of it: " + read.of(a).points());
+        int[] told = {0};
+        var map = dev.primordia.neoforge.save.WorldCodecs.map(dev.primordia.neoforge.save.WorldCodecs.UUID_TEXT, dev.primordia.neoforge.weapon.WeaponsData.BOOK, () -> told[0]++);
+        helper.assertTrue(map.parse(ops, books).getOrThrow().size() == 1 && told[0] == 1, "It says that one was left out");
+        helper.succeed();
+    }
 }
