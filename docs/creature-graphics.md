@@ -138,4 +138,5 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 All of a body shows over the ground, whatever its shape (Sky, 27 Dec 2026: "half of the body is in the water"). `CreatureRig` lays a body with no legs on the
 lowest point of its spine, and keeps it there while it breathes, slithers or lies low. Heads, tails and parts are bigger than the spine knows of, so
 `CreatureLook.lift` measures the drawn boxes at rest and says how much higher the body has to be. Whoever draws a creature passes it to `CreatureRig.pose`,
-so new art needs nothing done for it. In the editor's sea a body with no legs hangs a little over the sand. `GroundedBodyTests` tries hundreds of designs.
+so new art needs nothing done for it. The legs of a raised body are drawn that much longer, so its feet stay on the ground on the flat and on slopes
+(Sky, 28 Dec 2026: "that dude walking on air"). In the editor's sea a body with no legs hangs a little over the sand. `GroundedBodyTests` tries hundreds of designs.

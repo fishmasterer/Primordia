@@ -40,6 +40,8 @@ final class GroundedBodyTests {
         nothingSinksWhileItIsBent();
         aDipDoesNotPressItIn();
         standingBodiesStayAsTheyWere();
+        nobodyWalksOnAir();
+        fliersDoNotStand();
         aStraightBodyLiesOnItsBelly();
         eyesStayOverTheGround();
         swimmersHangInTheWater();
@@ -163,6 +165,47 @@ final class GroundedBodyTests {
         Genome g = body(List.of(p("mouth_basic", 1, 0, false), p("leg_stout", 0.3, 90, true)), 1.2, 0.25, 0, 0.35, -80, 0.35, -80);
         Low low = low(g, REST, true);
         check("a head bent down to the ground doesn't go into it (" + low + ")", low(g, REST, false).rest < -0.02 && low.rest > -1e-6);
+    }
+
+    /**
+     * Sky's playtest of 0.42.0: "that dude walking on air". A body raised for the wings or arms that hang under it kept its short legs,
+     * and its feet left the ground with it. The wild, with one more part as an alpha has, on the flat and on slopes, standing and walking.
+     */
+    private static void nobodyWalksOnAir() {
+        List<String> hung = List.of("arm_scythe", "arm_pincer", "arm_claw", "wing_feather", "wing_membrane");
+        List<CreatureRig.GroundHeight> lands = List.of(CreatureRig.FLAT, (x, z) -> 0.3 * z, (x, z) -> -0.3 * z, (x, z) -> 0.3 * x);
+        double worst = 0, most = 0;
+        String who = "";
+        for (int world = 0; world < 4; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+            Genome g = GenomeEdits.addPart(RealParts.species(20261216L + world, row, i), RealParts.ALL.get("primordia:" + hung.get((world + row + i) % hung.size())));
+            CreatureRig rig = new CreatureRig(g, PARTS);
+            double lift = CreatureLook.build(g, PARTS, rig, ART).lift();
+            most = Math.max(most, lift);
+            for (CreatureRig.GroundHeight land : lands) for (double cycle = 0; cycle < 1; cycle += 0.1) for (int moving = 0; moving <= 1; moving++) {
+                for (var leg : rig.pose(new CreatureRig.Motion(cycle, 0, 0, moving), land, lift).legs()) {
+                    double off = Math.abs(leg.foot().y() - land.at(leg.foot().x(), leg.foot().z()));
+                    if (!leg.planted() || off <= worst) continue;
+                    worst = off;
+                    who = g.name();
+                }
+            }
+        }
+        check("some of them are raised a good deal (" + most + ")", most > 0.2);
+        check("a foot that is down is on the ground (" + who + " is " + worst + " off it)", worst < 0.02);
+    }
+
+    /** One that is up in the air doesn't look as if it stood there: its legs are drawn up, however long they are. */
+    private static void fliersDoNotStand() {
+        Genome g = GenomeEdits.addPart(body(List.of(p("mouth_basic", 1, 0, false), p("leg_stout", 0.5, 90, true), p("wing_feather", 0.6, 75, true)), 1.2, 0.2, 0, 0.25, 0, 0.2, 0),
+                RealParts.ALL.get("primordia:arm_scythe"));
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        double lift = CreatureLook.build(g, PARTS, rig, ART).lift();
+        for (double glide = 0; glide <= 1; glide++) {
+            var stands = rig.pose(REST, CreatureRig.FLAT, lift).legs().get(0);
+            var flies = rig.pose(new CreatureRig.Motion(0, 0, 0, 1, 1, 1, 0, 0, 0, glide), CreatureRig.FLAT, lift).legs().get(0);
+            double down = stands.hip().y() - stands.foot().y(), up = flies.hip().y() - flies.foot().y();
+            check("in the air its legs are drawn up (" + up + " of " + down + ")", up < 0.8 * down);
+        }
     }
 
     private static void aStraightBodyLiesOnItsBelly() {
