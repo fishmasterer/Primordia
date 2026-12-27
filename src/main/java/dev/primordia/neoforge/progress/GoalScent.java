@@ -188,7 +188,7 @@ public final class GoalScent {
         CreatureEntity c = nearest(p, x -> id.equals(Social.species(x)));
         if (c == null) return null;
         SpeciesRecord r = Journals.get(p).species().get(id);
-        return new Target(c.blockPosition(), "the " + (r == null || r.name().isEmpty() ? c.getName().getString() : r.name()));
+        return new Target(c.blockPosition(), "the " + (r == null || r.name().isEmpty() ? c.speciesName() : r.name()));
     }
 
     /** The place of the tracked species if one is near, else of the first goal on the tracker that has one, or null. */

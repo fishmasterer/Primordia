@@ -17,6 +17,9 @@ public class EditorStageGameTests {
     public static void editorCountryIsOfRealBlocks(GameTestHelper helper) {
         for (String id : Diorama.blockIds())
             helper.assertTrue(BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(id)), "No such block: " + id);
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (var s : dev.primordia.core.diorama.Setting.values())
+            helper.assertTrue(biomes.containsKey(ResourceLocation.withDefaultNamespace(s.biome())), "No such biome: " + s.biome());
         helper.succeed();
     }
 }
