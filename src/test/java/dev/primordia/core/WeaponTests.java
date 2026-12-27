@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Dressing;
 import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Piece.Family;
@@ -218,6 +219,7 @@ public final class WeaponTests {
         WeaponBook both = b.with(tail).wear(a.id(), me, false).wear(tail.id(), me, false);
         check(both.wornBy(me).size() == 2 && both.wornBy(me, Way.HEAVY).get().id().equals(tail.id()) && both.wear(c.id(), me, false).wornBy(me).size() == 2, "a claw and a tail together");
         check(both.wear(tail.id(), friend, true).wornBy(friend).equals(List.of(both.wear(tail.id(), friend, true).weapon(tail.id()).get())), "a companion has only one");
+        dressing(both, a, c, tail, me);
         WeaponBook mine = b;
         Armoury all = Armoury.EMPTY.with(me, x -> mine).handOver(c.id(), me, other);
         check(all.of(me).weapon(c.id()).isEmpty() && all.of(other).weapon(c.id()).filter(w -> !w.won() && w.wearer().isEmpty()).isPresent(), "handed over: gone here, there and not won there");
@@ -226,6 +228,24 @@ public final class WeaponTests {
         WeaponBook d = WeaponBook.EMPTY;
         for (Piece p : claws()) d = d.keep(IRON.with(p));
         check(d.designs().size() == WeaponBook.MOST_DESIGNS && d.keep(IRON).designs().getLast().equals(IRON) && !d.keep(IRON).forget(IRON).designs().contains(IRON), "designs");
+    }
+
+    /** The weapons on a draft in the creature editor. */
+    private static void dressing(WeaponBook book, Weapon claw, Weapon other, Weapon tail, UUID me) {
+        Dressing as = Dressing.of(book, me), swapped = as.with(other, book, false), less = as.without(tail.id());
+        List<Weapon> was = as.weapons(book, f -> true);
+        check(was.size() == 2 && Dressing.change(was, was).none(), "it begins with what is worn, and nothing to ask for");
+        check(Set.copyOf(swapped.on()).equals(Set.of(other.id(), tail.id())) && as.with(other, book, true).on().equals(List.of(other.id())), "one for each way, and one in all on a companion");
+        check(as.with(claw, book, false).on().size() == 2, "putting on what is on changes nothing");
+        check(as.weapons(book, f -> f != Family.TAIL).equals(List.of(book.weapon(claw.id()).orElseThrow())) && as.on().size() == 2, "without the limb it isn't on, but isn't forgotten");
+        check(as.weapons(book.without(claw.id()), f -> true).size() == 1, "one that is gone is off");
+        // What is asked for comes to the same on the server, whichever it goes from and to.
+        for (Dressing to : List.of(as, swapped, less, less.without(claw.id()), as.without(claw.id()), as.without(claw.id()).with(other, book, false))) {
+            Dressing.Change change = Dressing.change(was, to.weapons(book, f -> true));
+            WeaponBook after = change.off() == null ? book : book.takeOff(me);
+            for (UUID id : change.wear()) after = after.wear(id, me, false);
+            check(Set.copyOf(Dressing.of(after, me).on()).equals(Set.copyOf(to.on())), "the book ends as the draft: " + to);
+        }
     }
 
     private static void prizes() {
@@ -461,6 +481,10 @@ public final class WeaponTests {
         check(!WeaponLook.on(body, jaws, RealParts.PARTS).equals(body), "jaws take the place of a mouth");
         check(!spits.equals(body) && WeaponLook.on(spits, jaws, RealParts.PARTS).equals(spits), "but not of one that shoots");
         Genome beam = body.withParts(java.util.stream.Stream.concat(java.util.stream.Stream.of(new dev.primordia.core.genome.PartPlacement("primordia:beam_organ", .5, 0, null, 1, false, dev.primordia.core.genome.PartShape.DEFAULT)), spits.parts().stream()).toList());
+        Genome four = dev.primordia.core.genome.GenomeEdits.addPart(body, RealParts.PARTS.get("primordia:arm_claw").orElseThrow());
+        var arms = WeaponLook.places(four, Family.CLAW, RealParts.PARTS);
+        Genome moved = dev.primordia.core.genome.GenomeEdits.toFront(four, arms.getLast());
+        check(arms.size() == 2 && WeaponLook.place(moved, Family.CLAW, RealParts.PARTS) == 0 && moved.parts().getFirst().equals(four.parts().get(arms.getLast())), "a weapon can go on any of several arms");
         check(WeaponLook.place(body, Family.SHOOTER, RealParts.PARTS) < 0 && WeaponLook.place(sac, Family.SHOOTER, RealParts.PARTS) == sac.parts().size() - 1, "a shooter needs a part that shoots");
         check(!Shot.of(dev.primordia.core.part.StatCalculator.profile(beam, RealParts.PARTS).abilities()).equals(Optional.of(Shot.BEAM)) || WeaponLook.place(beam, Family.SHOOTER, RealParts.PARTS) < 0, "and never takes a beam's place");
     }

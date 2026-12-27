@@ -14,6 +14,7 @@ import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.StoneTrade;
 import dev.primordia.core.tribe.RivalRules.Mood;
 import dev.primordia.core.tribe.MusicRules;
 import dev.primordia.core.tribe.MusicRules.Instrument;
@@ -62,6 +63,7 @@ public final class RivalTests {
         routines();
         earlyPeoples();
         lowTribes();
+        meetingStones();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -95,6 +97,31 @@ public final class RivalTests {
             }
         }
         check("the hall stops at its two walls", LowTribeRules.hall(0, -9) > 0 && LowTribeRules.hall(0, -10) == 0 && LowTribeRules.hall(11, 0) > 0 && LowTribeRules.hall(12, 0) == 0);
+    }
+
+    /** The Meeting Stones: a pool that holds its water, ways in on all four sides, and trades that make sense. */
+    static void meetingStones() {
+        for (Dwelling home : Dwelling.values()) {
+            var offers = StoneTrade.of(home);
+            if (home.buildable() || home == Dwelling.AIR) {
+                check(home + " has no Meeting Stones", offers.isEmpty());
+                continue;
+            }
+            check(home + " sells what helps you stay below, and never swaps a thing for itself", offers.stream().anyMatch(o -> o.good().startsWith("primordia:"))
+                    && offers.stream().allMatch(o -> !o.cost().equals(o.good()) && o.asks() > 0 && o.gives() > 0 && o.times() > 0));
+            check(home + " takes nothing it sells", offers.stream().noneMatch(o -> offers.stream().anyMatch(p -> p.good().equals(o.cost()))));
+            var plan = CampPlan.stones(home, "cyan");
+            check(home + ": the stone is in the middle", "primordia:meeting_stone".equals(plan.get(new CampPlan.Pos(0, 1, 0))));
+            boolean holds = true, way = true, square = true;
+            for (var e : plan.entrySet()) if (e.getValue().equals("minecraft:water")) for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}})
+                holds &= plan.containsKey(new CampPlan.Pos(e.getKey().x() + d[0], e.getKey().y() + d[1], e.getKey().z() + d[2]));
+            for (int out = 2; out <= 8; out++) for (int y = 1; y <= 3; y++)
+                for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) way &= !plan.containsKey(new CampPlan.Pos(d[0] * out, y, d[1] * out));
+            for (var p : plan.keySet()) if (p.y() > 0) square &= plan.containsKey(new CampPlan.Pos(-p.x(), p.y(), -p.z()));
+            check(home + ": the pool holds its water", holds);
+            check(home + ": every gate is open", way);
+            check(home + ": it is the same from both sides", square);
+        }
     }
 
     /** The young world: three free tribes round spawn, asleep until a tribe settles near one. */

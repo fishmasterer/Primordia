@@ -1,13 +1,13 @@
 # Tribes of the sea floor and the caves
 
-A new world has, besides its three tribes of the land, one free tribe on the sea floor and one in the caves. This is the first of four
+A new world has, besides its three tribes of the land, one free tribe on the sea floor and one in the caves. It comes in four
 parts; plan and pictures: https://claude.ai/artifact/LRro9oGo4xbYezxHurP1ar#98243740-6274. What a dwelling is: [dwellings.md](dwellings.md).
 What a free tribe is and does: [early-peoples.md](early-peoples.md).
 
 | Part | What it adds | State |
 | --- | --- | --- |
 | 1 | Peoples to meet: one free tribe of each | built |
-| 2 | Meeting Stones and trade between the layers | to do |
+| 2 | Meeting Stones and trade between the layers | built |
 | 3 | A player's own tribe on the sea floor or in a cave | to do |
 | 4 | Rivals below, and raids by swimmers and through the rock | to do |
 
@@ -43,9 +43,28 @@ Totem behind it, the chief's home behind that, the gate in front.
 - Nobody of the land takes them on as rivals, and no robbers take their name: `Villages.onTheirOwn` leaves them out.
 - From above nothing shows. Whoever comes within 72 blocks hears drums once, with which way and how deep.
 
+## Meeting Stones
+
+`neoforge/tribe/MeetingStones`, plan in `LowCamp.stones`, trades in `core/tribe/StoneTrade`. World data: `primordia_meeting_stones`.
+
+- **Where:** each tribe of the sea and the caves has one ring, on the nearest dry land to its camp that the world's noise shows and that lies clear
+  of other peoples. When its ground loads, steep, wet or built-on ground is refused and the next place is tried. If the camp has to move, a ring that isn't built yet
+  moves with it. If something is built over the Meeting Stone, the tribe picks a new place and leaves the old ring.
+- **What:** four gates round a pool one block deep, prismarine for the sea, tuff and deepslate for the caves, with banners of the tribe's colour. The Meeting Stone in
+  the middle can't be broken.
+- **Who:** by day, while a player is within 40 blocks, one of the tribe stands in the pool. It can't be hurt, doesn't count as one of the camp and is never saved.
+- **Trade:** right-click it or the stone. The sea asks for what fire makes, the caves for wood, hide and fibre. The stock is the same for everybody and fresh each day.
+  A player who struck one of the tribe gets nothing until the camp forgets. The first time, a message says which way and how deep the camp lies.
+
+| Sold there | What it does (`neoforge/dwell/LowGear`) |
+| --- | --- |
+| Air Sac | 3 minutes of breath under water, for any body |
+| Kelp Wrap | A body with only gills dries no further for 3 minutes; any water starts the 3 minutes again |
+| Glow Jar | In the hand it keeps the Dark away like a glowing body does; set down it is a light of 12 |
+
 ## Try it
 
 `/primordia early sea_tribe` and `/primordia early cave_tribe` build one at the nearest place with room and put you at its gate. The Test
-menu has both under **Tribes below**. `/primordia early list` says where the world's own are. Tests: `LowTribeGameTests`, `RivalTests`.
+menu has both under **Tribes below**. `/primordia early stones` builds the nearest Meeting Stones and puts you beside them (the Test menu has it too). `/primordia early list` says where the world's own are. Tests: `LowTribeGameTests`, `MeetingStonesGameTests`, `RivalTests`.
 
 To see new plans without the game: `CampPreviewExport low` prints both camps for each kind of rival.

@@ -73,11 +73,14 @@ public final class TotemBeam implements BlockEntityRenderer<TotemBlockEntity> {
         int heads = heads(be);
         BlockPos above = pos.above(2 + heads);
         if (!level.getBlockState(above).isAir()) return;
+        int small = heads > 0 ? 0 : state.getValue(TotemBlock.TROPHIES);
+        double foot = small > 0 ? NameBeam.footOverSmall(small) : NameBeam.foot(heads);
+        if (small > 0 && foot + NameBeam.HIGH > 48 && !level.getBlockState(above.above()).isAir()) return;
         int lit = LevelRenderer.getLightColor(level, above);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        pose.translate(0, NameBeam.foot(heads), 0);
+        pose.translate(0, foot, 0);
         Font font = Tidepool.font();
         Component name = Tidepool.title(now != null ? now.name() : look.name());
         int text = font.width(name);

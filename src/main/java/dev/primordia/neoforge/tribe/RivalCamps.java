@@ -232,7 +232,11 @@ public final class RivalCamps {
             defend(server, level, r, camp);
             CampSigns.show(level, r, guards(server, r.id()));
         }
+        MeetingStones.tick(server);
     }
+
+    /** Whether this player has struck one of a camp's people since it last forgot. */
+    static boolean struckBy(UUID rival, UUID player) { return struckBy.get().getOrDefault(rival, Set.of()).contains(player); }
 
     static BlockPos campPos(RivalTribe r) {
         return new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());

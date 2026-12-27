@@ -6,7 +6,7 @@ import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.content.ContentRegistry;
 import dev.primordia.core.content.LoadReport;
 import dev.primordia.core.editor.EditSession;
-import dev.primordia.core.genome.EditHistory;
+import dev.primordia.core.editor.History;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEditRules;
 import dev.primordia.core.genome.GenomeEdits;
@@ -255,7 +255,7 @@ public final class SharedFoundationTests {
         Genome start = GenomeEdits.addPart(GenomeEdits.addPart(CoreTests.genome(List.of()), mouth), leg);
         var rules = new GenomeEditRules(id -> Optional.ofNullable(defs.get(id)),
                 () -> new GenomeValidator.PlayerContext(defs.keySet(), 0));
-        EditSession<Genome> g = new EditSession<>(start, rules, new EditHistory());
+        EditSession<Genome> g = new EditSession<>(start, rules, new History<>());
         g.apply(x -> GenomeEdits.addPart(x, leg));
         check("creature edits cost DNA through the same session (" + g.problems() + ")", g.cost() > 0
                 && g.problems().stream().anyMatch(p -> p.code().equals("not_enough_dna")));

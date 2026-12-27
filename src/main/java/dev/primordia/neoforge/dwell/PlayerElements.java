@@ -125,8 +125,10 @@ public final class PlayerElements {
             return;
         }
         if (Forms.isDowned(p)) return;
+        boolean wrapped = p.hasEffect(LowGear.WRAPPED);
+        if (wrapped && p.isInWaterOrBubble()) LowGear.soak(p); // the wrap drinks its fill again
         double before = dry(p), after = Elements.dry(before, body(p).wetSeconds(relaxed()),
-                p.isInWaterOrBubble() ? Elements.Footing.WATER : p.isInWaterOrRain() ? Elements.Footing.RAIN : Elements.Footing.DRY);
+                p.isInWaterOrBubble() ? Elements.Footing.WATER : wrapped || p.isInWaterOrRain() ? Elements.Footing.RAIN : Elements.Footing.DRY);
         dry(p, after);
         if (before < 0.5 && after >= 0.5) Notify.bar(p, Notify.Tone.DANGER, "elements.drying");
         if (after >= 1) p.hurt(p.damageSources().dryOut(), Elements.WET_HURT);
@@ -148,13 +150,13 @@ public final class PlayerElements {
         if (p.hasEffect(MobEffects.DARKNESS)) return body.snuffed().sense(0, false, false);
         int light = level.getMaxLocalRawBrightness(eyes);
         boolean sun = !body.bearsGlare() && level.isDay() && !level.isRaining() && level.canSeeSky(eyes);
-        return body.sense(light, light < Elements.DARK_BELOW && !body.seesInDark() && glowNear(p), sun);
+        return body.sense(light, light < Elements.DARK_BELOW && !body.seesInDark() && (LowGear.litBy(p) || glowNear(p)), sun);
     }
 
     private static boolean glowNear(ServerPlayer p) {
         return !p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(Elements.GLOW_RANGE), o -> o != p && o.isAlive()
                 && o.distanceTo(p) <= Elements.GLOW_RANGE
-                && (o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player other && Forms.has(other, Abilities.GLOW))).isEmpty();
+                && (LowGear.litBy(o) || (o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player other && Forms.has(other, Abilities.GLOW)))).isEmpty();
     }
 
     // ---- being seen ----------------------------------------------------------------------------------------------

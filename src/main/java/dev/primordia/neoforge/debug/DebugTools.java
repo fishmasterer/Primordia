@@ -164,6 +164,7 @@ public final class DebugTools {
             new String[]{"early tribe", "a free tribe's camp 40 blocks ahead of you"},
             new String[]{"early sea_tribe", "a free tribe on the nearest sea floor with room for one, and you at its gate"},
             new String[]{"early cave_tribe", "a free tribe in the nearest caves with room for one, and you at its gate"},
+            new String[]{"early stones", "the nearest Meeting Stones, built, and you beside them"},
             new String[]{"early village", "a civilization of two sleeping villages, the first 90 blocks ahead of you"},
             new String[]{"early list", "the world's early villages and free tribes, and where they are"},
             new String[]{"relation <value> <rival>", "set a rival tribe's or city's meter (-100 to 100)"},

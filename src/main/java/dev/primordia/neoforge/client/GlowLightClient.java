@@ -165,7 +165,8 @@ public final class GlowLightClient {
             return o.level().getMaxLocalRawBrightness(at) < GlowLight.AT_BODY ? List.of(new GlowLight.Spot(o.getX(), o.getEyeY(), o.getZ(), GlowLight.AT_BODY)) : List.of();
         }
         boolean organ = PrimordiaConfig.get(PrimordiaConfig.ELEMENTS)
-                && (o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player p && Forms.has(p, Abilities.GLOW));
+                && (o instanceof CreatureEntity c ? c.has(Abilities.GLOW) : o instanceof Player p && Forms.has(p, Abilities.GLOW))
+                || dev.primordia.neoforge.dwell.LowGear.litBy(o); // a Glow Jar in the hand is as bright
         if (!organ && o instanceof CreatureEntity c && TidePool.isMicroSwimmer(c)) return List.of();
         Lamps drawn = LAMPS.get(o.getId());
         List<GlowLamps.Lamp> lamps = o == me && mc.options.getCameraType().isFirstPerson() ? own(me) : drawn == null ? List.of() : drawn.all;

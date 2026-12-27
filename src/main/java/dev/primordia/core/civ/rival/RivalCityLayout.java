@@ -50,7 +50,8 @@ public final class RivalCityLayout {
 
     /**
      * Half-width of the ground a city of this size covers: a village's 43 across; a town's and city's 81 inside the
-     * wall's towers, with gate turrets and a Martial ditch beyond them; plus a block.
+     * wall's towers, with gate turrets and a Martial ditch beyond them; plus a block. Only a square city's and a planet's:
+     * for any city in the world ask {@link RivalCity#beyond} or {@link RivalCity#reach}.
      */
     public static int footprint(CitySize size) {
         return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF + 1 : dev.primordia.core.civ.CityBuilder.WALLED_HALF + 1;

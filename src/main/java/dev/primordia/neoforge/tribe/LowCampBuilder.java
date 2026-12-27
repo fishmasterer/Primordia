@@ -233,7 +233,7 @@ final class LowCampBuilder {
                 || block.endsWith("brown_mushroom") || block.contains("grub_nest") || block.contains("shell_bed");
     }
 
-    private static void stamp(ServerLevel level, BlockPos fire, Map<CampPlan.Pos, String> plan, boolean sea) {
+    static void stamp(ServerLevel level, BlockPos fire, Map<CampPlan.Pos, String> plan, boolean sea) {
         List<Map.Entry<CampPlan.Pos, String>> all = new ArrayList<>(plan.entrySet());
         all.sort(Comparator.comparing((Map.Entry<CampPlan.Pos, String> e) -> last(e.getValue())).thenComparing(e -> e.getKey().y()));
         for (var e : all) {
