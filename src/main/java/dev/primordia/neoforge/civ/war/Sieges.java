@@ -423,6 +423,8 @@ public final class Sieges {
         final Map<UUID, dev.primordia.core.civ.war.Squad> who = new LinkedHashMap<>();
         /** The besiegers' own troops in the city (memory-only: they are a record again when it ends). */
         final Stormers stormers = new Stormers();
+        /** Those of a large garrison who wait to step in (memory-only: the garrison is raised afresh after a restart). */
+        final Reserves reserves = new Reserves();
         /** Which way in each defender holds (memory-only). */
         final LaneGuards.Mind mind = new LaneGuards.Mind();
         final List<UUID> attackers = new ArrayList<>();
@@ -1015,7 +1017,10 @@ public final class Sieges {
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         Ways ways = storm ? Ways.of(level, s, g, n, now) : null;
         if (storm) n.stormers.tick(level, s, g, n, t, attackers, ways);
-        if (storm && n.spawned && !still) LaneGuards.tick(level, s, g, n, ways, attackers);
+        if (storm && n.spawned && !still) {
+            n.reserves.tick(level, c, g, n);
+            LaneGuards.tick(level, s, g, n, ways, attackers);
+        }
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;

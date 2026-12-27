@@ -38,7 +38,7 @@ import java.util.UUID;
  */
 final class Stormers {
     /** The most in the city at one time, all parties together, and how many step out in a second. */
-    static final int OUT = 12, A_SECOND = 2;
+    static final int OUT = 40, A_SECOND = 4;
     /** How far one looks for a defender, inside and on its way in, how far above or below itself, and how far it lets its leader get. */
     private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, KEEPS_UP = 6;
     /** How near a ladder's foot or a tower one starts up it, how fast it climbs, and how far apart two of them are on a ladder. */
@@ -166,8 +166,8 @@ final class Stormers {
                 .max(Comparator.comparingInt(u -> u.squad().rank().tier())).orElse(null);
         CreatureEntity c = next == null ? null : Armies.fighter(level, party, next.squad().id()).orElse(null);
         if (c == null) return false;
-        double turn = bodies.size() * Math.PI * 2 / 6;
-        Vec3 at = p.position().add(Math.cos(turn) * 1.5, 0, Math.sin(turn) * 1.5);
+        double turn = bodies.size() * Math.PI * 2 / 6, out = 1.5 + bodies.size() / 6 * 0.8;
+        Vec3 at = p.position().add(Math.cos(turn) * out, 0, Math.sin(turn) * out);
         c.moveTo(at.x, at.y, at.z, p.getYRot(), 0);
         if (!level.noCollision(c)) c.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
         c.enterBattle(next.squad().rank().tier(), Armies.healer(level.getServer(), party), true);
@@ -207,6 +207,7 @@ final class Stormers {
         for (ServerPlayer p : leaders) for (Party party : Armies.with(p).stream().toList()) for (Armies.Unit u : Armies.units(level.getServer(), party)) ours += u.fit() * u.squad().rank().strength();
         for (CreatureEntity f : foes) up += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : f.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.MILITIA) ? MILITIA : 1;
         if (foes.isEmpty()) return false;
+        for (Squad s : n.pool) up += s.rank().strength(); // those who still wait to step in
         theirs = Math.min(theirs, up);
         if (bodies.isEmpty() || theirs <= 0) return false;
         double now = ours / theirs;

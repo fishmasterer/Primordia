@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /**
  * How both sides of an assault use the ways into a city (docs/sieges.md, "How both sides fight"), as in Bannerlord. Its counts of 15, 30
- * and 100 are for hundreds of soldiers; ours are a few dozen, so they are 3, 6 and 12. Pure.
+ * and 100 are for hundreds of soldiers at once; with 40 of ours they are 4, 8 and 25. Pure.
  */
 public final class AssaultLanes {
     private AssaultLanes() {}
@@ -16,11 +16,11 @@ public final class AssaultLanes {
     /** What a way in is worth to both sides: one that is open to walk through, and else each thing that is there to open it. */
     public static final int OPEN = 60, RAM = 25, TOWER = 20, LADDER = 8;
     /** So many attackers at an open way in with fewer defenders than that there have taken it. */
-    public static final int TAKEN = 3;
+    public static final int TAKEN = 4;
     /** So many attackers on its side make it one that the defenders hold in force. */
-    public static final int FORCE = 6;
+    public static final int FORCE = 8;
     /** A party that began with no more than this goes in by one way only, and a larger one by no more than so many. */
-    public static final int ONE_WAY = 12, MOST = 3;
+    public static final int ONE_WAY = 25, MOST = 3;
     /** Nobody is moved between two ways in before one has too many and the other too few by this share of all. */
     static final double SLACK = 0.2;
 

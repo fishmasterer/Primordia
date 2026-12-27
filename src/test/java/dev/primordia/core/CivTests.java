@@ -2648,7 +2648,8 @@ public final class CivTests {
         check("no wall: the whole garrison holds the square", GuardRules.split(5, false).equals(new GuardRules.Split(0, 0, 5)));
         check("one guard stands down per 25 loyalty, never more than there are",
                 GuardRules.standingDown(60, 6) == 2 && GuardRules.standingDown(500, 3) == 3 && GuardRules.standingDown(-30, 3) == 0);
-        check("the militia is half the garrison", GuardRules.militia(7) == 3);
+        check("the militia is half the garrison, twenty at the most", GuardRules.militia(7) == 3 && GuardRules.militia(200) == 20);
+        check("of a large garrison a tenth stand down for each 25 loyalty", GuardRules.standingDown(50, 200) == 40);
     }
 
     static void siegeRules() {
@@ -2696,7 +2697,8 @@ public final class CivTests {
                         && SiegeRules.declareRefusal(true, true, 40, false, false, true).isPresent());
         check("the Atlas tells how to declare, then that a siege is on",
                 AtlasView.forceLine(Map.of()).contains("War Banner") && AtlasView.forceLine(Map.of(AtlasView.SIEGE, 1, AtlasView.KEPT, 30)).contains("30%"));
-        check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25) == 2 && SiegeRules.hires(15) == 1 && SiegeRules.hires(0) == 0);
+        check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25, 10) == 2 && SiegeRules.hires(15, 10) == 1 && SiegeRules.hires(0, 10) == 0);
+        check("and with a large garrison a fifth of it", SiegeRules.hires(10000, 200) == 40 && SiegeRules.hires(50, 200) == 5);
         check("its pay-off is the fifth of its wealth a win would take", SiegeRules.payoff(100) == 20);
         check("a Devout city's second bell rings once, at three quarters", SiegeRules.secondBell(0.74, 0.75) && !SiegeRules.secondBell(0.75, 0.8));
         check("a war party brings 6 companions, 7 for a Martial town", SiegeRules.warParty(false) == 6 && SiegeRules.warParty(true) == 7);
@@ -2741,13 +2743,13 @@ public final class CivTests {
         System.out.println("AssaultLanes");
         AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true, false), ladder = new AssaultLanes.Lane("ladder/NORTH", AssaultLanes.LADDER, true, false, false),
                 breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false, true);
-        check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 13).equals(List.of(ram, ladder)));
-        check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram, ladder), 12).equals(List.of(ram)));
-        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 13).equals(List.of(breach, ram)));
+        check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 26).equals(List.of(ram, ladder)));
+        check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram, ladder), 25).equals(List.of(ram)));
+        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 26).equals(List.of(breach, ram)));
         AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("ladder/EAST", 3 * AssaultLanes.LADDER, true, false, false);
-        check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 13).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 13).equals(List.of(gate, ram, more)));
-        check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 13).equals(List.of(breach)));
-        check("none is none", AssaultLanes.taken(List.of(shut), 13).isEmpty());
+        check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 26).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 26).equals(List.of(gate, ram, more)));
+        check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 26).equals(List.of(breach)));
+        check("none is none", AssaultLanes.taken(List.of(shut), 26).isEmpty());
         check("they wait while something is on its way", !AssaultLanes.goIn(false, false, true));
         check("and go when it is there, when a way is open, or when nothing comes", AssaultLanes.goIn(true, false, true) && AssaultLanes.goIn(false, true, true) && AssaultLanes.goIn(false, false, false));
         check("the next goes where the fewest are", AssaultLanes.fewest(new int[]{3, 1, 1}) == 1);
@@ -2755,12 +2757,12 @@ public final class CivTests {
         check("with one open of two, under 45%", !AssaultLanes.flee(0.45, 1, 0, 1, 2) && AssaultLanes.flee(0.44, 1, 0, 1, 2));
         check("with a group inside by each, never", !AssaultLanes.flee(0.01, 1, 2, 2, 2));
         check("and not without a way in or a start", !AssaultLanes.flee(0.01, 1, 0, 0, 0) && !AssaultLanes.flee(0.01, 0, 0, 0, 2));
-        check("a way in is lost to three with three more behind and fewer than three there", AssaultLanes.stand(true, true, 6, 3, 2, false) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 6, 3, 3, false) == AssaultLanes.Stand.FULL && AssaultLanes.stand(true, true, 5, 3, 2, false) == AssaultLanes.Stand.FULL);
-        check("quiet, empty and in force", AssaultLanes.stand(true, true, 5, 0, 0, false) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0, false) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 6, 0, 0, false) == AssaultLanes.Stand.FULL);
-        check("and stays lost until three stand there again", AssaultLanes.stand(true, true, 0, 0, 2, true) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 0, 0, 3, true) == AssaultLanes.Stand.TOKEN);
+        check("a way in is lost to four with four more behind and fewer than four there", AssaultLanes.stand(true, true, 8, 4, 3, false) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 8, 4, 4, false) == AssaultLanes.Stand.FULL && AssaultLanes.stand(true, true, 7, 4, 3, false) == AssaultLanes.Stand.FULL);
+        check("quiet, empty and in force", AssaultLanes.stand(true, true, 7, 0, 0, false) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0, false) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 8, 0, 0, false) == AssaultLanes.Stand.FULL);
+        check("and stays lost until four stand there again", AssaultLanes.stand(true, true, 0, 0, 3, true) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 0, 0, 4, true) == AssaultLanes.Stand.TOKEN);
         List<AssaultLanes.Lane> three = List.of(ram, ladder, breach);
         int[] share = AssaultLanes.share(20, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
-        check("three for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 3, 12}));
+        check("four for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 4, 11}));
         int[] few = AssaultLanes.share(8, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
         check("few defenders spare less for it: " + java.util.Arrays.toString(few), few[1] <= 1 && few[0] + few[1] + few[2] == 8);
         check("one moves when more than a fifth are wrong", AssaultLanes.move(new int[]{8, 2}, new int[]{5, 5}).filter(m -> m[0] == 0 && m[1] == 1).isPresent() && AssaultLanes.move(new int[]{7, 3}, new int[]{5, 5}).isEmpty());
@@ -2843,7 +2845,7 @@ public final class CivTests {
             check("a breach is in a plain stretch of the wall", AssaultRules.ladderAt(x, z, 38, stone).isEmpty());
         }
         for (int out = -1; out < 10; out++) check("anybody can walk over a breach's rubble", Math.abs(AssaultRules.rubble(out, 0) - AssaultRules.rubble(out + 1, 0)) <= 1);
-        check("four times the troops build twice as fast, and one alone at half the pace", AssaultRules.pace(9) == 1 && AssaultRules.pace(36) == 2 && AssaultRules.pace(1) == 0.5 && AssaultRules.pace(0) == 0.5);
+        check("four times the troops build twice as fast, and one alone at half the pace", AssaultRules.pace(40) == 1 && AssaultRules.pace(160) == 2 && AssaultRules.pace(1) == 0.5 && AssaultRules.pace(0) == 0.5);
         check("a camp shuts a city in when somebody is there half of the day", dev.primordia.core.civ.war.BlockadeRules.shutIn(12000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(11000, 24000) && !dev.primordia.core.civ.war.BlockadeRules.shutIn(0, 0));
         RivalCity shut = city(2, RivalTrait.MERCHANT).withLastDay(10), waits = RivalCityRules.catchUp(shut, 20, true), lives = RivalCityRules.catchUp(shut, 20);
         check("nothing comes into a city that is shut in, and it builds nothing", waits.amount(Resource.FOOD) == 0 && waits.citizens() == shut.citizens() && waits.buildings().equals(shut.buildings())

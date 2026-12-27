@@ -1279,6 +1279,37 @@ public final class SiegeGameTests {
         });
     }
 
+    /** Of a large garrison only some stand there at once. The others step in as they fall, on their line and then in the waves, and everybody who fell is written down. */
+    @GameTest(template = "floor", batch = "siege_reserves", timeoutTicks = 400)
+    public static void aLargeGarrisonComesInAsOthersFall(GameTestHelper helper) {
+        Field f = Field.of(helper, 46600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            var c = data.get(f.city).orElseThrow();
+            var many = dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.at(1), java.util.Optional.empty(), 150, c.species(), RivalCityWorld.claimant(c.id()));
+            data.put(c.withGarrison(List.of(many)));
+            int all = data.get(f.city).orElseThrow().guards(WorldClock.day(f.server)), most = dev.primordia.core.civ.war.GuardRules.AT_ONCE;
+            helper.assertTrue(all == 150, "A garrison of 150: " + all);
+            at(f, f.before(20));
+            f.night();
+            f.night();
+            helper.assertTrue(Sieges.forTestsDefenders(f.level, f.city).size() <= most && Sieges.forTestsDefenders(f.level, f.city).size() > most / 2, "So many stand there at once: " + Sieges.forTestsDefenders(f.level, f.city).size());
+            int fell = 0;
+            for (int i = 0; i < 40 && Storm.forTestsReserve(f.city) > most; i++) {
+                for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (!g.isDowned()) fell++;
+                f.down();
+                for (int k = 0; k < 5; k++) f.night();
+                helper.assertTrue(Sieges.forTestsDefenders(f.level, f.city).size() <= most + 20, "Never many more: " + Sieges.forTestsDefenders(f.level, f.city).size());
+            }
+            helper.assertTrue(Storm.forTestsReserve(f.city) <= most && fell > most, "Others stepped in: " + fell + " fell, " + Storm.forTestsReserve(f.city) + " wait");
+            f.timeUp();
+            int left = data.get(f.city).orElseThrow().guards(WorldClock.day(f.server));
+            helper.assertTrue(left < 150 - most && left > 0, "Those who were carried off are missing too: " + left);
+            f.done();
+            helper.succeed();
+        });
+    }
+
     /** The camp is set up first, then one thing is built after another, and faster with a party there. */
     @GameTest(template = "floor", batch = "siege_pace", timeoutTicks = 200)
     public static void moreTroopsBuildFasterOneThingAfterAnother(GameTestHelper helper) {
@@ -1288,10 +1319,10 @@ public final class SiegeGameTests {
             stock(f, 20);
             helper.assertTrue(SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS) && SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Two orders");
             helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).pace() == 50, "One alone is slow");
-            party(f, 35);
+            party(f, 159);
             Storm.forTestsCamped(f.server, f.city, 0);
             var view = SiegeCamp.forTestsView(f.p, f.banner);
-            helper.assertTrue(view.pace() == 200 && view.plots().get(0).left() == 2400 + 600 && view.plots().get(1).left() == 2400 + 1200, "36 are twice as fast as 9: " + view.pace() + ", " + view.plots());
+            helper.assertTrue(view.pace() == 200 && view.plots().get(0).left() == 2400 + 600 && view.plots().get(1).left() == 2400 + 1200, "160 are twice as fast as 40: " + view.pace() + ", " + view.plots());
             Storm.forTestsCamped(f.server, f.city, 2400);
             int first = SiegeCamp.forTestsView(f.p, f.banner).plots().get(0).left();
             helper.assertTrue(first == 600, "The camp stands: " + first);
@@ -1448,10 +1479,10 @@ public final class SiegeGameTests {
         Field f = Field.of(helper, 28600);
         helper.runAfterDelay(5, () -> {
             at(f, f.before(20));
-            party(f, 16);
-            for (int i = 0; i < 9; i++) f.night();
+            party(f, 50);
+            for (int i = 0; i < 12; i++) f.night();
             var with = Sieges.forTestsStormers(f.city);
-            helper.assertTrue(with.size() == 12, "As many as there is room for: " + with.size());
+            helper.assertTrue(with.size() == 40, "As many as there is room for: " + with.size());
             helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, Sieges.forTestsDefenders(f.level, f.city).getFirst(), e)), "They may strike the defenders");
             CreatureEntity one = with.getFirst();
             float health = one.getHealth();
@@ -1460,11 +1491,11 @@ public final class SiegeGameTests {
             one.invulnerableTime = 0;
             one.hurt(f.level.damageSources().mobAttack(Sieges.forTestsDefenders(f.level, f.city).getFirst()), 100000);
             int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
-            helper.assertTrue(left == 15 && Sieges.forTestsStormers(f.city).size() == 11, "One fell: " + left);
+            helper.assertTrue(left == 49 && Sieges.forTestsStormers(f.city).size() == 39, "One fell: " + left);
             f.night();
-            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 12, "Another takes the place");
+            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 40, "Another takes the place");
             f.timeUp();
-            helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 15, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
+            helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 49, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
             f.done();
             helper.succeed();
         });
