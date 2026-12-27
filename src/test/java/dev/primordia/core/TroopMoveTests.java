@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.battle.BlowKind;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightStyle;
 import dev.primordia.core.anim.MeshLod;
@@ -65,6 +66,7 @@ public final class TroopMoveTests {
         tails();
         variety();
         repertoire();
+        kinds();
         farOff();
         bodies(a.length > 0);
         cost();
@@ -278,6 +280,32 @@ public final class TroopMoveTests {
         check("one troop uses all of them, and the same one to either side", all);
         check("never the same twice running", !twice);
         check("and no two of its attacks look the same:" + alike, alike.isEmpty());
+    }
+
+    /** What a blow is seen to be is what it does, and whoever has hold of somebody keeps hold for as long as it lasts. */
+    private static void kinds() {
+        Genome g = RealParts.species(3, 2, 1);
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        String wrong = "", lets = "";
+        for (Troop t : Troop.all()) {
+            FightStyle.Kit kit = FightStyle.of(t);
+            RigAnimator anim = new RigAnimator();
+            anim.seed(5);
+            for (BlowKind k : kit.kinds()) for (int n = 0; n < 4; n++) {
+                for (int i = 0; i < k.wind; i++) step(anim, rig, g, kit, new RigAnimator.Combat(Kind.SNAP, Phase.TELL, i / (double) k.wind, k.wind, k), false);
+                String id = anim.blow();
+                if (kit.kind(id) != k) wrong += " " + t.id() + ":" + k + "=" + id;
+                double[] held = null;
+                for (int i = 0; i < 20; i++) {
+                    double[] is = step(anim, rig, g, kit, new RigAnimator.Combat(Kind.SNAP, Phase.STRIKE, 1, 4, k), false).life().fight().of();
+                    if (i == 6) held = is;
+                    if (i > 6 && k == BlowKind.HOLD && !near(held, is)) lets += " " + t.id() + ":" + id + "@" + i;
+                }
+                for (int i = 0; i < 14; i++) step(anim, rig, g, kit, now(Phase.NONE, Kind.SNAP, 0, 0), false);
+            }
+        }
+        check("every blow looks like the kind it is:" + wrong, wrong.isEmpty());
+        check("and a hold is held:" + lets, lets.isEmpty());
     }
 
     /** Whether two poses would be taken for the same one: no part of either is held much differently. */

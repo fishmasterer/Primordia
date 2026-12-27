@@ -447,7 +447,7 @@ public final class ShapeScreen extends Screen {
 
         if (step == Step.LEARN || step == Step.APART) return;
         Weapon w = full && step == Step.SHAPE ? null : step == Step.MAKE ? null : weapon();
-        big(g, w == null ? title(d) : title(w), EDGE + 1, 7, Hide.CREAM, row ? 1 : 2, width - 110);
+        big(g, w == null ? WeaponDrawing.title(d) : WeaponDrawing.title(w), EDGE + 1, 7, Hide.CREAM, row ? 1 : 2, width - 110);
         String under = tr("claw", tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), tier(d.topTier()));
         if (w != null && !w.from().isEmpty()) under += ", " + tr(w.won() ? "won_from" : "made_by", w.from());
         if (w != null && w.wearer().isPresent()) under += ", " + wearer(w);
@@ -457,12 +457,6 @@ public final class ShapeScreen extends Screen {
         if (row) numbersRow(g, is, now, bandY - Hide.TAB - 34);
         else numbersRound(g, is, now, view, low);
     }
-
-    private static String title(Design d) {
-        return tr("name", tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), pieceName(d.blade()).toLowerCase(Locale.ROOT));
-    }
-
-    private static String title(Weapon w) { return w.quality() == Quality.PLAIN ? title(w.design()) : tr("name", tr("quality." + w.quality().id()), title(w.design()).toLowerCase(Locale.ROOT)); }
 
     private String wearer(Weapon w) {
         UUID id = w.wearer().orElseThrow();
@@ -505,7 +499,7 @@ public final class ShapeScreen extends Screen {
         if (tip != null) string(g, WeaponDrawing.at(view, tip), right - 3, y + 12);
         number(g, right, y, is[0], was[0], true, "damage");
         if (forPlayer()) {
-            int at = Math.max(EDGE + bigWidth(title(shown()), 2) + 14, width / 2 - 70);
+            int at = Math.max(EDGE + bigWidth(WeaponDrawing.title(shown()), 2) + 14, width / 2 - 70);
             boolean above = at + 110 < width - 90;
             int dx = above ? at : EDGE + 1, dy = above ? 8 : 40;
             if (above && knuckle != null) string(g, WeaponDrawing.at(view, knuckle), dx + 40, dy + 22);
@@ -614,7 +608,7 @@ public final class ShapeScreen extends Screen {
         Piece p = lesson != null ? lesson : w == null ? null : teaches(w);
         if (step == Step.APART && lesson == null && w != null) drawing.whole(g, body, w.design(), x + px / 2, y + px / 2 - 6, px);
         else if (p != null) drawing.piece(g, body, p, book().learned(p), x + px / 2, y + px / 2 - 6, px);
-        String name = lesson == null && w != null ? title(w) : p == null ? "" : pieceName(p);
+        String name = lesson == null && w != null ? WeaponDrawing.title(w) : p == null ? "" : pieceName(p);
         g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, name, room)), tx, y, Hide.CREAM, true);
         if (p != null) {
             boolean own = lesson != null;
@@ -626,7 +620,7 @@ public final class ShapeScreen extends Screen {
         if (p != null && p.tier > ClientWeapons.openTier()) lines.add(tr("bar.tier_closed"));
         else if (w == null) lines.add(tr("no_teacher"));
         else {
-            if (step == Step.LEARN) lines.add(tr("has_piece", title(w)));
+            if (step == Step.LEARN) lines.add(tr("has_piece", WeaponDrawing.title(w)));
             else if (!apartBar().isEmpty()) lines.add(apartBar());
             else {
                 List<String> gets = new ArrayList<>();
@@ -710,7 +704,7 @@ public final class ShapeScreen extends Screen {
             int alpha = (int) (255 * Math.min(1, (1.1 - age) * 2.5));
             if (alpha > 8) big(g, num(hit()), (int) at[0] - 8 + k * 14, (int) (at[1] - 10 - age * 34), alpha << 24 | (k == 0 ? 0xF4EAD0 : 0xCDB78F), 2, 200);
         }
-        big(g, title(d), EDGE + 1, 7, Hide.CREAM, small ? 1 : 2, width - 110);
+        big(g, WeaponDrawing.title(d), EDGE + 1, 7, Hide.CREAM, small ? 1 : 2, width - 110);
     }
 
     private void tryCount(GuiGraphics g) {
@@ -809,7 +803,7 @@ public final class ShapeScreen extends Screen {
         private final Weapon weapon;
 
         Owned(Weapon weapon, int x, int y, int w, int h) {
-            super(x, y, w, h, title(weapon));
+            super(x, y, w, h, WeaponDrawing.title(weapon));
             this.weapon = weapon;
         }
 

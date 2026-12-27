@@ -1,7 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.vehicle.VehicleBook;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
-import dev.primordia.core.civ.vehicle.VehicleRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -33,6 +33,8 @@ public final class VehicleSavedData extends SavedData {
     public static final Factory<VehicleSavedData> FACTORY = new Factory<>(VehicleSavedData::new, VehicleSavedData::load, null);
 
     private final Map<UUID, List<VehicleDesign>> books = new LinkedHashMap<>();
+    /** Lines of a town's book that this version of the game can't read, kept as they are in case a later one can. */
+    private final Map<UUID, List<String>> unread = new HashMap<>();
     private final Map<UUID, Map<UUID, String>> fleets = new LinkedHashMap<>();
 
     /** The town's vehicles that harvest, which have a limit of their own. */
@@ -51,13 +53,12 @@ public final class VehicleSavedData extends SavedData {
         return List.copyOf(books.getOrDefault(town, List.of()));
     }
 
-    /** Saves a design under its name, replacing one of the same name; the oldest drops off past the cap. */
-    public void saveDesign(UUID town, VehicleDesign d) {
-        List<VehicleDesign> b = books.computeIfAbsent(town, k -> new ArrayList<>());
-        b.removeIf(x -> x.name().equalsIgnoreCase(d.name()));
-        b.add(0, d);
-        while (b.size() > VehicleRules.BOOK_SIZE) b.remove(b.size() - 1);
+    /** Puts a design in the town's book by the rules of {@link VehicleBook}. Returns it as the book has it, or empty if the book is full. */
+    public java.util.Optional<VehicleDesign> saveDesign(UUID town, VehicleDesign d) {
+        VehicleBook.Kept kept = VehicleBook.keep(books.getOrDefault(town, List.of()), d);
+        books.put(town, kept.book());
         setDirty();
+        return kept.as();
     }
 
     /** The vehicles a town owns: entity id to the design's name. */
@@ -116,6 +117,7 @@ public final class VehicleSavedData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag towns = new ListTag();
         java.util.Set<UUID> ids = new java.util.LinkedHashSet<>(books.keySet());
+        ids.addAll(unread.keySet());
         ids.addAll(fleets.keySet());
         ids.addAll(builds.keySet());
         for (UUID id : ids) {
@@ -123,6 +125,7 @@ public final class VehicleSavedData extends SavedData {
             c.putUUID("Town", id);
             ListTag b = new ListTag();
             for (VehicleDesign d : books.getOrDefault(id, List.of())) b.add(StringTag.valueOf(d.encode()));
+            for (String line : unread.getOrDefault(id, List.of())) b.add(StringTag.valueOf(line));
             c.put("Book", b);
             ListTag f = new ListTag();
             fleets.getOrDefault(id, Map.of()).forEach((v, name) -> {
@@ -161,7 +164,7 @@ public final class VehicleSavedData extends SavedData {
                 : java.util.Optional.of(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), new BlockPos(at[0], at[1], at[2])));
     }
 
-    static VehicleSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+    public static VehicleSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
         CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
         VehicleSavedData d = new VehicleSavedData();
         for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
@@ -169,7 +172,8 @@ public final class VehicleSavedData extends SavedData {
             if (!c.hasUUID("Town")) continue;
             UUID id = c.getUUID("Town");
             List<VehicleDesign> b = new ArrayList<>();
-            for (Tag s : c.getList("Book", Tag.TAG_STRING)) VehicleDesign.decode(s.getAsString()).ifPresent(b::add);
+            for (Tag s : c.getList("Book", Tag.TAG_STRING)) VehicleDesign.decode(s.getAsString())
+                    .ifPresentOrElse(b::add, () -> d.unread.computeIfAbsent(id, k -> new ArrayList<>()).add(s.getAsString()));
             if (!b.isEmpty()) d.books.put(id, b);
             Map<UUID, String> f = new LinkedHashMap<>();
             for (Tag e : c.getList("Fleet", Tag.TAG_COMPOUND)) {

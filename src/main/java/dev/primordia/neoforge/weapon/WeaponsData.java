@@ -23,7 +23,7 @@ import java.util.Set;
 public final class WeaponsData extends WorldStore<Armoury> {
     public static final String NAME = "primordia_weapons";
 
-    static final Codec<Design> DESIGN = WorldCodecs.byId(Design::parse, Design::code, "weapon design");
+    public static final Codec<Design> DESIGN = WorldCodecs.byId(Design::parse, Design::code, "weapon design");
 
     private static final Codec<Weapon> WEAPON = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Id").forGetter(Weapon::id),

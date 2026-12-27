@@ -190,6 +190,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
+    public static final Migrations<CompoundTag> START = Versioned.nbt("start")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
             .step(0, Versioned.introduced())
@@ -333,6 +338,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_weapons} (WeaponsData): every player's weapons, what they know of carving, and the chiefs whose weapon is won. */
     public static final Migrations<CompoundTag> WEAPONS = Versioned.nbt("weapons")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_contests} (ContestsData): each chief's open championship, or the day the next is announced. */
+    public static final Migrations<CompoundTag> CONTESTS = Versioned.nbt("contests")
             .step(0, Versioned.introduced())
             .build();
 
@@ -953,6 +963,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
     public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
+    public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
             .build();
 

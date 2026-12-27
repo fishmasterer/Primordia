@@ -23,7 +23,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.BooleanValue RIVALS;
-    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES;
+    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES, START_VALLEY;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
@@ -69,6 +69,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SHARED_SHELF;
     /** Whether towns may build what flies. */
     public static final ModConfigSpec.BooleanValue CIV_AIR;
+    /** Whether a hero who is knocked out may die of it. */
+    public static final ModConfigSpec.BooleanValue HERO_DEATH;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
@@ -131,6 +133,8 @@ public final class PrimordiaConfig {
         EARLY_PEOPLES = b.comment("A world starts with a few peoples of its own: three small tribes and a civilization of two villages, which keep",
                 "to themselves until a player's tribe or town settles near them. Placed once, when the server starts, and only on land nobody has explored. Off: none are placed. Needs rivals.")
                 .define("earlyPeoples", true);
+        START_VALLEY = b.comment("A new world begins on a ledge over a valley: water, great bones, a herd and a path down, a little before dawn.",
+                "Read once, when a world is made. Off: a new world begins where the game puts it.").define("startValley", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
         CHIEF_POWERS = b.comment("A tribe's chief has two powers from how they ate in the Tide Pool and played the Creature stage, each once a day",
@@ -279,6 +283,8 @@ public final class PrimordiaConfig {
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);
+        HERO_DEATH = b.comment("One in ten heroes nobody gets up in time dies for good. Off: they always recover.",
+                "Always on in a Hardcore world, and where companions die for good (permanentDeath).").define("heroDeath", false);
         b.pop();
         SPEC = b.build();
     }

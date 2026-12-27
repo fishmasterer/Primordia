@@ -63,6 +63,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.worldgen.PlanetDays.Data.NAME, SaveFormats.PLANET_DAYS, dev.primordia.neoforge.worldgen.PlanetDays.Data.FACTORY);
         world(dev.primordia.neoforge.home.HomeFindsData.NAME, SaveFormats.HOME_FINDS, dev.primordia.neoforge.home.HomeFindsData.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyPeoples.Data.NAME, SaveFormats.EARLY_PEOPLES, dev.primordia.neoforge.tribe.EarlyPeoples.Data.FACTORY);
+        world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Catalogues.Data.NAME, SaveFormats.CATALOGUE, dev.primordia.neoforge.voyage.Catalogues.Data.FACTORY);
@@ -81,6 +82,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.worldgen.Seas.NAME, SaveFormats.SEAS, dev.primordia.neoforge.worldgen.Seas.FACTORY);
         world(dev.primordia.neoforge.voyage.space.DeepShips.NAME, SaveFormats.DEEP, dev.primordia.neoforge.voyage.space.DeepShips.FACTORY);
         world(dev.primordia.neoforge.weapon.WeaponsData.NAME, SaveFormats.WEAPONS, dev.primordia.neoforge.weapon.WeaponsData.FACTORY);
+        world(dev.primordia.neoforge.contest.ContestsData.NAME, SaveFormats.CONTESTS, dev.primordia.neoforge.contest.ContestsData.FACTORY);
         world(dev.primordia.neoforge.money.MoneyData.NAME, SaveFormats.MONEY, dev.primordia.neoforge.money.MoneyData.FACTORY);
         world(dev.primordia.neoforge.voyage.Deeds.Data.NAME, SaveFormats.DEEDS, dev.primordia.neoforge.voyage.Deeds.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);
@@ -91,6 +93,7 @@ public final class SaveFiles {
         world("primordia_rival_acts", SaveFormats.RIVAL_ACTS, dev.primordia.neoforge.civ.rival.RivalActs.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.RivalCityData.NAME, SaveFormats.RIVAL_CITIES, dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Markets.Data.NAME, SaveFormats.CITY_MARKETS, dev.primordia.neoforge.civ.rival.Markets.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.hero.Heroes.Data.NAME, SaveFormats.HEROES, dev.primordia.neoforge.civ.hero.Heroes.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Recruits.Data.NAME, SaveFormats.RECRUITS, dev.primordia.neoforge.civ.war.Recruits.Data.FACTORY);
         world("primordia_robbery", SaveFormats.ROBBERY, dev.primordia.neoforge.civ.rival.Robbery.Data.FACTORY);
         world("primordia_tribe_offers", SaveFormats.TRIBE_OFFERS, dev.primordia.neoforge.tribe.TribeOffers.Data.FACTORY);

@@ -1,0 +1,1 @@
+{ "type": "neoforge:add_features", "biomes": "#minecraft:is_overworld", "features": "primordia:start_ground", "step": "surface_structures" }

@@ -22,7 +22,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Small round pictures of creatures' faces, each drawn once and kept: a ring needs a round picture, and a body is far too much to build every frame. */
+/** Small pictures of creatures' faces, round or square, each drawn once and kept: a ring needs a round picture, and a body is far too much to build every frame. */
 public final class FaceStills {
     private FaceStills() {}
 
@@ -58,9 +58,7 @@ public final class FaceStills {
     static void disc(GuiGraphics g, Who who, double x, double y, double size, int pixels, boolean left) {
         g.flush();
         int wide = Math.clamp(pixels, 8, 256) * FINER;
-        Key key = new Key(who.genome, who.body, wide);
-        TextureTarget made = KEPT.get(key);
-        if (made == null) KEPT.put(key, made = make(who, wide));
+        TextureTarget made = kept(who, wide);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, made.getColorTextureId());
         Matrix4f pose = g.pose().last().pose();
@@ -73,6 +71,28 @@ public final class FaceStills {
             b.addVertex(pose, cx + dx * r, cy + dy * r, 0).setUv(0.5f + (left ? -dx : dx) / 2, 0.5f - dy / 2);
         }
         BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
+    /** The same as a square, looking right. */
+    static void square(GuiGraphics g, Who who, double x, double y, double size, int pixels) {
+        g.flush();
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, kept(who, Math.clamp(pixels, 8, 256) * FINER).getColorTextureId());
+        Matrix4f pose = g.pose().last().pose();
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        float x0 = (float) x, y0 = (float) y, x1 = (float) (x + size), y1 = (float) (y + size);
+        b.addVertex(pose, x0, y0, 0).setUv(0, 1);
+        b.addVertex(pose, x0, y1, 0).setUv(0, 0);
+        b.addVertex(pose, x1, y1, 0).setUv(1, 0);
+        b.addVertex(pose, x1, y0, 0).setUv(1, 1);
+        BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
+    private static TextureTarget kept(Who who, int wide) {
+        Key key = new Key(who.genome, who.body, wide);
+        TextureTarget made = KEPT.get(key);
+        if (made == null) KEPT.put(key, made = make(who, wide));
+        return made;
     }
 
     private static TextureTarget make(Who who, int wide) {

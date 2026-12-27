@@ -94,6 +94,7 @@ public final class CivTests {
         try {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
+                case "contest" -> contest(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -407,6 +408,14 @@ public final class CivTests {
         return "Your tribe is ready, and you carry a Town Hall";
     }
 
+    private static String contest(ServerPlayer p) {
+        claws(p);
+        if (!dev.primordia.neoforge.contest.Championships.announceNow(p)) throw new Refused("you need a tribe of your own");
+        var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
+        if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) throw new Refused("go to your Totem first");
+        return "A championship is open. Use your Totem";
+    }
+
     private static String claws(ServerPlayer p) {
         if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
         if (dev.primordia.neoforge.weapon.Weapons.openTier(p) == 0) throw new Refused("finish the Creature stage first");
@@ -626,10 +635,18 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
+        if (where.equals("valley")) { // no town needed
+            ServerLevel home = p.server.overworld();
+            var f = dev.primordia.neoforge.start.StartWorld.valley(home);
+            if (f.isEmpty()) return NO + "this world has no start valley. A new world has one, if the startValley setting is on";
+            home.setDayTime(home.getDayTime() / 24_000 * 24_000 + dev.primordia.core.start.StartGround.BEGINS);
+            dev.primordia.neoforge.start.StartWorld.stand(p, home, f.get());
+            return "On the ledge this world began on, before dawn";
+        }
         Optional<Town> t = Towns.ledBy(p);
         if (t.isEmpty()) return NO_TOWN;
         ServerLevel level = Towns.levelOf(p.server, t.get());

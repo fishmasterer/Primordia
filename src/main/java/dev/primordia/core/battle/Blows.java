@@ -57,7 +57,7 @@ public final class Blows {
         boolean front = front(to, by.x, by.z);
         double n = to.has(Troop.Trait.SHIELDED) ? front && shielded(to, true) ? SquadRules.SHIELDED_SHOTS : 1 : SquadTuning.now().edge();
         if (!front) n = Math.max(n, SquadTuning.now().flank());
-        return ground.wooded(to.x, to.z) ? n * WOOD : n;
+        return (ground.wooded(to.x, to.z) ? n * WOOD : n) * SquadTuning.now().fieldShotHurts();
     }
 
     /** Whether a charge is stopped dead by whom it hits, and the charger takes the blow. */

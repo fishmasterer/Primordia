@@ -8,6 +8,7 @@ import dev.primordia.core.dwell.DwellSites;
 import dev.primordia.core.dwell.DwellSites.Need;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.dwell.Elements;
+import dev.primordia.core.dwell.GlowLight;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.tribe.RivalTribe;
@@ -34,6 +35,7 @@ public final class DwellTests {
         bodies();
         clocks();
         senses();
+        glowLight();
         System.out.println("Dwelling tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -96,6 +98,26 @@ public final class DwellTests {
                 && body(Dwelling.UNDERGROUND, Abilities.LIDDED_EYES).sense(15, false, true) == Elements.Sense.CLEAR);
         check("what each hides", Elements.Sense.DARK.hides(7) && !Elements.Sense.DARK.hides(5) && !Elements.Sense.GLARE.hides(11) && Elements.Sense.GLARE.hides(13) && !Elements.Sense.CLEAR.hides(99));
         for (var s : Elements.Sense.values()) check(s + " reads back", Elements.Sense.byId(s.id()) == s);
+    }
+
+    /** The drawn light of a glowing body: it agrees with the Dark at 8 blocks, and only what it lights is drawn again. */
+    static void glowLight() {
+        check("dimmer than a torch, and the Dark ends where it says", GlowLight.at(0) == 11 && GlowLight.at(Elements.GLOW_RANGE) == Elements.DARK_BELOW
+                && GlowLight.at(GlowLight.REACH) < 1e-9 && GlowLight.at(100) == 0 && GlowLight.REACH < 13);
+        var a = new GlowLight.Spot(8, 8, 8);
+        var b = new GlowLight.Spot(12, 8, 8);
+        check("two lights don't add up", GlowLight.at(List.of(a, b), 8, 8, 8) == 11 && GlowLight.at(List.of(), 8, 8, 8) == 0);
+        check("it moves a whole block at a time", a.follow(new GlowLight.Spot(8.9, 8, 8)) == a && a.follow(new GlowLight.Spot(9, 8, 8)).x() == 9);
+        Set<GlowLight.Section> touched = new java.util.HashSet<>();
+        GlowLight.touched(new GlowLight.Spot(-3, 70, 21), touched);
+        boolean all = true;
+        for (int x = -20; x <= 14; x++) for (int y = 53; y <= 87; y++) for (int z = 4; z <= 38; z++)
+            if (GlowLight.at(new GlowLight.Spot(-3, 70, 21).distance(x + 0.5, y + 0.5, z + 0.5)) > 0)
+                all &= touched.contains(new GlowLight.Section(x >> 4, y >> 4, z >> 4));
+        check("every block it lights is drawn again", all);
+        Set<GlowLight.Section> middle = new java.util.HashSet<>();
+        GlowLight.touched(a, middle);
+        check("and not the corners it doesn't reach: " + middle.size(), middle.size() == 19 && !middle.contains(new GlowLight.Section(1, 1, 1)));
     }
 
     static void names() {

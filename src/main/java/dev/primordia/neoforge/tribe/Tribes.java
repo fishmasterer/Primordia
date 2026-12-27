@@ -999,6 +999,10 @@ public final class Tribes {
                 else dev.primordia.neoforge.nest.NestList.open(p, camp);
                 return;
             }
+            case dev.primordia.neoforge.network.TotemActionPayload.CONTEST -> {
+                dev.primordia.neoforge.contest.Championships.enter(p);
+                return;
+            }
             case dev.primordia.neoforge.network.TotemActionPayload.TAKE_MEAL -> {
                 takeOut(p, totem);
                 return;

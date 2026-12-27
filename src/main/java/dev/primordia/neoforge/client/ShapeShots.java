@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Piece;
@@ -11,6 +12,7 @@ import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.client.editor.ShapeScreen;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.ContestPayload;
 import dev.primordia.neoforge.network.WeaponActPayload.Act;
 import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.Util;
@@ -23,7 +25,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** {@code -Pshots=shape}: the Shape view in every step and at three window sizes, then a worn weapon in the world from behind and in first person. */
+/** {@code -Pshots=shape}: the Shape view in every step and at three window sizes, a worn weapon in the world from behind and in first person, and the championship. */
 final class ShapeShots {
     private ShapeShots() {}
 
@@ -96,7 +98,21 @@ final class ShapeShots {
         if (k == 2 && at == 0) DevShots.shot(mc, "shape-world-first");
         if (k == 2 && at == 2) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (k == 3 && at == 0) DevShots.shot(mc, "shape-world-inventory");
-        if (k == 3 && at == 4) return done = true;
+        int m = k - 4; // the championship, before it is entered and in its last round
+        if (m >= 0 && at == 0) {
+            int[] size = SIZES[m / 2];
+            mc.getWindow().setWindowed(size[0], size[1]);
+            mc.options.guiScale().set(size[2]);
+            mc.resizeDisplay();
+            var guests = List.of(new ContestRules.Guest("Redcrag", g.id(), "Kerrak"), new ContestRules.Guest("Mossback", g.id(), "Ooli"));
+            ClientContest.set(new ContestPayload(Optional.of(ContestRules.tribe(guests, WeaponBook.EMPTY.known(), 11)), m % 2 == 0 ? -1 : 2, java.util.Map.of(g.id(), g)));
+            mc.setScreen(new ContestScreen(mc.player.blockPosition(), null));
+        }
+        if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "contest-" + SIZES[m / 2][0] + (m % 2 == 0 ? "-1-open" : "-2-last"));
+        if (m == 2 * SIZES.length - 1 && at == STEP - 1) {
+            ClientContest.clear();
+            return done = true;
+        }
         return false;
     }
 }
