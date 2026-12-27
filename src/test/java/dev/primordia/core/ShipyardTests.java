@@ -2216,6 +2216,7 @@ public final class ShipyardTests {
             shelf(h, shell, v);
             trophies(h, shell, v);
             lamps(h, shell);
+            centres(h, shell, v, seen);
             for (var e : shell.pieces().entrySet()) {
                 Rooms.Spot s = e.getKey();
                 int up = Math.floorMod(s.y(), Rooms.UP);
@@ -2244,6 +2245,24 @@ public final class ShipyardTests {
         }
         check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
         check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
+    }
+
+    /** The centrepieces: one to a room, round its first lamp, and only where nothing is built under the ceiling. */
+    private static void centres(Hull h, Rooms.Shell shell, RoomTrim.View v, Set<Zone> seen) {
+        for (Rooms.Spot s : shell.all(Rooms.Piece.LIGHT)) {
+            int floor = s.y() - Rooms.UP;
+            Zone zone = v.zone(s.x(), floor, s.z());
+            boolean first = v.zone(s.x() - Rooms.ACROSS, floor, s.z()) != zone && v.zone(s.x(), floor, s.z() - Rooms.ACROSS) != zone, free = true;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) free &= shell.at(s.x() + dx, s.y() - 1, s.z() + dz) == Rooms.Piece.FREE;
+            List<RoomTrim.Part> on = RoomTrim.centre(v, s.x(), s.y(), s.z());
+            check(h + "'s " + zone + " at " + s + " has its centrepiece if it should: " + on, on.equals(RoomTrim.CENTRES.contains(zone) && first && free
+                    ? List.of(new RoomTrim.Part("centre_" + zone.id, Side.BACK, zone)) : List.of()));
+            for (RoomTrim.Part p : on) {
+                check("there is such a part: " + p.model(), RoomTrim.models().contains(p.model()));
+                seen.add(p.zone());
+            }
+        }
+        check("the bridge and the Quarters have their own", !RoomTrim.CENTRES.contains(Zone.BRIDGE) && !RoomTrim.CENTRES.contains(Zone.QUARTERS));
     }
 
     /** The shelf of finds: in the Quarters' wall with nothing before it, larger with more worlds and never elsewhere. */

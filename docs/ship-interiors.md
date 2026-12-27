@@ -108,6 +108,10 @@ time someone goes in.
 - **At the ship's night the lamps go down** by 1.8 levels more, between 12800 and 14000, and come up from 22500. Only how it looks.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.
+- **One centrepiece to a room** (`RoomTrim.centre`): what the room is known by hangs round its first lamp: pots in the Galley, a hoist in the Stores and the Bay,
+  a glowing heart in the engine room, a ring lamp in the Sick Bay, lanterns in the Bunks, a hay rack in the Pens, a bell in the Dock, and so on. The bridge has its
+  windows and the Quarters their shelf. It is only drawn, no lower than two blocks over the floor, and gives way when a player builds under the ceiling round
+  the lamp. `tools/art/make_ship_centres.py` draws them. Plain ships only: a maker's rooms have their own look.
 - `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.
   Look at the rooms with `-Pshots=dress`.
 
