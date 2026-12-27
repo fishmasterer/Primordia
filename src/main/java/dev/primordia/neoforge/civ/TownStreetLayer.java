@@ -59,7 +59,11 @@ public final class TownStreetLayer {
             int x = hall.getX() + c[0], z = hall.getZ() + c[1];
             if (!level.hasChunkAt(new BlockPos(x, hall.getY(), z))) continue;
             if (Claims.ownerAt(server, level.dimension(), new BlockPos(x, hall.getY(), z)).filter(land::equals).isEmpty()) continue;
-            if (layOne(level, hall, tier, c, i, order)) laid++;
+            if (!TownGroundLayer.ready(server, town, Math.max(Math.abs(c[0]), Math.abs(c[1])))) break; // the rest lies further out
+            if (layOne(level, hall, tier, c, i, order)) {
+                laid++;
+                TownGroundLayer.show(level, town.id(), level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)), dev.primordia.core.anim.Activity.PAVE);
+            }
         }
         return laid;
     }
