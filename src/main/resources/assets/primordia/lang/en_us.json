@@ -9212,6 +9212,8 @@
   "primordia.ui.voyage.look.engine_board": "%s: what the Engine room does",
   "primordia.ui.voyage.look.study_bench": "%s: study the creatures aboard",
   "primordia.ui.voyage.look.chart_table": "%s: read the galaxy map",
+  "primordia.ui.voyage.look.globe": "%2$s. %1$s: its page in your Journal",
+  "primordia.ui.voyage.look.globe.home": "Home",
   "primordia.ui.voyage.look.burst": "%s: hold to fix it with 1 iron ingot",
   "primordia.ui.voyage.burst.engines": "Engines",
   "primordia.ui.voyage.burst.shield": "Ward shield",
