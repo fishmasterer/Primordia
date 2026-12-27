@@ -64,6 +64,15 @@ public final class BigCityTests {
             List<CityShape.Rect> apart = new ArrayList<>(s.places().stream().map(CityShape.Spot::ground).toList());
             apart.add(s.keepGround());
             apart.add(new CityShape.Rect(-CityShape.OLD_TOWN, -CityShape.OLD_TOWN, CityShape.OLD_TOWN, CityShape.OLD_TOWN));
+            List<CityShape.Spot> arenas = s.places().stream().filter(o -> o.kind() == CityShape.Place.ARENA).toList();
+            check(s + " has room for one colosseum", arenas.size() == 1);
+            CityShape.Rect a = arenas.get(0).ground();
+            int ax = (a.x0() + a.x1()) / 2, az = (a.z0() + a.z1()) / 2, front = arenas.get(0).front();
+            int fx = front == 1 ? a.x0() - 5 : front == 3 ? a.x1() + 5 : ax, fz = front == 0 ? a.z1() + 5 : front == 2 ? a.z0() - 5 : az;
+            check(s + "'s colosseum opens onto a street", s.streets().stream().anyMatch(r -> r.outside(fx, fz) <= 2));
+            boolean clear = true;
+            for (int x = a.x0() - 6; x <= a.x1() + 6; x++) for (int z = a.z0() - 6; z <= a.z1() + 6; z++) clear &= s.has(x, z);
+            check(s + "'s colosseum stands clear of the wall street", clear);
             for (int i = 0; i < apart.size(); i++) {
                 CityShape.Rect r = apart.get(i);
                 boolean inside = true;
