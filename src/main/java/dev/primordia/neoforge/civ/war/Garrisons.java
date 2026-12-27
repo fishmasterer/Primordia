@@ -167,7 +167,7 @@ public final class Garrisons {
         t.put("Stacks", SquadNbt.writeAll(g.roster().stacks()));
         t.put("Gone", ids(g.gone()));
         t.putInt("Hungry", g.hungry());
-        t.putDouble("Spirit", g.spirit());
+        SquadNbt.writeSpirit(t, g.spirit());
         SquadNbt.writeCaptives(t, g.jail());
         return t;
     }

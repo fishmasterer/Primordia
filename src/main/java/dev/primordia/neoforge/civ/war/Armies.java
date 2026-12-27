@@ -127,7 +127,7 @@ public final class Armies {
         t.putDouble("Z", p.z());
         t.putInt("Food", p.food());
         t.putInt("Hungry", p.hungry());
-        t.putDouble("Spirit", p.spirit());
+        SquadNbt.writeSpirit(t, p.spirit());
         SquadNbt.writeCaptives(t, p.captives());
         return t;
     }

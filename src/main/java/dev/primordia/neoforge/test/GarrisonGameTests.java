@@ -875,7 +875,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** A party over its limit loses one a day, a Marshal makes room for eight more, and no more join a full garrison. */
+    /** A party over its limit loses a quarter of those too many each day, a Marshal makes room for eight more, and no more join a full garrison. */
     @GameTest(template = "floor", batch = "garrison_limits", timeoutTicks = 100)
     public static void limitsHold(GameTestHelper helper) {
         Place at = place(helper, "Fullwall", 0, 4);
@@ -887,11 +887,11 @@ public final class GarrisonGameTests {
         Party army = at.setOut(helper);
         helper.assertTrue(Armies.most(server, at.town.id()) == 16 && army.roster().size() == 24, "Too many may set out");
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 23, "and one leaves at dawn");
+        helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 22, "and a quarter of the eight too many leave at dawn");
         at.serve(10, FOOT);
         helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 15))), "Fifteen more don't fit beside ten");
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 14))) && at.garrison().roster().size() == 24, "Fourteen do");
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 9))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 8))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
         Garrisons.forget(server, at.town.id());
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
