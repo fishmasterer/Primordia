@@ -13,9 +13,10 @@ import java.util.Map;
  * @param perLevel    what a level counts for
  * @param perSkill    what a point of the healer's skill counts for
  * @param healerSkill the skill of a healer in the party
+ * @param unseenBlunt the share of the blows that only knock out in a fight nobody sees, where no part is asked what it does
  */
-public record WoundTuning(double firstLevel, double levelStep, double perLevel, double perSkill, double healerSkill) {
-    public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100);
+public record WoundTuning(double firstLevel, double levelStep, double perLevel, double perSkill, double healerSkill, double unseenBlunt) {
+    public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100, 0.1);
     private static volatile WoundTuning now = USUAL;
 
     /**
@@ -29,6 +30,11 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
         return 1 / (1 + perLevel * level + (healer ? perSkill * healerSkill : 0));
     }
 
+    /** The same for one of a garrison or a city's own, who have no healer with them, win or lose. {@code seen} is whether anybody was there to see the fight. */
+    public double diesAtHome(int rank, boolean seen) {
+        return dies(rank, false) * (seen ? 1 : 1 - unseenBlunt);
+    }
+
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
     public static WoundTuning read(Map<String, Double> section, List<String> problems) {
         Map<String, Double> left = new LinkedHashMap<>(section);
@@ -37,7 +43,8 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
                 of(left, "level_step", u.levelStep, 1000),
                 of(left, "per_level", u.perLevel, 10),
                 of(left, "per_skill", u.perSkill, 10),
-                of(left, "healer_skill", u.healerSkill, 1000));
+                of(left, "healer_skill", u.healerSkill, 1000),
+                of(left, "unseen_blunt", u.unseenBlunt, 1));
         for (String id : left.keySet()) problems.add("unknown wounds number " + id);
         return t;
     }

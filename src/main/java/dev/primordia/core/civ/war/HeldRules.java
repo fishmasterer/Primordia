@@ -30,7 +30,7 @@ public final class HeldRules {
 
     /** How many recruits, at most {@code room}, can still be paid. */
     public static int hires(int room, int wages, int limit) {
-        double each = SquadTuning.now().hire() * SquadTuning.now().wage() * Squad.Rank.at(1).wage();
+        double each = SquadRules.wage(Squad.Rank.LEVY);
         return (int) Math.max(0, Math.min(room, Math.floor((limit - wages) / Math.max(0.01, CivTuning.now().moneyScale() * each))));
     }
 

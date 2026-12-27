@@ -406,14 +406,14 @@ public final class GarrisonGameTests {
         helper.assertTrue(at.stack(0).xp() == 0, "What a fight teaches is counted when it is over");
         there.get(1).kill();
         GuardPosts.forTestsQuiet(at.town.id());
-        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        fate(0, () -> GuardPosts.forTestsMan(helper.getLevel(), at.town));
         helper.assertTrue(at.stack(0).xp() > 0 && at.stack(0).size() == 20 && at.stack(0).fit(at.day()) == 19 && at.stack(0).fit(at.day() + 1) == 20, "They learnt a little, and the one who fell is well tomorrow: " + at.garrison());
         helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || GuardPosts.kitOf(c).isPresent()) && Garrisons.forTestsStanding(at.town.id()).size() == 8, "and all of it is as before");
 
-        // A raid that is lost costs one in four of those who fell.
+        // Those who don't live are gone, by the same rule as on a battlefield.
         Garrisons.forTestsFell(at.town.id(), at.stack(0).id(), 8);
-        Garrisons.forTestsFought(server, at.town, false);
-        helper.assertTrue(at.stack(0).size() == 18 && at.stack(0).id().equals(s.id()), "Two of eight are gone: " + at.stack(0).size());
+        fate(1, () -> Garrisons.forTestsFought(server, at.town));
+        helper.assertTrue(at.stack(0).size() == 12 && at.stack(0).id().equals(s.id()), "Eight are gone: " + at.stack(0).size());
         citizens.forEach(net.minecraft.world.entity.Entity::discard);
         Garrisons.forget(server, at.town.id());
         helper.assertTrue(there.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "None of them outlives the garrison");
@@ -648,10 +648,21 @@ public final class GarrisonGameTests {
         TownSavedData data = TownSavedData.get(server);
         data.buildings(at.town.id()).forEach(b -> data.putBuilding(at.town.id(), b.finished(2)));
         int there = foesLeft(server, foes);
-        dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town);
+        fate(0, () -> dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town));
         helper.assertTrue(at.garrison().jail().size() == Math.min(16, Math.round(there / 2f)), "Half of the " + there + " are in the Jail: " + at.garrison().jail().size());
         unmeet(helper, at);
         helper.succeed();
+    }
+
+    /** Does something while each of the fallen dies by this chance, 0 or 1, whatever its tier. */
+    private static void fate(int dies, Runnable what) {
+        var was = dev.primordia.core.civ.war.WoundTuning.now();
+        dev.primordia.core.civ.war.WoundTuning.use(new dev.primordia.core.civ.war.WoundTuning(1, 0, dies == 1 ? 0 : 1e12, 0, 0, 0));
+        try {
+            what.run();
+        } finally {
+            dev.primordia.core.civ.war.WoundTuning.use(was);
+        }
     }
 
     private static PartyDraft.Step captive(PartyDraft.What what, boolean mine, Squad s, int n) {

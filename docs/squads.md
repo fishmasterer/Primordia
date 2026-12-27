@@ -9,18 +9,20 @@ a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The scr
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the
-strengths, wages and what weak foes teach are ours. The wages make as many of each tier as the same pay keeps an even match (`docs/battle-ai.md`). None is playtested.
-**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 3: Bannerlord's own figures were
-nothing beside a Works that earns 400 a day for each House by it (`docs/town-income.md`). Food and experience don't follow it. A recruit costs 75, 150, 375, 750, 1,500 and 3,000 by tier.
+strengths, a Levy's wage and price and what weak foes teach are ours. Wages and prices rise by tier by Bannerlord's steps, so from tier III a troop costs more than it is
+worth in a fight (`docs/battle-ai.md`): what it saves is room and food. None is playtested.
+**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 3: without it an army was
+nothing beside a Works that earns 400 a day for each House by it (`docs/town-income.md`). Food and experience don't follow it. A recruit costs 75, 187.5, 375, 750, 1,500 and 2,250 by tier. Better parts
+cost half of the difference between two tiers.
 
 | Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, each |
 | --- | --- | --- | --- | --- | --- |
 | I | Levy | 0.6 | 15 | | 300 |
-| II | Guard | 1 | 22.5 | 112.5 | 550 |
-| III | Veteran | 1.5 | 33.75 | 187.5 | 900 |
-| IV | Elite | 2.25 | 45 | 375 | 1,300 |
-| V | Champion | 3.2 | 56.25 | 750 | 1,700 |
-| VI | Paragon | 4.5 | 71.25 | 750 | |
+| II | Guard | 1 | 22.5 | 56.25 | 550 |
+| III | Veteran | 1.5 | 37.5 | 93.75 | 900 |
+| IV | Elite | 2.25 | 60 | 187.5 | 1,300 |
+| V | Champion | 3.2 | 90 | 375 | 1,700 |
+| VI | Paragon | 4.5 | 127.5 | 375 | |
 
 - **Experience.** A stack has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
   teaches the stack that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
@@ -51,7 +53,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
   maulers, braces, pincers and elites with pincers behind a shield. The Hills have guards, maulers, rams, quill shooters at 24 blocks
   and elites that shoot and brace. Every land now has its own troops; the common ones serve only where no land is known.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
-- **Wounds.** When a fight is lost, a quarter of those who fell are gone for good. The rest are hurt: at home all are well by the next
+- **Wounds.** Whoever falls dies by the chance of its tier, won or lost (`docs/knock-outs.md`). The rest are hurt: at home all are well by the next
   dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
 - **Captives** are beaten foes a party or a Jail holds beside its troops, never among them: `docs/captives.md`.
 - **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
@@ -119,7 +121,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 - **Dawn.** One new recruit for each who has a place free, one in ten of a rare line. After 3 days unhired a troop is a tier better, up to III, or IV
   where a ruler sits. This is worked out when somebody looks, for 12 dawns at most.
 - **Troops** are of the place's own species, on the tree of the land it stands in, and keep that place as their home.
-- **Price** by tier, before the money scale: 25, 50, 125, 250, 500, 1,000 (`*_price`). Half in a held city that wasn't taken by force, and in a tribe won in peace.
+- **Price** by tier, before the money scale: 25, 62.5, 125, 250, 500, 750 (`*_price`). Half in a held city that wasn't taken by force, and in a tribe won in peace.
 - **Hiring** is all or nothing. The town's fund pays (`FUND`), the party must have room and be with the player, and each recruit brings food for 3 days.
 - **By force.** For 3 days after the town took a village or conquered a tribe, it gives that town everybody it has for nothing, as far as there is room, once
   a day. A city never does. That takes 15 from the standing

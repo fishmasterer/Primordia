@@ -11,7 +11,7 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 - **A won fight** with a party, on a battlefield or on the spot: half of the foes who are knocked out as it ends (`TAKEN`), whoever it
   happens to be, and the best of those where not all can be guarded. The dead are dead, and the other half gets away. A test battle
   against made-up foes gives none.
-- **A raid beaten off** by a town, if an army walked to it: half of the raiders who fell go to the town's Jail, as far as it has room.
+- **A raid beaten off** by a town, if an army walked to it: half of the raiders who fell and live go to the town's Jail, as far as it has room.
 - **Their side** misses them: a rival city has lost them, as it has its dead, and must hire others (`docs/city-sheet.md`). A player's troops are gone from their party.
 
 ## Held

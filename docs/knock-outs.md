@@ -33,6 +33,10 @@ parts that give the same move, one of them sharp: it kills. Stunning parts knock
 | Lives | 11% | 18% | 24% | 30% | 34% | 38% |
 | Lives, with a healer | 53% | 55% | 57% | 59% | 60% | 62% |
 
+**The same rule holds everywhere**, for the winner as much as the loser: a garrison in a raid or skirmish, one sent out at dawn, a city's own troops in a siege,
+and raiders beaten at a town. Those have no healer with them (`WoundTuning.diesAtHome`). In a fight nobody sees one blow in ten is blunt (`unseen_blunt`), so there
+a tenth fewer die: 80% of tier I and 56% of tier VI.
+
 The knocked out lie at 1 health until the battle is over. Nothing targets, hits, heals, befriends or bumps into them. Giants, apexes and
 champions are never knocked out.
 
