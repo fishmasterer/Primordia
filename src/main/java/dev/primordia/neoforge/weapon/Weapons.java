@@ -288,21 +288,12 @@ public final class Weapons {
         return w;
     }
 
-    /**
-     * One picked up on a won field, and put on {@code wearer} straight away if there is one: a Nest is for carving, not for taking a weapon in
-     * hand. Whoever is to wear it has to be the player or a creature of theirs, which the caller sees to.
-     */
-    public static void take(MinecraftServer server, UUID player, CarvingRules.Prize prize, String from, Optional<UUID> wearer) {
+    /** One brought home from a won field. It is only kept: like any other it is put on at a Nest. */
+    public static void take(MinecraftServer server, UUID player, CarvingRules.Prize prize, String from) {
         Weapon w = new Weapon(UUID.randomUUID(), prize.design(), prize.quality(), from, true, Optional.empty());
         ServerPlayer p = server.getPlayerList().getPlayer(player);
         change(server, player, b -> b.won(w, p == null ? prize.design().topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), "won", w.id());
-        if (book(server, player).weapon(w.id()).isEmpty()) {
-            if (p != null) Notify.event(p, "tribe", "weapon.won_full", w.title(), from);
-            return;
-        }
-        if (wearer.isEmpty()) return;
-        change(server, player, b -> b.wear(w.id(), wearer.get()), "worn", w.id());
-        shown(server, wearer.get());
+        if (p != null && book(server, player).weapon(w.id()).isEmpty()) Notify.event(p, "tribe", "weapon.won_full", w.title(), from);
     }
 
     /** The first time a rival tribe's chief falls, their weapon goes to whoever leads the tribe that beat them. */

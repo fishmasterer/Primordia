@@ -27,16 +27,24 @@ import dev.primordia.neoforge.civ.vehicle.BoltThrowers;
 import dev.primordia.neoforge.civ.vehicle.KnockOuts;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.CityEngines;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.RivalArmies;
 import dev.primordia.neoforge.civ.war.GuardPostBlock;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.civ.war.Harbours;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
 import dev.primordia.neoforge.civ.war.SiegeLadders;
+import dev.primordia.neoforge.civ.war.CityTroops;
+import dev.primordia.neoforge.civ.war.DawnRaids;
+import dev.primordia.neoforge.civ.war.HeldCities;
+import dev.primordia.neoforge.civ.war.PartyOrders;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.civ.war.TownEngines;
 import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import net.minecraft.core.BlockPos;
@@ -410,7 +418,7 @@ public final class SiegeGameTests {
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 1, "Saved with the siege");
             Sieges.forTestsStep(f.server, f.city, false);
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 1, "It takes as long as at a Workshop");
-            int left = SiegeCamp.forTestsView(f.p, f.banner).left().get(0);
+            int left = SiegeCamp.forTestsLeft(f.p, f.banner, 0);
             helper.assertTrue(left > VehicleRules.LIGHT_CAMP_TICKS - 100 && left <= VehicleRules.LIGHT_CAMP_TICKS, "Two minutes: " + left);
 
             // Four plots, those being assembled on included.
@@ -845,11 +853,11 @@ public final class SiegeGameTests {
             camp(f, 1);
             helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == 0 && SiegeCamp.forTestsFrame(f.city, 1) == 0, "A frame stands on each plot");
             var view = SiegeCamp.forTestsView(f.p, f.banner);
-            helper.assertTrue(view.storm() && view.builds().equals(List.of("Ladders", "Ram")) && view.refusal().equals("wait"), "The screen shows both: " + view);
-            int left = view.left().get(1);
+            helper.assertTrue(view.storm() && view.plots().stream().map(SiegeCamp.Plot::name).toList().equals(List.of("Ladders", "Ram")) && view.refusal().equals("wait"), "The screen shows both: " + view);
+            int left = SiegeCamp.forTestsLeft(f.p, f.banner, 1);
             at(f, f.banner.offset(0, 0, -60));
             camp(f, 5);
-            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).left().get(1) == left + 100, "With nobody near the camp the work stops: " + left + " to " + SiegeCamp.forTestsView(f.p, f.banner).left().get(1));
+            helper.assertTrue(SiegeCamp.forTestsLeft(f.p, f.banner, 1) == left + 100, "With nobody near the camp the work stops: " + left + " to " + SiegeCamp.forTestsLeft(f.p, f.banner, 1));
             at(f, f.banner);
             SiegeCamp.forTestsWork(f.server, f.city, CampWork.RAM.ticks() / 2);
             camp(f, 1);
@@ -858,10 +866,10 @@ public final class SiegeGameTests {
             helper.assertTrue(ladders.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2, "Two ladders lie by it: " + ladders + " by " + f.banner);
 
             // Struck by one of the city's engines, a quarter of the work is lost.
-            left = SiegeCamp.forTestsView(f.p, f.banner).left().get(1);
+            left = SiegeCamp.forTestsLeft(f.p, f.banner, 1);
             Sieges.forTestsReload(f.server, f.city);
             SiegeCamp.forTestsStruck(f.level, f.city, 1);
-            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).left().get(1) == left + CampWork.RAM.ticks() / 4, "A hit sets it back, and the plots came through the save");
+            helper.assertTrue(SiegeCamp.forTestsLeft(f.p, f.banner, 1) == left + CampWork.RAM.ticks() / 4, "A hit sets it back, and the plots came through the save");
             SiegeCamp.forTestsWork(f.server, f.city, CampWork.RAM.ticks());
             camp(f, 1);
             var made = f.level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(8, 32, 8));
@@ -888,11 +896,11 @@ public final class SiegeGameTests {
             SiegeCamp.forTestsWork(f.server, f.city, CampWork.LADDERS.ticks() / 2);
             camp(f, 1);
             camp(f, 1);
-            int left = SiegeCamp.forTestsView(f.p, f.banner).left().get(0);
+            int left = SiegeCamp.forTestsLeft(f.p, f.banner, 0);
             helper.assertTrue(CityEngines.forTestsShots() == 1, "The gate's ballista aims at the frame: " + CityEngines.forTestsShots());
             float health = f.p.getHealth();
             CityEngines.forTestsTickShots(40);
-            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).left().get(0) == left + CampWork.LADDERS.ticks() / 4, "Its bolt costs a quarter of the work");
+            helper.assertTrue(SiegeCamp.forTestsLeft(f.p, f.banner, 0) == left + CampWork.LADDERS.ticks() / 4, "Its bolt costs a quarter of the work");
             helper.assertTrue(f.p.getHealth() == health, "And nobody's health");
             Sieges.forTestsForget(f.server, f.city);
             helper.assertTrue(stock(f) == 10, "Called off, the materials go back to the stockpile: " + stock(f));
@@ -1074,6 +1082,284 @@ public final class SiegeGameTests {
         });
     }
 
+    private static int guards(Field f) {
+        return RivalCityData.get(f.server).get(f.city).orElseThrow().guards(WorldClock.day(f.server));
+    }
+
+    /** Whoever falls in an assault is missing in the next one, and a city that is taken still has a garrison the day after. */
+    @GameTest(template = "floor", batch = "siege_roster", timeoutTicks = 200)
+    public static void whoeverFallsInAnAssaultStaysLost(GameTestHelper helper) {
+        Field f = Field.of(helper, 24600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            int size = data.get(f.city).orElseThrow().roster().size(), before = guards(f);
+            at(f, f.before(20));
+            f.night();
+            f.night();
+            int out = Sieges.forTestsDefenders(f.level, f.city).size();
+            helper.assertTrue(out >= before && Sieges.forTestsGarrison(f.city) >= before, "All of the garrison comes out: " + out + " of " + before);
+            at(f, f.centre.above());
+            for (int i = 0; i < 3; i++) f.night();
+            var first = Storm.forTestsMembers(f.city);
+            for (UUID id : first) knock(f, (CreatureEntity) f.level.getEntity(id));
+            helper.assertTrue(guards(f) == before, "Nothing is written down while it goes on");
+            f.timeUp();
+            int left = guards(f), lost = before - left;
+            helper.assertTrue(!f.siege().fighting() && f.siege().meter() == 0 && lost > 0 && lost <= first.size(), first.size() + " fell, and the city lacks " + lost);
+            var c = data.get(f.city).orElseThrow();
+            helper.assertTrue(c.roster().size() <= size && c.guards(WorldClock.day(f.server) + 2) == c.roster().size(), "Some are dead for good, and the hurt are back in two days: " + c.roster().size() + " of " + size);
+            f.night();
+            f.night();
+            helper.assertTrue(Sieges.forTestsGarrison(f.city) - left == Sieges.forTestsGarrison(f.city) - guards(f) && Sieges.forTestsDefenders(f.level, f.city).size() < out + 1, "Fewer come out the next time");
+            f.down();
+            Sieges.forTestsWin(f.level, f.city);
+            var taken = data.get(f.city).orElseThrow();
+            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "The city is theirs");
+            helper.assertTrue(taken.guards(WorldClock.day(f.server) + 1) > 0 && taken.guards(WorldClock.day(f.server) + 1) <= left, "and has a garrison the next day: " + taken.guards(WorldClock.day(f.server) + 1));
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** A camp's catapult takes the gate and the walls down while somebody keeps it, and a city that has eaten its last food opens its gates. */
+    @GameTest(template = "floor", batch = "siege_blockade", timeoutTicks = 200)
+    public static void aCampWearsACityDown(GameTestHelper helper) {
+        Field f = Field.of(helper, 26600);
+        helper.runAfterDelay(5, () -> {
+            VehicleEntity catapult = f.vehicle(f.banner.offset(4, 0, 0), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT);
+            helper.assertTrue(Sieges.inParty(f.level, catapult), "It takes a plot");
+            at(f, f.before(200));
+            Sieges.forTestsCamp(f.level, f.city, 240);
+            helper.assertTrue(Sieges.forTestsWalls(f.server, f.city) == 0 && !Sieges.shutIn(f.server, f.city), "Nobody is in the camp");
+            at(f, f.banner.offset(2, 0, 2));
+            Sieges.forTestsCamp(f.level, f.city, 300);
+            double walls = Sieges.forTestsWalls(f.server, f.city), gate = f.siege().gate(SiegeRules.Gate.NORTH);
+            helper.assertTrue(walls > 0 && gate > 0 && f.siege().gate(SiegeRules.Gate.EAST) == 0 && Sieges.shutIn(f.server, f.city), "Its walls and the gate before it: " + walls + ", " + gate);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsWalls(f.server, f.city) == walls && Sieges.shutIn(f.server, f.city), "It is saved");
+            // It eats what it has, gets a day's food when nobody keeps the camp, and starves once it has nothing.
+            var data = RivalCityData.get(f.server);
+            int food = Sieges.forTestsFood(f.server, f.city);
+            helper.assertTrue(food >= 4 && food <= 8, "Food for 4 to 8 days: " + food);
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food - 1 && !Sieges.shutIn(f.server, f.city), "A day's food is gone, and the day is counted afresh");
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), false);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == food, "Carts got in");
+            for (int i = 0; i < food; i++) Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.forTestsFood(f.server, f.city) == 0 && Sieges.on(f.server, f.city).isPresent(), "It has eaten the last it had");
+            int guards = guards(f);
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.on(f.server, f.city).isPresent() && guards(f) == guards - 1, "The weakest fall out first: " + guards(f) + " of " + guards);
+            Sieges.dayOver(f.server, data.get(f.city).orElseThrow(), true);
+            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())) && guards(f) == guards - 2, "At the second dawn it opens its gates");
+            catapult.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** Gives the besiegers' leader a party of this many beside them. */
+    private static void party(Field f, int n) {
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        Garrisons.look(f.server, body);
+        var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 2 && !t.elite()).findFirst().orElseThrow();
+        var squad = dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(),
+                new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id()));
+        Armies.forTestsPut(f.server, new dev.primordia.core.civ.war.Party(UUID.randomUUID(), f.town.id(), dev.primordia.core.civ.war.Party.Leader.player(f.p.getUUID()), new dev.primordia.core.civ.war.Roster(List.of(squad)),
+                dev.primordia.core.civ.war.Party.State.MARCH, f.level.dimension().location().toString(), f.p.getX(), f.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE));
+    }
+
+    /** The troops of a party fight beside their leader in the city, and who falls there is lost to the party. */
+    /** Those of the city's garrison that are at home, and the first stack of them. */
+    private static dev.primordia.core.civ.war.Roster home(Field f) {
+        return dev.primordia.core.civ.rival.Garrisons.home(RivalCityData.get(f.server).get(f.city).orElseThrow());
+    }
+
+    @GameTest(template = "floor", batch = "dawn_raid", timeoutTicks = 200)
+    public static void aGarrisonRaidsACityAtDawn(GameTestHelper helper) {
+        Field f = Field.of(helper, 36600);
+        helper.runAfterDelay(5, () -> {
+            Sieges.forTestsForget(f.server, f.city);
+            var data = RivalCityData.get(f.server);
+            var stock = Stockpile.EMPTY.withCap(1000).add(dev.primordia.core.sim.Resource.MATERIALS, 200);
+            RivalCity c = data.get(f.city).orElseThrow();
+            c = c.grown(c.level(), c.citizens(), c.buildings(), stock);
+            data.put(c);
+            data.put(data.standing(f.city, f.town.id(), 0));
+            int theirs = c.roster().size(), relation = RivalCities.relation(f.server, c, f.town);
+            helper.assertTrue(!DawnRaids.order(f.p, c, f.town), "Nobody at home can go");
+            var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+            Garrisons.look(f.server, body);
+            var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 2 && !t.elite()).findFirst().orElseThrow();
+            java.util.function.IntConsumer home = n -> Garrisons.forTestsPut(f.server, f.town.id(), new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(),
+                    dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id())))));
+
+            home.accept(1);
+            helper.assertTrue(DawnRaids.order(f.p, c, f.town) && !DawnRaids.order(f.p, c, f.town) && DawnRaids.callOff(f.p, c, f.town) && DawnRaids.ordered(f.server, f.town.id()).isEmpty(), "Ordered once, and called off");
+            DawnRaids.dawn(f.server, f.town);
+            helper.assertTrue(data.get(f.city).orElseThrow().roster().size() == theirs, "So nobody went");
+            helper.assertTrue(DawnRaids.order(f.p, c, f.town), "Ordered again");
+            DawnRaids.dawn(f.server, f.town);
+            RivalCity held = data.get(f.city).orElseThrow();
+            helper.assertTrue(held.stock().equals(stock) && RivalCities.relation(f.server, held, f.town) <= relation - 30, "One guard is beaten off, and the city is angry: " + RivalCities.relation(f.server, held, f.town));
+
+            // With most of its army on the road, only those at home count, and only they can fall.
+            RivalCity whole = held;
+            double all = DawnRaids.guards(f.server, whole);
+            Sieges.forTestsDeclared(f.server, f.city, f.town.id(), f.level.dimension().location().toString(), f.banner);
+            UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();
+            Sieges.forTestsForget(f.server, f.city);
+            RivalCity left = data.get(f.city).orElseThrow();
+            int out = RivalArmies.number(f.server, army);
+            helper.assertTrue(DawnRaids.guards(f.server, left) < all, "A city whose army is away is easier to raid: " + DawnRaids.guards(f.server, left) + " of " + all);
+            home.accept(theirs * 8);
+            helper.assertTrue(DawnRaids.order(f.p, left, f.town), "It goes while the army is away");
+            DawnRaids.dawn(f.server, f.town);
+            helper.assertTrue(RivalArmies.number(f.server, army) == out, "Nobody on the road was knocked out at home: " + RivalArmies.number(f.server, army) + " of " + out);
+            data.put(whole);
+
+            home.accept(theirs * 8);
+            helper.assertTrue(DawnRaids.odds(f.server, held, f.town) == dev.primordia.core.civ.war.DawnRaidRules.Odds.EASILY && DawnRaids.order(f.p, held, f.town), "A large one goes too");
+            int guards = held.guards(WorldClock.day(f.server));
+            DawnRaids.dawn(f.server, f.town);
+            RivalCity raided = data.get(f.city).orElseThrow();
+            helper.assertTrue(raided.stock().amount(dev.primordia.core.sim.Resource.MATERIALS) == 160, "It takes twice a tenth: " + raided.stock());
+            helper.assertTrue(raided.guards(WorldClock.day(f.server)) == guards - (guards + 1) / 2, "Half of the guards are out of the fight: " + raided.guards(WorldClock.day(f.server)) + " of " + guards);
+            helper.assertTrue(DawnRaids.ordered(f.server, f.town.id()).isEmpty(), "One order is one raid");
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_won", timeoutTicks = 200)
+    public static void aCityThatWasTakenKeepsTheGarrisonYouLeaveIt(GameTestHelper helper) {
+        Field f = Field.of(helper, 34600);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.centre.offset(4, 0, 4));
+            party(f, 16);
+            var data = RivalCityData.get(f.server);
+            Sieges.forTestsWin(f.level, f.city);
+            helper.assertTrue(RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "Taken");
+            var before = home(f);
+            int all = before.size(), limit = HeldCities.forTestsLimit(f.server, f.city, f.town.id());
+            var theirs = before.stacks().stream().max(java.util.Comparator.comparing(dev.primordia.core.civ.war.Squad::size)).orElseThrow();
+            helper.assertTrue(theirs.size() >= 5 && limit >= 400, "It has troops left, and a wage limit that pays them: " + before + ", " + limit);
+            HeldCities.forTestsLed(f.server, f.city, f.town.id(), UUID.randomUUID());
+            helper.assertTrue(!HeldCities.forTestsDecide(f.p, f.city, f.town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE), "It is for whoever led the siege to say");
+            HeldCities.forTestsLed(f.server, f.city, f.town.id(), f.p.getUUID());
+            helper.assertTrue(HeldCities.forTestsDecide(f.p, f.city, f.town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.MERCY)
+                    && data.existing(f.city, f.town.id()).orElseThrow().loyalty() == 50, "Mercy costs nothing");
+
+            var view = PartyOrders.view(f.p, f.town, false);
+            helper.assertTrue(view.apart().isEmpty() && view.post().beaten() && view.garrison().size() == all && view.post().needs() == 4, "The Party screen shows them beside the party: " + view.post());
+            var mine = Armies.of(f.p).orElseThrow().roster().stacks().getFirst();
+            java.util.UUID species = theirs.species();
+            String kind = dev.primordia.core.civ.war.PartyDraft.kind(view.garrison().stacks().stream().filter(s -> s.id().equals(theirs.id())).findFirst().orElseThrow());
+            var W = dev.primordia.core.civ.war.PartyDraft.What.MOVE;
+            java.util.function.BiFunction<dev.primordia.core.civ.war.PartyDraft.What, Integer, dev.primordia.core.civ.war.PartyDraft.Step> step = (w, n) -> new dev.primordia.core.civ.war.PartyDraft.Step(w, false, species, kind, "", n);
+            helper.assertTrue(!PartyOrders.settle(f.p, f.town, List.of(step.apply(W, 2))) && home(f).size() == all, "The beaten don't march with you");
+            helper.assertTrue(!PartyOrders.settle(f.p, f.town, List.of(step.apply(dev.primordia.core.civ.war.PartyDraft.What.CAPTURE, theirs.size() + 1))), "Nor are there more of them than there are");
+            helper.assertTrue(PartyOrders.settle(f.p, f.town, List.of(step.apply(dev.primordia.core.civ.war.PartyDraft.What.CAPTURE, 3), step.apply(dev.primordia.core.civ.war.PartyDraft.What.DISMISS, 1),
+                    new dev.primordia.core.civ.war.PartyDraft.Step(W, true, mine.species(), dev.primordia.core.civ.war.PartyDraft.kind(mine), "", 4))), "Three are captives, one is let go, and four of the party stay");
+            helper.assertTrue(home(f).size() == all && Armies.of(f.p).orElseThrow().roster().size() == 12 && Armies.of(f.p).orElseThrow().captives().size() == 3, "Each is where they were sent: " + home(f));
+            RivalCity c = data.get(f.city).orElseThrow();
+            helper.assertTrue(c.roster().garrison().stream().allMatch(s -> s.size() <= 8) && c.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == c.roster().garrison().size(), "In squads of eight again");
+
+            // The next day they defend it: they are the ones on the walls, and they are paid.
+            int wages = c.roster().garrison().stream().mapToInt(s -> dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.SquadRules.wage(s))).sum();
+            dev.primordia.neoforge.money.Money.earnFund(f.server, f.town.id(), wages, "debug");
+            int fund = dev.primordia.neoforge.money.Money.fund(f.server, f.town.id());
+            Garrisons.payHeld(f.server, f.town);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund && home(f).size() == all, "A town that never paid one is told a day ahead");
+            Garrisons.payHeld(f.server, f.town);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(f.server, f.town.id()) == fund - wages, "The town's fund pays them: " + wages);
+            helper.assertTrue(c.guards(WorldClock.day(f.server) + 1) == all, "All of them can fight tomorrow");
+            Sieges.forTestsDeclared(f.server, f.city, java.util.UUID.randomUUID(), f.level.dimension().location().toString(), f.banner);
+            helper.assertTrue(CityTroops.forTestsDefenders(f.server, f.city) == guards(f) && guards(f) > 0, "And they are who meets the next siege: " + guards(f));
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_lift", timeoutTicks = 200)
+    public static void aSiegeIsLiftedFromItsScreen(GameTestHelper helper) {
+        Field f = Field.of(helper, 32600);
+        helper.runAfterDelay(5, () -> {
+            f.level.setBlockAndUpdate(f.banner, Sieges.WAR_BANNER.get().defaultBlockState());
+            at(f, f.banner.offset(2, 0, 2));
+            var state = SiegeCamp.forTestsView(f.p, f.banner).state();
+            helper.assertTrue(state.day() == 1 && state.walled() && state.walls() == 100 && state.gate() == 100 && state.food() == Sieges.forTestsFood(f.server, f.city) && state.starve() == state.food() + 2
+                    && state.inside() == guards(f) && state.sally() == 0 && state.most() == 0, "The screen says how it stands: " + state);
+            helper.assertTrue(SiegeCamp.forTestsLift(f.p, f.banner), "Its leader lifts it");
+            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && f.level.getBlockState(f.banner).isAir(), "No siege and no banner");
+            var back = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(3), e -> e.getItem().is(Sieges.WAR_BANNER_ITEM.get()));
+            helper.assertTrue(back.size() == 1, "The banner is theirs again: " + back);
+            back.forEach(net.minecraft.world.entity.Entity::discard);
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_stormers", timeoutTicks = 200)
+    public static void aPartyStormsWithItsLeader(GameTestHelper helper) {
+        Field f = Field.of(helper, 28600);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.before(20));
+            party(f, 16);
+            for (int i = 0; i < 9; i++) f.night();
+            var with = Sieges.forTestsStormers(f.city);
+            helper.assertTrue(with.size() == 12, "As many as there is room for: " + with.size());
+            helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, Sieges.forTestsDefenders(f.level, f.city).getFirst(), e)), "They may strike the defenders");
+            CreatureEntity one = with.getFirst();
+            float health = one.getHealth();
+            one.hurt(f.level.damageSources().playerAttack(f.p), 5);
+            helper.assertTrue(one.getHealth() == health, "and their leader can't hurt them");
+            one.invulnerableTime = 0;
+            one.hurt(f.level.damageSources().mobAttack(Sieges.forTestsDefenders(f.level, f.city).getFirst()), 100000);
+            int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
+            helper.assertTrue(left == 15 && Sieges.forTestsStormers(f.city).size() == 11, "One fell: " + left);
+            f.night();
+            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 12, "Another takes the place");
+            f.timeUp();
+            helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 15, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** A garrison comes out for the War Banner. Beaten, it goes home with whoever is left; left alone, it tears the banner down. */
+    @GameTest(template = "floor", batch = "siege_sally", timeoutTicks = 200)
+    public static void aGarrisonComesOutAgainstTheCamp(GameTestHelper helper) {
+        Field f = Field.of(helper, 30600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            at(f, f.banner.offset(2, 0, 2));
+            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against somebody without troops");
+            party(f, 60);
+            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against a strong camp");
+            var few = Armies.of(f.p).orElseThrow();
+            Armies.forTestsPut(f.server, few.with(new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.RosterRules.fewer(few.roster().stacks().getFirst(), 59)))));
+            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 1, "But for certain once the troops are gone");
+            int home = guards(f);
+            UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();
+            int out = RivalArmies.number(f.server, army);
+            helper.assertTrue(out >= home / 2 && guards(f) == home - out, "All but a few: " + out + " of " + home);
+            RivalArmies.fought(f.server, army, Armies.Outcome.LOST);
+            helper.assertTrue(data.get(f.city).orElseThrow().roster().army().orElseThrow().home() && Sieges.on(f.server, f.city).isPresent(), "Beaten, it goes home and the siege goes on");
+            RivalArmies.forTestsMove(f.server, army, f.centre.getX(), f.centre.getZ());
+            RivalArmies.forTestsTick(f.server);
+            helper.assertTrue(guards(f) == home, "They serve at home again");
+            Armies.forTestsPut(f.server, Armies.of(f.p).orElseThrow().at(f.centre.getX(), f.centre.getZ() + 900));
+            UUID again = Sieges.forTestsSally(f.level, f.city).orElseThrow();
+            RivalArmies.forTestsMove(f.server, again, f.banner.getX(), f.banner.getZ());
+            RivalArmies.forTestsTick(f.server);
+            helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && data.get(f.city).orElseThrow().roster().army().orElseThrow().home(), "Nobody met it: the siege is over");
+            f.done();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "siege_waves", timeoutTicks = 200)
     public static void threeWavesHoldTheSquareThenTheChief(GameTestHelper helper) {
         Field f = Field.of(helper, 16600);
@@ -1099,7 +1385,7 @@ public final class SiegeGameTests {
             CreatureEntity captain = Storm.forTestsCaptain(f.level, f.city).orElseThrow();
             helper.assertTrue(second.contains(captain.getUUID()) && second.size() > dev.primordia.core.civ.war.GuardRules.militia(garrison), "With the wall's and the gates' guards, led by one of them: " + second.size());
             helper.assertTrue(captain.hasCustomName() && captain.isCustomNameVisible() && captain.getName().getString().contains("Captain") && captain.isCurrentlyGlowing(), "Named and marked: " + captain.getName().getString());
-            CreatureEntity plain = second.stream().map(id -> (CreatureEntity) f.level.getEntity(id)).filter(e -> e != captain && GuardPosts.kitOf(e).equals(GuardPosts.kitOf(captain))).findFirst().orElse(null);
+            CreatureEntity plain = second.stream().map(id -> (CreatureEntity) f.level.getEntity(id)).filter(e -> e != captain && GuardPosts.kitOf(e).equals(GuardPosts.kitOf(captain)) && GuardPosts.forTestsTroop(e).equals(GuardPosts.forTestsTroop(captain))).findFirst().orElse(null);
             if (plain != null) helper.assertTrue(Math.abs(captain.getMaxHealth() - plain.getMaxHealth() * 1.5) < 0.1, "Half as much health again: " + captain.getMaxHealth() + " and " + plain.getMaxHealth());
 
             // A large body's blow counts for more on the captain than on anyone else.

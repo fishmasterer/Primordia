@@ -85,14 +85,20 @@ public final class Captured {
 
     /** A raid is beaten off: half of those who fell go to the town's Jail, as far as it has room. */
     static void raid(MinecraftServer server, Town t, UUID city, List<Squad> fell) {
+        int got = jailed(server, t, city, fell);
+        if (got > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.captives.raid", t.name(), got);
+    }
+
+    /** Half of these who fell go to a town's Jail, as far as it has room. Returns how many. */
+    static int jailed(MinecraftServer server, Town t, UUID city, List<Squad> fell) {
         int room = Math.max(0, Garrisons.jail(server, t.id()) - Garrisons.of(server, t.id()).jail().size());
         List<Integer> take = CaptiveRules.taken(fell.stream().map(Squad::size).toList(), fell.stream().map(s -> s.rank().tier()).toList(), room, luck(server));
         Captives got = Captives.NONE;
         for (int i = 0; i < take.size(); i++) if (take.get(i) > 0) got = RivalArmies.captured(server, city, fell.get(i).id(), take.get(i)).map(got::with).orElse(got);
-        if (got.isEmpty()) return;
+        if (got.isEmpty()) return 0;
         Captives more = got;
         Garrisons.jail(server, t.id(), j -> j.with(more));
-        Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.captives.raid", t.name(), got.size());
+        return got.size();
     }
 
     /** A dawn for some captives: those there are too few to guard get away, and some of the others offer to serve. */

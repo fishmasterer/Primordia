@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.tidepool;
 
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.SwimHunting;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.neoforge.Primordia;
@@ -41,6 +42,8 @@ import java.util.List;
  */
 public class MicroSwimmer extends CreatureEntity {
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.INT);
+    /** Whether it is aimed at by its bare body, without {@link SwimHunting#AIM} (see {@link #aimedFinely}). */
+    private static final EntityDataAccessor<Boolean> FINE_AIM = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.BOOLEAN);
     private int dryTicks;
     /** For a mate ({@link Mates}): the Spawnling it waits for. Null for ordinary micro-swimmers. */
     private java.util.UUID mateOf;
@@ -63,6 +66,7 @@ public class MicroSwimmer extends CreatureEntity {
     public static MicroSwimmer createMate(ServerLevel level, Vec3 pos, dev.primordia.core.genome.Genome body, ServerPlayer owner) {
         MicroSwimmer m = new MicroSwimmer(Primordia.MICRO_SWIMMER.get(), level);
         m.mateOf = owner.getUUID();
+        m.entityData.set(FINE_AIM, true);
         m.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360, 0);
         m.setGenome(body);
         var dims = m.getDefaultDimensions(net.minecraft.world.entity.Pose.STANDING);
@@ -89,6 +93,67 @@ public class MicroSwimmer extends CreatureEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(KIND, Kind.GRAZER.ordinal());
+        b.define(FINE_AIM, false);
+    }
+
+    @Override
+    public float getPickRadius() {
+        return super.getPickRadius() + (entityData.get(FINE_AIM) || kind() == Kind.OLD_ONE ? 0 : SwimHunting.AIM);
+    }
+
+    /**
+     * Whether the easy aim would get in the way: a mate isn't prey, a Leechling on your back would catch every bite you
+     * aim past it, and a Linkworm's untouchable links would cover the one that can be bitten.
+     */
+    private boolean aimedFinely() {
+        return isMate() || isLatched() || (kind() == Kind.LINKWORM || kind() == Kind.LINK_SEGMENT) && follower() != null;
+    }
+
+    /**
+     * Whether a Spawnling that swims into this one bites it ({@link MouthFirst}): not a mate, the Leechling on its own back,
+     * anything a bite can't hurt (a Pebbleshell is knocked by the touch alone), or an Old One it isn't fighting yet.
+     */
+    boolean bitable(Player p) {
+        if (isMate() || p.getUUID().equals(latchedTo) || isPuffed() || kind() == Kind.PEBBLESHELL) return false;
+        if (kind() == Kind.OLD_ONE) return boss != null && boss.fighting();
+        return kind() != Kind.LINKWORM && kind() != Kind.LINK_SEGMENT || follower() == null;
+    }
+
+    // ---- one chaser at a time (SwimHunting.mayChase) ----------------------------------------------------------
+
+    /** When a chaser last let go of each Spawnling, in game time. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Long>> letGoAt =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: a 6 second rest
+
+    /** Whether this one may start chasing a Spawnling: an apex always, others only if it isn't chased enough already. */
+    private boolean mayChase(Player p) {
+        if (SwimHunting.apex(kind())) return true;
+        Long last = letGoAt.get().get(p.getUUID());
+        long since = last == null ? Long.MAX_VALUE : level().getGameTime() - last;
+        int chasers = level().getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(40),
+                m -> m != this && !SwimHunting.apex(m.kind()) && m.getTarget() == p).size();
+        return SwimHunting.mayChase(TidePool.data(p).step(), chasers, since);
+    }
+
+    @Override
+    public void setTarget(net.minecraft.world.entity.LivingEntity target) {
+        var before = getTarget();
+        super.setTarget(target);
+        if (before instanceof ServerPlayer p && getTarget() != p && !level().isClientSide && !SwimHunting.apex(kind()))
+            letGoAt.get().put(p.getUUID(), level().getGameTime());
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && getTarget() != null) setTarget(null);
+        super.remove(reason);
+    }
+
+    /** It can't bite until this tick: a Spawnling's bite just landed on it. */
+    private int flinchUntil;
+
+    public boolean isFlinching() {
+        return tickCount < flinchUntil;
     }
 
     public Kind kind() {
@@ -109,6 +174,9 @@ public class MicroSwimmer extends CreatureEntity {
         if (hp != null) hp.setBaseValue(k.health);
         var atk = getAttribute(Attributes.ATTACK_DAMAGE);
         if (atk != null) atk.setBaseValue(k.attack);
+        // Health is all the toughness a small one has: a point of armour from a part would save a Glimmerfry from a killing strike.
+        var armour = getAttribute(Attributes.ARMOR);
+        if (armour != null && !SwimHunting.apex(k)) armour.setBaseValue(0);
         // It acts by the parts it wears, as Spore's parts-based cells do: a datapack that gives one a spark gland makes it zap.
         zaps = dev.primordia.core.tidepool.TidePoolLife.has(g, dev.primordia.core.tidepool.SwimParts.SPARK);
         inks = dev.primordia.core.tidepool.TidePoolLife.has(g, dev.primordia.core.tidepool.SwimParts.INK);
@@ -192,6 +260,7 @@ public class MicroSwimmer extends CreatureEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (tickCount % 5 == 0) entityData.set(FINE_AIM, aimedFinely());
         if (kind() == Kind.OLD_ONE) {
             // Only OldOne.spawn makes a real one (with its pool). Micro-swimmers are never saved, but one that lost its
             // fight state some other way is not kept: a boss that forgot its pool could be beaten without the rest.
@@ -335,6 +404,10 @@ public class MicroSwimmer extends CreatureEntity {
                 return chaser() && super.canUse();
             }
 
+            @Override
+            protected boolean canPerformAttack(net.minecraft.world.entity.LivingEntity target) {
+                return !isFlinching() && super.canPerformAttack(target); // a flinch delays its bite, it doesn't use it up
+            }
         });
         goalSelector.addGoal(2, new LungeGoal(this));
         goalSelector.addGoal(2, new OrbitGoal(this));
@@ -352,7 +425,7 @@ public class MicroSwimmer extends CreatureEntity {
         // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
                 e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step(), TidePool.seenStep(p)) && !isWary() && !isChoking()
-                        && !isStunned() && !isAsleep() && sees(p) && (kind() != Kind.LEECHLING || Leeches.mayLatch(p))
+                        && !isStunned() && !isAsleep() && sees(p) && (kind() != Kind.LEECHLING || Leeches.mayLatch(p)) && mayChase(p)
                         : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed() && (kind().weedHunter() || !m.inWeeds())));
     }
 
@@ -540,13 +613,14 @@ public class MicroSwimmer extends CreatureEntity {
         if (hurt && !level().isClientSide && source.getEntity() instanceof ServerPlayer bp && TidePool.isSpawnling(bp)) {
             // Parts-based: back spikes prick a Spawnling that bites from above (from below or the front is clean), an ink sac puffs a cloud that blinds it a moment.
             if (source.getDirectEntity() == bp) prick(bp);
+            if (TidePool.meleeBite(bp, source) && !SwimHunting.apex(kind())) flinchUntil = tickCount + SwimHunting.FLINCH_TICKS;
             if (inks && tickCount >= inkReady) wildInk();
         }
         // A bitten Glimmerfry that lives darts away from whatever bit it, so a school has to be chased down.
-        if (hurt && isAlive() && !level().isClientSide && dev.primordia.core.tidepool.SwimHunting.darts(kind()) && source.getEntity() != null) {
+        if (hurt && isAlive() && !level().isClientSide && SwimHunting.darts(kind()) && source.getEntity() != null) {
             Vec3 away = position().subtract(source.getEntity().position());
             if (away.lengthSqr() < 1e-6) away = new Vec3(getRandom().nextDouble() - 0.5, 0, getRandom().nextDouble() - 0.5);
-            setDeltaMovement(away.normalize().scale(dev.primordia.core.tidepool.SwimHunting.DART));
+            setDeltaMovement(away.normalize().scale(SwimHunting.DART));
             hurtMarked = true;
         }
         return hurt;
@@ -602,7 +676,7 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         // Hunters stop chasing a Spawnling once it has outgrown them.
-        if (isChoking() || isStunned()) return false;
+        if (isChoking() || isStunned() || isFlinching()) return false;
         if (target instanceof Player p && !kind().chases(TidePool.data(p).step(), TidePool.seenStep(p))) {
             setTarget(null);
             return false;
@@ -784,6 +858,7 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         super.die(source);
+        if (!level().isClientSide && getTarget() != null) setTarget(null);
         if (kind() == Kind.OLD_ONE && boss != null && !level().isClientSide) boss.beaten();
         if (kind() != Kind.POPBLADDER || !(level() instanceof ServerLevel sl)) return;
         Vec3 c = position().add(0, getBbHeight() / 2, 0);
@@ -1070,6 +1145,9 @@ public class MicroSwimmer extends CreatureEntity {
         final Kind rolled = kind;
         if (kind.role == MicroSwimmers.Role.APEX && level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(48), m -> m.kind() == rolled).size() >= MicroSwimmers.MAX_APEX)
             kind = Kind.GRAZER;
+        // Calm water for the youngest Spawnling here: one Needlemaw and one Driftjaw at most, the rest Glimmerfry.
+        final Kind hunter = kind;
+        kind = MicroSwimmers.calmed(kind, youngestNear(p), near.stream().filter(m -> m.kind() == hunter).count());
         // At most two pure hazards around one Spawnling, kept out of the hunters' share.
         if (kind.hazard() && near.stream().filter(m -> m.kind().hazard()).count() >= MicroSwimmers.MAX_HAZARDS) kind = Kind.GRAZER;
         if (kind == Kind.LINKWORM && near.size() + 1 + dev.primordia.core.tidepool.TidePoolLife.LINK_MIN > cap) kind = Kind.GRAZER;
@@ -1121,6 +1199,12 @@ public class MicroSwimmer extends CreatureEntity {
             }
             return;
         }
+    }
+
+    /** The lowest growth step of the Spawnlings around this one, itself included. */
+    private static int youngestNear(ServerPlayer p) {
+        return p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(24), TidePool::isSpawnling).stream()
+                .mapToInt(o -> TidePool.data(o).step()).min().orElse(TidePool.data(p).step());
     }
 
     /** A kelp or seagrass block in the spawn band around a Spawnling, out of its sight; null if none was found. */

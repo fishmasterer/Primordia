@@ -736,6 +736,18 @@ public final class TidePoolTests {
         check("a barb cracks shells", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, shell, body("fin_tail", "mouth_basic", "snout_barb")) == 2f);
         check("a strike on a shell still counts", dev.primordia.core.tidepool.SwimHunting.bite(2f, true, shell, plain) == 1.5f);
         check("a fish or no body is just a bite", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, null, null) == 2f);
+        float hatchling = dev.primordia.core.tidepool.SwimHunting.bite(TidePoolRules.bite(0), true, fry, plain);
+        check("a hatchling's strike kills a Glimmerfry in one and a Needlemaw in two", hatchling >= fry.health
+                && 2 * hatchling >= dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.health);
+        check("the bite grows half a point a step", TidePoolRules.bite(0) == 2f && TidePoolRules.bite(3) == 3.5f && TidePoolRules.bite(5) == 4.5f);
+        check("one chaser on the smallest, two from step 2", !dev.primordia.core.tidepool.SwimHunting.mayChase(1, 1, 999)
+                && dev.primordia.core.tidepool.SwimHunting.mayChase(1, 0, 999) && dev.primordia.core.tidepool.SwimHunting.mayChase(2, 1, 999)
+                && !dev.primordia.core.tidepool.SwimHunting.mayChase(2, 2, 999));
+        check("6 seconds of rest after one lets go", !dev.primordia.core.tidepool.SwimHunting.mayChase(4, 0, 119)
+                && dev.primordia.core.tidepool.SwimHunting.mayChase(4, 0, 120));
+        check("the mouth is within 50 degrees of the look", dev.primordia.core.tidepool.SwimHunting.mouthMeets(Math.cos(Math.toRadians(49)), 1)
+                && !dev.primordia.core.tidepool.SwimHunting.mouthMeets(Math.cos(Math.toRadians(51)), 1) && !dev.primordia.core.tidepool.SwimHunting.mouthMeets(-0.3, 0.3)
+                && dev.primordia.core.tidepool.SwimHunting.mouthMeets(0, 0));
         check("only Glimmerfry dart", dev.primordia.core.tidepool.SwimHunting.darts(fry) && !dev.primordia.core.tidepool.SwimHunting.darts(shell) && H != null);
     }
 

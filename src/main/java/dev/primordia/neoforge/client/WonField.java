@@ -69,7 +69,7 @@ public final class WonField {
 
     /** Where the view stands: over all of it, at the captives, or at the spoils. */
     enum At {
-        ALL(0, 10.4, 1.27, 0, 0, 2.0), CAPTIVES(-5.9, 7.6, 1.6, -5.9, 1.0, 0.45), SPOILS(0.6, 5.7, 1.05, 0.05, 1.2, 0.35);
+        ALL(0, 10.4, 1.27, 0, 0, 2.0), CAPTIVES(-5.9, 7.6, 1.6, -5.9, 1.0, 0.45), SPOILS(4.1, 7.8, 2.2, 4.1, 1.4, 0.15);
 
         private final double x, z, up, tx, tz, tup;
 
@@ -105,8 +105,8 @@ public final class WonField {
     // ---- what is chosen ----------------------------------------------------------------------------------------------
 
     static int[] captives = {};
-    /** The weapons that are taken, and who puts each on. */
-    static final Map<Integer, Optional<UUID>> weapons = new HashMap<>();
+    /** The weapons that are taken. */
+    static final Set<Integer> weapons = new HashSet<>();
     static int goods, food;
 
     static AfterBattlePayload told() {
@@ -114,12 +114,12 @@ public final class WonField {
     }
 
     static FieldSpoils.Take take() {
-        return new FieldSpoils.Take(weapons.keySet(), goods, food);
+        return new FieldSpoils.Take(Set.copyOf(weapons), goods, food);
     }
 
     static void take(FieldSpoils.Take t) {
-        weapons.keySet().retainAll(t.weapons());
-        t.weapons().forEach(i -> weapons.putIfAbsent(i, Optional.empty()));
+        weapons.clear();
+        weapons.addAll(t.weapons());
         goods = t.goods();
         food = t.food();
     }
@@ -127,10 +127,7 @@ public final class WonField {
     /** As it is before anything is chosen: the best that fits. */
     static void reset(boolean who) {
         if (who) captives = told.held().stream().mapToInt(i -> i).toArray();
-        else {
-            weapons.clear();
-            take(told.spoils().best(told.numbers().carried()));
-        }
+        else take(told.spoils().best(told.numbers().carried()));
     }
 
     static Optional<Genome> body(UUID species) {
@@ -168,7 +165,7 @@ public final class WonField {
     /** It is over: tells the server what is taken, and the player goes home. */
     static void done() {
         if (told == null) return;
-        PacketDistributor.sendToServer(new AfterBattleTakePayload(java.util.Arrays.stream(captives).boxed().toList(), Map.copyOf(weapons), goods, food));
+        PacketDistributor.sendToServer(new AfterBattleTakePayload(java.util.Arrays.stream(captives).boxed().toList(), Set.copyOf(weapons), goods, food));
         clear();
         Minecraft.getInstance().setScreen(null);
     }
@@ -224,7 +221,7 @@ public final class WonField {
             if (leader == null) return;
             var scale = leader.getAttribute(Attributes.SCALE);
             if (scale != null) scale.setBaseValue(f.drawScale(mc.player));
-            wields(f.weapon);
+            Design.parse(f.weapon).ifPresent(leader::showWeaponOnly);
         });
         List<Squad> own = new ArrayList<>();
         told.lines().stream().filter(l -> l.left() > 0).sorted(java.util.Comparator.comparing((AfterBattlePayload.Line l) -> l.stack().rank()).reversed())
@@ -340,23 +337,6 @@ public final class WonField {
         if (focus == null || body == null) return;
         focus.setGenome(body);
         s.troop().ifPresent(t -> focus.setSquadMarks(SquadMarks.of(GREY, false, t)));
-    }
-
-    /** Who stands in the middle: the player, or a friend of theirs. */
-    static void stand(@Nullable AfterBattlePayload.Friend friend) {
-        var self = ClientForms.self().orElse(null);
-        if (leader == null || self == null) return;
-        leader.setGenome(friend == null ? self.genome : friend.body());
-        var scale = leader.getAttribute(Attributes.SCALE);
-        if (scale != null) scale.setBaseValue(friend == null ? self.drawScale(Minecraft.getInstance().player) : 1);
-    }
-
-    /** What they have on, as a design's code; "" for nothing. */
-    static void wields(String design) {
-        if (leader == null) return;
-        Optional<Design> d = Design.parse(design);
-        if (d.isPresent()) leader.showWeaponOnly(d.get());
-        else leader.showWeapon(null);
     }
 
     // ---- the ground --------------------------------------------------------------------------------------------------

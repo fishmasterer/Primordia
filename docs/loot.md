@@ -21,8 +21,8 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 - **Take all**, and what the screens start with, is the best that fits: weapons, the dearest first, then food, then goods. For captives, the best troops.
 - **Whoever never chooses gets that too**: sent home early, killed, logged off, or with the server stopped. The best captives go along as soon as the
   fight ends, and choosing others swaps them, so nobody is missing from both sides in between.
-- Captives go to the party, food to its pack, goods to the player's bag, and weapons to their own (`docs/weapon-parts.md`). A won weapon can be put on
-  at once, by the player or by a companion or kin who came along, far from any Nest. A weapon is sold at a market (`docs/city-prices.md`) and salvaged at a Nest.
+- Captives go to the party, food to its pack, goods to the player's bag, and weapons to their own (`docs/weapon-parts.md`). A won weapon is
+  only brought home. It is put on or salvaged at a Nest, like any other, and sold at a market (`docs/city-prices.md`).
 
 ## The scene
 
@@ -32,8 +32,10 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
   near them. All of it exists on that player's screen only: creatures and displays with ids of their own that no server knows, plants taken away for
   the picture and put back after it, and whoever really stands there isn't drawn.
 - **The view** glides from all of it to the captives, then to the spoils. It is drawn at about half the player's GUI scale.
-- **The screens:** what is there on the left, what is taken on the right, and what is picked in the world between them. A click picks, the arrow or
-  a second click moves one, Shift 5, Ctrl all. For a weapon the player's own body has it on, with its damage, reach and speed beside what they have now.
+- **The screens:** what is there on the left, what is taken on the right, and in the world between them the picked captive, or the spoils on
+  the ground. A click picks, the arrow or
+  a second click moves one, Shift 5, Ctrl all. Pointing at a weapon compares it with what
+  the player fights with now.
 - The choice goes to the server in one message as the last screen closes, and it is held to the same rules there. One that breaks them gets the best load.
 
 Tests: `GarrisonGameTests.aWonFieldIsChosenFrom`, `captivesAreTakenHeldAndSold`. Pictures: `./gradlew runClient -Pshots=won`.

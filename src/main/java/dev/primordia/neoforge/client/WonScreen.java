@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.weapon.CarvingRules.Prize;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -86,18 +87,21 @@ public final class WonScreen extends Screen {
         if (s.food() > 0) what.add(tr("food"));
         if (s.goods() > 0) what.add(TakeScreen.good(s.good()).toLowerCase(java.util.Locale.ROOT));
         if (!what.isEmpty()) label(g, WonField.on(WonField.over(false), width, height), tr("spoils"), String.join(", ", what));
-        Genome body = TakeScreen.armed();
-        if (body != null) {
-            art.frame(g, body);
-            double k = height / 480.0;
-            for (int i = 0; i < s.weapons().size(); i++) {
-                int[] at = WonField.on(WonField.weapon(i), width, height);
-                art.whole(g, body, s.weapons().get(i).design(), at[0], at[1], (int) (40 * k));
-            }
-        }
+        weapons(g, art, -1, width, height);
         cost(g, told);
         for (Renderable r : renderables) r.render(g, mouseX, mouseY, partialTick);
         dark(g, width, height);
+    }
+
+    /** The weapons where they lie on their hide, the picked one larger. */
+    static void weapons(GuiGraphics g, WeaponDrawing art, int picked, int width, int height) {
+        List<Prize> all = WonField.told().spoils().weapons();
+        Genome body = TakeScreen.armed();
+        art.frame(g, body);
+        for (int i = 0; i < all.size(); i++) {
+            int[] at = WonField.on(WonField.weapon(i), width, height), next = WonField.on(WonField.weapon(i + 1), width, height);
+            art.whole(g, body, all.get(i).design(), at[0], at[1], (int) (Math.hypot(next[0] - at[0], next[1] - at[1]) * (i == picked ? 1.25 : 0.85)));
+        }
     }
 
     /** The name of a troop for more than one of them. */

@@ -19,7 +19,6 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Server → client: a won field, for whoever led there (docs/loot.md). They choose from it and answer with an {@link AfterBattleTakePayload}.
@@ -29,10 +28,9 @@ import java.util.UUID;
  * @param numbers see {@link Numbers}
  * @param caught  the foes who didn't get away, a stack of each, and {@code held} how many of each go along so far
  * @param spoils  what lies on the field
- * @param friends companions and kin who can be handed a weapon
  * @param bodies  the bodies of the species that are here
  */
-public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers, List<Squad> caught, List<Integer> held, FieldSpoils spoils, List<Friend> friends,
+public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers, List<Squad> caught, List<Integer> held, FieldSpoils spoils,
                                  List<Genome> bodies) implements CustomPacketPayload {
     /**
      * One stack of the party.
@@ -55,9 +53,6 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
      */
     public record Numbers(int fallen, int money, int room, int along, int most, int carried, int mouths, int food, int colour, int theirs) {}
 
-    /** A companion or kin. */
-    public record Friend(UUID id, String name, Genome body) {}
-
     public static final Type<AfterBattlePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "after_battle"));
     public static final StreamCodec<FriendlyByteBuf, AfterBattlePayload> STREAM_CODEC = StreamCodec.of(AfterBattlePayload::write, AfterBattlePayload::read);
     private static final StreamCodec<ByteBuf, Genome> BODY = ByteBufCodecs.fromCodec(GenomeCodecs.GENOME);
@@ -79,11 +74,6 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
         b.writeUtf(m.spoils.good());
         b.writeVarInt(m.spoils.goods());
         b.writeVarInt(m.spoils.food());
-        b.writeCollection(m.friends, (o, f) -> {
-            o.writeUUID(f.id);
-            o.writeUtf(f.name);
-            BODY.encode(o, f.body);
-        });
         b.writeCollection(m.bodies, BODY);
     }
 
@@ -97,8 +87,7 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
         List<Integer> held = b.readList(FriendlyByteBuf::readVarInt);
         List<Prize> weapons = b.readList(i -> new Prize(Design.parse(i.readUtf()).orElse(Design.FIRST), i.readEnum(Quality.class)));
         FieldSpoils spoils = new FieldSpoils(weapons, b.readUtf(), b.readVarInt(), b.readVarInt());
-        return new AfterBattlePayload(town, List.copyOf(lines), n, SquadNbt.readAll(t, "Caught"), held, spoils,
-                b.readList(i -> new Friend(i.readUUID(), i.readUtf(), BODY.decode(i))), b.readList(BODY));
+        return new AfterBattlePayload(town, List.copyOf(lines), n, SquadNbt.readAll(t, "Caught"), held, spoils, b.readList(BODY));
     }
 
     @Override

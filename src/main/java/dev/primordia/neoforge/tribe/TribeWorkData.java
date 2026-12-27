@@ -129,9 +129,12 @@ public final class TribeWorkData extends SavedData {
 
     static CompoundTag writeGear(TribeGear g) {
         CompoundTag c = new CompoundTag();
-        CompoundTag arms = new CompoundTag();
-        g.arms().forEach((w, a) -> arms.putString(w.id(), a.id()));
-        if (!arms.isEmpty()) c.put("Arms", arms);
+        CompoundTag jobs = new CompoundTag();
+        g.jobs().forEach((job, w) -> jobs.putString(job, w.id()));
+        if (!jobs.isEmpty()) c.put("Jobs", jobs);
+        CompoundTag designs = new CompoundTag();
+        g.designs().forEach((w, d) -> designs.putString(w.id(), d));
+        if (!designs.isEmpty()) c.put("Designs", designs);
         if (g.staff()) c.putBoolean("Staff", true);
         if (g.freeSpear()) c.putBoolean("FreeSpear", true);
         if (!g.drums().isEmpty()) {
@@ -195,9 +198,12 @@ public final class TribeWorkData extends SavedData {
     }
 
     public static TribeGear readGear(CompoundTag c) {
-        java.util.Map<Weapon, TribeGear.Arms> arms = new java.util.EnumMap<>(Weapon.class);
-        CompoundTag at = c.getCompound("Arms");
-        for (String k : at.getAllKeys()) Weapon.parse(k).ifPresent(w -> arms.put(w, TribeGear.Arms.parse(at.getString(k))));
+        Map<String, Weapon> jobs = new HashMap<>();
+        CompoundTag jt = c.getCompound("Jobs");
+        for (String k : jt.getAllKeys()) Weapon.parse(jt.getString(k)).ifPresent(w -> jobs.put(k, w));
+        java.util.Map<Weapon, String> designs = new java.util.EnumMap<>(Weapon.class);
+        CompoundTag gt = c.getCompound("Designs");
+        for (String k : gt.getAllKeys()) Weapon.parse(k).ifPresent(w -> designs.put(w, gt.getString(k)));
         List<TribeGear.Spot> drums = new ArrayList<>();
         for (Tag t : c.getList("Drums", Tag.TAG_COMPOUND)) {
             CompoundTag d = (CompoundTag) t;
@@ -222,8 +228,8 @@ public final class TribeWorkData extends SavedData {
                 // a hand-edited key: skip it
             }
         }
-        return new TribeGear(arms, c.getBoolean("Staff"), c.getBoolean("FreeSpear"), drums, c.getBoolean("ToArms"),
+        return new TribeGear(jobs, c.getBoolean("Staff"), c.getBoolean("FreeSpear"), drums, c.getBoolean("ToArms"),
                 TribeOrder.parse(c.getString("Before")), demanded, c.contains("Fueled") ? c.getLong("Fueled") : -1,
-                readSpots(c, "Pins"), c.getInt("Smoked"), hunts);
+                readSpots(c, "Pins"), c.getInt("Smoked"), hunts, designs);
     }
 }

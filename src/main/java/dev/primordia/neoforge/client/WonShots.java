@@ -76,6 +76,7 @@ final class WonShots {
             case 55 -> DevShots.shot(mc, "won-2-glide" + s.name);
             case 80 -> DevShots.shot(mc, "won-3-captives" + s.name);
             case 85 -> TakeScreen.forShots(false);
+            case 100 -> org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), s.wide * 0.86, s.high * (s.high < 900 ? 0.37 : 0.185)); // on the first weapon
             case 120 -> DevShots.shot(mc, "won-4-spoils" + s.name);
             case 125 -> WonField.done();
             default -> {}
@@ -99,7 +100,6 @@ final class WonShots {
         List<Prize> weapons = java.util.stream.IntStream.range(0, codes.length).mapToObj(i -> new Prize(Design.parse(codes[i]).orElseThrow(), good[i])).toList();
         return new AfterBattlePayload("Saltmere", List.of(new AfterBattlePayload.Line(squad(best.id(), 4, us), 0, 1, 0), new AfterBattlePayload.Line(squad(better.id(), 8, us), 0, 0, 2), new AfterBattlePayload.Line(squad("sand_levy", 16, us), 3, 2, 0)),
                 new AfterBattlePayload.Numbers(38, 240, 10, 2, 12, 22, 27, 12, 0xC4622D, 0x6E7F56),
-                List.of(squad("grass_levy", 6, foe), squad("grass_reaver", 5, other)), List.of(5, 5), new FieldSpoils(weapons, "minecraft:cobblestone", 19, 76),
-                List.of(new AfterBattlePayload.Friend(UUID.randomUUID(), "Brindle", foe)), bodies);
+                List.of(squad("grass_levy", 6, foe), squad("grass_reaver", 5, other)), List.of(5, 5), new FieldSpoils(weapons, "minecraft:cobblestone", 19, 76), bodies);
     }
 }

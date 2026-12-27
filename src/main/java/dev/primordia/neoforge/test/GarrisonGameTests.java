@@ -550,7 +550,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** The leader of a won fight chooses who and what comes along. More than can be guarded or carried is refused, and a weapon is put on at once. */
+    /** The leader of a won fight chooses who and what comes along. More than can be guarded or carried is refused, and a weapon is only put on at a Nest. */
     @GameTest(template = "floor", batch = "won_field", timeoutTicks = 200)
     public static void aWonFieldIsChosenFrom(GameTestHelper helper) {
         Place at = place(helper, "Spoilwick", 0, 0);
@@ -571,18 +571,27 @@ public final class GarrisonGameTests {
         var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
         List<Integer> one = new ArrayList<>(java.util.Collections.nCopies(field.caught().size(), 0)), all = field.caught().stream().map(Squad::size).toList();
         one.set(one.size() - 1, 1);
-        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(one, java.util.Map.of(), 0, 0));
+        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(one, java.util.Set.of(), 0, 0));
         helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isPresent(), "Nobody chooses before they have seen it");
         AfterBattle.forTestsShow(at.p);
         boolean arms = !field.spoils().weapons().isEmpty();
-        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(one, arms ? java.util.Map.of(0, java.util.Optional.of(at.p.getUUID())) : java.util.Map.of(), 2, 1));
+        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(one, arms ? java.util.Set.of(0) : java.util.Set.of(), 2, 1));
         Party now = Armies.of(at.p).orElseThrow();
         helper.assertTrue(now.captives().size() == 1, "One captive comes along and the others go free: " + now.captives().size());
         helper.assertTrue(now.food() == food + 8, "One load of food: " + (now.food() - food));
         int goods = at.p.getInventory().items.stream().mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
         helper.assertTrue(goods == 2, "Two of the good: " + goods);
         var weapons = dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID());
-        helper.assertTrue(!arms || weapons.wornBy(at.p.getUUID()).isPresent() && weapons.weapons().size() == 1, "and the weapon is on");
+        helper.assertTrue(!arms || weapons.wornBy(at.p.getUUID()).isEmpty() && weapons.weapons().size() == 1, "and the weapon comes home, on nobody");
+        if (arms) {
+            helper.assertFalse(dev.primordia.neoforge.weapon.Weapons.act(at.p, dev.primordia.neoforge.network.WeaponActPayload.Act.WEAR, weapons.weapons().getFirst().id(), at.p.getUUID(), ""), "It isn't put on out here");
+            var here = at.p.blockPosition();
+            var was = helper.getLevel().getBlockState(here);
+            helper.getLevel().setBlockAndUpdate(here, dev.primordia.neoforge.Primordia.NEST.get().defaultBlockState());
+            boolean on = dev.primordia.neoforge.weapon.Weapons.act(at.p, dev.primordia.neoforge.network.WeaponActPayload.Act.WEAR, weapons.weapons().getFirst().id(), at.p.getUUID(), "");
+            helper.getLevel().setBlockAndUpdate(here, was);
+            helper.assertTrue(on && dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID()).wornBy(at.p.getUUID()).isPresent(), "It is at a Nest");
+        }
         helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "It is settled once");
 
         // Asked for more than can be: they keep who they have, and get the best load.
@@ -590,7 +599,7 @@ public final class GarrisonGameTests {
         AfterBattle.forTestsWon(server, ours, down);
         AfterBattle.forTestsShow(at.p);
         int most = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow().numbers().carried();
-        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(all.stream().map(n -> 99).toList(), java.util.Map.of(77, java.util.Optional.empty()), 9999, 0));
+        AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(all.stream().map(n -> 99).toList(), java.util.Set.of(77), 9999, 0));
         helper.assertTrue(Armies.of(at.p).orElseThrow().captives().size() <= 6 && Armies.of(at.p).orElseThrow().food() <= now.food() + 8 * most, "Nobody takes more than there is");
         unmeet(helper, at);
         helper.succeed();

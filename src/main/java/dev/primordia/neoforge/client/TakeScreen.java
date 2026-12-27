@@ -29,6 +29,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -39,12 +40,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Choosing from a won field ({@link WonField}), laid out as Bannerlord's: what is there on the left, what is taken on the right, and what is picked in
- * the world between them with a few words about it. First the captives, then the spoils; one with nothing in it is left out. Nothing is settled before
+ * the world between them. First the captives, then the spoils; one with nothing in it is left out. Nothing is settled before
  * the last Done, and the server goes over it again.
  */
 public final class TakeScreen extends Screen {
@@ -63,8 +63,6 @@ public final class TakeScreen extends Screen {
     @Nullable private Thing picked;
     /** Which side the picked one was picked on. */
     private boolean pickedMine;
-    /** Who stands in the middle: 0 the player, then their friends. */
-    private int stands;
     private final int[] scroll = {0, 0};
 
     private TakeScreen(boolean who) {
@@ -103,7 +101,7 @@ public final class TakeScreen extends Screen {
 
     /** A body to draw weapons on: the player's own, or if it has no arms, any other that is here. */
     static Genome armed() {
-        return WeaponDrawing.holder(java.util.stream.Stream.of(ClientForms.self().map(f -> f.genome).stream(), told().friends().stream().map(AfterBattlePayload.Friend::body), told().bodies().stream()).flatMap(b -> b));
+        return WeaponDrawing.holder(java.util.stream.Stream.concat(ClientForms.self().map(f -> f.genome).stream(), told().bodies().stream()));
     }
 
     private static boolean hasArms(Genome g) {
@@ -138,7 +136,7 @@ public final class TakeScreen extends Screen {
     private static int taken(Thing t) {
         return switch (t.kind) {
             case CAPTIVE -> WonField.captives[t.i];
-            case WEAPON -> WonField.weapons.containsKey(t.i) ? 1 : 0;
+            case WEAPON -> WonField.weapons.contains(t.i) ? 1 : 0;
             case GOODS -> WonField.goods;
             case FOOD -> WonField.food;
         };
@@ -189,7 +187,6 @@ public final class TakeScreen extends Screen {
         picked = t;
         pickedMine = mine;
         if (t != null && t.kind == Kind.CAPTIVE) WonField.look(told().caught().get(t.i));
-        wears();
     }
 
     /** Moves so many across, or as many as there are and fit. */
@@ -201,7 +198,7 @@ public final class TakeScreen extends Screen {
             switch (t.kind) {
                 case CAPTIVE -> WonField.captives[t.i] = now;
                 case WEAPON -> {
-                    if (now > 0) WonField.weapons.put(t.i, Optional.empty());
+                    if (now > 0) WonField.weapons.add(t.i);
                     else WonField.weapons.remove(t.i);
                 }
                 case GOODS -> WonField.goods = now;
@@ -224,55 +221,6 @@ public final class TakeScreen extends Screen {
         rebuildWidgets();
     }
 
-    @Nullable
-    private AfterBattlePayload.Friend friend() {
-        return stands == 0 ? null : told().friends().get(stands - 1);
-    }
-
-    private UUID stander() {
-        return friend() == null ? Minecraft.getInstance().player.getUUID() : friend().id();
-    }
-
-    @Nullable
-    private Genome standing() {
-        return friend() == null ? ClientForms.self().map(f -> f.genome).orElse(null) : friend().body();
-    }
-
-    /** What somebody goes home with on: what they were given here, or what they had. */
-    @Nullable
-    private WeaponStats worn(UUID wearer) {
-        return ClientWeapons.book().wornBy(wearer).map(Weapon::stats).orElse(null);
-    }
-
-    /** Shows whoever stands there with the picked weapon on, or else with what they will wear. */
-    private void wears() {
-        if (who || told() == null) return;
-        UUID id = stander();
-        String own = ClientWeapons.book().wornBy(id).map(w -> w.design().code()).orElse("");
-        String given = WonField.weapons.entrySet().stream().filter(e -> e.getValue().filter(id::equals).isPresent()).findFirst().map(e -> spoils().weapons().get(e.getKey()).design().code()).orElse(own);
-        Genome body = standing();
-        WonField.wields(body == null || !hasArms(body) ? "" : picked != null && picked.kind == Kind.WEAPON ? spoils().weapons().get(picked.i).design().code() : given);
-    }
-
-    private void wear(int i) {
-        UUID id = stander();
-        if (WonField.weapons.getOrDefault(i, Optional.empty()).filter(id::equals).isPresent()) WonField.weapons.put(i, Optional.empty());
-        else {
-            if (!WonField.weapons.containsKey(i) && room() <= 0) return;
-            WonField.weapons.replaceAll((k, who) -> who.filter(id::equals).isPresent() ? Optional.empty() : who);
-            WonField.weapons.put(i, Optional.of(id));
-        }
-        pick(new Thing(Kind.WEAPON, i), true);
-        rebuildWidgets();
-    }
-
-    private void next(int by) {
-        stands = Math.floorMod(stands + by, told().friends().size() + 1);
-        WonField.stand(friend());
-        wears();
-        rebuildWidgets();
-    }
-
     private void done() {
         if (who && !spoils().isEmpty()) open(false);
         else WonField.done();
@@ -282,7 +230,6 @@ public final class TakeScreen extends Screen {
     @Override
     public void onClose() {
         WonField.go(WonField.At.ALL);
-        WonField.stand(null);
         Minecraft.getInstance().setScreen(new WonScreen());
     }
 
@@ -318,11 +265,7 @@ public final class TakeScreen extends Screen {
         return Math.min(176, width - 2 * wide() - 28);
     }
 
-    private int cardHigh() {
-        return who || picked != null && picked.kind != Kind.WEAPON ? 64 : 88;
-    }
-
-    private static final int MOVES = 14;
+    private static final int MOVES = 14, CARD = 64;
 
     @Override
     protected void init() {
@@ -358,22 +301,6 @@ public final class TakeScreen extends Screen {
         addRenderableWidget(reset.at(cx + done.getWidth() / 2 + 6, height - 23));
         Hide.Press back = Hide.button(tr("back"), this::onClose).tall(14);
         addRenderableWidget(back.at(cx - done.getWidth() / 2 - 6 - back.getWidth(), height - 23));
-        if (who || picked == null) return;
-        int w = card(), x = cx - w / 2, y = foot() - 22;
-        boolean arm = picked.kind == Kind.WEAPON, mine = pickedMine;
-        int each = (w - 14) / (arm ? 2 : 1);
-        Thing t = picked;
-        addRenderableWidget(Hide.button(tr(mine ? "leave_it" : "take_it"), () -> move(t, mine, amount())).at(x + 7, y).wide(each - 2).tall(15)).active = mine || room() > 0;
-        if (!arm) return;
-        Genome body = standing();
-        boolean on = WonField.weapons.getOrDefault(t.i, Optional.empty()).filter(stander()::equals).isPresent(), can = body != null && hasArms(body);
-        Hide.Press wear = addRenderableWidget(Hide.button(tr(on ? "take_off" : "wear_it"), () -> wear(t.i)).at(x + 7 + each, y).wide(each - 2).tall(15));
-        wear.active = can && (WonField.weapons.containsKey(t.i) || room() > 0);
-        if (!can) wear.tip(tr("no_arms"));
-        if (told().friends().isEmpty()) return;
-        int ny = foot() - cardHigh() - 14;
-        addRenderableWidget(Hide.word("\u2039", () -> next(-1)).at(x, ny).wide(16).tall(13));
-        addRenderableWidget(Hide.word("\u203a", () -> next(1)).at(x + w - 16, ny).wide(16).tall(13));
     }
 
     @Override
@@ -398,7 +325,8 @@ public final class TakeScreen extends Screen {
         g.fillGradient(0, height - 60, width, height, 0x00100A06, 0xD0100A06);
         WonScreen.heading(g, title.getString(), width / 2, 10);
         Tidepool.centred(g, font, Tidepool.fit(font, tr(who ? "captives.what" : "spoils.what"), width - 20), width / 2, 23, Hide.CREAM, true);
-        art.frame(g, armed());
+        if (who) art.frame(g, armed());
+        else WonScreen.weapons(g, art, picked != null && picked.kind == Kind.WEAPON ? picked.i : -1, width, height);
         Font big = minecraft.font;
         for (boolean mine : new boolean[] {false, true}) {
             int x = left(mine), w = wide();
@@ -423,9 +351,26 @@ public final class TakeScreen extends Screen {
                 g.fill(x + w - 8, y, x + w - 6, y + bar, Hide.FAINT);
             }
         }
-        if (picked != null) card(g);
+        if (who && picked != null) card(g);
         for (Renderable r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (!who) for (Renderable r : renderables) if (r instanceof Row row && row.isHoveredOrFocused()) {
+            beside(g, row);
+            break;
+        }
         WonScreen.dark(g, width, height);
+    }
+
+    /** What is said of a row, on a hide of its own beside the list. */
+    private void beside(GuiGraphics g, Row row) {
+        List<FormattedCharSequence> lines = font.split(about(row.thing), 150);
+        int w = lines.stream().mapToInt(font::width).max().orElse(0) + 18, high = lines.size() * 10 + 15;
+        int x = row.mine ? left(true) - w - 3 : left(false) + wide() + 3, y = Math.min(row.getY() - 4, foot() - high);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        Hide.patch(g, x, y, w, high);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 9, y + 8 + i * 10 + (i > 0 ? 1 : 0), Hide.CREAM, true);
+        g.flush();
+        g.pose().popPose();
     }
 
     private record Line(FormattedCharSequence text, int x, int y) {}
@@ -437,54 +382,61 @@ public final class TakeScreen extends Screen {
     }
 
     private void card(GuiGraphics g) {
-        int w = card(), high = cardHigh(), x = width / 2 - w / 2, y = foot() - high;
+        int w = card(), high = CARD, x = width / 2 - w / 2, y = foot() - high;
         Hide.patch(g, x, y, w, high);
         String name = name(picked);
         if (minecraft.font.width(Tidepool.title(name)) <= w - 18) g.drawString(minecraft.font, Tidepool.title(name), x + 9, y + 9, Hide.GOLD, true);
         else for (Line l : lines(name, w - 18, x + 9, font.width(name) > w - 18 ? y + 4 : y + 9)) g.drawString(font, l.text, l.x, l.y, Hide.GOLD, true);
-        switch (picked.kind) {
-            case CAPTIVE -> {
-                Squad s = told().caught().get(picked.i);
-                int pays = CivTuning.money(CaptiveRules.ransom(s, new UUID(0, 0)));
-                String each = tr("each", Money.text(pays).getString());
-                fact(g, 0, "pays", font.width(each + tr("pays")) > card() - 20 ? tr("each", Tidepool.number(pays)) : each);
-                fact(g, 1, "joins", tr("percent", Math.round(CaptiveRules.agrees(s.rank()) * 100)));
-                fact(g, 2, "guards", tr("troops", CaptiveRules.GUARDS));
-            }
-            case FOOD -> {
-                int mouths = Math.max(1, told().numbers().mouths() + java.util.Arrays.stream(WonField.captives).sum());
-                fact(g, 0, "lasts", tr("days", (told().numbers().food() + spoils().food(WonField.food)) / mouths));
-            }
-            case GOODS -> { for (Line l : lines(tr("goods.sells"), w - 18, x + 9, y + 22)) g.drawString(font, l.text, l.x, l.y, Hide.DIM, true); }
-            case WEAPON -> {
-                if (!told().friends().isEmpty()) Tidepool.centred(g, font, Tidepool.fit(font, friend() == null ? tr("you") : friend().name(), w - 36), width / 2, y - 11, Hide.CREAM, true);
-                Prize p = spoils().weapons().get(picked.i);
-                Genome body = standing();
-                if (body == null) return;
-                WeaponStats is = WeaponStats.of(p.design(), p.quality()), was = worn(stander());
-                double raw = StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1;
-                boolean you = friend() == null;
-                compare(g, 0, "damage", you ? was == null ? 1 + CombatRules.playerBodyAttack(raw) : was.blow(raw) : (raw + 1) * (was == null ? 1 : was.companionDamage()), you ? is.blow(raw) : (raw + 1) * is.companionDamage());
-                compare(g, 1, "reach", was == null ? 0 : was.reach(), is.reach());
-                if (you) compare(g, 2, "speed", was == null ? 2 : was.rate(), is.rate());
-            }
-        }
+        Squad s = told().caught().get(picked.i);
+        int pays = CivTuning.money(CaptiveRules.ransom(s, new UUID(0, 0)));
+        String each = tr("each", Money.text(pays).getString());
+        fact(g, 0, "pays", font.width(each + tr("pays")) > card() - 20 ? tr("each", Tidepool.number(pays)) : each);
+        fact(g, 1, "joins", tr("percent", Math.round(CaptiveRules.agrees(s.rank()) * 100)));
+        fact(g, 2, "guards", tr("troops", CaptiveRules.GUARDS));
     }
 
     private void fact(GuiGraphics g, int row, String key, String is) {
-        int w = card(), x = width / 2 - w / 2, y = foot() - cardHigh() + 24 + row * 11;
+        int w = card(), x = width / 2 - w / 2, y = foot() - CARD + 24 + row * 11;
         if (font.width(tr(key)) > w - 20 - font.width(is)) key += ".short";
         g.drawString(font, Tidepool.fit(font, tr(key), w - 20 - font.width(is)), x + 9, y, Hide.DIM, true);
         Tidepool.right(g, font, is, x + w - 9, y, Hide.CREAM, true);
     }
 
-    /** What it is with their own weapon, and with this one. */
-    private void compare(GuiGraphics g, int row, String key, double was, double is) {
+    /** What is said of one of the spoils when it is pointed at. */
+    private static Component about(Thing t) {
+        MutableComponent out = Component.literal(name(t)).withColor(Hide.GOLD & 0xFFFFFF);
+        switch (t.kind) {
+            case CAPTIVE -> {}
+            case WEAPON -> {
+                Prize p = spoils().weapons().get(t.i);
+                WeaponStats is = WeaponStats.of(p.design(), p.quality()), was = ClientWeapons.book().wornBy(Minecraft.getInstance().player.getUUID()).map(Weapon::stats).orElse(null);
+                Genome body = ClientForms.self().map(f -> f.genome).orElse(null);
+                double raw = body == null ? 0 : StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1;
+                compare(out, "damage", was == null ? 1 + CombatRules.playerBodyAttack(raw) : was.blow(raw), is.blow(raw));
+                compare(out, "reach", was == null ? 0 : was.reach(), is.reach());
+                compare(out, "speed", was == null ? 2 : was.rate(), is.rate());
+                line(out, Tidepool.tr(was == null ? "market.weapon.bare" : "market.weapon.yours"));
+                line(out, tr("at_nest"));
+            }
+            case GOODS -> line(out, tr("goods.sells"));
+            case FOOD -> {
+                int mouths = Math.max(1, told().numbers().mouths() + java.util.Arrays.stream(WonField.captives).sum());
+                line(out, tr("lasts", (told().numbers().food() + spoils().food(WonField.food)) / mouths));
+            }
+        }
+        if (all(t) > 1) line(out, tr("keys"));
+        return out;
+    }
+
+    private static void line(MutableComponent out, String s) {
+        out.append(Component.literal("\n" + s).withColor(Hide.DIM & 0xFFFFFF));
+    }
+
+    /** What it is with what the player fights with now, and with this one. */
+    private static void compare(MutableComponent out, String key, double was, double is) {
         String a = num(was), b = num(is);
-        int w = card(), right = width / 2 + w / 2 - 9, y = foot() - cardHigh() + 24 + row * 11;
-        g.drawString(font, tr(key), width / 2 - w / 2 + 9, y, Hide.DIM, true);
-        Tidepool.right(g, font, b, right, y, a.equals(b) ? Hide.CREAM : is > was ? Hide.GOOD : Hide.BAD, true);
-        if (!a.equals(b) && w >= 110) Tidepool.right(g, font, a + " \u2192", right - 20, y, Hide.DIM, true);
+        out.append(Component.literal("\n" + tr(key) + " " + (a.equals(b) ? "" : a + " \u2192 ")));
+        out.append(Component.literal(b).withColor((a.equals(b) ? Hide.CREAM : is > was ? Hide.GOOD : Hide.BAD) & 0xFFFFFF));
     }
 
     private static String num(double v) {
@@ -509,10 +461,9 @@ public final class TakeScreen extends Screen {
             super(x, y, w, ROW - 1, Component.literal(name(thing)));
             this.thing = thing;
             this.mine = mine;
-            if (all(thing) > 1) {
-                setTooltip(Tooltip.create(Component.literal(tr("keys"))));
-                setTooltipDelay(java.time.Duration.ofMillis(700));
-            }
+            if (!who || all(thing) < 2) return;
+            setTooltip(Tooltip.create(Component.literal(tr("keys"))));
+            setTooltipDelay(java.time.Duration.ofMillis(700));
         }
 
         private boolean chosen() {
@@ -558,11 +509,10 @@ public final class TakeScreen extends Screen {
                 case WEAPON -> {
                     Prize p = spoils().weapons().get(thing.i);
                     if (art) TakeScreen.this.art.whole(g, armed(), p.design(), x + 16, y + 13, 24);
-                    Optional<UUID> by = WonField.weapons.getOrDefault(thing.i, Optional.empty());
                     int pays = MarketRules.weapon(p.design(), p.quality());
                     String sells = tr("worth", Money.text(pays).getString());
                     if (font.width(sells) > right - tx - 8) sells = tr("worth", Tidepool.number(pays));
-                    sub = by.map(id -> tr("worn", told().friends().stream().filter(f -> f.id().equals(id)).map(AfterBattlePayload.Friend::name).findFirst().orElse(tr("you")))).orElse(sells);
+                    sub = sells;
                 }
                 case GOODS -> {
                     if (art) g.renderItem(item(spoils().good()), x + 8, y + 5);

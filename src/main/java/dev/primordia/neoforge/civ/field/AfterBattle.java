@@ -5,19 +5,15 @@ import dev.primordia.core.civ.war.FieldSpoils;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.LootRules;
 import dev.primordia.core.civ.war.Party;
-import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.neoforge.civ.TownSavedData;
-import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
-import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.AfterBattlePayload;
 import dev.primordia.neoforge.network.AfterBattleTakePayload;
@@ -29,7 +25,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -140,17 +135,7 @@ public final class AfterBattle {
         var town = TownSavedData.get(server).get(now.town());
         var n = new AfterBattlePayload.Numbers(fell, money, caught.room(), had.captives().size(), CaptiveRules.party(now.roster().size()), carried, had.mouths(), now.food(),
                 town.map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8), caught.isEmpty() ? 0x8A8274 : caught.who().getFirst().force().colour());
-        return new AfterBattlePayload(town.map(t -> t.name()).orElse(""), lines, n, foes, caught.held(), spoils, friends(server, now), List.copyOf(bodies.values()));
-    }
-
-    /** Companions and kin of a party's leader who are with it, wherever its leader fights meanwhile. */
-    private static List<AfterBattlePayload.Friend> friends(MinecraftServer server, Party party) {
-        List<AfterBattlePayload.Friend> out = new ArrayList<>();
-        for (ServerLevel level : server.getAllLevels()) if (level.dimension().location().toString().equals(party.dim()))
-            for (var h : Heroes.owned(server, party.leader().id()))
-                if (level.getEntity(h.id()) instanceof CreatureEntity c && c.isAlive() && c.ownCompanion() && party.leader().id().equals(c.getOwnerUUID()) && party.from(c.getX(), c.getZ()) <= PartyRules.WITH)
-                    c.genome().ifPresent(b -> out.add(new AfterBattlePayload.Friend(h.id(), h.name(), b)));
-        return out;
+        return new AfterBattlePayload(town.map(t -> t.name()).orElse(""), lines, n, foes, caught.held(), spoils, List.copyOf(bodies.values()));
     }
 
     // ---- showing it ---------------------------------------------------------------------------------------------------
@@ -199,30 +184,26 @@ public final class AfterBattle {
         Won w = WON.get().get(p.getUUID());
         if (w == null || w.open < 0 || w.level != p.level().dimension()) return;
         WON.get().remove(p.getUUID());
-        FieldSpoils.Take t = new FieldSpoils.Take(m.weapons().keySet(), m.goods(), m.food());
+        FieldSpoils.Take t = new FieldSpoils.Take(m.weapons(), m.goods(), m.food());
         w.caught = Captured.choose(p.server, w.caught, m.captives());
         if (p.level() instanceof FieldLevel) Fields.leave(p);
-        if (w.spoils.allows(t, w.carried)) give(p.server, w, t, m.weapons());
+        if (w.spoils.allows(t, w.carried)) give(p.server, w, t);
         else settle(p.server, w);
     }
 
     /** Nobody chooses: the best that can be carried. */
     private static void settle(MinecraftServer server, Won w) {
-        give(server, w, w.spoils.best(w.carried), Map.of());
+        give(server, w, w.spoils.best(w.carried));
         ServerPlayer p = server.getPlayerList().getPlayer(w.leader);
         if (p != null && w.shown.numbers().money() > 0) Notify.event(p, "town", "civ.loot.found", Money.text(w.shown.numbers().money()), w.spoils.food(w.spoils.best(w.carried).food()));
         int held = w.caught.held().stream().mapToInt(i -> i).sum();
         if (p != null && held > 0) Notify.event(p, "town", "civ.captives.taken", held);
     }
 
-    private static void give(MinecraftServer server, Won w, FieldSpoils.Take t, Map<Integer, Optional<UUID>> wear) {
+    private static void give(MinecraftServer server, Won w, FieldSpoils.Take t) {
         ServerPlayer leader = server.getPlayerList().getPlayer(w.leader);
         if (t.food() > 0) Armies.feed(server, w.party, w.spoils.food(t.food()));
-        for (int i : t.weapons()) {
-            Optional<UUID> who = wear.getOrDefault(i, Optional.empty()).filter(id -> id.equals(w.leader) ? leader != null && Weapons.hasArms(Forms.genome(leader))
-                    : w.shown.friends().stream().anyMatch(f -> f.id().equals(id) && Weapons.hasArms(Optional.of(f.body()))));
-            Weapons.take(server, w.leader, w.spoils.weapons().get(i), w.from, who);
-        }
+        for (int i : t.weapons()) Weapons.take(server, w.leader, w.spoils.weapons().get(i), w.from);
         Item good = t.goods() == 0 || leader == null ? null : BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(w.spoils.good())).orElse(null);
         if (good != null) for (int left = t.goods(); left > 0; left -= good.getDefaultMaxStackSize()) leader.getInventory().placeItemBackInInventory(new ItemStack(good, Math.min(left, good.getDefaultMaxStackSize())));
     }
