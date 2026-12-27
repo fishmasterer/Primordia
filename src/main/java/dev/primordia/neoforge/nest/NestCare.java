@@ -42,6 +42,11 @@ public final class NestCare {
         return new NestNeeds.Look(living.size(), working, food, yard.beds, guards, p == null ? 0 : RaidRules.raiders(Evolution.get(p).level()));
     }
 
+    /** How many days of meals this food is for those who live there. */
+    static int days(int food, java.util.Collection<Resident> living) {
+        return new NestNeeds.Look(living.size(), (int) living.stream().filter(r -> !r.working().isEmpty()).count(), food, 0, 0, 0).days();
+    }
+
     /** A loaded Nest's needs now, its beds counted afresh. */
     public static NestNeeds.Look look(NestBlockEntity nest) {
         ServerLevel level = (ServerLevel) nest.getLevel();
