@@ -26,13 +26,15 @@ import java.util.function.Predicate;
 
 /**
  * Looks at one column of the world and turns what it finds into {@link SpawnConditions} for the core rules: the
- * ground surface, a cave floor below it, the water surface, a point under water, and a perch.
+ * ground surface, a cave floor below it, the water surface, a point under water, a perch, and the cave floors.
  */
 public final class SpawnProbe {
     private SpawnProbe() {}
 
     /** How high a perch must stand above the ground beside it to count as a cliff edge. */
     static final int PERCH_DROP = 8;
+    /** A floor this far under the ground, where no daylight comes, is a cave's. */
+    static final int CAVE_DEPTH = 8;
 
     /**
      * The biome id a biome's species are keyed on. A planet has several regions, each a biome of its own, but one
@@ -84,13 +86,13 @@ public final class SpawnProbe {
         return new SpawnConditions(time(level), weather(level, x, z), points(level, x, z, bottomY, topY));
     }
 
-    /** Spawn points in a column: up to two land points (surface and cave floor), water surface, deepest water, perches. */
+    /** Spawn points in a column: up to two land points (surface and cave floor), up to two cave floors, water surface, deepest water, perches. */
     public static List<SpawnPoint> points(ServerLevel level, int x, int z, int bottomY, int topY) {
         bottomY = Math.max(bottomY, level.getMinBuildHeight() + 1);
         topY = Math.min(topY, level.getMaxBuildHeight() - 2);
         List<SpawnPoint> out = new ArrayList<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int land = 0;
+        int land = 0, caves = 0;
         boolean surface = false;
         int waterTop = Integer.MIN_VALUE; // top of the water body being scanned, if any
         for (int y = topY; y >= bottomY - 1; y--) {
@@ -112,21 +114,31 @@ public final class SpawnProbe {
                 waterTop = Integer.MIN_VALUE;
             }
             if (y < bottomY) break;
-            if (land >= 2 || !state.getCollisionShape(level, pos).isEmpty() || !level.getFluidState(pos).isEmpty()) continue;
+            if (land >= 2 && caves >= 2 || !state.getCollisionShape(level, pos).isEmpty() || !level.getFluidState(pos).isEmpty()) continue;
             BlockPos below = pos.below();
             BlockState ground = level.getBlockState(below);
             if (!ground.isFaceSturdy(level, below, Direction.UP) && !ground.is(BlockTags.LEAVES)) continue;
             if (!level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) continue;
             BlockPos at = pos.immutable();
             boolean perch = isPerch(level, at, ground);
-            if (!ground.is(BlockTags.LEAVES)) {
+            if (!ground.is(BlockTags.LEAVES) && land < 2) {
                 out.add(point(level, Niche.Context.LAND, at, 0, perch));
                 land++;
             }
             if (perch) out.add(point(level, Niche.Context.AIR, at, 0, true));
+            if (caves < 2 && inCave(level, at)) {
+                out.add(point(level, Niche.Context.CAVE, at, 0, perch));
+                caves++;
+            }
             y--; // the block below is solid
         }
         return out;
+    }
+
+    /** Whether a spot is deep in the ground: far under the top of the land, and no daylight reaches it. In a world with a roof nothing is. */
+    public static boolean inCave(ServerLevel level, BlockPos at) {
+        return !level.dimensionType().hasCeiling() && level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at) == 0
+                && level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, at.getX(), at.getZ()) - at.getY() >= CAVE_DEPTH;
     }
 
     /** Leaves, or a spot with a drop of at least {@link #PERCH_DROP} blocks beside it. */
@@ -145,10 +157,17 @@ public final class SpawnProbe {
     public static SpawnPoint point(ServerLevel level, Niche.Context context, BlockPos pos, int depth, boolean perch) {
         BlockState below = level.getBlockState(pos.below());
         Map<String, Boolean> near = new HashMap<>(), fluids = new HashMap<>();
-        return new SpawnPoint(context, pos.getY(), level.getMaxLocalRawBrightness(pos), level.canSeeSky(pos), depth, perch,
+        return new SpawnPoint(context, pos.getY(), level.getMaxLocalRawBrightness(pos), depth > 1 ? openWater(level, pos) : level.canSeeSky(pos), depth, perch,
                 id -> blockIs(below, id),
                 id -> near.computeIfAbsent(id, k -> scan(level, pos, 4, 2, s -> blockIs(s, k))),
                 id -> fluids.computeIfAbsent(id, k -> scanFluid(level, pos, k)));
+    }
+
+    /** Whether water has only the sky over it: a sea or a lake, not a flooded cave. Light under water doesn't tell. */
+    static boolean openWater(ServerLevel level, BlockPos pos) {
+        BlockPos.MutableBlockPos p = pos.mutable();
+        while (level.getFluidState(p).is(FluidTags.WATER)) p.move(Direction.UP);
+        return level.canSeeSky(p);
     }
 
     static boolean blockIs(BlockState state, String id) {

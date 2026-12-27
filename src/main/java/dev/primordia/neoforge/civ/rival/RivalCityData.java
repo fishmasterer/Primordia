@@ -380,6 +380,7 @@ public final class RivalCityData extends SavedData {
         t.putInt("Colour", c.colour());
         t.putString("Trait", c.trait().name());
         if (c.founded() != c.trait()) t.putString("Founded", c.founded().name()); // only a city whose ways were changed
+        if (c.dwelling() != dev.primordia.core.dwell.Dwelling.LAND) t.putString("Dwelling", c.dwelling().id());
         t.putString("Dim", c.dim());
         t.putIntArray("Pos", new int[]{c.x(), c.y(), c.z()});
         t.putInt("RingLevel", c.ringLevel());
@@ -481,7 +482,8 @@ public final class RivalCityData extends SavedData {
         RivalCity c = new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
-                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null);
+                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null,
+                dev.primordia.core.dwell.Dwelling.byId(t.getString("Dwelling")));
         // A city saved before it had a garrison or voices keeps those it is given above, the same each time. A garrison
         // that lost a squad to a bad tag, or whose squads were a different size, is brought back in line.
         return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),

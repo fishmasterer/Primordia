@@ -628,11 +628,25 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setWildMark(@Nullable dev.primordia.neoforge.wild.spawn.WildMark mark) {
         wildMark = mark;
+        if (mark != null) dwelling = dev.primordia.core.dwell.Dwelling.of(mark.context);
         applyMoveMode();
     }
 
-    /** Wild waders and swimmers move on land and in water in one, the way an axolotl or frog does. */
-    public boolean isAmphibious() { return wildMark != null && wildMark.amphibious; }
+    /** Where it is at home: its niche's place, and for good, whoever it joins later. Known to the server only. */
+    private dev.primordia.core.dwell.Dwelling dwelling = dev.primordia.core.dwell.Dwelling.LAND;
+
+    public dev.primordia.core.dwell.Dwelling dwelling() { return dwelling; }
+
+    public void setDwelling(dev.primordia.core.dwell.Dwelling at) {
+        dwelling = at;
+        applyMoveMode();
+    }
+
+    /** At home in the water, wild or owned: it swims freely, never drowns and doesn't stroll ashore by itself. */
+    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER; }
+
+    /** Wild waders and everything at home in the water move on land and in water in one, the way an axolotl or frog does. */
+    public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious; }
 
     /** A wild school: lives in the water full time and swims back if beached. */
     public boolean isAquatic() { return wildMark != null && wildMark.aquatic() && !isTame() && groupOwner == null; }
@@ -646,6 +660,9 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
         return new WideGroundNavigation(this, level);
     }
+
+    /** The navigation that moves this creature, whatever it rides (compare {@code getNavigation}). */
+    net.minecraft.world.entity.ai.navigation.PathNavigation ownNavigation() { return navigation; }
 
     private void applyMoveMode() {
         boolean amph = isAmphibious();
@@ -837,7 +854,7 @@ public class CreatureEntity extends TamableAnimal {
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this) {
             @Override
-            public boolean canUse() { return !isAquatic() && super.canUse(); } // schools swim at any depth
+            public boolean canUse() { return !livesInWater() && super.canUse(); } // they swim at any depth
         });
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.spawn.GliderGoal(this));
@@ -903,7 +920,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !roams && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
+                return !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -1220,7 +1237,8 @@ public class CreatureEntity extends TamableAnimal {
                         Optional.ofNullable(homeNest).map(BlockPos::asLong), false,
                         // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
                         isTame() && groupOwner == null ? java.util.Map.of() : java.util.Map.copyOf(memory)),
-                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()));
+                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()),
+                dwelling == dev.primordia.core.dwell.Dwelling.LAND ? "" : dwelling.id());
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1282,6 +1300,7 @@ public class CreatureEntity extends TamableAnimal {
         else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
             setColourVariant(dev.primordia.core.genome.ColourMorph.roll(wild.mark().isPresent() ? wild.mark().get().getLong("Herd")
                     : wild.herdNest().orElse(getUUID().getMostSignificantBits()), getUUID().getLeastSignificantBits()));
+        setDwelling(dev.primordia.core.dwell.Dwelling.byId(r.dwelling()));
         if (wild.mark().isPresent()) {
             setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(wild.mark().get()));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
@@ -2361,14 +2380,19 @@ public class CreatureEntity extends TamableAnimal {
             growWithOwner();
             setHealth(Math.max(1, share * getMaxHealth()));
         }
-        if (groupOwner != null) wildMark = null; // a tribe member is no longer rotating wildlife, even if it turns wild again
+        if (groupOwner != null) dropWildMark(); // a tribe member is no longer rotating wildlife, even if it turns wild again
+    }
+
+    /** It is wild no longer. What is at home in the water still swims; a wader walks round the water again. */
+    private void dropWildMark() {
+        if (wildMark != null) setWildMark(null);
     }
 
     /** Taming clears the spawned mark, so a creature that later turns wild again is never rotated out. */
     @Override
     public void setTame(boolean tame, boolean applyTamingSideEffects) {
         super.setTame(tame, applyTamingSideEffects);
-        if (tame) wildMark = null;
+        if (tame) dropWildMark();
         refreshDimensions(); // owned creatures are slim enough for a door
     }
 
@@ -2396,7 +2420,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
-        return !has(Abilities.SWIM) && super.canDrownInFluidType(type);
+        return !has(Abilities.SWIM) && !livesInWater() && super.canDrownInFluidType(type);
     }
 
     @Override

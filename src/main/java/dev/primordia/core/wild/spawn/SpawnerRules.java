@@ -30,13 +30,14 @@ public final class SpawnerRules {
     public static final long REMEMBER_TICKS = 3 * DAY_TICKS;
 
     /**
-     * The cap settings. Land, water and air herds are counted apart, so oceans fill without emptying the coast.
+     * The cap settings. Land, water, air and cave herds are counted apart, so oceans fill without
+     * emptying the coast, and herds up on the grass leave room for those in the caves below.
      *
      * @param hardLimit spawner-made creatures near one player, a safety net for big herds
      * @param density   the server's wildDensity, scaling everything (0 turns the spawner off)
      */
-    public record Config(int land, int water, int air, int hardLimit, double density) {
-        public static final Config DEFAULT = new Config(4, 2, 1, 24, 1.0);
+    public record Config(int land, int water, int air, int cave, int hardLimit, double density) {
+        public static final Config DEFAULT = new Config(4, 2, 1, 2, 24, 1.0);
 
         /**
          * These settings on a generated planet, by how much lives there and how: fewer herds on a poor one, more on a
@@ -44,17 +45,17 @@ public final class SpawnerRules {
          */
         public Config on(PlanetCharacter.Grade grade, PlanetCharacter.Ecology ecology) {
             return switch (ecology) {
-                case SWARM -> new Config(1, water, air, hardLimit, density);
-                case SEA -> new Config(0, 5, air, hardLimit, density);
+                case SWARM -> new Config(1, water, air, cave, hardLimit, density);
+                case SEA -> new Config(0, 5, air, cave, hardLimit, density);
                 default -> switch (grade) {
-                    case POOR -> new Config(2, 1, air, hardLimit / 2, density);
+                    case POOR -> new Config(2, 1, air, cave, hardLimit / 2, density);
                     case FAIR -> this;
-                    case RICH -> new Config(7, 3, air, hardLimit, density);
+                    case RICH -> new Config(7, 3, air, cave, hardLimit, density);
                 };
             };
         }
 
-        public Config withDensity(double d) { return new Config(land, water, air, hardLimit, d); }
+        public Config withDensity(double d) { return new Config(land, water, air, cave, hardLimit, d); }
     }
 
     /** All of a generated planet's wild creatures, as a multiple of what one area holds, however many teams are there. */
@@ -77,6 +78,7 @@ public final class SpawnerRules {
             case LAND -> c.land() * habitatDensity;
             case WATER -> c.water();
             case AIR -> c.air();
+            case CAVE -> c.cave();
             default -> 0;
         };
         return (int) Math.round(base * c.density());
