@@ -18,6 +18,21 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Rival lords besiege a city
+
+A strong lord besieges an enemy city, takes it, and it belongs to their side.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day. The cities take a while to build the first time.
+
+- [ ] Press Besiege it.
+  - **Should happen:** Chat names a lord and the city. The lord ahead of you walks to its gate, and the name above their bearer says besieging.
+- [ ] Wait until they stand at the gate.
+  - **Should happen:** A red line in chat says that they besiege the city.
+- [ ] Press Engines ready, then wait up to two minutes.
+  - **Should happen:** Chat says that the city was taken and what they did with it, or that it held off an assault.
+- [ ] Once it is taken, press Open the war map.
+  - **Should happen:** The city is listed with the other side now.
+
 ### Vehicles of your own
 
 A Field Workshop builds vehicles that are yours and not your town's.
@@ -454,6 +469,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### A leader falls in battle
+
+A lord or ruler can die in a battle, and somebody else then leads their city.
+
+**Set it up:** The capital of the lords test. You stand outside it by day, and its ruler has just set out beside you. The cities take a while to build the first time.
+
+- [ ] Read the name above the bearer before you.
+  - **Should happen:** It names the ruler and what they are doing.
+- [ ] Press Leader falls.
+  - **Should happen:** Two gold lines in chat: who has fallen, and who leads in their place, of the family or not.
+- [ ] Look at the bearer again.
+  - **Should happen:** The party goes on under the new leader's name.
+- [ ] Press Lord here.
+  - **Should happen:** A new party sets out, under the same new name.
 
 ### Civilizations at war
 

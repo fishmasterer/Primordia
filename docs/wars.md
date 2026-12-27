@@ -2,7 +2,7 @@
 
 Rival sides go to war with each other and make peace again, by themselves, and their lords fight the war on the roads. A **side** is a
 civilization, or a city that belongs to none. Towns of players are not a side yet: nobody declares on a player's town here, and the
-war map only tells them who is at war with whom. Cities changing hands between rivals, rival lords' sieges, gathering an army and
+war map only tells them who is at war with whom. Gathering an army and
 peace terms on the bargaining table come next.
 
 Rules: `core/civ/rival/WarRules` (the sums) and `Wars` (a dawn for every side), tested by `WarTests` in `./gradlew civTests`. In the
@@ -41,7 +41,7 @@ than one at a time (`WarTests.dawns`).
 
 ## A war
 
-A war keeps what each side has lost: troops fallen, cities taken (counted from `RealmWars.count`; nothing takes one yet), raids.
+A war keeps what each side has lost: troops fallen, cities taken, raids.
 
 - **How it goes**, 0 to 750 for each side, 75 being even: from troops killed against the troops both had at the start, cities taken
   and raids made.
@@ -64,6 +64,7 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 | Hunt a lord | An enemy lord within 128 blocks whom they would dare to fight, friends beside each counted: 6, less the nearer to even, down to half if slower. Given up after 90 seconds | |
 | Defend | An enemy lord is on the way to raid a city of their ruler's and they can be there first: as for raiders | |
 | Raid | An enemy city within 1,500 blocks, not beaten today, when the lord has three quarters of the strength of its garrison and the lords beside it: up to 5 | |
+| Besiege | The same, when the lord has twice what stands there with its walls counted: up to about 6, 1.3 times that on the way and 4 times once there, less as food runs out. Whoever dares to besiege a city doesn't raid it (`docs/sieges.md`, "Lords who besiege") | |
 
 - A lord who sees (64 blocks) an enemy lord who would dare to fight them **runs for home**, whatever they were about, and goes in.
 - Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
@@ -79,4 +80,5 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 
 ## Trying it
 
-Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`.
+Every Test menu setup begins with empty roads and no wars, so that one setup's war can't spoil the next.
+Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`. "Rival lords besiege a city": `test roam siege`, `test roam storm`.

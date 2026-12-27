@@ -212,6 +212,14 @@ public final class RealmWars {
         Data.get(server).update(s -> s.war(a, b).map(w -> s.with(w.with(a, fell, 0, 0).with(b, 0, taken, raids))).orElse(s));
     }
 
+    /** A side goes by another id from now on: a city that stood alone has founded a civilization. Its wars and truces are the same. */
+    static void renamed(MinecraftServer server, UUID was, UUID now) {
+        if (was.equals(now)) return;
+        java.util.function.UnaryOperator<UUID> id = x -> x.equals(was) ? now : x;
+        Data.get(server).update(s -> new Wars.State(s.wars().stream().map(w -> new Wars.War(id.apply(w.a()), id.apply(w.b()), w.began(), w.troops(), w.lostA(), w.lostB(), w.tookA(), w.tookB(), w.raidsA(), w.raidsB())).toList(),
+                s.truces().stream().map(t -> new Wars.Truce(id.apply(t.a()), id.apply(t.b()), t.until())).toList()));
+    }
+
     // ---- for tests and the Test menu --------------------------------------------------------------------------------
 
     /** The sides of two cities are at war from now, the first having begun it. */
@@ -229,6 +237,11 @@ public final class RealmWars {
         boolean was = state(server).war(a, b).isPresent();
         Data.get(server).update(s -> s.peace(a, b, WorldClock.day(server)));
         if (was) told(server, sides(server), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
+    }
+
+    /** The Test menu: every war and truce is over, and nobody is told. */
+    public static void forTestsPeaceAll(MinecraftServer server) {
+        Data.get(server).update(s -> s.wars().isEmpty() && s.truces().isEmpty() ? s : Wars.State.NONE);
     }
 
     /** The Test menu: the city nearest a player that counts for a side, and the nearest of another side, at war with it or not yet. */

@@ -19,7 +19,7 @@ import java.util.Map;
 public record BattleTuning(double planKeeps, double joins, double parts, double ridersJoin, double ridersPart, double outShot, double jobKeepsNew, double jobKeeps, double pushTogether, double ridersFirst, double wearThemDown,
                            double takeTheHill, double wallAndShoot, double ring, double holdTheCrossing, double allForward,
                            double holds2, double holds3, double holds4, double holds5, double holds6) {
-    public static final BattleTuning USUAL = new BattleTuning(1.5, 5, 10, 7, 14, 1.5, 2, 1.2, 1, 1, 1, 1.1, 1.2, 3, 1.3, 1.6, 1.6, 2.2, 2.9, 3.8, 4.1);
+    public static final BattleTuning USUAL = new BattleTuning(1.5, 5, 10, 7, 14, 1.5, 2, 1.2, 1, 1, 1, 1.1, 1.2, 3, 1.3, 1.6, 1.7, 2.3, 3.3, 4.0, 5.0);
     private static volatile BattleTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
