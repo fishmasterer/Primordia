@@ -110,4 +110,4 @@ caravans on the road; the prices each player has seen; and, under `Traders`, eac
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 
-Left for later steps: goods from bound tribes, blockade, the bargaining table.
+Left for later steps: goods from bound tribes, blockade. Deals of more than goods: "The bargaining table" in [city-dealings.md](city-dealings.md).

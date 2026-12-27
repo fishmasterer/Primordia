@@ -27,7 +27,7 @@ final class BargainShots {
                 ask(mc, p -> {});
             }
             case 210 -> ask(mc, BargainShots::open);
-            case 230 -> clear(mc);
+            case 231 -> clear(mc);
             case 232 -> DevShots.shot(mc, "bargain-1-empty");
             case 235 -> lay(mc, "short");
             case 265 -> DevShots.shot(mc, "bargain-2-short");

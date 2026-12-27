@@ -630,15 +630,28 @@ public final class CivTests {
 
     private static String bargain(ServerPlayer p) {
         MinecraftServer server = p.server;
-        Town t = town(p, CitySize.TOWN);
+        Town t = anyTown(p);
         byDay(server);
-        RivalCity c = city(server, t, true, CitySize.CITY), enemy = near(server, t, true, 1);
+        RivalCityData data = RivalCityData.get(server);
+        List<RivalCity> ring = RivalCities.ensureRing(server, t).stream().map(data::get).flatMap(Optional::stream).toList();
+        Civilizations.ensure(server, ring);
+        List<RivalCity> free = ring.stream().filter(c -> c.dim().equals(t.hall().dim()) && RivalCities.holder(server, c.id()).isEmpty())
+                .sorted(Comparator.comparingDouble(c -> c.distanceTo(t.hall().x(), t.hall().z()))).toList();
+        RivalCity c = free.stream().filter(x -> Civilizations.isSeat(server, x.id()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT)
+                .flatMap(x -> built(server, t, x, CitySize.CITY).stream()).findFirst().orElseThrow(() -> new Refused("no capital found ground to stand on. Try Start as a new player"));
+        // The nearest capital of another side trades with it, and the nearest city besides is one to fight. Both must stand somewhere.
+        List<RivalCity> others = free.stream().filter(x -> !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
+        RivalCity enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst()
+                .orElseThrow(() -> new Refused("no other civilization is near. Try Start as a new player"));
+        others.stream().filter(x -> !x.id().equals(enemy.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst().ifPresent(x -> meet(server, t, x));
         relation(server, t, c, 40);
+        meet(server, t, c);
         meet(server, t, enemy);
-        relation(server, t, enemy, -40);
-        dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).forTestsPartner(enemy.id(), c.id());
+        RivalCities.addRelation(server, enemy.id(), t.id(), -40 - RivalCities.relation(server, enemy, t), "debug");
+        dev.primordia.neoforge.civ.rival.Bargains.forTestsTrade(server, c, enemy);
         Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
         toCity(p, t, c);
+        if (!dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) throw new Refused(c.name() + " has no war and no end to trade to offer now. Try Start as a new player");
         give(p, net.minecraft.world.item.Items.OAK_LOG, 4 * TradeRoute.CRATE);
         give(p, net.minecraft.world.item.Items.WHEAT, 4 * TradeRoute.CRATE);
         return "You are in " + c.name() + ", which trades with your enemy " + enemy.name();

@@ -213,11 +213,11 @@ public final class BargainScreen extends Screen {
         List<Choice> out = new ArrayList<>();
         switch (open) {
             case ADD -> {
-                if (!gives.containsKey(CREDITS) && deal.fund() > 0) out.add(new Choice(tr("credits"), tr("fund", Money.number(deal.fund())), () -> lay(false, CREDITS)));
+                if (!gives.containsKey(CREDITS) && deal.fund() > 0) out.add(new Choice(tr("credits.row"), tr("fund", Money.number(deal.fund())), () -> lay(false, CREDITS)));
                 for (BargainPayload.Row r : deal.rows()) if (r.mine() > 0 && !gives.containsKey(r.item()) && !gets.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", r.mine()), () -> lay(false, r.item())));
             }
             case ASK -> {
-                if (!gets.containsKey(CREDITS) && most(true, CREDITS) > 0) out.add(new Choice(tr("credits"), tr("purse", Money.number(most(true, CREDITS))), () -> lay(true, CREDITS)));
+                if (!gets.containsKey(CREDITS) && most(true, CREDITS) > 0) out.add(new Choice(tr("credits.row"), tr("purse", Money.number(most(true, CREDITS))), () -> lay(true, CREDITS)));
                 out.add(new Choice(tr("goods"), tr("goods.note"), () -> show(Open.GOODS)));
                 for (boolean war : new boolean[]{true, false})
                     if (deal.promises().stream().anyMatch(p -> p.war() == war) && gets.keySet().stream().flatMap(k -> promise(k).stream()).noneMatch(p -> p.war() == war))
@@ -360,7 +360,7 @@ public final class BargainScreen extends Screen {
             f.box(mid - 0.5, y + 11, 1, 7, GOLD);
             f.box(to - 1, y + 11.5, 2, 6, BONE);
             f.say(Component.literal(says[1]), mid, y + 21, empty() ? SAND : yes ? GOOD : BAD, 0.5);
-            if (d.pays() > 0) f.say(Component.literal(tr("left", Money.number(deal.fund()), Money.number(deal.fund() - d.pays()))), 10, f.h - 34, SAND, 0);
+            if (d.pays() != d.asks()) f.say(Component.literal(tr("left", Money.number(deal.fund()), Money.number(deal.fund() - d.pays() + d.asks()))), 10, f.h - 34, SAND, 0);
             if (open != Open.NONE) {
                 List<Choice> all = choices();
                 int rows = Math.min(ROWS, Math.max(1, all.size()));

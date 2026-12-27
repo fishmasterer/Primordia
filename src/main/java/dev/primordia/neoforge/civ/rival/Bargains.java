@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityBargain;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -204,6 +205,19 @@ public final class Bargains {
         p.teleportTo(e.getX() + 2, e.getY(), e.getZ());
         show(p, c.get(), t.get(), e);
         return true;
+    }
+
+    /** A city trades with another that it would rather not trade with. */
+    public static void forTestsTrade(MinecraftServer server, RivalCity c, RivalCity with) {
+        RivalActs.Data acts = RivalActs.Data.get(server);
+        acts.forTestsPartner(with.id(), c.id());
+        acts.putNemesis(c.id(), with.id(), CityDemands.enemyDays(), acts.round(c.id()) + 1);
+    }
+
+    /** Whether a war and an end to trade can both be asked for. */
+    public static boolean forTestsPromises(ServerPlayer p, RivalCity c, Town t) {
+        List<BargainPayload.Promise> all = look(p, c, t, 0).promises();
+        return all.stream().anyMatch(BargainPayload.Promise::war) && all.stream().anyMatch(x -> !x.war());
     }
 
     /** The nearest chief's city demands tribute. */
