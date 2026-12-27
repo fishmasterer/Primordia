@@ -57,11 +57,16 @@ public final class RigAnimator {
      * @param phase    tell, strike, recovery or stunned
      * @param progress how far through the phase (0..1)
      * @param length   the ticks it was sent with
+     * @param blow     the kind of blow a troop makes, or null where nobody said
      */
     public record Combat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase,
-                         double progress, int length) {
+                         double progress, int length, dev.primordia.core.battle.BlowKind blow) {
+        public Combat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, double progress, int length) {
+            this(kind, phase, progress, length, null);
+        }
+
         public Combat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, double progress) {
-            this(kind, phase, progress, 0);
+            this(kind, phase, progress, 0, null);
         }
 
         public static final Combat NONE = new Combat(dev.primordia.core.companion.MoveRules.Kind.SNAP,

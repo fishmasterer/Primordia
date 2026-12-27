@@ -37,10 +37,15 @@ final class BlowsClient {
         double wx = Mth.cos(msg.way()), wz = Mth.sin(msg.way());
         if (to instanceof CreatureEntity c) c.struck(wx, wz, i.shove(), i.hold());
         if (i.kind() == Impact.Kind.PUSHED) return;
+        if (i.kind() == Impact.Kind.BROKEN && to instanceof CreatureEntity c) c.reels(wx, wz, 0, 0); // whatever it was about to do, it can't
         if (by instanceof CreatureEntity c && i.kind() != Impact.Kind.SHOT) {
             // Whoever ran onto spikes is the one thrown: the one who held them only holds still.
             if (i.kind() == Impact.Kind.GUARDED) c.reels(-wx, -wz, i.shove(), i.hold());
             else c.struck(0, 0, 0, i.hold());
+        }
+        if (i.kind() == Impact.Kind.MISSED) {
+            if (by != null && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(by.position()) < CLOSE) play(level, by, PrimordiaSounds.HIT_SWIPE.get(), 0.4f, 0.8f);
+            return;
         }
         double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(to.position());
         if (away < SEEN) flies(level, to, by, i, wx, wz, away > SEEN / 2);
@@ -58,7 +63,7 @@ final class BlowsClient {
         }
         MoteParticle.chips(to, to.getX() - wx * half, y, to.getZ() - wz * half, wx, wz, (i.kind() == Impact.Kind.SHOT ? 2 : i.heavy() ? 6 : 4) / (far ? 2 : 1));
         if (!i.heavy()) return;
-        boolean charge = i.kind() != Impact.Kind.HIT;
+        boolean charge = i.kind() == Impact.Kind.CHARGED || i.kind() == Impact.Kind.STOPPED;
         for (int n = (charge ? 14 : 4) / (far ? 2 : 1); n > 0; n--) {
             double a = r.nextDouble() * Math.PI * 2, out = half + 0.2;
             level.addParticle(Motes.CHARGE.type(), to.getX() + Math.cos(a) * out, to.getY() + 0.1, to.getZ() + Math.sin(a) * out,
@@ -99,6 +104,7 @@ final class BlowsClient {
             case BLUNT -> i.heavy() ? PrimordiaSounds.HIT_HEAVY.get() : PrimordiaSounds.HIT_SOFT.get();
             case STOMP -> PrimordiaSounds.STOMP.get();
         }, i.heavy() ? 1 : 0.7f, pitch);
+        if (i.kind() == Impact.Kind.BROKEN) play(level, to, PrimordiaSounds.STAGGER.get(), 0.7f, pitch);
         if (msg.on() == HitKind.OPEN) play(level, to, PrimordiaSounds.BONE_CRACK.get(), 0.8f, pitch);
         else if (i.heavy() && thud != Thud.BLUNT) play(level, to, PrimordiaSounds.HIT_HEAVY.get(), 0.6f, pitch);
     }

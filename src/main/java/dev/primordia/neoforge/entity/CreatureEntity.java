@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.battle.BlowKind;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
@@ -1406,7 +1407,12 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The length goes along, so the animation keeps time with the server whatever its rank and the world's settings. */
     public void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
-        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | ticks << 12);
+        syncCombat(kind, phase, ticks, null);
+    }
+
+    /** @param blow the kind of blow a troop makes on a battlefield, or null */
+    private void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks, @Nullable BlowKind blow) {
+        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | Math.min(ticks, 0xFFF) << 12 | (blow == null ? 0 : blow.ordinal() + 1) << 24);
     }
 
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
@@ -1417,11 +1423,16 @@ public class CreatureEntity extends TamableAnimal {
      * A troop shows it in the way of its line ({@link dev.primordia.core.anim.FightStyle}).
      */
     public void showMove(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
-        if (!combat.busy()) syncCombat(kind, phase, ticks);
+        showMove(kind, phase, ticks, null);
     }
 
-    /** Its head glints: a bite is about to land on a player (server). */
-    public void glintBite() { Glints.flash(this, dev.primordia.core.companion.MoveRules.Kind.SNAP, yBodyRot); }
+    /** The same of a troop's blow, by what it does: that decides which of its body's blows it is seen to make (server). */
+    public void showMove(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks, @Nullable BlowKind blow) {
+        if (!combat.busy()) syncCombat(kind, phase, ticks, blow);
+    }
+
+    /** Its head glints: a blow is about to land on a player. White for one to guard, red for one to get away from (server). */
+    public void glintBlow(boolean guarded) { Glints.flash(this, dev.primordia.core.companion.MoveRules.Kind.SNAP, yBodyRot, guarded); }
 
     /** A blow knocked it off its feet: it does nothing for so many ticks. */
     public void knockDown(int ticks) { combat.stun(ticks); }
@@ -3242,9 +3253,9 @@ public class CreatureEntity extends TamableAnimal {
             return new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Phase.TELL, 0.5);
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE) return dev.primordia.core.anim.RigAnimator.Combat.NONE;
         var kind = combatKind();
-        int length = entityData.get(COMBAT) >> 12;
+        int length = entityData.get(COMBAT) >> 12 & 0xFFF, blow = entityData.get(COMBAT) >> 24;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
-        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length);
+        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, blow <= 0 || blow > BlowKind.values().length ? null : BlowKind.values()[blow - 1]);
     }
 
     /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */
