@@ -129,6 +129,8 @@ public final class DevShots {
     static final boolean AIR = "air".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=befriend}: a wild creature from first sight to the touch of heads ({@link BefriendShots}). */
+    static final boolean BEFRIEND = "befriend".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=new}: what 0.41.0 added, on flat land ({@link NewShots}). */
     static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
@@ -222,6 +224,10 @@ public final class DevShots {
         }
         if (ELEMENTS) {
             ElementsShots.tick(mc, tick);
+            return;
+        }
+        if (BEFRIEND) {
+            BefriendShots.tick(mc, tick);
             return;
         }
         if (BARGAIN) {
@@ -995,9 +1001,9 @@ public final class DevShots {
                     dev.primordia.neoforge.claim.Claims.claim(server, ch, land, 0, sp.getUUID());
                 if (level.getBlockEntity(totem) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be) be.setTribe(hutTribe);
                 // Finished huts in three styles, and a fourth being built.
-                put(level, "primordia:den", -8, -1, 1);
+                put(level, "primordia:den_camp", -8, -1, 1);
                 put(level, "primordia:den_lodge", 8, -1, 3 | dev.primordia.core.work.Blueprint.MIRROR);
-                put(level, "primordia:watch_post_stilts", 8, -10, 0);
+                put(level, "primordia:watch_post_camp", 8, -10, 0);
                 var stake = new dev.primordia.neoforge.tribe.TribeHuts.Stake("larder", hutTribe, 0, 1);
                 dev.primordia.neoforge.tribe.TribeHuts.stake(sp, stake, new net.minecraft.core.BlockPos(-8, -60, -10)).ifPresent(o -> {
                     var bp = dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow();

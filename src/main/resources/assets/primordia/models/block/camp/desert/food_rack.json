@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/food_rack",
+ "textures": {
+  "particle": "minecraft:block/acacia_planks",
+  "bark": "minecraft:block/cut_sandstone",
+  "wood": "minecraft:block/acacia_planks"
+ }
+}

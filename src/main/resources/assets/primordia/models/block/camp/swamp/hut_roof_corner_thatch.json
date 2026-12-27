@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_roof_corner_thatch",
+ "textures": {
+  "particle": "minecraft:block/muddy_mangrove_roots_side",
+  "thatch": "minecraft:block/muddy_mangrove_roots_side"
+ }
+}

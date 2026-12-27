@@ -1,0 +1,616 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "land": "plains"
+   },
+   "apply": {
+    "model": "primordia:block/camp/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "plains",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "plains",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "plains",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "plains",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "taiga"
+   },
+   "apply": {
+    "model": "primordia:block/camp/taiga/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "taiga",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/taiga/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "taiga",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/taiga/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "taiga",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/taiga/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "taiga",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/taiga/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "desert"
+   },
+   "apply": {
+    "model": "primordia:block/camp/desert/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "desert",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/desert/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "desert",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/desert/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "desert",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/desert/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "desert",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/desert/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "savanna"
+   },
+   "apply": {
+    "model": "primordia:block/camp/savanna/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "savanna",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/savanna/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "savanna",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/savanna/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "savanna",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/savanna/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "savanna",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/savanna/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "snow"
+   },
+   "apply": {
+    "model": "primordia:block/camp/snow/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "snow",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/snow/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "snow",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/snow/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "snow",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/snow/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "snow",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/snow/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "swamp"
+   },
+   "apply": {
+    "model": "primordia:block/camp/swamp/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "swamp",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/swamp/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "swamp",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/swamp/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "swamp",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/swamp/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "swamp",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/swamp/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "jungle"
+   },
+   "apply": {
+    "model": "primordia:block/camp/jungle/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "jungle",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/jungle/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "jungle",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/jungle/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "jungle",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/jungle/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "jungle",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/jungle/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "nether_wastes"
+   },
+   "apply": {
+    "model": "primordia:block/camp/nether_wastes/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "nether_wastes",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/nether_wastes/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "nether_wastes",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/nether_wastes/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "nether_wastes",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/nether_wastes/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "nether_wastes",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/nether_wastes/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "crimson_forest"
+   },
+   "apply": {
+    "model": "primordia:block/camp/crimson_forest/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "crimson_forest",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/crimson_forest/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "crimson_forest",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/crimson_forest/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "crimson_forest",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/crimson_forest/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "crimson_forest",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/crimson_forest/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "warped_forest"
+   },
+   "apply": {
+    "model": "primordia:block/camp/warped_forest/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "warped_forest",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/warped_forest/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "warped_forest",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/warped_forest/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "warped_forest",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/warped_forest/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "warped_forest",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/warped_forest/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "soul_sand_valley"
+   },
+   "apply": {
+    "model": "primordia:block/camp/soul_sand_valley/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "soul_sand_valley",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/soul_sand_valley/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "soul_sand_valley",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/soul_sand_valley/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "soul_sand_valley",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/soul_sand_valley/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "soul_sand_valley",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/soul_sand_valley/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "land": "basalt_deltas"
+   },
+   "apply": {
+    "model": "primordia:block/camp/basalt_deltas/hut_rail_post"
+   }
+  },
+  {
+   "when": {
+    "land": "basalt_deltas",
+    "north": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/basalt_deltas/hut_rail_side",
+    "uvlock": true
+   }
+  },
+  {
+   "when": {
+    "land": "basalt_deltas",
+    "east": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/basalt_deltas/hut_rail_side",
+    "uvlock": true,
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "land": "basalt_deltas",
+    "south": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/basalt_deltas/hut_rail_side",
+    "uvlock": true,
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "land": "basalt_deltas",
+    "west": "true"
+   },
+   "apply": {
+    "model": "primordia:block/camp/basalt_deltas/hut_rail_side",
+    "uvlock": true,
+    "y": 270
+   }
+  }
+ ]
+}

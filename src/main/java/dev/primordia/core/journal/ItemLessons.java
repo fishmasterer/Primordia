@@ -148,6 +148,7 @@ public final class ItemLessons {
 
     /** Items with no page on purpose, and why. */
     public static final Map<String, String> NO_PAGE = Map.of(
+            "raid_torch", "what a rival's raiders carry at night, never held by a player",
             "wish_call", "an icon a wild creature shows over its head, never held",
             "wish_dance", "an icon a wild creature shows over its head, never held",
             "wish_flare", "an icon a wild creature shows over its head, never held",

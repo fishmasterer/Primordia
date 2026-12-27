@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/camp_drum",
+ "textures": {
+  "particle": "minecraft:block/jungle_planks",
+  "wood": "minecraft:block/jungle_planks"
+ }
+}

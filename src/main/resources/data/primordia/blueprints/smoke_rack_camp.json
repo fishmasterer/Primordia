@@ -1,0 +1,18 @@
+{
+  "name": "Smoke Rack",
+  "palette": {
+    ".": "minecraft:air",
+    "R": "primordia:hut_smoker[facing=north]",
+    "S": "minecraft:smoker[facing=south]"
+  },
+  "layers": [
+    [
+      ".S.",
+      "..."
+    ],
+    [
+      ".R.",
+      "   "
+    ]
+  ]
+}

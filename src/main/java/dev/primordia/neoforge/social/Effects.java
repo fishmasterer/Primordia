@@ -13,6 +13,7 @@ final class Effects {
 
     static void display(ServerPlayer p, Display d) {
         var level = p.serverLevel();
+        dev.primordia.neoforge.network.Net.near(p, new dev.primordia.neoforge.network.BodyTalkPayload(p.getId(), dev.primordia.core.anim.BodyTalk.doing(d).ordinal(), dev.primordia.core.anim.BodyTalk.DISPLAY_TICKS));
         double x = p.getX(), y = p.getY() + p.getBbHeight() * 0.8, z = p.getZ();
         switch (d) {
             case CALL -> {

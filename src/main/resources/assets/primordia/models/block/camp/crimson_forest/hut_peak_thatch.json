@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_thatch",
+ "textures": {
+  "particle": "minecraft:block/nether_wart_block",
+  "thatch": "minecraft:block/nether_wart_block",
+  "bark": "minecraft:block/crimson_stem",
+  "log_end": "minecraft:block/crimson_stem_top"
+ }
+}

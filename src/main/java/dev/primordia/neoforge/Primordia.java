@@ -405,6 +405,7 @@ public final class Primordia {
         dev.primordia.neoforge.work.Work.register(modBus);
         dev.primordia.neoforge.tribe.TribeHuts.register(modBus);
         dev.primordia.neoforge.tribe.TribePaint.register(modBus);
+        dev.primordia.neoforge.tribe.CampBlocks.register(modBus);
         dev.primordia.neoforge.tribe.Outfits.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
@@ -701,6 +702,12 @@ public final class Primordia {
                 dev.primordia.neoforge.network.ChooseHomePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.NestTravelPayload.TYPE, dev.primordia.neoforge.network.NestTravelPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NestTravelPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.BodyTalkPayload.TYPE, dev.primordia.neoforge.network.BodyTalkPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.bodyTalk(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.BefriendPayload.TYPE, dev.primordia.neoforge.network.BefriendPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.befriend(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.NameFriendPayload.TYPE, dev.primordia.neoforge.network.NameFriendPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.NameFriendPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.CurlUpPayload.TYPE, dev.primordia.neoforge.network.CurlUpPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.curlUp(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,

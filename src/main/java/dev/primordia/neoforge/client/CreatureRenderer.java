@@ -93,7 +93,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, overlay(entity, entity.paleness(partialTick)));
         poseStack.popPose();
-        if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
+        if (entity.rapport() >= 0 && ClientState.hud.impressId() != entity.getId() && entity.talk() == dev.primordia.core.anim.BodyTalk.NONE && !entity.wishIcon().isEmpty()) renderWish(entity, poseStack, buffers, packedLight);
     }
 
     /**
@@ -351,7 +351,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double yaw = Math.toRadians(Mth.wrapDegrees(Mth.rotLerp(pt, l.yHeadRotO, l.yHeadRot) - bodyYaw));
         double pitch = Math.toRadians(Mth.lerp(pt, l.xRotO, l.getXRot()));
         long seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits();
-        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
+        var talk = l instanceof CreatureEntity c ? c.talk() : l instanceof net.minecraft.world.entity.player.Player p ? ClientForms.talk(p) : dev.primordia.core.anim.BodyTalk.NONE;
+        var eyes = switch (talk) {
+            case TOUCH, PLAYFUL, DANCE -> dev.primordia.core.look.Quirks.Eye.HAPPY;
+            case SHY -> dev.primordia.core.look.Quirks.Eye.HALF;
+            default -> null;
+        };
+        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false, eyes).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
     }
 
     /**
@@ -558,7 +564,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (dev.primordia.core.tribe.Weapon.ofTool(tool).isPresent() && dev.primordia.core.weapon.Design.parse(entity.weaponDesign()).filter(d -> d.family() == dev.primordia.core.weapon.Piece.Family.CLAW).isPresent()
                 && dev.primordia.core.look.WeaponLook.place(genome, dev.primordia.core.weapon.Piece.Family.CLAW, PARTS) >= 0) return;
         boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
-        boolean held = sculpted || tool.equals("protest_sign") || tool.equals("water_bucket");
+        boolean held = sculpted || tool.equals("protest_sign") || tool.equals("raid_torch") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         if (sculpted) {

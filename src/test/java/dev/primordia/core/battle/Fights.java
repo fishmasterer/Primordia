@@ -11,8 +11,8 @@ import dev.primordia.core.field.FieldSize;
 public final class Fights {
     private Fights() {}
 
-    /** One side: its troops as {@code id:count} with spaces between, how good its commander is, and how bold. */
-    public record Side(String name, String troops, int level, double bold, boolean attacks, boolean mob) {}
+    /** One side: its troops as {@code id:count} with spaces between, and how good its commander is. */
+    public record Side(String name, String troops, int level, boolean attacks, boolean mob) {}
 
     public static BattleSim of(FieldPlace place, Side a, Side b, long seed) {
         return of(Ground.of(FieldPlan.of(place), FieldSize.of(count(a) + count(b))), a, b, seed);
@@ -33,7 +33,7 @@ public final class Fights {
     }
 
     static void bring(Battle battle, Side s, FieldSide home) {
-        Army a = s.mob ? battle.mob(home) : battle.army(home, s.attacks, Plan.Nature.city(s.level, s.bold));
+        Army a = s.mob ? battle.mob(home) : battle.army(home, s.attacks, Plan.Nature.city(s.level));
         bring(battle, a, s.troops);
     }
 

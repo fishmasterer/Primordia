@@ -321,6 +321,23 @@ public final class NestWorkGameTests {
         });
     }
 
+    /** One that already lies on the ground gets up and goes to a bed laid later, though the Nest stands in its way. */
+    @GameTest(template = "floor", batch = "nestwork_late_bed", timeoutTicks = 900)
+    public static void residentsMoveToABedLaidLater(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 1);
+        CreatureEntity c = resident(helper, nest, owner, JobCatalogue.HAULER);
+        helper.getLevel().setDayTime(16_000);
+        // Beds that other tests left in this Nest's ground.
+        for (BlockPos b : NestJobs.find(helper.getLevel(), nest.getBlockPos(), nest.radius(), 12, x -> x.is(dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get()), 128))
+            helper.getLevel().setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        BlockPos bed = new BlockPos(3, 0, 17);
+        helper.runAfterDelay(250, () -> helper.setBlock(bed, dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get()));
+        helper.startSequence().thenIdle(251).thenWaitUntil(() ->
+                helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.3,
+                        "On its bed, not at " + helper.relativeVec(c.position()) + " doing " + c.activity() + ", " + dev.primordia.neoforge.job.Activities.of(c.getUUID()) + ", after " + c.getTarget() + ", hurt by " + c.getLastHurtByMob()))
+                .thenExecute(() -> helper.getLevel().setDayTime(MORNING)).thenSucceed();
+    }
+
     /** A role stays with a creature between Nest, pack and storage; its Nest's goods don't. */
     @GameTest(template = "floor", batch = "nestwork_role")
     public static void aRoleGoesWithTheCreature(GameTestHelper helper) {

@@ -1295,6 +1295,8 @@ public final class TownGameTests {
         data.put(new dev.primordia.core.civ.rival.RivalCity(city.id(), city.name(), city.species(), city.colour(), dev.primordia.core.civ.rival.RivalTrait.BUILDER,
                 city.dim(), city.x(), city.y(), city.z(), city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(),
                 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met()));
+        // The ring takes in cities that earlier tests left standing, and a day passed since has stocked their shelves for other wants.
+        dev.primordia.neoforge.civ.rival.Markets.forTestsForget(server, cityId);
         var towns = TownSavedData.get(server);
         boolean mercantile = town.style() == dev.primordia.core.civ.TownStyle.MERCANTILE;
         dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 500, "debug");
@@ -2197,6 +2199,8 @@ public final class TownGameTests {
         var city = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", 0)
                 .at(town.hall().x() + 400, 64, town.hall().z());
         data.put(city);
+        // The ring takes in cities that earlier tests left standing, and a day passed since has stocked their shelves for other wants.
+        dev.primordia.neoforge.civ.rival.Markets.forTestsForget(server, id);
         long today = dev.primordia.neoforge.clock.WorldClock.day(server), online = TownSavedData.get(server).onlineDays(town.id());
         dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 5_000, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, id), "The route opens");

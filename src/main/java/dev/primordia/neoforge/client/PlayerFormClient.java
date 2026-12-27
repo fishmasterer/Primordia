@@ -185,6 +185,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void tick(ClientTickEvent.Post e) {
             ClientForms.tick();
+            Befriending.tick(Minecraft.getInstance());
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
