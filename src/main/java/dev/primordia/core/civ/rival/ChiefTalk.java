@@ -180,7 +180,9 @@ public final class ChiefTalk {
         /** An offer of a pact turned down, and one it won't pay more for; its enemy's trade stopped as it asked, or not. */
         TURNED_DOWN, NO_MORE, CUT_OFF, KEPT_ON,
         /** What a town asks by its weight ({@link CityDemands}): tribute paid or not, trade with its enemy stopped, and being named its enemy. */
-        PAYS, WONT_PAY, EMBARGO, NAMED }
+        PAYS, WONT_PAY, EMBARGO, NAMED,
+        /** A trade agreement made ({@link TradePacts}), or turned down by the town. */
+        TRADES, NO_TRADE }
 
     /** The chief's answer in its city's voice. {@code other} is the city a pact or a raid is against, or "". */
     public static String reply(Reply r, RivalTrait trait, String city, String town, String other) {
@@ -207,7 +209,9 @@ public final class ChiefTalk {
                     "Take it. One day I'll come and count it back.",
                     "Come and take it, then. My gate is that way.",
                     "No more carts for {x}. Let them eat their swords.",
-                    "Good. I like an enemy who says it to my face."},
+                    "Good. I like an enemy who says it to my face.",
+                    "Agreed. My guards will see your carts through our gates.",
+                    "As you like. My soldiers eat with or without your carts."},
             { // MERCHANT
                     "Oh, that is handsome! Consider it entered on the good side of the ledger.",
                     "Flattery is free, and I'll take all you have.",
@@ -226,7 +230,9 @@ public final class ChiefTalk {
                     "Everything has a price, even peace. There. Don't make it a habit.",
                     "For that sum I can hire soldiers. No.",
                     "{x} will find our stalls shut. You owe me a good season, {t}.",
-                    "Then our books are closed to {t}, and others will hear why."},
+                    "Then our books are closed to {t}, and others will hear why.",
+                    "Signed! Your caravans and mine, {t}. This will be a good year.",
+                    "No? You leave money on the table, friend. Ask me again some day."},
             { // DEVOUT
                     "The temple thanks you. We'll light a lamp for {t}.",
                     "Kind words are half a prayer. Go well.",
@@ -245,7 +251,9 @@ public final class ChiefTalk {
                     "Take it from the offering bowl, then. It was meant for the poor.",
                     "The temple's gold isn't yours to ask for. We won't give it.",
                     "We'll turn {x}'s carts away, and pray they learn from it.",
-                    "You say it in the temple's own shade. So be it."},
+                    "You say it in the temple's own shade. So be it.",
+                    "May every caravan between us come home. It is agreed.",
+                    "Then we keep to our own roads. Go in peace."},
             { // BUILDER
                     "Solid. This will go into the new hall, with {t}'s name on it.",
                     "Good words, well laid. Thank you.",
@@ -264,7 +272,9 @@ public final class ChiefTalk {
                     "There goes the new roof. Take it and leave us our walls.",
                     "Every stone here was carried by hand. You'll get none of it.",
                     "Not a plank more goes to {x}. We can use them here.",
-                    "Then we build the wall higher. On your side first."},
+                    "Then we build the wall higher. On your side first.",
+                    "Good. I'll have the gate widened for your carts.",
+                    "A pity. I had the road half planned."},
             { // HERMIT
                     "Hm. Leave it there. Thank you.",
                     "That was... nice. You can go now.",
@@ -283,5 +293,7 @@ public final class ChiefTalk {
                     "Take it. Then forget the way here.",
                     "No. There's nothing here for you.",
                     "Fine. {x} was noisy anyway.",
-                    "An enemy. Good. Enemies don't visit."}};
+                    "An enemy. Good. Enemies don't visit.",
+                    "Caravans, then. As long as they leave again.",
+                    "Good. Quieter that way."}};
 }

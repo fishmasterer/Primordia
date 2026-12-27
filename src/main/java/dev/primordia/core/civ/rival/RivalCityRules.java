@@ -156,10 +156,15 @@ public final class RivalCityRules {
 
     /** Half of what an active player's Town Chest takes in: materials max(16, citizens), wealth citizens / 4, food upkeep + 10%. */
     public static Map<Resource, Long> income(RivalCity c) {
+        return income(c, 1);
+    }
+
+    /** @param tribes how much of what its tribes should bring reaches it, 0 to 1 ({@link VillageRules#share}) */
+    public static Map<Resource, Long> income(RivalCity c, double tribes) {
         Map<Resource, Long> m = new EnumMap<>(Resource.class);
         m.put(Resource.MATERIALS, (long) Math.max(16, c.citizens()));
         m.put(Resource.WEALTH, (long) (c.citizens() / 4));
-        m.put(Resource.FOOD, (long) Math.ceil(c.citizens() * FOOD_PER_CITIZEN * 1.1));
+        m.put(Resource.FOOD, (long) Math.ceil(c.citizens() * FOOD_PER_CITIZEN * VillageRules.fed(tribes)));
         return m;
     }
 
@@ -196,8 +201,13 @@ public final class RivalCityRules {
 
     /** @param shutIn a siege camp lets nothing in, and nobody builds; {@link dev.primordia.core.civ.war.BlockadeRules} says who goes hungry */
     public static Step day(RivalCity c, long today, boolean shutIn) {
+        return day(c, today, shutIn, 1);
+    }
+
+    /** @param tribes how much of what its tribes should bring reaches it, 0 to 1 */
+    public static Step day(RivalCity c, long today, boolean shutIn, double tribes) {
         Stockpile s = c.stock();
-        if (!shutIn) for (var e : income(c).entrySet()) s = s.add(e.getKey(), e.getValue());
+        if (!shutIn) for (var e : income(c, tribes).entrySet()) s = s.add(e.getKey(), e.getValue());
         long food = s.amount(Resource.FOOD) - upkeep(c);
         s = s.add(Resource.FOOD, -Math.min(s.amount(Resource.FOOD), upkeep(c)));
         RivalCity fed = c.withStock(s).withLastDay(today);
@@ -230,11 +240,15 @@ public final class RivalCityRules {
     }
 
     public static RivalCity catchUp(RivalCity c, long today, boolean shutIn) {
+        return catchUp(c, today, shutIn, 1);
+    }
+
+    public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes) {
         long behind = today - c.lastDay();
         if (behind <= 0) return c;
         int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
         RivalCity cur = c;
-        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn).city();
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes).city();
         return cur.withLastDay(today);
     }
 

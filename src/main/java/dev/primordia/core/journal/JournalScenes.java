@@ -356,6 +356,10 @@ public final class JournalScenes {
                     step("Pick who leads it.", "One of your heroes, at a market keeper.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("It trades by itself.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Take your share.", "A part of what it earns, each day.", kin(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
+            new Scene("trade_agreements", List.of(
+                    step("Ask a ruler.", "At the bell of its capital, about trade.", you(Spot.LEFT), kin(Spot.RIGHT)),
+                    step("Caravans come.", "Each visit to your cities pays.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Keep the peace.", "Only a war ends it early.", you(Spot.LEFT), item("minecraft:paper", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),
@@ -731,6 +735,10 @@ public final class JournalScenes {
                     step("Win the guards over, or beat them.", "Not both.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
                     step("Dig the ribs, then the skull.", "A part, once for each player.", you(Spot.LEFT), item("minecraft:suspicious_gravel", Spot.MID), item("minecraft:bone", Spot.ABOVE_MID)),
                     step("Sneak bones from a sleeping giant.", "Or fell it.", you(Spot.LEFT), item("minecraft:bone", Spot.MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)))),
+            new Scene("low_finds", List.of(
+                    step("Follow the hint.", "Within 56 blocks of a find below.", you(Spot.LEFT), item("minecraft:nautilus_shell", Spot.RIGHT)),
+                    step("Under the sea, look for bubbles.", "Warm chimneys heal you.", you(Spot.LEFT), item("minecraft:basalt", Spot.RIGHT), glyph("icon_health", Spot.ABOVE_LEFT)),
+                    step("In the rock, look for a hollow.", "Three ways lead in.", you(Spot.LEFT), item("minecraft:amethyst_block", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("free_peoples", List.of(
                     step("Find a free tribe.", "Three live near where you began.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), wild(Spot.RIGHT)),
                     step("Keep the peace, or don't.", "It fights back, but won't chase you far.", you(Spot.LEFT), wild(Spot.RIGHT)),

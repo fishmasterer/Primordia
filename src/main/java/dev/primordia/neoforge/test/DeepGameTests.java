@@ -10,6 +10,7 @@ import java.util.Optional;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.voyage.Meal;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.CrewRights;
@@ -22,6 +23,7 @@ import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.Galleys;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
 import dev.primordia.neoforge.voyage.PlanetLife;
@@ -678,6 +680,10 @@ public final class DeepGameTests {
                     p.stopRiding();
                     p.teleportTo(at[0] + 40, at[1], at[2]);
                     check(helper, !Planets.sheltered(p) && Planets.cover(p, Deep.around(p)) < 1, "Outside, away from the ship, there is no air");
+                    // The Galley's tea: half as fast out here, and over once back aboard.
+                    Galleys.forTestsEat(p, Meal.TEA);
+                    Galleys.forTestsSecond(p);
+                    check(helper, Galleys.eaten(p).equals(java.util.Optional.of(Meal.TEA)) && Galleys.pace(p, Deep.around(p)) == Meal.PACE, "Honey Tea helps against no air: " + Galleys.pace(p, Deep.around(p)));
                     Deep.forTestsSeconds(p, 70);
                     check(helper, p.getVehicle() == null && p.distanceTo(c.ship()) > 30, "With the ship in reach nobody fetches them");
                     p.teleportTo(at[0], 430, at[2]);
@@ -686,6 +692,8 @@ public final class DeepGameTests {
                 }))
                 .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated again"))
                 .thenExecuteAfter(2, step(c, () -> {
+                    Galleys.forTestsSecond(p);
+                    check(helper, Galleys.eaten(p).isEmpty(), "Back aboard the meal is over");
                     // A pilot whose game doesn't hold them back can't fly to the next star.
                     c.fly(at[0] + SystemLayout.CELL, at[1], at[2]);
                 }))

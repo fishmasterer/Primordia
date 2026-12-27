@@ -55,11 +55,24 @@ public final class DailyInstincts {
         return dev.primordia.core.stage.Stage.TRIBE.equals(dev.primordia.neoforge.stage.Stages.current(p));
     }
 
+    private static dev.primordia.core.dwell.Dwelling born(ServerPlayer p) {
+        return dev.primordia.neoforge.dwell.PlayerElements.body(p).born();
+    }
+
+    /** Every two seconds: whether they have gone far enough from every Nest of theirs, when today asks for it. */
+    public static void roam(ServerPlayer p) {
+        if (!active(p) || today(p).stream().noneMatch(t -> t.kind() == Kind.ROAM && !t.done())) return;
+        var nest = dev.primordia.neoforge.nest.NestLedger.nearest(p);
+        if (nest.isEmpty() || !nest.get().dimension().equals(p.level().dimension())) return;
+        double dx = nest.get().pos().getX() + 0.5 - p.getX(), dz = nest.get().pos().getZ() + 0.5 - p.getZ();
+        if (dx * dx + dz * dz >= (double) Instincts.ROAM_BLOCKS * Instincts.ROAM_BLOCKS) record(p, Kind.ROAM);
+    }
+
     private static List<Kind> roll(ServerPlayer p, long day, boolean tribe) {
         var diet = dev.primordia.neoforge.form.Forms.diet(p);
         long seed = p.getUUID().getMostSignificantBits();
-        return tribe ? Instincts.pickTribe(day, seed, diet, dev.primordia.neoforge.tribe.Tribes.leadsTribe(p))
-                : Instincts.pick(day, seed, Evolution.get(p).level(), diet);
+        return tribe ? Instincts.pickTribe(day, seed, diet, dev.primordia.neoforge.tribe.Tribes.leadsTribe(p), born(p))
+                : Instincts.pick(day, seed, Evolution.get(p).level(), diet, born(p));
     }
 
     /** Today's instincts, rolling new ones on a new day (or when the player moves into the Tribe stage). */
@@ -132,7 +145,7 @@ public final class DailyInstincts {
         long day = WorldClock.day(p.server);
         boolean tribe = t.getBoolean("tribe");
         Kind next = Instincts.reroll(list.stream().map(Today::kind).toList(), old.kind(), day, p.getUUID().getMostSignificantBits(),
-                Evolution.get(p).level(), dev.primordia.neoforge.form.Forms.diet(p), tribe, dev.primordia.neoforge.tribe.Tribes.leadsTribe(p));
+                Evolution.get(p).level(), dev.primordia.neoforge.form.Forms.diet(p), tribe, dev.primordia.neoforge.tribe.Tribes.leadsTribe(p), born(p));
         if (next == null) return java.util.Optional.of("There's nothing else to swap it for.");
         ListTag kinds = t.getList("kinds", Tag.TAG_STRING);
         kinds.set(index, StringTag.valueOf(next.name()));
@@ -237,5 +250,15 @@ public final class DailyInstincts {
     /** Test hook: forget today's instincts so the next call rolls them again. */
     public static void clear(ServerPlayer p) {
         root(p).remove(TAG);
+    }
+
+    /** For game tests: puts this kind first among today's, not yet done. */
+    public static void forTestsGive(ServerPlayer p, Kind kind) {
+        today(p);
+        CompoundTag t = root(p).getCompound(TAG);
+        t.getList("kinds", Tag.TAG_STRING).set(0, StringTag.valueOf(kind.name()));
+        int[] have = t.getIntArray("have");
+        have[0] = 0;
+        t.putIntArray("have", have);
     }
 }

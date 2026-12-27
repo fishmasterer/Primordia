@@ -53,7 +53,7 @@ public final class WorkshopRules {
     public static final double TEACHES = 0.2;
 
     /** How prosperous a city of this level is, on Bannerlord's scale, where 4,000 is middling. */
-    static double prosperity(int level) {
+    public static double prosperity(int level) {
         return 1_000 * Math.max(1, level);
     }
 

@@ -67,17 +67,8 @@ public final class CaveLifeGameTests {
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(floor).inflate(64), e -> !(e instanceof ServerPlayer))) e.discard();
         fill(level, floor.offset(-R - 2, -3, -R - 2), floor.offset(R + 2, TALL + ROOF, R + 2), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-R, 1, -R), floor.offset(R, TALL, R), Blocks.AIR.defaultBlockState());
-        dark(level, floor);
+        TestLight.settle(level, floor.offset(-R - 2, 0, -R - 2), floor.offset(R + 2, 0, R + 2));
         return floor.above();
-    }
-
-    /** Waits for the daylight to go out of a new cave. Light is worked out on a thread of its own, and on a busy machine a whole test can be over before it. */
-    private static void dark(ServerLevel level, BlockPos floor) {
-        List<java.util.concurrent.CompletableFuture<?>> done = new java.util.ArrayList<>();
-        for (int x = (floor.getX() - R - 2) >> 4; x <= (floor.getX() + R + 2) >> 4; x++) for (int z = (floor.getZ() - R - 2) >> 4; z <= (floor.getZ() + R + 2) >> 4; z++)
-            done.add(level.getChunkSource().getLightEngine().waitForPendingTasks(x, z));
-        level.getChunkSource().getLightEngine().tryScheduleUpdate();
-        level.getServer().managedBlock(() -> done.stream().allMatch(java.util.concurrent.CompletableFuture::isDone));
     }
 
     static void clear(GameTestHelper helper, BlockPos floor) {
@@ -162,14 +153,21 @@ public final class CaveLifeGameTests {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGenome(WildSpawns.designForNiche(4242, "minecraft:plains", level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS), niche(kind)));
         c.moveTo(Vec3.atBottomCenterOf(at));
-        // A clock on which it forages now, and for a while.
+        // A clock on which it forages now, and all through the longest of these tests: a rest is short enough to fall between two looks.
         long id = herd;
-        while (HerdRhythm.phase(Niche.Rhythm.RESTLESS, 0, level.getGameTime(), id) != HerdRhythm.Phase.FORAGE || HerdRhythm.phase(Niche.Rhythm.RESTLESS, 0, level.getGameTime() + 1500, id) != HerdRhythm.Phase.FORAGE) id += 1000;
+        while (!foragesFor(level, id, 2400)) id += 1000;
         c.setWildMark(new WildMark(id, kind, Niche.Context.CAVE, level.getGameTime(), Niche.Rhythm.RESTLESS));
         c.setDwelling(Dwelling.UNDERGROUND);
+        c.setPersistenceRequired(); // or it goes, as wild ones do, half a minute on with no player near
         level.addFreshEntity(c);
         c.setHealth(c.getMaxHealth());
         return c;
+    }
+
+    private static boolean foragesFor(ServerLevel level, long herd, int ticks) {
+        for (int t = 0; t <= ticks; t += 400)
+            if (HerdRhythm.phase(Niche.Rhythm.RESTLESS, 0, level.getGameTime() + t, herd) != HerdRhythm.Phase.FORAGE) return false;
+        return true;
     }
 
     /** Every kind is built as its niche says, in every biome's caves. */
@@ -196,15 +194,16 @@ public final class CaveLifeGameTests {
         BlockPos floor = cave(helper), here = floor.offset(-9, -1, -9), there = floor.offset(9, -1, 9);
         level.setBlockAndUpdate(here, Blocks.MYCELIUM.defaultBlockState());
         for (int i = 0; i < 3; i++) level.setBlockAndUpdate(there.offset(-i, 0, 0), Blocks.MYCELIUM.defaultBlockState());
-        helper.runAfterDelay(20, () -> {
-            CreatureEntity c = one(helper, "mat_grazers", 71, here.above().east());
-            helper.succeedWhen(() -> {
-                if (level.getBlockState(here).is(CaveMeals.GRAZED.get()) && c.foodChain().deep.next() == null) c.foodChain().deep.starve();
-                helper.assertTrue(level.getBlockState(here).is(CaveMeals.GRAZED.get()), "The first is eaten bare" + WildSpawnGameTests.running(c));
-                helper.assertTrue(c.blockPosition().distManhattan(there) < 9, "It goes to the next, " + c.getBbWidth() + " wide: " + c.blockPosition() + WildSpawnGameTests.running(c) + " of " + there + ", " + c.foodChain().deep.next());
-                clear(helper, floor);
-            });
-        });
+        CreatureEntity[] of = new CreatureEntity[1];
+        helper.startSequence().thenWaitUntil(() -> // a cave this new keeps its daylight a while, and nothing in the light is a garden
+                helper.assertTrue(CaveMeals.garden(level, here) && CaveMeals.garden(level, there), "Dark enough for both gardens")
+        ).thenExecute(() -> of[0] = one(helper, "mat_grazers", 71, here.above().east())).thenWaitUntil(() -> {
+            CreatureEntity c = of[0];
+            if (level.getBlockState(here).is(CaveMeals.GRAZED.get()) && c.foodChain().deep.next() == null) c.foodChain().deep.starve();
+            helper.assertTrue(level.getBlockState(here).is(CaveMeals.GRAZED.get()), "The first is eaten bare" + WildSpawnGameTests.running(c));
+            helper.assertTrue(c.blockPosition().distManhattan(there) < 9, "It goes to the next, " + c.getBbWidth() + " wide: " + c.blockPosition() + WildSpawnGameTests.running(c) + " of " + there + ", " + c.foodChain().deep.next());
+            clear(helper, floor);
+        }).thenSucceed();
     }
 
     /** A digger opens a grub nest, and makes for a crack in the rock when something is after it. */

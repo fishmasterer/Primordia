@@ -17,6 +17,7 @@ import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
+import dev.primordia.neoforge.civ.rival.TradeAgreements;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -125,7 +126,7 @@ public final class RealmWars {
     }
 
     /** Every side's cities that count, by side. */
-    static Map<UUID, List<RivalCity>> sides(MinecraftServer server) {
+    public static Map<UUID, List<RivalCity>> sides(MinecraftServer server) {
         Map<UUID, List<RivalCity>> out = new LinkedHashMap<>();
         RivalCityData.get(server).all().stream().filter(c -> counts(server, c)).sorted(Comparator.comparing(RivalCity::id))
                 .forEach(c -> out.computeIfAbsent(side(server, c.id()), k -> new ArrayList<>()).add(c));
@@ -173,7 +174,7 @@ public final class RealmWars {
     private static double dislike(MinecraftServer server, Map<UUID, List<RivalCity>> sides, UUID us, UUID them) {
         RivalCity ours = sides.get(us).stream().filter(c -> Civilizations.isSeat(server, c.id())).findFirst().orElse(sides.get(us).get(0));
         RivalCity theirs = sides.get(them).stream().filter(c -> Civilizations.isSeat(server, c.id())).findFirst().orElse(sides.get(them).get(0));
-        return Math.max(0, -RivalMinds.opinion(server, ours, theirs));
+        return Math.min(100, Math.max(0, -RivalMinds.opinion(server, ours, theirs) - TradeAgreements.grudge(server, them, us)));
     }
 
     // ---- the dawn ---------------------------------------------------------------------------------------------------
@@ -189,9 +190,12 @@ public final class RealmWars {
         List<Wars.Realm> realms = sides.entrySet().stream().map(e -> realm(server, e.getKey(), e.getValue())).toList();
         Wars.State was = state(server), kept = was;
         for (Wars.War w : was.wars()) for (UUID s : List.of(w.a(), w.b())) if (!sides.containsKey(s) && !SharedTestWorld.is(server)) kept = kept.without(s, day);
-        Wars.Dawn d = Wars.dawn(kept, realms, (a, b) -> border(sides, a, b), (a, b) -> dislike(server, sides, a, b), day, luck);
+        Wars.Dawn d = Wars.dawn(kept, realms, (a, b) -> border(sides, a, b), (a, b) -> dislike(server, sides, a, b), (a, b) -> TradeAgreements.warGain(server, a, b), day, luck);
         Data.get(server).update(s -> d.state().equals(s) ? s : d.state());
-        for (Wars.Event e : d.events()) told(server, sides, e);
+        for (Wars.Event e : d.events()) {
+            told(server, sides, e);
+            if (e.kind() == Wars.Event.Kind.WAR) TradeAgreements.war(server, e.by(), e.with());
+        }
     }
 
     /** The towns that know a city of either side hear of it. */
@@ -230,6 +234,7 @@ public final class RealmWars {
         int troops = realm(server, a, sides.get(a)).troops() + realm(server, b, sides.get(b)).troops();
         Data.get(server).update(s -> s.with(new Wars.War(a, b, WorldClock.day(server), troops, 0, 0, 0, 0, 0, 0)));
         told(server, sides, new Wars.Event(Wars.Event.Kind.WAR, a, b));
+        TradeAgreements.war(server, a, b);
     }
 
     public static void forTestsPeace(MinecraftServer server, UUID city, UUID other) {
@@ -270,7 +275,7 @@ public final class RealmWars {
         List<Wars.Realm> realms = sides.entrySet().stream().map(e -> realm(server, e.getKey(), e.getValue())).toList();
         Wars.Realm us = realms.stream().filter(r -> r.id().equals(a)).findFirst().orElseThrow(), them = realms.stream().filter(r -> r.id().equals(b)).findFirst().orElseThrow();
         double score = WarRules.war(new WarRules.Side(us.land(), us.strength()), new WarRules.Side(them.land(), them.strength()), Wars.others(state(server), realms, a, null),
-                border(sides, a, b), dislike(server, sides, a, b), us.valour(), us.caution());
+                border(sides, a, b), dislike(server, sides, a, b), us.valour(), us.caution(), TradeAgreements.warGain(server, a, b));
         return Optional.of(new double[]{score, WarRules.ENOUGH * them.land(), us.land(), us.strength(), them.land(), them.strength(), border(sides, a, b)});
     }
 

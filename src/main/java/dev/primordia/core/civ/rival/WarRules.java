@@ -63,12 +63,17 @@ public final class WarRules {
      * @param valour  steps of valour of our ruler, and {@code caution}: a Martial ruler has 1 of the first, a Builder 1 of the second
      */
     public static double war(Side us, Side them, double others, double border, double dislike, int valour, int caution) {
+        return war(us, them, others, border, dislike, valour, caution, 1);
+    }
+
+    /** The same, with what there is to win counting {@code gain}: less for one we have a trade agreement with ({@link TradePacts#WAR_GAIN}). */
+    public static double war(Side us, Side them, double others, double border, double dislike, int valour, int caution, double gain) {
         if (border <= 0 || us.strength() <= 0) return Double.NEGATIVE_INFINITY;
         double r = (them.strength() + OTHER_WARS * others) / us.strength();
         double benefit = them.land() * pull(r), risk = us.land() * pull(r <= 0 ? Double.MAX_VALUE : 1 / r);
         if (benefit > risk) benefit *= 1 - CHARACTER * valour;
         else risk *= 1 + CHARACTER * caution;
-        return benefit * (0.8 + Math.min(1, border)) - risk + grudge(us, them, dislike);
+        return benefit * gain * (0.8 + Math.min(1, border)) - risk + grudge(us, them, dislike);
     }
 
     /** Dislike counts whole only for a side twice as strong as the one it dislikes. */
