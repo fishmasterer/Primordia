@@ -14,10 +14,12 @@ import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.PracticeDummy;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.diorama.Backdrop;
+import dev.primordia.core.diorama.Country;
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.diorama.Diorama;
 import dev.primordia.core.diorama.Glows;
 import dev.primordia.core.diorama.GroundShadow;
+import dev.primordia.core.diorama.NestBed;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.diorama.Stage;
 import dev.primordia.core.diorama.StageLight;
@@ -72,14 +74,14 @@ public final class EditorStage {
     private static final ResourceLocation SKY = at("editor_sky"), LAND = at("editor_skyline"), SHADOW = at("editor_shadow"), HALO = at("editor_halo"),
             WASH = at("editor_wash");
     /** No tint. */
-    private static final int WHITE = 0xFFFFFF;
+    static final int WHITE = 0xFFFFFF;
     /** What a dark shape's own colours are dimmed by. */
     private static final int SHAPE = 0xFF0C0E11;
 
     private static ResourceLocation at(String path) { return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path); }
 
     /** One corner of a baked block side: where it is, its texture spot, its shade and its tint. */
-    private record Corner(float x, float y, float z, float u, float v, float shade, int tint) {}
+    record Corner(float x, float y, float z, float u, float v, float shade, int tint) {}
 
     /** A prop with its corners baked, and the boxes it throws a shadow with. */
     private record Baked(Diorama.Prop prop, List<Corner> corners, List<OrientedBox> boxes) {}
@@ -117,6 +119,38 @@ public final class EditorStage {
         top = setting.top();
         low = setting.horizon();
         colours = new Tints(mc.level, mc.level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(setting.biome()))));
+    }
+
+    /** What the creature stands in. */
+    public enum Scene {
+        /** The editor's round slice of country, sized to the creature. */
+        SLICE,
+        /** Open country all round, out to the horizon. */
+        WIDE,
+        /** The same, in a Nest of twigs on bare ground, with two eggs. */
+        NEST,
+        /** A beach by the open sea, which lies behind the creature as it is first seen. */
+        SHORE
+    }
+
+    private Scene scene = Scene.SLICE;
+    private WideGround wide;
+    private double ring;
+    /** Which way is away from the viewer as they first saw the creature: where the sea lies. */
+    private Vec3 seaward;
+
+    /**
+     * Stands the creature in another scene, and returns this. Scenes other than {@link Scene#SLICE} are seen through a lens, so
+     * what is far off is small: the middle of the creature's ground is where {@code draw}'s view puts it, and the horizon is
+     * where that view's pitch leaves it. The viewer has to look down a little, or the ground isn't drawn.
+     */
+    public EditorStage scene(Scene s) {
+        if (s != scene && wide != null) {
+            wide.close();
+            wide = null;
+        }
+        scene = s;
+        return this;
     }
 
     /** Draws the creature as a dark shape with no light of its own, or as it is. */
@@ -173,6 +207,10 @@ public final class EditorStage {
     public void draw(GuiGraphics g, int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, boolean pen, double atX, double atZ, Daylight hour,
               List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time, PracticeDummy dummy) {
         g.flush();
+        if (scene != Scene.SLICE) {
+            wide(w, h, view, scale, yaw, pitch, size, hour, boxes, look, genome, time);
+            return;
+        }
         double x = pen ? atX : 0, z = pen ? atZ : 0;
         // The skyline stands on the far edge of the slice, however near the creature is.
         backdrop(w, h, yaw, (float) Stage.horizon(h, pitch, view.transformPosition(new Vector3f()).y - Stage.radius(size) * scale * Math.sin(Math.toRadians(pitch))), hour);
@@ -204,7 +242,7 @@ public final class EditorStage {
                 if (!leans) for (OrientedBox o : p.boxes) cast.add(new OrientedBox(new Vec3(o.center().x() - x, o.center().y() * k, o.center().z() - z), o.ax(), o.ay(), o.az(), o.hx(), o.hy() * k, o.hz(), o.paint()));
             }
             end(b);
-            shade(view, cast, Stage.sun(right, near), light, x, z);
+            shade(view, cast, Stage.sun(right, near), light, x, z, slice.radius() + 1, slice::firm);
         }
         if (dark) flatCreature(view, boxes, look, genome, SHAPE);
         else creature(view, boxes, look, genome, light, glows, right, near);
@@ -215,6 +253,96 @@ public final class EditorStage {
         RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
+    }
+
+    /** How far off the viewer's eye is in the wide scenes, in screen heights: a view 32 degrees tall. */
+    private static final float EYE = 1.74f;
+
+    private void wide(int w, int h, Matrix4f view, float scale, float yaw, float pitch, double size, Daylight hour, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, double time) {
+        float eye = EYE * h, middle = view.transformPosition(new Vector3f()).z;
+        Vec3 right = row(view, 0, 1 / scale), near = right.cross(Vec3.UP).normalize();
+        if (near.dot(row(view, 2, 1 / scale)) < 0) near = near.scale(-1);
+        float horizon = h * 0.5f - eye * (float) Math.tan(Math.toRadians(Math.max(-60, Math.min(60, pitch))));
+        lay(size, eye / scale, near);
+        int haze = Backdrop.haze(setting, hour, low, scene == Scene.SHORE);
+        far(w, h, yaw, horizon, eye, hour);
+        StageLight light = StageLight.of(setting, hour);
+        List<StageLight.Glow> glows = dark || look.glow() == null || look.look() == null ? List.of() : Glows.of(boxes, look.look().glow());
+        // How high over the creature's ground the eye is.
+        boolean above = new Matrix4f(view).invert().transformPosition(new Vector3f(w / 2f, h / 2f, middle + eye)).y > 0.15f;
+        Matrix4f lens = lens(w, h, middle, eye, scale), plain = new Matrix4f();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        RenderSystem.clear(256, Minecraft.ON_OSX);
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(lens, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+        var stack = RenderSystem.getModelViewStack();
+        stack.pushMatrix();
+        stack.set(plain);
+        RenderSystem.applyModelViewMatrix();
+        if (above) {
+            wide.ground(view, lens, light, hour, glows, haze, right, near, size / 2, eye / scale);
+            List<OrientedBox> cast = new ArrayList<>(boxes);
+            cast.addAll(wide.solid);
+            shade(view, cast, Stage.sun(right, near), light, 0, 0, Math.max(Stage.radius(size), (int) Math.ceil(ring) + 1) + 1, wide.country::firm);
+        }
+        if (dark) flatCreature(view, boxes, look, genome, SHAPE);
+        else creature(view, boxes, look, genome, light, glows, right, near);
+        if (above) wide.water(view, lens, haze);
+        halos(view, scale, glows, light);
+        motes(view, scale, time, hour, size);
+        stack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.restoreProjectionMatrix();
+        RenderSystem.clear(256, Minecraft.ON_OSX); // depths through the lens mean nothing to what is drawn next
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(true);
+    }
+
+    /** Lays the wide country, again when the viewer has moved back among its trees or the Nest has to grow. */
+    private void lay(double size, double eye, Vec3 near) {
+        int clear = Math.min(28, (int) Math.ceil((eye + 2) / 4) * 4);
+        double nest = scene == Scene.NEST ? NestBed.radius(size) : 0;
+        if (wide != null && wide.country.clear() >= clear && ring == nest) return;
+        long from = System.nanoTime();
+        if (wide != null) wide.close();
+        ring = nest;
+        if (seaward == null) seaward = near.scale(-1);
+        Country c = scene == Scene.SHORE ? Country.shore(setting, cover, clear, size / 2 + 0.8, seaward.x(), seaward.z(), seed) : Country.land(setting, cover, clear, nest > 0 ? nest + 1.9 : 0, seed);
+        wide = new WideGround(this, setting, c, nest > 0 ? NestBed.of(nest, seaward, seed) : List.of(), scene == Scene.SHORE);
+        com.mojang.logging.LogUtils.getLogger().debug("Laid {} {} in {} ms", setting, scene, (System.nanoTime() - from) / 1_000_000);
+    }
+
+    /**
+     * From the screen's space to what the eye sees: a point as far off as the creature's middle stays where it is, and others
+     * draw toward the middle of the screen, or away from it, by how far off they are.
+     */
+    private static Matrix4f lens(int w, int h, float middle, float eye, float scale) {
+        float first = 0.05f, last = (500 * scale + eye) / eye, a = (last + first) / (last - first), b = -first * (1 + a);
+        return new Matrix4f().zero().m00(2f / w).m30(-1).m11(-2f / h).m31(1).m22(-a / eye).m32(a * (1 + middle / eye) + b).m23(-1 / eye).m33(1 + middle / eye);
+    }
+
+    /** The sky down to the horizon, and what stands on it. */
+    private void far(int w, int h, float yaw, float horizon, float eye, Daylight hour) {
+        paint(hour);
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        Matrix4f m = new Matrix4f();
+        float line = 0.46f, up = Math.max(0, line - horizon / h);
+        if (horizon > 0) flat(m, SKY, 0, 0, w, horizon, 0, up, 1, line);
+        flat(m, SKY, 0, Math.max(0, horizon), w, h, 0, line, 1, line);
+        if (scene != Scene.SHORE) {
+            // As big as it is at that distance: the skyline goes round twice.
+            float px = eye * (float) Math.PI / Backdrop.LAND_W, across = w / px / Backdrop.LAND_W, turn = yaw / 180;
+            RenderSystem.setShaderColor(1, 1, 1, setting.open() ? 0.4f : 0.65f); // deep in the haze, behind land that is in it already
+            flat(m, LAND, 0, horizon - Backdrop.HORIZON * px, w, horizon, turn, 0, turn + across, Backdrop.HORIZON / (float) Backdrop.LAND_H);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
     }
 
     /** Draws a few boxes of a creature over a picture that is done, near the viewer and in the same light. */
@@ -249,12 +377,15 @@ public final class EditorStage {
 
     // ---- the sky ---------------------------------------------------------------------------------------------
 
+    private void paint(Daylight hour) {
+        if (painted == hour) return;
+        skyTexture = upload(SKY, skyTexture, Backdrop.sky(setting, hour, top, low));
+        landTexture = upload(LAND, landTexture, Backdrop.land(setting, hour, low, setting.hills()));
+        painted = hour;
+    }
+
     private void backdrop(int w, int h, float yaw, float horizon, Daylight hour) {
-        if (painted != hour) {
-            skyTexture = upload(SKY, skyTexture, Backdrop.sky(setting, hour, top, low));
-            landTexture = upload(LAND, landTexture, Backdrop.land(setting, hour, low, setting.hills()));
-            painted = hour;
-        }
+        paint(hour);
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -292,7 +423,7 @@ public final class EditorStage {
             List<Corner> c = new ArrayList<>(bakeSides(Diorama.sides(p)));
             List<OrientedBox> boxes = new ArrayList<>();
             for (Diorama.Block b : p.blocks()) {
-                if (!Diorama.full(b.id())) bakePlant(b, c);
+                if (!Diorama.full(b.id())) bakePlant(b, 0, c);
                 else if (p.tall() > 1) boxes.add(new OrientedBox(new Vec3(b.x() + 0.5, b.y() + 0.5, b.z() + 0.5), new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.5, 0.5, 0.5, OrientedBox.Paint.WHITE));
             }
             props.add(new Baked(p, c, boxes));
@@ -309,7 +440,7 @@ public final class EditorStage {
     }
 
     /** The game's own picture of each side: whatever quads the block's model has facing that way. */
-    private List<Corner> bakeSides(List<Diorama.Face> faces) {
+    List<Corner> bakeSides(List<Diorama.Face> faces) {
         List<Corner> out = new ArrayList<>(faces.size() * 4);
         var shaper = Minecraft.getInstance().getBlockRenderer();
         Map<String, BlockState> states = new java.util.HashMap<>();
@@ -340,8 +471,8 @@ public final class EditorStage {
         return f.shade()[best];
     }
 
-    /** All of a plant's quads, lit as its top is and a little darker at the foot. */
-    private void bakePlant(Diorama.Block b, List<Corner> out) {
+    /** All of a plant's quads, lit as its top is and a little darker at the foot, which is {@code foot} up. */
+    void bakePlant(Diorama.Block b, int foot, List<Corner> out) {
         var mc = Minecraft.getInstance();
         BlockState s = state(b.id());
         var model = mc.getBlockRenderer().getBlockModel(s);
@@ -363,7 +494,7 @@ public final class EditorStage {
                 int tint = tint(s, q.getTintIndex());
                 for (int i = 0; i < 4; i++) {
                     float[] v = vertex(q.getVertices(), i);
-                    out.add(new Corner(b.x() + v[0] + (float) nudge.x, b.y() + v[1], b.z() + v[2] + (float) nudge.z, v[3], v[4], b.y() == 0 ? 0.7f + 0.3f * Math.min(1, v[1]) : 1, tint));
+                    out.add(new Corner(b.x() + v[0] + (float) nudge.x, b.y() + v[1], b.z() + v[2] + (float) nudge.z, v[3], v[4], b.y() == foot ? 0.7f + 0.3f * Math.min(1, v[1]) : 1, tint));
                 }
             }
         }
@@ -381,22 +512,32 @@ public final class EditorStage {
         b.addVertex(view, x, y, z).setUv(c.u, c.v).setColor(times(light.land(new Vec3(x, y, z), c.shade, glows), c.tint));
     }
 
-    private static int times(int argb, int rgb) {
+    static int times(int argb, int rgb) {
         if (rgb == WHITE) return argb;
         return argb & 0xFF000000 | (argb >> 16 & 255) * (rgb >> 16 & 255) / 255 << 16 | (argb >> 8 & 255) * (rgb >> 8 & 255) / 255 << 8 | (argb & 255) * (rgb & 255) / 255;
+    }
+
+    /** The picture of what a pool holds. */
+    TextureAtlasSprite surface(String liquid) {
+        boolean lava = liquid.equals("lava");
+        if (!lava && !liquid.equals("water")) return picture(liquid);
+        var fluid = lava ? Fluids.LAVA : Fluids.WATER;
+        return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid).getStillTexture());
+    }
+
+    int waterTint(String liquid) { return liquid.equals("water") ? BiomeColors.getAverageWaterColor(colours, here) & WHITE : WHITE; }
+
+    /** A block's main picture, which is its side where the sides differ. */
+    static TextureAtlasSprite picture(String id) {
+        return Minecraft.getInstance().getBlockRenderer().getBlockModel(state(id)).getParticleIcon(ModelData.EMPTY);
     }
 
     /** The pool's surface, just under the ground's. */
     private void pool(Matrix4f view, double x, double z, StageLight light, List<StageLight.Glow> glows) {
         if (slice == null || slice.pool().isEmpty()) return;
-        var mc = Minecraft.getInstance();
-        boolean lava = slice.liquid().equals("lava"), water = slice.liquid().equals("water");
-        TextureAtlasSprite s;
-        if (water || lava) {
-            var fluid = lava ? net.minecraft.world.level.material.Fluids.LAVA : net.minecraft.world.level.material.Fluids.WATER;
-            s = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid).getStillTexture());
-        } else s = mc.getBlockRenderer().getBlockModel(state(slice.liquid())).getParticleIcon(ModelData.EMPTY);
-        int tint = water ? BiomeColors.getAverageWaterColor(colours, here) & WHITE : WHITE, alpha = lava ? 0xFF000000 : 0xB8000000;
+        boolean lava = slice.liquid().equals("lava");
+        TextureAtlasSprite s = surface(slice.liquid());
+        int tint = waterTint(slice.liquid()), alpha = lava ? 0xFF000000 : 0xB8000000;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -413,8 +554,8 @@ public final class EditorStage {
 
     // ---- the creature and its shadow ---------------------------------------------------------------------------
 
-    private void shade(Matrix4f view, List<OrientedBox> boxes, Vec3 sun, StageLight light, double x, double z) {
-        int reach = slice.radius() + 1, size = reach * 2 * GroundShadow.PX;
+    private void shade(Matrix4f view, List<OrientedBox> boxes, Vec3 sun, StageLight light, double x, double z, int reach, Diorama.Firm ground) {
+        int size = reach * 2 * GroundShadow.PX;
         if (shadow == null || shadow.size() != size) {
             shadow = new GroundShadow(reach);
             shadowTexture = new DynamicTexture(new NativeImage(size, size, true));
@@ -428,7 +569,7 @@ public final class EditorStage {
             int bz = Math.floorDiv(j + oz, GroundShadow.PX);
             for (int i = 0; i < size; ) {
                 int bx = Math.floorDiv(i + ox, GroundShadow.PX), to = Math.min(size, (bx + 1) * GroundShadow.PX - ox);
-                boolean firm = slice.firm(bx, bz);
+                boolean firm = ground.at(bx, bz);
                 for (; i < to; i++) px.setPixelRGBA(i, j, firm ? (int) (shadow.at(i, j) * light.shadow() * 255) << 24 : 0);
             }
         }
@@ -676,5 +817,7 @@ public final class EditorStage {
         skyTexture = landTexture = shadowTexture = haloTexture = washTexture = null;
         shadow = null;
         painted = null;
+        if (wide != null) wide.close();
+        wide = null;
     }
 }
