@@ -1018,6 +1018,8 @@ public final class Roamers {
         if (s != null) {
             s.bearer.setArmyFlag(number);
             name(server, r, s);
+            // An heir who takes over a party in view is seen at once, not the lord who fell.
+            if (r.lord()) RivalLife.cloak(s.bearer, RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080), ruler(server, r), Civilizations.look(server, r.city()));
             return;
         }
         BlockPos at = BlockPos.containing(r.x(), 0, r.z());
