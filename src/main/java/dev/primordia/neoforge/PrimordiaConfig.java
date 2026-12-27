@@ -30,13 +30,13 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
-    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE;
+    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND;
     public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
     public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
-    public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
+    public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_PENS, VEHICLE_FARMING, VEHICLE_SAWS, VEHICLE_TRAWLING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
     public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
@@ -144,8 +144,8 @@ public final class PrimordiaConfig {
         RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
                 "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")
                 .define("rivalCityBuilds", true);
-        CITY_DEALINGS = b.comment("Towns can deal with a rival city's chief: gifts, words, pacts against another city, paid raids, stopping trade, and tribute",
-                "that hostile cities demand (never with raids off or on Peaceful). Off: the chief only talks, and pacts already made do nothing.")
+        CITY_DEALINGS = b.comment("Towns can deal with a rival city's governor: gifts, words, pacts against another city, paid raids, stopping trade, and tribute",
+                "that hostile cities demand (never with raids off or on Peaceful). Off: the governor only talks, and pacts already made do nothing.")
                 .define("cityDealings", true);
         CITY_OFFERS = b.comment("Rival cities come to a town by themselves to offer a pact against a city both dislike, or to demand that it stop trading with their enemy.",
                 "Needs cityDealings. Off: nothing new is asked, and an offer that waits is dropped.").define("cityOffers", true);
@@ -179,6 +179,10 @@ public final class PrimordiaConfig {
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
         TUNNEL_BORING = b.comment("A vehicle with a bore head digs tunnels near the wellsprings its driver's town holds: only natural ground, never near anybody else's land or anything built.",
                 "Off: bore heads dig nothing. Tunnels already dug stay.").define("tunnelBoring", true);
+        VEHICLE_PENS = b.comment("A vehicle with a pen takes up to 4 animals or villagers aboard. Off: none get in. Those aboard can still be let out.").define("vehiclePens", true);
+        VEHICLE_FARMING = b.comment("Reapers cut ripe crops and plant them again, and seed drills till and sow, on nobody's land and their owner's. Off: they do nothing.").define("vehicleFarming", true);
+        VEHICLE_SAWS = b.comment("A vehicle with a saw fells the tree it drives into, on nobody's land and its owner's. Off: it does nothing.").define("vehicleSaws", true);
+        VEHICLE_TRAWLING = b.comment("A boat with a trawl net catches fish as it goes. Off: its net stays empty.").define("vehicleTrawling", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
         PERSONAL_VEHICLES = b.comment("How many vehicles of their own a player may have, built at a Field Workshop with no town needed. They cost no upkeep, carry no weapons",
@@ -292,6 +296,8 @@ public final class PrimordiaConfig {
         WILD_VANILLA_LIFE = b.comment("Primordia's wild life and vanilla's share one food chain: wild meat-eaters hunt wild cows, sheep, pigs, chickens and rabbits,",
                 "vanilla wolves and foxes hunt small wild plant-eaters, and grazing herds crop grass. Never animals that are tamed, named, leashed or on claimed land.",
                 "Off: each side lives as if the other weren't there.").define("wildVanillaLife", true);
+        CAVE_GARDENS_IN_OLD_LAND = b.comment("Caves explored before there were cave gardens get theirs too, once, when that land next loads: patches of fungus, moss and roots with grub nests.",
+                "Never on claimed land or near anything built. Off: gardens grow only in land nobody has been to yet.").define("caveGardensInOldLand", false);
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);
