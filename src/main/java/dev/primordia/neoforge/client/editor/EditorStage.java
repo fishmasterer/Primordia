@@ -58,7 +58,7 @@ import java.util.Map;
  */
 final class EditorStage {
     private static final ResourceLocation SKY = at("editor_sky"), LAND = at("editor_skyline"), SHADOW = at("editor_shadow"), HALO = at("editor_halo"),
-            RING = at("editor_ring"), WASH = at("editor_wash");
+            WASH = at("editor_wash");
     /** No tint. */
     private static final int WHITE = 0xFFFFFF;
 
@@ -85,7 +85,7 @@ final class EditorStage {
     private List<Corner> ground = List.of();
     private List<Baked> props = List.of();
     private GroundShadow shadow;
-    private DynamicTexture shadowTexture, skyTexture, landTexture, haloTexture, ringTexture, washTexture;
+    private DynamicTexture shadowTexture, skyTexture, landTexture, haloTexture, washTexture;
     private Daylight painted;
     /** Whether the slice was laid for the test pen, and how far that one reaches: past every corner the creature can walk to. */
     private boolean forPen;
@@ -532,54 +532,22 @@ final class EditorStage {
         RenderSystem.enableCull();
     }
 
-    /**
-     * Where a dragged part will sit: a soft ring on the body at each of its places, and its twin seen through the body. Draws over
-     * everything there is, so it comes last.
-     *
-     * @param places where each copy is mounted, which way is out of the body there and how wide the ring is
-     */
-    void places(Matrix4f view, List<Place> places, List<OrientedBox> twin, CreatureLooks.Entry look, Genome genome) {
+    /** The far one of a pair being dragged, seen through the body. It draws over everything there is, so it comes last. */
+    void twin(Matrix4f view, List<OrientedBox> twin, CreatureLooks.Entry look, Genome genome) {
         RenderSystem.clear(256, Minecraft.ON_OSX);
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.disableCull();
-        if (!twin.isEmpty()) {
-            // Its nearest sides first, unseen, so that what is behind them doesn't show through.
-            RenderSystem.colorMask(false, false, false, false);
-            flatCreature(view, twin, look, genome, 0xFFFFFFFF);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            flatCreature(view, twin, look, genome, 0x70D8F4FF);
-        }
-        if (ringTexture == null) {
-            Img ring = new Img(64, 64);
-            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
-                double d = Math.hypot(x - 31.5, y - 31.5) / 32, on = Math.exp(-Math.pow((d - 0.74) / 0.075, 2)) + 0.45 * Math.exp(-Math.pow((d - 0.74) / 0.2, 2));
-                ring.set(x, y, (int) (Math.min(1, on) * (d > 1 ? 0 : 1) * 255) << 24 | WHITE);
-            }
-            ringTexture = upload(RING, null, ring);
-        }
-        RenderSystem.disableDepthTest();
+        // Its nearest sides first, unseen, so that what is behind them doesn't show through.
+        RenderSystem.colorMask(false, false, false, false);
+        flatCreature(view, twin, look, genome, 0xFFFFFFFF);
+        RenderSystem.colorMask(true, true, true, true);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, RING);
-        BufferBuilder b = begin();
-        for (Place p : places) {
-            Vec3 a = p.out.cross(Math.abs(p.out.y()) > 0.9 ? new Vec3(1, 0, 0) : Vec3.UP).normalize().scale(p.wide), c = p.out.cross(a.normalize()).normalize().scale(p.wide);
-            int colour = p.hidden ? 0x70D8F4FF : 0xF0FFE0A0;
-            Vec3[] q = {p.at.sub(a).sub(c), p.at.sub(a).add(c), p.at.add(a).add(c), p.at.add(a).sub(c)};
-            for (int i = 0; i < 4; i++) b.addVertex(view, (float) q[i].x(), (float) q[i].y(), (float) q[i].z()).setUv(i / 2, i == 1 || i == 2 ? 1 : 0).setColor(colour);
-        }
-        end(b);
-        RenderSystem.enableDepthTest();
+        flatCreature(view, twin, look, genome, 0x70D8F4FF);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
-
-    /** One place a dragged part sits; {@code hidden} on the far side of the body. */
-    record Place(Vec3 at, Vec3 out, double wide, boolean hidden) {}
 
     /** Boxes in the creature's own colours with no light on them, all tinted alike. */
     private static void flatCreature(Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, int tint) {
@@ -633,8 +601,8 @@ final class EditorStage {
 
     void close() {
         var textures = Minecraft.getInstance().getTextureManager();
-        for (ResourceLocation r : List.of(SKY, LAND, SHADOW, HALO, RING, WASH)) textures.release(r);
-        skyTexture = landTexture = shadowTexture = haloTexture = ringTexture = washTexture = null;
+        for (ResourceLocation r : List.of(SKY, LAND, SHADOW, HALO, WASH)) textures.release(r);
+        skyTexture = landTexture = shadowTexture = haloTexture = washTexture = null;
         shadow = null;
         painted = null;
     }

@@ -2068,7 +2068,7 @@ public class EditorScreen extends Screen {
         }
         if (!pen && !trying && !confirmLeave && paintSlot < 0 && !silhouette && !posing && savedAt == 0) highlightParts(seen, look, buffers, last);
         g.flush();
-        if (drag == Drag.PART && moved && !silhouette && !trying) markPlaces(seen, look, new Matrix4f(last.pose()));
+        if (drag == Drag.PART && moved && !silhouette && !trying) showTwin(seen, look, new Matrix4f(last.pose()));
         if (pen && stage != null) headOfDummy = stage.dummyHead() == null ? null : onScreen(ground, stage.dummyHead().sub(new Vec3(penState.x, 0, penState.z)));
         Lighting.setupFor3DItems();
         ps.popPose();
@@ -2127,29 +2127,21 @@ public class EditorScreen extends Screen {
         return wash == null ? look : stage.wearing(look, wash.at(t));
     }
 
-    // ---- where a dragged part will sit --------------------------------------------------------------------------------
-
-    /** A ring at each place of the part in hand, and its twin on the far side seen through the body. */
-    private void markPlaces(BodyMesher.Built seen, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, Matrix4f here) {
+    /** While one of a pair is dragged, the one on the far side shows through the body. */
+    private void showTwin(BodyMesher.Built seen, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, Matrix4f here) {
         if (stage == null || selected < 0 || selected >= draft.parts().size() || lastPose == null) return;
+        var mounts = PartDrag.mounts(seen, selected);
+        if (mounts.size() < 2) return;
         Vec3 viewer = camera.viewer();
-        List<EditorStage.Place> places = new ArrayList<>();
         List<OrientedBox> twin = new ArrayList<>();
         var spine = new BodyMesher.Spine(lastPose.spine());
-        for (var m : PartDrag.mounts(seen, selected)) {
+        for (var m : mounts) {
             Vec3 at = m.drawn(), out = at.sub(spine.pointAt(EditorGeometry.surfaceAt(at, lastPose.spine()).seg()));
-            out = out.length() < 1e-3 ? Vec3.UP : out.normalize();
-            double facing = out.x() * viewer.x() + out.z() * viewer.z(), wide = 0;
-            boolean hidden = facing < -0.15;
-            for (int i = bodyBoxes; i < seen.boxes().size() && i < seen.owners().size(); i++) {
-                OrientedBox b = seen.boxes().get(i);
-                if (seen.owners().get(i) != selected || b.center().x() * at.x() < 0) continue;
-                wide = Math.max(wide, Math.min(b.hx(), Math.max(b.hy(), b.hz())));
-                if (hidden) twin.add(b);
-            }
-            places.add(new EditorStage.Place(at, out, Math.max(0.14, Math.min(0.4, wide * 1.8)), hidden));
+            if (out.length() < 1e-3 || out.normalize().dot(viewer) >= -0.15) continue;
+            for (int i = bodyBoxes; i < seen.boxes().size() && i < seen.owners().size(); i++)
+                if (seen.owners().get(i) == selected && seen.boxes().get(i).center().x() * at.x() >= 0) twin.add(seen.boxes().get(i));
         }
-        if (!places.isEmpty()) stage.places(here, places, places.size() > 1 ? twin : List.of(), look, draft);
+        if (!twin.isEmpty()) stage.twin(here, twin, look, draft);
     }
 
     // ---- the test pen's dummy ------------------------------------------------------------------------------------------
