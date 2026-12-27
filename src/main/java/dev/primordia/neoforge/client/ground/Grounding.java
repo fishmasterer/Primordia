@@ -11,7 +11,6 @@ import dev.primordia.core.ground.BodyMarks;
 import dev.primordia.core.ground.FootStamp;
 import dev.primordia.core.ground.ShadowMask;
 import dev.primordia.core.ground.SunSlant;
-import dev.primordia.core.look.Img;
 import dev.primordia.core.look.LivingSkin;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
@@ -25,8 +24,6 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -61,7 +58,7 @@ import java.util.List;
 
 /**
  * What ties a creature's body to the place it is in (docs/creature-graphics.md): a shadow of its own shape, prints and dust under its
- * feet, rings on water, what it carries on its hide, and its glow on the ground. {@code CreatureRenderer} hands each body over
+ * feet, rings on water, and what it carries on its hide. {@code CreatureRenderer} hands each body over
  * as it is drawn; the shadows, prints and light are then drawn together once all bodies are. Everything is worked out on
  * this client from where a body is now, so nothing is sent or saved.
  */
@@ -83,13 +80,10 @@ public final class Grounding {
     static final double GIANT = 2.2;
     /** Eyes shine at night up to this far off. */
     static final double SHINE_FAR = 40;
-    /** Glowing bodies that light the ground at once. */
-    static final int POOLS = 8;
 
     private static final Int2ObjectOpenHashMap<Touch> TOUCHES = new Int2ObjectOpenHashMap<>();
     private static final ShadowMask MASK = new ShadowMask();
     private static final List<Touch> SHADOWS = new ArrayList<>();
-    private static final List<double[]> LIGHTS = new ArrayList<>();
     private static ClientLevel world;
     private static boolean was = true;
     private static int casts;
@@ -212,7 +206,6 @@ public final class Grounding {
         if (tier != MeshLod.Tier.KEYFRAME) coat(l, t, cam.distanceToSqr(x, y, z) < COARSE * COARSE * Math.max(1, scale), rig, boxes, bodyBoxes, last, light, overlay);
         if (look != null && look.skin() != null && !e.isInvisible()) shine(l, boxes, look.skin(), last, Math.sqrt(cam.distanceToSqr(x, y, z)));
         long coated = System.nanoTime();
-        if (look != null && look.look() != null && look.glow() != null) glow(e, t, look, level, x, y, z, scale, cam);
         if (!rides && !swims) {
             shadow(e, t, tier, boxes, m, scale, x, y, z, cam, now);
             if (!l.isDeadOrDying()) feet(e, t, pose, m, scale, bodyYaw, cam, level, now);
@@ -404,37 +397,6 @@ public final class Grounding {
         }
     }
 
-    // ---- light ---------------------------------------------------------------------------------------------------
-
-    private static void glow(Entity e, Touch t, CreatureLooks.Entry look, ClientLevel level, double x, double y, double z, float scale, net.minecraft.world.phys.Vec3 cam) {
-        if (t.glowOf != look) {
-            t.glowOf = look;
-            t.glow = glowColour(look.look().glow());
-        }
-        if (t.glow == 0 || cam.distanceToSqr(x, y, z) > 32 * 32) return;
-        int light = LevelRenderer.getLightColor(level, BlockPos.containing(x, y + 0.5, z));
-        double lit = Math.max(LightTexture.block(light) / 15.0, LightTexture.sky(light) / 15.0 * Mth.clamp((level.getSkyDarken(1) - 0.2) / 0.8, 0, 1));
-        double a = 0.5 * Mth.clamp(1 - lit * 1.5, 0, 1) * (t.glow >>> 24) / 255.0 * breath(e, 0);
-        if (a > 0.03) LIGHTS.add(new double[]{x, y, z, 1.4 + 1.5 * Math.min(4, scale), t.glow & 0xFFFFFF, a, cam.distanceToSqr(x, y, z), e.onGround() ? 2 : 4});
-    }
-
-    /** A glow picture's own colour, with how much of it there is (as alpha): a few lit pixels light little. */
-    static int glowColour(Img glow) {
-        if (glow == null) return 0;
-        long r = 0, g = 0, b = 0, n = 0;
-        for (int c : glow.argb()) {
-            if (c >>> 24 < 128) continue;
-            r += c >> 16 & 255;
-            g += c >> 8 & 255;
-            b += c & 255;
-            n++;
-        }
-        if (n == 0) return 0;
-        long most = Math.max(1, Math.max(r, Math.max(g, b)) / n);
-        int a = (int) Math.min(255, 90 + n * 2);
-        return a << 24 | (int) (r / n * 255 / most) << 16 | (int) (g / n * 255 / most) << 8 | (int) (b / n * 255 / most);
-    }
-
     // ---- drawing it all ------------------------------------------------------------------------------------------
 
     @SubscribeEvent
@@ -449,7 +411,6 @@ public final class Grounding {
         if (!on()) {
             Coat.flush();
             SHADOWS.clear();
-            LIGHTS.clear();
             return;
         }
         long began = System.nanoTime();
@@ -480,31 +441,10 @@ public final class Grounding {
         }
         BodyEffects.marks(mc.level, buffers, cam, partial);
         Flocks.draw(mc.level, buffers, cam, e.getFrustum(), partial);
-        if (!LIGHTS.isEmpty()) {
-            LIGHTS.sort(java.util.Comparator.comparingDouble(l -> l[6]));
-            RenderType type = GroundTypes.LIGHT.apply(GroundTypes.pool());
-            VertexConsumer vc = buffers.getBuffer(type);
-            for (double[] l : LIGHTS.subList(0, Math.min(POOLS, LIGHTS.size()))) pool(mc.level, vc, l, cam);
-            buffers.endBatch(type);
-            LIGHTS.clear();
-        }
         spent[3] = System.nanoTime() - began - spent[2];
         for (int i = 0; i < spent.length; i++) {
             cost[i] += (spent[i] - cost[i]) * 0.02;
             spent[i] = 0;
-        }
-    }
-
-    private static void pool(ClientLevel level, VertexConsumer vc, double[] l, net.minecraft.world.phys.Vec3 cam) {
-        double x = l[0], y = l[1], z = l[2], r = l[3];
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int bx = Mth.floor(x - r); bx <= Mth.floor(x + r); bx++) for (int bz = Mth.floor(z - r); bz <= Mth.floor(z + r); bz++) {
-            double top = Surface.top(level, at, bx, y, bz, (int) l[7]);
-            if (Double.isNaN(top)) continue;
-            double x0 = Math.max(bx, x - r), x1 = Math.min(bx + 1, x + r), z0 = Math.max(bz, z - r), z1 = Math.min(bz + 1, z + r);
-            float u0 = (float) ((x0 - x + r) / (2 * r)), u1 = (float) ((x1 - x + r) / (2 * r)), v0 = (float) ((z0 - z + r) / (2 * r)), v1 = (float) ((z1 - z + r) / (2 * r));
-            double a = l[5] * Mth.clamp(1 - Math.abs(top - y) / 4, 0, 1);
-            Prints.quad(vc, x0 - cam.x, z0 - cam.z, x1 - cam.x, z1 - cam.z, top - cam.y + 0.005, u0, v0, u1, v1, (int) (a * 255) << 24 | (int) l[4]);
         }
     }
 
@@ -606,7 +546,6 @@ public final class Grounding {
     private static void leave() {
         TOUCHES.clear();
         SHADOWS.clear();
-        LIGHTS.clear();
         Prints.clear();
         WornLand.clear();
         LivePlants.clear();

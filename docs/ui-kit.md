@@ -87,7 +87,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `CREATURE` | Tide Pool and Creature stages: status card, body editor, specimen and hatch screens, the journal | sea-slate, gold hairline, teal plate |
 | `TRIBE` | Tribe stage: Totem, team screen, the journal | smoked wood, lighter carved-wood cards, painted teal and red band, ochre plate |
 | `CIV` | Civilization stage: Town Hall, towns, offers, Atlas, the journal | dressed sandstone, cream cards, brass rule, navy plate |
-| `WORKSHOP` | the Vehicle Workshop's editor in the Civilization stage (`make_ui_workshop.py`) | nailed oak boards, parchment rows and buttons, a red ribbon |
+| `WORKSHOP` | the paint card of the Vehicle Workshop's editor (`make_ui_workshop.py`); the rest of it is thin | nailed oak boards, parchment buttons |
 | `VOYAGE` | the Shipyard; Voyage stage: colonies, hails | blueprint glass, cyan dashed rule, sky plate |
 | `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
 | `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |

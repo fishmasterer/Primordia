@@ -94,7 +94,7 @@ public final class Fine implements AutoCloseable {
 
     /** The same with the rest in another colour. */
     public void bar(int dots, double x, double y, int wide, String colour, double share, String rest) {
-        int all = wide * 2 + 2, to = share <= 0 ? 0 : share >= 1 ? all : Math.clamp(Math.round(share * wide * 2) + 1, 2, all - 2);
+        int all = wide * 2 + 2, to = dots(share, wide);
         run("bar" + dots + "_" + colour, x, y, all, dots + 4, 0, to);
         run("bar" + dots + "_" + rest, x, y, all, dots + 4, to, all);
     }
@@ -103,7 +103,7 @@ public final class Fine implements AutoCloseable {
     private static final int STRAND = 60, STRAND_H = 15;
 
     /**
-     * The dots {@code from} to {@code to} of a DNA strand {@code wide} fine pixels long: {@code kind} "on", "off" or "glow". {@code turn} is how many dots
+     * The dots {@code from} to {@code to} of a DNA strand: {@code kind} "on", "off" or "glow". {@code turn} is how many dots
      * it has wound on.
      */
     public void strand(String kind, double x, double y, int from, int to, int turn) {
@@ -114,6 +114,19 @@ public final class Fine implements AutoCloseable {
             piece("strand_" + kind, x + at / 2.0, y, STRAND, STRAND_H, u, n);
             at += n;
         }
+    }
+
+    /** A bar with a gold bit after its share, up to {@code more}: what it would be. */
+    public void grown(int dots, double x, double y, int wide, String colour, double share, double more) {
+        int all = wide * 2 + 2, to = dots(share, wide), then = Math.max(to, dots(more, wide));
+        run("bar" + dots + "_" + colour, x, y, all, dots + 4, 0, to);
+        run("bar" + dots + "_" + GOLD, x, y, all, dots + 4, to, then);
+        run("bar" + dots + "_" + OFF, x, y, all, dots + 4, then, all);
+    }
+
+    private static int dots(double share, int wide) {
+        int all = wide * 2 + 2;
+        return share <= 0 ? 0 : share >= 1 ? all : Math.clamp(Math.round(share * wide * 2) + 1, 2, all - 2);
     }
 
     /** The dots {@code from} to {@code to} of a bar {@code all} long: its ends, and its flat middle as often as it takes. */
@@ -165,6 +178,32 @@ public final class Fine implements AutoCloseable {
     /** A thin square frame, {@link #FRAME} wide: {@code kind} "" or "hot", "on" for the chosen one, "room" for an empty place. */
     public void frame(String kind, double x, double y) {
         sprite(kind.isEmpty() ? "square" : "square_" + kind, x - 1, y - 1, FRAME * 2 + 4, FRAME * 2 + 6);
+    }
+
+    /** The same frame round a picture of any size, in fine pixels: its corners as they are, and its sides as long as it takes. */
+    public void frame(String kind, double x, double y, double wide, double high) {
+        x = snap(x) - 1;
+        y = snap(y) - 1;
+        int all = FRAME * 2 + 4, tall = FRAME * 2 + 6, w = (int) Math.round(wide * 2) + 4, h = (int) Math.round(high * 2) + 6, in = 8;
+        for (int dy = 0; dy < h; ) {
+            int v = dy < in ? dy : dy >= h - in ? tall - (h - dy) : in, down = dy < in ? in - dy : dy >= h - in ? h - dy : Math.min(tall - 2 * in, h - in - dy);
+            for (int dx = 0; dx < w; ) {
+                int u = dx < in ? dx : dx >= w - in ? all - (w - dx) : in, on = dx < in ? in - dx : dx >= w - in ? w - dx : Math.min(all - 2 * in, w - in - dx);
+                // The middle of the frame is empty.
+                if (dy < in || dy >= h - in || dx < in || dx >= w - in) part(kind.isEmpty() ? "square" : "square_" + kind, x + dx / 2.0, y + dy / 2.0, all, tall, u, v, on, down);
+                dx += on;
+            }
+            dy += down;
+        }
+    }
+
+    private void part(String name, double x, double y, int wide, int high, int u, int v, int across, int down) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.5f, 0.5f, 1);
+        RenderSystem.enableBlend();
+        g.blitSprite(ResourceLocation.fromNamespaceAndPath("primordia", "tidepool/fine/" + name), wide, high, u, v, 0, 0, across, down);
+        g.pose().popPose();
     }
 
     /** A face filling a square {@link #frame}. */
