@@ -80,7 +80,7 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
-Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. Only the plans are in: no city is built on them yet. Ask `CityShape.outside` how far off one a spot is, never a half-width.
+Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. No city is built on one yet, but each saves the ground it has (`CityGround`). Ask `RivalCity.beyond` and `reach` how far a city goes, never `RivalCityLayout.footprint`.
 
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
@@ -90,12 +90,12 @@ Rival sides go to war and make peace by themselves (`docs/wars.md`, `core/civ/ri
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
 Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.
 
-A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
+A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). One more tribe lives on the sea floor and one in the caves (`docs/low-tribes.md`), each with Meeting Stones on dry land to trade at (`MeetingStones`, world data `primordia_meeting_stones`): ask a tribe's `dwelling()` before you take its camp for dry land. Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
 Each rival city has two or three free tribes that belong to it, feed it and go with it (`docs/villages.md`, `neoforge/tribe/Villages`, world data `primordia_villages`). For free tribes that belong to nobody ask `Villages.onTheirOwn`.
 
-Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; no water or cave tribe or city
-is made yet, but anything that puts or moves a people by dry land asks `dwelling().buildable()` first, and every copy of their records keeps it.
+Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; a world has one
+tribe of the sea and one of the caves and no such city yet, and anything that puts or moves a people by dry land asks `dwelling().buildable()` first, and every copy of their records keeps it.
 
 Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.

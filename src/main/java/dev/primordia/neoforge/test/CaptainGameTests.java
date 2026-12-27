@@ -176,7 +176,7 @@ public final class CaptainGameTests {
         int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
         helper.assertTrue(Duties.give(at.p, at.id(), Duty.guard(x, z).asked()) && at.now().duty().equals(Duty.guard(x, z)), "Guard a spot");
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.PATROL, UUID.randomUUID()).asked()), "No road to nowhere");
-        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(1, 0));
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(0, 0));
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().orElseThrow().x() < x - 1_000, "With no food left they walk home for more");
         Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(100, 0));
@@ -211,6 +211,8 @@ public final class CaptainGameTests {
         Duties.give(at.p, at.id(), Duty.guard(x, z).asked());
         Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
         RivalCity weak = at.foes(4);
+        weak = weak.withGarrison(List.of(weak.roster().garrison().getFirst().withSize(5)));
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(weak);
         RivalArmies.Army raid = at.send(weak, x + 10, z);
         long fund = dev.primordia.neoforge.money.Money.fund(server, at.town.id());
         int there = RivalArmies.number(server, raid.id());
@@ -224,6 +226,8 @@ public final class CaptainGameTests {
         helper.assertTrue(dev.primordia.neoforge.tribe.KinStories.of(server, at.id()).deeds().stream().anyMatch(d -> d.kind() == dev.primordia.core.tribe.KinStory.Kind.WON_BATTLE), "A battle won is told of them");
 
         RivalCity strong = at.foes(200);
+        strong = strong.withGarrison(java.util.Collections.nCopies(5, strong.roster().garrison().getFirst()).stream().map(s -> new dev.primordia.core.civ.war.Squad(UUID.randomUUID(), s.rank(), s.troop(), 8, List.of(), s.species(), s.home(), 0, 0)).toList());
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(strong);
         Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
         RivalArmies.Army host = at.send(strong, x - 40, z);
         there = RivalArmies.number(server, host.id());

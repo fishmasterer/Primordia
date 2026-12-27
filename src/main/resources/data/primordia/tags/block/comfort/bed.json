@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:beds",
+    "primordia:sleeping_nest",
+    "primordia:straw_bed",
+    "primordia:moss_bed",
+    "primordia:kelp_bed",
+    "primordia:shell_bed"
+  ]
+}

@@ -1,8 +1,8 @@
 # Weapons made of pieces
 
 Weapons for a creature's arms, mouth, tail and the part it shoots from, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
-other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, the Tribe championship, and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons and troops learn from them. City championships and horns are still to come.
+other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, championships (`docs/championships.md`), and
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons and troops learn from them. Horns are still to come.
 
 ## The rules (`core/weapon`, no Minecraft)
 
@@ -82,3 +82,12 @@ the piece that sets it, and the pieces lie in pockets of a hide roll. Costs show
 pressing a piece that isn't known. Under 430 by 236 pixels the numbers stand in a row and the pockets show pictures alone.
 On a controller (`ShapeScreenProcessor`) the bumpers change the piece, X the kind, Y tries it and the right stick sizes it.
 Pictures: `-Pshots=shape`.
+
+It only makes weapons and takes them apart. Put it on goes back to the creature editor with the weapon on the body there.
+
+## Made parts (`client/editor/EditorScreen`, `Shelf`)
+
+The last tab of the creature editor's shelf has every weapon the player owns, won or made. A click puts one on the limb it fits, and dragging it out puts
+it on that very limb. The weapons on the draft are a `core/weapon/Dressing`, which Undo goes through together with the body, and Save sends the body first
+and then what is to go on and come off. A weapon is always on the first limb that fits (`WeaponLook.place`), so choosing another moves that limb to the front of the
+body's list. The body saved never knows about weapons.

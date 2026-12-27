@@ -8,7 +8,7 @@ import java.util.OptionalInt;
 /**
  * Where a camp or a city could stand on the sea's bed or inside the rock, judged by the world's noise before any of it
  * is loaded, as {@link dev.primordia.core.civ.rival.DryLand} judges dry land. Each answers with the height of the floor
- * it would stand on. The numbers are first guesses: no such place has been built yet.
+ * it would stand on. A city's numbers are first guesses: none has been built yet.
  */
 public final class DwellSites {
     private DwellSites() {}
@@ -19,13 +19,14 @@ public final class DwellSites {
      * @param half  blocks from its middle to its edge
      * @param room  blocks its buildings and the way over them take up; a landmark may stand higher where there is more
      * @param steep how far the seabed may rise and fall across it
+     * @param caves how many of the places looked at in the rock must be open cave already, so that there is a way to it
      */
-    public record Need(int half, int room, int steep) {
-        /** A tribe's camp, as wide as one on land. */
-        public static final Need CAMP = new Need(18, 8, 10);
+    public record Need(int half, int room, int steep, int caves) {
+        /** A tribe's camp, as wide as one on land and as high as its great shell or its hall. */
+        public static final Need CAMP = new Need(18, 12, 10, 3);
 
         /** A city, {@code half} out from its middle when full grown. */
-        public static Need city(int half) { return new Need(half, 16, 14); }
+        public static Need city(int half) { return new Need(half, 16, 14, 0); }
     }
 
     /** The world's rock by its noise. Lava and water in caves count as open. */
@@ -67,7 +68,7 @@ public final class DwellSites {
     /**
      * The floor of a place in the rock round {@code x, z}, between {@code lowest} and the ground: the height with the
      * most open cave to stand in, the highest of equals. The rest is to be dug out, so a place with no cave fits too.
-     * Empty where the ground is too low over it.
+     * Empty where the ground is too low over it, or there is less cave than it needs.
      */
     public static OptionalInt inRock(CoastRules.Land land, Rock rock, int x, int z, int lowest, Need need) {
         int highest = Integer.MAX_VALUE;
@@ -83,7 +84,7 @@ public final class DwellSites {
                 best = y;
             }
         }
-        return OptionalInt.of(best);
+        return most < need.caves() ? OptionalInt.empty() : OptionalInt.of(best);
     }
 
     /** How many of the places looked at in a hollow with its floor at {@code y} are open already. */

@@ -284,6 +284,12 @@ tasks.register('scaleBench', JavaExec) {
     mainClass = 'dev.primordia.core.ScaleBench'
     args = [project.findProperty('creatures') ?: '24']
 }
+tasks.register('townBench', JavaExec) {
+    group = 'verification'
+    description = 'Times posing and building one sculpted body, as a town does for its nearest citizens every frame.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TownBench'
+}
 tasks.register('lookPreview', JavaExec) {
     group = 'verification'
     description = 'Renders creatures in the Tidepool look to a PNG (software rasteriser, no game needed).'
@@ -648,6 +654,13 @@ tasks.register('bigCityTests', JavaExec) {
     mainClass = 'dev.primordia.core.BigCityTests'
 }
 tasks.named('check') { dependsOn 'bigCityTests' }
+tasks.register('colosseumTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the colosseum.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ColosseumTests'
+}
+tasks.named('check') { dependsOn 'colosseumTests' }
 tasks.register('moodTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free town mood rule tests.'

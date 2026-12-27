@@ -1,7 +1,11 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.dwell.DwellSites.Need;
+import dev.primordia.core.dwell.Dwelling;
+import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.EarlyPeoplesRules;
+import dev.primordia.core.tribe.LowTribeRules;
 import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalKind;
 import dev.primordia.core.tribe.RivalPersonality;
@@ -10,13 +14,13 @@ import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.StoneTrade;
 import dev.primordia.core.tribe.RivalRules.Mood;
 import dev.primordia.core.tribe.MusicRules;
 import dev.primordia.core.tribe.MusicRules.Instrument;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.TradeDeals;
 import dev.primordia.core.tribe.PactRules;
-import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.NetherCampRules;
 import dev.primordia.core.tribe.RivalTribe.Route;
 import dev.primordia.core.tribe.RivalView;
@@ -58,8 +62,66 @@ public final class RivalTests {
         playtestDec22();
         routines();
         earlyPeoples();
+        lowTribes();
+        meetingStones();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The tribes of the sea and the caves: where they are looked for, and camps whose blocks their builders can stand up. */
+    static void lowTribes() {
+        boolean near = true, far = true, same = true;
+        for (Dwelling home : LowTribeRules.HOMES) for (long seed = 1; seed <= 100; seed++) for (int n = 0; n < 2 * LowTribeRules.tries(home); n++) {
+            RivalRules.Spot s = LowTribeRules.spot(seed, home, n, 100, -60);
+            double d = Math.hypot(s.x() - 100, s.z() + 60);
+            if (n < LowTribeRules.tries(home)) near &= d >= LowTribeRules.FROM && d <= LowTribeRules.TO;
+            else far &= d >= LowTribeRules.TO && d <= LowTribeRules.FAR;
+            same &= s.equals(LowTribeRules.spot(seed, home, n, 100, -60));
+        }
+        check("low tribes are looked for near spawn, then further out, the same for the same seed", near && far && same);
+        for (Dwelling home : LowTribeRules.HOMES) for (RivalKind kind : RivalKind.values()) {
+            var plan = CampPlan.low(home, "cyan", 7, kind);
+            String what = home + " " + kind + ": ";
+            CampPlan.Pos totem = CampPlan.totem(0);
+            check(what + "its Totem stands where every camp's does", plan.getOrDefault(totem, "").contains("half=lower") && plan.getOrDefault(new CampPlan.Pos(totem.x(), totem.y() + 1, totem.z()), "").contains("half=upper"));
+            boolean way = true;
+            for (int z = 4; z <= 14; z++) for (int y = 1; y <= 3; y++) way &= plan.getOrDefault(new CampPlan.Pos(0, y, z), "minecraft:air").equals("minecraft:air");
+            check(what + "the way in is open", way);
+            if (home == Dwelling.WATER) {
+                check(what + "nothing that water washes away", plan.values().stream().noneMatch(b -> b.contains("carpet") || b.contains("torch") || b.contains("banner") || b.contains("campfire")));
+                check(what + "it fits under the water kept over it", plan.keySet().stream().allMatch(p -> p.y() <= Need.CAMP.room()));
+            } else {
+                var out = plan.entrySet().stream().filter(e -> e.getKey().y() > 0 && !e.getValue().equals("minecraft:air") && !LowTribeRules.wall(e.getKey().x(), e.getKey().z()))
+                        .filter(e -> e.getKey().y() > LowTribeRules.hall(e.getKey().x(), e.getKey().z())).findFirst();
+                check(what + "all of it stands in the hall that is dug: " + out, out.isEmpty());
+            }
+        }
+        check("the hall stops at its two walls", LowTribeRules.hall(0, -9) > 0 && LowTribeRules.hall(0, -10) == 0 && LowTribeRules.hall(11, 0) > 0 && LowTribeRules.hall(12, 0) == 0);
+    }
+
+    /** The Meeting Stones: a pool that holds its water, ways in on all four sides, and trades that make sense. */
+    static void meetingStones() {
+        for (Dwelling home : Dwelling.values()) {
+            var offers = StoneTrade.of(home);
+            if (home.buildable() || home == Dwelling.AIR) {
+                check(home + " has no Meeting Stones", offers.isEmpty());
+                continue;
+            }
+            check(home + " sells what helps you stay below, and never swaps a thing for itself", offers.stream().anyMatch(o -> o.good().startsWith("primordia:"))
+                    && offers.stream().allMatch(o -> !o.cost().equals(o.good()) && o.asks() > 0 && o.gives() > 0 && o.times() > 0));
+            check(home + " takes nothing it sells", offers.stream().noneMatch(o -> offers.stream().anyMatch(p -> p.good().equals(o.cost()))));
+            var plan = CampPlan.stones(home, "cyan");
+            check(home + ": the stone is in the middle", "primordia:meeting_stone".equals(plan.get(new CampPlan.Pos(0, 1, 0))));
+            boolean holds = true, way = true, square = true;
+            for (var e : plan.entrySet()) if (e.getValue().equals("minecraft:water")) for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}})
+                holds &= plan.containsKey(new CampPlan.Pos(e.getKey().x() + d[0], e.getKey().y() + d[1], e.getKey().z() + d[2]));
+            for (int out = 2; out <= 8; out++) for (int y = 1; y <= 3; y++)
+                for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) way &= !plan.containsKey(new CampPlan.Pos(d[0] * out, y, d[1] * out));
+            for (var p : plan.keySet()) if (p.y() > 0) square &= plan.containsKey(new CampPlan.Pos(-p.x(), p.y(), -p.z()));
+            check(home + ": the pool holds its water", holds);
+            check(home + ": every gate is open", way);
+            check(home + ": it is the same from both sides", square);
+        }
     }
 
     /** The young world: three free tribes round spawn, asleep until a tribe settles near one. */

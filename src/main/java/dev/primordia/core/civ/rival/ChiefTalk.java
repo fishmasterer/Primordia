@@ -138,8 +138,8 @@ public final class ChiefTalk {
                     "Passing through? Keep passing."}};
 
     static final String[][] ADVICE = {
-            {"Strength is the only coin I count. Prove yours at our Games, or at our gates.",
-                    "Win our Games or lay siege to our walls. Either way, {c} will respect you."},
+            {"Strength is the only coin I count. Prove yours in our colosseum, or at our gates.",
+                    "Win our championship or lay siege to our walls. Either way, {c} will respect you."},
             {"Open a road to our market and we'll both grow rich. My keeper by the stall sets the terms.",
                     "Trade routes, Fairs, full crates. That's how you win a Merchant's heart."},
             {"Come and sing at our Song festival. Trade means little to my people.",

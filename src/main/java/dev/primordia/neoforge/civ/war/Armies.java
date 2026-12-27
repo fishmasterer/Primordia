@@ -175,7 +175,7 @@ public final class Armies {
 
     /** The most troops a party may have before some leave it. */
     public static int most(MinecraftServer server, UUID town) {
-        return RosterRules.party(0, marshal(server, town));
+        return RosterRules.party(TownSavedData.get(server).get(town).map(Town::level).orElse(1), marshal(server, town));
     }
 
     /** The same for a player's own, with the heroes beside them. */
@@ -228,7 +228,7 @@ public final class Armies {
     /** A player's party is made of these from now on, {@code more} of whom have just been hired. Those bring food for their first days. */
     static void join(ServerPlayer p, Town t, Roster roster, int more) {
         put(p, t, roster, of(p).map(Party::captives).orElse(Captives.NONE), false);
-        of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + RosterRules.eats(more) * RosterRules.PACK_DAYS, x.hungry())));
+        of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + (RosterRules.eats(x.mouths()) - RosterRules.eats(x.mouths() - more)) * RosterRules.PACK_DAYS, x.hungry())));
     }
 
     /** A player's party is made of these from now on, with these captives. It packs food for its first days from the town's store, if it stands by it. */
@@ -546,6 +546,11 @@ public final class Armies {
     /** The party a creature walks for, as its bearer or behind it. */
     public static Optional<UUID> walksFor(CreatureEntity c) {
         return BEARERS.get().values().stream().filter(b -> b.creature == c || b.column.stream().anyMatch(w -> w.creature() == c)).map(b -> b.party).findFirst();
+    }
+
+    /** Whether a creature walks for this player's own party, or for one a companion leads for them. */
+    public static boolean leads(ServerPlayer p, CreatureEntity c) {
+        return walksFor(c).flatMap(id -> get(p.server, id)).filter(party -> player(p.server, party) == p).isPresent();
     }
 
     /** One stack of an army, and how many of it can fight now. */

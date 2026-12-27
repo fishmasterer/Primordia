@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Garrisons;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.roam.Roamer.Goal;
@@ -151,7 +150,7 @@ public final class LordSieges {
 
     private static List<Roamer> near(Roamers.Work w, RivalCity c) {
         List<UUID> realm = Roamers.realm(w.server, c.id());
-        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(c.dim()) && realm.contains(o.city()) && o.from(c.x(), c.z()) <= RivalCityLayout.footprint(c.size()) + RoamRules.DEFENDS).toList();
+        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(c.dim()) && realm.contains(o.city()) && o.from(c.x(), c.z()) <= c.reach() + RoamRules.DEFENDS).toList();
     }
 
     private static int wall(MinecraftServer server, RivalCity c) {

@@ -153,7 +153,7 @@ public final class RivalLife {
         /** Whether this is a camp member with nothing more pressing to do. */
         private boolean free() {
             if (!c.isAlive() || c.getTarget() != null || c.isBaby() || c.isDowned() || !(c.level() instanceof ServerLevel)) return false;
-            if (!RivalCamps.rivalOf(c).isPresent() || RivalRaids.isRaider(c)) return false;
+            if (!RivalCamps.rivalOf(c).isPresent() || RivalRaids.isRaider(c) || MeetingStones.isEnvoy(c)) return false;
             if (c.recovery().fighting()) return false; // a chief in a champion's fight
             return !RivalCamps.running(c.getServer(), RivalCamps.rivalOf(c).get());
         }
@@ -234,7 +234,14 @@ public final class RivalLife {
         private Activity work() {
             if (workBlock == null) return Activity.WORK;
             BlockState s = c.level().getBlockState(workBlock);
-            return s.getFluidState().is(FluidTags.WATER) ? Activity.FISH : gathered(s) ? Activity.HARVEST : s.is(BlockTags.CAMPFIRES) ? Activity.KINDLE : Activity.HAMMER;
+            return seaPlant(s) ? Activity.HARVEST : s.getFluidState().is(FluidTags.WATER) ? Activity.FISH : gathered(s) ? Activity.HARVEST : s.is(BlockTags.CAMPFIRES) ? Activity.KINDLE : Activity.HAMMER;
+        }
+
+        /** A spot of its own camp's floor, under the water or the rock for a people that lives there. */
+        private Vec3 ground(ServerLevel level, int x, int z, int y) {
+            if (c.dwelling() == dev.primordia.core.dwell.Dwelling.LAND) return groundAt(level, x, z, y);
+            Vec3 there = LowTribes.floorAt(level, x, z, y - 1, c.livesInWater());
+            return there != null ? there : c.position();
         }
 
         // ---- choosing what to do next -----------------------------------------------------------------------------
@@ -262,7 +269,7 @@ public final class RivalLife {
             Role role = roleOf(c).orElse(Role.GATHERER);
             if (phase == Phase.SLEEP && !RivalRoutineRules.sleeps(role) || phase == Phase.WORK && role == Role.GUARD) {
                 int[] o = RivalRoutineRules.post(slot, turn++);
-                stand = groundAt(level, totem.getX() + o[0], totem.getZ() + o[1], totem.getY());
+                stand = ground(level, totem.getX() + o[0], totem.getZ() + o[1], totem.getY());
                 look = new Vec3(totem.getX() + o[0] * 3, stand.y + 1, totem.getZ() + o[1] * 3); // out over the land
                 doing = Doing.LOOK_OUT;
                 timer = 300 + rng.nextInt(200);
@@ -270,7 +277,7 @@ public final class RivalLife {
             }
             if (phase == Phase.GATHER || phase == Phase.SLEEP || phase == Phase.WAKE) {
                 int[] o = RivalRoutineRules.place(slot, phase);
-                stand = groundAt(level, fire.getX() + o[0], fire.getZ() + o[1], fire.getY());
+                stand = ground(level, fire.getX() + o[0], fire.getZ() + o[1], fire.getY());
                 look = Vec3.atCenterOf(fire);
                 doing = phase == Phase.SLEEP ? Doing.SLEEP : phase == Phase.GATHER && rng.nextInt(5) == 0 ? Doing.CELEBRATE : Doing.SIT;
                 timer = phase == Phase.SLEEP ? 600 : 160 + rng.nextInt(120);
@@ -290,7 +297,7 @@ public final class RivalLife {
                     return planWork(level, rng, totem, Role.GATHERER); // no water near: it forages instead
                 }
                 case GATHERER -> {
-                    BlockPos plant = sample(level, totem, role.range, rng, (p, s) -> gathered(s));
+                    BlockPos plant = sample(level, totem, role.range, rng, (p, s) -> gathered(s) || c.livesInWater() && seaPlant(s));
                     if (plant != null) return workAt(plant, Vec3.atBottomCenterOf(plant));
                 }
                 case BUILDER -> {
@@ -301,7 +308,7 @@ public final class RivalLife {
             }
             // A hunter (or a gatherer with nothing to pick) walks out towards the camp's edge and looks over the land.
             double a = rng.nextDouble() * Math.PI * 2, d = role.range - 4 + rng.nextInt(5);
-            stand = groundAt(level, totem.getX() + (int) Math.round(Math.cos(a) * d), totem.getZ() + (int) Math.round(Math.sin(a) * d), totem.getY());
+            stand = ground(level, totem.getX() + (int) Math.round(Math.cos(a) * d), totem.getZ() + (int) Math.round(Math.sin(a) * d), totem.getY());
             Animal prey = level.getNearestEntity(Animal.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), c, stand.x, stand.y, stand.z,
                     c.getBoundingBox().move(stand.subtract(c.position())).inflate(14));
             look = prey != null ? prey.position() : new Vec3(stand.x + Math.cos(a) * 8, stand.y + 1, stand.z + Math.sin(a) * 8);
@@ -320,14 +327,14 @@ public final class RivalLife {
         /** The chief keeps to its Totem, walks over to one of its members now and then, and sits at the fire at dusk. */
         private boolean planChief(RivalTribe r, ServerLevel level, RandomSource rng, BlockPos totem, BlockPos fire, Phase phase) {
             if (phase == Phase.GATHER) {
-                stand = groundAt(level, fire.getX() + 2, fire.getZ(), fire.getY());
+                stand = ground(level, fire.getX() + 2, fire.getZ(), fire.getY());
                 look = Vec3.atCenterOf(fire);
                 doing = rng.nextInt(4) == 0 ? Doing.CELEBRATE : Doing.SIT;
                 timer = 200;
                 return true;
             }
             int[] o = RivalRoutineRules.post(0, 0);
-            Vec3 home = groundAt(level, totem.getX() + Integer.signum(o[0]) * 2, totem.getZ() + Integer.signum(o[1]) * 2, totem.getY());
+            Vec3 home = ground(level, totem.getX() + Integer.signum(o[0]) * 2, totem.getZ() + Integer.signum(o[1]) * 2, totem.getY());
             if (phase == Phase.SLEEP) {
                 stand = home;
                 look = Vec3.atCenterOf(totem);
@@ -404,6 +411,11 @@ public final class RivalLife {
                 || s.is(Blocks.PUMPKIN) || s.is(Blocks.BAMBOO) || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.VINE)
                 || s.is(Blocks.NETHER_WART) || s.is(Blocks.CRIMSON_ROOTS) || s.is(Blocks.WARPED_ROOTS) || s.is(Blocks.CRIMSON_FUNGUS)
                 || s.is(Blocks.WARPED_FUNGUS) || s.is(Blocks.BROWN_MUSHROOM) || s.is(Blocks.RED_MUSHROOM) || s.is(BlockTags.WART_BLOCKS);
+    }
+
+    /** What grows on the sea floor for a people of the sea to pick. */
+    static boolean seaPlant(BlockState s) {
+        return s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEA_PICKLE) || s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get());
     }
 
     /** What a camp is built of, for a builder to mend: hut walls and posts in any of the land kits. */

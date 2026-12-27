@@ -132,6 +132,7 @@ public final class CityTalk {
                 List<String> news = Favours.news(server, c, t);
                 List<Component> notes = new ArrayList<>();
                 for (int i = 1; i < news.size(); i++) notes.add(Component.literal(news.get(i)));
+                dev.primordia.neoforge.contest.ColosseumFights.news(p).ifPresent(notes::add);
                 chief(p, c, e, news.get(0), notes, List.of(new CityTalkPayload.Action(BACK, "Thank you", "Back to what you were saying.", true)));
             }
             case FOCUS -> {

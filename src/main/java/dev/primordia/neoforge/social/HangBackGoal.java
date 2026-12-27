@@ -25,9 +25,7 @@ public final class HangBackGoal extends Goal {
     }
 
     private boolean free() {
-        return !c.isTame() && !c.impress().active() && c.getTarget() == null && !c.isDowned() && !c.isBattling() && !c.isPassenger() && !c.isApex() && !c.isGiant()
-                && c.groupOwner().isEmpty() && !ImpressEncounter.spokenTo(c) && !dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c)
-                && !dev.primordia.neoforge.civ.CityFolk.is(c);
+        return !Belongs.toSomebody(c) && !c.impress().active() && c.getTarget() == null && !c.isDowned() && !c.isBattling() && !c.isPassenger() && !c.isApex() && !c.isGiant();
     }
 
     @Override
