@@ -5,10 +5,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The systems a tester can try from the Test menu's first page: a one-tap setup, what to try and what should happen. One
+ * What a tester can test from the Test menu: a one-tap setup, what to try and what should happen. One
  * list for three readers: the menu, the guide on screen while playing, and the checklist of each release
  * ({@code docs/test-checklist.md}, written by {@code ./gradlew testChecklist}), so they can't disagree. The titles are the
- * Journal's own names. A new system is one entry here and one setup in {@code civ.CivTests}.
+ * Journal's own names. A new system is one entry here and one setup in {@code civ.CivTests},
+ * {@code debug.EarlyTests} or {@code voyage.SpaceTests}. {@link EarlyGuides} has the stages before the town and {@link LateGuides}
+ * battles and space; the rest is here.
  */
 public final class TestGuides {
     private TestGuides() {}
@@ -34,21 +36,24 @@ public final class TestGuides {
         }
     }
 
-    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    /** The headings of the menu's list. Entries that share one stand together, whatever their constant is called. */
+    static final String TRIBE = "Tribe", TOWN = "Town", PEOPLE = "Town", CITIES = "Other cities", WAR = "War";
     /** The release being worked on. */
     private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
 
-    private static Step step(String action, String expect) { return new Step(action, expect); }
+    static Step step(String action, String expect) { return new Step(action, expect); }
 
-    private static final Shortcut HALL = new Shortcut("To my Hall", "test go hall", "Takes you to your Town Hall"),
+    static final Shortcut HALL = new Shortcut("To my Hall", "test go hall", "Takes you to your Town Hall"),
             DAWN = new Shortcut("Next dawn", "test dawn", "Moves on to tomorrow morning"),
             NIGHT = new Shortcut("Nightfall", "test night", "Moves on to tonight"),
             FINISH = new Shortcut("Finish buildings", "finish", "Everything being built within 64 blocks"),
             CITY = new Shortcut("To the city", "test go city", "Takes you to the city this uses"),
             GOD = new Shortcut("God mode", "test god", "Nothing hurts you. Again to stop"),
-            STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
+            STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town"),
+            HEAL = new Shortcut("Heal all", "test heal", "You and your companions"),
+            CLEAR = new Shortcut("Clean up", "test clear", "Removes what this menu brought in and calls off every raid");
 
-    public static final List<Guide> ALL = List.of(
+    private static final List<Guide> TOWNS = List.of(
             new Guide("claws", "Shaping weapons", TRIBE, "0.41.0", "Weapons for your arms, made of four pieces in the editor.",
                     "A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.",
                     List.of(step("Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.", "The weapon changes as you pick, and each number says what it was."),
@@ -58,7 +63,7 @@ public final class TestGuides {
                             step("Beat a raid on your tribe, or a rival chief for the first time.", "A message says you won a weapon. It is under Yours.")),
                     List.of(new Shortcut("Raid my tribe", "test raid tribe", "Rivals attack your village"), GOD, NIGHT)),
             new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
-                    "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.",
+                    "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use Start as a new player.",
                     List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),
                             step("Or try it with a hill or water close by.", "It warns you how many plots are level and dry. Placing it again builds there anyway."),
                             step("Wait a few minutes near the Hall.", "Citizens raise the big Hall north of the square. If something is in the way, a message says what and where.")),
@@ -190,6 +195,14 @@ public final class TestGuides {
                             step("Beat the raiders, or press Next dawn.", "A message says how it ended. A beaten raid cheers your town up.")),
                     List.of(HALL, GOD, DAWN, new Shortcut("Another raid", "test raid town", "Night falls and a raid starts"), new Shortcut("Call it off", "test clear", "Ends every raid"))));
 
+    /** Every system, in the order of the game. */
+    public static final List<Guide> ALL = java.util.stream.Stream.of(EarlyGuides.ALL, TOWNS, LateGuides.ALL).flatMap(List::stream).toList();
+
+    /** What marks a step as tried: its words, so a step that is changed counts as new. */
+    public static String key(Guide g, Step s) {
+        return g.id() + "/" + Integer.toHexString((s.action() + s.expect()).hashCode());
+    }
+
     public static Optional<Guide> byId(String id) {
         return ALL.stream().filter(g -> g.id().equals(id)).findFirst();
     }
@@ -207,10 +220,10 @@ public final class TestGuides {
         StringBuilder b = new StringBuilder("""
                 # Test checklist
 
-                What to try in each release, and what should happen. The same steps are in the game: press U, then **Try it**. Pick a
-                system, press **Set it up**, and its steps stay on screen while you play. Needs a world with cheats on.
+                What to try in each release, and what should happen. The same steps are in the game: press U and pick
+                what to test, then press **Start this test**. The step you are at stays on screen while you play. Needs a world with cheats on.
 
-                If something else happens, press U, then Show, then Bug report, and say which step it was.
+                If something else happens, press U, then **Broken** beside the step, then **Write bug report**.
 
                 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
                 """);

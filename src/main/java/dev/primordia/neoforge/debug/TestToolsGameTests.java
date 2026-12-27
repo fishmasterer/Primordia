@@ -49,7 +49,8 @@ public final class TestToolsGameTests {
         var commands = helper.getLevel().getServer().getCommands().getDispatcher();
         int buttons = 0;
         List<TestMenuPayload.Tab> pages = new java.util.ArrayList<>(TestMenu.tabs(p));
-        TestMenu.payload(p, false).guides().forEach(g -> pages.add(new TestMenuPayload.Tab("Try it", List.of(new TestMenuPayload.Section(g.title(), g.buttons())))));
+        pages.add(new TestMenuPayload.Tab("Along the bottom", List.of(new TestMenuPayload.Section("Always", TestMenu.always(p)))));
+        TestMenu.payload(p, false).guides().forEach(g -> pages.add(new TestMenuPayload.Tab("Tests", List.of(new TestMenuPayload.Section(g.title(), g.buttons())))));
         for (TestMenuPayload.Tab tab : pages) for (TestMenuPayload.Section s : tab.sections()) for (TestMenuPayload.Button b : s.buttons()) {
             buttons++;
             if (b.kind() == TestMenuPayload.Kind.TYPE) continue; // the player finishes these
@@ -141,7 +142,29 @@ public final class TestToolsGameTests {
         helper.succeed();
     }
 
-    /** Every system on the Try it page sets up, one after the other as a tester would press them, and its steps go on screen. */
+    /** Raids need nothing set up before: whoever has no Nest, tribe or town gets one. A broken step is in the notes until it works. */
+    @GameTest(template = "floor", batch = "test_tools_raids", timeoutTicks = 400)
+    public static void raidsBringWhatTheyNeed(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        TribeGameTests.ownNestsAround(helper, p);
+        TribeGameTests.freeLand(helper);
+        TestTools.reset(p);
+        ok(helper, TestTools.raid(p, "nest"));
+        helper.assertTrue(TestOverlay.nearest(p).isPresent(), "A Nest to raid");
+        TestTools.clear(p);
+        ok(helper, TestTools.raid(p, "tribe"));
+        helper.assertTrue(Tribes.ledBy(p).isPresent(), "A tribe to raid");
+        TestTools.reset(p);
+        TestGuides.Guide g = TestGuides.ALL.getFirst();
+        ok(helper, TestTools.mark(p, g.id(), 2, true));
+        helper.assertTrue(TestTools.broken(p).size() == 1 && TestTools.broken(p).getFirst().startsWith(g.title() + " 2."), "Noted: " + TestTools.broken(p));
+        ok(helper, TestTools.mark(p, g.id(), 2, false));
+        helper.assertTrue(TestTools.broken(p).isEmpty(), "Works now");
+        helper.assertTrue(TestTools.mark(p, g.id(), 9, true).startsWith(SpaceTests.NO), "It has no ninth step");
+        helper.succeed();
+    }
+
+    /** Every system in the Test menu's list sets up, one after the other as a tester would press them, and its steps go on screen. */
     @GameTest(template = "floor", batch = "test_tools_try", timeoutTicks = 200_000) // the setups move the clock on by days
     public static void everySystemSetsUp(GameTestHelper helper) {
         ServerPlayer p = player(helper);
@@ -151,12 +174,15 @@ public final class TestToolsGameTests {
         ChunkPos.rangeClosed(mid, 12).forEach(c -> helper.getLevel().setChunkForced(c.x, c.z, true));
         p.moveTo(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5);
         var run = helper.startSequence().thenIdle(1);
+        java.util.concurrent.atomic.AtomicBoolean town = new java.util.concurrent.atomic.AtomicBoolean();
         for (TestGuides.Guide g : TestGuides.ALL) run.thenExecute(() -> {
-            String said = TestTools.tryOut(p, g.id(), g == TestGuides.ALL.getFirst()); // from scratch, and each goes on from the one before
+            // As a new player where the menu offers nothing else, and otherwise each goes on from the one before.
+            String said = TestTools.tryOut(p, g.id(), g == TestGuides.ALL.getFirst() || EarlyTests.needsFresh(p, g.id()));
             ok(helper, g.id() + ": " + said, said);
-            helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
-            // The founding step is the player's: the next setup finds a tribe and goes on from there. Weapons need only a tribe.
-            helper.assertTrue(Towns.ledBy(p).isPresent() != Set.of("claws", "founding").contains(g.id()), g.id() + " leaves the player with a town, but for these two");
+            helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).equals("@guide " + g.id()), g.id() + "'s step is on screen");
+            // The founding step is the player's: the setups after it find a tribe and go on from there. Those before need no town.
+            helper.assertTrue(Towns.ledBy(p).isPresent() == town.get(), g.id() + (town.get() ? " leaves the player with a town" : " needs no town"));
+            if (g.id().equals("founding")) town.set(true);
             if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0, "The town's wall is finished");
         }).thenIdle(20);
         run.thenExecute(() -> {

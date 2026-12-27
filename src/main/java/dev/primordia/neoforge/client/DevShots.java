@@ -747,16 +747,16 @@ public final class DevShots {
         var uuid = mc.player.getUUID();
         // Two meadows in the sky, far enough apart for a Nest each.
         String[] meadow = {"fill -20 150 -20 20 150 20 minecraft:grass_block", "fill 180 150 -20 220 150 20 minecraft:grass_block"};
-        // The Test menu's nine pages: the top of each, then its end if it scrolls.
+        // The Test menu at two tests and its seven tools: the top of each, then its end if it scrolls.
         if (tick == 1) mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         if (tick >= 100 && tick < 253) {
             if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 17) {
+                case 0 -> s.choose(java.util.List.of("fighting", "siege", "Jump to a stage", "Bosses and raids", "Go somewhere", "Change your town", "Give me things", "Time and weather", "Numbers on screen").get((tick - 100) / 17));
                 case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 17 + 1));
                 case 9 -> {
-                    for (int i = 0; i < 40; i++) s.mouseScrolled(0, 0, 0, -1);
+                    for (int i = 0; i < 40; i++) s.mouseScrolled(mc.getWindow().getGuiScaledWidth() - 80, 100, 0, -1);
                 }
                 case 14 -> shot(mc, "test-menu-" + ((tick - 100) / 17 + 1) + "-end");
-                case 15 -> s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0);
                 default -> { }
             }
             else tick--; // the server may still be making the ground, so wait for its answer

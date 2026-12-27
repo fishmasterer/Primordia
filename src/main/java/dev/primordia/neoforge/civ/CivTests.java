@@ -112,8 +112,21 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
+                case "battle" -> battle(p);
+                case "vehicles" -> vehicles(p);
                 default -> null;
             });
+        } catch (Refused r) {
+            return Optional.of(r.getMessage());
+        }
+    }
+
+    /** Sees that the player leads a tribe or a town, for a tool that needs one. Empty if they do now, else why not. */
+    public static Optional<String> need(ServerPlayer p, String stage) {
+        try {
+            if (stage.equals(Stage.CIVILIZATION)) anyTown(p);
+            else if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
+            return Optional.empty();
         } catch (Refused r) {
             return Optional.of(r.getMessage());
         }
@@ -151,7 +164,7 @@ public final class CivTests {
             if (StageSkip.run(p, stage) == 1) return;
             if (Stages.leadsTribe(p)) break; // the tribe is there now, so its town has to be too
         }
-        throw new Refused("no " + what + " could be founded here (see the message above your hotbar). Try open land, or From scratch");
+        throw new Refused("no " + what + " could be founded here (see the message above your hotbar). Try open land, or Start as a new player");
     }
 
     /**
@@ -237,7 +250,7 @@ public final class CivTests {
         fill(server, t, want.citizens);
         while (Towns.sizeState(server, t).citizens() < want.citizens && raise(server, t, TownBuilding.HOUSE).isPresent()) fill(server, t, want.citizens);
         List<String> short_ = want == CitySize.GREAT_CITY ? List.of() : want.blockers(Towns.sizeState(server, t));
-        if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try From scratch, which looks for flatter land");
+        if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try Start as a new player, which looks for flatter land");
         stock(server, t);
         t = data.get(t.id()).orElseThrow();
         TownWallLayer.finish(server, t);
@@ -331,9 +344,14 @@ public final class CivTests {
     }
 
     /** Tame creatures of the player's beside them, tagged so that {@code test clear} takes them away. */
-    private static List<CreatureEntity> friends(ServerPlayer p, int n) {
+    public static List<CreatureEntity> friends(ServerPlayer p, int n) {
+        return friends(p, n, "starter", "biped", "hexapod");
+    }
+
+    /** The same, of these bodies in turn. */
+    public static List<CreatureEntity> friends(ServerPlayer p, int n, String... kinds) {
         List<CreatureEntity> out = new ArrayList<>();
-        List<String> bodies = List.of("starter", "biped", "hexapod");
+        List<String> bodies = List.of(kinds);
         for (int i = 0; i < n; i++) {
             CreatureEntity c = Primordia.CREATURE.get().create(p.serverLevel());
             if (c == null) break;
@@ -375,7 +393,7 @@ public final class CivTests {
             Optional<RivalCity> c = built(server, t, near(server, t, friend, i), size);
             if (c.isPresent()) return c.get();
         }
-        throw new Refused("no city near found ground to stand on. Try From scratch");
+        throw new Refused("no city near found ground to stand on. Try Start as a new player");
     }
 
     private static Optional<RivalCity> built(MinecraftServer server, Town t, RivalCity c, CitySize size) {
@@ -400,7 +418,7 @@ public final class CivTests {
     // ---- the setups ----------------------------------------------------------------------------------------------------
 
     private static String founding(ServerPlayer p) {
-        if (Towns.ledBy(p).isPresent()) throw new Refused("you lead a town already. Use From scratch");
+        if (Towns.ledBy(p).isPresent()) throw new Refused("you lead a town already. Use Start as a new player");
         if (!Stages.leadsTribe(p)) {
             foundOn(p, Stage.TRIBE, "tribe");
         }
@@ -424,12 +442,37 @@ public final class CivTests {
         return "You have two won weapons and what two more take";
     }
 
+    private static String battle(ServerPlayer p) {
+        command(p, "battlefield fight 24 2");
+        if (dev.primordia.neoforge.civ.field.Fields.phase(p).isEmpty()) throw new Refused("no battlefield could be made now (see the message above your hotbar)");
+        return "The field is being made. You go there in a few seconds";
+    }
+
+    private static String vehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.civ.vehicle.Vehicles.WORKSHOP_ITEM.get(), 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.STICK, 32);
+        give(p, Items.IRON_INGOT, 32);
+        give(p, Items.COPPER_INGOT, 16);
+        give(p, Items.CHEST, 4);
+        give(p, Items.WHITE_WOOL, 16);
+        give(p, Primordia.BONE_WHISTLE.get(), 1);
+        return ready(p, t) + ". You carry a Vehicle Workshop";
+    }
+
+    /** Runs one of the mod's test commands as the player, without its answer in chat. */
+    private static void command(ServerPlayer p, String command) {
+        p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2).withSuppressedOutput(), "primordia " + command);
+    }
+
     private static String greatCity(ServerPlayer p) {
         Town t = town(p, CitySize.GREAT_CITY);
         toHall(p, t);
         if (t.great()) return t.name() + " is a Great City already";
         List<String> missing = CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, t));
-        if (!missing.isEmpty()) throw new Refused("the land has no room for all of it. Still short: " + String.join(", ", missing) + ". Try From scratch on flatter land");
+        if (!missing.isEmpty()) throw new Refused("the land has no room for all of it. Still short: " + String.join(", ", missing) + ". Try Start as a new player on flatter land");
         return ready(p, t) + ". It grows into a Great City within 5 seconds";
     }
 
@@ -578,7 +621,7 @@ public final class CivTests {
         Town t = town(p, CitySize.TOWN);
         byDay(server);
         List<RivalCity> two = pair(server, t);
-        RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try From scratch"));
+        RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try Start as a new player"));
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         for (RivalCity x : two) {
@@ -657,12 +700,16 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
+        if (!PLACES.contains(where)) return NO + "use one of " + String.join(", ", PLACES);
+        if (where.equals("ship")) return SpaceTests.toShip(p);
+        if (where.equals("empire")) return SpaceTests.hail(p);
+        Optional<String> no = need(p, Stage.CIVILIZATION);
+        if (no.isPresent()) return no.get();
         Optional<Town> t = Towns.ledBy(p);
-        if (t.isEmpty()) return NO_TOWN;
         ServerLevel level = Towns.levelOf(p.server, t.get());
         if (level == null) return NO + "your town's world isn't open";
         try {
@@ -758,12 +805,10 @@ public final class CivTests {
     }
 
     public static String favour(ServerPlayer p, String kind) {
-        Optional<Town> t = Towns.ledBy(p);
         Optional<Favour> f = Favour.byId(kind);
-        if (t.isEmpty()) return NO_TOWN;
         if (f.isEmpty()) return NO + "use one of " + String.join(", ", favours());
         try {
-            anyTown(p);
+            Optional<Town> t = Towns.ledBy(p).isPresent() ? Optional.of(anyTown(p)) : Optional.of(town(p, CitySize.TOWN));
             Homes.House h = settled(p.server, t.get());
             Favours.ask(p.server, t.get(), h.plot(), f.get());
             return "";

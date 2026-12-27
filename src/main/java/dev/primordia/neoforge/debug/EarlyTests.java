@@ -1,0 +1,225 @@
+package dev.primordia.neoforge.debug;
+
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.wild.events.WildEventKind;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.CivTests;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.goods.Goods;
+import dev.primordia.neoforge.progress.WildSpawns;
+import dev.primordia.neoforge.stage.SkipToTribe;
+import dev.primordia.neoforge.stage.StageSkip;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.voyage.SpaceTests;
+import dev.primordia.neoforge.wild.events.WildEventDirector;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * The Test menu's setups for the stages before the town: your creature, the Nest and pack, and the tribe. {@link CivTests}
+ * has the town's and {@link SpaceTests} those of the Space stage. Ops only. Every method answers in plain English; one starting with
+ * {@link SpaceTests#NO} is a refusal.
+ */
+final class EarlyTests {
+    private EarlyTests() {}
+
+    private static final String NO = SpaceTests.NO;
+    static final List<String> EVENTS = List.of("night_lurker", "starfall", "visitors", "creature_attack");
+
+    /** Whether a system can only be tried by starting the player over: its beginning is behind them. */
+    static boolean needsFresh(ServerPlayer p, String id) {
+        return switch (id) {
+            case "hatching" -> Forms.isEvolved(p) || Stages.isSpawnling(p) || Stages.leadsTribe(p);
+            case "tide_pool", "found_tribe" -> Stages.leadsTribe(p);
+            case "founding" -> Towns.ledBy(p).isPresent();
+            default -> false;
+        };
+    }
+
+    /** The setups by the id of their guide in {@code core.debug.TestGuides}. Empty for an id that has none here. */
+    static Optional<String> setUp(ServerPlayer p, String id) {
+        return Optional.ofNullable(switch (id) {
+            case "hatching" -> hatching(p);
+            case "tide_pool" -> tidePool(p);
+            case "editor" -> then(TestTools.nest(p, 3), () -> {
+                EvolutionData d = Evolution.get(p);
+                for (String part : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(part);
+                Evolution.set(p, d.addDna(1000));
+                return "Every part is unlocked, and a Nest is beside you";
+            });
+            case "friends" -> then(creature(p, 1), () -> herd(p));
+            case "fighting" -> then(TestTools.nest(p, 3), () -> TestTools.boss(p, "alpha"));
+            case "apex" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
+                CivTests.friends(p, 3);
+                return TestTools.boss(p, "badlands");
+            });
+            case "giants" -> then(creature(p, 4), () -> {
+                CivTests.friends(p, 3);
+                return TestTools.boss(p, "giant");
+            });
+            case "wild_events" -> then(creature(p, 3), () -> {
+                WorldClock.skipToNight(p.server);
+                return herd(p);
+            });
+            case "nest" -> TestTools.nest(p, 3);
+            case "pack" -> then(creature(p, 3), () -> {
+                CivTests.friends(p, 3);
+                give(p, Primordia.BONE_WHISTLE.get(), 1);
+                return "You have three companions and a Bone Whistle";
+            });
+            case "eggs" -> then(creature(p, 1), () -> eggs(p));
+            case "nest_raid" -> then(TestTools.nest(p, 3), () -> TestTools.raid(p, "nest"));
+            case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player"
+                    : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
+            case "kin" -> then(tribe(p), () -> kin(p));
+            case "rivals" -> then(tribe(p), () -> rivals(p));
+            default -> null;
+        });
+    }
+
+    /** The second step's answer if the first went well, else the first's refusal. */
+    private static String then(String first, java.util.function.Supplier<String> next) {
+        return first.startsWith(NO) ? first : next.get();
+    }
+
+    private static void give(ServerPlayer p, ItemLike item, int n) {
+        if (p.getInventory().countItem(item.asItem()) < n) p.getInventory().placeItemBackInInventory(new ItemStack(item, n));
+    }
+
+    /** A creature on land, of at least this evolution level. */
+    private static String creature(ServerPlayer p, int level) {
+        if ((!Forms.isEvolved(p) || Stages.isSpawnling(p)) && StageSkip.run(p, Stage.CREATURE) == 0) return NO + "the Creature stage could not be reached here";
+        return Evolution.get(p).level() < level ? TestTools.level(p, level) : "";
+    }
+
+    private static String hatching(ServerPlayer p) {
+        if (needsFresh(p, "hatching")) return NO + "you have hatched already. Use Start as a new player";
+        give(p, Primordia.NEST_ITEM.get(), 1);
+        give(p, Items.BREAD, 8);
+        give(p, Items.BEEF, 8);
+        return "You are a new player with a Nest to place";
+    }
+
+    private static String tidePool(ServerPlayer p) {
+        if (Stages.leadsTribe(p)) return NO + "you lead a tribe. Use Start as a new player";
+        if (StageSkip.run(p, Stage.TIDE_POOL) == 0) return NO + "there is no room for a pool here";
+        Evolution.set(p, Evolution.get(p).addDna(100));
+        return "You are a Spawnling in a pool";
+    }
+
+    /** Three wild creatures of one kind beside a player, in the open if there is any near. */
+    static String herd(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos middle = DebugTools.inFront(p, 8);
+        var design = WildSpawns.designFor(level, middle, level.getRandom().nextLong());
+        int n = 0;
+        for (int i = 0; i < 3; i++) {
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) break;
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, middle.offset(i * 3 - 3, 0, i % 2 * 3));
+            c.setGenome(design);
+            c.setHealth(c.getMaxHealth());
+            c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot() + 180, 0);
+            c.addTag(TestTools.TAG);
+            if (level.addFreshEntity(c)) n++;
+        }
+        return n == 0 ? NO + "there is no room for them here" : n + " wild " + design.name() + " are in front of you";
+    }
+
+    /** One of the wild's events, round the player now. */
+    static String event(ServerPlayer p, String what) {
+        if (!EVENTS.contains(what)) return NO + "use one of " + String.join(", ", EVENTS);
+        WildEventKind kind = WildEventKind.valueOf(what.toUpperCase(Locale.ROOT));
+        if (kind == WildEventKind.VISITORS) herd(p); // they come for a wild creature
+        if (WildEventDirector.start(p, kind) != null) return "It begins. Watch and listen";
+        return NO + switch (kind) {
+            case NIGHT_LURKER -> "it comes only at night, far from Nests and light. Press Nightfall, or walk away from your Nest";
+            case STARFALL -> "stars fall only at night under a clear sky. Press Nightfall, or clear the weather";
+            case VISITORS -> "the ship needs a wild herd under an open sky. Walk into the open";
+            default -> "they come only in the open, and not twice in a row. Walk into the open, away from your Nest";
+        };
+    }
+
+    private static String eggs(ServerPlayer p) {
+        List<CreatureEntity> four = CivTests.friends(p, 4, "starter");
+        if (four.isEmpty()) return NO + "there is no room for companions here";
+        Item food = four.getFirst().isFood(new ItemStack(Items.BREAD)) ? Items.BREAD : Items.COOKED_BEEF;
+        give(p, food, 32);
+        return "You have " + four.size() + " companions of one kind, and food they eat";
+    }
+
+    /** The player's tribe, or a new one, and them at its Totem. */
+    private static String tribe(ServerPlayer p) {
+        Optional<String> no = CivTests.need(p, Stage.TRIBE);
+        if (no.isPresent()) return no.get();
+        Tribe t = Tribes.ledBy(p).orElseThrow();
+        ServerLevel level = Tribes.levelOf(p.server, t);
+        if (level == null) return NO + "your tribe's world isn't open";
+        BlockPos totem = Tribes.totemPos(t);
+        level.getChunk(totem);
+        if (p.level() != level || !p.blockPosition().closerThan(totem, 24)) stand(p, level, totem.offset(0, 0, 3));
+        return "";
+    }
+
+    private static void stand(ServerPlayer p, ServerLevel level, BlockPos at) {
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+        p.stopRiding();
+        p.teleportTo(level, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, p.getYRot(), 0);
+    }
+
+    private static String kin(ServerPlayer p) {
+        Tribe t = Tribes.ledBy(p).orElseThrow();
+        Tribes.storeFood(p.server, t.id(), 500);
+        if (Tribes.levelOf(p.server, t).getBlockEntity(Tribes.totemPos(t)) instanceof Container stores)
+            for (Item i : List.of(Items.OAK_LOG, Items.OAK_PLANKS, Items.COBBLESTONE)) HopperBlockEntity.addItem(null, stores, new ItemStack(i, 64), null);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.COBBLESTONE, 64);
+        return "You stand at the Totem of " + t.name() + ". It has food, wood and stone";
+    }
+
+    private static String rivals(ServerPlayer p) {
+        Tribe t = Tribes.ledBy(p).orElseThrow();
+        ServerLevel level = Tribes.levelOf(p.server, t);
+        Rivals.appearAll(p.server, t);
+        Optional<RivalTribe> near = Rivals.of(p.server, t.id()).stream().filter(r -> !r.won() && !r.nether() && r.dwelling().buildable())
+                .min(Comparator.comparingDouble(r -> Tribes.totemPos(t).distSqr(new BlockPos(r.camp().x(), t.totem().y(), r.camp().z()))));
+        if (near.isEmpty()) return NO + "no rival tribe is left. Use Start as a new player";
+        RivalTribe r = near.get();
+        stand(p, level, new BlockPos(r.camp().x(), 0, r.camp().z() + 26));
+        p.setYRot(180);
+        give(p, Goods.HIDE_DRUM.get(), 1);
+        give(p, Goods.REED_FLUTE.get(), 1);
+        give(p, Goods.TUSK_HORN.get(), 1);
+        List<Item> food = new ArrayList<>();
+        if (r.diet().accepts(false)) food.add(Items.BREAD);
+        if (r.diet().accepts(true)) food.add(Items.COOKED_BEEF);
+        for (Item i : food) give(p, i, 16);
+        return r.name() + " camp straight north of you. If you don't see it, it is built in a few seconds";
+    }
+}

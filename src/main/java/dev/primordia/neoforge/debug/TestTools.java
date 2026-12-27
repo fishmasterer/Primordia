@@ -100,7 +100,10 @@ public final class TestTools {
     static final List<String[]> HELP = List.of(
             new String[]{"test", "open the Test menu (the U key does the same)"},
             new String[]{"test try <system> [fresh]", "set up a system to try and show its steps; fresh starts you over first"},
-            new String[]{"test go <hall|city|sister|banner>", "go to your Town Hall, the nearest rival city, another city under its ruler, or your War Banner"},
+            new String[]{"test mark <system> <step> <works|broken>", "note a step for the bug report, as the menu's marks do"},
+            new String[]{"test herd", "three wild creatures of one kind in front of you"},
+            new String[]{"test event <" + String.join("|", EarlyTests.EVENTS) + ">", "one of the wild's events, if the land suits it"},
+            new String[]{"test go <hall|city|sister|market|banner|ship|empire>", "go to your Town Hall, the nearest rival city, another city under its ruler, one that trades, your War Banner or your ship, or hail an empire"},
             new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},
             new String[]{"test town stock", "fill your town's stores and its fund"},
             new String[]{"test town arrive", "families on the road reach your town now"},
@@ -166,13 +169,34 @@ public final class TestTools {
         if (g.isEmpty()) return SpaceTests.NO + "use one of " + String.join(", ", TestGuides.ALL.stream().map(TestGuides.Guide::id).toList());
         if (fresh) reset(p);
         long from = System.nanoTime();
-        String said = CivTests.setUp(p, id).orElse(SpaceTests.NO + "nothing sets this up yet");
+        dev.primordia.neoforge.civ.field.Fields.leave(p);
+        SpaceTests.goHome(p);
+        String said = CivTests.setUp(p, id).or(() -> EarlyTests.setUp(p, id)).or(() -> SpaceTests.setUp(p, id)).orElse(SpaceTests.NO + "nothing sets this up yet");
         com.mojang.logging.LogUtils.getLogger().info("Test setup {} at {}: {} ({} ms)", id, p.blockPosition().toShortString(), said, (System.nanoTime() - from) / 1_000_000);
         if (said.startsWith(SpaceTests.NO)) return said;
         TRYING.get().put(p.getUUID(), id);
         if (!DebugTools.showing(p).contains(TestOverlay.GUIDE)) DebugTools.show(p, TestOverlay.GUIDE);
         else DebugTools.overlayTick(p);
-        return said + ". The steps are at the top right";
+        return said + ". What to do is at the top right";
+    }
+
+    /** The steps each player marked as broken, for their next bug report. The marks themselves are kept by the player's game. */
+    private static final ServerScoped<Map<UUID, java.util.SortedSet<String>>> BROKEN = ServerScoped.perPlayer(ConcurrentHashMap::new); // memory-only: the menu sends them again before a report
+
+    /** Notes a step as broken, or takes the note away. Says nothing when it worked, so the chat stays clear. */
+    static String mark(ServerPlayer p, String id, int step, boolean broken) {
+        TestGuides.Guide g = TestGuides.byId(id).orElse(null);
+        if (g == null || step < 1 || step > g.steps().size()) return SpaceTests.NO + "no such step";
+        TestGuides.Step s = g.steps().get(step - 1);
+        String line = g.title() + " " + step + ". Did: " + s.action() + " Should happen: " + s.expect();
+        var mine = BROKEN.get().computeIfAbsent(p.getUUID(), k -> new java.util.concurrent.ConcurrentSkipListSet<>());
+        if (broken) mine.add(line);
+        else mine.remove(line);
+        return "";
+    }
+
+    static List<String> broken(ServerPlayer p) {
+        return List.copyOf(BROKEN.get().getOrDefault(p.getUUID(), java.util.Collections.emptySortedSet()));
     }
 
     // ---- commands -----------------------------------------------------------------------------------------------
@@ -231,6 +255,11 @@ public final class TestTools {
                     return "";
                 })))
                 .then(Commands.literal("try").then(tryIt))
+                .then(Commands.literal("mark").then(Commands.argument("system", StringArgumentType.word()).then(Commands.argument("step", IntegerArgumentType.integer(1, 9))
+                        .then(Commands.literal("works").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), false))))
+                        .then(Commands.literal("broken").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), true)))))))
+                .then(Commands.literal("herd").executes(act((p, c) -> EarlyTests.herd(p))))
+                .then(word("event", s -> EarlyTests.EVENTS, EarlyTests::event))
                 .then(word("go", s -> CivTests.PLACES, CivTests::go))
                 .then(town)
                 .then(Commands.literal("stage").then(stage))
@@ -270,7 +299,7 @@ public final class TestTools {
         if (fresh) reset(p);
         if (to.equals(NEST_STAGE)) return nest(p, 3);
         if (to.equals(SPACE)) return SpaceTests.ready(p) == 1 ? "" : SpaceTests.NO + "space could not be set up here (see above)";
-        return StageSkip.run(p, to) == 1 ? "" : SpaceTests.NO + "see the message above your hotbar. To go back a stage, add fresh (or use Reset)";
+        return StageSkip.run(p, to) == 1 ? "" : SpaceTests.NO + "see the message above your hotbar. To go back a stage, add fresh (or use Start over)";
     }
 
     /** Raises the evolution level by giving the lifetime DNA it takes. */
@@ -398,18 +427,25 @@ public final class TestTools {
 
     public static String raid(ServerPlayer p, String what) {
         MinecraftServer server = p.server;
+        if (!RAIDS.contains(what)) return SpaceTests.NO + "use one of " + String.join(", ", RAIDS);
+        if (!what.equals("nest")) { // whoever has none yet gets the tribe or town that is raided
+            Optional<String> no = what.equals("town") ? Towns.ledBy(p).isPresent() ? Optional.empty() : CivTests.need(p, Stage.CIVILIZATION) : CivTests.need(p, Stage.TRIBE);
+            if (no.isPresent()) return no.get();
+        }
         ServerLevel level = p.serverLevel();
         Optional<Tribe> tribe = Tribes.ledBy(p);
         switch (what) {
             case "nest" -> {
-                NestBlockEntity nest = TestOverlay.nearest(p).orElse(null);
-                if (nest == null) return SpaceTests.NO + "no Nest of yours is loaded here. Try /primordia test nest 3";
+                if (TestOverlay.nearest(p).isEmpty()) {
+                    String said = nest(p, 3);
+                    if (said.startsWith(SpaceTests.NO)) return said;
+                }
+                NestBlockEntity nest = TestOverlay.nearest(p).orElseThrow();
                 Genome g = WildSpawns.designFor(level, nest.getBlockPos(), level.getRandom().nextLong());
                 return Raids.start(p, nest, g.id().toString(), g.name(), g, RAID_WARNING) == null ? SpaceTests.NO + "something called the raid off"
                         : "A raid comes in a few seconds. Stay near your Nest";
             }
             case "tribe" -> {
-                if (tribe.isEmpty()) return SpaceTests.NO + "you lead no tribe";
                 Rivals.appearAll(server, tribe.get());
                 Optional<RivalTribe> r = Rivals.of(server, tribe.get().id()).stream().filter(x -> !x.won() && !x.nether()).findFirst();
                 if (r.isEmpty()) return SpaceTests.NO + "no rival tribe is left to raid you";
@@ -417,14 +453,12 @@ public final class TestTools {
                 return r.get().name() + " raid you in a few seconds. Stay near your Totem";
             }
             case "prowlers" -> {
-                if (tribe.isEmpty()) return SpaceTests.NO + "you lead no tribe";
                 ServerLevel camp = Tribes.levelOf(server, tribe.get());
                 int n = camp == null ? 0 : NightProwlers.spawn(camp, tribe.get(), 3, new Random());
                 return n == 0 ? SpaceTests.NO + "none could come. Stand near your Totem" : n + " prowlers are after your Totem's food";
             }
             case "town" -> {
                 Optional<Town> town = Towns.ledBy(p);
-                if (town.isEmpty()) return SpaceTests.NO + "you lead no town";
                 RivalCityData cities = RivalCityData.get(server);
                 var city = TownRaids.raider(server, town.get()).or(() -> RivalCities.ensureRing(server, town.get()).stream().map(cities::get).flatMap(Optional::stream).findFirst());
                 if (city.isEmpty()) return SpaceTests.NO + "no rival city is near enough to raid you";

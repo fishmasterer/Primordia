@@ -6,10 +6,11 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * {@code -Pshots=try}: every page of the Test menu, a search, then every system of its first page set up in turn on natural
+ * {@code -Pshots=try}: the Test menu at some tests and every tool, a search, then every system in its list set up in turn on natural
  * land, and the largest one again from scratch in two other places. What each setup answered is in the log.
  */
 final class TryShots {
@@ -17,14 +18,14 @@ final class TryShots {
 
     private record Act(String command, String shot) {}
 
-    private static final int PAGE = 14, PAGES = 9;
+    private static final int PAGE = 14;
     private static final List<Act> ACTS = new ArrayList<>();
     /** The server has run the last command. */
     private static final AtomicBoolean DONE = new AtomicBoolean(true);
     private static int at, wait;
 
     static {
-        for (TestGuides.Guide g : TestGuides.ALL) ACTS.add(new Act("primordia test try " + g.id() + (ACTS.isEmpty() ? " fresh" : ""), "try-" + g.id()));
+        for (TestGuides.Guide g : TestGuides.ALL) ACTS.add(new Act("primordia test try " + g.id() + (ACTS.isEmpty() || Set.of("tide_pool", "found_tribe", "founding").contains(g.id()) ? " fresh" : ""), "try-" + g.id()));
         ACTS.add(new Act("primordia test", "try-menu-after"));
         for (int i = 1; i <= 2; i++) {
             ACTS.add(new Act("primordia test reset", ""));
@@ -64,17 +65,28 @@ final class TryShots {
         wait = a.shot().isEmpty() ? 20 : 140;
     }
 
+    /** What the menu is shown at: tests with and without marks, each tool, and a search. */
+    private static final List<String> SEEN = List.of("siege", "fighting", "corsairs", "Jump to a stage", "Bosses and raids", "Go somewhere", "Change your town", "Give me things", "Time and weather", "Numbers on screen");
+    private static final int PAGES = SEEN.size();
+
     private static void menu(Minecraft mc, TestMenuScreen s, int page, int step) {
-        if (page == PAGES) { // back on the first page: a search from its box
+        if (page == PAGES) { // a search from its box
             if (step == 1) s.keyPressed(GLFW.GLFW_KEY_F, 0, GLFW.GLFW_MOD_CONTROL);
             if (step == 2) s.search("raid");
             if (step == 8) DevShots.shot(mc, "try-menu-search");
-            if (step == 9) s.search("");
+            if (step == 9) s.choose(SEEN.getFirst());
             return;
         }
-        if (step == 4) DevShots.shot(mc, "try-menu-" + (page + 1));
-        if (step == 5) for (int i = 0; i < 40; i++) s.mouseScrolled(mc.getWindow().getGuiScaledWidth() - 80, 100, 0, -1);
+        if (step == 1) {
+            s.choose(SEEN.get(page));
+            if (page == 0) dev.primordia.core.debug.TestGuides.byId("siege").ifPresent(g -> { // as a tester leaves it halfway
+                TestMarks.again(g);
+                TestMarks.mark(g, 0, true);
+                TestMarks.mark(g, 1, false);
+            });
+        }
+        if (step == 6) DevShots.shot(mc, "try-menu-" + (page + 1));
+        if (step == 7) for (int i = 0; i < 40; i++) s.mouseScrolled(mc.getWindow().getGuiScaledWidth() - 80, 100, 0, -1);
         if (step == 11) DevShots.shot(mc, "try-menu-" + (page + 1) + "-end");
-        if (step == 12) s.keyPressed(GLFW.GLFW_KEY_TAB, 0, 0);
     }
 }

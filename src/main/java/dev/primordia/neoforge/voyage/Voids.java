@@ -1325,6 +1325,14 @@ public final class Voids {
                     BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(dx, 0, dz));
                     if (level.getBlockState(at.below()).isSolid() && Voyage.forTestsPlacePad(p, level, at).isEmpty()) pad = at;
                 }
+            // None beside the player: any free spot on the town's land, nearest the Hall first.
+            BlockPos hall = dev.primordia.neoforge.civ.Towns.hallOf(town.get());
+            for (int r = 6; r <= 60 && pad == null; r += 3)
+                for (int i = 0; i < 24 && pad == null; i++) {
+                    BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            hall.offset((int) (r * Math.cos(i * Math.PI / 12)), 0, (int) (r * Math.sin(i * Math.PI / 12))));
+                    if (level.getBlockState(at.below()).isSolid() && Voyage.forTestsPlacePad(p, level, at).isEmpty()) pad = at;
+                }
             if (pad == null) return fail(src, "No spot on your town's land near you for the pad. Stand inside your town and try again.");
         }
         if (Voyage.forTestsBody(p).isEmpty()) {
