@@ -9346,6 +9346,8 @@
   "primordia.ui.voyage.comfort.fire": "a fire",
   "primordia.ui.voyage.comfort.banner": "a banner",
   "primordia.ui.voyage.comfort.music": "some music",
+  "primordia.ui.voyage.look.pennant": "The pennant of %s, an ally",
+  "primordia.ui.voyage.look.plate": "%s, beaten on day %s",
   "primordia.ui.voyage.look.bay": "%s: open the ship's hold",
   "primordia.ui.voyage.look.hatch": "%s: cross to the docked ship",
   "primordia.ui.voyage.look.nest": "%s: the ship's name and place",

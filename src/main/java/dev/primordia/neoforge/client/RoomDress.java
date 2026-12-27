@@ -47,12 +47,14 @@ public final class RoomDress {
 
     /** A lamp's or a strip's own faces: they shine in their room's colour. */
     private static final int GLOW = 1;
+    /** The tint of a trophy\'s cloth and studs. */
+    private static final int DYE = 2;
     private static final Direction[] FLAT = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     /** What is on one block, and the room each of its sides is seen from. */
-    private record On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms, @Nullable ShelfClient.Filled niche) {
+    private record On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms, @Nullable ShelfClient.Filled niche, List<TrophyClient.Seen> trophies) {
         On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms) {
-            this(parts, rooms, null);
+            this(parts, rooms, null, List.of());
         }
     }
 
@@ -132,13 +134,17 @@ public final class RoomDress {
         for (Direction d : FLAT) if ((window ? RoomTrim.room(v, x, y, z, RoomView.side(d), up) : RoomTrim.seen(v, x, y, z, RoomView.side(d), up)) instanceof Zone in && in != Zone.NONE) rooms.put(d, in);
         if (window) return new On(s.getValue(Interiors.STYLE) == Inside.PLAIN ? RoomTrim.window(v, x, y, z, up) : List.of(), rooms);
         List<RoomTrim.Part> parts = RoomTrim.wall(v, x, y, z, up, side -> style(s, RoomView.way(side)) == Inside.PLAIN);
+        List<TrophyClient.Seen> trophies = up != RoomTrim.MID ? List.of() : TrophyClient.at(pos).stream()
+                .filter(t -> !v.shows(x, y, z, t.hung().side()) && rooms.containsKey(RoomView.way(t.hung().side()))).toList();
+        // They take the place of what was put up on that side.
+        if (!trophies.isEmpty()) return new On(parts.stream().filter(p -> !RoomTrim.KEPT.contains(p.model()) || trophies.stream().noneMatch(t -> t.hung().side() == p.side())).toList(), rooms, null, trophies);
         ShelfClient.Filled niche = up != RoomTrim.HIGH ? ShelfClient.at(pos) : null;
         if (niche == null || v.shows(x, y, z, niche.side()) || !rooms.containsKey(RoomView.way(niche.side()))) return new On(parts, rooms);
         // The niche takes the place of the panel, and of what was put up on it. The posts at the wall's ends stay.
         List<RoomTrim.Part> all = new ArrayList<>(parts.stream().filter(p -> p.side() != niche.side() || p.model().startsWith("post_")).toList());
         all.add(new RoomTrim.Part("niche", niche.side(), Zone.QUARTERS));
         for (int i = 0; i < niche.worlds().size(); i++) all.add(new RoomTrim.Part("niche_stand_" + i, niche.side(), Zone.QUARTERS));
-        return new On(all, rooms, niche);
+        return new On(all, rooms, niche, List.of());
     }
 
     /** A block of the shell, with what is on it. */
@@ -172,6 +178,7 @@ public final class RoomDress {
             }
             if (solid) for (RoomTrim.Part p : on.parts) out.addAll(parts.of(p, side));
             if (solid && side == null && on.niche != null) out.addAll(globes(on.niche));
+            if (solid && side == null) for (TrophyClient.Seen t : on.trophies) out.addAll(trophy(t, on.rooms.getOrDefault(RoomView.way(t.hung().side()), Zone.HALL)));
             return out;
         }
 
@@ -188,6 +195,28 @@ public final class RoomDress {
 
     /** A corner's numbers in a face: its place in the first three, its colour in the fourth, its way in the eighth. */
     private static final int STEP = 8, COLOUR = 3, NORMAL = 7;
+
+    /** The faces of a pennant or a board of plates, dyed in the colours of whose they are. Made once for each telling, as the globes are. */
+    private static List<BakedQuad> trophy(TrophyClient.Seen t, Zone zone) {
+        Parts now = parts;
+        return t.faces().computeIfAbsent(now, k -> {
+            List<BakedQuad> out = new ArrayList<>();
+            if (t.hung().pennant()) dyed(now, "pennant", t.hung().side(), zone, t.hung().things().getFirst().colour(), out);
+            else {
+                dyed(now, "plates", t.hung().side(), zone, 0, out);
+                for (int i = 0; i < t.hung().things().size(); i++) dyed(now, "plate_" + i, t.hung().side(), zone, t.hung().things().get(i).colour(), out);
+            }
+            return List.copyOf(out);
+        });
+    }
+
+    private static void dyed(Parts now, String model, dev.primordia.core.voyage.ship.Side side, Zone zone, int rgb, List<BakedQuad> out) {
+        BakedModel m = now.models.get(model);
+        if (m != null) for (BakedQuad q : m.getQuads(null, null, RandomSource.create(0), ModelData.EMPTY, null)) {
+            BakedQuad to = turned(q, turns(RoomView.way(side)));
+            out.add(q.getTintIndex() == DYE ? washed(to, rgb) : coloured(to, zone));
+        }
+    }
 
     /** The globes of a niche. They are made once for each shelf that is told of ({@link ShelfClient}). */
     private static List<BakedQuad> globes(ShelfClient.Filled niche) {
@@ -272,7 +301,10 @@ public final class RoomDress {
 
     /** A face in the colours of a room: what shines in its light's, the rest washed with it. */
     private static BakedQuad coloured(BakedQuad q, Zone z) {
-        int rgb = q.getTintIndex() == GLOW ? z.look.glow : z.look.tint;
+        return washed(q, q.getTintIndex() == GLOW ? z.look.glow : z.look.tint);
+    }
+
+    private static BakedQuad washed(BakedQuad q, int rgb) {
         int[] v = q.getVertices().clone();
         for (int c = 0; c < 4; c++) {
             int was = v[c * STEP + COLOUR]; // alpha, blue, green, red

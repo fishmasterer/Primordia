@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.FindShelf;
+import dev.primordia.core.voyage.ship.Trophies;
 import dev.primordia.core.voyage.ship.FlightRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
@@ -2213,6 +2214,7 @@ public final class ShipyardTests {
                 }
             };
             shelf(h, shell, v);
+            trophies(h, shell, v);
             for (var e : shell.pieces().entrySet()) {
                 Rooms.Spot s = e.getKey();
                 int up = Math.floorMod(s.y(), Rooms.UP);
@@ -2257,6 +2259,28 @@ public final class ShipyardTests {
             if (up == RoomTrim.LOW) check(h + "'s low shelf is under another", all.subList(0, i).contains(new FindShelf.Niche(new Rooms.Spot(s.x(), s.y() + 1, s.z()), side)));
             check(h + "'s shelf holds each niche once", all.indexOf(all.get(i)) == i);
         }
+    }
+
+    /** Pennants and plates: on bare walls at eye height, each wall once, never the shelf's, and the newest plates of many. */
+    private static void trophies(Hull h, Rooms.Shell shell, RoomTrim.View v) {
+        List<Trophies.Thing> allies = new ArrayList<>(), beaten = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            allies.add(new Trophies.Thing(true, "ally " + i, i, 0));
+            beaten.add(new Trophies.Thing(false, "ship " + i, i, i));
+        }
+        List<Trophies.Hung> all = Trophies.of(v, shell.all(Rooms.Piece.WALL), allies, beaten).hung();
+        check(h + " has nothing to show at first", Trophies.of(v, shell.all(Rooms.Piece.WALL), List.of(), List.of()) == Trophies.NONE);
+        check(h + " shows some, and not too many: " + all.size(), !all.isEmpty() && all.size() <= Trophies.MOST);
+        check(h + " shows the newest plates first of all", all.getFirst().things().equals(beaten.subList(20 - Trophies.PLATES, 20 - Trophies.PLATES + Trophies.EACH)));
+        check(h + "'s walls hold one each", all.stream().map(t -> t.at() + " " + t.side()).distinct().count() == all.size());
+        List<FindShelf.Niche> shelf = FindShelf.niches(v, shell.all(Rooms.Piece.WALL), 99);
+        for (Trophies.Hung t : all) {
+            Rooms.Spot s = t.at();
+            check(h + "'s trophies are at eye height and seen", Math.floorMod(s.y(), Rooms.UP) == RoomTrim.MID && shell.at(s.x(), s.y(), s.z()) == Rooms.Piece.WALL
+                    && shell.at(s.x() + t.side().x, s.y(), s.z() + t.side().z) == Rooms.Piece.FREE && !v.shows(s.x(), s.y(), s.z(), t.side()));
+            check(h + "'s trophies leave the shelf alone", !shelf.contains(new FindShelf.Niche(s, t.side())));
+        }
+        check("the top plate is the first", Trophies.plate(0.9) == 0 && Trophies.plate(0.1) == 3 && Trophies.plate(1) == 0 && Trophies.plate(0) == 3);
     }
 
     /** The globes: each spot of a niche's face is one's, and home is blue and green in front. */

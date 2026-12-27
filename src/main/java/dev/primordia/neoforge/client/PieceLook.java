@@ -25,6 +25,7 @@ final class PieceLook {
     static Optional<Component> line(Minecraft mc, BlockPos at, BlockState state) {
         if (mc.level == null || mc.player == null || mc.player.isSpectator()) return Optional.empty();
         if (state.getBlock() instanceof Interiors.WallBlock && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult on && ShelfClient.line(mc, on) instanceof Optional<Component> globe && globe.isPresent()) return globe;
+        if (state.getBlock() instanceof Interiors.WallBlock && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult on && TrophyClient.line(on) instanceof Optional<Component> trophy && trophy.isPresent()) return trophy;
         if (state.getBlock() instanceof Interiors.WallBlock) // a locker or a screen, seen from its own room
             return !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getDirection() != state.getValue(Interiors.PanelBlock.FACING) ? Optional.empty()
                     : PieceHints.use(state.getValue(Interiors.STYLE), state.getValue(Interiors.WallBlock.DETAIL)).map(k -> Component.translatable(k, mc.options.keyUse.getTranslatedKeyMessage()));

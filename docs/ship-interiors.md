@@ -96,6 +96,11 @@ time someone goes in.
   it once somebody flew among them, and land made up in their own colours until then. It is for show only. A maker's ship has it too. It takes
   the wall with the clearest floor before it, and moves to another when a player puts a block there. Nothing of it is a block or saved:
   the landings are the ones the Journal has always kept, so an old save's shelf is full at once. A globe is about 350 faces, drawn up once with the wall.
+- **Pennants and plates** (`Trophies`, pure; `Shelves` on the server, `TrophyClient`): a pennant in the colours of each empire the owner's town is
+  allied with, eight at most, and boards of brass plates for the last twelve ships the owner brought down, four to a board, each with a stud in the
+  colour of whose it was. Look at one for its name, and a plate for the day too. They hang at eye height in the Hall, else the Dock, the Bridge, the
+  Galley or the Bunks, never on a doorway's edge or before a screen, and move when a player puts a block there. A pennant comes down with its
+  alliance. None of it is a block. The plates are saved with the voyage (`Beaten`), so ships beaten before there were any have none.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.
 - `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.

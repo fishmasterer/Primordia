@@ -1476,4 +1476,47 @@ public class InteriorGameTests {
             y.cleanUp();
         });
     }
+
+    /** An ally's pennant and a plate for each of the last twelve ships beaten hang on the walls, are saved, and stand clear of what a player puts there. */
+    @GameTest(template = "floor", batch = "interiors_trophies", timeoutTicks = 200, skyAccess = true)
+    public static void theWallsShowAlliesAndBeatenShips(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        var server = p.server;
+        var empire = dev.primordia.neoforge.voyage.EmpireRealms.everyone(server).entrySet().stream().filter(e -> !e.getValue().name().isEmpty()).findFirst().orElseThrow();
+        var town = dev.primordia.core.faction.Side.town(y.town.id());
+        var them = dev.primordia.core.voyage.Empire.side(empire.getKey());
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            java.util.function.Supplier<dev.primordia.core.voyage.ship.Trophies> walls = () -> dev.primordia.neoforge.voyage.Shelves.trophies(server, p.getUUID(), plot);
+            helper.assertTrue(walls.get().hung().isEmpty(), "Bare at first");
+            dev.primordia.neoforge.faction.Relations.restore(server, town, them, new dev.primordia.core.faction.Relation(80, dev.primordia.core.faction.Stance.ALLIED, 1, 0, 0));
+            var one = walls.get().hung();
+            helper.assertTrue(one.size() == 1 && one.getFirst().pennant() && one.getFirst().things().getFirst().name().equals(empire.getValue().name()), "The ally's pennant: " + one);
+            for (int i = 0; i < 14; i++) dev.primordia.neoforge.voyage.Shelves.forTestsBeat(p, y.ship, i == 13 ? "" : empire.getKey());
+            var saved = dev.primordia.neoforge.voyage.Shelves.forTestsSavedPlates(server, p.getUUID());
+            helper.assertTrue(saved.size() == 12 && saved.getLast().colour() != saved.getFirst().colour() && saved.getLast().name().equals(y.ship.design().name()), "The last twelve are saved: " + saved);
+            var all = walls.get();
+            helper.assertTrue(all.hung().stream().filter(h -> !h.pennant()).mapToInt(h -> h.things().size()).sum() == Math.min(12, 4 * (int) all.hung().stream().filter(h -> !h.pennant()).count())
+                    && all.hung().size() > 1, "On boards of four: " + all);
+            var wire = io.netty.buffer.Unpooled.buffer();
+            var sent = new dev.primordia.neoforge.voyage.VoyagePayloads.Trophies(3, all);
+            dev.primordia.neoforge.voyage.VoyagePayloads.Trophies.STREAM_CODEC.encode(wire, sent);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyagePayloads.Trophies.STREAM_CODEC.decode(wire).equals(sent) && !wire.isReadable(), "The same after the network");
+            var first = all.hung().getFirst();
+            Rooms.Corner c = Rooms.corner(plot);
+            BlockPos before = new BlockPos(c.x() + first.at().x() + first.side().x, c.y() + first.at().y(), c.z() + first.at().z() + first.side().z);
+            helper.assertTrue(rooms(p).getBlockState(before).isAir(), "Nothing before it");
+            rooms(p).setBlockAndUpdate(before, Blocks.CHEST.defaultBlockState());
+            boolean moved = walls.get().hung().stream().noneMatch(h -> h.at().equals(first.at()) && h.side() == first.side());
+            rooms(p).removeBlock(before, false);
+            helper.assertTrue(moved && walls.get().equals(all), "It is never behind what a player put there, and comes back");
+            dev.primordia.neoforge.faction.Relations.restore(server, town, them, new dev.primordia.core.faction.Relation(0, dev.primordia.core.faction.Stance.NEUTRAL, 1, 0, 0));
+            helper.assertTrue(walls.get().hung().stream().noneMatch(dev.primordia.core.voyage.ship.Trophies.Hung::pennant), "Taken down with the alliance");
+            helper.succeed();
+        } finally {
+            y.cleanUp();
+        }
+    }
 }
