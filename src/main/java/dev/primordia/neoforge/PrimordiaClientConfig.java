@@ -18,6 +18,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
     public static final ModConfigSpec.BooleanValue LOOK_AROUND_TOGGLE;
+    public static final ModConfigSpec.BooleanValue OWN_CONTROLLER;
     public static final ModConfigSpec.BooleanValue SHIP_FLAMES;
     public static final ModConfigSpec.BooleanValue SHIP_WIND;
     public static final ModConfigSpec.BooleanValue SHIP_LIGHT;
@@ -59,6 +60,8 @@ public final class PrimordiaClientConfig {
                 .define("throttleStays", true);
         LOOK_AROUND_TOGGLE = b.comment("Press the look around key once to look about from the helm without steering, and again to stop. Off: hold it.")
                 .define("lookAroundToggle", false);
+        OWN_CONTROLLER = b.comment("Splitscreen, with Controlify: while several game windows are open on this computer, each keeps the controller first used in it.",
+                "Off: every window follows whichever controller was pressed last.").define("ownController", true);
         SHIP_FLAMES = b.comment("Draw ships' engine flames, which grow with the throttle and flare on a boost.").define("shipFlames", true);
         SHIP_WIND = b.comment("In air, draw wind past a fast ship, vapour off its wing tips, a cone at its nose, and what it blows up from the ground.",
                 "Turn it off on a slow computer.").define("shipWind", true);

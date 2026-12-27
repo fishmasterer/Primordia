@@ -198,7 +198,8 @@ public final class PlayerFormClient {
             while (STANCE.consumeClick()) toggleStance();
             if (RhythmClient.active()) {
                 // During a song Z, X and C play the drum, flute and horn (RhythmClient), not abilities or displays.
-                for (int i = 0; i < 3; i++) while (ABILITY[i].consumeClick()) { }
+                // A key or mouse press is heard as it comes; a controller's only shows here.
+                for (int i = 0; i < 3; i++) while (ABILITY[i].consumeClick()) if (PadKeys.pressedOnPad(ABILITY[i])) RhythmClient.press(i, mc.level.getGameTime());
                 while (HEAVY.consumeClick()) { }
                 return;
             }

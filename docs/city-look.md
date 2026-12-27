@@ -28,6 +28,8 @@ look's stone, wood, roof and colour (`core/civ/TownRampart`).
 - **The land is measured once**, when a size's wall is first due and its chunks are loaded, and kept in
   `primordia_town_walls` by the wall's ring. A town's and a city's wall share a ring, so a city's goes up on the same line.
 - **How far out it stands** is `TownWall.ring(size)` and nothing else. A bigger size needs only its ring there.
+- **It goes up** every 5 seconds: each gatehouse whole, one a pass, and then the wall between them six columns at a time. A gate
+  waits until all of it is loaded. The Test menu's towns start with their wall finished.
 - **Trees** that grew on its line are felled. A player's blocks stay, and the wall goes round them.
 - **Older worlds.** A wall from before this was level with the Hall, on banks of dirt. The first time its town is loaded it comes
   down, dirt and all, and the new one goes up in the same pass.

@@ -377,8 +377,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             var wished = ClientState.hud.impressId() == entity.getId()
                     ? dev.primordia.neoforge.social.ImpressEncounter.displayOf(icon) : java.util.Optional.<dev.primordia.core.social.Display>empty();
             if (wished.isPresent()) {
-                String k = PlayerFormClient.ABILITY[wished.get().ordinal()].getTranslatedKeyMessage().getString();
-                if (k.length() > 2) k = k.substring(0, 1);
+                String k = PadKeys.cap(PlayerFormClient.ABILITY[wished.get().ordinal()]);
                 poseStack.pushPose();
                 poseStack.translate(0.32, -0.12, 0);
                 poseStack.scale(0.03f, -0.03f, 0.03f);

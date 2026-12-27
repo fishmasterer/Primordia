@@ -50,5 +50,9 @@ side = "BOTH"
 [[mixins]]
 config = "primordia.mixins.json"
 
+# Only applied with Controlify installed: a controller for each splitscreen window, and button names in key hints.
+[[mixins]]
+config = "primordia.controlify.mixins.json"
+
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
