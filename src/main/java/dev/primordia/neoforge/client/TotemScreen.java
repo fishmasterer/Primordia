@@ -637,6 +637,14 @@ public class TotemScreen extends Screen {
                     b -> send(TotemActionPayload.AUTO, tabs.auto() ? "off" : "on"), x, f.bottom() - 28, 64, 14).theme(T));
             auto.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("primordia.ui.jobs.auto_tip")));
         }
+        var weapon = sel == null || !cmd ? java.util.Optional.<dev.primordia.core.tribe.Weapon>empty() : dev.primordia.core.tribe.Weapon.parse(sel.weapon());
+        if (weapon.isPresent()) { // which of the Armoury's weapons the picked job takes; a click takes the next
+            var all = dev.primordia.core.tribe.Weapon.values();
+            var next = all[(weapon.get().ordinal() + 1) % all.length];
+            var takes = addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.weapon", Component.translatable("primordia.msg.tribe.tools.weapon." + weapon.get().id())),
+                    b -> send(TotemActionPayload.WEAPON, sel.role() + "|" + next.id()), x + 70, f.bottom() - 28, 84, 14).theme(T));
+            takes.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("primordia.ui.jobs.weapon_tip." + weapon.get().id())));
+        }
         kinTraining(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H);
     }
 

@@ -17,7 +17,7 @@ import java.util.UUID;
  *   <li>Kin have {@link #KIN_SHARE} of their body's health and attack, so the chief stays the strongest in the
  *       village until it trains them. Kin training raises the share ({@link TribeUpgrades#KIN_TRAINING_BONUS}).</li>
  *   <li>Hunters and guards fight with their role skill: each 0.1 of skill above or below 1.0 is 5% attack. A member
- *       holding a weapon from a rack ({@link Weapon}) hits that much harder; a guard with the shield (Watch Post) takes
+ *       holding a weapon ({@link Weapon}) hits that much harder; a guard with the shield (Watch Post) takes
  *       the armour of {@link #SHIELD_ARMOUR}.</li>
  *   <li>Members in the Healer job (unlocked by the Mender's Hut) carry the healer staff and heal hurt members near
  *       them.</li>
@@ -31,11 +31,8 @@ public final class TribeCombatRules {
     public static final double KIN_SHARE = 0.75;
     /** Attack per point of fighting skill away from 1.0: skill 1.5 is +25%, skill 0.5 is -25%. */
     public static final double ATTACK_PER_SKILL = 0.5;
-    /**
-     * Extra attack the Watch Post's spear gave a hunter before the racks (now {@link Weapon#SPEAR}'s), and armour a
-     * guard's shield gives.
-     */
-    public static final double SPEAR_ATTACK = 0.15, SHIELD_ARMOUR = 4;
+    /** Armour a guard's shield gives. */
+    public static final double SHIELD_ARMOUR = 4;
     /** Blows of 1 a rival's Totem takes before it falls to members' weapons in a raid (an axe's blow is 2). */
     public static final int CHOP_HP = 24;
     /** Ticks between a member's blows on a rival's Totem, and between two spear throws (slower than a bite). */
@@ -78,6 +75,11 @@ public final class TribeCombatRules {
     public static double attackDelta(String role, double skill, Optional<Weapon> weapon) {
         double d = fighter(role) ? (skill - 1.0) * ATTACK_PER_SKILL : 0;
         return d + weapon.map(w -> w.attack).orElse(0.0);
+    }
+
+    /** The same with the design hung for that weapon ({@link KinBlows#designAttack}). */
+    public static double attackDelta(String role, double skill, Optional<Weapon> weapon, Optional<dev.primordia.core.weapon.Design> design) {
+        return attackDelta(role, skill, weapon) + (weapon.isPresent() ? KinBlows.designAttack(design) : 0);
     }
 
     /** One blow of this weapon on a rival's Totem in a raid; bare hands and body parts do none. */

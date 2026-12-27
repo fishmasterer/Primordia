@@ -97,15 +97,16 @@ public final class NestScouts {
         if (pips > 0 && level.getServer().getPlayerList().getPlayer(nest.owner()) instanceof ServerPlayer p) nest.yard().seen = look(level, nest, p, pips);
     }
 
-    /** The best Scout's pips in the tribe whose camp this is, 0 for none or while it starves. One that isn't loaded counts for one. */
+    /** The best Scout's pips in the tribe whose camp this is, 0 for none or while it starves. One that isn't loaded counts for one. A tribe without a town has no Scouts: its guards, who walk the edge of its land, do this. */
     static int campPips(net.minecraft.server.MinecraftServer server, GlobalPos camp) {
         var tribe = dev.primordia.neoforge.tribe.Tribes.campAt(server, camp).filter(t -> !t.starving());
         ServerLevel level = server.getLevel(camp.dimension());
         if (tribe.isEmpty() || level == null) return 0;
         String scout = dev.primordia.core.job.JobCatalogue.SCOUT;
+        boolean town = dev.primordia.neoforge.tribe.TribeUpgradeData.hasTown(server, tribe.get().id());
         int best = 0;
         for (var m : tribe.get().members()) {
-            if (!m.role().equals(scout)) continue;
+            if (!m.role().equals(scout) && (town || !m.role().equals(dev.primordia.core.sim.Roles.GUARD))) continue;
             int pips = level.getEntity(m.id()) instanceof CreatureEntity c && c.genome().isPresent() ? NestJobs.ratings(c.genome(), c.work.days()).get(scout).pips() : 1;
             best = Math.max(best, Math.max(1, pips));
         }

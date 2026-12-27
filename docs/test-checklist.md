@@ -252,6 +252,38 @@ A town lets you learn and make tier III weapons.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
+### Raids at dawn
+
+Your garrison raids a city for captives and loot.
+
+**Set it up:** A town with a strong garrison and a level 2 Barracks, and a city nearby with fewer guards.
+
+- [ ] Open the Atlas, pick the city named in the message, then press Raid at dawn.
+  - **Should happen:** It shows your troops, what you know of its garrison and what the raid costs.
+- [ ] Press Set out at dawn, then Call it off, then Set out at dawn again.
+  - **Should happen:** The page says each time whether they go.
+- [ ] Press Next dawn.
+  - **Should happen:** A message says what they brought home and how many captives.
+- [ ] Press the Party key (O) at your Hall and choose Captives.
+  - **Should happen:** The captives are in the Jail. Some of your own troops may be hurt.
+
+### A city you took
+
+Say what becomes of a city and its beaten garrison, then hold it.
+
+**Set it up:** You have just taken a rival city, with your party of 16 beside you.
+
+- [ ] Pick Mercy, Pillage or Devastate, then press Decide.
+  - **Should happen:** A line says what your town took. Pillage and Devastate cost loyalty.
+- [ ] Press the Party key (O).
+  - **Should happen:** The city's garrison is on the left, and above it what it costs a day and how many keep it quiet.
+- [ ] Click the arrow on one of its rows, move some of your own in, then press Done.
+  - **Should happen:** Its troops are your captives now, and yours stay there.
+- [ ] Press + by the wages.
+  - **Should happen:** The limit goes up by one step.
+- [ ] Press Next dawn, then the Party key.
+  - **Should happen:** The arrows move troops both ways now. The fund has paid them.
+
 ### Captives
 
 Foes you beat are taken alive: keep them, take them in, or sell them.
@@ -814,14 +846,14 @@ Take a city by force: camp, assault, square, chief.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
-- [ ] Use the War Banner and order Ladders.
+- [ ] Use the War Banner, press Build and order Ladders.
   - **Should happen:** A frame grows on a plot of the camp. It takes a minute, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
 - [ ] Fight your way to the square.
-  - **Should happen:** Three waves come, and the bar at the top fills as you beat them.
+  - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
 - [ ] Beat the chief, then hold the bell rope for 5 seconds.
   - **Should happen:** The city joins your town as Occupied.
 

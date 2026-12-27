@@ -216,7 +216,7 @@ public final class Dealings {
     }
 
     /** Whether a rival city may be raided for a pact or for pay: never one that any town holds, nor a free city. */
-    static boolean fairGame(MinecraftServer server, RivalCity o) {
+    public static boolean fairGame(MinecraftServer server, RivalCity o) {
         return o.placed() && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
     }
 

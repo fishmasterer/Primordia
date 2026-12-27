@@ -22,7 +22,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 - **Hatching.** The first use of a Nest offers Begin in the Sea or Begin on Land. The sea needs a pool by the Nest.
   A ship takes them there (`docs/opening.md`).
 - **The Spawnling body.** 3 hearts at hatching, 8 at full size. Fast in water and slow on land, it dries out after
-  10 seconds out of water (rain keeps it damp). Armour does nothing, and its bite is its own size whatever it holds.
+  10 seconds out of water (rain keeps it damp). Armour does nothing, and its bite is its own size whatever it holds (see "Fights a Spawnling can win").
   It respawns in its pool, or hatches on land if the pool is gone.
 - **Drift Food.** Plant bits drift off kelp, seagrass and sea pickles (plankton in open water), at most 10 around
   you. Fish and squid shed meat when hurt or killed nearby. Swim into a bit to eat it, if your mouth allows.
@@ -166,6 +166,18 @@ Server config `tidePoolBoss` (default on) turns it off. All numbers are starting
 swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5 times as hard (the jet fin pays off
 here). A Shellmite's **shell** halves a bite unless you have fangs or a snout barb to crack it, so those found parts
 matter beyond the diet. A bitten Glimmerfry that survives **darts** away from the biter, so a school is chased down.
+
+**Fights a Spawnling can win** (Sky's playtest: hunting was impossible). Numbers in `TidePoolRules` and `SwimHunting`.
+
+| Rule | Value |
+| --- | --- |
+| Bite | 2 half-hearts, and half a point more each step (4.5 at full size). A bare melee bite always lands in full, however fast you click. A held weapon, a shot or a throw is still capped at it. From hatching on, a strike kills a Glimmerfry in one bite and a Needlemaw in two |
+| Aim | Every swimmer is 0.25 blocks wider on each side to aim at, and you bite from 2 blocks. Not mates or the Old One, a Leechling on someone's back, or a Linkworm's pieces that can't be bitten |
+| Chasers | One swimmer at a time chases a Spawnling at steps 0 and 1, two from step 2. When one dies, is shaken off or gives up, nothing new takes you for 6 seconds. The apexes don't count and don't care |
+| Flinch | A swimmer you bite can't bite for half a second. The apexes don't flinch |
+| Calm water | At most one Needlemaw and one Driftjaw near a Spawnling at steps 0 and 1 (a bloom's guard counts); more rolls become Glimmerfry |
+
+Small swimmers have no armour from their parts: their health is all their toughness.
 
 **A seabed at your size.** For Spawnlings only, the seabed within 10 blocks is covered in fine rippled sand, shells,
 pebbles, tall algae, sea fans, anemones, coral twigs and tube sponges, with the odd bubbling vent. They are drawn, never

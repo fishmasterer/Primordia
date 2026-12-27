@@ -156,7 +156,7 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
     }
 
     /** Those still hurt on {@code day}. */
-    List<Long> stillHurt(long day) {
+    public List<Long> stillHurt(long day) {
         List<Long> out = new ArrayList<>();
         for (long back : hurt) if (back > day) out.add(back);
         return out;
