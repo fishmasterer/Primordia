@@ -329,6 +329,7 @@ public final class CivTests {
         stock(server, t);
         t = data.get(t.id()).orElseThrow();
         TownWallLayer.finish(server, t);
+        TownDressLayer.finish(server, t);
         return t;
     }
 
