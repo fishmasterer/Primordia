@@ -101,14 +101,24 @@ final class Blockade {
     /** How far from the banner its friends count. */
     private static final int FRIENDS = 64;
 
-    /** What the besiegers' troops in the camp are worth: the parties of the town's players there. */
+    /** The towns whose people count as besiegers: the one whose siege it is, and its allies. */
+    private static java.util.Set<UUID> sides(MinecraftServer server, Sieges.Siege s) {
+        java.util.Set<UUID> out = new java.util.HashSet<>();
+        out.add(s.town);
+        for (Town ally : dev.primordia.neoforge.civ.Diplomacy.allies(server, s.town)) out.add(ally.id());
+        return out;
+    }
+
+    /** What the besiegers' troops in the camp are worth: the parties of players there from the town and its allies. */
     private static double troops(ServerLevel level, Sieges.Siege s) {
-        return level.players().stream().filter(p -> SiegeCamp.inCamp(s, p)).flatMap(p -> Armies.with(p).stream()).filter(a -> a.town().equals(s.town)).distinct()
+        java.util.Set<UUID> sides = sides(level.getServer(), s);
+        return level.players().stream().filter(p -> SiegeCamp.inCamp(s, p)).flatMap(p -> Armies.with(p).stream()).filter(a -> sides.contains(a.town())).distinct()
                 .flatMap(a -> Armies.units(level.getServer(), a).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
     }
 
     private static long players(ServerLevel level, Sieges.Siege s) {
-        return level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count();
+        java.util.Set<UUID> sides = sides(level.getServer(), s);
+        return level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> sides.contains(t.id())).isPresent()).count();
     }
 
     /** What the besiegers in the camp are worth now, players and all. */

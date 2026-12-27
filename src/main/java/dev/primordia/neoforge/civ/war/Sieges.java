@@ -1377,7 +1377,8 @@ public final class Sieges {
             return;
         }
         long today = WorldClock.day(server);
-        int weak = BlockadeRules.fallOut(c.guards(today));
+        c = c.starving(today + BlockadeRules.LAID_LOW, today);
+        int weak = Math.min(c.guards(today), BlockadeRules.fallOut(dev.primordia.core.civ.rival.Garrisons.home(c).size()));
         s.empty++;
         RivalCityData.get(server).put(c.withHurt(weak, today + BlockadeRules.LAID_LOW, today));
         tell(server, t, (weak > 0 ? Notify.text("civ.siege.starving", c.name(), weak) : Notify.text("civ.siege.nobody_left", c.name())).withStyle(ChatFormatting.GOLD));
@@ -1755,7 +1756,9 @@ public final class Sieges {
 
     /** A siege of a city by a town, as if its banner had been planted by day. */
     public static void forTestsDeclared(MinecraftServer server, UUID city, UUID town, String dim, BlockPos banner) {
-        Data.get(server).put(new Siege(city, town, dim, banner));
+        Siege s = new Siege(city, town, dim, banner);
+        s.declaredDay = WorldClock.day(server);
+        Data.get(server).put(s);
     }
 
     /** The siege as it comes back from the save. */

@@ -71,6 +71,11 @@ public record CityRoster(List<Squad> garrison, List<Voice> voices, Optional<City
         return now;
     }
 
+    /** Those at home who are hurt on {@code today} stay so until a day: nobody mends without food. */
+    CityRoster starving(long until, long today) {
+        return withGarrison(garrison.stream().map(s -> out(s.id()) ? s : s.withHurt(s.hurt().stream().filter(d -> d > today).map(d -> Math.max(d, until)).toList())).toList());
+    }
+
     /** Nobody is hurt for longer than until {@code day}: there is food again. */
     CityRoster fed(long day) {
         return withGarrison(garrison.stream().map(s -> s.hurt().stream().anyMatch(d -> d > day) ? s.withHurt(s.hurt().stream().map(d -> Math.min(d, day)).toList()) : s).toList());

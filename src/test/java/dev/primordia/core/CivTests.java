@@ -2769,6 +2769,7 @@ public final class CivTests {
         int fit = weak.guards(10);
         weak = weak.withHurt(2, 10 + BlockadeRules.LAID_LOW, 10);
         check("hunger lays troops low until there is food: " + fit, weak.guards(15) == fit - 2 && weak.fed(12).guards(12) == fit);
+        check("nobody mends without food", shut.mustered().withHurt(2, 12, 10).guards(12) == fit && shut.mustered().withHurt(2, 12, 10).starving(40, 11).guards(12) == fit - 2);
         check("a garrison comes out when it is more than twice as strong as the camp, whatever else", BlockadeRules.sally(12, 25, 12, false) && !BlockadeRules.sally(12, 24, 12, false) && !BlockadeRules.sally(0, 25, 12, false));
         check("half as strong again is enough while friends fight the camp", BlockadeRules.sally(12, 19, 12, true) && !BlockadeRules.sally(12, 18, 12, true));
         check("the outlook goes from hopeless to easy", dev.primordia.core.civ.war.BlockadeRules.outlook(1, 30) == 0 && dev.primordia.core.civ.war.BlockadeRules.outlook(20, 20) == 2 && dev.primordia.core.civ.war.BlockadeRules.outlook(90, 20) == 4);

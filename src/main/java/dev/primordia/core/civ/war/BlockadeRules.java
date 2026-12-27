@@ -54,9 +54,9 @@ public final class BlockadeRules {
         return HOLDS + (int) Math.round(more * full);
     }
 
-    /** How many of a garrison fall out at a dawn with an empty store. */
-    public static int fallOut(int guards) {
-        return guards <= 0 ? 0 : Math.max(1, (int) Math.floor(guards * FALLS_OUT));
+    /** How many of a garrison fall out at a dawn with an empty store: a tenth of everybody, the hurt too, so it is empty in about ten. */
+    public static int fallOut(int garrison) {
+        return garrison <= 0 ? 0 : Math.max(1, (int) Math.floor(garrison * FALLS_OUT));
     }
 
     // ---- a sally ---------------------------------------------------------------------------------------------------
