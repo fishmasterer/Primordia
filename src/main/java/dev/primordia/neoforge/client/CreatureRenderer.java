@@ -303,6 +303,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
         int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;
         drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), wear.glow(), wear.light());
+        GlowLightClient.drawn(entity, boxes, look, last, scale, bodyYaw, x, y, z, camera);
         dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
                 scale, bodyYaw, x, y, z, camera);
         // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
