@@ -281,7 +281,8 @@ public final class JournalGuide {
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
                     "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
                     "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
-                    "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
+                    "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.",
+                    "Raid its families, on a city's card, sends all your squads there at dawn. If they beat its guards they bring a family home, or two if they are twice as strong. The city and its friends hate you for it, and the family comes Unwilling.")),
             new Page("city_prices", "City prices", List.of(
                     "What a city pays for a crate follows how much of that good it has. A crate is 16 of one item. It pays 50 [money] when it has far too much, 100 for a fair price and 200 when it has almost none.",
                     "Each 2 crates you sell there make that good a step cheaper, 3 in a stone city, and the city evens out one crate a day. So bring a few of each thing it wants, not one big pile.",

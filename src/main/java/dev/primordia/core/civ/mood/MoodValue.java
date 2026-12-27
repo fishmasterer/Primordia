@@ -50,6 +50,8 @@ public enum MoodValue {
     FESTIVAL_STAR(2), FESTIVAL_DAYS(3), FESTIVAL_MOST(10),
     /** For a town with a tune of its own. */
     ANTHEM(2),
+    /** For each family that was taken by force and hasn't settled. */
+    UNWILLING_EACH(-2), UNWILLING_LEAST(-10),
 
     // The street party.
     PARTY_MOOD(5), PARTY_DAYS(2), PARTY_FOOD(20), PARTY_CREDITS(1500), PARTY_GAP(3),

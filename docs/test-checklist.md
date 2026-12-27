@@ -106,6 +106,21 @@ Buy families in neighbouring cities. Each keeps a House and its own kind.
 - [ ] Turn on Buy one each day at the chief, then press Next dawn.
   - **Should happen:** A message says the next family has set out.
 
+### Families by force
+
+Your squads raid a city for one of its families. It comes Unwilling.
+
+**Set it up:** A town with empty Houses and a squad of Levies, and your Atlas. The city nearby has few guards.
+
+- [ ] Open the Atlas, pick the city named in the message, then press Raid its families.
+  - **Should happen:** It shows your squads, what you know of its garrison and what the raid costs.
+- [ ] Press Set out at dawn, then Next dawn.
+  - **Should happen:** A message says your squads carried off a family. The city's face on the Atlas is worse.
+- [ ] Press Families arrive, then open People at your Hall and pick Families.
+  - **Should happen:** The new family is there, with a red line that says it is Unwilling.
+- [ ] Open the Hall's Mood page.
+  - **Should happen:** Unwilling families cost 2 each.
+
 ### Family favours
 
 A settled family asks you for something. One favour done lets it take root.

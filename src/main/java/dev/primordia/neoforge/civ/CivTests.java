@@ -100,6 +100,7 @@ public final class CivTests {
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
                 case "families" -> families(p);
+                case "family_raids" -> familyRaids(p);
                 case "favours" -> favours(p);
                 case "crews" -> crews(p);
                 case "city_sheet" -> citySheet(p);
@@ -427,6 +428,26 @@ public final class CivTests {
         return "You are in " + c.name() + ", which likes you. " + t.name() + " has " + empty + " empty Houses";
     }
 
+    private static String familyRaids(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        for (int i = (int) Homes.of(server, t.id()).stream().filter(h -> h.living().isEmpty()).count(); i < 2; i++)
+            if (raise(server, t, TownBuilding.HOUSE).isEmpty()) break;
+        byDay(server);
+        dev.primordia.neoforge.civ.war.Garrisons.dawn(server, t); // the Barracks gets its squad
+        dev.primordia.neoforge.civ.war.Garrisons.act(p, t.id(), "fill||");
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = city(server, t, false, CitySize.values()[0]);
+        // A city that has just been beaten, so that a squad of Levies is enough.
+        data.put(c = c.grown(1, Math.max(c.citizens(), 16), c.buildings(), c.stock()).withGuards(0, dev.primordia.neoforge.clock.WorldClock.day(server) + 5, c.guardsAtMost(), c.lastDefeatDay()));
+        data.put(data.standing(c.id(), t.id(), TownSavedData.get(server).onlineDays(t.id())).metNow());
+        toHall(p, t);
+        give(p, Atlas.ATLAS.get(), 1);
+        Optional<Component> no = dev.primordia.neoforge.civ.rival.FamilyRaids.refusal(server, c, t);
+        if (no.isPresent()) throw new Refused(no.get().getString());
+        return "Your squads can raid " + c.name();
+    }
+
     private static String favours(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -449,7 +470,7 @@ public final class CivTests {
         TownSavedData data = TownSavedData.get(server);
         if (h.building().level() < 2) data.putBuilding(t.id(), h.building().atLevel(2));
         Family f = homes.get(h.plot());
-        Households.update(server, t.id(), o -> o.with(h.plot(), new Family(f.trade(), f.wants(), Step.SETTLED, 0, f.name(), f.city().or(() -> Optional.of(near(server, t, true, 0).id())), f.young(), false, Optional.empty())));
+        Households.update(server, t.id(), o -> o.with(h.plot(), new Family(f.trade(), f.wants(), Step.SETTLED, 0, f.name(), f.city().or(() -> Optional.of(near(server, t, true, 0).id())), f.young(), false, Optional.empty(), false)));
         Families.tick(server, t, 0); // its young one hatches
         return Homes.of(server, t.id()).stream().filter(x -> x.plot().equals(h.plot())).findFirst().orElseThrow();
     }

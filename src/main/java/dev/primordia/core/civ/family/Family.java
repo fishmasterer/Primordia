@@ -23,8 +23,9 @@ import java.util.UUID;
  * @param young whether its young one has hatched
  * @param owed  whether the players have done it a favour, which it has to have to become {@link Step#ROOTED}
  * @param ask   the favour it waits for
+ * @param unwilling whether it was taken by force ({@link FamilyForce}) and hasn't settled since
  */
-public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNames.Name name, Optional<UUID> city, boolean young, boolean owed, Optional<Favour.Ask> ask) {
+public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNames.Name name, Optional<UUID> city, boolean young, boolean owed, Optional<Favour.Ask> ask, boolean unwilling) {
     public Family {
         wants = List.copyOf(wants);
     }
@@ -43,7 +44,20 @@ public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNa
             case MARKET, PLAYHOUSE -> Want.QUIET; // the lively one would be the same want twice
             default -> pick(r, Want.Kind.STREET);
         };
-        return new Family(trade, List.of(near, street, pick(r, Want.Kind.COMPANY)), Step.NEW, 0, name, city, false, false, Optional.empty());
+        return new Family(trade, List.of(near, street, pick(r, Want.Kind.COMPANY)), Step.NEW, 0, name, city, false, false, Optional.empty(), false);
+    }
+
+    /** How many times longer an unwilling family takes to settle, and to do a piece of work. */
+    public static final int SLOWER = 2;
+
+    /** The same family, led away against its will. */
+    public Family taken() {
+        return new Family(trade, wants, step, days, name, city, young, owed, ask, true);
+    }
+
+    /** Days its wants must be met for its next step. */
+    public int daysToNext() {
+        return step.next().days * (unwilling ? SLOWER : 1);
     }
 
     private static Want pick(Random r, Want.Kind kind) {
@@ -65,9 +79,9 @@ public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNa
     public Family dawn(int met, int fewer) {
         Step next = step.next();
         if (next == step || met < next.wants) return this;
-        int needs = Math.max(1, next.days - fewer);
-        if (days + 1 >= needs && (next != Step.ROOTED || owed)) return new Family(trade, wants, next, 0, name, city, young, owed, ask);
-        return days >= needs ? this : new Family(trade, wants, step, days + 1, name, city, young, owed, ask);
+        int needs = Math.max(1, next.days - fewer) * (unwilling ? SLOWER : 1);
+        if (days + 1 >= needs && (next != Step.ROOTED || owed)) return new Family(trade, wants, next, 0, name, city, young, owed, ask, false);
+        return days >= needs ? this : new Family(trade, wants, step, days + 1, name, city, young, owed, ask, unwilling);
     }
 
     /** Whether it may ask the players a favour: once it has settled, and until one was done. */
@@ -76,16 +90,16 @@ public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNa
     }
 
     public Family asking(Optional<Favour.Ask> a) {
-        return new Family(trade, wants, step, days, name, city, young, owed, a);
+        return new Family(trade, wants, step, days, name, city, young, owed, a, unwilling);
     }
 
     /** The players did what it asked. */
     public Family thanked() {
-        return new Family(trade, wants, step, days, name, city, young, true, Optional.empty());
+        return new Family(trade, wants, step, days, name, city, young, true, Optional.empty(), unwilling);
     }
 
     public Family withYoung() {
-        return new Family(trade, wants, step, days, name, city, true, owed, ask);
+        return new Family(trade, wants, step, days, name, city, true, owed, ask, unwilling);
     }
 
     /** Whether its young one waits for a free place. */

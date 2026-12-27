@@ -72,12 +72,17 @@ final class TownFamilyPage {
         return Step.NEW;
     }
 
+    /** The days its next step takes. */
+    private static int days(Family f) {
+        return step(f).next().days * (f.stand().unwilling() ? dev.primordia.core.civ.family.Family.SLOWER : 1);
+    }
+
     /** How far a family is from its next step: wants to meet first, then days to wait. The Rooted ones come last. */
     private static int away(Home h) {
         Family f = h.family().orElseThrow();
         Step s = step(f), next = s.next();
         if (asks(f)) return -1; // the ones that need you first
-        return s == next ? 1000 : Math.max(0, next.wants - f.met()) * 10 + next.days - f.stand().days();
+        return s == next ? 1000 : Math.max(0, next.wants - f.met()) * 10 + days(f) - f.stand().days();
     }
 
     private static List<Home> families() {
@@ -243,7 +248,8 @@ final class TownFamilyPage {
             Tidepool.right(g, font, Tidepool.tr("favour.send"), c.right() - 8, c.y() + 66, T.cardMuted(), false);
             for (int i = 0; i < led().size(); i++) NestFrame.medal(g, led().get(i), crew(i).x(), crew(i).y(), false);
         }
-        String how = s == next ? Tidepool.tr("family.done") : f.stand().days() >= next.days && !f.stand().owed() ? Tidepool.tr("favour.needed") : Tidepool.tr("family.next", Tidepool.tr("family.step." + next.id()), next.wants, f.stand().days(), next.days);
+        String how = s == next ? Tidepool.tr("family.done") : f.stand().days() >= next.days && !f.stand().owed() ? Tidepool.tr("favour.needed") : Tidepool.tr("family.next", Tidepool.tr("family.step." + next.id()), next.wants, f.stand().days(), days(f));
+        if (f.stand().unwilling()) y = NestFrame.wrapped(g, font, Tidepool.tr("family.unwilling"), tx + 1, y + 2, c.w() - 16, BAD);
         y = NestFrame.wrapped(g, font, how, tx + 1, y + 2, c.w() - 16, T.cardText());
         if (f.ask().isPresent()) {
             var a = f.ask().get();

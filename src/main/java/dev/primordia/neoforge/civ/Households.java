@@ -137,8 +137,9 @@ public final class Households {
                 WorldCodecs.optional(WorldCodecs.UUID_TEXT, "City").forGetter(Family::city),
                 WorldCodecs.flag("Young").forGetter(Family::young),
                 WorldCodecs.flag("Owed").forGetter(Family::owed),
-                WorldCodecs.optional(ASK, "Ask").forGetter(Family::ask)
-        ).apply(i, (trade, wants, step, days, word, nth, city, young, owed, ask) -> new Family(trade, wants, step, days, new HouseNames.Name(word, nth), city, young, owed, ask)));
+                WorldCodecs.optional(ASK, "Ask").forGetter(Family::ask),
+                WorldCodecs.flag("Unwilling").forGetter(Family::unwilling)
+        ).apply(i, (trade, wants, step, days, word, nth, city, young, owed, ask, unwilling) -> new Family(trade, wants, step, days, new HouseNames.Name(word, nth), city, young, owed, ask, unwilling)));
         private static final Codec<Coming> COMING = RecordCodecBuilder.create(i -> i.group(
                 FAMILY.fieldOf("Family").forGetter(Coming::family),
                 WorldCodecs.field(Codec.LONG, "At", 0L).forGetter(Coming::at)
@@ -220,6 +221,18 @@ public final class Households {
     public static String gift(MinecraftServer server, Tribe t, UUID member) {
         Optional<TribeMember> m = t.find(member).filter(x -> x.kin() && !x.home().isEmpty());
         return m.map(x -> of(server, t.id()).homes().get(x.home())).filter(f -> f.step().atLeast(Step.SETTLED)).map(f -> f.trade().job).orElse("");
+    }
+
+    /** Whether this citizen's family was taken by force and hasn't settled yet. */
+    public static boolean unwilling(MinecraftServer server, UUID town, TribeMember m) {
+        if (!m.kin() || m.home().isEmpty()) return false;
+        Family f = of(server, town).homes().get(m.home());
+        return f != null && f.unwilling();
+    }
+
+    /** How many of a town's families are. */
+    static int unwilling(MinecraftServer server, UUID town) {
+        return (int) of(server, town).homes().values().stream().filter(Family::unwilling).count();
     }
 
     /** What a family with this trade has, or would have, round the House on {@code plot}. */

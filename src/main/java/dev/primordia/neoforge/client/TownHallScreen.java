@@ -650,8 +650,13 @@ public class TownHallScreen extends Screen {
             String n = (r.value() > 0 ? "+" : "") + r.value();
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.mood.row." + r.source()), tw - 26), rx + 6, y, T.cardText(), false);
             g.drawString(font, n, rx + half - 6 - font.width(n), y, moodColour(r.value()), false);
-            y += MOOD_ROW;
+            y += moodRow(f);
         }
+    }
+
+    /** The height of a line of the mood: closer together when there are more than usual. */
+    private int moodRow(Tidepool.Rect f) {
+        return Math.min(MOOD_ROW, (bodyH(f) - 20) / Math.max(1, hall.mood().rows().size()));
     }
 
     /** What the mouse is over on the Mood tab, explained: a line's reason, or a button's price. */
@@ -659,7 +664,7 @@ public class TownHallScreen extends Screen {
         var m = hall.mood();
         int half = (f.w() - 24 - 8) / 2, left = f.x() + 12;
         if (mx >= left && mx < left + half && my >= top(f) && my < top(f) + 38) return lines(Tidepool.tr("town.mood.tip_now", band(), m.mood(), m.target()));
-        int rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (top(f) + 18), MOOD_ROW);
+        int rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (top(f) + 18), moodRow(f));
         if (mx >= rx && mx < rx + half && i >= 0 && i < m.rows().size()) {
             var r = m.rows().get(i);
             return lines(Tidepool.tr("town.mood.tip." + r.source(), r.have(), r.need()));

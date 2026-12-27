@@ -125,11 +125,13 @@ public final class Moods {
         return enabled() ? of(server, t.id()).renown(online(server, t.id()), pastDusk(server)) : 0;
     }
 
-    /** How long a piece of work takes this creature: happy citizens are quicker, unhappy ones slower. */
+    /** How long a piece of work takes this creature: happy citizens are quicker, unhappy ones slower, and one of a family taken by force takes twice as long. */
     public static int pace(CreatureEntity c, int ticks) {
-        if (c.getServer() == null || !enabled()) return ticks;
-        Optional<UUID> town = TribeRoles.tribeOf(c).map(Tribe::id).filter(id -> TownSavedData.get(c.getServer()).get(id).isPresent());
-        return town.isEmpty() ? ticks : Math.max(1, (int) Math.round(ticks / of(c.getServer(), town.get()).band().work()));
+        if (c.getServer() == null) return ticks;
+        Optional<Tribe> town = TribeRoles.tribeOf(c).filter(t -> TownSavedData.get(c.getServer()).get(t.id()).isPresent());
+        if (town.isEmpty()) return ticks;
+        if (town.get().find(c.getUUID()).filter(m -> Households.unwilling(c.getServer(), town.get().id(), m)).isPresent()) ticks *= dev.primordia.core.civ.family.Family.SLOWER;
+        return enabled() ? Math.max(1, (int) Math.round(ticks / of(c.getServer(), town.get().id()).band().work())) : ticks;
     }
 
     /** Everything the town has to make its citizens happy or not. The decorations round the Hall ({@code civic}) and the wall are as last seen. */
@@ -154,7 +156,7 @@ public final class Moods {
                 foodDays(server, t),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed, TownWards.of(server, t.id()))), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
-                dev.primordia.neoforge.vanilla.TownTies.golems(server, t));
+                dev.primordia.neoforge.vanilla.TownTies.golems(server, t), Households.unwilling(server, t.id()));
     }
 
     /** Days the town's food store lasts. */
