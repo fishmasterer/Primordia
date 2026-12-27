@@ -5303,7 +5303,7 @@ public final class TownGameTests {
             }
             helper.assertTrue(species.stream().anyMatch(g -> g.parts().stream().anyMatch(x -> x.partId().startsWith(w.prefix()))), w.id() + ": they wear the planet's own parts");
 
-            var apex = dev.primordia.neoforge.progress.ApexDesigns.load(level, net.minecraft.resources.ResourceLocation.parse(planet.life().apex()));
+            var apex = dev.primordia.core.look.ApexLook.bare(dev.primordia.neoforge.progress.ApexDesigns.load(level, net.minecraft.resources.ResourceLocation.parse(planet.life().apex())));
             helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(apex, loader), w.id() + "'s apex is a body the game accepts: "
                     + dev.primordia.core.part.GenomeValidator.validate(null, apex, loader, new dev.primordia.core.part.GenomeValidator.PlayerContext(
                             java.util.Set.copyOf(apex.parts().stream().map(x -> x.partId()).toList()), Integer.MAX_VALUE, 999))
@@ -5420,7 +5420,7 @@ public final class TownGameTests {
                     new net.minecraft.world.phys.AABB(at).inflate(12)).stream().map(c -> c.getName().getString() + "/" + c.isApex() + "/" + c.genome().map(g -> g.id()).orElse(null)).toList()
                     + " want " + dev.primordia.neoforge.progress.ApexDesigns.idOf(net.minecraft.resources.ResourceLocation.parse(planet.life().apex())));
             CreatureEntity keeper = keepers.get(0);
-            var body = keeper.genome().orElseThrow();
+            var body = dev.primordia.core.look.ApexLook.bare(keeper.genome().orElseThrow());
             helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(body, loader), "The Keeper is a body the game accepts: "
                     + dev.primordia.core.part.GenomeValidator.validate(null, body, loader, new dev.primordia.core.part.GenomeValidator.PlayerContext(
                             java.util.Set.copyOf(body.parts().stream().map(x -> x.partId()).toList()), Integer.MAX_VALUE, 999)));
