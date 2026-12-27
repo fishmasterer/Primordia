@@ -98,7 +98,7 @@ public final class GiantRules {
     /** The niche whose species it is a giant of. */
     public static final String DIGGERS = "grub_diggers";
     /** Its claws give fewer openings than another giant's jaws, and nobody can strike it while it is under, so it has less to wear down. */
-    public static final double CAVE_HEALTH = 240;
+    public static final double CAVE_HEALTH = 230;
     /** It comes up only in a hall this high, with a floor this far round it that is nearly level, blocks. */
     public static final int HALL_HIGH = 8, HALL_ROUND = 3;
     /** A new one comes up this far from a player who is underground, and no further above or below them than this, blocks. */

@@ -54,10 +54,10 @@ final class BladeFx {
         }
     }
 
-    /** Eyes in the dark, that blink now and then. */
-    static void eyes(FxPen pen, double x, double y, double z, double age) {
-        double open = Math.min(1, age / 4);
-        pen.facing(FxSheet.EYES, age % 27 > 24.5 || age < 2 ? 1 : 0, x, y, z, 1.15, 0.45 * open + 0.05, 0, FxPen.alpha(1));
+    /** Eyes in the dark, that blink now and then. Red ones are wide open. */
+    static void eyes(FxPen pen, double x, double y, double z, boolean red, double age) {
+        double open = Math.min(1, age / 4), wide = red ? 1.5 : 1;
+        pen.facing(FxSheet.EYES, !red && (age % 27 > 24.5 || age < 2) ? 1 : 0, x, y, z, 1.15 * wide, (0.45 * open + 0.05) * wide, 0, red ? FxPen.tint(1, 0.12, 0.08, 1) : FxPen.alpha(1));
     }
 
     /** Whoever stands here is watched: a ring that closes, and two eyes on them. */

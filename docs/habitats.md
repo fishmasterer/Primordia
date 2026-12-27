@@ -192,16 +192,19 @@ blocks away and within 16 up or down (`Giants.spawnInCave`, `Giants.hall`, numbe
 seconds or so it sinks into the floor, and a mound and a rumble run to another hall within 40 blocks, where it comes up
 (`Giants.UnderGoal`). From half health it goes under in a fight too, where a giant on land throws earth: it follows whoever
 stays far off and comes up beneath them, after the ground there has shaken for 16 ticks. It digs through anything the ground
-made, and stops at anything people have laid. It has 240 health where a giant on land has 300.
+made, and stops at anything people have laid: then it comes up beside that and shakes everyone within 12 blocks off what was
+laid. Stopped twice in a row, it stays above ground and throws earth until it has struck someone. It has 230 health where a giant on land has 300.
 
 The **Nightbellow** (`apex/caves.json`) is the apex of the lush and the dripstone caves. A lair map leads there whoever was
 born underground before any other land, and others only if they see in the dark. The map marks the spot, and a message gives
 the height of the floor, which follows from the biomes. Its lair is a hall hollowed out of the rock (`HallArena`): 14 blocks
 out, 6 to 9 high, dry, with six pillars up to the roof, four ways in, and a crack across the floor 2 wide and 3 deep, which
 people can hide in and walk out of. Columns that are claimed or built on stay as they are. It has the numbers of every other
-apex. It rakes, brings stones down off the roof and charges, and a pillar stuns it. Below a third of its health its roar comes
+apex. It rakes, crunches, brings stones down off the roof and charges, and a pillar stuns it. Below a third of its health its roar comes
 first: everyone within 24 blocks gets Minecraft's Darkness for 5 seconds, and then it charges and brings down the roof. While
 anyone has Darkness, from whatever source, a body's own glow lifts nothing and Echo is quiet. Eyes made for the dark see on.
+Whoever can't see it goes by its eyes, which stay lit through the Darkness and turn red as its aim locks, and by a bellow that
+rises until then. The drawn signs of a boss's moves show through any Darkness too (`ApexFxClient`).
 
 ### Burrowing
 

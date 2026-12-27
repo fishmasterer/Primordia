@@ -243,10 +243,13 @@ public final class BossBrain {
     private boolean seaGiant() { return boss.isGiant() && boss.isAquatic(); }
 
     /** Whether it answers shooters with earth. */
-    boolean throwsEarth() { return runs() && !seaGiant() && !boss.burrows() && boss.isGiant() && boss.phase().now() >= 2; }
+    boolean throwsEarth() { return runs() && !seaGiant() && (!boss.burrows() || kit.keptAbove()) && boss.isGiant() && boss.phase().now() >= 2; }
 
     /** Whether it goes under the ground and comes up beneath them instead. */
-    private boolean heaves() { return runs() && boss.burrows() && boss.phase().now() >= 2; }
+    private boolean heaves() { return runs() && boss.burrows() && !kit.keptAbove() && boss.phase().now() >= 2; }
+
+    /** Whether it is a giant that has begun to answer whoever shoots at it. */
+    boolean mindsShots() { return throwsEarth() || heaves(); }
 
     private void make(BossMoves.Why because, Kind move, LivingEntity at) {
         begun(because, move);

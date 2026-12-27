@@ -152,6 +152,12 @@ public final class ApexKit {
     /** Whether the ground under it is loose enough for it to dive into. */
     boolean digs() { return dunesting.digs(); }
 
+    /** Whether a Burrowing Giant stays above ground for now. */
+    public boolean keptAbove() { return dunesting.kept(); }
+
+    /** It has struck someone. */
+    void struck() { dunesting.struck(); }
+
     /** Whether shots slide off it. */
     boolean shrouded() { return ribwalker.shrouded(); }
 

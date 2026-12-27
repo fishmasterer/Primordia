@@ -157,6 +157,12 @@ final class CombatState {
                 ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
     }
 
+    /** Ticks left of its phase. */
+    int left() { return left; }
+
+    /** Whether it winds up and no longer turns after whoever it aims at. */
+    boolean aimLocked() { return phase == Phase.TELL && MoveRules.aimLocked(kind.weight, tempo, left); }
+
     /** Tests: straight into {@code k}'s strike, which does nothing by itself. */
     void strikeForTest(Kind k) {
         tell(k, () -> {});

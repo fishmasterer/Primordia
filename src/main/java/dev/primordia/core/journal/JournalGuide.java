@@ -517,7 +517,7 @@ public final class JournalGuide {
                     "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
                     "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
                     "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
-                    "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. It can't come up through a floor that somebody laid.")),
+                    "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",

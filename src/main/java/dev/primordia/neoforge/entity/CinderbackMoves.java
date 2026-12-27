@@ -5,6 +5,7 @@ import dev.primordia.core.companion.ArenaRules;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.fx.ApexFx;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -29,11 +30,14 @@ final class CinderbackMoves {
     /** A rock on its way down, or a piece of the hot line. */
     private static final class Spot {
         final Vec3 at;
+        /** Which of the marks that are there at once it has. */
+        final int mark;
         int left;
 
-        Spot(Vec3 at, int left) {
+        Spot(Vec3 at, int left, int mark) {
             this.at = at;
             this.left = left;
+            this.mark = mark;
         }
     }
 
@@ -90,7 +94,7 @@ final class CinderbackMoves {
         rocks.removeIf(r -> falls(level, r));
         if (march.on()) {
             march.tick(e -> true);
-            line.add(new Spot(StalkerMoves.ground(level, boss.position()), ApexMoves.HOT_TICKS));
+            line.add(new Spot(StalkerMoves.ground(level, boss.position()), ApexMoves.HOT_TICKS, 0));
         }
         burns(level);
         if (burst >= 0) {
@@ -128,7 +132,7 @@ final class CinderbackMoves {
             return;
         }
         double a = boss.getRandom().nextDouble() * Math.PI * 2, far = straight ? 0 : ApexMoves.EMBER_SCATTER * (0.5 + 0.5 * boss.getRandom().nextDouble());
-        rocks.add(new Spot(StalkerMoves.ground(level, t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), ApexMoves.EMBER_FALLS_TICKS));
+        rocks.add(new Spot(StalkerMoves.ground(level, t.position().add(Math.cos(a) * far, 0, Math.sin(a) * far)), ApexMoves.EMBER_FALLS_TICKS, toCome));
         if (!cold()) level.sendParticles(ParticleTypes.LAVA, boss.getX(), boss.getY() + boss.getBbHeight(), boss.getZ(), 8, 0.3, 0.2, 0.3, 0);
         boss.playSound(PrimordiaSounds.SWING.get(), 0.9f, 0.5f);
     }
@@ -138,7 +142,9 @@ final class CinderbackMoves {
         double wide = ApexMoves.EMBER_RADIUS;
         ParticleOptions grit = cold() ? dust(r.at) : null;
         if (--r.left > 0) {
-            for (int i = 0; i < 6; i++) {
+            // The stones' marks are the drawn ones, which show in the dark that comes with the roar.
+            if (grit != null && r.left % 2 == 0) ApexShow.lasts(boss, 3 + r.mark, ApexFx.TARGET, ApexShow.ground(level, r.at), r.at, wide, ApexMoves.EMBER_FALLS_TICKS);
+            else if (grit == null) for (int i = 0; i < 6; i++) {
                 double a = i * Math.PI / 3 + r.left * 0.25;
                 level.sendParticles(grit != null ? grit : ParticleTypes.SMALL_FLAME, r.at.x + Math.cos(a) * wide, r.at.y + 0.1, r.at.z + Math.sin(a) * wide, 1, 0, 0, 0, 0);
             }

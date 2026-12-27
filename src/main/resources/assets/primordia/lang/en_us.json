@@ -3793,7 +3793,7 @@
  "primordia.ui.journal.guide.giants.2": "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
  "primordia.ui.journal.guide.giants.3": "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
  "primordia.ui.journal.guide.giants.4": "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
- "primordia.ui.journal.guide.giants.5": "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. It can't come up through a floor that somebody laid.",
+ "primordia.ui.journal.guide.giants.5": "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.",
  "primordia.ui.journal.scene.giants.0.caption": "The ground shakes.",
  "primordia.ui.journal.scene.giants.0.sub": "Wild creatures run from it.",
  "primordia.ui.journal.scene.giants.1.caption": "Sneak past it.",

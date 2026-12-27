@@ -83,7 +83,7 @@ public final class BossBrainGameTests {
         return before - boss.getHealth();
     }
 
-    private static void shoot(CreatureEntity boss, LivingEntity by) {
+    static void shoot(CreatureEntity boss, LivingEntity by) {
         boss.invulnerableTime = 0;
         Arrow arrow = new Arrow(EntityType.ARROW, boss.level());
         arrow.setOwner(by);

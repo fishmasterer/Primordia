@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client.ground;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.primordia.core.fx.ApexFx;
 import dev.primordia.core.fx.DeathFx;
@@ -17,6 +18,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -182,12 +184,22 @@ public final class ApexFxClient {
         }
         if (ground) pen = laidOut(mc.level, e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (pen == null) return;
+        // Minecraft's own Darkness hides what makes the moves and never the signs of them, or nobody could step aside.
+        float fog = RenderSystem.getShaderFogStart(), fogEnds = RenderSystem.getShaderFogEnd();
+        if (inTheDark(mc)) {
+            RenderSystem.setShaderFogStart(Float.MAX_VALUE / 2);
+            RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+        }
         // What lies on the ground first; the rest once the water is there, or it would be drawn over them.
         var buffers = mc.renderBuffers().bufferSource();
         (ground ? pen.ground : pen.air).forEach((sheet, all) -> put(buffers, ground ? RenderType.entityShadow(sheet.file)
                 : (sheet.sheet.soft ? GroundTypes.SOFT : GroundTypes.FIRM).apply(sheet.file), all));
+        RenderSystem.setShaderFogStart(fog);
+        RenderSystem.setShaderFogEnd(fogEnds);
         if (!ground) pen = null;
     }
+
+    private static boolean inTheDark(Minecraft mc) { return mc.player != null && mc.player.hasEffect(MobEffects.DARKNESS); }
 
     private static void put(MultiBufferSource.BufferSource buffers, RenderType type, List<Pen.Piece> all) {
         VertexConsumer vc = buffers.getBuffer(type);
@@ -205,8 +217,9 @@ public final class ApexFxClient {
         Vec3 cam = camera.getPosition();
         for (Shown s : SHOWN) {
             BlockPos on = BlockPos.containing(s.at.x, s.at.y + 0.5, s.at.z);
-            pen.light = LevelRenderer.getLightColor(level, on);
-            pen.shade = Prints.shaded(level, on, 0xFFFFFF) & 255;
+            boolean lit = inTheDark(Minecraft.getInstance());
+            pen.light = lit ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, on);
+            pen.shade = lit ? 255 : Prints.shaded(level, on, 0xFFFFFF) & 255;
             Vec3 at = s.was.lerp(s.at, partial).subtract(cam);
             double age = s.age + partial;
             s.what.draw(pen, s.dye, at.x, at.y, at.z, s.what == ApexFx.TONGUE ? tongue(level, s, at, age, cam, partial) : s.v, age, s.id, s.open);

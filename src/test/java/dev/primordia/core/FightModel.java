@@ -167,7 +167,7 @@ public final class FightModel {
         final Map<Kind, Integer> used = new EnumMap<>(Kind.class);
         final Map<Kind, Integer> made = new EnumMap<>(Kind.class);
         final EvadeRules.Stamina stamina = new EvadeRules.Stamina();
-        int t, until, phase = 1, lastOpen, lastStruck, signatureAt, tauntUntil, tauntReady;
+        int t, until, phase = 1, stunnedIn, lastOpen, lastStruck, signatureAt, tauntUntil, tauntReady;
         State state = State.FREE;
         Kind kind, last;
         boolean signing, chained;
@@ -279,6 +279,13 @@ public final class FightModel {
             if (kind == Kind.TAIL_SLAM) rearSoft = t + MoveRules.TAIL_SOFT_TICKS;
             if (signing && !left.isEmpty()) {
                 make(left.remove(0));
+                return;
+            }
+            if (kind == Kind.CHARGE && b.signature == Signature.NIGHTFALL && !signing && phase > stunnedIn) { // each phase one of its charges ends at a pillar
+                stunnedIn = phase;
+                rest = MoveRules.WALL_STUN_TICKS;
+                state = State.REST;
+                until = t + rest;
                 return;
             }
             int own = BossHide.rest(b.hide, kind);

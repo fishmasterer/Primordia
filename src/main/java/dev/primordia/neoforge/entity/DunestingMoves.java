@@ -34,6 +34,9 @@ final class DunestingMoves {
     /** Ticks since it went under, or negative; and since it stopped to come up, or negative. */
     private int swim = -1, stopped = -1;
     private boolean hidden;
+    /** Whether something people laid stopped it on its way under the ground, and how often in a row one has. */
+    private boolean denied;
+    private int denials;
     /** Ticks its sinkhole has run, or negative. */
     private int sink = -1;
 
@@ -59,6 +62,7 @@ final class DunestingMoves {
             }
             case SAND_SWIM, UPHEAVAL -> {
                 under = k;
+                denied = false;
                 swim = 0;
                 stopped = -1;
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.6f);
@@ -196,7 +200,8 @@ final class DunestingMoves {
             Vec3 step = to.length() < 0.5 ? Vec3.ZERO : to.normalize().scale(Math.min(giant ? ApexMoves.HEAVE_SPEED : ApexMoves.SWIM_SPEED, to.length()));
             Vec3 next = boss.position().add(step.scale(2));
             boolean far = swim >= ApexMoves.SWIM_SINKS + (giant ? ApexMoves.HEAVE_TICKS : ApexMoves.SWIM_TICKS);
-            if (far || step == Vec3.ZERO || !dug(level, StalkerMoves.ground(level, next)) || boss.horizontalCollision || boss.bossUnstick().ring().outside(next.x, next.z)) stopped = 0;
+            denied = giant && !far && step != Vec3.ZERO && !dug(level, StalkerMoves.ground(level, next));
+            if (far || denied || step == Vec3.ZERO || !dug(level, StalkerMoves.ground(level, next)) || boss.horizontalCollision || boss.bossUnstick().ring().outside(next.x, next.z)) stopped = 0;
             else {
                 boss.combat().aimAgain(t, 30);
                 boss.setDeltaMovement(step.x, boss.getDeltaMovement().y, step.z);
@@ -215,9 +220,17 @@ final class DunestingMoves {
         swim = -1;
         hide(false);
         boss.partMoves().area(under);
+        if (denied) boss.partMoves().shakesOff(e -> !dug(level, e.position()));
+        denials = denied ? denials + 1 : 0;
         boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
         boss.combat().strikeDone();
     }
+
+    /** Whether it no longer goes under: those it fights keep to what people laid. */
+    boolean kept() { return denials >= ApexMoves.HEAVE_DENIED; }
+
+    /** It has struck someone. */
+    void struck() { denials = 0; }
 
     private void still() { boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0); }
 

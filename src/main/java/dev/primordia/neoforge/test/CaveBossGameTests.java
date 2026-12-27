@@ -70,6 +70,12 @@ public final class CaveBossGameTests {
         return a;
     }
 
+    /** Once the light has gone out of a cave just made: the game works that out in its own time. */
+    private static void whenDark(GameTestHelper helper, Arena a, Runnable then) {
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(a.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, a.mid()) == 0
+                && a.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, a.at(-CAVE, 0, CAVE)) == 0 && a.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, a.at(CAVE, 0, -CAVE)) == 0, "Not dark yet: " + a.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, a.mid()))).thenExecute(then);
+    }
+
     private static void done(Arena a, CreatureEntity... all) {
         a.fill(-ROCK, 0, -ROCK, ROCK, TOP, ROCK, Blocks.AIR);
         a.done(all);
@@ -173,6 +179,23 @@ public final class CaveBossGameTests {
         });
     }
 
+    /** Whoever sits in the crack is out of its way, and so it is out of theirs. */
+    @GameTest(template = "floor", batch = "bellowCrack", timeoutTicks = 600)
+    public static void itsHideClosesToOneInTheCrack(GameTestHelper helper) {
+        Arena a = hall(helper);
+        CreatureEntity boss = bellow(a, 4, 2);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 12), -1, -5);
+        foe.moveTo(a.mid().getX() - 0.5, a.mid().getY() - ArenaRules.CRACK_DEEP, a.mid().getZ() - 5);
+        foe.setOnGround(true);
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 2);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.closedHide().closedTo(foe), "Not closed yet, last move " + boss.brain().lastMove() + ", they have " + foe.getHealth() + ", " + a.where(boss));
+            done(a, boss, foe);
+        });
+    }
+
     /** Its roar puts out the light a body makes for itself for five seconds, and eyes made for the dark see on. */
     @GameTest(template = "floor", batch = "bellowRoar", timeoutTicks = 900)
     public static void theRoarSnuffsAGlow(GameTestHelper helper) {
@@ -265,6 +288,7 @@ public final class CaveBossGameTests {
         }
         helper.succeedWhen(() -> {
             helper.assertTrue(saw[1] && !boss.isInvisible(), "Not up again yet: " + made + ", " + a.where(boss));
+            if (floor != Blocks.STONE && boss.getZ() > a.mid().getZ() + 2) helper.fail("It came up through the planks: " + a.where(boss));
             if (!saw[0] || saw[2] != caught || made.contains(Kind.EARTH)) helper.fail("Out of sight " + saw[0] + ", caught them " + saw[2] + ", " + made + ", " + a.where(boss));
             done(a, boss, foe);
         });
@@ -273,14 +297,47 @@ public final class CaveBossGameTests {
     @GameTest(template = "floor", batch = "heaveUnder", timeoutTicks = 800)
     public static void aBurrowingGiantComesUpUnderAShooter(GameTestHelper helper) { shooter(helper, Blocks.STONE, 0.4, true); }
 
+    /** What people laid stops it, but it is no safe seat: it comes up beside that and shakes them off. */
     @GameTest(template = "floor", batch = "heavePlanks", timeoutTicks = 800)
-    public static void itCantComeUpThroughPlanks(GameTestHelper helper) { shooter(helper, Blocks.OAK_PLANKS, 0.4, false); }
+    public static void itCantComeUpThroughPlanks(GameTestHelper helper) { shooter(helper, Blocks.OAK_PLANKS, 0.4, true); }
+
+    /** Stopped twice in a row, too far off to shake anybody, it fights as any other giant does until it has struck someone. */
+    @GameTest(template = "floor", batch = "heaveDenied", timeoutTicks = 1600)
+    public static void stoppedTwiceItStaysAboveGround(GameTestHelper helper) {
+        Arena a = cave(helper, Blocks.STONE);
+        a.fill(-CAVE, -1, -1, CAVE, -1, CAVE, Blocks.OAK_PLANKS);
+        CreatureEntity boss = giant(helper, a, 0, -5);
+        boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        boss.setHealth(400);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 14), 0, 13);
+        foe.setOnGround(true);
+        int[] under = {0, 0};
+        helper.onEachTick(() -> {
+            foe.setHealth(foe.getMaxHealth());
+            if (helper.getTick() % 20 == 5) BossBrainGameTests.hit(boss, foe, 1);
+            boolean now = boss.combatKind() == Kind.UPHEAVAL && boss.combatPhase() == Phase.STRIKE;
+            if (now && under[1] == 0) under[0]++;
+            under[1] = now ? 1 : 0;
+        });
+        int[] since = {0};
+        helper.succeedWhen(() -> {
+            if (under[0] < ApexMoves.HEAVE_DENIED || boss.combatPhase() != Phase.NONE) helper.fail("Under " + under[0] + " times, last a " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(boss.brain().kit().keptAbove() && boss.getZ() < a.mid().getZ(), "It stays up, beside the planks: " + a.where(boss));
+            helper.assertTrue(++since[0] > 260, "Long enough for another, " + since[0]);
+            helper.assertTrue(under[0] == ApexMoves.HEAVE_DENIED, "It went under again: " + under[0]);
+            foe.invulnerableTime = 0;
+            foe.hurt(boss.damageSources().mobAttack(boss), 1);
+            helper.assertTrue(!boss.brain().kit().keptAbove(), "Until it has struck someone");
+            done(a, boss, foe);
+        });
+    }
 
     @GameTest(template = "floor", batch = "heaveNotYet", timeoutTicks = 500)
     public static void aFreshBurrowingGiantStaysAboveGround(GameTestHelper helper) { shooter(helper, Blocks.STONE, 0.95, false); }
 
     /** Left alone, it goes under and comes up elsewhere: seen, on a floor, and not in the rock. */
-    @GameTest(template = "floor", batch = "giantUnder", timeoutTicks = 400)
+    @GameTest(template = "floor", batch = "giantUnder", timeoutTicks = 3000)
     public static void aBurrowingGiantMovesUnderTheFloor(GameTestHelper helper) {
         Arena a = cave(helper, Blocks.STONE);
         CreatureEntity g = giant(helper, a, -8, 0);
@@ -288,7 +345,7 @@ public final class CaveBossGameTests {
         var under = new Giants.UnderGoal(g);
         boolean[] gone = {false, false};
         Vec3 from = g.position();
-        helper.runAfterDelay(20, () -> {
+        whenDark(helper, a, () -> {
             helper.assertTrue(under.now(), "Somewhere to go, from " + a.where(g));
             gone[1] = true;
         });
@@ -306,10 +363,10 @@ public final class CaveBossGameTests {
     }
 
     /** A hall is wanted: high, dry, and with a floor of the caves' own. */
-    @GameTest(template = "floor", batch = "giantHall", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "giantHall", timeoutTicks = 3000)
     public static void aBurrowingGiantNeedsAHall(GameTestHelper helper) {
         Arena a = cave(helper, Blocks.STONE);
-        helper.runAfterDelay(40, () -> { // the light has gone out by then
+        whenDark(helper, a, () -> {
             BlockPos high = null;
             for (int i = 0; i < 5 && high == null; i++) high = Giants.hall(a.level(), a.mid(), 1, 10);
             a.fill(-CAVE, -1, -CAVE, CAVE, -1, CAVE, Blocks.OAK_PLANKS);

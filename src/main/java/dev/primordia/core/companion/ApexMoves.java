@@ -288,6 +288,8 @@ public final class ApexMoves {
     public static final double SNUFF_RANGE = 24;
     /** The giant's way under the ground: as far as a shooter it answers may be, and the shaking gives them longer to walk off it, ticks. */
     public static final int HEAVE_TICKS = 34, HEAVE_WAITS = 16;
+    /** So often in a row it may find what people laid in its way: then it stays above ground until it has struck someone. */
+    public static final int HEAVE_DENIED = 2;
     public static final double HEAVE_SPEED = 0.6, HEAVE_MIN = 4;
 
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
@@ -306,7 +308,7 @@ public final class ApexMoves {
             NOT_TYRANT = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
             NOT_HART = EnumSet.of(Kind.CHARGE, Kind.GORE_SWEEP, Kind.ROAR),
             NOT_MIREMOTHER = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
-            NOT_NIGHTBELLOW = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.POUNCE, Kind.LUNGE),
+            NOT_NIGHTBELLOW = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.POUNCE, Kind.LUNGE, Kind.STOMP),
             NOT_GOLDENREAP = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
