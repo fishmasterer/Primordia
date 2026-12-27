@@ -23,7 +23,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -35,7 +34,8 @@ import java.util.UUID;
 
 /**
  * Town guards wear what you hand them (vanilla bridges audit, idea 9; numbers in {@link GuardGear}). Sneak and use a
- * helmet, chestplate or sword on your own town's guard at its post: it puts it on and hands back what it wore. The gear
+ * helmet or chestplate on your own town's guard at its post: it puts it on and hands back what it wore. It takes no
+ * weapon: its parts are its weapons, and a sword it was given before goes back to its people ({@link #laysDown}). The gear
  * sits in the guard's own equipment slots, so it is drawn on the body, saved with it and dropped if it dies. What the
  * items would add by vanilla's rules is cancelled out by modifiers of our own, and our smaller numbers are added
  * instead.
@@ -61,18 +61,23 @@ public final class GuardGearing {
         return town.isPresent() && RivalCities.townOf(sp.server, sp.getUUID()).filter(t -> t.id().equals(town.get())).isPresent();
     }
 
-    /** The slot a stack goes in on a guard, or null: helmets, chestplates and swords only. */
+    /** The slot a stack goes in on a guard, or null: helmets and chestplates only. */
     public static EquipmentSlot slotFor(ItemStack stack) {
         if (stack.getItem() instanceof dev.primordia.neoforge.tribe.Outfits.OutfitItem) return null; // outfits have their own rules
         if (stack.getItem() instanceof ArmorItem a && (a.getEquipmentSlot() == EquipmentSlot.HEAD || a.getEquipmentSlot() == EquipmentSlot.CHEST))
             return a.getEquipmentSlot();
-        if (stack.getItem() instanceof SwordItem) return EquipmentSlot.MAINHAND;
         return null;
     }
 
     private static void interact(PlayerInteractEvent.EntityInteract e) {
         if (!e.getEntity().isShiftKeyDown() || !(e.getTarget() instanceof CreatureEntity c)) return;
         ItemStack held = e.getItemStack();
+        if (held.getItem() instanceof SwordItem && mayGear(e.getEntity(), c)) {
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            Notify.bar((ServerPlayer) e.getEntity(), Notify.Tone.NOTE, "vanilla.guard_gear.no_weapons");
+            return;
+        }
         EquipmentSlot slot = slotFor(held);
         if (slot == null) return;
         e.setCanceled(true);
@@ -80,10 +85,6 @@ public final class GuardGearing {
         if (e.getLevel().isClientSide) return;
         if (!mayGear(e.getEntity(), c)) {
             Notify.bar((ServerPlayer) e.getEntity(), Notify.Tone.NOTE, "vanilla.guard_gear.not_yours");
-            return;
-        }
-        if (slot == EquipmentSlot.MAINHAND && GuardPosts.townOfPost(c).filter(t -> dev.primordia.neoforge.civ.war.Garrisons.squadOf(c.getServer(), t, c.getUUID()).isPresent()).isPresent()) {
-            Notify.bar((ServerPlayer) e.getEntity(), Notify.Tone.NOTE, "vanilla.guard_gear.no_weapons");
             return;
         }
         give(e.getEntity(), c, held, slot);
@@ -96,7 +97,16 @@ public final class GuardGearing {
         c.setDropChance(slot, 2f); // what you gave it, it drops
         if (!old.isEmpty() && !p.getInventory().add(old)) p.drop(old, false);
         refresh(c);
-        c.playSound(slot == EquipmentSlot.MAINHAND ? net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value() : net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_GENERIC.value());
+        c.playSound(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_GENERIC.value());
+    }
+
+    /** The sword a guard still holds from when it could be given one, taken out of its hand; empty if it holds none. */
+    public static ItemStack laysDown(CreatureEntity c) {
+        ItemStack sword = c.getItemBySlot(EquipmentSlot.MAINHAND);
+        if (!(sword.getItem() instanceof SwordItem)) return ItemStack.EMPTY;
+        c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        refresh(c);
+        return sword;
     }
 
     /** Whether a guard wears or holds anything we count. */
@@ -113,12 +123,6 @@ public final class GuardGearing {
     /** The armour points its gear counts for, before the body's own defence. */
     public static int gearArmour(LivingEntity c) {
         return GuardGear.armour(points(c.getItemBySlot(EquipmentSlot.HEAD)), points(c.getItemBySlot(EquipmentSlot.CHEST)));
-    }
-
-    /** The attack its sword adds, or 0. */
-    public static int swordBonus(LivingEntity c) {
-        if (!(c.getItemBySlot(EquipmentSlot.MAINHAND).getItem() instanceof SwordItem s)) return 0;
-        return GuardGear.swordBonus(s.getTier().getAttackDamageBonus() >= Tiers.IRON.getAttackDamageBonus());
     }
 
     private static int points(ItemStack stack) {
@@ -145,7 +149,7 @@ public final class GuardGearing {
         set(c, Attributes.ARMOR, ARMOUR, (gear > 0 ? GuardGear.armourBonus(body, gear) : 0) - item[0]);
         set(c, Attributes.ARMOR_TOUGHNESS, TOUGHNESS, -item[1]);
         set(c, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK, -item[2]);
-        set(c, Attributes.ATTACK_DAMAGE, ATTACK, swordBonus(c) - item[3]);
+        set(c, Attributes.ATTACK_DAMAGE, ATTACK, -item[3]); // a sword it still holds adds nothing
     }
 
     private static void set(LivingEntity c, Holder<Attribute> attr, ResourceLocation id, double amount) {
@@ -162,7 +166,7 @@ public final class GuardGearing {
         return e instanceof Player || e instanceof CreatureEntity;
     }
 
-    /** Against players and creatures, gear counts for nothing: the armour it adds is given back, and the sword's edge too. */
+    /** Against players and creatures, gear counts for nothing: the armour it adds is given back. */
     private static void incoming(LivingIncomingDamageEvent e) {
         DamageSource src = e.getSource();
         LivingEntity victim = e.getEntity();
@@ -175,8 +179,6 @@ public final class GuardGearing {
             float bare = CombatRules.getDamageAfterAbsorb(victim, amount, src, without, tough);
             if (withGear > 0 && bare > withGear) e.setAmount(amount * bare / withGear);
         }
-        if (src.getEntity() instanceof CreatureEntity by && exempt(victim) && geared(by) && src.getDirectEntity() == by)
-            e.setAmount(Math.max(0, e.getAmount() - swordBonus(by)));
     }
 
     /** Each blow a guard takes wears its armour by 3. */

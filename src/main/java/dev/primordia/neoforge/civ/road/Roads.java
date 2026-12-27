@@ -87,6 +87,14 @@ public final class Roads {
         long camp = Long.MIN_VALUE, marker = Long.MIN_VALUE;
         boolean finished;
         long repairDay = -1;
+        /** Columns planned as they were before bridges came down to the ground (0.39.1), or -1 until that has been worked out. */
+        int asBuilt;
+        /** In place of a height: this column has nothing to be taken down, and is only laid again. */
+        static final int AS_IT_IS = Integer.MIN_VALUE;
+        /** Laid columns still to be done again: a narrow bridge or tunnel, or one that ended in the air. How high their old deck is. */
+        final java.util.TreeMap<Integer, Integer> hanging = new java.util.TreeMap<>();
+        /** Stretches laid before 0.39.1, whose blocks aren't booked as the crew's yet ({@link CrewWork}). */
+        final java.util.TreeSet<Integer> unbooked = new java.util.TreeSet<>();
         transient List<RouteLine.Point> cols;
         transient RoadRules.Plan plan;
         private transient Map<Long, Integer> index;
@@ -140,8 +148,24 @@ public final class Roads {
         }
 
         public RoadRules.Plan plan() {
-            if (plan == null) plan = RoadRules.plan(length(), this::ground, paid);
+            if (asBuilt < 0) findHanging();
+            if (plan == null) plan = RoadRules.plan(length(), this::ground, paid, asBuilt);
             return plan;
+        }
+
+        /** A road from before 0.39.1 keeps its line and heights, but its bridges are done again wide, and down to the ground. */
+        private void findHanging() {
+            asBuilt = RoadRules.hanging(length(), this::ground, paid, laid);
+            named.clear(); // their signs go up beside the wide road
+            List<RoadRules.Cell> old = RoadRules.plan(length(), this::ground, paid, length()).cells();
+            for (int i = 0; i < Math.min(laid, old.size()); i++) {
+                if (old.get(i).deck() || i >= asBuilt) hanging.put(i, old.get(i).y());
+                else if (dev.primordia.core.civ.road.BridgeShape.half(columns(), old, i) > RoadRules.HALF_WIDTH) hanging.put(i, AS_IT_IS);
+            }
+        }
+
+        void unbookAll() {
+            for (int from = 0; from < laid; from += RoadLayer.REPAIR_SPAN) unbooked.add(from);
         }
 
         void changed() {
@@ -220,6 +244,11 @@ public final class Roads {
                 e.putLong("Marker", r.marker);
                 e.putBoolean("Finished", r.finished);
                 e.putLong("RepairDay", r.repairDay);
+                r.plan(); // an old road's bridges are looked at before they are written
+                e.putInt("AsBuilt", r.asBuilt);
+                e.putIntArray("HangingAt", r.hanging.keySet().stream().mapToInt(Integer::intValue).toArray());
+                e.putIntArray("HangingY", r.hanging.values().stream().mapToInt(Integer::intValue).toArray());
+                e.putIntArray("Unbooked", r.unbooked.stream().mapToInt(Integer::intValue).toArray());
                 list.add(e);
             }
             tag.put("Roads", list);
@@ -247,6 +276,11 @@ public final class Roads {
                 r.marker = e.getLong("Marker");
                 r.finished = e.getBoolean("Finished");
                 r.repairDay = e.getLong("RepairDay");
+                r.asBuilt = e.contains("AsBuilt") ? e.getInt("AsBuilt") : -1;
+                int[] hangs = e.getIntArray("HangingAt"), high = e.getIntArray("HangingY");
+                for (int i = 0; i < Math.min(hangs.length, high.length); i++) r.hanging.put(hangs[i], high[i]);
+                if (e.contains("Unbooked")) for (int i : e.getIntArray("Unbooked")) r.unbooked.add(i);
+                else r.unbookAll();
                 d.roads.put(r.key(), r);
             }
             return d;
@@ -257,7 +291,7 @@ public final class Roads {
 
     static boolean ours(BlockState s) {
         String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
-        for (int t = 0; t <= 2; t++) if (dev.primordia.core.civ.TownStreets.slab(t).equals(id)) return true;
+        for (int t = 0; t <= 2; t++) if (dev.primordia.core.civ.TownStreets.slab(t).equals(id) || dev.primordia.core.civ.road.BridgeShape.step(t).equals(id)) return true;
         return s.is(RoadBlocks.SURVEY_STAKE.get());
     }
 
@@ -458,12 +492,16 @@ public final class Roads {
     /** A road takes a new line from point {@code from} on: what was paved before that point stays paved. */
     static void reline(Road r, RouteLine l, Map<Long, Integer> survey, int from) {
         RouteLine.Point start = r.line.points().get(from);
+        r.plan(); // an old road's bridges are looked at before its books change
         r.survey.putAll(survey);
         r.relined(l);
         int idx = r.columns().indexOf(start);
         int keep = idx < 0 ? 0 : idx;
         r.progress = Math.min(r.progress, keep);
         r.laid = Math.min(r.laid, keep);
+        r.asBuilt = Math.min(r.asBuilt, keep);
+        r.hanging.keySet().removeIf(i -> i >= keep);
+        r.changed();
         r.paid.removeIf(i -> i >= keep);
         r.staked.removeIf(i -> i >= keep);
         r.named.removeIf(i -> i >= keep);
@@ -472,7 +510,7 @@ public final class Roads {
     }
 
     /** Half the width of a laid road with its rails, posts and stakes. */
-    private static final int KERB = 2;
+    private static final int KERB = dev.primordia.core.civ.road.BridgeShape.DECK + 2;
 
     /**
      * Whether a road this town laid, or what stands beside it, is on this column of its land. Others' roads pass over a

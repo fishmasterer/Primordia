@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.road;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStreets;
+import dev.primordia.core.civ.road.BridgeShape;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.ShapeRules;
@@ -119,11 +120,13 @@ public final class RoadLayer {
             r.laid++;
             changed = true;
         }
+        changed |= book(level, r, plan);
+        changed |= bringDown(level, r, plan, tier);
         int laidNow = 0;
         while (r.laid < r.progress && r.laid < plan.reach() && laidNow < budget) {
             RouteLine.Point c = cols.get(r.laid);
             if (!loaded(level, cols, r.laid)) break;
-            if (may.test(new BlockPos(c.x(), 0, c.z()))) layColumn(level, cols, r.laid, plan, tier);
+            if (may.test(new BlockPos(c.x(), 0, c.z()))) layColumn(level, cols, r.laid, plan, tier, r);
             r.laid++;
             laidNow++;
             changed = true;
@@ -157,6 +160,10 @@ public final class RoadLayer {
         int span = Math.max(s.length(), 1) + RoadRules.SHORT_BRIDGE + 2;
         int seen = s.index();
         for (int i = s.index(); i < Math.min(cols.size(), s.index() + span); i++) {
+            if (r.hanging.containsKey(i)) { // its old deck is no ground
+                seen = i + 1;
+                continue;
+            }
             Integer before = r.survey.get(cols.get(i).key());
             if (!Roads.survey(level, cols.get(i), r.survey)) break;
             seen = i + 1;
@@ -169,12 +176,133 @@ public final class RoadLayer {
 
     /** Whether a column and what stands beside it (rails, posts) are loaded, so none of it is left out. */
     static boolean loaded(ServerLevel level, List<RouteLine.Point> cols, int i) {
-        for (int s : new int[]{-STAKE_SIDE, 0, STAKE_SIDE}) {
+        for (int s : new int[]{-BridgeShape.DECK - 3, 0, BridgeShape.DECK + 3}) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             if (!level.isLoaded(new BlockPos(p.x(), 0, p.z()))) return false;
         }
         return true;
     }
+
+    /** Columns past a dip's edge the crew looks for its far side, or for where a bridge comes down to the ground. */
+    private static final int LOOKS_ACROSS = 160;
+    /** Books what was laid before 0.39.1 as the crew's, a loaded stretch at a time: the paving, the old bridges, tunnel timbers and lantern posts. */
+    private static boolean book(ServerLevel level, Roads.Road r, RoadRules.Plan plan) {
+        if (r.unbooked.isEmpty()) return false;
+        List<RouteLine.Point> cols = r.columns();
+        List<Integer> done = new ArrayList<>();
+        for (int from : r.unbooked) {
+            int to = Math.min(Math.min(from + REPAIR_SPAN, r.laid), plan.reach());
+            if (to > from && !(loaded(level, cols, from) && loaded(level, cols, to - 1))) continue;
+            for (int i = from; i < to; i++) {
+                RoadRules.Cell c = plan.cells().get(i);
+                int was = r.hanging.getOrDefault(i, Roads.Road.AS_IT_IS), y = was == Roads.Road.AS_IT_IS ? c.y() : was;
+                for (int s = -STAKE_SIDE; s <= STAKE_SIDE; s++) {
+                    RouteLine.Point p = RouteLine.side(cols, i, s);
+                    boolean road = Math.abs(s) <= RoadRules.HALF_WIDTH;
+                    if (road) book(level, p, y, y, PAVING);
+                    if (road) book(level, p, y - 8, y - 1, java.util.Set.of("minecraft:cobblestone"));
+                    else book(level, p, y - 2, y + 5, BESIDE);
+                    if (c.kind() == RoadRules.Kind.TUNNEL) book(level, p, y + 1, y + RoadRules.HEADROOM + 2, TIMBERS);
+                }
+                for (int down = y - 1; c.deck() && down > y - 40 && PIERS.contains(id(level.getBlockState(new BlockPos(cols.get(i).x(), down, cols.get(i).z())))); down--)
+                    book(level, cols.get(i), down, down, PIERS);
+            }
+            done.add(from);
+        }
+        done.forEach(r.unbooked::remove);
+        return !done.isEmpty();
+    }
+
+    private static void book(ServerLevel level, RouteLine.Point p, int from, int to, java.util.Set<String> laid) {
+        for (int y = from; y <= to; y++) {
+            BlockPos at = new BlockPos(p.x(), y, p.z());
+            if (laid.contains(id(level.getBlockState(at)))) CrewWork.mark(level, at, true);
+        }
+    }
+
+    private static final java.util.Set<String> PAVING = java.util.stream.IntStream.rangeClosed(0, 2).boxed()
+            .flatMap(t -> java.util.stream.Stream.of(TownStreets.block(t), TownStreets.deck(t))).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    private static final java.util.Set<String> BESIDE = java.util.Set.of("minecraft:oak_fence", "minecraft:spruce_fence", "minecraft:stone_brick_wall", "minecraft:lantern", "minecraft:oak_sign");
+    private static final java.util.Set<String> TIMBERS = java.util.Set.of("minecraft:spruce_log", "minecraft:spruce_planks", "minecraft:lantern");
+
+    /** Columns of an old bridge done again at a time. */
+    private static final int BROUGHT_DOWN = 32;
+
+    /**
+     * Takes down the narrow bridges and tunnels of before 0.39.1 where they are loaded, and lays them again wide, and down to
+     * the ground where they ended in the air.
+     */
+    private static boolean bringDown(ServerLevel level, Roads.Road r, RoadRules.Plan plan, int tier) {
+        if (r.hanging.isEmpty()) return false;
+        List<RouteLine.Point> cols = r.columns();
+        List<Integer> now = new ArrayList<>();
+        for (int i : r.hanging.keySet()) {
+            if (now.size() >= BROUGHT_DOWN || i >= plan.reach()) break;
+            if (loaded(level, cols, i)) now.add(i);
+        }
+        java.util.TreeSet<Integer> again = new java.util.TreeSet<>(now);
+        for (int i : now) {
+            int y = r.hanging.remove(i);
+            if (y == Roads.Road.AS_IT_IS) clearSides(level, cols, i, plan.cells().get(i).y());
+            else takeDown(level, cols, i, y);
+            if (plan.cells().get(i).kind() == RoadRules.Kind.TUNNEL) unframe(level, cols, i, plan.cells().get(i).y());
+            // On a bend that may have taken a piece of the columns done before it.
+            for (int j = Math.max(0, i - 8); j < i; j++) if (!r.hanging.containsKey(j) && plan.cells().get(j).deck() && loaded(level, cols, j)) again.add(j);
+        }
+        for (int i : again) if (may.test(new BlockPos(cols.get(i).x(), 0, cols.get(i).z()))) layColumn(level, cols, i, plan, tier, r);
+        return !now.isEmpty();
+    }
+
+    /** Takes one column of a bridge's deck, rails and pier away: only what a crew lays, where a crew laid it. */
+    private static void takeDown(ServerLevel level, List<RouteLine.Point> cols, int i, int y) {
+        for (int s = -RoadRules.HALF_WIDTH - 1; s <= RoadRules.HALF_WIDTH + 1; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            BlockPos at = new BlockPos(p.x(), y, p.z());
+            if (Math.abs(s) > RoadRules.HALF_WIDTH && RAILS.contains(id(level.getBlockState(at.above())))) set(level, at.above(), Blocks.AIR.defaultBlockState());
+            if (DECKS.contains(id(level.getBlockState(at)))) set(level, at, Blocks.AIR.defaultBlockState());
+        }
+        RouteLine.Point c = cols.get(i);
+        for (int down = y - 1; down > y - 40; down--) {
+            BlockPos at = new BlockPos(c.x(), down, c.z());
+            if (!PIERS.contains(id(level.getBlockState(at)))) break;
+            set(level, at, Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    /** Takes a lantern post or a bridge's sign away that stood beside a narrow road, where the road is to be wide. */
+    private static void clearSides(ServerLevel level, List<RouteLine.Point> cols, int i, int y) {
+        for (int s : new int[]{-STAKE_SIDE, STAKE_SIDE}) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            for (int yy = y + 5; yy >= y - 2; yy--) {
+                BlockPos at = new BlockPos(p.x(), yy, p.z());
+                String had = id(level.getBlockState(at));
+                boolean lamp = had.equals("minecraft:lantern") && POSTS.contains(id(level.getBlockState(at.below())));
+                boolean post = POSTS.contains(had) && level.getBlockState(at.above()).isAir();
+                if (lamp || post || had.equals("minecraft:oak_sign")) set(level, at, Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    private static final java.util.Set<String> POSTS = java.util.Set.of("minecraft:spruce_fence", "minecraft:stone_brick_wall");
+
+    /** Takes a narrow tunnel's timbers away, before it is dug wider. */
+    private static void unframe(ServerLevel level, List<RouteLine.Point> cols, int i, int y) {
+        int wall = RoadRules.HALF_WIDTH + 1, roof = y + RoadRules.HEADROOM + 2;
+        for (int s = -wall; s <= wall; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            for (int yy = y + 1; yy <= roof; yy++) {
+                BlockPos at = new BlockPos(p.x(), yy, p.z());
+                String had = id(level.getBlockState(at));
+                if (Math.abs(s) == wall && had.equals("minecraft:spruce_log") || yy == roof && had.equals("minecraft:spruce_planks") || s == 0 && yy == roof - 1 && had.equals("minecraft:lantern"))
+                    set(level, at, Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    private static final java.util.Set<String> DECKS = java.util.stream.Stream.of(TownStreets.deck(0), TownStreets.deck(1), TownStreets.deck(2),
+            "minecraft:spruce_planks", "minecraft:stone_bricks").collect(java.util.stream.Collectors.toUnmodifiableSet()); // a set of literals would refuse the repeats
+    private static final java.util.Set<String> RAILS = java.util.Set.of("minecraft:oak_fence", "minecraft:spruce_fence", "minecraft:stone_brick_wall");
+    private static final java.util.Set<String> PIERS = java.util.Set.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:stone_bricks");
 
     /** Ground nobody has surveyed yet, just ahead of the paving, is looked at once loaded (a rival's road is drawn, not ridden). */
     static boolean surveyAhead(ServerLevel level, Roads.Road r, int count) {
@@ -186,6 +314,14 @@ public final class RoadLayer {
             changed = true;
             count--;
         }
+        // A dip whose far side hasn't been seen: the crew looks across before it knows how to bridge it.
+        Optional<RoadRules.Stop> stop = r.plan().stop();
+        if (stop.isPresent() && (stop.get().kind() == RoadRules.StopKind.UNKNOWN || stop.get().kind() == RoadRules.StopKind.BRIDGE_SITE) && r.ground(stop.get().index()) != null)
+            for (int i = stop.get().index() + 1; i < Math.min(cols.size(), stop.get().index() + LOOKS_ACROSS); i++) {
+                if (r.survey.containsKey(cols.get(i).key())) continue;
+                if (!Roads.survey(level, cols.get(i), r.survey)) break;
+                changed = true;
+            }
         if (changed) r.changed();
         return changed;
     }
@@ -227,65 +363,124 @@ public final class RoadLayer {
 
     // ---- one column ---------------------------------------------------------------------------------------------
 
-    static void layColumn(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Plan plan, int tier) {
+    static void layColumn(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Plan plan, int tier, Roads.Road r) {
         RoadRules.Cell cell = plan.cells().get(i);
-        for (int s = -RoadRules.HALF_WIDTH; s <= RoadRules.HALF_WIDTH; s++) {
+        int half = BridgeShape.half(cols, plan.cells(), i);
+        // What hangs under a bridge stays above the ground, which is looked at before there is a deck over it.
+        Map<Long, Integer> floor = new HashMap<>();
+        if (cell.deck()) for (int s = -half; s <= half; s++) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
-            lay(level, p.x(), p.z(), cell, tier);
+            Roads.ground(level, p.x(), p.z()).ifPresent(g -> floor.put(p.key(), g.y()));
         }
-        // A one-block step gets a slab on its low side.
-        if (i > 0 && !cell.deck()) {
-            RoadRules.Cell prev = plan.cells().get(i - 1);
-            if (!prev.deck() && TownStreets.needsSlab(cell.y(), prev.y()))
-                for (int s = -RoadRules.HALF_WIDTH; s <= RoadRules.HALF_WIDTH; s++) {
-                    RouteLine.Point p = RouteLine.side(cols, i, s);
-                    slab(level, new BlockPos(p.x(), cell.y() + 1, p.z()), tier);
-                }
-            if (!prev.deck() && TownStreets.needsSlab(prev.y(), cell.y()))
-                for (int s = -RoadRules.HALF_WIDTH; s <= RoadRules.HALF_WIDTH; s++) {
-                    RouteLine.Point p = RouteLine.side(cols, i - 1, s);
-                    slab(level, new BlockPos(p.x(), prev.y() + 1, p.z()), tier);
-                }
+        for (int s = -half; s <= half; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            lay(level, p.x(), p.z(), cell, tier, cell.deck() ? state(BridgeShape.deck(cols, i, s, tier)) : null);
         }
+        steps(level, cols, i, plan.cells(), tier);
         if (cell.deck()) {
-            for (int s : new int[]{-RoadRules.HALF_WIDTH - 1, RoadRules.HALF_WIDTH + 1}) {
-                RouteLine.Point p = RouteLine.side(cols, i, s);
-                BlockPos rail = new BlockPos(p.x(), cell.y() + 1, p.z());
-                BlockPos under = rail.below();
-                if (level.getBlockState(under).isAir() || level.getBlockState(under).is(Blocks.WATER) || wild(id(level.getBlockState(under))))
-                    set(level, under, block(deck(cell, tier)));
-                if (level.getBlockState(rail).isAir()) set(level, rail, rail(cell, tier));
-            }
-            if (RoadRules.pier(i) || cell.kind() == RoadRules.Kind.LONG_DECK && i % 4 == 0) {
-                RouteLine.Point c = cols.get(i);
-                String leg = cell.kind() == RoadRules.Kind.LONG_DECK && tier >= 2 ? "minecraft:stone_bricks"
-                        : tier >= 1 ? "minecraft:spruce_log" : "minecraft:oak_log";
-                for (int y = cell.y() - 1; y > cell.y() - 40; y--) {
-                    BlockPos at = new BlockPos(c.x(), y, c.z());
-                    BlockState s = level.getBlockState(at);
-                    if (!s.isAir() && !s.is(Blocks.WATER) && !(s.canBeReplaced() && !s.getFluidState().isEmpty())) break;
-                    set(level, at, block(leg));
-                }
-            }
+            for (BridgeShape.Piece p : BridgeShape.column(cols, plan.cells(), i, tier, r::ground)) piece(level, p, floor.getOrDefault(new RouteLine.Point(p.x(), p.z()).key(), Integer.MIN_VALUE));
         } else if (cell.kind() == RoadRules.Kind.TUNNEL && i % ShapeRules.FRAME_EVERY == 0) {
             frame(level, cols, i, cell, i % (2 * ShapeRules.FRAME_EVERY) == 0);
         } else if (RoadRules.lantern(i, tier, cell)) {
-            RouteLine.Point p = RouteLine.side(cols, i, STAKE_SIDE);
-            Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
-            if (g.isPresent() && !g.get().water() && Math.abs(g.get().y() - cell.y()) <= 2) {
-                BlockPos post = new BlockPos(p.x(), g.get().y() + 1, p.z());
-                clearStake(level, post);
-                if (level.getBlockState(post).isAir() && level.getBlockState(post.above()).isAir()) {
-                    set(level, post, block(tier >= 2 ? "minecraft:stone_brick_wall" : "minecraft:spruce_fence"));
-                    set(level, post.above(), Blocks.LANTERN.defaultBlockState());
+            lantern(level, cols, i, cell, half, tier);
+        }
+    }
+
+    /** A one-block step gets a slab on its low side, on a bridge that comes down too, so wheels can take it. Returns whether any was missing. */
+    private static boolean steps(ServerLevel level, List<RouteLine.Point> cols, int i, List<RoadRules.Cell> cells, int tier) {
+        if (i == 0) return false;
+        int y = cells.get(i).y(), before = cells.get(i - 1).y();
+        int low = TownStreets.needsSlab(y, before) ? i : TownStreets.needsSlab(before, y) ? i - 1 : -1;
+        if (low < 0) return false;
+        String step = cells.get(low).deck() ? BridgeShape.step(tier) : TownStreets.slab(tier);
+        int wide = BridgeShape.half(cols, cells, low);
+        boolean any = false;
+        for (int s = -wide; s <= wide; s++) {
+            RouteLine.Point p = RouteLine.side(cols, low, s);
+            BlockPos at = new BlockPos(p.x(), Math.min(y, before) + 1, p.z());
+            if (!level.getBlockState(at).isAir() || !may.test(at)) continue;
+            set(level, at, block(step));
+            any = true;
+        }
+        return any;
+    }
+
+    /** A lantern on a post beside the road, or only the lantern where the post still stands. Returns whether it was missing. */
+    private static boolean lantern(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Cell cell, int half, int tier) {
+        RouteLine.Point p = RouteLine.side(cols, i, half + 1);
+        Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
+        if (g.isEmpty() || g.get().water() || Math.abs(g.get().y() - cell.y()) > 3) return false;
+        BlockPos top = new BlockPos(p.x(), g.get().y(), p.z()), post = top.above();
+        if (!may.test(top)) return false;
+        String on = id(level.getBlockState(top));
+        if (POSTS.contains(on) && CrewWork.is(level, top)) {
+            if (!level.getBlockState(post).isAir()) return false;
+            set(level, post, Blocks.LANTERN.defaultBlockState());
+            return true;
+        }
+        if (on.equals("minecraft:lantern") || Math.abs(g.get().y() - cell.y()) > 2) return false;
+        clearStake(level, post);
+        if (!level.getBlockState(post).isAir() || !level.getBlockState(post.above()).isAir()) return false;
+        set(level, post, block(tier >= 2 ? "minecraft:stone_brick_wall" : "minecraft:spruce_fence"));
+        set(level, post.above(), Blocks.LANTERN.defaultBlockState());
+        return true;
+    }
+
+    /** Puts in one piece of a bridge, over air, water and plants only: never into what a player built, nor into the ground. */
+    private static boolean piece(ServerLevel level, BridgeShape.Piece p, int floor) {
+        boolean any = false;
+        BlockPos at = new BlockPos(p.x(), p.y(), p.z());
+        BlockState s = level.getBlockState(at), put = state(p.block());
+        switch (p.role()) {
+            case DECK -> {} // laid with the road
+            case EDGE -> {
+                if (any = s.isAir() || s.is(Blocks.WATER) || wild(id(s))) set(level, at, put);
+            }
+            case HANG -> {
+                if (any = p.y() > floor && (s.isAir() || wild(id(s)))) set(level, at, put);
+            }
+            case LEG -> {
+                for (int y = p.y(); y > p.y() - 40; y--) {
+                    at = new BlockPos(p.x(), y, p.z());
+                    s = level.getBlockState(at);
+                    if (!s.isAir() && !s.is(Blocks.WATER) && !(s.canBeReplaced() && !s.getFluidState().isEmpty()) && !wild(id(s))) {
+                        if (s.is(put.getBlock()) && CrewWork.is(level, at)) continue; // a leg that stands, looked over for gaps
+                        break;
+                    }
+                    set(level, at, put);
+                    any = true;
                 }
             }
         }
+        return any;
+    }
+
+    /** The ground below a deck that is laid: past what the crew hung under it. */
+    private static int under(ServerLevel level, int x, int y, int z) {
+        for (int yy = y - 1; yy > y - 24; yy--) {
+            BlockPos at = new BlockPos(x, yy, z);
+            BlockState s = level.getBlockState(at);
+            if (!s.isAir() && !wild(id(s)) && !CrewWork.is(level, at)) return yy;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static final Map<String, BlockState> STATES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A block written the game's way, with its properties. */
+    private static BlockState state(String written) {
+        return STATES.computeIfAbsent(written, w -> {
+            try {
+                return net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), w, false).blockState();
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalArgumentException(w, e);
+            }
+        });
     }
 
     /** A timber frame in a tunnel: posts let into both walls and a beam across the roof, some with a lantern. Only natural ground gives way to it. */
     static void frame(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Cell cell, boolean lamp) {
-        int roof = cell.y() + RoadRules.HEADROOM + 2, wall = RoadRules.HALF_WIDTH + 1;
+        int roof = cell.y() + RoadRules.HEADROOM + 2, wall = BridgeShape.WALLED + 1;
         for (int s = -wall; s <= wall; s++) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             boolean post = Math.abs(s) == wall;
@@ -299,18 +494,8 @@ public final class RoadLayer {
             set(level, at, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
     }
 
-    static String deck(RoadRules.Cell c, int tier) {
-        if (c.kind() == RoadRules.Kind.LONG_DECK) return tier >= 2 ? "minecraft:stone_bricks" : "minecraft:spruce_planks";
-        return TownStreets.deck(tier);
-    }
-
-    static BlockState rail(RoadRules.Cell c, int tier) {
-        return block(c.kind() == RoadRules.Kind.LONG_DECK && tier >= 2 ? "minecraft:stone_brick_wall"
-                : tier >= 1 ? "minecraft:spruce_fence" : "minecraft:oak_fence");
-    }
-
     /** Lays one road column at (x, z) as {@code cell} says, changing natural ground only. */
-    static void lay(ServerLevel level, int x, int z, RoadRules.Cell cell, int tier) {
+    static void lay(ServerLevel level, int x, int z, RoadRules.Cell cell, int tier, @org.jetbrains.annotations.Nullable BlockState deck) {
         Optional<RoadRules.Ground> g = Roads.ground(level, x, z);
         if (g.isEmpty()) return;
         int top = g.get().y(), y = cell.y();
@@ -318,7 +503,7 @@ public final class RoadLayer {
         switch (cell.kind()) {
             case DECK, LONG_DECK -> {
                 BlockState s = level.getBlockState(at);
-                if (y > top || s.is(Blocks.WATER) || s.isAir()) set(level, at, block(deck(cell, tier)));
+                if (y > top || s.is(Blocks.WATER) || s.isAir()) set(level, at, deck);
                 else if (TownStreets.natural(id(s))) {
                     for (int yy = y + 1; yy <= top; yy++) if (!TownStreets.natural(id(level.getBlockState(new BlockPos(x, yy, z))))) return;
                     for (int yy = y + 1; yy <= top; yy++) set(level, new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState());
@@ -359,11 +544,9 @@ public final class RoadLayer {
     }
 
     static void set(ServerLevel level, BlockPos at, BlockState s) {
-        if (may.test(at)) level.setBlock(at, s, 2);
-    }
-
-    static void slab(ServerLevel level, BlockPos at, int tier) {
-        if (level.getBlockState(at).isAir()) set(level, at, block(TownStreets.slab(tier)));
+        if (!may.test(at)) return;
+        level.setBlock(at, s, 2);
+        CrewWork.mark(level, at, !s.isAir());
     }
 
     /** Headroom over the road: plants and leaves go, and a tree standing on it loses its trunk. */
@@ -433,6 +616,16 @@ public final class RoadLayer {
     /** Books a road's first columns as paved for (tests). */
     public static void forTestsPaved(Roads.Road r, int columns) {
         r.progress = columns;
+    }
+
+    /** A road laid to its end in the old way, as its books come to today's crew (tests). */
+    public static void forTestsFromBefore(Roads.Road r, int paidAt) {
+        r.paid.add(paidAt);
+        r.progress = r.length();
+        r.laid = r.length();
+        r.asBuilt = -1;
+        r.unbookAll();
+        r.changed();
     }
 
     /** Lets a road's holes be looked over again, as on the next day (tests). */
@@ -534,7 +727,7 @@ public final class RoadLayer {
             int end = at;
             while (end < plan.reach() && plan.cells().get(end).kind() == c.kind()) end++;
             if (r.laid < end) continue;
-            RouteLine.Point p = RouteLine.side(r.columns(), Math.max(0, at - 1), -STAKE_SIDE);
+            RouteLine.Point p = RouteLine.side(r.columns(), Math.max(0, at - 1), -BridgeShape.half(r.columns(), plan.cells(), Math.max(0, at - 1)) - 1);
             Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
             if (g.isEmpty()) continue;
             r.named.add(at);
@@ -576,17 +769,19 @@ public final class RoadLayer {
             r.repaired.put(from, day);
             long stock = town.map(t -> TownSavedData.get(server).ledger(t.id()).amount(dev.primordia.core.sim.Resource.MATERIALS)).orElse(Long.MAX_VALUE / 8);
             int mended = 0;
-            for (int i = from; i < to && mended < stock * 4; i++) if (mend(level, cols, i, plan.cells().get(i), tier)) mended++;
+            for (int i = from; i < to && mended < stock * 4; i++) if (!r.hanging.containsKey(i) && mend(level, cols, i, plan.cells(), tier, r)) mended++;
             if (mended == 0 || town.isEmpty()) continue;
             var towns = TownSavedData.get(server);
             towns.putLedger(town.get().id(), towns.ledger(town.get().id()).spend(Map.of(dev.primordia.core.sim.Resource.MATERIALS, (mended + 3) / 4L)));
         }
     }
 
-    /** Fills the holes in one column of road. Returns whether it had any. */
-    private static boolean mend(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Cell c, int tier) {
+    /** Fills the holes in one column of road, and puts back its railings, lanterns, supports and slabs. Returns whether anything was missing. */
+    private static boolean mend(ServerLevel level, List<RouteLine.Point> cols, int i, List<RoadRules.Cell> cells, int tier, Roads.Road r) {
+        RoadRules.Cell c = cells.get(i);
         boolean any = false;
-        for (int s = -RoadRules.HALF_WIDTH; s <= RoadRules.HALF_WIDTH; s++) {
+        int half = BridgeShape.half(cols, cells, i);
+        for (int s = -half; s <= half; s++) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             BlockPos spot = new BlockPos(p.x(), c.y(), p.z());
             BlockState at = level.getBlockState(spot);
@@ -595,15 +790,21 @@ public final class RoadLayer {
             Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
             if (g.isEmpty()) continue;
             String top = id(level.getBlockState(new BlockPos(p.x(), g.get().y(), p.z())));
-            if (!g.get().water() && !TownStreets.natural(top) && !(g.get().y() == c.y() - 1 && top.equals(TownStreets.fill(tier)))) continue;
+            if (!g.get().water() && !TownStreets.natural(top) && !(g.get().y() == c.y() - 1 && top.equals(TownStreets.fill(tier)))
+                    && !CrewWork.is(level, new BlockPos(p.x(), g.get().y(), p.z()))) continue;
             BlockPos below = spot.below();
             if (!c.deck()) for (int y = c.y() - 1; y > c.y() - 8 && (level.getBlockState(below).isAir() || level.getBlockState(below).is(Blocks.WATER)); y--) {
                 set(level, below, block(TownStreets.fill(tier)));
                 below = below.below();
             }
-            set(level, spot, block(c.deck() ? deck(c, tier) : TownStreets.block(tier)));
+            set(level, spot, c.deck() ? state(BridgeShape.deck(cols, i, s, tier)) : block(TownStreets.block(tier)));
             any = true;
         }
+        if (c.deck()) {
+            for (BridgeShape.Piece p : BridgeShape.column(cols, cells, i, tier, r::ground))
+                if (may.test(new BlockPos(p.x(), p.y(), p.z()))) any |= piece(level, p, p.role() == BridgeShape.Role.HANG ? under(level, p.x(), c.y(), p.z()) : 0);
+        } else if (RoadRules.lantern(i, tier, c)) any |= lantern(level, cols, i, c, half, tier);
+        any |= steps(level, cols, i, cells, tier);
         return any;
     }
 

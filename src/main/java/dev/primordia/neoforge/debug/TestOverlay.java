@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.debug;
 
+import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
@@ -36,8 +37,8 @@ import java.util.UUID;
 final class TestOverlay {
     private TestOverlay() {}
 
-    static final String WORLD = "world", BOSS = "boss", PACK = "pack", NEST = "nest";
-    static final List<String> SECTIONS = List.of(BOSS, PACK, NEST, WORLD);
+    static final String WORLD = "world", BOSS = "boss", PACK = "pack", NEST = "nest", GUIDE = "guide";
+    static final List<String> SECTIONS = List.of(GUIDE, BOSS, PACK, NEST, WORLD);
     static final double RANGE = 64;
 
     /** Damage each fighter has done to a boss since it was last at full health, by boss and then by name. */
@@ -59,10 +60,42 @@ final class TestOverlay {
 
     static List<String> lines(ServerPlayer p, Set<String> on) {
         List<String> out = new ArrayList<>();
+        if (on.contains(GUIDE)) out.addAll(guide(p));
         if (on.contains(BOSS)) out.addAll(boss(p));
         if (on.contains(PACK)) out.addAll(pack(p));
         if (on.contains(NEST)) out.addAll(nest(p));
         return out;
+    }
+
+    // ---- guide --------------------------------------------------------------------------------------------------
+
+    /** Letters to a line: the overlay doesn't wrap. */
+    private static final int WRAP = 52;
+
+    /** The steps of the system being tried, with what should happen after each. */
+    static List<String> guide(ServerPlayer p) {
+        Optional<TestGuides.Guide> g = TestTools.trying(p);
+        if (g.isEmpty()) return List.of("# Try it", "Press U and pick a system to try");
+        List<String> out = new ArrayList<>(List.of("# Try it: " + g.get().title()));
+        int n = 1;
+        for (TestGuides.Step s : g.get().steps()) {
+            wrap(out, n++ + ". ", s.action());
+            wrap(out, "    > ", s.expect());
+        }
+        return out;
+    }
+
+    private static void wrap(List<String> out, String before, String text) {
+        StringBuilder line = new StringBuilder(before);
+        String indent = " ".repeat(before.length());
+        for (String word : text.split(" ")) {
+            if (line.length() > before.length() && line.length() + word.length() > WRAP) {
+                out.add(line.toString().stripTrailing());
+                line = new StringBuilder(indent);
+            }
+            line.append(word).append(' ');
+        }
+        out.add(line.toString().stripTrailing());
     }
 
     // ---- boss ---------------------------------------------------------------------------------------------------

@@ -189,6 +189,7 @@ public final class PlayerFormClient {
             while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
+                if (BattleOrdersClient.on()) continue; // it is held down there, for your groups
                 if (WhistleOrdersScreen.whistle() || ClientState.packFight.fighting())
                     mc.setScreen(WhistleOrdersScreen.whistle() && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())
                             ? new TownWheelScreen() : new WhistleOrdersScreen());

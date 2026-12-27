@@ -155,6 +155,12 @@ public final class TownScenes {
             this.fire = fire;
         }
 
+        /** What this actor has in hand: in a town or city nobody holds a weapon, as their parts are theirs. */
+        String holds(int i) {
+            String tool = scene.places().get(i).holds();
+            return (site.town.isPresent() || site.city.isPresent()) && (tool.equals("tribe_spear") || tool.equals("tribe_shield")) ? "" : tool;
+        }
+
         /** Whether everyone is in place and it has begun. */
         public boolean begun() {
             return tick >= 0;
@@ -580,7 +586,7 @@ public final class TownScenes {
             for (int i = 0; i < p.cast.size(); i++) {
                 CreatureEntity c = p.cast.get(i);
                 p.tools.add(c.tribeTool());
-                if (!p.scene.places().get(i).holds().isEmpty()) c.setTribeTool(p.scene.places().get(i).holds());
+                if (!p.holds(i).isEmpty()) c.setTribeTool(p.holds(i));
             }
             p.prop = prop(p);
         }
@@ -744,7 +750,7 @@ public final class TownScenes {
             c.setActivity(Activity.NONE);
             c.getNavigation().stop();
             if (p.site.city.isPresent()) c.clearRestriction();
-            String had = i < p.tools.size() ? p.tools.get(i) : null, shown = p.scene.places().get(i).holds();
+            String had = i < p.tools.size() ? p.tools.get(i) : null, shown = p.holds(i);
             if (had != null && !shown.isEmpty() && c.tribeTool().equals(shown)) c.setTribeTool(had);
         }
     }

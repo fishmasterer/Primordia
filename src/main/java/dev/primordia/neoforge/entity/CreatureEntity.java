@@ -277,6 +277,8 @@ public class CreatureEntity extends TamableAnimal {
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** The marks of the town squad it serves in ({@link dev.primordia.core.anim.SquadMarks}), 0 for none. Not saved: the town sets them. */
     private static final EntityDataAccessor<Integer> SQUAD_MARKS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /** How many march behind the flag it carries; 0 for no flag. */
+    private static final EntityDataAccessor<Integer> ARMY_FLAG = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /**
      * The creature's own name ("" until it has one), synced so the client shows it (playtest 0.25.10: kin, citizens and
      * companions each get a name; the species goes on the line below). The custom name carries whichever is shown.
@@ -331,6 +333,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
         builder.define(SQUAD_MARKS, 0);
+        builder.define(ARMY_FLAG, 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
     }
@@ -394,6 +397,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setTraining(int tier) {
         if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
+    }
+
+    public int armyFlag() { return entityData.get(ARMY_FLAG); }
+
+    public void setArmyFlag(int number) {
+        if (number != armyFlag()) entityData.set(ARMY_FLAG, number);
     }
 
     public int squadMarks() { return entityData.get(SQUAD_MARKS); }
@@ -489,7 +498,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override
@@ -800,6 +809,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
         if (roams || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
+        if (groupOwner != null) return false; // a tribe's or city's own fight when their people do, not as wild hunters
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
@@ -1308,6 +1318,14 @@ public class CreatureEntity extends TamableAnimal {
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
     public void parried(int ticks) { combat.parry(ticks); }
 
+    /** Shows a phase of a plain bite that somebody else times, as a battle does (server). Nothing comes of it by itself. */
+    public void showBite(dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        if (!combat.busy()) syncCombat(dev.primordia.core.companion.MoveRules.Kind.SNAP, phase, ticks);
+    }
+
+    /** Its head glints: a bite is about to land on a player (server). */
+    public void glintBite() { Glints.flash(this, dev.primordia.core.companion.MoveRules.Kind.SNAP, yBodyRot); }
+
     /** A blow knocked it off its feet: it does nothing for so many ticks. */
     public void knockDown(int ticks) { combat.stun(ticks); }
 
@@ -1504,6 +1522,9 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         return crowd = new dev.primordia.neoforge.crowd.CrowdMind(this);
     }
+
+    /** Has something else walk it: a battle does ({@code civ.field.FieldBattle}). Until its body changes. */
+    public void setMoveControl(net.minecraft.world.entity.ai.control.MoveControl legs) { moveControl = legs; }
 
     /** Gives it its whole mind back. */
     public void leaveCrowd() {
@@ -2002,7 +2023,8 @@ public class CreatureEntity extends TamableAnimal {
         if (!passesThrough(other)) super.doPush(other);
     }
 
-    private boolean passesThrough(Entity e) { return e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
+    private boolean passesThrough(Entity e) { return isKnockedOut() || e instanceof CreatureEntity c && c.isKnockedOut()
+            || e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
 
     /** Held by an ally's pincers: it can't turn or walk (server). */
     public boolean isPinned() { return combat.pinned(); }
@@ -2483,9 +2505,63 @@ public class CreatureEntity extends TamableAnimal {
     /** Out cold from a stunning hit, at 1 health: it can be befriended as it lies there. */
     public boolean isKnockedOut() { return entityData.get(KNOCKED_OUT); }
 
+    private static final String TAG_BATTLE = "PrimordiaBattle", TAG_HEALER = "PrimordiaBattleHealer", TAG_MADE = "PrimordiaBattleMade";
+    /** How long one made for a battle may take to come to the ground, knocked out, before it is a body where it is. */
+    private static final int DROP_TICKS = 40;
+
+    /**
+     * Makes it a troop of a battle: when it falls it is dead or knocked out by the rules of {@link
+     * dev.primordia.core.companion.KnockoutRules}, and the knocked out lie there until {@link #leaveBattle}. Whoever runs a
+     * battle, siege or raid says so here, and nothing else turns it on. Never for a named companion, which falls as it
+     * always does. Call it again when the healer falls. Each fall posts a {@link BattleFallEvent}.
+     *
+     * @param rank   the troop's rank, 1 for the lowest
+     * @param healer whether its party has a healer
+     * @param made   made for this battle, from a record: knocked out, it is a creature no more, only one of its {@link
+     *               BattleBodies}. A citizen or guard that lives on after the battle is not
+     */
+    public void enterBattle(int rank, boolean healer, boolean made) {
+        getPersistentData().putBoolean(TAG_MADE, made);
+        getPersistentData().putInt(TAG_BATTLE, Math.max(1, rank));
+        getPersistentData().putBoolean(TAG_HEALER, healer);
+    }
+
+    /** The battle is over: one that lies knocked out comes round in its own time. */
+    public void leaveBattle() {
+        getPersistentData().remove(TAG_BATTLE);
+        getPersistentData().remove(TAG_HEALER);
+        getPersistentData().remove(TAG_MADE);
+    }
+
+    /** A troop of a battle that is still on (server). */
+    public boolean isBattling() { return getPersistentData().contains(TAG_BATTLE); }
+
+    /** Made for this battle alone: it leaves nothing behind, no drops, experience, DNA or Remains (server). */
+    public boolean madeForBattle() { return isBattling() && getPersistentData().getBoolean(TAG_MADE); }
+
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
+        if (!madeForBattle()) super.dropAllDeathLoot(level, source);
+    }
+
+    /** The chance that a blow which fells it kills it. */
+    double diesInBattle() {
+        return dev.primordia.core.civ.war.WoundTuning.now().dies(getPersistentData().getInt(TAG_BATTLE), getPersistentData().getBoolean(TAG_HEALER));
+    }
+
+    /** Lying knocked out in a battle, it doesn't mend. */
+    @Override
+    public void heal(float amount) {
+        if (!isKnockedOut() || !isBattling()) super.heal(amount);
+    }
+
+    /** Ticks since it was knocked out in the air. */
+    private int dropped;
+
     /** A stunning hit would have killed it: it lies unconscious instead, and everything lets go of it. */
     void knockOut(@Nullable ServerPlayer by) {
         if (isDowned()) return;
+        if (isBattling()) by = null; // nobody wins it over in a battle
         entityData.set(KNOCKED_OUT, true);
         outTicks = dev.primordia.core.companion.WeaponRules.OUT_TICKS;
         getPersistentData().putInt(TAG_OUT, outTicks);
@@ -2505,12 +2581,16 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void outTick() {
+        if (madeForBattle() && (onGround() || isInWater() || ++dropped >= DROP_TICKS)) {
+            BattleBodies.lay(this);
+            return;
+        }
         if (outClaim > 0) outClaim--;
         if (dev.primordia.neoforge.util.Ticks.every(this, 20) && level() instanceof ServerLevel sl) {
             getPersistentData().putInt(TAG_OUT, outTicks);
             sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + getBbHeight() + 0.2, getZ(), 3, 0.25, 0.05, 0.25, 0);
         }
-        if (impress.active()) return; // someone is winning it over
+        if (impress.active() || isBattling()) return; // someone is winning it over, or the battle isn't over
         if (--outTicks <= 0) {
             comeRound(dev.primordia.core.companion.WeaponRules.WAKES_AT);
             shyTicks = 160;
@@ -2593,7 +2673,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned()
+        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP
@@ -2623,7 +2703,9 @@ public class CreatureEntity extends TamableAnimal {
             if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
             if (!dead && !isTame()) dev.primordia.neoforge.wild.HerdLives.alphaFell(this, source.getEntity() instanceof LivingEntity k ? k : null);
         }
+        boolean falls = !level().isClientSide && !dead && isBattling() && !isKnockedOut();
         super.die(source);
+        if (falls && dead) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new BattleFallEvent(this, true, source));
     }
 
     /**
@@ -2640,7 +2722,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         // Out cold, only a player's own hit that means to kill does anything to it.
-        boolean finished = isKnockedOut() && source.getEntity() instanceof Player && !Stuns.stuns(source);
+        boolean finished = isKnockedOut() && !isBattling() && source.getEntity() instanceof Player && !Stuns.stuns(source);
         if (isDowned() && !finished && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
         // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
@@ -2774,6 +2856,13 @@ public class CreatureEntity extends TamableAnimal {
         BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0, false, Integer.MAX_VALUE);
         if (at == null) teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
+    }
+
+    /** No creature follows its owner onto a battlefield: only what a battle brings there itself is on it. */
+    @Override
+    public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
+        if (level != level() && level instanceof dev.primordia.neoforge.civ.field.FieldLevel) return false;
+        return super.teleportTo(level, x, y, z, relative, turn, tilt);
     }
 
     /** Moves to solid ground near a point, in any world, as it is: a downed creature stays downed. */
@@ -2912,8 +3001,8 @@ public class CreatureEntity extends TamableAnimal {
 
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
-        // the head as a backup cue.
-        if (isWindingUp() && tickCount % 3 == 0) {
+        // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
+        if (isWindingUp() && tickCount % 3 == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
             level().addParticle(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER,
                     getX() + (random.nextDouble() - 0.5) * getBbWidth(), getY() + getBbHeight() + 0.3,
                     getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.02, 0);
@@ -2963,6 +3052,13 @@ public class CreatureEntity extends TamableAnimal {
         return animator.stepOffset(partialTick);
     }
 
+    private boolean liesStill;
+
+    /** Client: only there to draw a body with ({@code BattleBodiesClient}). It never moves, so its mesh is built once. */
+    public void lieStill() { liesStill = true; }
+
+    public boolean liesStill() { return liesStill; }
+
     /** Client: this creature's mid-distance mesh (see MeshLod). */
     public dev.primordia.core.anim.MeshLod.TickCache lodCache() { return lodCache; }
 
@@ -2992,6 +3088,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         var box = super.getBoundingBoxForCulling();
+        if (armyFlag() > 0) box = box.inflate(1.5, 0, 1.5).expandTowards(0, 5, 0); // the flag stands far above it
         return genome != null && rig().longNeck() ? box.inflate(genome.spineLength() * getScale()) : box;
     }
 

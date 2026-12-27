@@ -1,0 +1,163 @@
+# Battlefields
+
+Where field battles are fought: worlds apart from home, made from the land where two parties met. The design is
+"Field battles in Civilization" (https://claude.ai/artifact/KjBs5akL6wt41fKrqgrQiQ). This page covers the ground,
+going there and back, and the fighting. Only operators can go so far: `/primordia battlefield visit [land]` to look, `fight [troops] [tier] [land]` to
+try a battle against another species, `army [tier]` to lead the army that marches with you, with real losses, `horn` to begin early, and `leave`.
+
+```
+land, hills, water, woods, seed ── FieldPlan ──> FieldScore ── fit ──> FieldChunks ──> the world
+                                       ^             |
+                                       └── a fault: tried again, up to 24 times
+```
+
+`core/field` has no Minecraft imports, so a battlefield can be judged and tested with no world running, as a
+[generated planet](generated-planets.md) can.
+
+| Piece | What it does |
+|---|---|
+| `FieldPlace` | What a battlefield is made from. The same place always gives the same ground |
+| `FieldLand` | The nine kinds of land: their blocks, trees, plants, and the game's biome they are dressed as |
+| `FieldPlan` | The ground's height, blocks, rocks, ruins and trees, and the features worth holding |
+| `FieldScore` | What is wrong with a plan: steep ground, a wet or rough zone, facing zones at different heights or with unequal room, a middle that can't be seen, no way across |
+| `FieldSize`, `FieldSide` | How much of it is fought on, and the four edges armies come from |
+| `FieldChunks` (`neoforge/civ/field`) | The chunk generator: a row of plans, 2,048 blocks apart |
+
+## The ground
+
+- **One big shape each** (`FieldPlan.Form`): a hill, a river with two fords, a ridge with a gap, a ruin, standing stones, a
+  marsh, or the shore. It lies in the middle, so there is always something to race for. Coast is always a shore, and a place
+  with water has the river (a swamp has the marsh). The rest are dealt by the
+  place's seed from the shapes that suit its land: ridges with a pass for snow, ruins for jungle, stones and ruins for forest.
+- **Four glades.** Armies may come from any side and the field may be any size, so each side has a glade kept dry, open and near
+  level. Big features stand in the middle and in the corners between the glades. On a shore only the two sides along it are used.
+- **A fair start.** At least 72% of the ground in and round each zone is open and dry, and facing sides differ by at most 15%. What lies
+  in the middle can be seen from both start lines over the ground (trees aren't counted): stones stand on a mound, land slopes down to a river.
+- **The marsh** has an island with a broken tower, and an old road to it from every side. Off the road it is wading.
+- **No cliffs.** At most 3% of the largest field may be more than a block's step. In practice it is near none, except round a swamp's pools.
+- **Past the field** the land climbs into hills, and wood grows in patches. Everything eases to one height 500 blocks out,
+  so neighbours in one world meet without a wall.
+- **Water** always stands at y 62. Swamp pools are a block deep, so troops can wade.
+- **Trees** are the game's own, each with dice of its own, so ground made again grows the same trees.
+
+Making 640 by 640 blocks, trees and all, took 5 to 8 seconds on the build machine. Judging a plan takes about a fifth of a second:
+do it off the server thread.
+
+## The worlds
+
+A battle world is one kind of land (`primordia:battlefield/<land>`, `FieldLevel`), opened by `FieldWorlds` when a battle needs it
+and closed 30 seconds after the last person leaves. At most two are open at once.
+
+- **Nothing in one changes.** `FieldLevel.setBlock` refuses everything but our own banners, so no spell, explosion or tool needs
+  a rule of its own. Nothing grows, freezes or burns either. The hour and the weather are the overworld's.
+- **The ground is never kept.** Every battle gets new ground in a slot of its own, made from the same plan, saving passes these worlds by, and any files are
+  deleted when one closes. They are cleared again before it opens, in case a crash left some.
+- **What is kept** is what each 256-block square of the map was like the first time (`FieldBook`, world data `primordia_battlefields`),
+  so its battlefield stays the same if the map's own rules change later. `FieldReader` reads it from the map's noise and biomes; nothing has
+  to be loaded, and nothing built there counts. Only the overworld has battlefields so far.
+
+## Going there and back
+
+`Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
+
+1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind. Someone in mid-air is brought once they land.
+2. **Forming up**, for a minute. A gold line shows the zone and a bar counts down. Whoever steps out is put back, and nobody can be hurt.
+3. **The horn.** Now anyone may go anywhere.
+4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from
+   the middle, and they have left.
+
+Everyone goes back to the very spot they came from. It is kept on the player (`FieldTrip`, attachment `primordia:battle_trip`), so it is always
+saved together with the place it leads away from. Logging out leaves the battle, and they log in where they came from. With no way back
+known, or the world gone, they go home as a planet's visitors do.
+
+`FieldGuard` sees that a battlefield never costs anyone anything: nobody dies there (they wake behind their own line), what is thrown goes back in the pack,
+boats, buckets, eggs and rockets stay in the hand, and a trident left lying comes home. No command, pearl or teleport leads in; any that leads out
+counts as leaving.
+
+## Pictures
+
+    ./gradlew runGameTestServer -PfieldSamples=1
+    java tools/planet-samples/Render.java build/field-samples <textures> <pictures>
+
+The first makes one battlefield of every land in a real level and saves its blocks (`FieldSampler`); the number picks which. The
+second draws each from above, through a soldier's eyes from both sides, and as a map. It is a stand-in for the game's own picture.
+`<textures>` is the game's `textures/block` folder, unpacked.
+
+`./gradlew runClient -Pshots=battle` films a battle in the game itself, wherever the two sides are nearest each other. With a world in `run/saves/primordia-old`
+whose player `Dev` has squads on the march, it meets an enemy army there first (`MeetShots`).
+
+## The fighting
+
+`FieldForce` is a side before it is on the field: a species' body, a colour, a commander's nature and its groups. `Fields.fight` brings a player there
+to lead one against another. While everyone forms up, `FieldBattle` makes a creature for each fighter, four a tick, where `core.battle.Battle` puts it
+(docs/battle-ai.md). `FieldLevel.place` is the only way a creature gets onto a battlefield.
+
+Each tick after the horn it tells the battle where every body is, which way it faces and what health it has, lets it think, and has each one strike or
+throw. The bodies have no goals but keeping afloat: their move control (`Legs`) walks them where their fighter wants to go, sideways or backwards if need
+be, so walls, water and trees stop them as they would anyone. Every blow is the game's own damage, multiplied by `Blows`, and the battle hears of it from
+the damage events, players' and stray shots' too. Who falls dies or lies knocked out by docs/knock-outs.md, leaves nothing,
+and if they came from a player's army is written down there at once (`FieldForce`), as is what their squads learn.
+
+A player's blows land on the other side only. Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them. The battle ends when
+nobody of one side is left standing on the field, and everyone goes home ten seconds later.
+
+## Meeting an army
+
+`civ/field/Meetings`, rules in `core/field/MeetingRules`. A player whose own army is with them, at home under the open sky, is told of a hostile
+rival army (`civ/war/RivalArmies`) within 96 blocks: how strong, how far, which way. Hostile is one on its way to their town, or from a city at -50 or less.
+Within 40 blocks it stops and its bearer talks (the chiefs' talk screen): both sides' numbers, where it would be fought, and
+
+- **Fight.**
+- **Tell them to go home:** with three times their strength. A martial city's army never does. It turns back and its raid is off.
+- **Turn away:** if you are the faster, or they don't want the fight. They leave each other alone for 5 minutes. So does walking 72 blocks away.
+
+With no answer in 30 seconds they attack if they are as strong as you; a martial city's with three quarters of your strength. A player with no army with them is let be.
+Strength is heads times rank times the body's health and blow, so a few tough Veterans can outweigh many of a frail species. Soldiers made for a fight have the health their body gives (`Armies.ownHealth`), not a wild creature's.
+
+Six or more a side and sixteen in all go to the battlefield of that square, and the player comes back to where they met. Losses are written down at
+once on both sides (`FieldLedger`). Afterwards a beaten army goes home, and a rival's raid is off only then: after a draw it marches on. Leaving the
+field, even before the horn, is losing.
+
+**Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, eight a side step out at the two banners, the best of
+each squad in turn, two every half second, and the next when one falls. They fight with a creature's own mind beside the player and their companions. A side of up to eight has lost when
+all have fallen, a larger one when half have. A leader who goes 80 blocks away has lost. After 3 minutes with nobody falling nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
+
+A player's captains never leave the field by themselves.
+
+Not built yet: paying to pass, yielding, leaving a rearguard, friends joining, loot and prisoners.
+
+## Orders
+
+A leader's groups are run by the battle AI until they are told something, and again once they are handed back. `client/BattleOrdersClient` holds the
+keys, all of them with the orders key (H) held: 1 to 7 pick a sort of troop (more than one press adds), 0 everyone; left click sends them where you
+look, up to 64 blocks, and a drag draws the line they stand in; right click sends them at an enemy group or turns them to face the ground there; the
+wheel changes shape; Q follow, E charge, R hold, F fall back (held a second: leave the field), C shots, G back to their captain. A tap calls everyone
+to you. Marks on the ground show each one's place before the button is let go, red where nobody can stand.
+
+Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
+orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
+are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
+button opens it, with the orders that need a place added, given where you look.
+
+`FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
+`core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
+carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are.
+
+## Coming and going
+
+Whoever glides, falls or jumps gets three seconds to land, and is then brought all the same: their way back leads to the ground or water below them (`FieldTrip.below`).
+Over lava or nothing they are told to land. Flying in Creative, swimming and riding need no wait. On the field tips stay quiet (`Prompts`), and toasts other than
+danger and the battle's own wait until the player is home (`BattleQuiet`).
+
+## Room for bodies
+
+`BodyFit.stands` gives how wide and long a body is as drawn, since its hitbox is slim enough for doors. The ranks stand further apart for long bodies, blows reach from edge
+to edge, and `Battle.apart` presses apart whoever stands in another, at most 0.08 blocks a tick. Only those who run or leave cross the field's edge.
+
+## The map
+
+M opens it on a battlefield (`BattleMapScreen`), and a small one shows beside the orders while H is held. `core.field.FieldMap` is the ground from above, a byte for each two blocks, sent
+once (`FieldMapPayload`). It shows your groups, the enemy's that any of yours see, faded where they were last seen for 20 seconds, and you. Clicks, drags, numbers,
+letters and the scroll wheel do as they do with the orders key held, at any distance. The battle goes on meanwhile.
+
+Not built yet: the rally call and war cry, tier moves by key, and the calls that go with orders.

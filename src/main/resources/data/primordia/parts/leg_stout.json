@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/leg_stout",
  "slot": "leg",
+ "blunt": true,
  "socket": "side",
  "complexity": 8,
  "cost": 20, "tiers": 3,

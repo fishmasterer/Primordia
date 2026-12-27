@@ -1095,6 +1095,108 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** Every module with a room can be gone into: a cargo hall whose file turned its bay kept its owner out of the whole ship (0.39.0). */
+    @GameTest(template = "floor", batch = "inside_modules", timeoutTicks = 400, skyAccess = true)
+    public static void everyModuleWithARoomLetsYouIn(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var d = Voyage.Data.get(p.server);
+            for (String id : dev.primordia.core.voyage.ship.Modules.BUNDLED) {
+                if (!dev.primordia.core.voyage.ship.Modules.get(id).orElseThrow().kind().room()) continue;
+                ShipLayout l = ShipLayout.empty(id).place(new ShipLayout.Placed("bay_door", 1, 1, 0, 2, false)).place(new ShipLayout.Placed(id, 1, 1, 1));
+                if (l.of(ModuleKind.BAY_DOOR).isEmpty()) continue;
+                d.putShip(record(p).withDesign(l));
+                boolean in;
+                try {
+                    in = Interiors.enter(p, y.ship) && inside(p, record(p).plot());
+                } catch (RuntimeException x) {
+                    throw new IllegalStateException("Going into a ship with " + id, x);
+                }
+                helper.assertTrue(in, "Into a ship with " + id);
+                Interiors.leave(p, true);
+            }
+        } finally {
+            Interiors.leave(p, true);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Each cargo hall alone on a class C ship: its owner and an ally, who both joined somebody else's game, go in by the door and are still inside seconds later. */
+    @GameTest(template = "floor", batch = "inside_halls", timeoutTicks = 600, skyAccess = true)
+    public static void everyCargoHallLetsAnOwnerAndAnAllyStay(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        w.befriend(helper);
+        w.p.stopRiding();
+        w.friend.stopRiding();
+        ShipLayout bare = ShipyardGameTests.HAVEN;
+        for (ModuleKind k : new ModuleKind[]{ModuleKind.HOLD, ModuleKind.PEN}) for (var m : bare.of(k)) bare = bare.remove(m);
+        String[] halls = {"iron_cargo_hall", "dome_cargo_hall", "parlour_cargo_hall", "lantern_cargo_hall", "works_cargo_hall"};
+        for (int i = 0; i < halls.length; i++) {
+            String id = halls[i];
+            ShipLayout l = with(bare, id, Rooms.Piece.BAY);
+            helper.runAfterDelay(1 + i * 80, () -> {
+                Voyage.Data.get(w.p.server).putShip(record(w.p).withDesign(l));
+                for (ServerPlayer who : new ServerPlayer[]{w.p, w.friend}) {
+                    helper.assertTrue(who.level() == w.y.level, "Outside before " + id);
+                    Interiors.forTestsGoIn(who, w.a);
+                }
+            });
+            helper.runAfterDelay(70 + i * 80, () -> {
+                for (ServerPlayer who : new ServerPlayer[]{w.p, w.friend}) {
+                    helper.assertTrue(inside(who, record(w.p).plot()) && rooms(who).noCollision(who), (who == w.p ? "The owner" : "An ally") + " stays inside with " + id);
+                    Interiors.leave(who, true);
+                }
+            });
+        }
+        helper.runAfterDelay(5 + halls.length * 80, () -> {
+            w.cleanUp();
+            helper.succeed();
+        });
+    }
+
+    /** Off a big ship you land beside it or on top, never in the middle of it, and whoever is in there already is brought out. */
+    @GameTest(template = "floor", batch = "inside_hull", timeoutTicks = 200, skyAccess = true)
+    public static void nobodyGetsOffIntoTheHull(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper, ShipyardGameTests.HAVEN);
+        ServerPlayer p = y.p;
+        try {
+            ShipEntity s = y.ship;
+            for (double up : new double[]{0, 1.5, 30}) for (boolean ground : new boolean[]{true, false}) {
+                s.setPos(s.getX(), y.pad.getY() + 1 + up, s.getZ());
+                s.setOnGround(ground);
+                helper.assertTrue(p.startRiding(s, true), "Seated");
+                p.stopRiding();
+                helper.assertTrue(p.level() == y.level && !shut(s, p), "Off it clear of the hull, " + up + " up: " + p.position().subtract(s.position()));
+            }
+            s.setPos(s.getX(), y.pad.getY() + 1, s.getZ());
+            var cabin = s.design().of(ModuleKind.CABIN).get(1);
+            float[] o = ShipMesh.model(s.design()).origin();
+            Vec3 in = s.position().add(new Vec3(o[0] / 16 + (cabin.x() + 0.5) * ShipLayout.ACROSS, o[1] / 16 + cabin.y() * ShipLayout.UP + 0.3, o[2] / 16 + (cabin.z() + 0.5) * ShipLayout.ACROSS)
+                    .yRot(-s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+            p.teleportTo(in.x, in.y, in.z);
+            helper.assertTrue(shut(s, p), "In the middle of a cabin");
+            s.setDeltaMovement(Vec3.ZERO);
+            s.forTestsFreeWalledIn();
+            helper.assertTrue(shut(s, p), "Not at the first look");
+            s.forTestsFreeWalledIn();
+            helper.assertTrue(!shut(s, p) && y.level.noBlockCollision(p, p.getBoundingBox()), "Brought out");
+            Vec3 stood = p.position();
+            s.forTestsFreeWalledIn();
+            s.forTestsFreeWalledIn();
+            helper.assertTrue(p.position().equals(stood), "And then left alone");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static boolean shut(ShipEntity s, ServerPlayer p) {
+        Vec3 at = p.position().subtract(s.position()).yRot(s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return dev.primordia.core.voyage.ship.HullWalk.shut(s.hull(), new double[]{at.x, at.y, at.z}, p.getBbHeight());
+    }
+
     /** A class C ship grown to the ends of its build space keeps what stands in its rooms where it stands, and its new rooms are drawn before the plot's corner. */
     @GameTest(template = "floor", batch = "inside_flagship", timeoutTicks = 200, skyAccess = true)
     public static void aShipThatGrowsKeepsItsRoomsWhereTheyWere(GameTestHelper helper) {

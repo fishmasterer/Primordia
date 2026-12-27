@@ -27,6 +27,8 @@ public final class RoadRules {
     public static final int GROUND_QUARTERS = 1, DECK_QUARTERS = 8;
     /** Water (or a ravine) up to this wide the crew decks over by itself. */
     public static final int SHORT_BRIDGE = 24;
+    /** A bridge runs level to the far side of a dip up to this wide. Over wider low land it comes down to the ground. */
+    public static final int LONGEST_LEVEL = 64;
     /** A deck stands on a pier every this many columns. */
     public static final int PIER_EVERY = 8;
     /** A lantern post stands beside a town's or city's road every this many columns. */
@@ -93,6 +95,14 @@ public final class RoadRules {
      * plan then builds through.
      */
     public static Plan plan(int n, IntFunction<Ground> survey, Set<Integer> paid) {
+        return plan(n, survey, paid, 0);
+    }
+
+    /**
+     * As above. {@code asBuilt} is how many columns were laid when every bridge ran level to its end (before 0.39.1):
+     * they are planned as they stand.
+     */
+    public static Plan plan(int n, IntFunction<Ground> survey, Set<Integer> paid, int asBuilt) {
         List<Cell> cells = new ArrayList<>();
         Integer prev = null;
         int i = 0;
@@ -100,7 +110,7 @@ public final class RoadRules {
             Ground g = survey.apply(i);
             if (g == null) return new Plan(cells, Optional.of(new Stop(i, StopKind.UNKNOWN, 0, 0)));
             int y = prev == null ? g.y() : Math.max(prev - 1, Math.min(prev + 1, g.y()));
-            if (g.water()) {
+            if (g.water() && (i < asBuilt || y - g.y() <= MAX_CUT + 1)) {
                 int w = run(i, n, survey, k -> k.water());
                 boolean known = i + w >= n || survey.apply(i + w) != null;
                 if (w > SHORT_BRIDGE && !paid.contains(i)) return new Plan(cells, Optional.of(new Stop(i, StopKind.BRIDGE_SITE, w, 0)));
@@ -112,7 +122,7 @@ public final class RoadRules {
                 i += w;
                 continue;
             }
-            if (Math.abs(y - g.y()) <= MAX_CUT) {
+            if (!g.water() && Math.abs(y - g.y()) <= MAX_CUT) {
                 cells.add(new Cell(y, Kind.GROUND));
                 prev = y;
                 i++;
@@ -121,6 +131,21 @@ public final class RoadRules {
             final int level = y;
             if (g.y() < y) { // a dip too deep to fill: a ravine, bridged like water of its width
                 int w = run(i, n, survey, k -> k.water() || k.y() < level - MAX_CUT);
+                boolean lands = i + w < n && survey.apply(i + w) != null;
+                if (i >= asBuilt && !(lands && w <= LONGEST_LEVEL)) { // nothing to land on at this height: down to the ground
+                    boolean more = i + w < n && w <= LONGEST_LEVEL; // the far side may be just past what has been seen
+                    List<Integer> down = more ? null : descent(i, n, survey, level);
+                    if (down == null) {
+                        if (w > SHORT_BRIDGE && !paid.contains(i)) return new Plan(cells, Optional.of(new Stop(i, StopKind.BRIDGE_SITE, w, 0)));
+                        return new Plan(cells, Optional.of(new Stop(i, StopKind.UNKNOWN, 0, 0)));
+                    }
+                    int far = down.size();
+                    if (far > SHORT_BRIDGE && !paid.contains(i)) return new Plan(cells, Optional.of(new Stop(i, StopKind.BRIDGE_SITE, far, 0)));
+                    for (int d : down) cells.add(new Cell(d, far > SHORT_BRIDGE ? Kind.LONG_DECK : Kind.DECK));
+                    prev = down.get(far - 1);
+                    i += far;
+                    continue;
+                }
                 if (w > SHORT_BRIDGE && !paid.contains(i)) return new Plan(cells, Optional.of(new Stop(i, StopKind.BRIDGE_SITE, w, 0)));
                 Kind k = w > SHORT_BRIDGE ? Kind.LONG_DECK : Kind.DECK;
                 for (int j = 0; j < w; j++) cells.add(new Cell(level, k));
@@ -137,6 +162,45 @@ public final class RoadRules {
             i += w;
         }
         return new Plan(cells, Optional.empty());
+    }
+
+    /**
+     * A bridge that comes down from {@code level}, a block every second column (a block a column where the road ends
+     * before that gets it down), until it meets dry ground. Null while the ground it would meet hasn't been seen.
+     */
+    private static List<Integer> descent(int i, int n, IntFunction<Ground> survey, int level) {
+        List<Integer> down = null;
+        for (int run = 2; run >= 1; run--) {
+            down = new ArrayList<>();
+            int y = level;
+            for (int j = i; j < n; j++) {
+                Ground g = survey.apply(j);
+                if (g == null) return null;
+                int next = (j - i) % run == run - 1 ? y - 1 : y;
+                if (g.water()) next = Math.max(next, Math.min(y + 1, g.y() + 1)); // over water, never in it
+                else if (g.y() >= next - 1 && !down.isEmpty()) return down; // down to a step above it
+                y = next;
+                down.add(y);
+            }
+        }
+        return down;
+    }
+
+    /**
+     * Where a level bridge that never met the ground begins among the first {@code laid} columns of a road planned
+     * the way they were before 0.39.1, or {@code laid} if there is none.
+     */
+    public static int hanging(int n, IntFunction<Ground> survey, Set<Integer> paid, int laid) {
+        List<Cell> cells = plan(n, survey, paid, n).cells();
+        int end = Math.min(laid, cells.size());
+        if (end == 0 || !cells.get(end - 1).deck()) return laid;
+        int from = end - 1, level = cells.get(from).y();
+        while (from > 0 && cells.get(from - 1).deck() && cells.get(from - 1).y() == level) from--;
+        int to = end;
+        while (to < cells.size() && cells.get(to).deck() && cells.get(to).y() == level) to++;
+        Ground last = survey.apply(to - 1);
+        boolean met = to < n && survey.apply(to) != null || last != null && last.y() >= level - MAX_CUT;
+        return met ? laid : from;
     }
 
     /** How many columns from {@code i} on are known and match. */

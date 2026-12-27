@@ -534,6 +534,7 @@ public final class FoundationTests {
             Map.entry("TribeHuts.TOOLS", "constant table"),
             Map.entry("Building.STATES", "constant table"),
             Map.entry("Building.ORDERS", "constant table"),
+            Map.entry("RoadLayer.STATES", "keyed by a block written out in full, which reads the same on any server"),
             Map.entry("NicheSpecies.CACHE", "cache keyed by world seed, so worlds never share an entry"),
             Map.entry("Journals.NATIVES", "cache keyed by world seed, so worlds never share an entry"),
             Map.entry("Blueprints.FORMS", "cache keyed by form id: a town form's blueprint never changes, on a server or a client"),

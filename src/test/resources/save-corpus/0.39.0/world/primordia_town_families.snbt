@@ -1,0 +1,104 @@
+{
+    DataVersion: 1,
+    Towns: {
+        55101c61-4679-4bfa-9956-8fb20d9b1165: {
+            Cities: {
+                4cf36fc7-88b0-3346-3160-c723f53afcd7: {
+                    Day: 0L,
+                    Families: [
+                        {
+                            City: "4cf36fc7-88b0-3346-3160-c723f53afcd7",
+                            Days: 0,
+                            Name: "thorn",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "crier",
+                            Wants: [
+                                "fountain",
+                                "quiet",
+                                "same_trade"
+                            ]
+                        },
+                        {
+                            City: "4cf36fc7-88b0-3346-3160-c723f53afcd7",
+                            Days: 0,
+                            Name: "rowan",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "builder",
+                            Wants: [
+                                "market",
+                                "quiet",
+                                "same_trade"
+                            ]
+                        },
+                        {
+                            City: "4cf36fc7-88b0-3346-3160-c723f53afcd7",
+                            Days: 0,
+                            Name: "birch",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "healer",
+                            Wants: [
+                                "playhouse",
+                                "quiet",
+                                "friend"
+                            ]
+                        },
+                        {
+                            City: "4cf36fc7-88b0-3346-3160-c723f53afcd7",
+                            Days: 0,
+                            Name: "wren",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "crier",
+                            Wants: [
+                                "garden",
+                                "quiet",
+                                "same_trade"
+                            ]
+                        },
+                        {
+                            City: "4cf36fc7-88b0-3346-3160-c723f53afcd7",
+                            Days: 0,
+                            Name: "otter",
+                            Nth: 1,
+                            Step: "NEW",
+                            Trade: "gatherer",
+                            Wants: [
+                                "works",
+                                "lively",
+                                "same_trade"
+                            ]
+                        }
+                    ],
+                    Order: 0,
+                    Sold: 1
+                }
+            },
+            Coming: [],
+            Homes: {
+                "SOUTH_EAST:1:0": {
+                    Ask: {
+                        Crew: "",
+                        Days: 0,
+                        Kind: "lamps",
+                        Progress: 3
+                    },
+                    City: "4cf36fc7-88b0-3346-3160-c723f53afcd7",
+                    Days: 0,
+                    Name: "alder",
+                    Nth: 1,
+                    Step: "SETTLED",
+                    Trade: "miner",
+                    Wants: [
+                        "garden",
+                        "lively",
+                        "friend"
+                    ],
+                    Young: 1b
+                }
+            }
+        }
+    }
+}

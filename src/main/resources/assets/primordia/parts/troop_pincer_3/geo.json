@@ -1,0 +1,344 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.troop_pincer_3",
+    "texture_width": 64,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "grip",
+     "parent": "jaw",
+     "pivot": [
+      0,
+      -1,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3.5,
+        -3.5,
+        -4
+       ],
+       "size": [
+        7,
+        2,
+        4
+       ],
+       "uv": [
+        40,
+        9
+       ]
+      },
+      {
+       "origin": [
+        -5.0,
+        -4,
+        -4.5
+       ],
+       "size": [
+        4,
+        4,
+        5
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        1.0,
+        -4,
+        -4.5
+       ],
+       "size": [
+        4,
+        4,
+        5
+       ],
+       "uv": [
+        34,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_0",
+     "parent": "grip",
+     "pivot": [
+      -3,
+      -2.5,
+      -3.5
+     ],
+     "rotation": [
+      -105,
+      0,
+      -40
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.0,
+        -3.5,
+        -5.5
+       ],
+       "size": [
+        4,
+        5,
+        4
+       ],
+       "uv": [
+        18,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_1",
+     "parent": "pin-1_0",
+     "pivot": [
+      -3,
+      1.0,
+      -3.5
+     ],
+     "rotation": [
+      0,
+      0,
+      42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.5,
+        1.0,
+        -5.0
+       ],
+       "size": [
+        3,
+        4,
+        3
+       ],
+       "uv": [
+        16,
+        9
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_2",
+     "parent": "pin-1_1",
+     "pivot": [
+      -3,
+      4.5,
+      -3.5
+     ],
+     "rotation": [
+      0,
+      0,
+      42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        4.5,
+        -4.5
+       ],
+       "size": [
+        2,
+        3,
+        2
+       ],
+       "uv": [
+        0,
+        18
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_3",
+     "parent": "pin-1_2",
+     "pivot": [
+      -3,
+      7.0,
+      -3.5
+     ],
+     "rotation": [
+      0,
+      0,
+      42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3.5,
+        7.0,
+        -4.0
+       ],
+       "size": [
+        1,
+        2,
+        1
+       ],
+       "uv": [
+        16,
+        18
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_0",
+     "parent": "grip",
+     "pivot": [
+      3,
+      -2.5,
+      -3.5
+     ],
+     "rotation": [
+      -105,
+      0,
+      40
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.0,
+        -3.5,
+        -5.5
+       ],
+       "size": [
+        4,
+        5,
+        4
+       ],
+       "uv": [
+        0,
+        9
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_1",
+     "parent": "pin1_0",
+     "pivot": [
+      3,
+      1.0,
+      -3.5
+     ],
+     "rotation": [
+      0,
+      0,
+      -42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.5,
+        1.0,
+        -5.0
+       ],
+       "size": [
+        3,
+        4,
+        3
+       ],
+       "uv": [
+        28,
+        9
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_2",
+     "parent": "pin1_1",
+     "pivot": [
+      3,
+      4.5,
+      -3.5
+     ],
+     "rotation": [
+      0,
+      0,
+      -42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        2.0,
+        4.5,
+        -4.5
+       ],
+       "size": [
+        2,
+        3,
+        2
+       ],
+       "uv": [
+        8,
+        18
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_3",
+     "parent": "pin1_2",
+     "pivot": [
+      3,
+      7.0,
+      -3.5
+     ],
+     "rotation": [
+      0,
+      0,
+      -42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        2.5,
+        7.0,
+        -4.0
+       ],
+       "size": [
+        1,
+        2,
+        1
+       ],
+       "uv": [
+        20,
+        18
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

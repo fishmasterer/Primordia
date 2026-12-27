@@ -412,6 +412,23 @@ public final class RivalCityData extends SavedData {
             voices.add(x);
         }
         t.put("Voices", voices);
+        if (!c.roster().wounds().isEmpty()) {
+            CompoundTag wounds = new CompoundTag();
+            c.roster().wounds().forEach((squad, days) -> wounds.putLongArray(squad.toString(), days));
+            t.put("Wounds", wounds);
+        }
+        c.roster().army().ifPresent(a -> {
+            CompoundTag x = new CompoundTag();
+            x.putUUID("Id", a.id());
+            x.putUUID("Town", a.town());
+            ListTag squads = new ListTag();
+            for (UUID s : a.squads()) squads.add(net.minecraft.nbt.NbtUtils.createUUID(s));
+            x.put("Squads", squads);
+            x.putBoolean("Home", a.home());
+            x.putDouble("X", a.x());
+            x.putDouble("Z", a.z());
+            t.put("Army", x);
+        });
         return t;
     }
 
@@ -423,6 +440,26 @@ public final class RivalCityData extends SavedData {
             List<Voice.Temper> tempers = new ArrayList<>();
             for (Tag k : x.getList("Tempers", Tag.TAG_STRING)) Voice.Temper.byId(k.getAsString()).ifPresent(tempers::add);
             Voice.Role.byId(x.getString("Role")).ifPresent(r -> out.add(new Voice(r, tempers, x.getInt("OfChief"))));
+        }
+        return out;
+    }
+
+    /** The army saved with a city; one that can't be read is none, and its squads are at home. */
+    private static Optional<dev.primordia.core.civ.rival.CityArmy> readArmy(CompoundTag t) {
+        CompoundTag x = t.getCompound("Army");
+        if (!x.hasUUID("Id") || !x.hasUUID("Town")) return Optional.empty();
+        List<UUID> squads = new ArrayList<>();
+        for (Tag s : x.getList("Squads", Tag.TAG_INT_ARRAY)) if (((net.minecraft.nbt.IntArrayTag) s).size() == 4) squads.add(net.minecraft.nbt.NbtUtils.loadUUID(s));
+        return squads.isEmpty() ? Optional.empty()
+                : Optional.of(new dev.primordia.core.civ.rival.CityArmy(x.getUUID("Id"), x.getUUID("Town"), squads, x.getBoolean("Home"), x.getDouble("X"), x.getDouble("Z")));
+    }
+
+    private static Map<UUID, List<Long>> readWounds(CompoundTag t) {
+        CompoundTag x = t.getCompound("Wounds");
+        Map<UUID, List<Long>> out = new java.util.HashMap<>();
+        for (String k : x.getAllKeys()) {
+            List<Long> days = java.util.Arrays.stream(x.getLongArray(k)).boxed().toList();
+            try { if (!days.isEmpty()) out.put(UUID.fromString(k), days); } catch (IllegalArgumentException e) { /* no squad's */ }
         }
         return out;
     }
@@ -448,7 +485,7 @@ public final class RivalCityData extends SavedData {
         // A city saved before it had a garrison or voices keeps those it is given above, the same each time. A garrison
         // that lost a squad to a bad tag, or whose squads were a different size, is brought back in line.
         return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),
-                Voice.complete(readVoices(t), c.id().getMostSignificantBits()))).mustered();
+                Voice.complete(readVoices(t), c.id().getMostSignificantBits()), readWounds(t), readArmy(t))).mustered();
     }
 
     static CompoundTag write(CityStanding s) {

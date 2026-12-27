@@ -55,6 +55,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:battle_trip} (FieldTrip): where someone on a battlefield goes back to. */
+    public static final Migrations<Dynamic<?>> BATTLE_TRIP = Versioned.dynamic("battle_trip")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
     public static final Migrations<Dynamic<?>> NEST_PROGRESS = Versioned.dynamic("nest_progress")
             .step(0, Versioned.introduced())
@@ -62,6 +67,11 @@ public final class SaveFormats {
 
     /** Chunk attachment {@code primordia:planet_chunk}: whether people have changed a chunk of a generated planet. */
     public static final Migrations<Dynamic<?>> PLANET_CHUNK = Versioned.dynamic("planet_chunk")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** Chunk attachment {@code primordia:crew_work}: where a road crew's blocks stand. */
+    public static final Migrations<Dynamic<?>> CREW_WORK = Versioned.dynamic("crew_work")
             .step(0, Versioned.introduced())
             .build();
 
@@ -722,6 +732,9 @@ public final class SaveFormats {
             })
             // v5 (experience): what a squad has learnt is one number, {@code Xp}, and no longer fights won and days drilled; what kind it is, its troop says.
             .step(4, SaveFormats::squadsLearn)
+            // v6 (rival armies): a city may have an {@code Army} out, and {@code Wounds} its squads took in the field. An older
+            // one has neither, so the step changes nothing: it warns an older release before it drops them.
+            .step(5, tag -> tag)
             .build();
 
     /** v5: each squad of a city's has learnt as much of what its rank takes as it had won or drilled towards the next one. */
@@ -1141,6 +1154,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_armies} (Armies): which squads are out, with whom and where, and the bodies of those who march. */
+    public static final Migrations<CompoundTag> ARMIES = Versioned.nbt("armies")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())
@@ -1273,6 +1291,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_battlefields} (FieldBook): what each square of the map a battle was fought on is like. */
+    public static final Migrations<CompoundTag> BATTLEFIELDS = Versioned.nbt("battlefields")
             .step(0, Versioned.introduced())
             .build();
 

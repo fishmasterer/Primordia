@@ -1,0 +1,345 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.field.FieldLand;
+import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.FieldSide;
+import dev.primordia.core.field.FieldSize;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+
+/** Dependency-free checks for how armies fight (docs/battle-ai.md). Run with {@code ./gradlew battleTests}. */
+public final class BattleTests {
+    private static final AtomicInteger passed = new AtomicInteger(), failed = new AtomicInteger();
+    private static final Ground LEVEL = Ground.level(FieldSize.LARGE);
+    private static final String[] MIXES = {Fights.MIXED, Fights.RIDERS, Fights.SHOTS, Fights.WALL};
+
+    public static void main(String[] args) {
+        same();
+        skill();
+        orders();
+        fallen();
+        nerve();
+        blows();
+        ranks();
+        fear();
+        fog();
+        longBodies();
+        herds();
+        shots();
+        List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
+                Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
+        plans(grounds);
+        ends(grounds.getLast());
+        betterThanAMob(grounds);
+        System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
+        if (failed.get() > 0) System.exit(1);
+    }
+
+    private static Fights.Side side(String troops, boolean attacks) {
+        return new Fights.Side("a", troops, 5, 0.5, attacks, false);
+    }
+
+    /** A battle is the same each time from the same start, so a fault in one can be looked at again. */
+    private static void same() {
+        String[] ends = new String[2];
+        for (int i = 0; i < 2; i++) {
+            BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.RIDERS, false), 9);
+            while (!s.battle.over()) s.tick();
+            ends[i] = s.battle.now() + " " + s.blows + " " + s.battle.armies().get(0).up() + " " + s.battle.armies().get(1).up() + " " + s.battle.notes().size();
+        }
+        check("the same start gives the same battle", ends[0].equals(ends[1]));
+    }
+
+    /** Skill is which plans a commander knows, and never what its troops can do. */
+    private static void skill() {
+        check("a small city's commander knows no hammer", !Plan.Nature.city(1, 0.5).knows().contains(Plan.HAMMER_AND_ANVIL));
+        check("a great city's knows them all", Plan.Nature.city(5, 0.5).knows().size() == Plan.values().length);
+        for (Plan.Nature n : new Plan.Nature[]{Plan.Nature.RAIDERS, Plan.Nature.HUNTERS, Plan.Nature.GRAZERS, Plan.Nature.city(1, 0.5)}) {
+            Battle b = new Battle(LEVEL, FieldSize.LARGE, 4);
+            Army a = b.army(FieldSide.SOUTH, true, n);
+            Fights.bring(b, a, Fights.MIXED);
+            Fights.bring(b, side(Fights.MIXED, false), FieldSide.NORTH);
+            b.deploy();
+            BattleSim s = new BattleSim(b, 4);
+            boolean known = true;
+            while (!b.over()) {
+                s.tick();
+                known &= n.knows().contains(a.plan());
+            }
+            check("only plans it knows: " + n.knows(), known);
+        }
+    }
+
+    /** A player's order is kept to until they give the group back to its captain. */
+    private static void orders() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, false), side(Fights.MIXED, false), 2);
+        Battle b = s.battle;
+        Group g = b.armies().get(0).groups().get(0);
+        s.tick();
+        double x = g.x + 12, z = g.z + 10;
+        b.give(g, Order.goTo(x, z, 1, 0, Shape.TIGHT));
+        for (int i = 0; i < 600; i++) s.tick();
+        check("goes where it is told", g.off(x, z) < 2);
+        check("faces as it is told", g.faceX > 0.95);
+        check("takes the shape it is told", g.shape() == Shape.TIGHT);
+        b.give(g, Order.of(Order.Kind.YOUR_CALL, null, null));
+        for (int i = 0; i < 400; i++) s.tick();
+        check("its captain has it back", g.off(x, z) > 3);
+        b.plan(b.armies().get(0), Plan.WALL_AND_SHOOT);
+        boolean stays = true;
+        for (int i = 0; i < 2400; i++) {
+            s.tick();
+            stays &= b.armies().get(0).plan() == Plan.WALL_AND_SHOOT;
+        }
+        check("a picked plan stays", stays);
+    }
+
+    /** Whoever is down, dead or knocked out, is nobody's foe, and a player's body may go on moving after its leader has fallen. */
+    private static void fallen() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.MIXED, true), 5);
+        Battle b = s.battle;
+        while (b.metAt() > b.now()) s.tick();
+        Fighter leader = b.armies().get(0).leader();
+        b.fell(leader, true);
+        int notes = b.notes().size();
+        b.fell(leader, true);
+        check("falls once", b.notes().size() == notes);
+        boolean clean = true;
+        while (!b.over()) {
+            leader.x += 0.05;
+            b.tick(); // only the minds: before a blow is dealt, nobody may have a fallen one for a foe
+            for (Army a : b.armies()) for (Fighter f : a.fighters()) if (f.up() && f.foe != null) clean &= !f.foe.fallen();
+            s.tick();
+        }
+        check("the fallen are left alone", clean);
+    }
+
+    /** Groups break by nerve, not by the last of them falling. */
+    private static void nerve() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 6);
+        while (!s.battle.over()) s.tick();
+        Army lost = s.battle.won().enemy;
+        check("the beaten side ran", lost.broken() && lost.fighters().stream().anyMatch(Fighter::away));
+        check("before it was all cut down", lost.fighters().stream().filter(Fighter::fallen).count() < lost.fighters().size() * 0.9);
+    }
+
+    /** A blow is wound up before it lands, so it can be seen coming, and a turned one leaves its striker open. */
+    private static void blows() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 11);
+        java.util.Map<Fighter, Integer> since = new java.util.HashMap<>();
+        boolean seen = true, held = true;
+        while (!s.battle.over()) {
+            s.battle.tick();
+            int now = s.battle.now();
+            for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
+                if (f.lands) seen &= now - since.getOrDefault(f, now) >= Melee.BACK - 1;
+                if (f.winding(now) > 0) since.putIfAbsent(f, now);
+                else since.remove(f);
+                held &= !(f.guards(now) && f.winding(now) > 0);
+            }
+            s.act();
+        }
+        check("no blow lands without a wind-up", seen);
+        check("nobody guards and winds up at once", held);
+        double turned = s.guarded / (double) s.blows;
+        check("about a third are turned aside: " + turned, turned > 0.2 && turned < 0.5);
+    }
+
+    /** Nerve goes from one to the next: some run while the rest still hold, some of those come back, and whoever is hurt is relieved. */
+    private static void fear() {
+        int alone = 0, back = 0, relieved = 0, groups = 0;
+        for (int seed = 0; seed < 6; seed++) {
+            BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 20 + seed);
+            java.util.Set<Group> some = new java.util.HashSet<>();
+            while (!s.battle.over()) {
+                s.tick();
+                for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) if (f.runs() && !f.group.broken()) some.add(f.group);
+            }
+            groups += some.size();
+            for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
+                if (f.runs || f.ran) alone++;
+                if (f.ran) back++;
+                if (f.restUntil > 0) relieved++;
+            }
+        }
+        System.out.printf("  in 6 battles %d ran before their group did, %d came back, %d were relieved%n", alone, back, relieved);
+        check("some run while the rest hold", alone > 20 && groups > 12);
+        check("some come back", back > 3);
+        check("the badly hurt are relieved", relieved > 12);
+    }
+
+    /** Whoever falls in the front rank is replaced from behind, and nobody else in it moves. */
+    private static void ranks() {
+        Battle b = Fights.of(LEVEL, side(Fights.WALL, true), side(Fights.WALL, true), 1).battle;
+        Group g = b.armies().get(0).groups().getFirst();
+        List<Fighter> before = List.copyOf(g.standing);
+        int files = g.count() / 2;
+        b.fell(before.get(1), true);
+        boolean same = true;
+        for (int i = 0; i < files; i++) if (i != 1) same &= g.standing.get(i) == before.get(i);
+        check("the front rank keeps its places", same);
+        check("one from behind steps up", before.indexOf(g.standing.get(1)) >= files);
+    }
+
+    /** An army that hasn't been seen isn't known. */
+    private static void fog() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, false), side(Fights.MIXED, false), 3);
+        s.tick();
+        Army a = s.battle.armies().get(0);
+        boolean unseen = true, seen = false;
+        for (Group e : a.enemy.groups()) unseen &= !s.battle.sees(a, e);
+        while (!s.battle.over() && !seen) {
+            s.tick();
+            for (Group e : a.enemy.groups()) seen |= s.battle.sees(a, e);
+        }
+        check("too far to see at the start", unseen);
+        check("seen when near", seen);
+        Group e = a.enemy.groups().stream().filter(g -> s.battle.sees(a, g) && g.count() > 1).findFirst().orElseThrow();
+        a.sight.look(s.battle.now());
+        int count = e.count();
+        a.sight.of(e).now = false;
+        s.battle.fell(e.standing.getFirst(), true);
+        check("nobody hears who falls out of sight", e.count() == count - 1 && s.battle.lastSeen(a, e).orElseThrow().count() == count);
+    }
+
+    /** Long bodies keep out of one another, in the ranks and when the lines meet, and still fight it out. */
+    private static void longBodies() {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, 12);
+        for (FieldSide side : List.of(FieldSide.SOUTH, FieldSide.NORTH)) {
+            Army a = b.army(side, side == FieldSide.SOUTH, Plan.Nature.city(3, 0.6));
+            for (String t : Fights.MIXED.split(" ")) b.group(a, dev.primordia.core.civ.war.Troop.byId(t.split(":")[0]).orElseThrow(), Integer.parseInt(t.split(":")[1]),
+                    new Battle.Body(20, 2.4, 0.11, 1.5, 1.1, 2.8), true);
+        }
+        b.deploy();
+        BattleSim s = new BattleSim(b, 12);
+        long in = 0, all = 0;
+        while (!b.over() && b.now() < 12_000) {
+            s.tick();
+            if (b.now() % 20 != 0) continue;
+            List<Fighter> up = b.armies().stream().flatMap(a -> a.fighters().stream()).filter(Fighter::up).toList();
+            for (Fighter f : up) {
+                all++;
+                if (up.stream().anyMatch(o -> o != f && o.off(f) < 0.6 * (f.half(o.x, o.z) + o.half(f.x, f.z)))) in++;
+            }
+        }
+        check("long bodies fight it out", b.over() && s.blows > 30);
+        check("and hardly ever stand deep in one another: " + in + " of " + all, in < all * 0.03);
+    }
+
+    /** A herd too small for a ring stands close where it is, and doesn't walk off from a fight it is winning. */
+    private static void herds() {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, 8);
+        Army herd = b.army(FieldSide.SOUTH, false, Plan.Nature.GRAZERS);
+        Fights.bring(b, herd, "platebearers:7");
+        Fights.bring(b, side("sharpeyes:3", true), FieldSide.NORTH);
+        b.deploy();
+        BattleSim s = new BattleSim(b, 8);
+        boolean stays = true;
+        while (!b.over() && b.now() < 3600) {
+            s.tick();
+            stays &= herd.plan() != Plan.LEAVE_TOGETHER;
+        }
+        check("a small herd that isn't losing stays", stays);
+        Battle none = new Battle(LEVEL, FieldSize.LARGE, 8);
+        Army lost = none.army(FieldSide.SOUTH, false, new Plan.Nature(0.5, 0, java.util.Set.of()));
+        Fights.bring(none, lost, Fights.WALL);
+        Fights.bring(none, side(Fights.WALL, true), FieldSide.NORTH);
+        none.deploy();
+        none.tick();
+        check("a commander who knows nothing still has a plan", lost.plan() != null);
+    }
+
+    /** A blow or shot gets the largest edge it has a right to, so nobody is safer with their back turned. */
+    private static void shots() {
+        Battle b = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.MIXED, true), 1).battle;
+        Fighter by = b.armies().get(0).fighters().getFirst();
+        by.x = 0;
+        by.z = 10;
+        for (Group g : b.armies().get(1).groups()) {
+            Fighter to = g.members().getFirst();
+            to.x = to.z = to.faceX = 0;
+            to.faceZ = 1;
+            double front = Blows.shot(by, to, LEVEL);
+            to.faceZ = -1;
+            check("a shot into the back of " + g.type + " does no less", Blows.shot(by, to, LEVEL) >= front);
+        }
+    }
+
+    /** Every plan can be fought on every ground: it ends, everyone stays on the field, and no sum goes wrong. */
+    private static void plans(List<Ground> grounds) {
+        int many = Plan.values().length;
+        IntStream.range(0, many * grounds.size()).parallel().forEach(i -> {
+            Plan p = Plan.values()[i % many];
+            BattleSim s = Fights.of(grounds.get(i / many), side(MIXES[(i + i / many) % 4], true), side(MIXES[(i + 1) % 4], false), i);
+            s.battle.plan(s.battle.armies().get(0), p);
+            boolean sane = true;
+            double edge = s.battle.size.half() + 8;
+            while (!s.battle.over()) {
+                s.tick();
+                if (s.battle.now() % 20 == 0) for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) if (f.up())
+                    sane &= Math.abs(f.x) < edge && Math.abs(f.z) < edge && Double.isFinite(f.goX + f.goZ + f.pace + f.lookX + f.lookZ);
+            }
+            check(p + " on ground " + i / many + " is sane", sane);
+            // Two armies that both wait may never meet, and one that leaves needn't.
+            if (!p.waits() && p != Plan.WEAR_THEM_DOWN && p != Plan.LEAVE_TOGETHER) check(p + " on ground " + i / many + " comes to blows", s.blows > 50);
+            if (p == Plan.LEAVE_TOGETHER) check("most get away from ground " + i / many, s.battle.armies().get(0).fighters().stream().filter(Fighter::away).count() > 24);
+        });
+    }
+
+    /** Nobody stays behind a rock for ever: on rough ground too a battle is won and lost. */
+    private static void ends(Ground rough) {
+        AtomicInteger drawn = new AtomicInteger();
+        IntStream.range(0, 48).parallel().forEach(i -> {
+            BattleSim s = Fights.of(rough, side(MIXES[i % 4], true), side(MIXES[(i / 4 + i) % 4], false), 200 + i);
+            while (!s.battle.over()) s.tick();
+            if (s.battle.won() == null) drawn.incrementAndGet();
+        });
+        check("battles on rough ground come to an end: " + drawn + " drawn of 48", drawn.get() <= 1);
+    }
+
+    /** What it is all for: the same troops beat as many who each run at the nearest. And it costs next to nothing. */
+    private static void betterThanAMob(List<Ground> grounds) {
+        AtomicInteger won = new AtomicInteger();
+        long[] time = new long[2];
+        double[] stood = new double[4];
+        int n = grounds.size() * MIXES.length * 2;
+        IntStream.range(0, n).parallel().forEach(i -> {
+            String mix = MIXES[i % 4];
+            BattleSim s = Fights.of(grounds.get(i / 8), side(mix, true), new Fights.Side("b", mix, 1, 0.5, true, true), 40 + i);
+            java.util.Set<Group> broke = new java.util.HashSet<>();
+            while (!s.battle.over()) {
+                s.tick();
+                // Of its own accord, not because the whole army ran.
+                for (Army a : s.battle.armies()) for (Group g : a.groups()) if (g.broken() && broke.add(g) && !a.broken()) synchronized (stood) {
+                    stood[0] += g.count() / (double) g.came();
+                    stood[1]++;
+                    if (a.timed) continue;
+                    stood[2] += g.members().stream().filter(Fighter::fallen).count() / (double) g.came();
+                    stood[3]++;
+                }
+            }
+            if (s.battle.won() != null && s.battle.won().id == 0) won.incrementAndGet();
+            synchronized (time) {
+                time[0] += s.minds;
+                time[1] += s.battle.now();
+            }
+        });
+        System.out.printf("  beat a mob in %d of %d, %.3f ms a tick for 48 a side%n", won.get(), n, time[0] / 1e6 / time[1]);
+        System.out.printf("  a group that breaks has %.0f%% of it standing%n", 100 * stood[0] / stood[1]);
+        System.out.printf("  and %.0f%% of it fallen%n", 100 * stood[2] / stood[3]);
+        check("groups break before most have fallen", stood[2] / stood[3] < 0.6);
+        check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
+        check("beats a mob far more often than not", won.get() >= n * 0.55);
+        check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);
+    }
+
+    private static void check(String what, boolean ok) {
+        if (ok) passed.incrementAndGet();
+        else {
+            failed.incrementAndGet();
+            System.out.println("FAILED: " + what);
+        }
+    }
+}

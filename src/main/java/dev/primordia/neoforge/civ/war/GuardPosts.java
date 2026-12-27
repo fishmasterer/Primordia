@@ -7,6 +7,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.Shot;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
@@ -39,7 +40,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -74,7 +74,7 @@ import java.util.UUID;
 
 /**
  * A town's guard posts and the guards on them (civilization-win-routes.md section 5): a Barracks gives 4 posts; each
- * post takes one of the tribe's guards, and the token hung on it sets that guard's kit. Ringing a bell on the town's
+ * post takes one of the tribe's guards, who fights there with its own body. Ringing a bell on the town's
  * land, or a raid arriving, puts every guard on alarm. Guards fall back at 30% health and get up once, 40 s after
  * going down. The same rules will run a rival city's defence in a siege.
  */
@@ -264,20 +264,54 @@ public final class GuardPosts {
                     net.minecraft.network.chat.Component.translatable("primordia.engine." + engine.get().id), HIGH);
             return;
         }
-        GuardRules.Kit kit = kitAt(p.serverLevel(), pos, town.get());
-        Notify.bar(p, Notify.Tone.HINT, "civ.guard_posts.post", kit.displayName, (high(p.serverLevel(), pos, town.get()) ? " (high)" : ""));
+        Notify.bar(p, Notify.Tone.HINT, high(p.serverLevel(), pos, town.get()) ? "civ.guard_posts.post_high" : "civ.guard_posts.post");
     }
 
     static boolean high(ServerLevel level, BlockPos pos, UUID town) {
         return TownSavedData.get(level.getServer()).get(town).map(t -> pos.getY() >= t.hall().y() + HIGH).orElse(false);
     }
 
-    public static GuardRules.Kit kitAt(ServerLevel level, BlockPos pos, UUID town) {
-        var state = level.getBlockState(pos);
-        GuardPostBlock.Hung hung = state.is(GUARD_POST.get()) ? state.getValue(GuardPostBlock.HUNG) : GuardPostBlock.Hung.NONE;
-        // An engine's crew stays with it, on the wall or behind it.
-        if (hung.engine().isPresent()) return GuardRules.Kit.WATCHER;
-        return GuardRules.kit(hung.token(), high(level, pos, town));
+    /** Whether an engine stands on the post: its crew stays with it, on the wall or behind it. */
+    static boolean engineAt(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getOptionalValue(GuardPostBlock.HUNG).flatMap(GuardPostBlock.Hung::engine).isPresent();
+    }
+
+    /** How near someone of the town has to be to get a weapon back, blocks. */
+    private static final double HANDS_BACK = 8;
+
+    /**
+     * Shields and bows hung on a post, and swords in a guard's hand, are from before guards fought with their parts alone
+     * (Sky, 26 Dec 2026). Each waits where it is until someone of the town comes near, and goes to them.
+     */
+    private static void handBack(ServerLevel level, Town t, Tribe tribe, List<Post> here) {
+        List<ServerPlayer> people = new ArrayList<>();
+        for (UUID id : RivalCities.members(level.getServer(), t)) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            if (p != null && p.serverLevel() == level && p.isAlive() && !p.isSpectator()) people.add(p);
+        }
+        if (people.isEmpty()) return;
+        for (Post at : here) {
+            var state = level.getBlockState(at.pos());
+            GuardPostBlock.Hung hung = state.getValue(GuardPostBlock.HUNG);
+            if (!hung.weapon()) continue;
+            near(people, Vec3.atCenterOf(at.pos())).ifPresent(p -> {
+                level.setBlockAndUpdate(at.pos(), state.setValue(GuardPostBlock.HUNG, GuardPostBlock.Hung.NONE));
+                handBack(p, hung.item());
+            });
+        }
+        for (TribeMember m : tribe.members())
+            if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && c.getMainHandItem().getItem() instanceof net.minecraft.world.item.SwordItem)
+                near(people, c.position()).ifPresent(p -> handBack(p, dev.primordia.neoforge.vanilla.GuardGearing.laysDown(c)));
+    }
+
+    private static Optional<ServerPlayer> near(List<ServerPlayer> people, Vec3 at) {
+        return people.stream().filter(p -> p.position().distanceTo(at) <= HANDS_BACK).min(java.util.Comparator.comparingDouble(p -> p.position().distanceToSqr(at)));
+    }
+
+    private static void handBack(ServerPlayer p, net.minecraft.world.item.ItemStack weapon) {
+        Component name = weapon.getHoverName();
+        if (!p.getInventory().add(weapon)) p.drop(weapon, false);
+        Notify.news(p, Notify.Tone.HINT, "civ.guard_posts.handed_back", name);
     }
 
     // ---- manning the posts ------------------------------------------------------------------------------------------
@@ -341,7 +375,7 @@ public final class GuardPosts {
     }
 
     /**
-     * Puts the town's guards on its posts, squads before the rest, each post first with a guard who fights as it asks. Whoever is
+     * Puts the town's guards on its posts, squads before the rest, those who shoot first on the high ones. Whoever is
      * left over stands by the Totem, or before the Hall while the alarm lasts, as the militia does. Sets each one's kit, and
      * watches for those who went down.
      */
@@ -359,10 +393,11 @@ public final class GuardPosts {
         List<Post> here = new ArrayList<>();
         for (Post p : posts) if (p.dim().equals(dim) && level.isLoaded(p.pos()) && level.getBlockState(p.pos()).is(GUARD_POST.get())) here.add(p);
         BlockPos rest = alarmed(server, t.id()) ? TownRaids.hall(t) : new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
-        List<GuardRules.Kit> asked = new ArrayList<>();
+        handBack(level, t, tribe, here);
         String land = Garrisons.land(server, t);
-        for (Post p : here) asked.add(kitAt(level, p.pos(), t.id()));
-        List<Integer> where = GuardRules.places(asked, guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c, land)).map(x -> x.role().kit())).toList());
+        List<Integer> where = GuardRules.places(here.stream().map(p -> high(level, p.pos(), t.id()) && !engineAt(level, p.pos())).toList(),
+                guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c, land))
+                        .map(x -> x.role().kit() == GuardRules.Kit.WATCHER).orElse(false)).toList());
         int colour = Garrisons.colour(server, t);
         for (int i = 0; i < guards.size(); i++) {
             CreatureEntity c = guards.get(i);
@@ -370,9 +405,9 @@ public final class GuardPosts {
             post(c, at == null ? rest : at.pos());
             Optional<dev.primordia.core.civ.war.Squad> squad = Garrisons.squadOf(server, t.id(), c.getUUID()).map(dev.primordia.core.civ.war.TownSquad::squad);
             // At an engine it serves the engine; anywhere else it fights as what it is, wherever its post.
-            boolean engine = at != null && level.getBlockState(at.pos()).getValue(GuardPostBlock.HUNG).engine().isPresent();
+            boolean engine = at != null && engineAt(level, at.pos());
             Optional<Troop> troop = squad.isPresent() ? squad.get().troop() : plain(c, land);
-            if (engine || troop.isEmpty()) kit(c, at == null ? GuardRules.Kit.BRAWLER : asked.get(where.get(i)), squad.map(s -> s.rank().body()).orElse(1.0));
+            if (engine || troop.isEmpty()) kit(c, engine ? GuardRules.Kit.WATCHER : GuardRules.Kit.BRAWLER, squad.map(s -> s.rank().body()).orElse(1.0));
             else kit(c, troop.get(), squad.isPresent() ? 1 : 1 / dev.primordia.core.civ.war.Squad.Rank.LEVY.body());
             tend(server, t, c, squad.isPresent());
             if (at != null) TownEngines.work(level, t, at, c);
@@ -546,7 +581,7 @@ public final class GuardPosts {
 
     /**
      * The kit's behaviour, above plain melee: a Watcher shoots from its post and never leaves it; a Warden holds its
-     * doorway and strikes what comes close; a guard at 30% falls back to the Hall. Brawlers use the normal chase.
+     * doorway and strikes what comes close, as does an engine's crew that can't shoot; a guard at 30% falls back to the Hall. Brawlers use the normal chase.
      */
     public static final class KitGoal extends net.minecraft.world.entity.ai.goal.Goal {
         private final CreatureEntity c;
@@ -602,49 +637,39 @@ public final class GuardPosts {
             boolean near = c.distanceTo(t) <= range - 2 && c.hasLineOfSight(t);
             BlockPos post = holds(c) ? WhistleOrders.anchor(c).orElse(c.blockPosition()) : near ? c.blockPosition().below() : t.blockPosition();
             c.getLookControl().setLookAt(t, 30, 30);
-            GuardRules.Kit kit = kitOf(c).orElse(GuardRules.Kit.BRAWLER);
             if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                 c.getNavigation().moveTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 1.0);
-            if (kit == GuardRules.Kit.WATCHER) {
+            if (kitOf(c).orElse(null) == GuardRules.Kit.WATCHER && shoots(c)) {
                 if (cooldown == 0 && !TownEngines.busy(c) && c.distanceTo(t) <= range && c.hasLineOfSight(t)) {
                     shoot(c, t);
                     cooldown = 30;
                 }
-            } else if (kit == GuardRules.Kit.WARDEN) {
-                if (cooldown == 0 && c.distanceTo(t) <= 2.5) {
-                    c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                    c.doHurtTarget(t);
-                    cooldown = 20;
-                }
+            } else if (cooldown == 0 && c.distanceTo(t) <= 2.5) {
+                c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                c.doHurtTarget(t);
+                cooldown = 20;
             }
             if (c.distanceTo(t) > leash(c) + 4) c.setTarget(null);
         }
     }
 
-    /** Blocks a guard shoots: its troop's range, or a Watcher's. */
-    private static int range(CreatureEntity c) {
-        return troopOf(c).map(x -> x.role().range()).filter(r -> r > 0).orElse(GuardRules.WATCHER_RANGE);
+    /** Whether a guard has something to shoot with: its troop's parts, or its own. */
+    public static boolean shoots(CreatureEntity c) {
+        return troopOf(c).filter(x -> x.role().range() > 0).isPresent() || Shot.isRanged(c.abilities());
     }
 
-    /** A shot, weak up close (5.1): a troop's shot comes from its parts; a Watcher in none looses an arrow. */
-    public static void shoot(CreatureEntity c, LivingEntity t) {
-        Optional<Troop> troop = troopOf(c);
-        double hits = (c.distanceTo(t) < 4 ? 0.4 : 1) * troop.map(Troop::damage).orElse(1.0);
-        if (troop.isPresent() && c.looseShot(t)) return;
-        // One whose species has no shot of its own fires what its troop's parts do.
-        if (troop.filter(x -> x.role().range() > 0).isPresent()) {
-            var shot = troop.get().role().has(Troop.Trait.THROWER) ? dev.primordia.core.companion.Shot.QUILLS : dev.primordia.core.companion.Shot.SPIT;
-            dev.primordia.neoforge.form.SpitGlob.launchAt(c, t, shot, c.getAttributeValue(Attributes.ATTACK_DAMAGE) * (c.distanceTo(t) < 4 ? 0.4 : 1));
-            return;
-        }
-        Arrow a = new Arrow(c.level(), c, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
-        double dx = t.getX() - c.getX(), dz = t.getZ() - c.getZ(), dy = t.getY(0.33) - a.getY();
-        double d = Math.sqrt(dx * dx + dz * dz);
-        a.shoot(dx, dy + d * 0.2, dz, 1.6f, 4f);
-        a.setBaseDamage(2.5 * hits);
-        a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
-        c.level().addFreshEntity(a);
-        c.level().playSound(null, c.blockPosition(), PrimordiaSounds.GUARD_SHOOT.get(), SoundSource.HOSTILE, 1, 1);
+    /** Blocks a guard shoots: its troop's range, or its own shot's. */
+    static int range(CreatureEntity c) {
+        return troopOf(c).map(x -> x.role().range()).filter(r -> r > 0)
+                .orElseGet(() -> Shot.of(c.abilities()).map(s -> (int) Math.min(s.range, GuardRules.WATCHER_RANGE)).orElse(GuardRules.WATCHER_RANGE));
+    }
+
+    /** A shot from its own body, or its troop's parts; nothing if it has neither. */
+    static void shoot(CreatureEntity c, LivingEntity t) {
+        if (c.looseShot(t)) return;
+        // One whose species has no shot of its own fires what its troop's parts do, weak up close (5.1).
+        troopOf(c).filter(x -> x.role().range() > 0).ifPresent(x -> dev.primordia.neoforge.form.SpitGlob.launchAt(c, t,
+                x.role().has(Troop.Trait.THROWER) ? Shot.QUILLS : Shot.SPIT, c.getAttributeValue(Attributes.ATTACK_DAMAGE) * (c.distanceTo(t) < 4 ? 0.4 : 1)));
     }
 
     /** For tests: whether a guard has used its one recovery, and is waiting to get up. */

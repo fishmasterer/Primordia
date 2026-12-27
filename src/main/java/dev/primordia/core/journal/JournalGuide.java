@@ -146,8 +146,8 @@ public final class JournalGuide {
                     "A rival camp's barrels are its stores. Take from them and it likes you less, and its guards turn on you. If the camp is another tribe's rival, you can't break, take or hurt anything there.")),
             new Page("rival_music", "Music for a rival tribe", List.of(
                     "A friendly rival listens at once. A wary or hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
-                    "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. About three notes in four is good enough.",
-                    "A rival hears one good performance a day and three win it, once its mood is friendly. They grow from 4 calls to 6 to 8. You may fail one call, or two with your kin playing along. Fail the song and you have one more try that day.",
+                    "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. Two together: press both. Three notes in four will do.",
+                    "A rival hears one good performance a day and three win it, once its mood is friendly. They grow from 4 calls to 6 to 8, from easy to fierce. You may fail one call, or two if kin play along. Fail the song and you get one more try that day.",
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
@@ -417,8 +417,8 @@ public final class JournalGuide {
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
                     "A Charter city grows on its own, under a governor. Ride a road to it to link its Signal Post.")),
             new Page("defence", "Guards and raids", List.of(
-                    "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
-                    "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet, chestplate or sword on a guard to equip it.",
+                    "A Barracks gives your town 4 Guard Posts. Place them on town land. A post says where a guard stands, and its own body how it fights. Put posts up high for guards that can shoot.",
+                    "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet or chestplate on a guard to equip it.",
                     "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
             new Page("squads", "Your army", List.of(
                     "A finished Barracks raises a squad: up to eight citizens who train and fight together. At dawn one joins each squad with room, from your families. At most a quarter of the town serves.",

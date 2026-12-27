@@ -13,10 +13,13 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Project folder on the owner's Mac: ~/Projects/primordia. The owner tests in Prism Launcher (NeoForge 1.21.1 instance).
 - Build: in the cloud workspace (build hosts are allowed in the Default environment). `./gradlew build` → build/libs/primordia-<version>.jar. Core tests: `./gradlew coreTests`.
   In-game tests (headless server): `./gradlew runGameTestServer`.
-- CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer` on PRs, and once a day on main. Wait for the green Tests check before merging.
+- CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer`, split into six groups that run side by side, on PRs and once a day on main. Wait for the green `test` check before merging: it is green only if every job ended as planned and the groups' reports show each in-game test passed.
+  A change that can't affect the in-game tests (pictures, models, client code, plain tests) skips them, and one to a single game test class runs only its tests; anything else runs them all (`.github/ci/plan_tests.py`). A release PR changes the version, so it always gets every test.
+  To run a group as CI does: `-PgameTestGroup=2/6`. If one group gets much slower than the rest, download the reports of a run and refresh `src/test/resources/game-test-seconds.txt` with `check_game_tests.py --times`.
+  `./gradlew build --configuration-cache` runs the plain tests several at a time, here too.
   A PR with only docs (`*.md`, `docs/`, `tools/`; not `docs/glossary.md`, which a test reads) gets no Tests check and can merge without one. Merges to main are not tested
-  again, to save Actions minutes: if main moved a lot since your last push, merge it in and run `./gradlew build` first.
-  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run of about 19 minutes (stopped at 40).
+  again: if main moved a lot since your last push, merge it in and run `./gradlew build` first.
+  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run on seven machines at once, and all open PRs share the 20 that GitHub gives.
   The game tests run once, with no retry: a flaky test is a bug to fix at its cause (fixed seeds, no wall-clock or
   tick-order guesses, only the test's own entities and players), never a reason to skip it. `TestPlayers.mock(helper)`
   makes a mock player that leaves when its test is done (vanilla's stay for the whole run).
@@ -63,6 +66,9 @@ Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an 
 The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. What a city pays and asks for a good follows how much of it it has: `docs/city-prices.md`.
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
+
+Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
+Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.
 
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
@@ -214,11 +220,12 @@ recap card at each stage change.
   `SaveGameTests.goldenSavesLoad` loads every file through its upgrade chain and loader and fails on a decode
   error, a newer version or any field lost on saving again; `goldenSavesCoverEveryFormat` needs the newest release
   to have a file for every format in `neoforge/save/SaveFiles.java` and a hand-built file for every older version
-  an upgrade step reads. **Each release adds its folder**: delete `run/world` (a world left from
-  earlier runs swells the species file), run `./gradlew runGameTestServer -PwriteSaveCorpus`
-  (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
+  an upgrade step reads. **Each release adds its folder**, which CI writes: on a PR
+  that changes `mod_version`, the test groups keep the fullest copy of each file they save, and the `saves` job puts them together on the
+  branch `saves/pr-<number>` (copies that show other fields than the fullest go in `<release>-more`; its log warns of any the last release had and this one lacks). Don't wait for it to release: once the release is merged, open a PR from that branch (only the tests that
+  read the saves run on it). By hand it takes over 17 minutes: delete `run/world`, run `./gradlew runGameTestServer -PwriteSaveCorpus`. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
-  The writer doesn't make `chunks/`: copy that folder from the last release (edit it if a chunk format changed).
+  No test writes `chunks/`: CI copies that folder from the last release (edit it if a chunk format changed).
   A new saved format must be added to `SaveFiles` and to the corpus.
 - Server state in memory: a server-side static map, set, list or queue goes in a `neoforge/util/ServerScoped`
   (`ServerScoped.of(...)`, or `perPlayer(...)` when entries are keyed by player and should go when they log out).
@@ -284,6 +291,8 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 
 ## Commands (op level 2)
 **The Test menu** (`U`, or `/primordia test`) puts every test command on buttons: `docs/test-tools.md`.
+Its first page has a one-tap setup and steps for each new system (`core/debug/TestGuides`). A pull request that adds a system a player
+can try adds its entry there; `./gradlew testChecklist` writes the release checklist `docs/test-checklist.md` from the same list.
 `/primordia spawn starter|biped|hexapod|crawler`, `/primordia edit`, `/primordia dna add <n>`,
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.
 

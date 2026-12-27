@@ -148,10 +148,12 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(TownWheelScreen.class, s -> new WheelScreenProcessor<>(s, orders));
+        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.BattleWheelScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);
         pointer(ReadoutScreen.class);
+        pointer(dev.primordia.neoforge.client.BattleMapScreen.class);
         pointer(GalaxyMapScreen.class);
         pointer(TownsScreen.class);
         pointer(TeamScreen.class);

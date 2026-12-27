@@ -1,0 +1,172 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.civ.war.Troop;
+
+/**
+ * One body on the field. Whoever moves the bodies (the game, or a simulation) keeps its place, facing and health up to date before
+ * each {@link Battle#tick}, and afterwards does what it wants: go there, look there, strike that one.
+ */
+public final class Fighter {
+    public final int id;
+    public final Army army;
+    /** What it does in a fight; null for a leader, who is in no group. */
+    public final Troop.Role role;
+    public final int tier;
+    /** Health when whole, what one blow does, blocks a tick at a walk, how far it strikes, how wide it is and how long. */
+    public final double whole, damage, speed, reach, body, deep;
+    Group group;
+    boolean captain;
+
+    // ---- what it is like now: set from outside
+    public double x, z, faceX, faceZ, health;
+    /** Knocked down until this tick. */
+    public int downUntil;
+    /** A player's own body: it moves, strikes and guards as they like. */
+    public boolean played;
+
+    // ---- what it wants: read from outside
+    /** Where to walk, as a direction, and how fast beside its walk; 0 to stand. */
+    public double goX, goZ, pace;
+    /** How far the others press it aside this tick, in blocks, so that nobody stands in another. */
+    public double pushX, pushZ;
+    /** Which way to look. */
+    public double lookX, lookZ;
+    /** Whom to strike when it can reach them, or to shoot at when {@link #shoots}; null for nobody. */
+    public Fighter foe;
+    public boolean shoots;
+    /** Its blow lands on {@link #foe} this tick: see {@link Battle#land}. */
+    public boolean lands;
+
+    // ---- what the battle keeps of it
+    boolean fallen, away;
+    int shots, still, hand = 1, foes, thinkAt, stuck;
+    /** Blocks it has run in one direction: what a charge gains from. */
+    double run;
+    double lastX, lastZ, placeX, placeZ;
+    /** Kept by {@link Melee}: when its blow lands (-1 for none), when it may begin another, until when it is open, guards, or may hit back at once. */
+    int landsAt = -1, windFrom, readyAt, openUntil, guardFrom, guardUntil, answerUntil, waits;
+    Fighter guardFor;
+    /** Kept by {@link Fear}: whether it runs by itself, and whether it did before. */
+    double nerve = 100;
+    boolean breaking, runs, ran;
+    /** Where it was when last looked at, and until when and which way it goes round what it is stuck on. */
+    double wasX, wasZ, asideX, asideZ;
+    int lookedAt = -10_000, asideUntil;
+    int ranAt, saw, sawFrom = -10_000;
+    /** Sent to the rear to get its breath back until then. */
+    int restUntil;
+
+    Fighter(int id, Army army, Troop.Role role, int tier, double whole, double damage, double speed, double reach, double body, double deep) {
+        this.id = id;
+        this.army = army;
+        this.role = role;
+        this.tier = tier;
+        this.whole = this.health = whole;
+        this.damage = damage;
+        this.speed = speed;
+        this.reach = reach;
+        this.body = body;
+        this.deep = Math.max(body, deep);
+        shots = has(Troop.Trait.SHOOTER) ? 24 : has(Troop.Trait.THROWER) ? 6 : 0;
+        thinkAt = id % 10;
+    }
+
+    public boolean has(Troop.Trait t) {
+        return role != null && role.has(t);
+    }
+
+    /** How far it shoots or throws on a battlefield; 0 if it can't, or has nothing left. */
+    public double range() {
+        return shots <= 0 ? 0 : has(Troop.Trait.THROWER) ? 14 : has(Troop.Trait.FAST) ? 12 : 24;
+    }
+
+    /** Whether it still fights: neither fallen nor off the field. */
+    public boolean up() {
+        return !fallen && !away;
+    }
+
+    public boolean fallen() {
+        return fallen;
+    }
+
+    /** Whether it got away over its own edge. */
+    public boolean away() {
+        return away;
+    }
+
+    /** How far it has wound up its blow, 0 to 1; 0 when it isn't. */
+    public double winding(int now) {
+        return landsAt < 0 ? 0 : Math.max(0.01, Math.min(1, (now - windFrom) / (double) Math.max(1, landsAt - windFrom)));
+    }
+
+    /** Ticks until its blow lands, or -1. */
+    public int landsIn(int now) {
+        return landsAt < 0 ? -1 : landsAt - now;
+    }
+
+    /** Whether its guard is up. */
+    public boolean guards(int now) {
+        return now >= guardFrom && now < guardUntil;
+    }
+
+    /** Whether it is off its balance after a blow that came to nothing. */
+    public boolean open(int now) {
+        return now < openUntil;
+    }
+
+    /** Whether it lost its nerve while its group still stands. */
+    public boolean runs() {
+        return runs;
+    }
+
+    boolean hurt() {
+        return health < whole * 0.4;
+    }
+
+    public Group group() {
+        return group;
+    }
+
+    public boolean captain() {
+        return captain;
+    }
+
+    public boolean leader() {
+        return role == null;
+    }
+
+    public int shots() {
+        return shots;
+    }
+
+    /** Blocks it has run straight, for {@link Blows}. */
+    public double run() {
+        return run;
+    }
+
+    /** Whether it can strike someone from where it stands. */
+    public boolean reaches(Fighter to) {
+        return off(to) <= SoldierMind.gap(this, to) + 0.15;
+    }
+
+    /** From its middle to its edge on the way to a point: a long body reaches further ahead than to its sides. */
+    double half(double ox, double oz) {
+        double dx = ox - x, dz = oz - z, d = Math.hypot(dx, dz), face = Math.hypot(faceX, faceZ);
+        if (deep == body || d < 1e-6 || face < 1e-6) return body / 2;
+        double along = (dx * faceX + dz * faceZ) / d / face;
+        return Math.sqrt(along * along * deep * deep + (1 - along * along) * body * body) / 2;
+    }
+
+    /** How far it strikes from its middle when it faces its foe. */
+    double strikes() {
+        return reach + (deep - body) / 2;
+    }
+
+    double off(double ox, double oz) {
+        return Math.hypot(x - ox, z - oz);
+    }
+
+    double off(Fighter o) {
+        return Math.hypot(x - o.x, z - o.z);
+    }
+}

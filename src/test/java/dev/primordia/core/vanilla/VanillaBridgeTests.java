@@ -40,7 +40,6 @@ public final class VanillaBridgeTests {
         check(GuardGear.armourBonus(0, 8) == 8, "a soft body gets all of the armour");
         check(GuardGear.armourBonus(4, 8) == 6, "a hard body gets the bigger part in full and half the smaller");
         check(GuardGear.armourBonus(12, 8) == 4, "a body harder than the armour gets half of it");
-        check(GuardGear.swordBonus(false) == 1 && GuardGear.swordBonus(true) == 2, "swords add 1, or 2 from iron up");
     }
 
     private static void earthThrow() {

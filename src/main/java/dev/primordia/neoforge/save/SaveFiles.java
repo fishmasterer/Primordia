@@ -40,7 +40,8 @@ public final class SaveFiles {
     public static final Map<String, PlayerFile> CHUNK = Map.of(
             "turned_ground", new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()),
             "painted_biomes", new PlayerFile("painted_biomes", SaveFormats.PAINTED_BIOMES, dev.primordia.neoforge.voyage.Tinting.savedAs()),
-            "planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC));
+            "planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC),
+            "crew_work", new PlayerFile("crew_work", SaveFormats.CREW_WORK, dev.primordia.neoforge.civ.road.CrewWork.CODEC));
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {
         if (WORLD.put(name, new WorldFile(name, m, f)) != null) throw new IllegalStateException("Listed twice: " + name);
@@ -118,6 +119,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Data.NAME, SaveFormats.PLAYER_SIEGES, dev.primordia.neoforge.civ.war.PlayerSieges.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownTrade.Data.NAME, SaveFormats.TOWN_TRADE, dev.primordia.neoforge.civ.TownTrade.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Garrisons.Data.NAME, SaveFormats.GARRISONS, dev.primordia.neoforge.civ.war.Garrisons.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.Armies.Data.NAME, SaveFormats.ARMIES, dev.primordia.neoforge.civ.war.Armies.Data.FACTORY);
         world("primordia_guard_posts", SaveFormats.GUARD_POSTS, dev.primordia.neoforge.civ.war.GuardPosts.Data.FACTORY);
         world("primordia_sieges", SaveFormats.SIEGES, dev.primordia.neoforge.civ.war.Sieges.Data.FACTORY);
         world("primordia_town_raids", SaveFormats.TOWN_RAIDS, dev.primordia.neoforge.civ.war.TownRaids.Data.FACTORY);
@@ -133,6 +135,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
+        world(dev.primordia.neoforge.civ.field.FieldBook.NAME, SaveFormats.BATTLEFIELDS, dev.primordia.neoforge.civ.field.FieldBook.FACTORY);
 
         player("form", SaveFormats.FORM, dev.primordia.neoforge.form.PlayerForm.CODEC);
         player("evolution", SaveFormats.EVOLUTION, dev.primordia.neoforge.data.EvolutionData.CODEC);
@@ -140,6 +143,7 @@ public final class SaveFiles {
         player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);
+        player("battle_trip", SaveFormats.BATTLE_TRIP, dev.primordia.neoforge.civ.field.FieldTrip.CODEC);
         player("home", null, net.minecraft.core.GlobalPos.CODEC.listOf());
     }
 

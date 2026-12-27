@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/mammoth_pillars",
  "slot": "leg",
+ "blunt": true,
  "family": "plate",
  "socket": "side",
  "complexity": 8,

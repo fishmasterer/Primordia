@@ -322,7 +322,6 @@ public final class SiegeGameTests {
         Town t = new Town(UUID.randomUUID(), p.getUUID(), "Boltham", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
         TownSavedData.get(p.server).put(t);
         level.setBlockAndUpdate(post, GuardPosts.GUARD_POST.get().defaultBlockState().setValue(GuardPostBlock.HUNG, GuardPostBlock.Hung.BALLISTA));
-        helper.assertTrue(GuardPosts.kitAt(level, post, t.id()) == dev.primordia.core.civ.war.GuardRules.Kit.WATCHER, "Its guard is a Watcher");
         CreatureEntity guard = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 3, 2));
         CreatureEntity raider = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 2, 6));
         for (CreatureEntity c : List.of(guard, raider)) {
@@ -1146,7 +1145,10 @@ public final class SiegeGameTests {
             f.night();
             CreatureEntity guard = Sieges.forTestsDefenders(f.level, f.city).stream()
                     .filter(g -> GuardPosts.kitOf(g).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER).findFirst().orElseThrow();
-            for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (g != guard) g.discard();
+            var all = Sieges.forTestsDefenders(f.level, f.city);
+            for (CreatureEntity g : all) helper.assertTrue(g.getMainHandItem().isEmpty() && g.getOffhandItem().isEmpty() && g.tribeTool().isEmpty()
+                    && (GuardPosts.kitOf(g).orElse(null) != dev.primordia.core.civ.war.GuardRules.Kit.WATCHER || GuardPosts.shoots(g)), "Its parts are its weapons: " + g.getName().getString());
+            for (CreatureEntity g : all) if (g != guard) g.discard();
             floor(f, net.minecraft.world.level.block.Blocks.STONE_BRICKS); // not stone: the city, still going up, cuts away hills over it
             BlockPos b = f.centre.above(13);
             CreatureEntity mate = creature(f, b);

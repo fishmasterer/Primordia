@@ -211,8 +211,9 @@ public final class TribeWorkGameTests {
         TribeSavedData.get(server).put(t);
         targets(helper, t, dev.primordia.core.job.JobCatalogue.HAULER, 1);
         TribeRoles.setOrder(server, t, TribeOrder.WORK);
-        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(1, y, 6), net.minecraft.world.level.block.Blocks.STONE);
-        var high = helper.spawnItem(net.minecraft.world.item.Items.BONE, 1.5f, 5.1f, 6.5f);
+        // Under the lid the test's own cage has at 5: an item inside a block is pushed out some way at random, and could fall within reach.
+        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(1, y, 6), net.minecraft.world.level.block.Blocks.STONE);
+        var high = helper.spawnItem(net.minecraft.world.item.Items.BONE, 1.5f, 4.1f, 6.5f);
         high.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         var low = helper.spawnItem(net.minecraft.world.item.Items.OAK_LOG, 6.5f, 1.1f, 1.5f);
         low.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
@@ -485,11 +486,14 @@ public final class TribeWorkGameTests {
                 helper.assertTrue(helper.getLevel().getRawBrightness(helper.absolutePos(p), 0) > 8, "Light enough for wheat at " + p);
         }).thenExecute(() -> {
             // Ripe crops other tests left in the arenas round this one draw the gatherer off before it goes home
-            // (which arena a test gets depends on how many tests run), so they are cut back to seedlings first.
+            // (which arena a test gets depends on how many tests run), and so do berries, water and grass: whatever it would pick goes first.
             BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
-            for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 3, 48)))
-                if (helper.getLevel().getBlockState(q).getBlock() instanceof CropBlock crop && crop.isMaxAge(helper.getLevel().getBlockState(q)))
-                    helper.getLevel().setBlock(q, crop.getStateForAge(0), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 8, 48))) {
+                var ripe = helper.getLevel().getBlockState(q);
+                if (dev.primordia.neoforge.tribe.TribeGoals.harvestValue(helper.getLevel(), q, ripe) > 0 || !ripe.getFluidState().isEmpty() || dev.primordia.neoforge.tribe.TribeGoals.forageValue(helper.getLevel(), q) > 0) {
+                    helper.getLevel().setBlock(q, ripe.getBlock() instanceof CropBlock crop ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+            }
             for (BlockPos p : field) {
                 helper.setBlock(p.below(), Blocks.FARMLAND);
                 helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
