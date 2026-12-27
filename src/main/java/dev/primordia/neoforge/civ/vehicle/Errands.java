@@ -18,6 +18,7 @@ import dev.primordia.core.civ.vehicle.Detour;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
+import dev.primordia.core.civ.vehicle.PostRules;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -95,8 +96,15 @@ public final class Errands {
         /** It goes down to the cave under that wellspring. */
         boolean deep;
 
+        /** The two posts it runs between, and whether it is on its way to the one that empties it, or there. */
+        @Nullable BlockPos fills, empties;
+        boolean laden;
+        /** Seconds it was seen driving between them, and how many of those on a road: out of sight it is as fast. */
+        int driven, paved;
+
         /** Memory only. */
         @Nullable UUID foe;
+        private boolean told;
         /** Back for another load, which is no news. */
         private boolean again;
         private boolean halted;
@@ -127,7 +135,24 @@ public final class Errands {
             if (site != null) t.putUUID("Site", site);
             if (paid > 0) t.putInt("Paid", paid);
             if (deep) t.putBoolean("Deep", true);
+            if (fills != null && empties != null) {
+                t.putLong("Fills", fills.asLong());
+                t.putLong("Empties", empties.asLong());
+                t.putBoolean("Laden", laden);
+                t.putInt("Driven", driven);
+                t.putInt("Paved", paved);
+            }
             return t;
+        }
+
+        /** The post it goes to or stands by. */
+        BlockPos post() {
+            return laden ? empties : fills;
+        }
+
+        /** How near it has to come to where it was sent. */
+        double near() {
+            return what == Errand.LOOP && !there ? PostRules.NEAR : ErrandRules.THERE;
         }
 
         /** An order this version doesn't know becomes one to stay where it is. */
@@ -140,6 +165,13 @@ public final class Errands {
             e.site = t.hasUUID("Site") ? t.getUUID("Site") : null;
             e.paid = t.getInt("Paid");
             e.deep = t.getBoolean("Deep");
+            if (t.contains("Fills")) {
+                e.fills = BlockPos.of(t.getLong("Fills"));
+                e.empties = BlockPos.of(t.getLong("Empties"));
+                e.laden = t.getBoolean("Laden");
+                e.driven = t.getInt("Driven");
+                e.paved = t.getInt("Paved");
+            }
             return e;
         }
     }
@@ -172,7 +204,7 @@ public final class Errands {
         CrewOrders.Steer stop = new CrewOrders.Steer(v.getYRot(), 0);
         Trip t = v.trip();
         if (t == null || t.halted) return stop;
-        double x = t.x, z = t.z, near = ErrandRules.THERE;
+        double x = t.x, z = t.z, near = t.near();
         if (t.foe != null && ((ServerLevel) v.level()).getEntity(t.foe) instanceof LivingEntity foe) {
             x = foe.getX();
             z = foe.getZ();
@@ -257,7 +289,7 @@ public final class Errands {
 
     private static void travel(ServerLevel level, VehicleEntity v, Trip t, Town town) {
         double far = Math.hypot(t.x - v.getX(), t.z - v.getZ());
-        if (far <= ErrandRules.THERE && (t.what != Errand.WELL || t.deep == down(level.getServer(), v, t))) {
+        if (far <= t.near() && (t.what != Errand.WELL || t.deep == down(level.getServer(), v, t))) {
             arrive(level, v, t, town);
             return;
         }
@@ -268,6 +300,10 @@ public final class Errands {
         boolean seen = rider || level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ()) < ErrandRules.SEEN)
                 || RoadDriver.inSight(level, v.position());
         t.halted = !seen;
+        if (seen && t.stuck == 0 && t.what == Errand.LOOP) {
+            t.driven++;
+            if (v.sampleGround() == VehicleRules.Ground.ROAD) t.paved++;
+        }
         if (seen && t.stuck < ErrandRules.STUCK) t.left = Math.min(t.left, seconds(level.getServer(), v, t, far));
         else t.left--;
         if (t.left > 0 || rider) return;
@@ -304,6 +340,10 @@ public final class Errands {
     }
 
     private static double seconds(MinecraftServer server, VehicleEntity v, Trip t, double far) {
+        if (t.driven > 0 && !sea(v)) {
+            double road = (double) t.paved / t.driven;
+            return ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), VehicleRules.Ground.ROAD)) * road + ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), VehicleRules.Ground.ROUGH)) * (1 - road);
+        }
         VehicleRules.Ground g = sea(v) ? VehicleRules.Ground.OPEN_SEA
                 : v.railCar() && WellspringHaul.railway(server, TownSavedData.get(server).get(v.town()).orElse(null), site(server, t)) ? VehicleRules.Ground.RAIL : t.city != null && Roads.paved(server, v.town(), t.city) ? VehicleRules.Ground.ROAD : VehicleRules.Ground.ROUGH;
         return ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), g));
@@ -322,6 +362,17 @@ public final class Errands {
                 t.x = post.x() + 6;
                 t.z = post.z();
             } // else it is lost: over the place, the crew sees that and turns for home
+        }
+        if (t.what == Errand.LOOP) {
+            Vec3 at = LoadingPosts.berth(level, v, t.post(), sea(v));
+            if (at == null) return false;
+            hold(level, BlockPos.containing(at));
+            t.x = at.x;
+            t.z = at.z;
+            v.setDeltaMovement(Vec3.ZERO);
+            v.teleportTo(at.x, at.y, at.z);
+            VehicleSavedData.get(level.getServer()).setOut(v.getUUID(), GlobalPos.of(level.dimension(), v.blockPosition()));
+            return true;
         }
         for (int r = 0; r <= 24; r += 4)
             for (int i = 0; i < (r == 0 ? 1 : 8); i++) {
@@ -388,6 +439,7 @@ public final class Errands {
                 goHome(level, v, t);
             }
             case ATTACK -> {}
+            case LOOP -> LoadingPosts.came(level, v);
             case HAUL -> {
                 WellspringHaul.unload(level, v, town);
                 Site s = site(server, t);
@@ -413,6 +465,10 @@ public final class Errands {
     /** One second at its post: whether there is still something to do there, and foes to go for. */
     private static void stay(ServerLevel level, VehicleEntity v, Trip t, Town town) {
         MinecraftServer server = level.getServer();
+        if (t.what == Errand.LOOP) {
+            load(level, v, t, town);
+            return;
+        }
         String over = switch (t.what) {
             case SWAY -> {
                 RivalCity c = RivalCityData.get(server).get(t.city).orElse(null);
@@ -446,6 +502,127 @@ public final class Errands {
             }
         }
         fight(level, v, t);
+    }
+
+    // ---- loading posts ----------------------------------------------------------------------------------------
+
+    /** One second by a loading post: it waits until it is loaded or has nothing more to give, and goes to the other. */
+    private static void load(ServerLevel level, VehicleEntity v, Trip t, Town town) {
+        MinecraftServer server = level.getServer();
+        String name = v.design().name();
+        if (!runs(level, town.id(), t.fills, true) || !runs(level, town.id(), t.empties, false)) {
+            tell(server, town, "civ.errands.post_gone", name);
+            goHome(level, v, t);
+            return;
+        }
+        t.stuck++; // here it counts the seconds it has waited
+        if (!LoadingPosts.reaches(level, v, t.post())) {
+            if (t.stuck < ErrandRules.STUCK || t.stuck < 3 * ErrandRules.STUCK && RoadDriver.inSight(level, v.position())) return;
+            t.stuck = 0;
+            if (land(level, v, t)) return;
+            tell(server, town, "civ.errands.no_way", name);
+            v.setCrew(CrewOrders.Mode.WORK, null);
+            return;
+        }
+        switch (LoadingPosts.waits(level, v)) {
+            case NOTHING -> {
+                if (!t.told || t.stuck % ErrandRules.STUCK == 0) loop(level, v, t, !t.laden); // no room by the other: it asks again now and then
+            }
+            case ROOM -> {
+                if (t.told || t.stuck < PostRules.TELLS) return;
+                t.told = true;
+                tell(server, town, "civ.errands.post_full", name);
+            }
+            case LOAD -> {}
+        }
+    }
+
+    private static boolean runs(ServerLevel level, UUID town, @Nullable BlockPos at, boolean fills) {
+        return at != null && LoadingPosts.of(level, town, fills).containsKey(at);
+    }
+
+    /** Sets out for one of the two posts. Returns false if there is no room for the vehicle by it. */
+    private static boolean loop(ServerLevel level, VehicleEntity v, Trip was, boolean laden) {
+        Trip t = new Trip(Errand.LOOP, null, 0, 0, was.fromX, was.fromZ);
+        t.fills = was.fills;
+        t.empties = was.empties;
+        t.laden = laden;
+        t.driven = was.driven;
+        t.paved = was.paved;
+        Vec3 at = LoadingPosts.berth(level, v, t.post(), sea(v));
+        if (at == null) {
+            if (was.told) return false;
+            was.told = true;
+            Town town = TownSavedData.get(level.getServer()).get(v.town()).orElse(null);
+            if (town != null && v.trip() == was) tell(level.getServer(), town, "civ.errands.post_room", v.design().name());
+            return false;
+        }
+        t.x = at.x;
+        t.z = at.z;
+        start(level, v, t);
+        return true;
+    }
+
+    /** Has a crew run between two loading posts, first to the one that fills its hold, or, with something aboard, to the other. */
+    static Optional<Component> sendBetween(ServerPlayer p, VehicleEntity v, BlockPos fills, BlockPos empties) {
+        Optional<Component> no = unfit(p, v);
+        if (no.isPresent()) return no;
+        ServerLevel level = p.serverLevel();
+        if (v.holdSlots() == 0 || !runs(level, v.town(), fills, true) || !runs(level, v.town(), empties, false)) return Optional.of(Notify.text("civ.errands.not_now"));
+        if (fills.distSqr(empties) < PostRules.APART * PostRules.APART) return Optional.of(Notify.text("civ.errands.posts_near", (int) PostRules.APART));
+        for (BlockPos at : List.of(fills, empties)) {
+            no = way(level, v, at);
+            if (no.isPresent()) return no;
+            if (LoadingPosts.berth(level, v, at, sea(v)) == null) return Optional.of(Notify.text("civ.errands.no_berth"));
+        }
+        Trip t = new Trip(Errand.LOOP, null, 0, 0, v.getX(), v.getZ());
+        t.fills = fills;
+        t.empties = empties;
+        return loop(level, v, t, !v.hold().isEmpty()) ? Optional.empty() : Optional.of(Notify.text("civ.errands.no_berth"));
+    }
+
+    private static Optional<Component> way(ServerLevel level, VehicleEntity v, BlockPos post) {
+        if (sea(v)) return Optional.empty(); // whether there is water by it is seen there
+        CoastRules.Land land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
+        return ErrandRules.seaBetween(land, v.getX(), v.getZ(), post.getX(), post.getZ()) ? Optional.of(Notify.text("civ.errands.sea_between", Notify.text("civ.errands.the_post"))) : Optional.empty();
+    }
+
+    private static String key(BlockPos at) {
+        return Integer.toString(at.hashCode() & Integer.MAX_VALUE, 36);
+    }
+
+    /** The posts a crew can be sent to, the nearest few; {@code before} is what was chosen so far. */
+    private static List<CityTalkPayload.Action> posts(ServerPlayer p, VehicleEntity v, String before, boolean fills) {
+        List<CityTalkPayload.Action> out = new ArrayList<>();
+        LoadingPosts.of(p.serverLevel(), v.town(), fills).entrySet().stream().sorted(Comparator.comparingDouble(e -> e.getKey().distToCenterSqr(v.position())))
+                .limit(CityTalkPayload.MAX_ACTIONS - 1).forEach(e -> {
+                    double dx = e.getKey().getX() + 0.5 - v.getX(), dz = e.getKey().getZ() + 0.5 - v.getZ();
+                    Optional<Component> no = way(p.serverLevel(), v, e.getKey());
+                    String side = Notify.text("civ.bore.side." + net.minecraft.core.Direction.getNearest(dx, 0, dz).getSerializedName()).getString();
+                    String title = e.getValue().title().getString();
+                    out.add(new CityTalkPayload.Action(before + ":" + key(e.getKey()), title.substring(0, Math.min(title.length(), 100)),
+                            no.map(Component::getString).orElseGet(() -> words("post_hint", (int) Math.hypot(dx, dz), side)), no.isEmpty()));
+                });
+        out.add(choice(BACK, "back", Optional.empty()));
+        return out;
+    }
+
+    @Nullable
+    private static BlockPos picked(ServerPlayer p, VehicleEntity v, String key, boolean fills) {
+        return LoadingPosts.of(p.serverLevel(), v.town(), fills).keySet().stream().filter(at -> key(at).equals(key)).findFirst().orElse(null);
+    }
+
+    /** Asks which post to load at, then which to unload at, then goes. */
+    private static void askPosts(ServerPlayer p, VehicleEntity v, LivingEntity speaker, String action, String[] at) {
+        if (v.holdSlots() == 0) return;
+        if (at.length < 4) {
+            boolean fills = at.length == 2;
+            List<CityTalkPayload.Action> all = posts(p, v, action, fills);
+            talk(p, v, speaker, Notify.text(all.size() == 1 ? fills ? "civ.errands.nowhere.fills" : "civ.errands.nowhere.empties" : fills ? "civ.errands.which_fills" : "civ.errands.which_empties"), List.of(), all);
+            return;
+        }
+        BlockPos from = picked(p, v, at[2], true), to = picked(p, v, at[3], false);
+        done(p, v, (from == null || to == null ? Optional.<Component>of(Notify.text("civ.errands.not_now")) : sendBetween(p, v, from, to)).orElseGet(() -> status(p.server, v)));
     }
 
     // ---- wellsprings ------------------------------------------------------------------------------------------
@@ -839,7 +1016,7 @@ public final class Errands {
         acts.add(choice(PARK, "park", Optional.empty()));
         acts.add(choice(SHOW, "show", no));
         for (Errand e : Errand.values())
-            if (e.suits(is) && (e.toCity || e == Errand.WELL || e.atCityWell() && WellspringWorld.stores())) acts.add(choice(CREW + e.id, e.id, no));
+            if (e.suits(is) && (e.toCity || e == Errand.WELL || e == Errand.LOOP && v.holdSlots() > 0 || e.atCityWell() && WellspringWorld.stores())) acts.add(choice(CREW + e.id, e.id, no));
         if (v.stats().boltThrower()) acts.add(choice(STANCE, v.aggressive() ? "hold" : "chase", Optional.empty()));
         acts.add(choice(CREW + Errand.HOME.id, Errand.HOME.id, no));
         acts.add(choice(DOWN, "down", Optional.empty()));
@@ -932,6 +1109,10 @@ public final class Errands {
                             .ifPresent(s -> done(p, v, sendToWell(p, v, what, s.id()).orElseGet(() -> status(p.server, v))));
                     return true;
                 }
+                if (what == Errand.LOOP) {
+                    askPosts(p, v, (LivingEntity) speaker, action, at);
+                    return true;
+                }
                 if (!what.toCity) {
                     Optional<Component> no = what == Errand.HOME ? sendHome(p, v) : what == Errand.WELL ? sendToWell(p, v) : Optional.of(Notify.text("civ.errands.not_now"));
                     done(p, v, no.orElseGet(() -> status(p.server, v)));
@@ -990,6 +1171,11 @@ public final class Errands {
             v.trip().stuck = ErrandRules.STUCK + 1;
         }
         step(level, v);
+    }
+
+    /** Has a crew run between two loading posts, as the whistle's screen does. */
+    public static Optional<Component> forTestsBetween(ServerPlayer p, VehicleEntity v, BlockPos fills, BlockPos empties) {
+        return sendBetween(p, v, fills, empties);
     }
 
     /** What a crew is sent for and whether it is there, as "sway there" or "home"; empty if it isn't sent anywhere. */

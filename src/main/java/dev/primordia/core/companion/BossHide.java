@@ -84,9 +84,9 @@ public final class BossHide {
         return hit == HitKind.GUARDED ? 0 : StaggerRules.fill(damage, hit) * (shot ? SHOT_STAGGER : 1);
     }
 
-    /** Ticks it is spent after a move. */
+    /** Ticks it is spent after a move. A giant's stomp, or the sweep one of the sea makes in its place, takes the most out of it. */
     public static int rest(Body body, Kind k) {
-        return body == Body.GIANT && BossReach.stomps(k) ? Math.max(GIANT_STOMP_REST_TICKS, k.weight.recovery) : k.weight.recovery;
+        return body == Body.GIANT && (BossReach.stomps(k) || k == Kind.TAIL_WAVE) ? Math.max(GIANT_STOMP_REST_TICKS, k.weight.recovery) : k.weight.recovery;
     }
 
     /** Whether a hit knocks it out of the air. */

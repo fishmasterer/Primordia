@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Twin wheel",
-  "description": "Carries 40 weight at up to 5 speed on roads, and 60% of that on rough ground.",
+  "description": "Carries 40 weight. Up to 7 speed on roads and 3 on rough ground.",
   "mass": 4,
   "cost": {"#minecraft:planks": 4, "minecraft:stick": 4},
   "join": ["left"],

@@ -86,7 +86,7 @@ public final class YardView {
         if (there) return;
         workshop = null;
         seen = null;
-        if (mc.level == null || mc.player == null || !mc.level.isLoaded(at) || !mc.level.getBlockState(at).is(Vehicles.WORKSHOP.get())) return;
+        if (mc.level == null || mc.player == null || !mc.level.isLoaded(at) || !(mc.level.getBlockState(at).getBlock() instanceof dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock)) return;
         workshop = at.immutable();
         pad = Pads.of(mc.level, workshop);
         floor = Pads.survey(mc.level, pad).floor();
@@ -243,7 +243,8 @@ public final class YardView {
         if (on() && e.usedConfiguredFov()) e.setFOV(Mth.lerp(gone(), e.getFOV(), PadCamera.FOV));
     }
 
-    @SubscribeEvent
+    /** Before PlayerFormClient, which draws a creature's own limb in the hand's place. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hand(RenderHandEvent e) {
         if (on()) e.setCanceled(true);
     }
