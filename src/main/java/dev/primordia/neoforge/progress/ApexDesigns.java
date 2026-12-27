@@ -57,6 +57,20 @@ public final class ApexDesigns {
             this.design = design;
         }
 
+        /** The land with this name, or null: a save may know one this version doesn't. */
+        @javax.annotation.Nullable
+        public static Lair byName(String name) {
+            for (Lair l : values()) if (l.name().equals(name)) return l;
+            return null;
+        }
+
+        /** The land this apex belongs to, or null for the Nether's and the planets'. */
+        @javax.annotation.Nullable
+        public static Lair home(Genome apex) {
+            for (Lair l : values()) if (idOf(l.design).equals(apex.id())) return l;
+            return null;
+        }
+
         /** The lair kind for a biome, or null if no apex lives there. */
         @javax.annotation.Nullable
         public static Lair of(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
