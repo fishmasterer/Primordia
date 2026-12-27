@@ -344,7 +344,7 @@ public final class TestGuides {
                     List.of(DAWN, STOCK)),
             new Guide("party", "Your troops and party", WAR, ARMIES, "The garrison and your party stand in your town's yard.",
                     "A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.",
-                    List.of(step("Press the Party key (O).", "You look at your town's yard. The garrison stands on the left and your party on the right, with a name and a number over each kind of troop."),
+                    List.of(step("Press the Party key (O).", "The garrison stands in the town's yard on the left and your party on the right, with a number over each kind of troop."),
                             step("Click some of the garrison and press Take with you, then try it with 5 and All, or with Shift and Ctrl held.", "They walk across, and the numbers over both sides change."),
                             step("Click some whose name says they can be upgraded, press the button with the better troop's name, then Done.", "One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you."),
                             step("Walk 100 blocks away and use one of those troops.", "Your party stands round where you are, with the orders at the top left: follow, camp or go home."),

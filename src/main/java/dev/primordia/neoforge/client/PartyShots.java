@@ -61,10 +61,10 @@ final class PartyShots {
             case 60 -> PartyScreen.forShots(party("", true));
             case 100 -> DevShots.shot(mc, "party-1-home");
             case 105 -> {
-                hover(mc, 0.44, 0.9);
+                hover(mc, 0.95, 0.18);
             }
             case 120 -> DevShots.shot(mc, "party-2-morale");
-            case 125 -> hover(mc, 0.78, 0.36);
+            case 125 -> hover(mc, 0.35, 0.55);
             case 140 -> DevShots.shot(mc, "party-3-row");
             case 145 -> PartyScreen.forShots(party("not_home", true));
             case 160 -> DevShots.shot(mc, "party-4-away");
@@ -95,8 +95,8 @@ final class PartyShots {
             case 340 -> DevShots.shot(mc, "troop-2");
             case 345 -> PartyScreen.forShots(party("", true), true);
             case 365 -> DevShots.shot(mc, "captives-1-home");
-            case 368 -> hover(mc, 0.62, 0.38);
-            case 372 -> hover(mc, 0.63, 0.385);
+            case 368 -> hover(mc, 0.62, 0.55);
+            case 372 -> hover(mc, 0.65, 0.55);
             case 385 -> DevShots.shot(mc, "captives-2-row");
             case 388 -> PartyScreen.forShots(party("not_home", true), true);
             case 405 -> DevShots.shot(mc, "captives-3-away");

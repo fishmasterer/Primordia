@@ -327,9 +327,10 @@ public final class PartyScreen extends PlaceScreen {
         String from = s.mine() + s.kind() + s.species(), to = twin(from);
         CreatureEntity body = standing.stream().filter(q -> q.id().equals(to)).map(Standing::who).findFirst().orElse(null);
         if (body == null) return;
+        float toViewer = (float) CampShots.facing(new double[3], new double[]{yard.dir()[0], 0, yard.dir()[1]});
         for (int i = 0; i < Math.min(WALKERS, s.n()); i++) {
             Vec3 a = before.get(from + "#" + i), b = stood.get(to + "#" + i);
-            if (a != null && b != null && before.containsKey(to + "#" + i)) over.add(new CampView.Stands(body, b, 0, scales.getOrDefault(to, 1f), CampView.Walk.now(a, b)));
+            if (a != null && b != null && before.containsKey(to + "#" + i)) over.add(new CampView.Stands(body, b, toViewer, scales.getOrDefault(to, 1f), CampView.Walk.now(a, b)));
         }
     }
 
@@ -432,8 +433,9 @@ public final class PartyScreen extends PlaceScreen {
             for (int i = 0; i < spots.size(); i++) {
                 Vec3 at = floor(YardRanks.spot(yard.middle(), yard.dir(), spots.get(i), side == right, by));
                 String key = id + "#" + i;
-                Vec3 was = before.containsKey(key) ? before.get(key) : last > 0 ? before.get(twin(id) + "#" + i % last) : null;
-                if (was != null && was.distanceToSqr(at) > 0.01) walks.put(key, CampView.Walk.now(was, at));
+                CampView.Walk going = walks.get(key);
+                Vec3 was = before.containsKey(key) && going != null ? going.from().lerp(before.get(key), going.gone()) : before.containsKey(key) ? before.get(key) : last > 0 ? before.get(twin(id) + "#" + i % last) : null;
+                if (was != null && (before.containsKey(key) ? before.get(key) : was).distanceToSqr(at) > 0.01) walks.put(key, CampView.Walk.now(was, at));
                 stood.put(key, at);
                 stand(cast, now, id, c, at, shot.eye(), scale);
                 CampView.Walk walk = walks.get(key);
@@ -588,8 +590,8 @@ public final class PartyScreen extends PlaceScreen {
         String kind = PartyDraft.kind(s);
         int theirs = beaten(mine, s), n = Math.min(s.size(), much());
         List<FinePress> high = new ArrayList<>(), low = new ArrayList<>();
-        if (s.troop().isPresent()) high.add(FinePress.word(Tidepool.tr("party.about_them"), () -> TroopScreen.open(s.troop().get(), body(s.species()).orElse(null), view.numbers().colour())));
-        if (arms(mine, s)) high.add(tip(FinePress.word(Tidepool.tr("party.arm.title"), () -> minecraft.setScreen(new ArmScreen(this, s, weapons(), given -> {
+        if (!sure && s.troop().isPresent()) high.add(FinePress.word(Tidepool.tr("party.about_them"), () -> TroopScreen.open(s.troop().get(), body(s.species()).orElse(null), view.numbers().colour())));
+        if (!sure && arms(mine, s)) high.add(tip(FinePress.word(Tidepool.tr("party.arm.title"), () -> minecraft.setScreen(new ArmScreen(this, s, weapons(), given -> {
             for (Weapon w : given) draft = draft.with(new Step(What.ARM, mine, s.species(), kind, w.id().toString(), SquadRules.teaches(w)), day());
             rebuildWidgets();
         }))), "party.arm.does"));
@@ -631,9 +633,9 @@ public final class PartyScreen extends PlaceScreen {
                 Up up = up(s, to).orElseThrow();
                 boolean can = up.stops().isEmpty() && (up.price() == 0 || view.spends() && fund() >= up.price());
                 int many = Math.min(SquadRules.raises(s), can ? affords(up) : much());
-                String to_ = Tidepool.tr("troop." + to.id()), cost = Tidepool.number(many * up.price());
+                String into = Tidepool.tr("troop." + to.id()), cost = Tidepool.number(many * up.price());
                 // The longest way to say it that there is room for; the mouse over it always says all.
-                String says = Stream.of(Tidepool.tr("party.raise.for", many, to_, cost), Tidepool.tr("party.raise.to", many, to_), to_).filter(q -> font.width(q) + 15 <= left).findFirst().orElse(to_);
+                String says = Stream.of(Tidepool.tr(up.price() > 0 ? "party.raise.for" : "party.raise.to", many, into, cost), Tidepool.tr("party.raise.to", many, into), into).filter(q -> font.width(q) + 15 <= left).findFirst().orElse(into);
                 FinePress b = tip(FinePress.plaque(says, () -> step(new Step(What.RAISE, mine, s.species(), kind, to.id(), many))), Component.literal(String.join("\n", upgrade(s, up, to))));
                 b.active = can;
                 low.add(b);
@@ -772,7 +774,7 @@ public final class PartyScreen extends PlaceScreen {
 
     /** A name over each block, in front of the middle of it, with how many they are, and what matters now under it. */
     private void tags(Side side) {
-        for (Hero h : side.named()) tag(id(side.mine(), h), h.name(), h.choice() ? Tidepool.tr("hero.waits") : "", GOLD);
+        for (Hero h : side.named()) tag(id(side.mine(), h), h.name(), h.choice() ? Tidepool.tr("hero.waits") : away(h) ? Tidepool.tr("hero.task." + h.task() + ".short") : "", h.choice() ? GOLD : SOFT);
         for (Squad s : side.kinds()) {
             String under = "";
             int colour = SOFT;
@@ -948,6 +950,9 @@ public final class PartyScreen extends PlaceScreen {
         out.add(Tidepool.number(wage(r)) + "  " + Tidepool.tr(whose, town));
         for (Squad s : sorted(r).subList(0, Math.min(5, r.stacks().size()))) out.add("\u00a77  " + Tidepool.number(CivTuning.money(SquadRules.wage(s))) + "  " + s.size() + " " + name(s));
     }
+
+    /** Whether a hero is hurt, or somewhere else at work. */
+    private static boolean away(Hero h) { return !h.is().isEmpty() && !h.task().equals("with"); }
 
     /** What a hero is and does best, or where they are if they aren't here. */
     private static String line(Hero h) {
