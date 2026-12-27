@@ -192,7 +192,9 @@ public final class Blueprint {
         for (var e : states(block).entrySet()) {
             String k = e.getKey(), v = e.getValue();
             switch (k) {
-                case "facing" -> v = v.equals("east") ? "west" : v.equals("west") ? "east" : v;
+                // A corner that looks between two ways: its other side is a quarter turn off, not the same way.
+                case "facing" -> v = blockId(block).endsWith("_corner") ? switch (v) { case "north" -> "west"; case "west" -> "north"; case "east" -> "south"; default -> "east"; }
+                        : v.equals("east") ? "west" : v.equals("west") ? "east" : v;
                 case "east" -> k = "west";
                 case "west" -> k = "east";
                 case "hinge", "type" -> v = v.equals("left") ? "right" : v.equals("right") ? "left" : v;

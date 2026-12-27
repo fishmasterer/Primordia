@@ -62,6 +62,12 @@ public final class KinTalent {
         return p >= 1 ? 3 : p >= 0.5 ? 2 : p >= 0.2 ? 1 : 0;
     }
 
+    /** Whole days of work until the mark after {@code marks}, at least 1; 0 for someone who has them all. */
+    public static int daysToMark(long ticks, int marks) {
+        double at = marks <= 0 ? 0.2 : marks == 1 ? 0.5 : 1;
+        return marks >= 3 ? 0 : (int) Math.max(1, Math.ceil((at * PRACTICE_FULL_TICKS - ticks) / 24_000.0));
+    }
+
     /** How practised a member is in words, for the look card: "", "practised" or "veteran". */
     public static String rank(long ticks) {
         double p = practice(ticks);

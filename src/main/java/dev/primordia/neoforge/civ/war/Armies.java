@@ -6,6 +6,7 @@ import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Party.State;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.PartyWits;
@@ -648,7 +649,7 @@ public final class Armies {
         if (p.captives().isEmpty() || room == 0) return p;
         Captives left = p.captives(), go = Captives.NONE;
         for (Squad s : p.captives().all().stacks()) {
-            Captives.Split split = left.take(s.species(), dev.primordia.core.civ.war.PartyDraft.kind(s), Math.min(s.size(), room - go.size()), false);
+            Captives.Split split = left.take(s.species(), PartyDraft.kind(s), Math.min(s.size(), room - go.size()), false);
             left = split.left();
             go = go.with(split.taken());
         }
@@ -674,6 +675,11 @@ public final class Armies {
         Roster stay = at;
         Garrisons.change(server, p.town(), r -> stay);
         return p.with(with);
+    }
+
+    /** A party lets some of a kind of captive go. */
+    static void release(MinecraftServer server, UUID army, Squad like, int n) {
+        get(server, army).ifPresent(p -> Data.get(server).put(p.with(p.captives().take(like.species(), PartyDraft.kind(like), n, false).left())));
     }
 
     /** A party finds food. */

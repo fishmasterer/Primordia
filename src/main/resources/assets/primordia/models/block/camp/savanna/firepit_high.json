@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/firepit_high",
+ "textures": {
+  "cobblestone": "minecraft:block/terracotta",
+  "log_end": "minecraft:block/acacia_log_top",
+  "bark": "minecraft:block/acacia_log"
+ }
+}

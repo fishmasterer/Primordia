@@ -166,12 +166,20 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> HeroPickScreen.got(msg));
     }
 
+    public static void kinPage(dev.primordia.neoforge.network.KinPagePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> KinScreen.got(msg));
+    }
+
     public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> HeroScreen.got(msg));
     }
 
     public static void townPeople(dev.primordia.neoforge.network.TownPeoplePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.townPeople = msg);
+    }
+
+    public static void afterBattle(dev.primordia.neoforge.network.AfterBattlePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> WonField.open(msg));
     }
 
     public static void party(dev.primordia.neoforge.network.PartyPayload msg, IPayloadContext ctx) {

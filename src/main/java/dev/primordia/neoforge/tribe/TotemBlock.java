@@ -62,11 +62,16 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty TROPHIES =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("trophies", 0, MAX_TROPHIES);
 
+    /** Set while the rivals won stand on the pole as whole carved heads ({@link CampBlocks.TotemHead}) instead of small ones round its top. */
+    public static final BooleanProperty TALL = BooleanProperty.create("tall");
+    /** Raiders are about: the pole's eyes burn. */
+    public static final BooleanProperty ALERT = BooleanProperty.create("alert");
+
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
 
     public TotemBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(CARVED, false).setValue(TROPHIES, 0));
+        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(CARVED, false).setValue(TROPHIES, 0).setValue(TALL, false).setValue(ALERT, false));
     }
 
     @Override
@@ -76,7 +81,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(HALF, CARVED, TROPHIES);
+        b.add(HALF, CARVED, TROPHIES, TALL, ALERT);
     }
 
     @Override
@@ -129,8 +134,10 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     /** The store's items drop when the Totem breaks; the tribe itself is kept. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof TotemBlockEntity t)
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof TotemBlockEntity t) {
+            if (level instanceof ServerLevel server) CampLand.clear(server, t);
             net.minecraft.world.Containers.dropContents(level, pos, t);
+        }
         super.onRemove(state, level, pos, newState, moved);
     }
 
@@ -231,18 +238,64 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
 
     /** Carves both halves, or with {@code carved} false wears them back to plain wood (a disbanded tribe's ruin). */
     static void carve(Level level, BlockPos lower, boolean carved) {
+        if (!carved) grow(level, lower, java.util.List.of());
         BlockState s = level.getBlockState(lower);
         if (s.getBlock() instanceof TotemBlock) level.setBlock(lower, s.setValue(CARVED, carved), Block.UPDATE_ALL);
         BlockState u = level.getBlockState(lower.above());
         if (u.getBlock() instanceof TotemBlock) level.setBlock(lower.above(), u.setValue(CARVED, carved), Block.UPDATE_ALL);
     }
 
-    /** Shows {@code won} rival carvings on the pole (both halves carry the count; the upper one draws them). */
-    static void setTrophies(Level level, BlockPos lower, int won) {
-        int n = Math.max(0, Math.min(MAX_TROPHIES, won));
+    /**
+     * Shows the rivals won, in the order of their colours, each by its place among the tribe's rivals: a carved
+     * head each on top of the pole, or where something stands in the way (a hopper, a roof), small ones round its top.
+     * Both halves carry the count.
+     */
+    public static void setTrophies(Level level, BlockPos lower, java.util.List<Integer> won) {
+        int n = Math.min(MAX_TROPHIES, won.size());
+        grow(level, lower, won.subList(0, n));
         for (BlockPos pos : new BlockPos[]{lower, lower.above()}) {
             BlockState s = level.getBlockState(pos);
             if (s.getBlock() instanceof TotemBlock && s.getValue(TROPHIES) != n) level.setBlock(pos, s.setValue(TROPHIES, n), Block.UPDATE_ALL);
+        }
+    }
+
+    private static void grow(Level level, BlockPos lower, java.util.List<Integer> won) {
+        int n = won.size();
+        if (!(level.getBlockState(lower.above()).getBlock() instanceof TotemBlock)) return;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        boolean room = n > 0 && lower.getY() + 2 + n < level.getMaxBuildHeight();
+        for (int i = 0; i < n && room; i++) {
+            BlockState s = level.getBlockState(at.setWithOffset(lower, 0, 2 + i, 0));
+            room = s.isAir() || s.getBlock() instanceof CampBlocks.TotemHead;
+        }
+        set(level, lower, TALL, room);
+        for (int i = 0; i < MAX_TROPHIES; i++) {
+            BlockState s = level.getBlockState(at.setWithOffset(lower, 0, 2 + i, 0));
+            boolean head = s.getBlock() instanceof CampBlocks.TotemHead;
+            if (!room || i >= n) {
+                if (!head) break;
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                continue;
+            }
+            BlockState want = (head ? s : CampBlocks.TOTEM_HEAD.get().defaultBlockState()).setValue(CampBlocks.TotemHead.NUMBER, i).setValue(CampBlocks.TotemHead.CARVING, Math.floorMod(won.get(i), 5)).setValue(CampBlocks.TotemHead.TOP, i == n - 1);
+            if (want != s) level.setBlock(at, want, Block.UPDATE_ALL);
+        }
+    }
+
+    private static void set(Level level, BlockPos lower, BooleanProperty what, boolean to) {
+        for (BlockPos pos : new BlockPos[]{lower, lower.above()}) {
+            BlockState s = level.getBlockState(pos);
+            if (s.getBlock() instanceof TotemBlock && s.getValue(what) != to) level.setBlock(pos, s.setValue(what, to), Block.UPDATE_ALL);
+        }
+    }
+
+    /** Lights the eyes of the whole pole, or lets them go out. */
+    public static void alert(Level level, BlockPos lower, boolean on) {
+        set(level, lower, ALERT, on);
+        for (int i = 0; i < MAX_TROPHIES; i++) {
+            BlockState s = level.getBlockState(lower.above(2 + i));
+            if (!(s.getBlock() instanceof CampBlocks.TotemHead)) return;
+            if (s.getValue(ALERT) != on) level.setBlock(lower.above(2 + i), s.setValue(ALERT, on), Block.UPDATE_CLIENTS);
         }
     }
 

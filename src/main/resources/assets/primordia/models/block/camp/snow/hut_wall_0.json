@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_wall_0",
+ "textures": {
+  "wall": "primordia:block/camp/hide_pale",
+  "bark": "minecraft:block/spruce_log"
+ }
+}

@@ -524,6 +524,7 @@ public final class FoundationTests {
             Map.entry("Claims.extraRelations", "registry: relation hooks registered at start-up"),
             Map.entry("Claims.kindRelations", "registry: relation hooks registered at start-up"),
             Map.entry("Claims.kindNames", "registry: names registered at start-up"),
+            Map.entry("CampBlocks.THINGS", "registry: the block for each thing of a camp, filled at start-up"),
             Map.entry("WorldClock.repeating", "registry: jobs registered at start-up"),
             Map.entry("WorldClock.perPlayer", "registry: jobs registered at start-up"),
             Map.entry("WorldClock.handlers", "registry: handlers registered at start-up"),

@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_roof_thatch",
+ "textures": {
+  "particle": "primordia:block/camp/thatch_dark",
+  "thatch": "primordia:block/camp/thatch_dark"
+ }
+}

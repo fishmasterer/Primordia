@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hide_rack",
+ "textures": {
+  "bark": "minecraft:block/mangrove_log",
+  "wood": "minecraft:block/mangrove_planks"
+ }
+}

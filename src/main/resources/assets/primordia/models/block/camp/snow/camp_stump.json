@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/camp_stump",
+ "textures": {
+  "particle": "minecraft:block/spruce_log",
+  "bark": "minecraft:block/spruce_log",
+  "log_end": "minecraft:block/spruce_log_top"
+ }
+}

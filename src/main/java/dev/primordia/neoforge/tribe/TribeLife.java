@@ -270,7 +270,11 @@ public final class TribeLife {
             int n = t.members().size(), i = indexOf(t, c.getUUID());
             Vec3 slot = CampGround.place(level, hearth, i, n, drums.isPresent() ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
             Vec3 fire = Vec3.atBottomCenterOf(hearth);
-            if (off(c, slot, 1.5)) {
+            // The first two of the tribe keep the beat at the camp's drums.
+            List<Vec3> seats = drums.isPresent() || i > 1 ? List.of() : CampLand.drums(level, t, hearth);
+            boolean drummer = i < seats.size();
+            if (drummer) slot = seats.get(i);
+            if (off(c, slot, drummer ? 0.8 : 1.5)) {
                 moveTo(c, slot, 1.0);
                 c.setActivity(Activity.NONE);
                 return;
@@ -279,7 +283,7 @@ public final class TribeLife {
             c.getLookControl().setLookAt(fire.x, fire.y + 0.5, fire.z);
             light(level, hearth);
             long now = level.getGameTime();
-            Activity a = TribeLifeRules.atHearth(i, now);
+            Activity a = drummer ? Activity.WORK : TribeLifeRules.atHearth(i, now);
             if (a == Activity.CELEBRATE && c.activity() != Activity.CELEBRATE && i % 3 == 0) Voices.say(c, Voice.Utterance.IDLE);
             c.setActivity(a);
             if (TribeLifeRules.eatsAt(i, now)) c.playEat();

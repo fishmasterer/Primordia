@@ -71,6 +71,18 @@ class Fine:
         shade.save(OUT / (name + ".png"))
 
 
+def feather(lit):
+    """A mark of skill: a feather standing on its quill, dark when it is still to be earned."""
+    f = Fine(16, 18)
+    tip, vane, light, quill = ("1a6b66", "ecdfbf", "fffaea", "8d765a") if lit else ("241b17", "2c221d", "352a24", "40342d")
+    for y, (a, b) in enumerate([(9, 12), (8, 13), (7, 14), (6, 14), (5, 14), (4, 14), (4, 13), (3, 13), (3, 12), (3, 11), (3, 10), (3, 8), (3, 6)]):
+        for x in range(a, b):
+            f.dot(x, y + 1, tip if y < 4 else light if x - a < 2 else vane)
+    for i in range(14):
+        f.dot(11 - i * 0.72, 3 + i, quill)
+    return f.edge()
+
+
 def bar(w, h, kind):
     f, r, p = Fine(w + 2, h + 2), RAMP[kind], kind != "off"
     for y in range(h):
@@ -355,6 +367,8 @@ def run():
             slices(n, lit)
     plans().save("plans")
     pin().save("pin")
+    feather(True).save("feather")
+    feather(False).save("feather_off")
     for turn in range(8):
         curve(False, turn).save(f"guard_{turn}")
         curve(True, turn).save(f"step_{turn}")

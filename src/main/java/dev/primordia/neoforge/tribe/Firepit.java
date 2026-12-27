@@ -77,9 +77,10 @@ public final class Firepit {
     /** Sets a campfire beside the Totem on open ground, the first free spot two to three blocks out. */
     static BlockPos build(ServerLevel level, Tribe t) {
         BlockPos totem = Tribes.totemPos(t);
-        for (int r = 2; r <= 3; r++)
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                BlockPos p = totem.relative(d, r);
+        List<BlockPos> spots = new java.util.ArrayList<>();
+        CampLand.front(level, t).ifPresent(d -> spots.add(totem.relative(d, CampLand.FIRE_OUT))); // before the pole, where the camp's paths meet
+        for (int r = 2; r <= 3; r++) for (Direction d : Direction.Plane.HORIZONTAL) spots.add(totem.relative(d, r));
+        for (BlockPos p : spots) {
                 for (int dy = 1; dy >= -1; dy--) {
                     BlockPos at = p.above(dy);
                     if (level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
