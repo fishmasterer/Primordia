@@ -258,17 +258,19 @@ Two armies on a field of their own, with you in the middle.
 
 ### Vehicles
 
-Build a vehicle from parts and drive it.
+Build a vehicle from parts on the Workshop's pad and drive it.
 
 **Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
 
-- [ ] Place the Vehicle Workshop on your town's land and use it.
-  - **Should happen:** The builder opens with ready vehicles to start from.
+- [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
+  - **Should happen:** An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from.
+- [ ] Pick the Cart and press Try it. Get off after a while.
+  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
 - [ ] Pick the Cart, change one part and build it.
-  - **Should happen:** What it costs leaves your bags, and the cart stands by the Workshop.
-- [ ] Get in and drive it over a road, then over grass.
-  - **Should happen:** It steers well, and is faster on the road.
-- [ ] Get out, and use the Bone Whistle on it.
+  - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
+- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
+  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
+- [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
 
 ### First flights
