@@ -358,7 +358,11 @@ public class EditorScreen extends Screen {
             bar.add(word("editor.silhouette", this::toggleSilhouette).on(() -> silhouette).tip(Tidepool.tr("editor.silhouette.tip")));
         }
         if (paintSlot < 0 && !pen) bar.add(word("editor.picture", this::togglePosing).tip(Tidepool.tr("editor.picture.tip")));
-        for (var d : dev.primordia.core.diorama.Daylight.values()) bar.add(word(d.key(), () -> daylight = d).on(() -> daylight == d));
+        // The outline has no light of its own, so none is marked beside it, and picking one goes back to the creature in that light.
+        for (var d : dev.primordia.core.diorama.Daylight.values()) bar.add(word(d.key(), () -> {
+            daylight = d;
+            if (silhouette) toggleSilhouette();
+        }).on(() -> !silhouette && daylight == d));
         int w = 0;
         for (var b : bar) w += b.getWidth();
         viewX = width - EDGE - w;
@@ -2158,8 +2162,6 @@ public class EditorScreen extends Screen {
         Vec3 focus = camera.focus();
         float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size * camera.zoom());
 
-        // The silhouette: the creature flat and dark on a pale ground, to judge its outline alone.
-        if (silhouette) g.fill(0, 0, width, height, SILHOUETTE_GROUND);
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, cy, 150);
@@ -2188,7 +2190,7 @@ public class EditorScreen extends Screen {
         Lighting.setupForEntityInInventory();
         var buffers = g.bufferSource();
         PoseStack.Pose last = ps.last();
-        if (silhouette) drawSilhouette(boxes, look, buffers, last);
+        if (silhouette) EditorStage.outline(g, width, height, new Matrix4f(last.pose()), boxes, look, SILHOUETTE_GROUND, SILHOUETTE_INK);
         else {
             if (forTestsScene != EditorStage.Scene.SLICE) stage.scene(forTestsScene);
             double unzoomed = pen ? size / 2.2 : size;
@@ -2374,16 +2376,6 @@ public class EditorScreen extends Screen {
     private static final int SILHOUETTE_GROUND = 0xFFD9DCCB, SILHOUETTE_INK = 0xFF15181C;
     /** Where the mouse was this frame, for previews drawn from the render pass. */
     private int renderMouseX, renderMouseY;
-
-    /** Every box in one dark colour, cut out as the skin is, so only the outline reads. */
-    private void drawSilhouette(List<OrientedBox> boxes, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
-                                net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
-        VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(CreatureRenderer.SKIN));
-        for (OrientedBox b : boxes) if (b.skin() == null) CreatureRenderer.drawBox(plain, last, b, SILHOUETTE_INK, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
-        for (OrientedBox b : boxes) if (b.skin() != null) CreatureRenderer.drawSkinned(skinned, last, b, look.width(), look.height(), LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, SILHOUETTE_INK);
-    }
 
     private void toggleSilhouette() {
         silhouette = !silhouette;
