@@ -251,6 +251,8 @@ no block physics. The box a vehicle moves as always stays level: how its body li
 - **The helm** (`helm`, `bite`) goes over a little at a time, slower on a heavy vehicle, and a vehicle turns best at speed.
   Standing still it has a quarter to a third of its turn, a balloon more, and one on legs all of it. The pilot's own game
   turns it; the server hears its heading from there.
+- **Roads** (the tag `vehicle_roads`) add 2 to what wheels and tracks do (`VehicleRules.ROAD_BONUS`) and rough ground takes its share of the rest. Crates hold a
+  land vehicle to 10 on a road and 6 off one before that share, boats and what flies to 6. Legs take no notice of a road.
 - **Sails** (`Handling.Sails`) have 4 settings that stay put. Forward and back set one more or one less, and one again every 8
   ticks held; jump furls or raises them all. Furled, forward rows: 75% of its speed with oars or an engine, 35% without. The
   server sets them from the driver's keys (`VehicleEntity.trim`) and tells everyone. A crew sails under full, and with nobody at the

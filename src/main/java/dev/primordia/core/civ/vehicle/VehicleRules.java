@@ -14,6 +14,10 @@ public final class VehicleRules {
 
     /** Cargo vehicles stay at this speed or under, so vanilla stays the best way to travel alone. */
     public static final int CARGO_SPEED_CAP = 6;
+    /** But this on a road, so that one is worth laying between two places that trade. */
+    public static final int CARGO_ROAD_CAP = 10;
+    /** What a road adds to a land vehicle's wheels. Legs take no notice of one. */
+    public static final int ROAD_BONUS = 2;
     /** No design is slower than this. */
     public static final int MIN_SPEED = 1;
     /** What a sail adds at sea. */
@@ -151,9 +155,10 @@ public final class VehicleRules {
             cargo += p.cargo;
             hull += p.hull;
         }
+        if (c.domain == VehiclePart.Domain.LAND && !d.has(VehiclePart.LEGS)) speed = Math.max(MIN_SPEED, speed) + ROAD_BONUS;
         int sea = speed + (d.has(VehiclePart.SAIL) ? SAIL_BONUS : 0);
         if (d.has(VehiclePart.CARGO_CRATE)) {
-            speed = Math.min(speed, CARGO_SPEED_CAP);
+            speed = Math.min(speed, c.domain == VehiclePart.Domain.LAND ? CARGO_ROAD_CAP : CARGO_SPEED_CAP);
             sea = Math.min(sea, CARGO_SPEED_CAP);
         }
         speed = Math.max(MIN_SPEED, speed);
@@ -199,6 +204,10 @@ public final class VehicleRules {
         Stats s = stats(d);
         boolean sea = d.chassis().domain == VehiclePart.Domain.SEA;
         double base = sea && g == Ground.OPEN_SEA ? s.seaSpeed() : s.speed();
+        if (!sea && g != Ground.ROAD && g != Ground.RAIL) {
+            if (!d.has(VehiclePart.LEGS)) base -= ROAD_BONUS;
+            if (d.has(VehiclePart.CARGO_CRATE)) base = Math.min(base, CARGO_SPEED_CAP * (d.has(VehiclePart.LEGS) ? LEGS_FACTOR : 1));
+        }
         return base * groundFactor(d, g);
     }
 
