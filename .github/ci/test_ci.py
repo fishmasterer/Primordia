@@ -99,6 +99,13 @@ class Saves(unittest.TestCase):
 
             self.assertEqual(['world/two.snbt'], [f.relative_to(corpus / '0.40.0-more').as_posix() for f in (corpus / '0.40.0-more').rglob('*.snbt')])
 
+    def test_a_folder_of_only_player_copies(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'corpus').mkdir()
+            one = self.group(d, '1', {'world/a': (1, 'a'), 'player/p': (5, '{\n    "m:p": {\n        x: 2\n    }\n}\n'), 'player/p~1': (4, '{\n    "m:p": {\n        y: 2\n    }\n}\n')})
+            merge_saves.merge(Path(d) / 'corpus', [one])
+            self.assertIn('y: 2', (Path(d) / 'corpus/0.40.0-more/player.snbt').read_text())
+
     def test_groups_must_agree(self):
         with tempfile.TemporaryDirectory() as d:
             one, two = self.group(d, '1', {'world/a': (1, 'a')}), self.group(d, '2', {'world/a': (1, 'a')}, '0.41.0')

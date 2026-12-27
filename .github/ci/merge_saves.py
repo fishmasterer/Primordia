@@ -81,6 +81,7 @@ def merge(corpus, parts):
                 shutil.copyfile(file, to)
         player = [f for name, f in here.items() if name.startswith('player/')]
         if player:
+            out.mkdir(parents=True, exist_ok=True)
             (out / 'player.snbt').write_text(join_player(player), encoding='utf8')
     missing = []
     if earlier:
