@@ -337,8 +337,8 @@ public final class JournalScenes {
                     step("See what is due.", "Crossed swords mark a siege or a raid.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:filled_map", Spot.MID), wild(Spot.RIGHT)),
                     step("Pin a plan.", "Your whole town reads it.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("city_prices", List.of(
-                    step("Ask what a city needs.", "Its market keeper shows the prices.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Sell where it is short.", "Almost none left pays four times as much as far too much.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
+                    step("Ask what a city needs.", "Its market keeper opens the market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Sell where it is short.", "Each crate makes the next one cheaper.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
                     step("Buy, carry and sell.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.IncomeTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownIncome;
+import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -31,25 +32,25 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What a rival city pays for each good now, and what its keeper asks ({@link CityPrices}, {@code docs/city-prices.md}). How far
- * each good has been pushed is the city's own, the same for every town, and kept in {@link RivalCityData}. One of these is a
- * look at a city at one moment: take a new one after a sale.
+ * What a rival city pays for each good now, and what its keeper asks ({@link CityGoods}, {@code docs/city-prices.md}). What it
+ * has of each is the city's own, the same for every town, and kept in {@link Markets}. One of these is a look at a city's
+ * troubles at one moment; its stock is always the latest.
  */
 public final class CityMarket {
     private final MinecraftServer server;
     private final RivalCity city;
     private final Set<CityPrices.Event> events;
-    private final long today;
+    private final double markUp;
 
-    private CityMarket(MinecraftServer server, RivalCity city, Set<CityPrices.Event> events, long today) {
+    private CityMarket(MinecraftServer server, RivalCity city, Set<CityPrices.Event> events, double markUp) {
         this.server = server;
         this.city = city;
         this.events = events;
-        this.today = today;
+        this.markUp = markUp;
     }
 
-    /** A city's prices for a town. A siege's prices are for those outside it, never for the town that laid it. */
-    public static CityMarket of(MinecraftServer server, RivalCity c, UUID town) {
+    /** A city's prices for a town, or for nobody's. A siege's prices are for those outside it, never for the town that laid it. */
+    public static CityMarket of(MinecraftServer server, RivalCity c, @org.jetbrains.annotations.Nullable UUID town) {
         long today = WorldClock.day(server);
         Set<CityPrices.Event> events = EnumSet.noneOf(CityPrices.Event.class);
         if (Sieges.on(server, c.id()).filter(s -> !s.town.equals(town)).isPresent()) events.add(CityPrices.Event.SIEGE);
@@ -58,53 +59,44 @@ public final class CityMarket {
         if (Dealings.atWar(server, c)) events.add(CityPrices.Event.WAR);
         long feast = RivalActs.Data.get(server).festival(c.id());
         if (feast >= 0 && today - feast < CityPrices.FESTIVAL_DAYS) events.add(CityPrices.Event.FESTIVAL);
-        return new CityMarket(server, c, events, today);
+        return new CityMarket(server, c, events, MarketRules.markUp(IncomeTuning.now().markUp(),
+                town == null ? Optional.empty() : RivalCityData.get(server).existing(c.id(), town).flatMap(CityStanding::held).map(CityStanding.Held::kind)));
     }
 
     public Set<CityPrices.Event> events() {
         return Set.copyOf(events);
     }
 
-    private static CityPrices.Kind kind(String item) {
+    static CityPrices.Kind kind(String item) {
         ResourceLocation id = ResourceLocation.tryParse(item);
         return CityPrices.kind(item, id != null && TownGoodsMap.foodValue(new ItemStack(BuiltInRegistries.ITEM.get(id))) > 0);
     }
 
-    private int over(String item) {
-        return RivalCityData.get(server).over(city, item, today);
-    }
-
-    private PriceBand band(String item, int over) {
-        return CityPrices.band(city, item, kind(item), events, over);
+    /** A good at this market now, with all its price takes. */
+    public CityGoods.Good good(String item) {
+        return new CityGoods.Good(item, Markets.stock(server, city, item), CityGoods.need(city.citizens()) * CityGoods.urge(kind(item), events),
+                SellBack.difficulty(server).pays(TownIncome.crate(item)), markUp);
     }
 
     /** How dear a good is there now. */
     public PriceBand band(String item) {
-        return band(item, over(item));
+        return good(item).band();
     }
 
-    private int pays(PriceBand band) {
-        return SellBack.difficulty(server).pays(TownIncome.crate(band));
-    }
-
-    /** What the city pays the town's fund for a crate of it now. */
+    /** What the city pays for a crate of it now. */
     public int pays(String item) {
-        return pays(band(item));
+        return good(item).pays(0);
     }
 
-    /**
-     * What its keeper asks a town for a lot of its speciality, or empty if it won't sell. It goes by what would be left once the
-     * lot is gone, which is what the city would then pay for it: bought and sold back at once, a lot never makes money.
-     */
+    /** What its keeper asks a town for a crate of its speciality, or empty if it won't sell or has none. */
     public OptionalInt asks(Town t) {
-        CityStanding s = RivalCityData.get(server).standing(city.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
-        PriceBand left = band(city.speciality(), CityPrices.hold(over(city.speciality()) - 1, city.level()));
-        return MarketRules.price(pays(left), IncomeTuning.now().markUp(), RivalCities.relation(server, city, t), s.held().map(CityStanding.Held::kind));
+        CityGoods.Good g = good(city.speciality());
+        return g.whole() < 1 || !MarketRules.trades(RivalCities.relation(server, city, t)) ? OptionalInt.empty() : OptionalInt.of(g.asks(0));
     }
 
-    /** Moves the city's stock of a good by some crates: up when it is sold some, down when a lot is bought. Something to eat also feeds it. */
+    /** Moves the city's stock of a good by some crates: up when it is sold some, down when some are bought. Something to eat also feeds it. */
     public void moved(String item, int crates) {
-        RivalCityData.get(server).move(city, item, crates, today);
+        Markets.move(server, city, item, crates);
         if (crates > 0 && kind(item) == CityPrices.Kind.FOOD) RivalCities.payStock(server, city.id(), Resource.FOOD, (long) crates * CityPrices.CRATE_FOOD);
     }
 

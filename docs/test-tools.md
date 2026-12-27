@@ -39,7 +39,7 @@ All start with `/primordia test`.
 |---|---|
 | (nothing) | Open the menu |
 | `try <system> [fresh]` | Set a system up and show its steps. `fresh` starts you over first |
-| `go <hall, city, sister or banner>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, or your War Banner |
+| `go <hall, city, sister, market or banner>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, or your War Banner |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
 | `town arrive` | Families on the road reach your town now |
@@ -87,7 +87,7 @@ Older commands the menu also uses: `/primordia help` lists them (DNA, parts, sto
 ## Adding to it
 
 `./gradlew runClient -Pshots=try` takes a picture of every page and sets every system up in turn on natural land; the log has
-what each setup answered.
+what each setup answered. `-Pshots=market` does the same for City prices alone and films the Market screen, also at the smallest size.
 
 A new system is one entry in `core/debug/TestGuides` (its steps and what should happen) and one setup in
 `civ/CivTests`. Then run `./gradlew testChecklist` to write `docs/test-checklist.md`; the build fails if you forget.
