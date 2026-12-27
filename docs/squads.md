@@ -5,7 +5,7 @@ one species. A player's garrison and party are each a `Roster` of stacks. A riva
 eight, with the same `Squad`.
 
 Troops are numbers, not citizens: nobody in a stack has a name, a House, a job or a place in the town's head count. Whoever has a name,
-a companion or kin, is never in one. The screens keep them apart: names are navy cards, stacks are cream rows (`client/PartyKit`).
+a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The screens keep them apart: names are navy cards, stacks are cream rows (`client/PartyKit`).
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the

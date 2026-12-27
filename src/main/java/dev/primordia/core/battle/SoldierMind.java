@@ -48,6 +48,15 @@ final class SoldierMind {
             return;
         }
         if (f.foe != null && !f.foe.up()) f.foe = null;
+        if (f.pinned(now)) {
+            if (f.foe != null) face(f, f.foe);
+            return;
+        }
+        if (f.steps(now) && f.stepsFrom.up()) { // out of the way of a blow, with its face to it
+            face(f, f.stepsFrom);
+            go(f, f.x + f.stepX * 3, f.z + f.stepZ * 3, 1.6);
+            return;
+        }
         if (now < f.asideUntil && (f.foe == null || f.off(f.foe) > gap(f, f.foe) + 0.5)) {
             go(f, f.x + f.asideX, f.z + f.asideZ, 1.2);
             return;
