@@ -231,6 +231,11 @@ public final class RealmWars {
         if (was) told(server, sides(server), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
     }
 
+    /** The Test menu: every war and truce is over, and nobody is told. */
+    public static void forTestsPeaceAll(MinecraftServer server) {
+        Data.get(server).update(s -> s.wars().isEmpty() && s.truces().isEmpty() ? s : Wars.State.NONE);
+    }
+
     /** The Test menu: the city nearest a player that counts for a side, and the nearest of another side, at war with it or not yet. */
     public static Optional<RivalCity[]> forTestsNear(net.minecraft.server.level.ServerPlayer p, boolean atWar) {
         MinecraftServer server = p.server;

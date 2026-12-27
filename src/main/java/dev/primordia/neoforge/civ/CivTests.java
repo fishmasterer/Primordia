@@ -91,6 +91,9 @@ public final class CivTests {
 
     /** The setups by the id of their guide in {@code core.debug.TestGuides}. Empty for an id that has none here. */
     public static Optional<String> setUp(ServerPlayer p, String id) {
+        // Every setup begins with empty roads and no war between rivals: a lord left at war by the setup before raids a city this one needs.
+        dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        dev.primordia.neoforge.civ.war.RealmWars.forTestsPeaceAll(p.server);
         try {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
