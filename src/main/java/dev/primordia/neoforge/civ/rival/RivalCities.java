@@ -299,7 +299,7 @@ public final class RivalCities {
         RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
         return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
                 level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
-                start.buildings(), start.stock(), 0, 0, 0, -1, board.wants(), board.speciality(), today, today, false);
+                start.buildings(), start.stock(), 0, -1, board.wants(), board.speciality(), today, today, false);
     }
 
     /** A city's own species, drawn from its seed and the land it stands on, registered as a wild species. */
@@ -389,7 +389,7 @@ public final class RivalCities {
         AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today), today - c.lastDay());
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 List<String> local = landGoods(server, c);
                 long seed = c.id().getMostSignificantBits();
@@ -734,7 +734,7 @@ public final class RivalCities {
     public static void defeated(MinecraftServer server, UUID city, int guardsDown, long downUntil) {
         RivalCityData data = RivalCityData.get(server);
         long today = WorldClock.day(server);
-        data.get(city).ifPresent(c -> data.put(c.withGuards(c.guardBonus(), downUntil, guardsDown, today)));
+        data.get(city).ifPresent(c -> data.put(c.withHurt(guardsDown, downUntil, today).beaten(today)));
     }
 
     /** A route's own progress number for a town and city. */

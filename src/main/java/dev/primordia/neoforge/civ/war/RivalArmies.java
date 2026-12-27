@@ -56,8 +56,8 @@ import java.util.UUID;
 public final class RivalArmies {
     private RivalArmies() {}
 
-    /** Server days until one who was hurt in the field serves again, and until somebody has taken a dead one's place. */
-    public static final int HEALED = 2, REPLACED = 6;
+    /** Server days until one who was hurt in the field serves again. */
+    public static final int HEALED = 2;
     /** It goes for someone from the town it is after within this many blocks, for so many ticks, and then not again for so many. */
     static final int SEES = 48, CHASE = 40 * 20, REST = 120 * 20;
     /** It waits for dusk this far outside the ground its raiders come from. */
@@ -218,7 +218,7 @@ public final class RivalArmies {
             RivalCity now = c;
             Optional<Squad> s = c.roster().garrison().stream().filter(x -> now.roster().out(x.id()) && x.fit(today) > 0).findFirst();
             if (s.isEmpty()) break;
-            c = c.withWound(s.get().id(), today + HEALED, today);
+            c = c.withRoster(c.roster().fell(s.get().id(), false, today, today + HEALED));
             fell.merge(s.get().id(), 1, Integer::sum);
         }
         data.put(c);
@@ -249,14 +249,14 @@ public final class RivalArmies {
         return HELD.get().contains(army);
     }
 
-    /** One of a squad has fallen: dead, or hurt. Written down at once, and missing from its city as well until its place is filled. */
+    /** One of a squad has fallen: dead, or hurt. Written down at once. */
     public static void fell(MinecraftServer server, UUID army, UUID squad, boolean killed) {
         long today = WorldClock.day(server);
         city(server, army).filter(c -> c.roster().out(squad)).ifPresent(c ->
-                RivalCityData.get(server).put(c.withWound(squad, today + (killed ? REPLACED : HEALED), today)));
+                RivalCityData.get(server).put(c.withRoster(c.roster().fell(squad, killed, today, today + HEALED))));
     }
 
-    /** Up to {@code n} of a squad's hurt are captives of whoever beat them, and their city misses them as it does the dead. */
+    /** Up to {@code n} of a squad's hurt are captives of whoever beat them, and their city has lost them. */
     public static Optional<Squad> captured(MinecraftServer server, UUID city, UUID squad, int n) {
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = data.get(city).orElse(null);
@@ -264,7 +264,7 @@ public final class RivalArmies {
         Genome body = c == null ? null : body(server, c).orElse(null);
         if (s == null || body == null) return Optional.empty();
         long today = WorldClock.day(server);
-        data.put(c.withCaptured(squad, n, today + REPLACED, today));
+        data.put(c.withRoster(c.roster().captured(squad, n, today)));
         Garrisons.look(server, body);
         return Optional.of(new Squad(UUID.randomUUID(), s.rank(), s.troop(), n, List.of(), body.id(), new Claimant(Claimant.CITY, city), 0, 0));
     }
@@ -273,7 +273,7 @@ public final class RivalArmies {
     public static void fought(MinecraftServer server, UUID army, Armies.Outcome outcome) {
         letGo(server, army);
         if (outcome != Armies.Outcome.LOST) return;
-        city(server, army).ifPresent(c -> goesBack(server, c.withGuards(c.guardBonus(), c.guardsDownUntil(), c.guardsDown(), WorldClock.day(server))));
+        city(server, army).ifPresent(c -> goesBack(server, c.beaten(WorldClock.day(server))));
     }
 
     /** It goes home without a fight, and its raid is off. */

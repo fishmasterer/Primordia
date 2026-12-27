@@ -56,6 +56,12 @@ public final class KinTalent {
         return PRACTICE_MAX * Math.min(1.0, Math.max(0, ticks) / (double) PRACTICE_FULL_TICKS);
     }
 
+    /** The marks of skill someone wears for this much practice: 1 after a day, 2 for "practised", 3 for a veteran. */
+    public static int marks(long ticks) {
+        double p = practice(ticks) / PRACTICE_MAX;
+        return p >= 1 ? 3 : p >= 0.5 ? 2 : p >= 0.2 ? 1 : 0;
+    }
+
     /** How practised a member is in words, for the look card: "", "practised" or "veteran". */
     public static String rank(long ticks) {
         double p = practice(ticks);

@@ -50,7 +50,7 @@ public final class RivalCityGameTests {
         var s = RivalCityRules.start(1);
         RivalCity city = new RivalCity(UUID.randomUUID(), "Testholm", species, 0, RivalTrait.BUILDER,
                 level.dimension().location().toString(), c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(),
-                0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+                0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         RivalCityData.get(level.getServer()).put(city);
         return city;
     }
@@ -465,7 +465,7 @@ public final class RivalCityGameTests {
         dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
         var start = dev.primordia.core.civ.rival.RivalCityRules.start(4);
         RivalCity village = city(helper, 15300, body.id());
-        RivalCity c = village.grown(4, start.citizens(), start.buildings(), start.stock());
+        RivalCity c = village.grown(4, start.citizens(), start.buildings(), start.stock()).mustered();
         RivalCityData.get(server).put(c);
         helper.assertTrue(c.size() == dev.primordia.core.civ.CitySize.CITY, "a full city: " + c.size());
         int half = RivalCityLayout.maxFootprint();

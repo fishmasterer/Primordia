@@ -29,7 +29,7 @@ public final class TradePriceSim {
         List<String> goods = RivalCityRules.GOODS;
         List<String> wants = List.of(goods.get(rotation * 3 % 15), goods.get((rotation * 3 + 1) % 15), goods.get((rotation * 3 + 2) % 15));
         return new RivalCity(new UUID(7, 7), "Ash", new UUID(1, 1), 0, RivalTrait.HERMIT, "minecraft:overworld", 0, 64, 0, level, level,
-                start.citizens(), start.buildings(), start.stock(), 0, 0, 0, -1, wants, "minecraft:string", 0, 0, true);
+                start.citizens(), start.buildings(), start.stock(), 0, -1, wants, "minecraft:string", 0, 0, true);
     }
 
     /** A run: days until the bar is full, credits in all, credits a day in the last 6 days, and what the last crate paid. */
