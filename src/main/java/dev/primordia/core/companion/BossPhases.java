@@ -98,8 +98,8 @@ public final class BossPhases {
         AMBUSH(ApexMoves.AMBUSH_FROM, Kind.FADE, Kind.POUNCE, Kind.POUNCE),
         /** Frostmane Colossus: calls down a blizzard, and slams twice inside it. */
         WHITEOUT(ApexMoves.AVALANCHE_REACH, Kind.WHITEOUT, Kind.AVALANCHE, Kind.AVALANCHE),
-        /** Ashen Ribwalker: a howl that slows, then a gliding leap. A hit in the air still brings it down. */
-        HOWL_LEAP(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE),
+        /** Ashen Ribwalker: a howl that slows, then two gliding leaps. A hit in the air still brings it down. */
+        DEATH_GLIDE(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE, Kind.POUNCE),
         /** Undertow: a pull that draws everyone in, then a bite. */
         PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
         /** Highwing: a dive, then its talons. */

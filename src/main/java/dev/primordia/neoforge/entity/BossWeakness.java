@@ -72,6 +72,7 @@ public final class BossWeakness {
     /** Times the damage of a hit that landed like this. */
     double takes(HitKind hit, DamageSource source) {
         if (!isShot(source)) return BossHide.blow(hit);
+        if (shrouded()) return 0;
         // One of our own shots was already cut to its share as it landed (shotShare); only an opening adds to that.
         if (source.getDirectEntity() instanceof SpitGlob) return hit == HitKind.OPEN ? hit.multiplier : 1;
         return BossHide.shot(body(), hit, boss.isGliding());
@@ -79,8 +80,12 @@ public final class BossWeakness {
 
     /** The share of a shot from {@code from} that gets through, with all it carries. */
     double shotShare(Vec3 from) {
+        if (shrouded()) return 0;
         return Math.min(1, BossHide.shot(body(), HitSides.of(boss, from), boss.isGliding()));
     }
+
+    /** Wrapped up so that shots slide off, unless it is spent. */
+    private boolean shrouded() { return boss.brain().kit().shrouded() && !boss.isOpen(); }
 
     /** A shot bounced off its armour. A giant that has taken to throwing earth minds even those. */
     void bounce(DamageSource source) {

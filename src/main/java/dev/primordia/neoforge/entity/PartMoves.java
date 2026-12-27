@@ -250,14 +250,14 @@ final class PartMoves {
         switch (k) {
             case SHOVE -> c.playSound(PrimordiaSounds.SWING.get(), 1.2f, 0.8f);
             case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
-            case GORE_SWEEP, HAMMER, SNARE -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);
+            case GORE_SWEEP, HAMMER, SNARE, REAP -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);
             case DOUBLE_SWIPE, RAKE, CLEAVE, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, 1.1f);
             case TAIL_SLAM, WHIRL, DROP -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.85f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
             case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}
         }
-        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.RAKE || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
+        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.RAKE || k == Kind.REAP || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
             double yaw = Math.toRadians(c.combat().lockedYaw() + (k == Kind.TAIL_SLAM ? 180 : 0)), d = c.getBbWidth() / 2 + 1;
             sl.sendParticles(Motes.CLAW.type(), c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
         }

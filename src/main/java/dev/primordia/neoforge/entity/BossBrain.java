@@ -190,7 +190,7 @@ public final class BossBrain {
             case QUILL_FAN -> boss.moves().fan(t);
             case PULL -> boss.rush().pull();
             case SNAP -> start(k, drawnIn(t), false);
-            case POUNCE -> boss.startPounce(boss.phase().signature() == BossPhases.Signature.HOWL_LEAP);
+            case POUNCE -> boss.startPounce(boss.phase().signature() == BossPhases.Signature.DEATH_GLIDE);
             default -> start(k, t, false);
         }
     }

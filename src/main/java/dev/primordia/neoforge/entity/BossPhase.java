@@ -37,7 +37,7 @@ public final class BossPhase {
             ApexDesigns.idOf(ApexDesigns.BADLANDS), Signature.CHARGES,
             ApexDesigns.idOf(ApexDesigns.JUNGLE), Signature.AMBUSH,
             ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.WHITEOUT,
-            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.HOWL_LEAP,
+            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.DEATH_GLIDE,
             ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE,
             ApexDesigns.idOf(ApexDesigns.LOFT), Signature.DIVE_RAKE);
 

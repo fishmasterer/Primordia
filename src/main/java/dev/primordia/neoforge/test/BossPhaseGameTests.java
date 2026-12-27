@@ -420,9 +420,77 @@ public final class BossPhaseGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "ribwalkerReap", timeoutTicks = 600)
+    public static void theRibwalkersReapPassesOverWhoeverIsClose(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SOUL_SAND, Kind.GRASP, Kind.SHROUD);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity close = BossBrainGameTests.ally(a, p, 0, 1.5), far = BossBrainGameTests.ally(a, p, 0, 4);
+        far.setTarget(boss);
+        BossBrainGameTests.hit(boss, close, 5);
+        boolean[] hit = {false, false, false};
+        float[] health = {close.getHealth(), far.getHealth()};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.REAP && boss.combatPhase() == Phase.RECOVERY) {
+                hit[0] |= close.getHealth() < health[0];
+                hit[1] |= far.getHealth() < health[1];
+                hit[2] = true;
+            } else {
+                health[0] = close.getHealth();
+                health[1] = far.getHealth();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[2], "No reap yet, " + boss.brain().lastMove());
+            helper.assertTrue(hit[1] && !hit[0], "It caught the far one " + hit[1] + ", the close one " + hit[0]);
+            a.done(boss, close, far);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "ribwalkerHands", timeoutTicks = 600)
+    public static void handsComeUpUnderWhoeverStandsStill(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SOUL_SAND, Kind.SHROUD);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 12);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(foe.getHealth() < full, "Nothing yet, " + boss.brain().lastMove());
+            helper.assertTrue(boss.distanceTo(foe) > 8 && boss.brain().lastMove() == Kind.GRASP, "It was no hand: " + boss.brain().lastMove());
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "ribwalkerRags", timeoutTicks = 600)
+    public static void shotsSlideOffTheShroudedRibwalker(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SOUL_SAND);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity archer = BossBrainGameTests.ally(a, p, 13, 0);
+        BossBrainGameTests.hit(boss, archer, 5);
+        boolean[] off = {false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 10 != 0) return;
+            Arrow arrow = new Arrow(EntityType.ARROW, boss.level());
+            arrow.setOwner(archer);
+            arrow.setPos(archer.position());
+            boss.invulnerableTime = 0;
+            float before = boss.getHealth();
+            boolean wrapped = boss.brain().lastMove() == Kind.SHROUD && boss.combatPhase() == Phase.NONE;
+            boss.hurt(boss.damageSources().arrow(arrow, archer), 10);
+            if (!wrapped) return;
+            helper.assertTrue(boss.getHealth() == before, "A shot got through its rags");
+            off[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(off[0], "Never wrapped, " + boss.brain().lastMove());
+            a.done(boss, archer);
+        });
+    }
+
     @GameTest(template = "floor", batch = "signRibwalker", timeoutTicks = 600)
-    public static void theRibwalkerHowlsThenLeaps(GameTestHelper helper) {
-        signs(helper, ApexDesigns.SOUL_SAND, 5, Kind.ROAR, Kind.POUNCE);
+    public static void theRibwalkerHowlsThenGlidesTwice(GameTestHelper helper) {
+        signs(helper, ApexDesigns.SOUL_SAND, 5, Kind.ROAR, Kind.POUNCE, Kind.POUNCE);
     }
 
     @GameTest(template = "floor", batch = "signOldRime", timeoutTicks = 600)

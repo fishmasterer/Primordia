@@ -181,6 +181,45 @@ public final class ApexMotion {
                     beat(13, ARMS, 0.8, SWAY, -0.1, ELBOW, -0.6, WIDE, 0.3, SPIN, 30, TWIST, 0.12),
                     over(20))));
 
+    /** The Ashen Ribwalker: all reach and no weight. It holds dead still, and then it is in the next pose. */
+    private static final Map<Kind, Clip> RIBWALKER = new EnumMap<>(Map.of(
+            // One arm drawn right round behind it, held far too long, and then all the way across.
+            Kind.REAP, new Clip(false, READY,
+                    beat(-0.8, SPIN, 40, TWIST, 0.15, ARMS, 1.1, SWAY, 0.6, WIDE, 1.4, ELBOW, -0.8, HEAD, 0.15),
+                    beat(-0.72, SPIN, 58, TWIST, 0.2, ARMS, 1.2, SWAY, 0.7, WIDE, 1.7, ELBOW, -1.1, HEAD, 0.25, YAW, -0.5),
+                    beat(-0.14, SPIN, 64, TWIST, 0.22, ARMS, 1.2, SWAY, 0.7, WIDE, 1.8, ELBOW, -1.1, HEAD, 0.3, YAW, -0.6),
+                    beat(0, SPIN, 0, LEAN, -0.12, ARMS, 1.3, SWAY, 0.4, WIDE, 1.2, ELBOW, -1.3, JAW, 0.4),
+                    beat(4, SPIN, -78, LEAN, -0.16, TWIST, -0.2, ARMS, 1.2, SWAY, 0.3, WIDE, 1.2, ELBOW, -1.2, JAW, 0.5),
+                    beat(12, SPIN, -84, LEAN, -0.12, TWIST, -0.2, ARMS, 0.9, WIDE, 0.8, ELBOW, -0.9, SINK, 0.08),
+                    over(24)),
+            // Both hands pushed down at the ground, and then lifted slowly, palms up, pulling something out of it.
+            Kind.GRASP, new Clip(false, READY,
+                    beat(-0.75, LEAN, -0.25, SINK, 0.14, ARMS, 0.5, ELBOW, -1.0, WIDE, 0.4, HEAD, 0.4),
+                    beat(-0.35, LEAN, -0.28, SINK, 0.18, ARMS, 0.5, ELBOW, -1.1, WIDE, 0.5, HEAD, 0.45),
+                    beat(0, LEAN, 0.12, ARMS, 1.6, ELBOW, 0.3, WIDE, 0.9, HEAD, -0.4, JAW, 0.6, HOP, 0.05),
+                    beat(8, LEAN, 0.16, ARMS, 2.0, ELBOW, 0.4, WIDE, 1.0, HEAD, -0.5, JAW, 0.8, HOP, 0.08),
+                    over(24)),
+            // Arms folded over itself, head down, very small.
+            Kind.SHROUD, new Clip(false, READY,
+                    beat(-0.5, ARMS, 1.4, WIDE, 1.6, ELBOW, -0.8, LEAN, 0.1),
+                    beat(0, ARMS, 0.45, WIDE, -0.6, ELBOW, 0.1, LEAN, -0.1, SINK, 0.16, HEAD, 0.6),
+                    beat(6, ARMS, 0.45, WIDE, -0.6, ELBOW, 0.1, LEAN, -0.1, SINK, 0.18, HEAD, 0.65),
+                    over(14)),
+            // Rises off the ground with its arms spread, hangs there, and comes down out of it reaching.
+            Kind.POUNCE, new Clip(true, READY,
+                    beat(-0.75, SINK, 0.18, ARMS, 0.2, WIDE, 0.8, HEAD, 0.3),
+                    beat(-0.6, HOP, 0.12, LEAN, 0.1, ARMS, 1.4, WIDE, 2.0, ELBOW, -1.1, HEAD, -0.2),
+                    beat(-0.1, HOP, 0.2, LEAN, 0.14, ARMS, 1.5, WIDE, 2.2, ELBOW, -1.2, HEAD, -0.3, JAW, 0.3),
+                    beat(0, LEAN, -0.35, ARMS, 1.7, WIDE, 1.2, ELBOW, -1.2, HEAD, -0.2, JAW, 0.9, REACH, 0.1),
+                    beat(4, SINK, 0.24, LEAN, -0.2, ARMS, 0.6, ELBOW, -0.8, HEAD, 0.3),
+                    over(14)),
+            // Head thrown right back, arms hanging.
+            Kind.ROAR, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.14, HEAD, 0.5, ARMS, 0.4, WIDE, 0.2, LEAN, -0.1),
+                    beat(0, LEAN, 0.16, HEAD, -0.9, JAW, 1.1, ARMS, -0.3, WIDE, 1.1, ELBOW, -0.8),
+                    beat(8, LEAN, 0.16, HEAD, -0.85, JAW, 1.0, ARMS, -0.3, WIDE, 1.1, ELBOW, -0.8),
+                    over(16))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -190,6 +229,7 @@ public final class ApexMotion {
             case "ravager" -> RAVAGER.get(k);
             case "stalker" -> STALKER.get(k);
             case "colossus" -> COLOSSUS.get(k);
+            case "ribwalker" -> RIBWALKER.get(k);
             default -> null;
         };
     }

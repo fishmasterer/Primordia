@@ -172,7 +172,13 @@ public final class MoveRules {
         /** Frostmane Colossus: catches one in front and squeezes until it is hurt enough to let go. */
         HUG(Weight.HEAVY, Pose.SWIPE),
         /** Frostmane Colossus: beats its chest, and a blizzard comes down. Harms nobody. */
-        WHITEOUT(Weight.LIGHT, Pose.REAR_UP);
+        WHITEOUT(Weight.LIGHT, Pose.REAR_UP),
+        /** Ashen Ribwalker: one long slow sweep of an arm. Only the far end of it cuts: step in close. */
+        REAP(Weight.HEAVY, Pose.SWIPE),
+        /** Ashen Ribwalker: hands of soul fire come up where you stand, one after another. Keep moving. */
+        GRASP(Weight.HEAVY, Pose.REAR_UP),
+        /** Ashen Ribwalker: wraps itself in its rags, and shots slide off for a while. Harms nobody. */
+        SHROUD(Weight.LIGHT, Pose.REAR_BACK);
 
         public final Weight weight;
         public final Pose pose;
@@ -252,6 +258,9 @@ public final class MoveRules {
             case AVALANCHE -> new Shape(Area.RING, 360, ApexMoves.AVALANCHE_REACH, 1.3, 0.6, 0.35, true, false);
             case BOULDER -> new Shape(Area.CONE, SNAP_CONE, 1.0, 1.1, 0.9, 0.1, false);
             case HUG -> new Shape(Area.CONE, 90, 1.5, 0.5, 0, 0, true, false);
+            case REAP -> new Shape(Area.CONE, 200, 4.0, 1.7, 1.0, 0.1, true, false);
+            case GRASP -> new Shape(Area.CONE, SNAP_CONE, ApexMoves.GRASP_RADIUS, 0.8, 0.2, 0.3, true, false);
+            case SHROUD -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case FADE, WHITEOUT -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
@@ -264,7 +273,7 @@ public final class MoveRules {
     /** Whether a move sweeps up whoever stands near, not only the one it is aimed at. */
     public static boolean wide(Kind k) {
         return switch (k) {
-            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE -> true;
+            case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP -> true;
             default -> false;
         };
     }
@@ -291,6 +300,7 @@ public final class MoveRules {
         double dist = Math.hypot(dx, dz);
         if (dist - targetRadius > attackerRadius + s.reach()) return false;
         if (Math.abs(dy) > 2.5) return false;
+        if (k == Kind.REAP && dist < attackerRadius + ApexMoves.REAP_INSIDE) return false;
         return switch (s.area()) {
             case CONE -> inCone(yawDeg, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
             case REAR_ARC -> inCone(yawDeg + 180, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
@@ -323,7 +333,7 @@ public final class MoveRules {
 
     /** Part moves made from melee range (the charge is made from further off). */
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
-            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG);
+            Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

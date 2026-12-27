@@ -239,7 +239,7 @@ public final class FoundationSystemsTests {
         var body = List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM);
         var ravager = ApexMoves.moves(Signature.CHARGES, body);
         check("the Ravager ploughs, whirls and kicks up dust instead of stomping", ravager.containsAll(List.of(Kind.FURROW, Kind.WHIRL, Kind.DUST_KICK, Kind.GORE_SWEEP, Kind.TAIL_SLAM))
-                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s != Signature.CHARGES && s != Signature.AMBUSH && s != Signature.WHITEOUT).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
+                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s != Signature.CHARGES && s != Signature.AMBUSH && s != Signature.WHITEOUT && s != Signature.DEATH_GLIDE).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
         var arms = List.of(Kind.SNAP, Kind.POUNCE, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE, Kind.QUILL_FAN, Kind.TAIL_SLAM);
         var stalker = ApexMoves.moves(Signature.AMBUSH, arms);
         var colossus = ApexMoves.moves(Signature.WHITEOUT, arms);
@@ -258,6 +258,11 @@ public final class FoundationSystemsTests {
         check("no strike of theirs outlasts the longest a strike may take", java.util.Arrays.stream(Kind.values()).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
         check("a walk clears the spot it drops on", (ApexMoves.DROP_FALLS - ApexMoves.DROP_AIMED + 4) * 0.215 > MoveRules.shape(Kind.DROP).reach());
         check("the blizzard blows through both slams", ApexMoves.BLIZZARD_TICKS >= 2 * (MoveRules.duration(Kind.AVALANCHE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) + ApexMoves.lasts(Kind.AVALANCHE)));
+        var ribwalker = ApexMoves.moves(Signature.DEATH_GLIDE, arms);
+        check("the Ribwalker reaps, calls up hands and shrouds itself", ribwalker.containsAll(List.of(Kind.REAP, Kind.GRASP, Kind.SHROUD, Kind.POUNCE, Kind.ROAR)) && !ribwalker.contains(Kind.DOUBLE_SWIPE));
+        check("shot at, it shrouds itself, and then sends hands", BossMoves.answer(ribwalker, 15, k -> true) == Kind.SHROUD && BossMoves.answer(ribwalker, 15, k -> k != Kind.SHROUD && k != Kind.QUILL_FAN) == Kind.GRASP);
+        check("the reap cuts at its tip and passes over anyone close", MoveRules.hits(Kind.REAP, 0, 0, 3.5, 0, 0.8, 0.3, true) && !MoveRules.hits(Kind.REAP, 0, 0, 1.6, 0, 0.8, 0.3, true));
+        check("walking on leaves a hand behind", ApexMoves.HAND_RISES_TICKS * 0.215 > ApexMoves.GRASP_RADIUS + 0.3);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

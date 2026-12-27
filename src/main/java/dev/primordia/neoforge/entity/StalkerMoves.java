@@ -138,7 +138,7 @@ final class StalkerMoves {
     }
 
     /** The first firm ground at or a few blocks under {@code at}: they may be in the middle of a jump. */
-    private static Vec3 ground(ServerLevel level, Vec3 at) {
+    static Vec3 ground(net.minecraft.world.level.Level level, Vec3 at) {
         BlockPos p = BlockPos.containing(at);
         for (int down = 0; down < 6; down++) {
             BlockPos under = p.below(down + 1);

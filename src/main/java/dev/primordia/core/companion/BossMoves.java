@@ -38,7 +38,7 @@ public final class BossMoves {
     /** What it answers a crowd with, best first. */
     private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.AVALANCHE, Kind.SNARE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
-    private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.AVALANCHE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+    private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.GRASP, Kind.AVALANCHE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -95,9 +95,10 @@ public final class BossMoves {
         return CLOSERS.stream().filter(k -> moves.contains(k) && fits(k, distance) && ready.test(k)).findFirst().orElse(Kind.CHARGE);
     }
 
-    /** Its shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */
+    /** Something shots slide off, or its own shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */
     public static Kind answer(List<Kind> moves, double distance, Predicate<Kind> ready) {
-        return moves.stream().filter(k -> (Shot.isShot(k) || k == Kind.BOULDER) && distance <= ANSWER_SHOT_MAX && ready.test(k)).findFirst().orElse(Kind.CHARGE);
+        if (moves.contains(Kind.SHROUD) && ready.test(Kind.SHROUD)) return Kind.SHROUD;
+        return moves.stream().filter(k -> (Shot.isShot(k) || k == Kind.BOULDER || k == Kind.GRASP) && distance <= ANSWER_SHOT_MAX && ready.test(k)).findFirst().orElse(Kind.CHARGE);
     }
 
     private static Kind onTarget(Fight f, Predicate<Kind> can, Predicate<Kind> ready) {
@@ -119,6 +120,7 @@ public final class BossMoves {
             case FURROW -> d <= ApexMoves.FURROW_REACH;
             case AVALANCHE -> d <= ApexMoves.AVALANCHE_REACH;
             case DROP -> d >= ApexMoves.DROP_MIN && d <= ApexMoves.DROP_MAX;
+            case GRASP -> d <= ApexMoves.GRASP_RANGE;
             case BOULDER -> d >= ApexMoves.BOULDER_MIN && d <= ANSWER_SHOT_MAX;
             case POUNCE -> d >= CompanionRules.POUNCE_MIN && d <= CompanionRules.POUNCE_MAX;
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN ->

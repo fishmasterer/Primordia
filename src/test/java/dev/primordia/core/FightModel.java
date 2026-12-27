@@ -455,7 +455,7 @@ public final class FightModel {
             case "badlands" -> Signature.CHARGES;
             case "jungle" -> Signature.AMBUSH;
             case "snowy" -> Signature.WHITEOUT;
-            case "soul_sand" -> Signature.HOWL_LEAP;
+            case "soul_sand" -> Signature.DEATH_GLIDE;
             case "selke" -> Signature.PULL_BITE;
             case "loft" -> Signature.DIVE_RAKE;
             default -> Signature.HEAVIEST;

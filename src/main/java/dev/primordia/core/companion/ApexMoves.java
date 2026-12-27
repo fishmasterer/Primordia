@@ -19,6 +19,8 @@ import java.util.Set;
  * <p>Vinefang Stalker: {@link Kind#DROP}, {@link Kind#SNARE} and {@link Kind#RAKE}, and {@link Kind#FADE} before it ambushes.
  *
  * <p>Frostmane Colossus: {@link Kind#AVALANCHE}, {@link Kind#BOULDER} and {@link Kind#HUG}, and {@link Kind#WHITEOUT} at the end.
+ *
+ * <p>Ashen Ribwalker: {@link Kind#REAP}, {@link Kind#GRASP} and {@link Kind#SHROUD}.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -70,10 +72,22 @@ public final class ApexMoves {
     public static final int BLIZZARD_TICKS = 190;
     public static final double BLIZZARD_RANGE = 24;
 
+    // ---- Ashen Ribwalker ------------------------------------------------------------------------------------
+
+    /** Closer to its body than this the long sweep passes over, blocks. */
+    public static final double REAP_INSIDE = 1.2;
+    /** How many hands come up, the ticks between two of them, and from the first glow to the grab. */
+    public static final int HANDS = 4, HAND_EVERY_TICKS = 9, HAND_RISES_TICKS = 16;
+    /** How wide one of them grabs, and how far off it calls them up, blocks. */
+    public static final double GRASP_RADIUS = 1.1, GRASP_RANGE = 16;
+    /** How long shots slide off it, ticks. */
+    public static final int SHROUD_TICKS = 100;
+
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
             NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
-            NOT_COLOSSUS = EnumSet.of(Kind.CHARGE, Kind.POUNCE, Kind.STOMP, Kind.TAIL_SLAM, Kind.GORE_SWEEP, Kind.ROAR);
+            NOT_COLOSSUS = EnumSet.of(Kind.CHARGE, Kind.POUNCE, Kind.STOMP, Kind.TAIL_SLAM, Kind.GORE_SWEEP, Kind.ROAR),
+            NOT_RIBWALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.STOMP, Kind.TAIL_SLAM);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -81,6 +95,7 @@ public final class ApexMoves {
             case CHARGES -> with(body, NOT_RAVAGER, Kind.WHIRL, Kind.FURROW, Kind.DUST_KICK);
             case AMBUSH -> with(body, NOT_STALKER, Kind.SNARE, Kind.RAKE, Kind.DROP);
             case WHITEOUT -> with(body, NOT_COLOSSUS, Kind.HUG, Kind.AVALANCHE, Kind.BOULDER);
+            case DEATH_GLIDE -> with(body, NOT_RIBWALKER, Kind.REAP, Kind.GRASP, Kind.SHROUD);
             default -> body;
         };
     }
@@ -92,10 +107,10 @@ public final class ApexMoves {
     }
 
     /** Whether an apex has the charge its rank gives it. */
-    public static boolean charges(Signature apex) { return apex != Signature.AMBUSH && apex != Signature.WHITEOUT; }
+    public static boolean charges(Signature apex) { return apex != Signature.AMBUSH && apex != Signature.WHITEOUT && apex != Signature.DEATH_GLIDE; }
 
     /** Whether one of these does nobody any harm by itself. */
-    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT; }
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD; }
 
     /** About how long the strike of one of these goes on, ticks. */
     public static int lasts(Kind k) {
@@ -117,7 +132,9 @@ public final class ApexMoves {
             case FURROW -> 160;
             case DUST_KICK -> 400;
             case DROP, BOULDER -> 200;
-            case SNARE, AVALANCHE -> 160;
+            case SNARE, AVALANCHE, GRASP -> 160;
+            case REAP -> 120;
+            case SHROUD -> 300;
             case HUG -> 260;
             default -> MoveRules.PART_MOVE_COOLDOWN;
         };

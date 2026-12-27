@@ -44,11 +44,13 @@ public final class ApexKit {
     private int dust;
     private final StalkerMoves stalker;
     private final ColossusMoves colossus;
+    private final RibwalkerMoves ribwalker;
 
     ApexKit(CreatureEntity boss) {
         this.boss = boss;
         stalker = new StalkerMoves(boss);
         colossus = new ColossusMoves(boss);
+        ribwalker = new RibwalkerMoves(boss);
     }
 
     /** Runs the strike of {@code k} if that is one of these. */
@@ -67,7 +69,7 @@ public final class ApexKit {
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.8f);
                 boss.combat().strikeDone();
             }
-            default -> { return stalker.strikes(k) || colossus.strikes(k); }
+            default -> { return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k); }
         }
         return true;
     }
@@ -83,6 +85,7 @@ public final class ApexKit {
         }
         stalker.tick(level);
         colossus.tick(level);
+        ribwalker.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
     }
 
@@ -91,6 +94,9 @@ public final class ApexKit {
         stalker.hurt(source);
         colossus.hurt(source, amount);
     }
+
+    /** Whether shots slide off it. */
+    boolean shrouded() { return ribwalker.shrouded(); }
 
     /** The ice it threw came back at it. */
     public void ownIce(DamageSource source) { colossus.ownIce(source); }
