@@ -99,11 +99,11 @@ final class JournalScene implements AutoCloseable {
         Genome body = who.body() != null ? who.body() : ClientForms.self().map(f -> f.genome).orElse(null);
         if (body == null) body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(new java.util.UUID(0, 0));
         if (rig == null || !body.equals(was)) rig = new CreatureRig(was = body, PartDataLoader.INSTANCE);
-        double size = Math.max(body.spineLength() + 0.6, Math.max(rig.bodyHeight() + body.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
+        double size = rig.viewSize();
         double time = Util.getNanos() / 1e9;
         var motion = new CreatureRig.Motion(0, time, 0, 0);
-        var pose = rig.pose(motion, CreatureRig.FLAT);
         var look = CreatureLooks.get(body, rig);
+        var pose = rig.pose(motion, CreatureRig.FLAT, look.lift());
         BodyMesher.Built built = BodyMesher.built(body, PartDataLoader.INSTANCE, rig, pose, motion, 0, look.look(), face);
         List<OrientedBox> boxes = who.body() == null ? List.of() : built.boxes();
 

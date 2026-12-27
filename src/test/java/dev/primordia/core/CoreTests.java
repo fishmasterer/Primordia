@@ -225,6 +225,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         EditorDragTests.run();
+        GroundedBodyTests.run();
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();

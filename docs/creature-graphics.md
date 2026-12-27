@@ -123,3 +123,10 @@ five home bodies (`kit_home_stalker`, `_newt`, `_glypto`, `_critter`, `_tallneck
 - **Wild species** have their muzzle, legs and tail end sized to their body (`WildDesigns.fitted`), which changes no stat. Creatures
   that are already in a world keep the shape they were made with.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
+
+## Standing on the ground
+
+All of a body shows over the ground, whatever its shape (Sky, 27 Dec 2026: "half of the body is in the water"). `CreatureRig` lays a body with no legs on the
+lowest point of its spine, and keeps it there while it breathes, slithers or lies low. Heads, tails and parts are bigger than the spine knows of, so
+`CreatureLook.lift` measures the drawn boxes at rest and says how much higher the body has to be. Whoever draws a creature passes it to `CreatureRig.pose`,
+so new art needs nothing done for it. In the editor's sea a body with no legs hangs a little over the sand. `GroundedBodyTests` tries hundreds of designs.
