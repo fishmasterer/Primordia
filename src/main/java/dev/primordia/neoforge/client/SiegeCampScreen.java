@@ -248,7 +248,7 @@ public class SiegeCampScreen extends Screen {
     public void tick() {
         super.tick();
         if (msg.storm() && msg.refusal().equals("wait") && msg.onFoot() > 0 && gone() > msg.onFoot() + 20) {
-            msg = new SiegeCamp.Open(msg.banner(), msg.city(), msg.holder(), msg.plots(), msg.engines(), msg.allEngines(), msg.book(), true, msg.stock(), "", 0, msg.state());
+            msg = new SiegeCamp.Open(msg.banner(), msg.city(), msg.holder(), msg.plots(), msg.engines(), msg.allEngines(), msg.book(), true, msg.stock(), "", 0, msg.pace(), msg.state());
             rebuildWidgets();
         }
     }
@@ -381,11 +381,11 @@ public class SiegeCampScreen extends Screen {
         y += HEADS;
         int foot = Math.max(0, msg.onFoot() - gone());
         String storm = msg.refusal().equals("rank") ? Tidepool.tr("siege.storm.rank") : msg.refusal().equals("wait") && foot > 0 ? Tidepool.tr("siege.storm.wait", minutes(foot))
-                : Tidepool.tr("siege.storm." + (!s.walled() ? "open" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready"));
+                : Tidepool.tr("siege.storm." + (!s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready"));
         way(g, c, y, dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_war_spear"), "storm", storm, Tidepool.tr("siege.outlook." + s.outlook()), s.outlook() < 2 ? PartyKit.BAD : s.outlook() > 2 ? 0xFF2F7A45 : T.cardText(), true);
-        way(g, c, y + WAY + 1, null, "starve", Tidepool.tr("siege.starve.how"), Tidepool.tr("siege.days", s.starve()), T.cardText(), false);
+        way(g, c, y + WAY + 1, null, "starve", Tidepool.tr("siege.starve.how"), s.food() > 0 ? Tidepool.tr("siege.days", s.food()) : Tidepool.tr("siege.starve.now"), T.cardText(), false);
         way(g, c, y + 2 * WAY + 1, Items.SHIELD, "sally", Tidepool.tr("siege.sally.how"),
-                Tidepool.tr("siege.sally." + (s.sally() <= 0 ? "none" : s.sally() < 100 ? "odds" : "sure")), T.cardText(), false);
+                Tidepool.tr(s.sally() ? "siege.sally.sure" : "siege.sally.none"), T.cardText(), false);
     }
 
     private void way(GuiGraphics g, Tidepool.Rect c, int y, net.minecraft.world.item.Item icon, String key, String how, String says, int colour, boolean first) {
@@ -409,7 +409,7 @@ public class SiegeCampScreen extends Screen {
         for (int i = 0; i < cards.size(); i++) {
             Choice what = choices.get(top + i);
             Tidepool.Rect r = choice(i);
-            String stop = stop(what), time = minutes(what.ticks());
+            String stop = stop(what), time = minutes(what.ticks() * 100 / Math.max(1, msg.storm() ? msg.pace() : 100));
             boolean lit = cards.get(i).lit(mx, my);
             if (lit && stop.isEmpty()) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
             else T.card(g, r.x(), r.y(), r.w(), r.h());

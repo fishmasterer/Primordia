@@ -232,7 +232,7 @@ public final class TestGuides {
                             CITY, new Shortcut("Send them home", "test clear", "Takes every party off the roads"))),
             new Guide("siege", "Laying siege", WAR, NEXT, "Take a city by force: camp, assault, square, chief.",
                     "Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.",
-                    List.of(step("Use the War Banner, press Build and order Ladders.", "A frame grows on a plot of the camp. It takes a minute, or press Camp ready."),
+                    List.of(step("Use the War Banner, press Build and order Ladders.", "A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready."),
                             step("Sound the assault at the banner.", "The bell rings, the gates close and a 15 minute clock starts."),
                             step("Use a ladder on the outer face of the wall, away from gates and towers.", "It goes up to the top. A guard nearby comes to push it off."),
                             step("Fight your way to the square.", "Your party fights beside you. Three waves come, and the bar at the top fills as you beat them."),

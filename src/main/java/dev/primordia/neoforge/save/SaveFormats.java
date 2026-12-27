@@ -1360,7 +1360,15 @@ public final class SaveFormats {
             // v3 (sieges in phases): what the walls have lost, how long the camp stood and was manned, a sally, and who leads it. An older siege has
             // none of it, so the step changes nothing.
             .step(2, tag -> tag)
+            // v4 (sieges by Bannerlord's rules): a breach with what stood there, and the walls that mend after a siege. An older siege has neither.
+            .step(3, SaveFormats::siegesHaveNoSallyDay)
             .build();
+
+    /** v4: a garrison comes out whenever it is strong enough, so the day it last did is no longer kept. */
+    static CompoundTag siegesHaveNoSallyDay(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((CompoundTag) t).remove("SallyDay");
+        return in;
+    }
 
     /** v2 (the camp's plots): what a camp was assembling, in the order it was started, takes a plot each. */
     static CompoundTag siegeCampsHavePlots(CompoundTag in) {

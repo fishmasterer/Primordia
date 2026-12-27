@@ -3008,7 +3008,7 @@ public final class TownGameTests {
         int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, data.get(cityId).orElseThrow());
         helper.assertTrue(dev.primordia.neoforge.civ.war.HeldCities.forTestsDecide(p, cityId, town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE)
                 && !dev.primordia.neoforge.civ.war.HeldCities.forTestsDecide(p, cityId, town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.DEVASTATE), "It is pillaged, once");
-        helper.assertTrue(purse > 0 && data.existing(cityId, town.id()).orElseThrow().loyalty() == 40, "Which costs it loyalty: " + purse);
+        helper.assertTrue(purse > 0 && data.existing(cityId, town.id()).orElseThrow().loyalty() == 35, "Which costs it loyalty: " + purse);
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 1000 + purse,
                 "A fifth of its treasure: " + wealth + " -> " + dev.primordia.neoforge.money.Money.fund(server, town.id())
                         + ", city has " + data.get(cityId).map(x -> x.amount(dev.primordia.core.sim.Resource.WEALTH)).orElse(-1L));
