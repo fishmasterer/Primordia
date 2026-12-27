@@ -260,6 +260,7 @@ public final class PartyOrders {
         }
         if (other != null) {
             Armies.set(server, other, draft.other(), share);
+            Heroes.setOut(server, hero, draft.other().size());
             if (draft.other().isEmpty()) Captains.disband(p, h);
         }
         return true;

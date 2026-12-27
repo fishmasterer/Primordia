@@ -630,8 +630,22 @@ public final class TownScenes {
                 for (int i = 0; i < p.cast.size(); i++) {
                     CreatureEntity c = p.cast.get(i);
                     Vec3 to = p.spots.get(i);
-                    if (!c.isRemoved() && c.getNavigation().isDone() && off(c, to) <= PATH_SHORT && off(c, to) > SETTLED) c.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.6);
+                    if (c.isRemoved() || off(c, to) <= SETTLED) continue;
+                    Vec3 step = p.scene.prop().isEmpty() || off(c, to) > 2 * PATH_SHORT ? to : round(c, to, p.at.getX() + 0.5, p.at.getZ() + 0.5);
+                    if (step != to) c.getNavigation().stop(); // it would lead through the prop, which is only shown
+                    else if (!c.getNavigation().isDone() || off(c, to) > PATH_SHORT) continue;
+                    c.getMoveControl().setWantedPosition(step.x, step.y, step.z, 0.6);
                 }
+    }
+
+    /** Where to step next to get there round the scene's prop, whose middle this is: straight on, unless it is in the way. */
+    private static Vec3 round(CreatureEntity c, Vec3 to, double x, double z) {
+        double ax = c.getX() - x, az = c.getZ() - z, bx = to.x - x, bz = to.z - z, dx = bx - ax, dz = bz - az;
+        double along = Math.max(0, Math.min(1, -(ax * dx + az * dz) / Math.max(1e-6, dx * dx + dz * dz)));
+        double clear = (Scenes.PROP + c.getBbWidth()) / 2;
+        if (Math.hypot(ax + dx * along, az + dz * along) >= clear) return to;
+        double turn = Math.signum(ax * bz - az * bx) >= 0 ? Math.PI / 4 : -Math.PI / 4, at = Math.atan2(az, ax) + turn, far = clear + Scenes.ELBOW_ROOM;
+        return new Vec3(x + Math.cos(at) * far, to.y, z + Math.sin(at) * far);
     }
 
     private static double off(CreatureEntity c, Vec3 to) {
