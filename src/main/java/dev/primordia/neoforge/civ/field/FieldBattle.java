@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.field;
 
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.anim.BodyFit;
+import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightMoves;
 import dev.primordia.core.battle.Army;
 import dev.primordia.core.battle.Battle;
@@ -13,6 +14,7 @@ import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -24,12 +26,15 @@ import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.core.field.GroupMood;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.BlowPayload;
 import dev.primordia.neoforge.network.FieldBlowPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
@@ -38,10 +43,12 @@ import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
+import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -155,6 +162,7 @@ final class FieldBattle {
                 led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
                 f.played = true;
+                Forms.genome(leader).ifPresent(g -> f.bulk = bulk(g));
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
             }
@@ -186,6 +194,14 @@ final class FieldBattle {
         double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED) / (has == null ? 1 : has.role().speed());
         return new Battle.Body(c.getMaxHealth() / (has == null ? 1 : has.health()), c.getAttributeValue(Attributes.ATTACK_DAMAGE) / (has == null ? 1 : has.damage()), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
                 Math.max(1.4, wide / 2 + 0.9), wide, Mth.clamp(stands[1], wide, LONGEST));
+    }
+
+    /** How big a player is as drawn, width times length, as {@link #body} has it for a troop. */
+    private static double bulk(Genome g) {
+        CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
+        double[] stands = BodyFit.stands(g, rig);
+        double k = BodyFit.of(g, rig).scale(), wide = Math.min(WIDEST, stands[0] * k);
+        return wide * Mth.clamp(stands[1] * k, wide, LONGEST);
     }
 
     /** Makes the next few. True once everyone stands on the field. */
@@ -259,8 +275,10 @@ final class FieldBattle {
             fallen(f, null, true); // gone some other way
             return;
         }
-        f.x = body.getX() - middle;
-        f.z = body.getZ();
+        double x = body.getX() - middle, z = body.getZ();
+        if (body instanceof ServerPlayer p) battle.moved(f, Math.hypot(x - f.x, z - f.z), p.isSprinting());
+        f.x = x;
+        f.z = z;
         float turn = (body instanceof ServerPlayer ? body.getYRot() : body.yBodyRot) * Mth.DEG_TO_RAD;
         f.faceX = -Mth.sin(turn);
         f.faceZ = Mth.cos(turn);
@@ -337,14 +355,7 @@ final class FieldBattle {
                 hurt(to, by, foe.damage * blow.times());
                 lands = Impact.Kind.HIT;
             }
-            case GUARDED -> {
-                if (to instanceof CreatureEntity c && foe.landsIn(now) < 0) { // it is seen to take the blow
-                    jolted.put(foe, now + BITE);
-                    shown.put(foe, Phase.GUARD);
-                    c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
-                }
-                felt(f, foe, Impact.Kind.GUARDED, f.damage);
-            }
+            case GUARDED -> guarded(f, foe, to instanceof CreatureEntity c ? c : null, now);
             case DODGED -> felt(f, foe, Impact.Kind.MISSED, 0);
             case HIT, BROKEN -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
@@ -659,7 +670,56 @@ final class FieldBattle {
             e.setCanceled(true);
             return;
         }
+        if (by != null && by.played && !to.played && e.getAmount() > 0 && e.getSource().getDirectEntity() == e.getSource().getEntity() && !e.getSource().is(DamageTypes.THORNS)) played(e, by, to);
+        if (to.played && by != null && !by.played) e.setAmount(e.getAmount() * (float) SquadTuning.now().fieldHurtsPlayer());
         if (by != null && !by.leader() && e.getSource().getDirectEntity() instanceof Projectile) e.setAmount(e.getAmount() * (float) Blows.shot(by, to, battle.ground));
+    }
+
+    /** A player's own blow at a troop: it may guard, and theirs does more to one who can't. */
+    private void played(LivingIncomingDamageEvent e, Fighter by, Fighter to) {
+        LivingEntity player = bodies.get(by);
+        if (player == null || !(e.getEntity() instanceof CreatureEntity c)) return;
+        if (!battle.mayStrike(by)) {
+            e.setCanceled(true);
+            return;
+        }
+        c.invulnerableTime = 0; // a troop another has just struck is no safer from a player
+        Battle.Blow blow = battle.played(by, to);
+        int now = battle.now();
+        switch (blow.met()) {
+            case STOPPED -> { // they ran onto the spikes
+                e.setCanceled(true);
+                lands = Impact.Kind.STOPPED;
+                hurt(c, player, to.damage * blow.times());
+                lands = Impact.Kind.HIT;
+            }
+            case GUARDED -> {
+                e.setCanceled(true);
+                guarded(by, to, c, now);
+            }
+            default -> {
+                e.setAmount((float) (e.getAmount() * blow.times() * SquadTuning.now().fieldPlayerHurts()));
+                if (!blow.knocks()) return;
+                down(to, c, now + KNOCKED);
+                beside(by, to);
+            }
+        }
+    }
+
+    /** One is seen and heard to take a blow on its guard. */
+    private void guarded(Fighter by, Fighter to, @Nullable CreatureEntity c, int now) {
+        if (c != null && to.landsIn(now) < 0) {
+            jolted.put(to, now + BITE);
+            shown.put(to, Phase.GUARD);
+            c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
+        }
+        felt(by, to, Impact.Kind.GUARDED, by.damage);
+    }
+
+    /** A player roars, and their own near them take heart. */
+    void roar(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        if (fighting && f != null && battle.roar(f)) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.roar");
     }
 
     /** A player who has fallen: they lead on from behind their line, and fight no more. */
@@ -730,6 +790,15 @@ final class FieldBattle {
     @Nullable
     private Fighter by(@Nullable Entity e) {
         return e == null ? null : fighters.get(e.getUUID());
+    }
+
+    /** Has the battle take a player to stand so far in front of a foe, or behind it. False for anyone else. */
+    boolean forTestsStand(ServerPlayer p, CreatureEntity foe, double ahead) {
+        if (!foes(p, foe).orElse(false)) return false;
+        Fighter f = fighters.get(p.getUUID()), o = fighters.get(foe.getUUID());
+        f.x = o.x + o.faceX * ahead;
+        f.z = o.z + o.faceZ * ahead;
+        return true;
     }
 
     // ---- what it has come to ----------------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import dev.primordia.core.companion.EarthThrow;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,6 +44,36 @@ public class EarthClod extends ThrowableItemProjectile {
         by.level().addFreshEntity(c);
     }
 
+    /** The Frostmane Colossus's ice: a parry sends it back. */
+    private boolean ice;
+    /** Who threw it, once it is on its way back to them. */
+    @javax.annotation.Nullable private LivingEntity thrower;
+
+    /** A lump of ice, thrown by {@code by} down on {@code at}. */
+    public static void launchIce(LivingEntity by, Vec3 at) {
+        EarthClod c = new EarthClod(Primordia.EARTH_CLOD.get(), by.level());
+        c.setOwner(by);
+        c.ice = true;
+        c.setItem(new ItemStack(Items.PACKED_ICE));
+        Vec3 dir = at.subtract(by.position()).multiply(1, 0, 1).normalize();
+        c.setPos(by.getEyePosition().add(dir.scale(0.2 + by.getBbWidth() * 0.5)));
+        c.setDeltaMovement(SpitGlob.lob(c.position(), at));
+        by.level().addFreshEntity(c);
+    }
+
+    /** The move it was thrown with. */
+    public Kind kind() { return ice ? Kind.BOULDER : Kind.EARTH; }
+
+    /** {@code by} parried it: ice goes back to whoever threw it. */
+    public void parried(LivingEntity by) {
+        if (!ice || thrower != null || !(getOwner() instanceof LivingEntity from)) return;
+        thrower = from;
+        setOwner(by);
+        setPos(by.getEyePosition());
+        setDeltaMovement(SpitGlob.lob(position(), thrower.position().add(0, thrower.getBbHeight() * 0.5, 0)));
+        hasImpulse = true;
+    }
+
     /** A player's throw (the clawed arm's earth throw) carries its own numbers; a giant's uses its move's. */
     private double thrownDamage = -1;
 
@@ -72,6 +103,7 @@ public class EarthClod extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (!(level() instanceof ServerLevel level)) return;
+        boolean back = thrower != null;
         var block = getItem().getItem() instanceof BlockItem b ? b.getBlock() : Blocks.DIRT;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block.defaultBlockState()), getX(), getY() + 0.2, getZ(), 40, 0.6, 0.3, 0.6, 0.1);
         level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.STOMP.get(), SoundSource.HOSTILE, 0.8f, 1.4f);
@@ -84,10 +116,18 @@ public class EarthClod extends ThrowableItemProjectile {
                 e.hurtMarked = true;
             }
         } else if (getOwner() instanceof LivingEntity by) {
-            var shape = MoveRules.shape(Kind.EARTH);
+            if (back) {
+                if (thrower instanceof CreatureEntity boss && boss.isAlive() && boss.getBoundingBox().intersects(getBoundingBox().inflate(BossPhases.EARTH_RADIUS)))
+                    boss.brain().kit().ownIce(damageSources().mobProjectile(this, by));
+                discard();
+                return;
+            }
+            var shape = MoveRules.shape(kind());
             float damage = (float) (by.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(BossPhases.EARTH_RADIUS), this::canHitEntity)) {
-                if (!e.hurt(damageSources().mobProjectile(this, by), damage)) continue;
+                boolean hurt = e.hurt(damageSources().mobProjectile(this, by), damage);
+                if (thrower != null) return; // parried: it is on its way back
+                if (!hurt) continue;
                 Vec3 away = e.position().subtract(position());
                 e.knockback(shape.knockback(), -away.x, -away.z);
                 e.hurtMarked = true;
