@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * Over the Party screen: which of the player's weapons a stack is given to learn from, with what each teaches and how many of the
  * stack that makes ready. Like everything there it is only settled by its Done.
  */
-final class ArmScreen extends Screen {
+public final class ArmScreen extends Screen {
     private static final Theme T = Theme.CIV;
     private static final int ROW = 20, WELL = 0xFFE4D3AE, WELL_EDGE = 0xFFC9B48A, GOOD = 0xFF2F7A45, NAVY = 0xFF2D4A7A, TEAL = 0xFF1F8A7C;
 
