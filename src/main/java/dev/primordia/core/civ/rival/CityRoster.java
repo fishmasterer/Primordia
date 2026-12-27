@@ -50,6 +50,19 @@ public record CityRoster(List<Squad> garrison, List<Voice> voices, Map<UUID, Lis
         return new CityRoster(garrison, voices, all, army);
     }
 
+    /** So many of a squad's hurt, those who would be back first, are somebody's captives: their places stay empty until a day. */
+    CityRoster withCaptured(UUID squad, int n, long until, long today) {
+        List<Long> of = new ArrayList<>(wounds.getOrDefault(squad, List.of()));
+        java.util.Collections.sort(of);
+        for (int i = 0, left = n; i < of.size() && left > 0; i++) if (of.get(i) > today && of.get(i) < until) {
+            of.set(i, until);
+            left--;
+        }
+        Map<UUID, List<Long>> all = new LinkedHashMap<>(wounds);
+        all.put(squad, List.copyOf(of));
+        return new CityRoster(garrison, voices, all, army);
+    }
+
     /** Without the wounds that are healed by {@code today}, and those of squads that are no more. */
     CityRoster healed(long today) {
         if (wounds.isEmpty()) return this;

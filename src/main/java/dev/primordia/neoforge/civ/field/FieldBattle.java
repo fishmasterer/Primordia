@@ -32,6 +32,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -878,6 +879,8 @@ final class FieldBattle {
     private final Set<Fighter> hurt = new HashSet<>();
     /** How many each player felled, what each army came to, and how many of each unit were ready for the next rank before. */
     private final Map<Fighter, Integer> felled = new HashMap<>();
+    /** Everyone who fell, whether they live or not. */
+    private final Set<Fighter> fell = new HashSet<>();
     private final Map<Army, FieldTally.Count> counts = new HashMap<>();
     private final Map<FieldForce.Unit, Integer> readyBefore = new HashMap<>();
 
@@ -909,6 +912,7 @@ final class FieldBattle {
     private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
         battle.fell(f, lives);
         if (lives) hurt.add(f);
+        fell.add(f);
         if (by != null && by.leader() && by.army != f.army && f.group() != null && bodies.get(by) instanceof ServerPlayer p)
             Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
@@ -935,7 +939,17 @@ final class FieldBattle {
         settled = true;
         writeDown();
         ranks();
+        for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) AfterBattle.won(level.getServer(), forces.get(a), beaten(a, false), beaten(a, true));
         for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+    }
+
+    /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */
+    private List<Captured.Down> beaten(Army by, boolean all) {
+        Map<Army, Map<FieldForce.Unit, Integer>> n = new HashMap<>();
+        for (Fighter f : all ? fell : hurt) if (f.army != by && soldiers.containsKey(f)) n.computeIfAbsent(f.army, k -> new HashMap<>()).merge(soldiers.get(f).unit(), 1, Integer::sum);
+        List<Captured.Down> out = new ArrayList<>();
+        n.forEach((army, units) -> units.forEach((unit, k) -> out.add(new Captured.Down(forces.get(army), unit, k))));
+        return out;
     }
 
     /** Whoever leaves in the middle of a battle has lost it, and the others hold the field. */

@@ -123,6 +123,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |
+| Captive | A beaten foe held by a party or in a Jail (`docs/captives.md`). Never somebody with a name | prisoner, slave, hostage |
+| Jail | Where a town holds captives: in a Barracks of level 2 or more | prison, dungeon |
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
@@ -139,6 +141,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
 | War wagon | The one vehicle a walled city sends out of a side gate, once an assault, against a ram or siege tower | tank, sortie |
 | Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved or refitted | vehicle editor, garage |
+| Pad (of a Workshop) | The 9 by 11 blocks before a Vehicle Workshop where a vehicle is built, changed, mended and scrapped | platform, garage |
+| Tow home (a vehicle) | Calling an idle vehicle back to the Workshop's pad | recall, summon |
+| Trial; Try it | A minute's drive of a design before it is paid for | test drive |
 | Garage | A player's own saved vehicle designs, 60 at most. Not a place | blueprint book, hangar |
 | Town's shelf | The vehicle designs a town's members share, 200 at most. The leader can lock one | blueprint book, town garage |
 | Lost vehicle | One that was wrecked, remembered so that it can be built again | wreck (that is what lies where it stood) |
