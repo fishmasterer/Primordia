@@ -25,7 +25,7 @@ final class ShipModuleList extends AbstractWidget {
     /** A row: a module, a belt tool, or a whole ship to start from (its hull, or null for an empty build space). */
     /** A whole ship in the list that isn't a starter: one of the player's, or one on a Ship Plan. */
     record Own(Kind kind, ShipLayout ship, int row, String about) {
-        enum Kind { OUT, HANGAR, NEW, PLAN }
+        enum Kind { OUT, HANGAR, NEW, PLAN, GARAGE, TOWN, LOST }
     }
 
     record Entry(String module, ShipPart tool, Hull ship, Own own) {

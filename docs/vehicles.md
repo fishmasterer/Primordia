@@ -28,7 +28,7 @@ The Vehicle Workshop opens the Shipyard's own editor (`docs/shipyard.md`): the s
 paint, share codes and controller buttons. `VehicleEditorScreen` overrides what is about vehicles:
 
 - **Lists.** Five tabs (Start, Frame, Move, Job, Looks), each with a button for each of its lists: `VehicleEditorScreen.Tab`. Start has
-  the town's own vehicles, its blueprint book and the starters, and is what the screen opens on while one of the vehicles can be changed. A list is cut into headed sections by
+  the town's own vehicles, those it lost, the player's garage, the town's shelf and the starters, and is what the screen opens on while one of the vehicles can be changed. A list is cut into headed sections by
   `core/civ/vehicle/PartSection`, by what a part does. A row gives its main numbers by name, and the card under the list what
   the part under the mouse does, weighs and costs. "What is it for?" lays out a starter for the job while nothing is built,
   and else opens the parts that help. `VehicleFrameTests` checks that every section has words and parts.
@@ -37,11 +37,20 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 - **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and seconds to build. Under the name are what
   it is for and Spore's three bars.
 - **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
-- **Build, Save, Change it.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
-- **Blueprint book.** Every build, refit and Save puts the design in the town's book (`VehicleBook`), which never loses one it has. A design
-  whose name another one has is kept under the next free number ("Cart 2"); the same vehicle again only moves to the front. A full book
-  (`VehicleRules.BOOK_SIZE`, 200) takes no more and says so; what was being built is built all the same.
-  A line the game can't read stays in the save file as it is.
+- **Build, Save, Change it.** The Workshop's own messages (`WorkshopPayloads`). The server answers a Save, Share, Delete or Lock with the lists as they are now and a line to show. The player pays from what they carry.
+- **Saved designs.** `DesignEntry` is one: an id, its name, its line, who saved it, when, and whether it is locked. Each player has a
+  garage (`VehicleRules.GARAGE_SIZE`, 60) and each town a shelf (`SHELF_SIZE`, 200); both keep to `VehicleBook`'s rules. Every build,
+  refit, siege engine and Save goes to the player's garage; Share puts one on the shelf. None goes unless it is told to:
+  saving under a name that another design has asks to replace it or keep both ("Cart 2"), a full garage asks which to let go, and
+  Delete takes two presses. The server never replaces one without an id to replace (`Action.REPLACE`, `SWAP`). On the shelf, whoever
+  shared a design or a steward changes it, and nobody a locked one until the leader unlocks it.
+  The line is kept as it was written: one the game can't read is greyed in the list and stays in the save.
+- **Which design a vehicle is.** The town's fleet has the saved design's id for each vehicle, so a renamed design still counts what was
+  built from it. A vehicle from before that got the design of its name when the save was upgraded; one with none puts its own on the
+  shelf when it is next loaded (`VehicleSavedData.adopt`).
+- **Lost vehicles.** A wreck leaves a `LostVehicle` with its town: its design's line, its plate, where, how and when, and what it carried
+  most of. 20 are remembered. Build again is a build at full cost that names the lost one; the new vehicle gets its plate
+  (`VehiclePlate`, with how often it was rebuilt) and it is no longer lost. Selling one leaves no record.
 - **Your vehicles.** `WorkshopPayloads.Mine` is one row: every vehicle the town has, and what stops it from being changed, if
   anything (`Can`: someone aboard, in work, knocked out, flying, or over `VehicleRules.EDIT_RANGE` = 64 blocks away). A click loads
   it as it is; Change it pays for what is new, by its id. "Build as new" keeps the layout and lets go of the vehicle.

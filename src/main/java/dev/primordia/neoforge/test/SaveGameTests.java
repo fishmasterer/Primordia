@@ -705,6 +705,24 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** vehicles v3 -> v4: a full book of 24 is the town's shelf, in order, and its vehicles know their designs. */
+    @GameTest(template = "floor", batch = "save")
+    public static void anOldBlueprintBookIsTheTownsShelf(GameTestHelper helper) throws Exception {
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.40-vehicle-book/world/primordia_vehicles.snbt"));
+        java.util.List<String> book = old.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getList("Book", net.minecraft.nbt.Tag.TAG_STRING).stream().map(net.minecraft.nbt.Tag::getAsString).toList();
+        var reg = helper.getLevel().registryAccess();
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(old, reg);
+        java.util.UUID town = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{11, 12, 13, 14}), known = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{1, 2, 3, 4}), rig = net.minecraft.core.UUIDUtil.uuidFromIntArray(new int[]{1, 2, 3, 5});
+        var shelf = data.shelf(town);
+        helper.assertTrue(book.size() == 24 && shelf.stream().map(dev.primordia.core.civ.vehicle.DesignEntry::code).toList().equals(book), "All 24, in order, letter for letter: " + shelf.size());
+        helper.assertTrue(shelf.get(2).design().isPresent() && shelf.get(3).design().isEmpty() && shelf.get(3).name().equals("Later"), "One with a part that is gone, and one that can't be read, are there too");
+        helper.assertTrue(data.designOf(town, known).equals(java.util.Optional.of(shelf.stream().filter(e -> e.name().equals("Hauler 7")).findFirst().orElseThrow().id())) && data.designOf(town, rig).isEmpty(), "A vehicle has the design of its name");
+        CompoundTag saved = data.save(new CompoundTag(), reg);
+        var again = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.load(saved, reg);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.VEHICLES.current() && again.shelf(town).equals(shelf), "Saved and loaded again, nothing changed");
+        helper.succeed();
+    }
+
     /** wellsprings v2 -> v3: a spice wellspring gets a cave still to be made, and a city that holds one has dug its days. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSpiceWellspringsGetACave(GameTestHelper helper) {

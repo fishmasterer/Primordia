@@ -1012,7 +1012,8 @@ public final class DevShots {
                 String saved = dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[3].layout(looks)).encode();
                 String old = dev.primordia.core.civ.vehicle.VehicleDesign.starter(looks).encode();
                 mc.setScreen(new VehicleEditorScreen(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open(net.minecraft.core.BlockPos.ZERO,
-                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(saved), "", 0, "", java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Cart", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.CHANGE),
+                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Card(java.util.UUID.randomUUID(), starters[3].title, saved, "Dev", false, true, 1)), java.util.List.of(), true,
+                        java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Lost(java.util.UUID.randomUUID(), starters[4].title, dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[4].layout(looks)).encode(), 12, "")), "", "", 0, "", java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Cart", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.CHANGE),
                                 new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Ram wagon", dev.primordia.core.civ.vehicle.VehicleDesign.framed(wagon).encode(), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.ABOARD)), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2)));
                 if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[0].layout(looks), "STARTERS", null, 0, 0, 0); s.devOpen(1, ""); }
             }
@@ -1041,7 +1042,13 @@ public final class DevShots {
             case 280 -> shot(mc, "vehicle-8-fight");
             case 282 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[3].layout(looks), "BOAT", null, 0, 0, 0); s.devOpen(1, ""); } }
             case 310 -> shot(mc, "vehicle-9-water");
-            case 315 -> mc.stop();
+            case 312 -> { if (mc.screen instanceof VehicleEditorScreen s) s.devGarage(false, false); }
+            case 340 -> shot(mc, "vehicle-10-garage");
+            case 342 -> { if (mc.screen instanceof VehicleEditorScreen s) s.devGarage(true, false); }
+            case 370 -> shot(mc, "vehicle-11-same-name");
+            case 372 -> { if (mc.screen instanceof VehicleEditorScreen s) s.devGarage(false, true); }
+            case 400 -> shot(mc, "vehicle-12-lost");
+            case 405 -> mc.stop();
             default -> {}
         }
     }

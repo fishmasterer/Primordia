@@ -11,7 +11,7 @@ import java.util.Optional;
  * A vehicle design. One from the vehicle editor is its {@link Frame}: parts on a grid, which say all there is to know
  * about it. Its chassis, fitted parts and looks are then worked out from those, for the rules that ask in the old terms.
  * One from before the editor has no frame, and is a chassis with parts fitted to its mounts; it stays as it was built.
- * Immutable. Saved in the team's blueprint book, on the Workshop while it builds and on the vehicle itself, as one line
+ * Immutable. Saved in a player's garage and on a town's shelf, on the Workshop while it builds and on the vehicle itself, as one line
  * ({@link #encode}); the same line is the share code players paste to each other.
  *
  * @param frame the parts it was built from, or null for a design from before the vehicle editor
