@@ -127,6 +127,12 @@ public final class CreaturePortrait {
             scale = Math.min((x1 - x0) / front.w(), (y1 - y0) / front.h()) * 0.96f;
             cx = (x0 + x1) / 2f - front.x() * scale;
             feetY = (y0 + y1) / 2f - front.y() * scale;
+            if (!cut) { // a picture of its own is small, so it stands closer: the face stays in, and chest and feet run off the edge
+                scale = (x1 - x0) * 0.94f * 2 / (front.w() + front.h());
+                boolean tall = front.h() > front.w();
+                cx = tall ? (x0 + x1) / 2f - front.x() * scale : x1 - (x1 - x0) * 0.04f - (front.x() + front.w() / 2) * scale;
+                feetY = tall ? y0 + (y1 - y0) * 0.04f - (front.y() - front.h() / 2) * scale : (y0 + y1) / 2f - front.y() * scale;
+            }
         }
         if (floor) {
             int dw = Math.min(x1 - x0 - 4, (int) (scale * genome.spineLength() * 1.1 + 12));
