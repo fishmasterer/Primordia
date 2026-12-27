@@ -1176,9 +1176,9 @@ public class JournalScreen extends Screen {
         between(h, s);
     }
 
-    /** A job's mark; two of them share another's. */
+    /** A job's mark. */
     private static String roleIcon(String job) {
-        return "role_" + switch (job) { case "fisher" -> "gatherer"; case "earthworks" -> "builder"; case "" -> "idle"; default -> job; };
+        return "role_" + (job.isEmpty() ? "idle" : job);
     }
 
     /** What this species' body would be good at, and what it eats. */

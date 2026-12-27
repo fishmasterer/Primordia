@@ -108,7 +108,8 @@ public final class Hud {
         calling(g, font, mc, w);
         // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
         // a plain text line, square ability slots), so they no longer all look like the same stone plate.
-        tribe(g, font, mc, roster(g, font, mc));
+        int under = roster(g, font, mc);
+        if (!RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
         dnaBar(g, font, w, h);
         strip(g, font, mc, w, h);
         diet(g, mc, w, h);
@@ -301,16 +302,50 @@ public final class Hud {
      * shows a short pop-up.
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
-        if (battling() || covered(Minecraft.getInstance())) return;
+        if (battling() || covered(Minecraft.getInstance()) || RhythmClient.active()) return;
         var list = ClientState.hud.goals();
         if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing()) {
             int y = Math.max(6, bossBottom + 4);
             // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
             HudStatePayload.Goal stage = ClientState.hud.stage();
+            if (ClientState.tribe.shown()) { // the tribe's strip has the left, so the goals take the right, clear of it and of the raid warning
+                goalsAside(g, font, w, stage, list.isEmpty() ? null : list.get(0));
+                instinctPopup(g, font, w, Math.max(goalsBottom + 6, h / 5));
+                return;
+            }
             if (stage != null && !stage.text().isEmpty()) y = goalsBottom = stageLine(g, font, w, y, stage);
             if (!list.isEmpty()) goalLine(g, font, w, y, list.get(0));
         }
         instinctPopup(g, font, w, Math.max(30, h / 5));
+    }
+
+    /** The goals down the right edge, as short lines ending there: the stage's own with its slim bar, then the next chore with its count. */
+    private static void goalsAside(GuiGraphics g, Font font, int w, HudStatePayload.Goal stage, HudStatePayload.Goal next) {
+        int right = w - 6, room = Math.min(200, w - 2 * ROSTER_X - TRIBE_W - 14), y = 6;
+        for (var effect : Minecraft.getInstance().player.getActiveEffects()) // the game's own effect icons hang in this corner: one row for the good, one for the bad
+            if (effect.showIcon()) y = Math.max(y, effect.getEffect().value().isBeneficial() ? 30 : 56);
+        if (stage != null && !stage.text().isEmpty()) {
+            y = aside(g, font, stage.text(), right, y, room, 0xFFB8C4C0);
+            if (stage.need() > 0) {
+                Tidepool.bar(g, right - 80, y, 80, Math.min(1, stage.have() / (double) stage.need()), Tidepool.GILT);
+                y += 9;
+            }
+        }
+        if (next != null) {
+            String count = next.need() > 0 ? "  " + Tidepool.number(Math.min(next.have(), next.need())) + "/" + Tidepool.number(next.need()) : "";
+            y = aside(g, font, next.text() + count, right, y, room, Tidepool.GILT);
+        }
+        goalsBottom = y;
+    }
+
+    /** One goal in up to two lines that end at {@code right}; returns where the next thing goes. */
+    private static int aside(GuiGraphics g, Font font, String text, int right, int y, int room, int colour) {
+        for (String line : wrap2(font, text, room)) {
+            if (line.isEmpty()) continue;
+            Tidepool.right(g, font, line, right, y, colour, true);
+            y += 10;
+        }
+        return y + 1;
     }
 
     /** The pinned stage line: dim text with a slim bar under it; returns where the chore line goes. */
@@ -406,6 +441,9 @@ public final class Hud {
 
     // ---- tribe strip ---------------------------------------------------------------------------------------
 
+    /** How wide the tribe's strip is: six members. */
+    private static final int TRIBE_W = 6 * 26;
+
     /**
      * The tribe under the pack roster: a header with the tribe's size and food (a town's food, materials and credits), then up to 6 nearest members as small
      * medallions with a health line. Kept to the top left like the roster, clear of vanilla's hearts, hunger and hotbar.
@@ -413,7 +451,7 @@ public final class Hud {
     static void tribe(GuiGraphics g, Font font, Minecraft mc, int y) {
         var t = ClientState.tribe;
         if (!t.shown()) return;
-        int x = ROSTER_X, headW = 6 * 26;
+        int x = ROSTER_X, headW = TRIBE_W;
         // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
         boolean town = !t.goods().isEmpty(), raid = !t.raid().isEmpty();
         String skin = town ? "town" : "camp", order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());
@@ -432,12 +470,14 @@ public final class Hud {
                 g.drawString(font, order, x + 4, y + 3, Tidepool.COMBAT, false);
             }
         } else {
-            Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
-            g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
-            String food = Tidepool.tr("hud.tribe_food", t.food());
+            Tidepool.icon(g, "heart_social", x + 4, y + 2);
+            g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 15, y + 3, Tidepool.SAND, false);
+            int days = t.food() / Math.max(1, dev.primordia.core.tribe.TribeRules.upkeep(t.population())); // what it means, not the count
+            String food = days == 0 ? Tidepool.tr("hud.tribe_food_none") : days == 1 ? Tidepool.tr("hud.tribe_food_one") : Tidepool.tr("hud.tribe_food", days);
             Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
+            Tidepool.icon(g, "food", x + headW - 3 - font.width(food) - 11, y + 2);
             if (!order.isEmpty()) // the Bone Whistle's order, shown only when it isn't plain work
-                Tidepool.right(g, font, order, x + headW - 3 - font.width(food) - 8, y + 3, Tidepool.COMBAT, false);
+                Tidepool.right(g, font, order, x + headW - 3 - font.width(food) - 16, y + 3, Tidepool.COMBAT, false);
         }
         y += 15;
         if (!t.raid().isEmpty()) {
