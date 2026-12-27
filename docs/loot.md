@@ -10,11 +10,4 @@ What a beaten army leaves, as in Mount & Blade II: Bannerlord. Rules: `core/civ/
 - **Not** from an army made up to try a battle, and between two players only captives change hands, so that nothing is made from nothing.
 - All of it is given as the fight ends. Nothing on a battlefield can be picked up or changes the world.
 
-## The screen
-
-`client/AfterBattleScreen`, `AfterBattlePayload`. It opens for the party's leader after a win, once they are off the battlefield, alive, and no
-other screen is open. Your stacks are on the left with who is left, dead, hurt and ready for an upgrade; what was won is on the right. It only
-tells: closing it loses nothing. A second win before the first was shown replaces it, and whoever leaves the game first never sees it: what it
-brought is theirs all the same. After a loss or a draw there is no such screen. The battlefield's own ending is `docs/battlefields.md`.
-
 Tests: `GarrisonGameTests.captivesAreTakenHeldAndSold`.

@@ -576,9 +576,8 @@ public final class GarrisonGameTests {
         int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
         AfterBattle.forTestsWon(server, ours, down);
         Party now = Armies.of(at.p).orElseThrow();
-        var told = AfterBattle.forTestsTold(at.p.getUUID()).orElseThrow();
-        helper.assertTrue(told.money() > 0 && Money.fund(server, at.town.id()) == fund0 + told.money() && now.food() == food0 + 2 * fell, "What the fallen had is theirs: " + told.money());
-        helper.assertTrue(told.lines().size() == 1 && told.lines().getFirst().left() == 12 && told.captives().size() == now.captives().size() && told.fallen() == fell, "and the screen says so");
+        int found = Money.fund(server, at.town.id()) - fund0;
+        helper.assertTrue(found > 0 && now.food() == food0 + 2 * fell, "What the fallen had is theirs: " + found);
         int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
         helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");

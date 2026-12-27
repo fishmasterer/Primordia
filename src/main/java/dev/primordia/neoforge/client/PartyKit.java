@@ -66,14 +66,6 @@ final class PartyKit {
             T.bar(g, right - 28, r.y() + 11, 28, learnt > 0 ? 1 : (double) s.xp() / Math.max(1, s.rank().lesson()), learnt > 0 ? BRASS : ADDED);
     }
 
-    /** A stack and what became of it: how many are left, and one thing to know under that. */
-    static void told(GuiGraphics g, Font font, Tidepool.Rect r, Squad s, @org.jetbrains.annotations.Nullable Genome body, int colour, int left, String says, int with) {
-        T.card(g, r.x(), r.y(), r.w(), r.h());
-        NestFrame.portraitWell(g, r.x() + 2, r.y() + 2, 18, r.h() - 4);
-        if (body != null) TroopLooks.portrait(g, body, s.troop().orElse(null), colour, r.x() + 2, r.y() + 2, 18, r.h() - 4);
-        said(g, font, r, s, 5, left, T.cardHead(), says, with);
-    }
-
     /** The words on a row: name, tier, a number, and what is said under it. */
     private static void said(GuiGraphics g, Font font, Tidepool.Rect r, Squad s, int inset, int number, int colour, String says, int with) {
         int x = r.x() + 23, right = r.right() - inset, room = right - x - 6 * ROMAN.length - 3;

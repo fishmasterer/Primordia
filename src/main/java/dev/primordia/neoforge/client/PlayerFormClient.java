@@ -190,7 +190,6 @@ public final class PlayerFormClient {
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
             while (PARTY.consumeClick()) PartyScreen.ask();
-            AfterBattleScreen.openWaiting();
             while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {

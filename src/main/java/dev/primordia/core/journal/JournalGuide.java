@@ -582,7 +582,7 @@ public final class JournalGuide {
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
                     "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.",
-                    "When a fight is won and you are back in the world, a screen shows what it cost each stack and what you won: captives, a fifth of what recruiting the fallen costs, and the food they carried. The money is in your town's fund already.")),
+                    "Win a fight, and you also get a fifth of what recruiting the fallen foes costs, paid into your town's fund, and the food they carried goes to your party.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
                     "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",

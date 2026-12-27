@@ -76,13 +76,6 @@ final class PartyShots {
             case 405 -> DevShots.shot(mc, "captives-3-away");
             case 408 -> PartyScreen.forShots(party("ransom", true), true);
             case 425 -> DevShots.shot(mc, "captives-4-sell");
-            case 428 -> AfterBattleScreen.forShots(won());
-            case 445 -> DevShots.shot(mc, "after-battle-1");
-            case 448 -> {
-                size(mc, 1280, 960, 4);
-                AfterBattleScreen.forShots(won());
-            }
-            case 470 -> DevShots.shot(mc, "after-battle-2-small");
             case 475 -> {
                 size(mc, 1280, 960, 4);
                 PartyScreen.forShots(party("", true), true);
@@ -118,14 +111,6 @@ final class PartyShots {
     private static Squad foes(int species, String troop, int size) {
         Squad s = stack(species, troop, size, 0, 0);
         return new Squad(s.id(), s.rank(), s.troop(), size, List.of(), s.species(), new Claimant(Claimant.CITY, species == 2 ? FOES : UUID.randomUUID()), 0, 0);
-    }
-
-    private static dev.primordia.neoforge.network.AfterBattlePayload won() {
-        var line = List.of(new dev.primordia.neoforge.network.AfterBattlePayload.Line(stack(0, "frillguard", 6, 0, 0.4), 0, 2, 0, 640),
-                new dev.primordia.neoforge.network.AfterBattlePayload.Line(stack(0, "frillneck", 5, 0, 0.9), 0, 0, 2, 820),
-                new dev.primordia.neoforge.network.AfterBattlePayload.Line(stack(2, "grass_levy", 8, 0, 0.1), 2, 3, 0, 410),
-                new dev.primordia.neoforge.network.AfterBattlePayload.Line(stack(1, "marsh_levy", 4, 0, 0.1), 0, 0, 0, 90));
-        return new dev.primordia.neoforge.network.AfterBattlePayload("Saltmere", line, new Captives(new Roster(List.of(foes(1, "spitter", 2), foes(1, "marsh_levy", 5))), Roster.NONE), 14, 105, 28, 71, 0xC4622D, bodies);
     }
 
     private static PartyPayload party(String apart, boolean marshal) {
