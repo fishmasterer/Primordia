@@ -238,7 +238,7 @@ final class LocomotionLook {
                 Vec3 mc = new Vec3(c0.x() * st.x(), c0.y() * st.y(), c0.z() * st.z());
                 Vec3 ex = cx.dir(new Vec3(1, 0, 0)), ey = cx.dir(new Vec3(0, 1, 0)), en = cx.dir(new Vec3(0, 0, -1));
                 double inf = c.inflate() * PX * k;
-                Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), lit);
+                Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), lit);
                 out.add(OrientedBox.skinned(socket.at(mc.x(), mc.y(), mc.z()), dir(socket, ex), dir(socket, ey), dir(socket, en),
                         half(c.size().x(), k * CreatureLook.axisScale(ex, st)) + inf, half(c.size().y(), k * CreatureLook.axisScale(ey, st)) + inf,
                         half(c.size().z(), k * CreatureLook.axisScale(en, st)) + inf, skin));
@@ -298,7 +298,7 @@ final class LocomotionLook {
             Vec3 centre = leg.foot().add(outward.scale(mc.x() * PX * s)).add(Vec3.UP.scale((mc.y() - bottom) * PX * s)).add(flat.scale(-mc.z() * PX * s));
             out.add(OrientedBox.skinned(centre, map(ex, outward, flat), map(ey, outward, flat), map(en, outward, flat),
                     half(c.size().x(), s), half(c.size().y(), s), half(c.size().z(), s),
-                    Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), false)));
+                    Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
     }
 
@@ -318,7 +318,7 @@ final class LocomotionLook {
         GeoModel.Cube main = bone.cubes().get(0);
         double w = main.size().x() * PX * s, dep = main.size().z() * PX * s;
         out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, w / 2, len / 2 + 0.5 * PX, dep / 2,
-                Skin.box(at[0] + main.u(), at[1] + main.v(), main.size().x(), main.size().y(), main.size().z(), false)));
+                Skin.box(at[0] + main.u(), at[1] + main.v(), main.px().x(), main.px().y(), main.px().z(), false)));
         double topY = main.origin().y() + main.size().y(), nominal = Math.max(1, main.size().y());
         for (int i = 1; i < bone.cubes().size(); i++) {
             GeoModel.Cube c = bone.cubes().get(i);
@@ -335,7 +335,7 @@ final class LocomotionLook {
             Vec3 centre = top.add(bottom.sub(top).scale(f)).add(ax.scale(mc.x() * PX * s)).add(az.scale(-mc.z() * PX * s));
             out.add(OrientedBox.skinned(centre, bmap(ex, ax, ay, az), bmap(ey, ax, ay, az), bmap(en, ax, ay, az),
                     half(c.size().x(), s), half(c.size().y(), s), half(c.size().z(), s),
-                    Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), false)));
+                    Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
     }
 

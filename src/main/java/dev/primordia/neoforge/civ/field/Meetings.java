@@ -298,7 +298,7 @@ public final class Meetings {
         Vec3 theirs = RivalArmies.bearer(a.id()).map(CreatureEntity::position).orElseGet(() -> ground(p.serverLevel(), a.x(), a.z()));
         fights.get().put(p.getUUID(), new SmallFight(p, own, ours, foes, theirs));
         Notify.bar(p, Notify.Tone.DANGER, "civ.meeting.step_out");
-        p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 64, 1);
+        p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.BATTLE_HORN_OURS.get(), SoundSource.NEUTRAL, 1, 1);
     }
 
     private static Vec3 ground(ServerLevel level, double x, double z) {
@@ -396,6 +396,11 @@ public final class Meetings {
         }
 
         @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return RivalArmies.get(server, army).flatMap(a -> RivalArmies.captured(server, a.city(), squad, n));
+        }
+
+        @Override
         public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
 
         @Override
@@ -409,6 +414,11 @@ public final class Meetings {
     /** Whether a player is being asked what to do about an army, and who speaks. */
     public static Optional<Integer> forTestsSpeaker(ServerPlayer p) {
         return Optional.ofNullable(meetings.get().get(p.getUUID())).filter(m -> m.told).map(m -> m.speaker);
+    }
+
+    /** A rival army as it would stand in a fight. */
+    public static Optional<FieldForce> forTestsFoes(MinecraftServer server, UUID army) {
+        return RivalArmies.get(server, army).flatMap(a -> foes(server, a));
     }
 
     public static boolean forTestsFightsHere(ServerPlayer p) {

@@ -60,7 +60,7 @@ A fin used to mean its owner never drowns. Now it gives speed and two minutes of
 
 - Every creature has the same clocks, by the place it was born to and its parts. A creature's fins no longer keep it from drowning either, only from drowning soon. Wild waders go in and out of the water as they please.
 - **Wildlife keeps to where it can stay.** A land hunter lets go of whoever has been in deep water for 2 seconds, unless it can still bite them. A school lets go of whoever walks up the beach, and neither runs from danger into the other's place.
-- **A companion follows its owner out of its place** until its clock has run out, then goes back to the edge and waits until its owner comes back. The order to follow sends it in regardless.
+- **A companion follows its owner out of its place** until its clock has run out, then goes back to the edge and waits until its owner comes back. The order to follow sends it in regardless. Time runs while it swims, at the top of deep water as much as under it; it rests with its feet on dry land or in the shallows.
 - **Out of the water with no lungs** a creature dries out and is hurt. One that lives at a Nest, in a tribe or in a town is looked after and has no clock, nor does an apex or a giant. Once there are Reef Nests, that should hold only for a Nest in a place it can stay, or one it lived at before.
 - **A companion is spared.** Neither the dry nor the water takes it below a quarter of its health, so an order to follow can't kill it.
 - **An egg is born to its parents' place**, the mother's if they differ. She is the one who lays it.

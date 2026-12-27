@@ -240,6 +240,18 @@ public final class Recruits {
                 stop(p, t, at), mayForce(p, t, at, now));
     }
 
+    /** The city a player is hiring in, while they stand by whoever they spoke to there. */
+    public static Optional<RivalCity> cityOf(ServerPlayer p) {
+        Visit v = VISITS.get().get(p.getUUID());
+        Entity speaker = v == null || v.tribe() ? null : p.level().getEntity(v.speaker());
+        return speaker == null || !speaker.isAlive() || speaker.distanceTo(p) > REACH ? Optional.empty() : RivalCityData.get(p.server).get(v.place());
+    }
+
+    /** Why a player can't hire anyone at all in a city, a key under {@code recruits.stop}, or "". */
+    public static String stop(ServerPlayer p, Town t, RivalCity c) {
+        return place(p.server, c.id(), false, t).map(at -> stop(p, t, at)).orElse("hostile");
+    }
+
     // ---- hiring ---------------------------------------------------------------------------------------------------------
 
     public static void act(ServerPlayer p, RecruitsActionPayload m) {

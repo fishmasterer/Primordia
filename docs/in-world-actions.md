@@ -20,9 +20,9 @@ stores (a container), racks, the alarm drum and the chief's staff.
 
 | Action | Screen | In the world |
 | --- | --- | --- |
-| Put up a building | Planner, Town Blueprint | A building built by hand counts (below). Paper used on the founded Hall hands the leader or a steward a Town Blueprint, as the Planner does. `TownHallBlock.useItemOn` |
-| Raise the town's level | Hall, Level page, the bell | Use the Hall holding the next level's item (logs, then copper, iron, redstone, diamonds). Same price; if anything is short, the message says what and the screen opens. `TownHallBlock.useItemOn` |
-| Throw a street party | Hall, Mood page | Set a cake down within the party's reach of the Hall, on the town's land. Same food, money, waits and refusals (`Moods.party`). The cake stays. `civ/TownTokens` |
+| Put up a building | Planner, Town Blueprint | A building built by hand counts (below). Paper used on the founded Hall hands the leader or a steward a Town Blueprint, as the town's sheet does. `TownHallBlock.useItemOn` |
+| Raise the town's level | Town sheet, Your town, the bell | Use the Hall holding the next level's item (logs, then copper, iron, redstone, diamonds). Same price; if anything is short, the message says what and the screen opens. `TownHallBlock.useItemOn` |
+| Throw a street party | Town sheet, Loyalty | Set a cake down within the party's reach of the Hall, on the town's land. Same food, money, waits and refusals (`Moods.party`). The cake stays. `civ/TownTokens` |
 
 Already in the world before this: promising protesters what they want (sneak-use one), job boards, guard posts, Town
 Chests, the alarm bell.

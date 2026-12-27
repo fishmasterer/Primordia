@@ -513,8 +513,16 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldSides(msg)));
         r.playToClient(dev.primordia.neoforge.network.FieldBlowPayload.TYPE, dev.primordia.neoforge.network.FieldBlowPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldBlow(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldNewsPayload.TYPE, dev.primordia.neoforge.network.FieldNewsPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldNews(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldTallyPayload.TYPE, dev.primordia.neoforge.network.FieldTallyPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldTally(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldFallPayload.TYPE, dev.primordia.neoforge.network.FieldFallPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(dev.primordia.neoforge.client.ClientPayloadHandlers::fieldFall));
         r.playToClient(dev.primordia.neoforge.network.FieldGroupsPayload.TYPE, dev.primordia.neoforge.network.FieldGroupsPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldGroups(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FarHerdsPayload.TYPE, dev.primordia.neoforge.network.FarHerdsPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.farHerds(msg)));
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StanceSyncPayload.TYPE, dev.primordia.neoforge.network.StanceSyncPayload.STREAM_CODEC,
@@ -619,6 +627,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownCrewsPayload.TYPE, dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.HeroPayload.TYPE, dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hero(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.HeroActionPayload.TYPE, dev.primordia.neoforge.network.HeroActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.HeroActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.PartyPayload.TYPE, dev.primordia.neoforge.network.PartyPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.party(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.PartyActionPayload.TYPE, dev.primordia.neoforge.network.PartyActionPayload.STREAM_CODEC,
@@ -646,6 +658,7 @@ public final class Primordia {
         r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownsActionPayload::handle);
         dev.primordia.neoforge.civ.Planner.payloads(r);
+        dev.primordia.neoforge.civ.TownSheets.payloads(r);
         dev.primordia.neoforge.civ.OwnPlans.payloads(r);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);

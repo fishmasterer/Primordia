@@ -673,6 +673,7 @@ public final class CreatureLook {
             add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
             if (idleClip != null && !face.downed()) add(bp, idleClip.sample(t), 1);
             if (flare != null && threat) add(bp, flare.sampleFraction(Math.min(1, attack * 1.6)), 1);
+            if (ApexLook.is(kit.art().partId()) && motion != null) ApexParts.add(bp, kit.art(), fight, motion);
             if (!face.downed()) {
                 double bristle = Math.max(threat ? Math.min(1, attack * 2) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
                 DetailMotion.add(bp, kit.art().geo().bones(), new DetailMotion.Drive(t, moving, bristle,
@@ -1284,7 +1285,7 @@ public final class CreatureLook {
         if (g.frameU() > 0) return new int[]{g.frameU(), g.frameV()};
         GeoModel.Cube c = g.bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         if (c == null) return new int[]{0, 0};
-        return new int[]{(int) (2 * c.size().z() + 2 * c.size().x()), (int) (c.size().z() + c.size().y())};
+        return new int[]{(int) (2 * c.px().z() + 2 * c.px().x()), (int) (c.px().z() + c.px().y())};
     }
 
     /** How many pupil rows (round, bar, slit) an eye sheet holds; parts with one row use it for every diet. */
@@ -1294,7 +1295,7 @@ public final class CreatureLook {
         int bottom = 0;
         for (GeoModel.Bone b : art.geo().bones()) {
             if (!art.geo().under(b, "eye")) continue;
-            for (GeoModel.Cube c : b.cubes()) bottom = Math.max(bottom, c.v() + (int) (c.size().z() + c.size().y()));
+            for (GeoModel.Cube c : b.cubes()) bottom = Math.max(bottom, c.v() + (int) (c.px().z() + c.px().y()));
         }
         return Math.max(1, 1 + (art.geo().textureHeight() - bottom) / s[1]);
     }
@@ -1386,7 +1387,7 @@ public final class CreatureLook {
         Vec3 ax = ay.cross(az).normalize();
         if (ax.dot(radial) < 0) ax = ax.scale(-1);
         out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, c.size().x() * PX / 2 * thick, len / 2 + 0.5 * PX, c.size().z() * PX / 2 * thick,
-                Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), false)));
+                Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         if (plus == null) return;
         double topY = c.origin().y() + c.size().y(), nominal = Math.max(1, c.size().y());
         for (GeoModel.Cube r : plus.cubes()) {
@@ -1402,7 +1403,7 @@ public final class CreatureLook {
             Vec3 centre = top.add(bottom.sub(top).scale(f)).add(ax.scale(mc.x() * PX * thick)).add(az.scale(-mc.z() * PX * thick));
             out.add(OrientedBox.skinned(centre, limbDir(ex, ax, ay, az), limbDir(ey, ax, ay, az), limbDir(en, ax, ay, az),
                     Math.max(r.size().x() * PX / 2 * thick, PLANE), Math.max(r.size().y() * PX / 2, PLANE), Math.max(r.size().z() * PX / 2 * thick, PLANE),
-                    Skin.box(at[0] + r.u(), at[1] + r.v(), r.size().x(), r.size().y(), r.size().z(), false)));
+                    Skin.box(at[0] + r.u(), at[1] + r.v(), r.px().x(), r.px().y(), r.px().z(), false)));
         }
     }
 
@@ -1481,8 +1482,8 @@ public final class CreatureLook {
     /** An eye on the head's surface, grown or shrunk by the part's size (quarter steps keep texels even). */
     private void eye(List<OrientedBox> out, PartArt art, Frame face, double du, double dv, double scale) {
         // Painted eyes lie on the face: seen from the side, a whole pixel of air behind them shows.
-        double sunk = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty() && b.cubes().get(0).size().z() <= 1).isPresent()
-                && art.geo().bone("socket").filter(b -> !b.cubes().isEmpty()).isEmpty() ? LocomotionLook.size(scale) - 0.25 : 0;
+        double deep = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0).size().z()).orElse(2.0);
+        double sunk = deep <= 1 && art.geo().bone("socket").filter(b -> !b.cubes().isEmpty()).isEmpty() ? LocomotionLook.size(scale) * deep - 0.25 : 0;
         Frame socket = new Frame(face.at(0, 0, sunk), face.x(), face.y(), face.z());
         pose(out, art, socket, Map.of(), du, dv, b -> true, ONE.scale(LocomotionLook.size(scale)));
     }
@@ -1599,7 +1600,7 @@ public final class CreatureLook {
                 Vec3 ax = dir(socket, ex), ay = dir(socket, ey), az = dir(socket, en);
                 double inf = c.inflate() * PX;
                 boolean lit = art.glow() != null;
-                Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), lit);
+                Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), lit);
                 if (framed) skin = skin.shifted(du, dv);
                 // Flat parts are zero-thickness planes; keep a hair of depth so the box stays well formed.
                 // A cube's own axes are turned by its pose; stretch its sizes by how much each lines up with a model axis.

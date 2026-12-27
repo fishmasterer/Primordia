@@ -31,6 +31,9 @@ public final class Catalogue {
             this.design = design;
         }
 
+        /** Whether it is met among the stars rather than on the ground. */
+        public boolean space() { return this == SHIP || this == PLANET || this == STAR || this == RELIC; }
+
         public static Optional<Kind> byId(String id) {
             for (Kind k : values()) if (k.id.equals(id)) return Optional.of(k);
             return Optional.empty();

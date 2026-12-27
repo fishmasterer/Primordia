@@ -291,6 +291,7 @@ public final class PlanetArenaGameTests {
         double[] lay = {-9};
         boolean[] out = {false};
         helper.onEachTick(() -> {
+            boss.spendMoves(Kind.GALE, Kind.FEATHERS); // only its dive
             if (helper.getTick() % 40 == 0) BossBrainGameTests.hit(boss, foe, 5); // the fight goes on
             // It comes on foot, and is put back each time before it can strike: a blow would let it dive again.
             if (boss.combatPhase() == Phase.NONE && boss.onGround() && y(a, boss) < 0.5 && boss.distanceTo(foe) < 9) boss.moveTo(Vec3.atBottomCenterOf(a.at(0, 0, -5)));

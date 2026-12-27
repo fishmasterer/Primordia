@@ -439,6 +439,8 @@ public final class Grounding {
 
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && on() && Minecraft.getInstance().level != null)
+            Flocks.shoals(Minecraft.getInstance().renderBuffers().bufferSource(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -457,7 +459,9 @@ public final class Grounding {
         buffers.endBatch(); // the bodies, which the coats lie on
         Coat.flush();
         LivePlants.draw(mc, buffers, cam, partial);
+        FarHerdsClient.draw(mc.level, cam, e.getFrustum(), e.getModelViewMatrix(), e.getProjectionMatrix(), partial);
         spent[2] = System.nanoTime() - began;
+        WornLand.draw(mc.level, buffers, cam);
         RenderType prints = RenderType.entityShadow(GroundTypes.prints());
         Prints.draw(mc.level, buffers.getBuffer(prints), cam, partial);
         buffers.endBatch(prints);
@@ -475,6 +479,7 @@ public final class Grounding {
             SHADOWS.clear();
         }
         BodyEffects.marks(mc.level, buffers, cam, partial);
+        Flocks.draw(mc.level, buffers, cam, e.getFrustum(), partial);
         if (!LIGHTS.isEmpty()) {
             LIGHTS.sort(java.util.Comparator.comparingDouble(l -> l[6]));
             RenderType type = GroundTypes.LIGHT.apply(GroundTypes.pool());
@@ -503,13 +508,16 @@ public final class Grounding {
         }
     }
 
+    /** For pictures ({@code AirShots}): puts groups of birds or fish before the player. Answers how many groups there are. */
+    public static int showFlocks(ClientLevel level, Player me, boolean fish) { return Flocks.show(level, me, fish); }
+
     // ---- every tick ----------------------------------------------------------------------------------------------
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != world) {
-            forget();
+            leave(); // the herds may be this world's already: they go as the old one unloads
             world = mc.level;
         }
         if (was != on()) { // skins are painted for one of the two
@@ -519,6 +527,7 @@ public final class Grounding {
         if (mc.level == null || mc.player == null) return;
         if (!on()) {
             LivePlants.letGo(mc);
+            Flocks.clear();
             return;
         }
         if (mc.isPaused()) return;
@@ -527,6 +536,7 @@ public final class Grounding {
         long now = level.getGameTime();
         Prints.tick(level, now);
         var eye = mc.gameRenderer.getMainCamera().getPosition();
+        WornLand.tick(level, eye, now);
         for (Entity body : level.entitiesForRendering()) {
             if (!(body instanceof LivingEntity l) || !(body instanceof CreatureEntity) && !TOUCHES.containsKey(body.getId()) && form(body) == null || hidden(body)) continue;
             double d = l.distanceToSqr(eye);
@@ -547,6 +557,9 @@ public final class Grounding {
         }
         LivePlants.tick(mc, level, eye);
         BodyEffects.dna(mc.player);
+        Air.tick(level, eye, now);
+        SmallLife.tick(level, eye);
+        if (Air.home(level)) Flocks.tick(level, eye, now);
         if (now % 100 == 0) TOUCHES.values().removeIf(t -> now - t.seen > 200);
     }
 
@@ -586,11 +599,19 @@ public final class Grounding {
     public static void unloaded(LevelEvent.Unload e) { if (e.getLevel().isClientSide()) forget(); }
 
     private static void forget() {
+        leave();
+        FarHerdsClient.clear();
+    }
+
+    private static void leave() {
         TOUCHES.clear();
         SHADOWS.clear();
         LIGHTS.clear();
         Prints.clear();
+        WornLand.clear();
         LivePlants.clear();
         BodyEffects.forget();
+        Air.forget();
+        Flocks.clear();
     }
 }

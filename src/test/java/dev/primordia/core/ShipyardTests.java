@@ -28,9 +28,11 @@ import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.ModuleKind;
+import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
 import dev.primordia.core.voyage.ship.Land;
+import dev.primordia.core.voyage.ship.LandShape;
 import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.PowerRules;
@@ -104,11 +106,13 @@ public final class ShipyardTests {
             shown();
             records();
             rooms();
+            doorStates();
             livingRooms();
             insides();
             fits();
             ride();
             land();
+            landShape();
             reasons();
             fixes();
             groups();
@@ -611,8 +615,14 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.4
-                    && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.4 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
+            // The frame of a bay door stands out before its way in and up past its deck: a click on the door in it lands, one on a jamb need not.
+            java.util.Set<Integer> doors = new java.util.HashSet<>();
+            for (Placed door : l.of(ModuleKind.BAY_DOOR)) for (ShipLayout.Cell cell : door.cells()) doors.add(ShipMesh.cellKey(cell.x(), cell.y(), cell.z()));
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) {
+                double out = doors.contains(f.cell()) ? 0.65 : 0.4, over = doors.contains(f.cell()) ? 1.5 : 0.3;
+                for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + out
+                        && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + out && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + over);
+            }
             check("a click on any of its modules lands", covered);
         }
         Placed station = b.of(ModuleKind.STATION).get(0);
@@ -926,6 +936,9 @@ public final class ShipyardTests {
         check("furnishing can go to the named alone", shut.mayFurnish(other, me, false) && !shut.mayFurnish(friend, me, true));
         check("lock furnishing leaves only the owner, whatever else is set", !shut.withLocked(true).mayFurnish(other, me, true) && shut.withLocked(true).mayFurnish(me, me, false)
                 && shut.withLocked(true).mayCrew(friend, me, true));
+        check("the hold is only its owner's at first, old ships too, and can go to the team", !m.mayHold(friend, me, true) && m.mayHold(me, me, false) && m.withHold(CrewRights.Access.TEAM).mayHold(friend, me, true)
+                && !m.withHold(CrewRights.Access.TEAM).mayHold(friend, me, false) && m.withHold(CrewRights.Access.TEAM).withLocked(true).mayHold(friend, me, true)
+                && m.withHold(CrewRights.Access.TEAM).withFly(CrewRights.Access.TEAM).with(other, "O").without(other).hold() == CrewRights.Access.TEAM);
         check("every right survives a name added or taken off", shut.withLocked(true).withCrew(CrewRights.Access.ME).with(friend, "F").without(friend).equals(shut.withLocked(true).withCrew(CrewRights.Access.ME)));
     }
 
@@ -1656,18 +1669,22 @@ public final class ShipyardTests {
         check("the haze hides where it ends", Land.END <= Land.wide(Land.RINGS - 1) * 5 / 2f && Land.HAZE < Land.END);
 
         Random rnd = new Random(5);
-        int[] high = new int[Land.ALL], rgb = new int[Land.ALL];
+        int[] high = new int[Land.ALL], water = new int[Land.ALL], tall = new int[Land.ALL];
+        Land.Look[] look = new Land.Look[Land.ALL], leaf = new Land.Look[Land.ALL];
         for (int i = 0; i < Land.ALL; i++) {
             high[i] = rnd.nextInt(5) == 0 ? Land.NOTHING : rnd.nextInt(384) - 64;
-            rgb[i] = rnd.nextInt(0x1000000);
+            water[i] = rnd.nextInt(3) == 0 ? Land.NOTHING : rnd.nextInt(384) - 64;
+            look[i] = new Land.Look(rnd.nextInt(60_000), rnd.nextInt(60_000), rnd.nextInt(60_000), rnd.nextInt(300), rnd.nextInt(0x1000000), rnd.nextInt(0x1000000));
+            tall[i] = rnd.nextInt(Land.MOST_TALL + 1);
+            leaf[i] = look[rnd.nextInt(i + 1)];
         }
-        byte[] worst = new Land.Tile(high, rgb).encode();
+        Land.Tile there = Land.Tile.of(high, water, look, tall, leaf);
+        byte[] worst = there.encode();
         Land.Tile back = Land.Tile.decode(worst);
-        check("a tile comes back whole", Arrays.equals(back.high(), high) && Arrays.equals(back.rgb(), rgb));
+        check("a tile comes back whole", Arrays.equals(back.high(), high) && Arrays.equals(back.water(), water) && Arrays.equals(back.look(), there.look())
+                && Arrays.equals(back.tall(), there.tall()) && Arrays.equals(back.leaf(), there.leaf()) && back.looks().equals(there.looks()));
         check("and the worst of them fits in a message and in a second's share: " + worst.length, worst.length <= 4096 && worst.length < Land.BYTES);
-        Arrays.fill(high, 63);
-        Arrays.fill(rgb, 0x3060C0);
-        check("open sea is next to nothing", new Land.Tile(high, rgb).encode().length < 320);
+        check("the open sea is next to nothing", landTile((x, z) -> 40, 63, 0).encode().length < 330);
         int refused = 0;
         for (int i = 0; i < 300; i++) {
             byte[] bad = i < 100 ? Arrays.copyOf(worst, rnd.nextInt(worst.length)) : new byte[rnd.nextInt(600)];
@@ -1715,6 +1732,94 @@ public final class ShipyardTests {
             double[] at = Land.Frame.of(p, ShipMesh.middle(ship, p)).at((q.x() - Rooms.CELL_X) * Rooms.ACROSS + 3, q.y() * Rooms.UP + 2.5, (q.z() - Rooms.CELL_Z) * Rooms.ACROSS + 3), is = ShipMesh.middle(ship, q);
             check("the middle of a room is the middle of its module", Math.abs(at[0] - is[0]) + Math.abs(at[1] - is[1]) + Math.abs(at[2] - is[2]) < 1e-4);
         }
+    }
+
+    /** A tile of the innermost ring at the middle of the world, with a sea and a tree on every so many samples. */
+    private static Land.Tile landTile(java.util.function.IntBinaryOperator ground, int sea, int trees) {
+        Land.Look grass = new Land.Look(1, 2, 3, 0, -1, -1), wet = new Land.Look(4, 4, 4, 0, -1, -1), leaves = new Land.Look(5, 6, 5, 0, -1, -1);
+        int[] high = new int[Land.ALL], water = new int[Land.ALL], tall = new int[Land.ALL];
+        Land.Look[] look = new Land.Look[Land.ALL], leaf = new Land.Look[Land.ALL];
+        for (int n = 0; n < Land.ALL; n++) {
+            high[n] = ground.applyAsInt(n % Land.POINTS * Land.STEP, n / Land.POINTS * Land.STEP);
+            boolean sunk = high[n] < sea;
+            water[n] = sunk ? sea : Land.NOTHING;
+            look[n] = sunk ? wet : grass;
+            if (trees > 0 && n % trees == 0 && !sunk) {
+                tall[n] = 7;
+                leaf[n] = leaves;
+            }
+        }
+        return Land.Tile.of(high, water, look, tall, leaf);
+    }
+
+    /** Far land is made of blocks again: whole steps, level water, and no hole between two columns. */
+    static void landShape() {
+        java.util.function.IntBinaryOperator hills = (x, z) -> (int) (66 + 14 * Math.sin(x / 11.0) * Math.cos(z / 17.0));
+        Land.Tile tile = landTile(hills, 63, 5);
+        for (int ring = 0; ring < Land.RINGS; ring++) {
+            Land.Spot at = new Land.Spot(ring, 0, 0);
+            int wide = LandShape.wide(ring), n = Land.SIDE * LandShape.split(ring);
+            int[] top = new int[n * n], covered = new int[n * n];
+            int[] faces = {0, 0, 0};
+            java.util.Map<LandShape.Way, java.util.BitSet> walls = new java.util.EnumMap<>(LandShape.Way.class);
+            for (LandShape.Way way : LandShape.Way.values()) walls.put(way, new java.util.BitSet());
+            boolean[] ok = {true, true};
+            LandShape.of(at, tile, (i, k) -> 0, (way, part, look, x0, y0, z0, x1, y1, z1) -> {
+                faces[0]++;
+                if (part == LandShape.Part.LEAVES || part == LandShape.Part.TRUNK) {
+                    faces[2]++;
+                    return;
+                }
+                boolean sea = part == LandShape.Part.WATER;
+                if (sea && Math.abs(y1 - (63 - LandShape.DIP)) > 1e-4) ok[0] = false;
+                if (!sea && (y0 != Math.rint(y0) || y1 != Math.rint(y1))) ok[1] = false;
+                int from = (int) x0 / wide, back = (int) z0 / wide, to = (int) x1 / wide, front = (int) z1 / wide;
+                if (way == LandShape.Way.UP) for (int k = back; k < front; k++) for (int i = from; i < to; i++) {
+                    covered[k * n + i]++;
+                    top[k * n + i] = sea ? 63 : (int) y1;
+                }
+                else for (int k = back; k < Math.max(front, back + 1); k++) for (int i = from; i < Math.max(to, from + 1); i++)
+                    for (int y = (int) Math.floor(y0); y < Math.ceil(y1); y++) walls.get(way).set((k * (n + 1) + i) * 512 + y + 100);
+            });
+            check("ring " + ring + ": water is level, and ground stands in whole blocks", ok[0] && ok[1]);
+            check("ring " + ring + ": every column has one top", Arrays.stream(covered).allMatch(c -> c == 1));
+            check("ring " + ring + ": trees stand on it", faces[2] > 20);
+            check("ring " + ring + ": far fewer faces than columns have: " + faces[0], faces[0] < n * n * 1.6);
+            int shore = 0;
+            for (int n1 = 0; n1 < top.length; n1++) if (top[n1] < 63) shore++;
+            check("ring " + ring + ": no ground lies below the sea's level beside it: " + shore, shore == 0);
+            int holes = 0;
+            for (int k = 0; k < n; k++) for (int i = 1; i < n; i++) {
+                int a = top[k * n + i - 1], b = top[k * n + i];
+                for (int y = Math.min(a, b); y < Math.max(a, b); y++) if (!walls.get(a > b ? LandShape.Way.EAST : LandShape.Way.WEST).get((k * (n + 1) + i) * 512 + y + 100)) holes++;
+                a = top[(i - 1) * n + k];
+                b = top[i * n + k];
+                for (int y = Math.min(a, b); y < Math.max(a, b); y++) if (!walls.get(a > b ? LandShape.Way.SOUTH : LandShape.Way.NORTH).get((i * (n + 1) + k) * 512 + y + 100)) holes++;
+            }
+            check("ring " + ring + ": no hole between two columns: " + holes, holes == 0);
+        }
+        // The nearest ring has the ground exactly where it was sampled, and nothing where a finer tile or a chunk is.
+        int[] off = {0, 0};
+        LandShape.of(new Land.Spot(0, 0, 0), landTile(hills, 0, 0), (i, k) -> i < 8 ? 1 : 0, (way, part, look, x0, y0, z0, x1, y1, z1) -> {
+            if (x1 < 32) off[0]++;
+            if (way != LandShape.Way.UP) return;
+            for (int z = (int) z0; z < z1; z++) for (int x = (int) x0; x < x1; x++) if (x % 4 == 0 && z % 4 == 0 && y1 != hills.applyAsInt(x, z)) off[1]++;
+        });
+        check("nothing is drawn where something finer is: " + off[0], off[0] == 0);
+        check("the ground is where it was sampled: " + off[1], off[1] == 0);
+        // A spring on a slope is not a sheet of water in the air.
+        Land.Look grass = new Land.Look(1, 2, 3, 0, -1, -1), wet = new Land.Look(4, 4, 4, 0, -1, -1);
+        int[] high = new int[Land.ALL], water = new int[Land.ALL], hung = {0};
+        Land.Look[] look = new Land.Look[Land.ALL];
+        for (int n = 0; n < Land.ALL; n++) {
+            high[n] = 100 - n % Land.POINTS * 3;
+            water[n] = n == 5 * Land.POINTS + 5 ? high[n] + 1 : Land.NOTHING;
+            look[n] = n == 5 * Land.POINTS + 5 ? wet : grass;
+        }
+        LandShape.of(new Land.Spot(1, 0, 0), Land.Tile.of(high, water, look, new int[Land.ALL], new Land.Look[Land.ALL]), (i, k) -> 0, (way, part, l, x0, y0, z0, x1, y1, z1) -> {
+            if (part == LandShape.Part.WATER) hung[0]++;
+        });
+        check("no water hangs in the air: " + hung[0], hung[0] == 0);
     }
 
     private static boolean covers(List<Land.Spot> round, int ring, double x, double z) {
@@ -1804,6 +1909,32 @@ public final class ShipyardTests {
         check(s.name() + ": every room is reached", r.pieces().keySet().containsAll(r.facing().keySet()) && been.size() == r.pieces().values().stream().filter(p -> p == Rooms.Piece.FREE || p == Rooms.Piece.LADDER).count());
         check(s.name() + ": it fits its plot", r.pieces().keySet().stream().allMatch(p -> p.x() >= Rooms.LOW_X && p.y() >= 0 && p.z() >= Rooms.LOW_Z && p.x() < Rooms.LOW_X + Rooms.WIDE && p.y() < Rooms.HIGH && p.z() < Rooms.LOW_Z + Rooms.LONG));
         for (Rooms.Piece p : new Rooms.Piece[]{Rooms.Piece.DOOR, Rooms.Piece.DISPLAY}) check(s.name() + ": has a " + p, r.pieces().containsValue(p));
+            check(s.name() + ": its door is two wide and three high for each bay door", r.pieces().values().stream().filter(x -> x == Rooms.Piece.DOOR).count() == 2L * Rooms.DOOR_HIGH * s.of(ModuleKind.BAY_DOOR).size());
+    }
+
+    /** When a bay door stands open to walk through, and what it says when it doesn't: the first reason that holds. */
+    static void doorStates() {
+        var S = dev.primordia.core.voyage.ShipDoor.State.class.getEnumConstants();
+        java.util.function.Function<boolean[], dev.primordia.core.voyage.ShipDoor.State> of = b -> dev.primordia.core.voyage.ShipDoor.state(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7] ? 0.2 : 0);
+        //                              door   space  docked work   crippled ground still  ramp up
+        check("landed, at rest, ramp down: open", of.apply(new boolean[]{true, false, false, false, false, true, true, false}).open());
+        String[] why = {"NONE", "SPACE", "DOCKED", "WORK", "CRIPPLED", "FLYING", "MOVING", "RAMP"};
+        for (int k = 0; k < why.length; k++) {
+            boolean[] b = {true, false, false, false, false, true, true, false};
+            b[k] = k == 0 || k == 5 || k == 6 ? false : true;
+            check("shut: " + why[k], of.apply(b).name().equals(why[k]) && !of.apply(b).open());
+            // Whatever else is so as well, an earlier reason is the one given.
+            for (int later = k + 1; later < why.length; later++) b[later] = later == 5 || later == 6 ? false : true;
+            check("the first reason is given: " + why[k], of.apply(b).name().equals(why[k]));
+        }
+        check("each has its own line", java.util.Arrays.stream(S).map(dev.primordia.core.voyage.ShipDoor.State::key).distinct().count() == S.length);
+        String lang;
+        try {
+            lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        for (var st : S) if (st != dev.primordia.core.voyage.ShipDoor.State.NONE) check("the display can say " + st, lang.contains("\"primordia.msg." + st.key() + "\""));
     }
 
     /** The ship with this room joined where it can be walked to, or as it was if there is no such place. */
@@ -1831,6 +1962,10 @@ public final class ShipyardTests {
             check("every room of a ship by " + own + " is fitted out so, and all of its shell", s.looks().values().stream().allMatch(k -> k.style() == own && k.other() == own)
                     && s.pieces().entrySet().stream().allMatch(e -> (e.getValue() == Rooms.Piece.FREE) != s.looks().containsKey(e.getKey())));
             looks.addAll(s.looks().values());
+            screens(l);
+            screens(l.place(new Placed("hold", 1, 1, 4)));
+            RoomKind room = Modules.get(m[1]).orElseThrow().room();
+            check("the places in " + m[1] + " know what room they are in", s.kinds().containsValue(room) && s.pieces().keySet().stream().filter(k -> s.kind(k.x(), k.y(), k.z()).isPresent()).allMatch(k -> s.kind(k.x(), k.y(), k.z()).get() == room));
             // Beside a cabin of another maker: the wall between is by each on its own side.
             String other = own == Inside.IRON ? "dome_store" : "iron_store";
             Inside next = own == Inside.IRON ? Inside.DOME : Inside.IRON;
@@ -1840,9 +1975,10 @@ public final class ShipyardTests {
             check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("hold", 1, 1, 4))).pieces()));
             looks.addAll(two.looks().values());
         }
+        for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
-        for (Inside.Detail d : Inside.Detail.values()) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
+        for (Inside.Detail d : Inside.Detail.values()) if (d != Inside.Detail.BURST) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
         var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
         for (String b : List.of("ship_wall", "ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine", "ship_lamp", "ship_window", "ship_helm",
                 "ship_dash", "ship_seat", "ship_console", "ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench", "ship_gun_desk", "ship_medic", "ship_engine_board", "ship_study_bench", "ship_chart_table",
@@ -1858,6 +1994,36 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+    }
+
+    /** A ship's wall screens: each once, two blocks side by side on a wall of the room it is about, with nothing before them; the door's always. */
+    private static void screens(ShipLayout l) {
+        Rooms.Shell r = Rooms.of(l);
+        for (Inside.Detail d : Inside.Detail.values()) {
+            if (!d.live()) continue;
+            List<Map.Entry<Rooms.Spot, Inside.Look>> on = r.looks().entrySet().stream().filter(e -> e.getValue().detail() == d).toList();
+            check(l.name() + ": " + d + " is there once or not at all", on.isEmpty() || on.size() == 2);
+            if (d == Inside.Detail.OUTSIDE) check(l.name() + ": the bay door's room says what is outside", on.size() == 2);
+            if (on.size() != 2) continue;
+            Rooms.Spot a = on.get(0).getKey(), b = on.get(1).getKey();
+            Side out = on.get(0).getValue().facing();
+            check(l.name() + ": " + d + " is two blocks side by side on one wall", a.y() == b.y() && out == on.get(1).getValue().facing() && Math.abs(a.x() - b.x()) == (out.x == 0 ? 1 : 0) && Math.abs(a.z() - b.z()) == (out.z == 0 ? 1 : 0));
+            for (Rooms.Spot s : List.of(a, b)) check(l.name() + ": nothing stands before " + d, r.at(s.x() + out.x, s.y(), s.z() + out.z) == Rooms.Piece.FREE);
+        }
+        check(l.name() + ": no room is drawn with a burst panel", r.looks().values().stream().noneMatch(x -> x.detail() == Inside.Detail.BURST));
+        Set<Rooms.Spot> burst = new java.util.HashSet<>();
+        for (PowerSystem s : PowerSystem.values()) {
+            var at = dev.primordia.core.voyage.ship.Bursts.panel(l, r, s, burst, x -> true);
+            check(l.name() + ": a panel of its own can burst for " + s, at.isPresent() && burst.add(at.get()));
+            if (at.isEmpty()) continue;
+            Inside.Look x = r.looks().get(at.get());
+            check(l.name() + ": it is seen from a room and hides no screen", !x.detail().live() && r.pieces().get(at.get()) == Rooms.Piece.WALL
+                    && r.pieces().get(dev.primordia.core.voyage.ship.Bursts.before(at.get(), x.facing())) == Rooms.Piece.FREE);
+        }
+        check(l.name() + ": with no wall free none bursts", dev.primordia.core.voyage.ship.Bursts.panel(l, r, PowerSystem.ENGINES, Set.of(), x -> false).isEmpty());
+        List<dev.primordia.core.voyage.ship.ShipBoards.Block> plan = dev.primordia.core.voyage.ship.ShipBoards.plan(l);
+        check(l.name() + ": seen from above it has its nose first and its left at 0", plan.stream().mapToInt(c -> c.along()).min().orElse(-1) == 0 && plan.stream().mapToInt(c -> c.across()).min().orElse(-1) == 0
+                && plan.stream().map(c -> List.of(c.along(), c.across())).distinct().count() == plan.size());
     }
 
     /** Parts laid out one by one: whichever way they are turned and whatever joins them, all in them is there to use and can be walked to. */
@@ -2458,8 +2624,38 @@ public final class ShipyardTests {
                 // A cockpit's belly and flanks may bulge out of its cells too: a wide head is broader than the neck it sits on.
                 boolean bulges = Modules.get(id).orElseThrow().kind() == ModuleKind.COCKPIT && j.with().equals("open");
                 double down = bulges && j.sides().equals(Set.of(Side.DOWN)) ? 5.5 : 1.5, left = bulges && j.sides().equals(Set.of(Side.LEFT)) ? 5.5 : 1.5, right = bulges && j.sides().equals(Set.of(Side.RIGHT)) ? 5.5 : 1.5;
+                // A bay door's frame stands before its way out, which is always clear, and up past its cell: the doorway is taller than a deck.
+                if (Modules.get(id).orElseThrow().kind() == ModuleKind.BAY_DOOR && j.with().equals("open") && j.sides().equals(Set.of(Modules.get(id).orElseThrow().open()))) {
+                    up = 11.5;
+                    right = Math.max(right, 2.5);
+                }
                 check(id + "'s joints stay by its cell", b.x0() >= -left && b.y0() >= -down && b.z0() >= -back && b.x1() <= 16 * z.wide() + right && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
             }
+        }
+        // Every bay door has a doorway to walk through upright: a frame round it, and nothing of the module in it before the hinge.
+        for (String id : Modules.ids()) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            if (v.kind() != ModuleKind.BAY_DOOR) continue;
+            ShipAnim.Anim hinge = v.boxes().stream().flatMap(x -> x.anims().stream()).filter(x -> x.on() == ShipAnim.On.RAMP && x.does() == ShipAnim.Does.SWING).findFirst().orElseThrow();
+            boolean front = v.open() == Side.FRONT;
+            float mid = hinge.at()[front ? 0 : 2], sill = hinge.at()[1], out = hinge.at()[front ? 2 : 0];
+            float wide = (float) (dev.primordia.core.voyage.ShipDoor.WIDE * 4), high = (float) (dev.primordia.core.voyage.ShipDoor.HIGH * 8); // sixteenths of a cell 4 blocks wide and 2 high
+            check(id + " opens to the front or the right", front || v.open() == Side.RIGHT);
+            boolean clear = true, jambs = false, lintel = false;
+            for (ShipMesh.Box x : v.boxes()) {
+                if (x.moves() != ShipMesh.Moves.STILL) continue;
+                float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o1 = front ? x.z1() : x.x1();
+                clear &= !(o1 > out + 0.2f && a1 > mid - wide / 2 + 0.01f && a0 < mid + wide / 2 - 0.01f && x.y1() > sill + 0.01f && x.y0() < sill + high - 0.01f);
+            }
+            check(id + " has nothing of its own in its doorway", clear);
+            for (ModuleVariant.Joint j : Modules.joints(id)) if (j.with().equals("open") && j.sides().equals(Set.of(v.open()))) for (ShipMesh.Box x : j.boxes()) {
+                float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o0 = front ? x.z0() : x.x0();
+                jambs |= a1 <= mid - wide / 2 + 0.01f && x.y1() >= sill + high - 0.01f && x.y0() <= sill && o0 >= out - 0.01f;
+                lintel |= a0 <= mid - wide / 2 && a1 >= mid + wide / 2 && Math.abs(x.y0() - (sill + high)) < 0.01f;
+            }
+            check(id + " has a frame round a doorway two blocks wide and 2.6 high", jambs && lintel);
+            // Its ramp is no wider than the doorway, or it would fold up through the jambs.
+            check(id + "'s ramp fits between its jambs", v.boxes().stream().filter(x -> x.moves() == ShipMesh.Moves.RAMP).allMatch(x -> (front ? x.x0() : x.z0()) >= mid - wide / 2 - 0.05f && (front ? x.x1() : x.z1()) <= mid + wide / 2 + 0.05f)); // pieces that slide past each other lie a hair apart
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }

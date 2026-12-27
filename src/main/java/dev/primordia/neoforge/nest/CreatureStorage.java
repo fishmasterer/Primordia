@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -52,7 +53,7 @@ public final class CreatureStorage extends SavedData {
     }
 
     /** It is well: no longer on the list of recovering ones. */
-    void well(UUID owner, Fainting.Recovering r) {
+    public void well(UUID owner, Fainting.Recovering r) {
         List<Fainting.Recovering> list = recovering.get(owner);
         if (list == null) return;
         list.remove(r);
@@ -67,6 +68,11 @@ public final class CreatureStorage extends SavedData {
     /** {@code owner}'s stored creatures, oldest first (a copy of the list; the tags are the saved ones). */
     public List<CompoundTag> of(UUID owner) {
         return List.copyOf(stored.getOrDefault(owner, List.of()));
+    }
+
+    /** One of a player's stored creatures as it was saved, still stored. */
+    public Optional<CompoundTag> stored(UUID owner, UUID creature) {
+        return stored.getOrDefault(owner, List.of()).stream().filter(t -> t.hasUUID("UUID") && t.getUUID("UUID").equals(creature)).findFirst();
     }
 
     public int size(UUID owner) {

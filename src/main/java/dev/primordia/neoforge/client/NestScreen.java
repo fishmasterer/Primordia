@@ -86,7 +86,7 @@ public class NestScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         NestFrame.camp = nest.camp();
-        for (var b : NestFrame.townButtons(font, NestFrame.frame(width, height), NestFrame.TAB_NEST)) addRenderableWidget(b);
+        for (var b : NestFrame.buttons(font, NestFrame.frame(width, height), NestFrame.TAB_NEST, nest.pos())) addRenderableWidget(b);
         Tidepool.Rect f = frame();
         int top = f.y() + NestFrame.top() - cut(), rx = rightX(f);
         evolve = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.evolve")), b -> send(NestActionPayload.EVOLVE),

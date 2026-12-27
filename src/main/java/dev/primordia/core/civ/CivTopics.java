@@ -17,6 +17,8 @@ public enum CivTopics {
     WAR_MAP("war_map", Facts::warDue),
     /** The first building stands: the Jobs page and its crews. */
     CREWS("crews", f -> f.standing() >= 1),
+    /** Another building stands, so there are numbers to read: the town sheet and what idle builders do. */
+    TOWN_SHEET("town_sheet", f -> f.standing() >= 2),
     /** The first rival city is met: how its people live, on its Atlas card. */
     CITY_SHEET("city_sheet", f -> f.citiesMet() > 0),
     /** A second city is met: who rules whom begins to matter. */

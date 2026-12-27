@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.NestRoles;
+import dev.primordia.neoforge.tribe.TribeGoals;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.job.Jobs;
@@ -152,6 +153,11 @@ public final class NestWorkGameTests {
     @GameTest(template = "floor", batch = "nestwork_gather", timeoutTicks = 1200)
     public static void gathererFeedsTheNest(GameTestHelper helper) {
         NestBlockEntity nest = nest(helper, 2);
+        // With room left in its load it also gathers from the grass and water another test left outside this one's walls,
+        // where it can't get to: whatever it would pick goes first.
+        for (BlockPos q : BlockPos.betweenClosed(nest.getBlockPos().offset(-32, -8, -32), nest.getBlockPos().offset(32, 8, 32)))
+            if (!helper.getLevel().getFluidState(q).isEmpty() || TribeGoals.harvestValue(helper.getLevel(), q, helper.getLevel().getBlockState(q)) > 0 || TribeGoals.forageValue(helper.getLevel(), q) > 0)
+                helper.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         for (int x = 0; x < 3; x++) {
             helper.setBlock(new BlockPos(x, 0, 6), Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
             helper.setBlock(new BlockPos(x, 1, 6), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));

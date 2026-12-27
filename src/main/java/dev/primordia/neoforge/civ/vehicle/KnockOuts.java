@@ -24,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -43,6 +42,11 @@ public final class KnockOuts {
     /** Whether a vehicle beaten here is only knocked out: its town is in a siege, a raid or a siege between towns here. */
     static boolean spared(ServerLevel level, VehicleEntity v) {
         return v.sortie() != null || v.town() != null && in(level.getServer(), level, v.town(), v.position(), false);
+    }
+
+    /** Whether a vehicle is in the middle of a fight of its town's. */
+    static boolean fighting(ServerLevel level, VehicleEntity v) {
+        return v.town() != null && in(level.getServer(), level, v.town(), v.position(), true);
     }
 
     private static boolean in(MinecraftServer server, ServerLevel level, UUID town, Vec3 at, boolean fighting) {
@@ -78,21 +82,33 @@ public final class KnockOuts {
 
     private static boolean atHome(ServerLevel level, VehicleEntity v) {
         return home(level.getServer(), v).map(h -> h.dimension().equals(level.dimension())
-                && h.pos().closerToCenterThan(v.position(), VehicleRules.REFIT_RANGE * 2)).orElse(true);
+                && h.pos().closerToCenterThan(v.position(), VehicleRules.REFIT_RANGE)).orElse(true);
     }
 
     static void tow(ServerLevel level, VehicleEntity v) {
         tow(level, v, "civ.vehicles.towed_home");
     }
 
-    /** Takes a vehicle back to where it belongs, and tells its town so in these words. */
+    /** Takes a vehicle back to where it belongs, on to its pad or beside that if it is taken, and tells its town so in these words. */
     static void tow(ServerLevel level, VehicleEntity v, String says) {
         GlobalPos home = home(level.getServer(), v).orElse(null);
         ServerLevel to = home == null ? null : level.getServer().getLevel(home.dimension());
         if (to == null) return;
-        // Round the Workshop, each vehicle on its own side of it.
-        double a = Math.floorMod(v.getUUID().hashCode(), 8) * Math.PI / 4;
-        int x = home.pos().getX() + (int) Math.round(Math.cos(a) * 4), z = home.pos().getZ() + (int) Math.round(Math.sin(a) * 4);
+        to.getChunk(home.pos());
+        if (Pads.park(to, home.pos(), v)) {
+            tell(level.getServer(), v, says);
+            return;
+        }
+        int x, z;
+        if (to.getBlockState(home.pos()).is(Vehicles.WORKSHOP.get())) { // to either side of the pad
+            var c = Pads.beside(Pads.of(to, home.pos()), v);
+            x = c.x();
+            z = c.z();
+        } else { // round the Hall, each vehicle on its own side of it
+            double a = Math.floorMod(v.getUUID().hashCode(), 8) * Math.PI / 4;
+            x = home.pos().getX() + (int) Math.round(Math.cos(a) * 4);
+            z = home.pos().getZ() + (int) Math.round(Math.sin(a) * 4);
+        }
         to.getChunk(x >> 4, z >> 4);
         int y = to.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (Math.abs(y - home.pos().getY()) > 4) { // a roof or a pit: beside the Workshop itself instead
@@ -101,34 +117,32 @@ public final class KnockOuts {
             y = home.pos().getY() + 1;
         }
         tell(level.getServer(), v, says);
-        Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
-        if (to == level) v.teleportTo(at.x, at.y, at.z);
-        else v.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, v.getYRot(), 0, DimensionTransition.DO_NOTHING));
+        Pads.move(to, v, new Vec3(x + 0.5, y, z + 0.5));
     }
 
-    /** Using a knocked-out vehicle: beside a Vehicle Workshop, a quarter of its cost starts the mending; else it says so. */
+    /** Using a knocked-out vehicle: near a Vehicle Workshop it is winched on to the pad, and a quarter of its cost starts the mending; else it says so. */
     public static boolean repair(ServerPlayer p, VehicleEntity v) {
         ServerLevel level = p.serverLevel();
         Map<String, Integer> cost = EngineRules.repairCost(v.design());
         StringJoiner needs = new StringJoiner(", ");
-        boolean has = true;
-        for (var e : cost.entrySet()) {
-            needs.add(e.getValue() + " " + Vehicles.itemWords(e.getKey()));
-            has &= Vehicles.count(p, e.getKey()) >= e.getValue();
-        }
+        cost.forEach((k, n) -> needs.add(n + " " + Vehicles.itemWords(k)));
         Optional<BlockPos> workshop = BlockPos.findClosestMatch(v.blockPosition(), VehicleRules.REFIT_RANGE, VehicleRules.REFIT_RANGE,
                 b -> level.isLoaded(b) && level.getBlockState(b).is(Vehicles.WORKSHOP.get()));
         if (workshop.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.knocked_out_mend_at_workshop", VehicleRules.REFIT_RANGE);
             return false;
         }
-        if (!p.getAbilities().instabuild) {
-            if (!has) {
-                Notify.bar(p, Notify.Tone.HINT, "civ.vehicles.mending_takes", needs.toString());
-                return false;
-            }
-            for (var e : cost.entrySet()) Vehicles.take(p, e.getKey(), e.getValue());
+        boolean busy = level.getBlockEntity(workshop.get()) instanceof VehicleWorkshopBlockEntity be && be.building().isPresent();
+        var blocked = busy ? Optional.of(Notify.text("civ.vehicles.pad.building")) : Pads.blocked(level, workshop.get(), v);
+        if (blocked.isPresent()) {
+            Notify.bar(p, Notify.Tone.HINT, "civ.vehicles.pad.not_mended", blocked.get());
+            return false;
         }
+        if (Pads.pay(p, workshop.get(), v.town() == null ? new UUID(0, 0) : v.town(), cost).isPresent()) {
+            Notify.bar(p, Notify.Tone.HINT, "civ.vehicles.mending_takes", needs.toString());
+            return false;
+        }
+        Pads.park(level, workshop.get(), v);
         v.setHome(workshop.get());
         int ticks = EngineRules.vehicleRepairTicks(v.design());
         v.startRefit(v.design(), level.getGameTime() + ticks);

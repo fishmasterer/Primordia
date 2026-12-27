@@ -62,7 +62,7 @@ public final class BattleOrdersClient {
     /** Blocks a drag has to be before it draws a line. */
     private static final double DRAWN = 2.5;
     /** The letters that give orders, which do nothing else meanwhile. */
-    private static final Set<Integer> LETTERS = Set.of(GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_G);
+    private static final Set<Integer> LETTERS = Set.of(GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_B);
 
     private static List<FieldGroupsPayload.Row> groups = List.of();
     /** Which sorts of troop the next order is for, a bit each. */
@@ -221,6 +221,9 @@ public final class BattleOrdersClient {
             case GLFW.GLFW_KEY_R -> give(FieldCommand.Say.HOLD);
             case GLFW.GLFW_KEY_C -> give(FieldCommand.Say.SHOTS);
             case GLFW.GLFW_KEY_G -> give(FieldCommand.Say.OWN_CALL);
+            case GLFW.GLFW_KEY_B -> {
+                if (BattleHud.forming()) give(FieldCommand.Say.HORN);
+            }
             default -> {
                 return k >= GLFW.GLFW_KEY_0 && k <= GLFW.GLFW_KEY_9;
             }
@@ -323,7 +326,7 @@ public final class BattleOrdersClient {
     }
 
     private static BlockHitResult look(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return mc.level.clip(new ClipContext(eye, eye.add(mc.player.getLookAngle().scale(FieldCommand.REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
     }
 
@@ -353,7 +356,7 @@ public final class BattleOrdersClient {
     /** The creature looked at, nearer than {@code end}, or null. */
     @Nullable
     private static EntityHitResult who(Minecraft mc, Vec3 end) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return ProjectileUtil.getEntityHitResult(mc.level, mc.player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof CreatureEntity && e.isAlive(), 0.6f);
     }
 
@@ -414,8 +417,8 @@ public final class BattleOrdersClient {
 
     // ---- the screen -------------------------------------------------------------------------------------------
 
-    /** The letters' orders, in the order they are listed. */
-    private static final String[] KEYS = {"q", "e", "r", "f", "c", "g"};
+    /** The letters' orders, in the order they are listed, and those before the horn. */
+    private static final List<String> KEYS = List.of("q", "e", "r", "f", "c", "g"), FORMING = List.of("q", "e", "r", "f", "c", "g", "b");
     private static final int WORDS = 0xFFFAEA, PICKED = 0xFFE29A, QUIET = 0xD0BD96, SHADE = 0x780E0806;
     /** Fine pixels between two orders in the list, and the width your own health takes at the bottom left ({@link BattleHud}). */
     private static final int LINE = 14, HEALTH = 136;
@@ -446,6 +449,11 @@ public final class BattleOrdersClient {
 
     /** Darkens the edges while the orders are up, under everything else of the battle's, so that their words read without a panel. */
     static void shade(Fine f) {
+        if (Minecraft.getInstance().screen instanceof BattleWheelScreen) {
+            f.box(0, 0, f.w, f.h, 0x470E0806);
+            f.shade(0, f.h - 60, f.w, 60, 0x9E0E0806, true);
+            return;
+        }
         if (!held() || Minecraft.getInstance().screen != null) return;
         f.shade(0, 0, 120, f.h, SHADE, false);
         f.shade(0, f.h - 64, f.w, 64, SHADE, true);
@@ -487,8 +495,9 @@ public final class BattleOrdersClient {
         return true;
     }
 
-    /** Whether the groups under the map lie where your own health is. */
+    /** Whether the groups under the map or the wheel lie where your own health is. */
     static boolean overHealth(Fine f) {
+        if (Minecraft.getInstance().screen instanceof BattleWheelScreen) return true;
         if (!(Minecraft.getInstance().screen instanceof BattleMapScreen)) return false;
         Row row = Row.of(f.w, f.h, sorts().size(), true);
         return row.x - row.step / 2.0 < HEALTH;
@@ -535,16 +544,22 @@ public final class BattleOrdersClient {
         f.say(Component.literal(Tidepool.fit(font, does, room)), x, y + 28, gone ? Fine.THEM_TEXT & 0xFFFFFF : QUIET, 0.5);
     }
 
-    private static final int KEYS_H = KEYS.length * LINE + 4 + Fine.KEY_H;
+    private static List<String> letters() {
+        return BattleHud.forming() ? FORMING : KEYS;
+    }
+
+    private static int keysHigh() {
+        return letters().size() * LINE + 4 + Fine.KEY_H;
+    }
 
     private static double keysTop(Fine f, Row row) {
-        return Math.round(Math.min((f.h - 40 - KEYS_H) / 2 + 8, row.top() - KEYS_H - 4));
+        return Math.round(Math.min((f.h - 40 - keysHigh()) / 2 + 8, row.top() - keysHigh() - 4));
     }
 
     /** What each letter orders, down the left side. Returns where the last line ends. */
     private static double keys(Fine f, Row row) {
         double y = keysTop(f, row);
-        for (String k : KEYS) {
+        for (String k : letters()) {
             f.key(Tidepool.tr("battle.key." + k), 6, y, k.equals("f") && backFor >= 0);
             String says = k.equals("c") && chosen().stream().anyMatch(FieldGroupsPayload.Row::holdsShots) ? "shoot" : k.equals("f") && backFor > TAP ? "leave" : k;
             f.say(Component.literal(Tidepool.tr("battle.say." + says)), 21, y + 1, WORDS, 0);
@@ -564,7 +579,7 @@ public final class BattleOrdersClient {
                 Tidepool.tr("battle.say.shape_now", Tidepool.tr("battle.shape." + first.shape().name().toLowerCase(Locale.ROOT)))};
         int wide = 9 * 2;
         for (String s : says) wide += 12 + font.width(s);
-        double y = Math.round(f.h / 2 + 27), last = top + KEYS_H - Fine.KEY_H;
+        double y = Math.round(f.h / 2 + 27), last = top + keysHigh() - Fine.KEY_H;
         // Level with a longer line, it goes down to the last one, which is short.
         if (Math.abs(y - last) < LINE || y < last && y > top - LINE && f.w < 400) y = last;
         double x = Math.round(Math.max(f.w / 2 - wide / 2.0, y == last ? left + 8 : 0));

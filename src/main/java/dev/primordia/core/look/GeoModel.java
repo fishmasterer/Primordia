@@ -26,8 +26,14 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
      * @param pivot    point the cube turns about (pixels); only used when rotation isn't zero
      * @param rotation degrees about the model's X, then Y, then Z axes, right-handed: +X tips the top toward +Z
      *                 (the back), so a positive X rotation leans a spike backwards
+     * @param px       its size on the texture, in the sheet's pixels: more than {@code size} in a part drawn finer (primordia:grain)
      */
-    public record Cube(Vec3 origin, Vec3 size, int u, int v, double inflate, Vec3 pivot, Vec3 rotation) {
+    public record Cube(Vec3 origin, Vec3 size, int u, int v, double inflate, Vec3 pivot, Vec3 rotation, Vec3 px) {
+        /** A cube drawn at one pixel of its sheet to each of its own. */
+        public Cube(Vec3 origin, Vec3 size, int u, int v, double inflate, Vec3 pivot, Vec3 rotation) {
+            this(origin, size, u, v, inflate, pivot, rotation, size);
+        }
+
         public Vec3 centre() { return origin.add(size.scale(0.5)); }
     }
 
@@ -48,6 +54,8 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
         Map<String, Object> root = (Map<String, Object>) Json.parse(json);
         Map<String, Object> g = (Map<String, Object>) ((List<Object>) root.get("minecraft:geometry")).get(0);
         Map<String, Object> desc = (Map<String, Object>) g.get("description");
+        // A finer part is drawn at more pixels than one to a model pixel: its numbers count the sheet's pixels.
+        double fine = desc.get("primordia:grain") instanceof Number n ? 1 / n.doubleValue() : 1;
         List<Bone> bones = new ArrayList<>();
         for (Object e : (List<Object>) g.get("bones")) {
             Map<String, Object> b = (Map<String, Object>) e;
@@ -55,10 +63,10 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
             if (b.containsKey("cubes")) for (Object ce : (List<Object>) b.get("cubes")) {
                 Map<String, Object> c = (Map<String, Object>) ce;
                 if (!(c.get("uv") instanceof List<?> uv)) throw new IllegalArgumentException("cube in bone " + b.get("name") + " must use box UV");
-                cubes.add(new Cube(vec(c, "origin"), vec(c, "size"), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
-                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0, vec(c, "pivot"), vec(c, "rotation")));
+                cubes.add(new Cube(vec(c, "origin").scale(fine), vec(c, "size").scale(fine), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
+                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0, vec(c, "pivot").scale(fine), vec(c, "rotation"), vec(c, "size")));
             }
-            bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot"), vec(b, "rotation"), List.copyOf(cubes)));
+            bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot").scale(fine), vec(b, "rotation"), List.copyOf(cubes)));
         }
         int fu = 0, fv = 0;
         if (desc.get("primordia:frames") instanceof List<?> f) {

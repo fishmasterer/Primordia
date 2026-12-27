@@ -16,16 +16,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 
 /**
- * Who besides you may fly your ship, rebuild it, furnish its rooms and berth crew in it: only you, your team, or the players
+ * Who besides you may fly your ship, rebuild it, furnish its rooms, berth crew in it and open its hold: only you, your team, or the players
  * you name; and a switch that locks furnishing for everyone but you. Opened from the Shipyard.
  */
 public class ShipCrewScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
     private static final int W = 240, H = 250, ROWS = 4;
     /** The rows of rights, top to bottom, by the act each sends. */
-    private static final String[] RIGHTS = {"fly", "rebuild", "furnish", "crew"};
+    private static final String[] RIGHTS = {"fly", "rebuild", "furnish", "crew", "hold"};
+    /** How far apart the rows are, and how high their buttons. */
+    private static final int PITCH = 17, TALL = 16;
     /** How far down the name box is: below the rights and the lock. */
-    private static final int NAMES = 24 + RIGHTS.length * 20 + 26;
+    private static final int NAMES = 24 + RIGHTS.length * PITCH + 22;
     private final ShipEditorScreen shipyard;
     private VoyagePayloads.ShipEditor msg;
     private int page;
@@ -72,13 +74,14 @@ public class ShipCrewScreen extends Screen {
                 case "fly" -> c.fly();
                 case "rebuild" -> c.rebuild();
                 case "furnish" -> c.furnish();
-                default -> c.crew();
+                case "crew" -> c.crew();
+                default -> c.hold();
             };
             addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.crew.access." + a.id())), b -> send(right, a.next().id()))
-                    .bounds(x + col, f.y() + 24 + i * 20, col, 17).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.crew." + right + ".tip")))).build());
+                    .bounds(x + col, f.y() + 24 + i * PITCH, col, TALL).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.crew." + right + ".tip")))).build());
         }
         addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(c.locked() ? "voyage.crew.locked" : "voyage.crew.unlocked")), b -> send("lock", ""))
-                .bounds(x + col, f.y() + 24 + RIGHTS.length * 20, col, 17).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.crew.lock.tip")))).build());
+                .bounds(x + col, f.y() + 24 + RIGHTS.length * PITCH, col, TALL).theme(T).tooltip(Tooltip.create(Component.literal(Tidepool.tr("voyage.crew.lock.tip")))).build());
         EditBox name = new EditBox(font, x, f.y() + NAMES, w - 50, 15, Component.literal(Tidepool.tr("voyage.crew.name")));
         name.setMaxLength(16);
         name.setHint(Component.literal(Tidepool.tr("voyage.crew.name")));
@@ -126,8 +129,8 @@ public class ShipCrewScreen extends Screen {
         Tidepool.Rect f = frame();
         int x = f.x() + 12, w = f.w() - 24;
         T.titlePlate(g, font, Tidepool.tr("voyage.crew.title"), f.cx(), f.y() + 4);
-        for (int i = 0; i < RIGHTS.length; i++) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew." + RIGHTS[i]), w / 2 - 4), x, f.y() + 29 + i * 20, T.text(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew.lock"), w / 2 - 4), x, f.y() + 29 + RIGHTS.length * 20, T.text(), false);
+        for (int i = 0; i < RIGHTS.length; i++) g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew." + RIGHTS[i]), w / 2 - 4), x, f.y() + 28 + i * PITCH, T.text(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.crew.lock"), w / 2 - 4), x, f.y() + 28 + RIGHTS.length * PITCH, T.text(), false);
         List<String> names = List.copyOf(crew().named().values());
         for (int i = 0; i < ROWS && page * ROWS + i < names.size(); i++) g.drawString(font, names.get(page * ROWS + i), x + 2, rowY(i) + 3, T.text(), false);
         if (names.isEmpty()) {

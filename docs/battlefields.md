@@ -3,7 +3,7 @@
 Where field battles are fought: worlds apart from home, made from the land where two parties met. The design is
 "Field battles in Civilization" (https://claude.ai/artifact/KjBs5akL6wt41fKrqgrQiQ). This page covers the ground,
 going there and back, and the fighting. Only operators can go so far: `/primordia battlefield visit [land]` to look, `fight [troops] [tier] [land]` to
-try a battle against another species, `army [tier]` to lead the army that marches with you, with real losses, `horn` to begin early, and `leave`.
+try a battle against another species, `army [tier]` to lead the army that marches with you, with real losses, `horn` to begin early without a key, and `leave`.
 
 ```
 land, hills, water, woods, seed ── FieldPlan ──> FieldScore ── fit ──> FieldChunks ──> the world
@@ -60,8 +60,12 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 
 `Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
 
-1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind. Someone in mid-air is brought once they land.
-2. **Forming up**, for a minute. A gold line shows the zone and the battle screen counts down (a bar, for those who only look). Whoever steps out is put back, and nobody can be hurt.
+1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind. Someone in mid-air is brought once they land. A leader's view goes
+   once from behind their line across to the enemy's, in four seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
+   setting for staged moments, and it stops short where the far side hasn't loaded.
+2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field; where two
+   players lead, both have to ask. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
+   Whoever steps out is put back, and nobody can be hurt.
 3. **The horn.** Now anyone may go anywhere.
 4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from
    the middle, and they have left.
@@ -98,8 +102,47 @@ be, so walls, water and trees stop them as they would anyone. Every blow is the 
 the damage events, players' and stray shots' too. Who falls dies or lies knocked out by docs/knock-outs.md, leaves nothing,
 and if they came from a player's army is written down there at once (`FieldForce`), as is what their squads learn.
 
-A player's blows land on the other side only. Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them. The battle ends when
-nobody of one side is left standing on the field, and everyone goes home ten seconds later.
+When an army breaks, its field slows for a second (`FieldLevel.slow`): it ticks one time in three and its players' clients are told the same, and no other level is
+touched. The battle ends when nobody of one side is left standing on the field. The winners cheer, those who ran go on running, and the fallen lie where they fell. Everyone may
+stay and look round for ten minutes, and goes home by holding the orders key for a second. If another battle needs the room, whoever has stayed longest, and a minute at least, goes home first.
+
+A player's blows land on the other side only, and "The player's own fighting" says what comes of them.
+
+### The player's own fighting
+
+The rules are `Battle.played`, `roar` and `Group.captainNear`; `FieldBattle.played` brings them to the game's own damage.
+A player's blow does 1.5 times what it does elsewhere (`field_player_hurts` in `civ_tuning.json`), because troops have 2.5 times their health here.
+Troops' blows and shots do 0.65 of it to a player (`field_hurts_player`), whose health is plain while the fight lasts longer.
+
+| What the player does | What comes of it |
+| --- | --- |
+| Strikes a troop from the front | It turns the blow aside as often as it would a quick one of its own kind's, about half the time, unless it is winding up a blow. The player can then strike nobody for 12 ticks, and it hits back |
+| Strikes one that is down, held, off its balance or looking elsewhere | It can't guard, and is hurt 1.5 times as much |
+| Sprints 8 blocks and strikes | A charge: no guard stops it, it does 1.5 times as much and knocks down all but a body 1.8 times the player's size or more, as drawn. One with its horns or shields set stops it, and the player takes that troop's blow, 1.5 times as hard |
+| Holds the use button with both hands empty | Braces, as the Evade key does, and never sidesteps. The orders key takes the button for itself |
+| Braces against a troop | It holds as against any creature (`EvadeRules`), and a parry leaves the troop open. A heavy blow or a shove, which glints red, breaks it |
+| Roars | Troops of theirs within 12 blocks get 25 nerve and their group a third of that, once in 45 seconds |
+| Stands within 8 blocks of their troops | They lose half as much nerve when a friend falls or runs, as beside a captain |
+
+The view goes behind the player's own body as they arrive, and what they had comes back when they leave (`client/BattleView`; `battleFromBehind` in the
+client config turns it off, and the perspective key works as always).
+
+Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them.
+The view then follows one of their groups (`FieldFallPayload`): attack goes to the next group, use to the one before, and sneak gives back their own eyes.
+Orders point from where the view stands.
+
+## What you hear
+
+A battle can be followed with your eyes shut. The sounds are made by `tools/sounds/battle.py`, each in three or four takes and never at quite the same pitch. `FieldSounds` plays them.
+
+| What | When |
+|---|---|
+| A horn for each side | The horn: yours at once, theirs from their side of the field a moment later |
+| A captain's short call | An order is taken: rising to go, level to stay, falling to come back. The three largest groups told answer, one after the other |
+| A roar | A group of either side is told to charge, with real voices of their species over it; once in 16 seconds for each |
+| The noise of the melee | It grows with the blows near you and comes from where most of them land (`client/MeleeDin`) |
+| A low horn | An army breaks |
+| Cheering | The side that won: a few at a time for ten seconds, then one now and then |
 
 ## Meeting an army
 
@@ -131,7 +174,7 @@ Not built yet: paying to pass, yielding, leaving a rearguard, friends joining, l
 A leader's groups are run by the battle AI until they are told something, and again once they are handed back. `client/BattleOrdersClient` holds the
 keys, all of them with the orders key (H) held: 1 to 7 pick a sort of troop (more than one press adds), 0 everyone; left click sends them where you
 look, up to 64 blocks, and a drag draws the line they stand in; right click sends them at an enemy group or turns them to face the ground there; the
-wheel changes shape; Q follow, E charge, R hold, F fall back (held a second: leave the field), C shots, G back to their captain. A tap calls everyone
+wheel changes shape; Q follow, E charge, R hold, F fall back (held a second: leave the field), C shots, G back to their captain, and before the horn B sounds it. A tap calls everyone
 to you. Marks on the ground show each one's place before the button is let go, red where nobody can stand.
 
 While the key is held the screen shows, without a panel (`docs/ui-kit.md`, "The thin style"): the letters down the left, what each mouse button would do now
@@ -139,10 +182,12 @@ under the crosshair (Attack only when an enemy is looked at), a small map top ri
 how many stand and what it is doing. In a narrow window with many sorts only the one picked says what it is doing. `./gradlew runClient -Pshots=orders`
 takes pictures of it and of the map at three sizes, also with all seven sorts.
 
-Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
-orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
-are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
-button opens it, with the orders that need a place added, given where you look.
+Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`); on a controller the orders button does. It asks one thing: what
+to do, in at most eight outlined slices with a picture each. The commonest eight come first, and the right mouse button or Y turns to the rest: advance, hold
+shots, next shape, wait in reserve (22 blocks behind the front of their zone), leave the field, own call. Who it is for is the row along the bottom, moved along by
+the scroll wheel, the numbers, a click or the bumpers: everyone, one sort of troop, or Plans, what all the captains are to do (`FieldCommand.PLANS`, the three simple
+ones first), which hands every group back to them. Until the battle starts, sounding the horn has the charge's place, at the top. The middle says who is picked and what they are doing. Let go to give the order; one with a place goes where you
+look. `-Pshots=wheel` takes pictures of it.
 
 `FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
@@ -160,12 +205,15 @@ danger and the battle's own wait until the player is home (`BattleQuiet`).
 what just happened, with no number to learn but how many stand.
 
 - **One bar** of who still stands, a face and the count at each end. The pin is at your share of everyone standing.
-- **One line of words** under it when a group's mood changes, the gravest first (`core/field/FieldNews`). Before the horn it counts down.
+- **One line of words** under it when a group's mood changes, the gravest first (`core/field/FieldNews`). Before the horn it counts down, with the keys that
+  sound it now. It also says when an army breaks and whom you felled.
+- **How it ended**, once it has: a line in place of the news, and at the left what became of each sort of troop of yours: how many stand, are hurt, are dead and ran, who has
+  learnt enough for the next rank, and how many you felled yourself (`core/field/FieldTally`). It stays until you go home.
 - **A pennant over each group**, never over a single troop, with its sort and a thin line for how many are left. Yours always show, theirs while any of yours sees them.
   A gold outline wavers, a grey and ragged one runs. Those that would cover others slide up, the nearest lowest (`core/field/PennantRows`).
 - **Your health** at the bottom left, away while the order cards are up.
 - **A curve by the crosshair** on the side a troop's blow comes from, from the glint until it lands (`FieldBlowPayload`): white to guard. Red, in three pieces, is
-  for blows to step away from, which no troop has yet.
+  for heavy blows and shoves, which go through a guard: step away from those.
 
 Nerve is told in words only: steady, shaken under 65, wavering under 35, and running once broken (`core/field/GroupMood`). The server picks the word, so the enemy's number
 never leaves it. Minecraft's hotbar, hearts, food and boss bars, the pack column, goal lines and the look card are away meanwhile, and the ability slots show only

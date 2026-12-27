@@ -66,6 +66,14 @@ public final class MoteParticle extends TextureSheetParticle {
             case SLEEP -> set(44, 0.12f, 0.85f, -0.012f, 0.9f);
             case FUR, FEATHER -> set(34 + (int) (r * 16), 0.1f + r * 0.05f, 1, 0.1f, 0.88f);
             case SCALE, PLATE -> set(18 + (int) (r * 10), 0.08f + r * 0.05f, 1, 0.7f, 0.97f);
+            case INSECT -> set(80 + (int) (r * 60), 0.05f, 1, 0, 0.9f);
+            case FIREFLY -> set(120 + (int) (r * 80), 0.07f, 1, 0, 0.9f);
+            case SEED -> set(160 + (int) (r * 80), 0.08f + r * 0.03f, 0.9f, 0.008f, 0.96f);
+            case STREAK -> set(24 + (int) (r * 16), 0.14f + r * 0.08f, 0.45f, 0, 1);
+            case BUBBLE -> set(50 + (int) (r * 40), 0.04f + r * 0.05f, 0.7f, -0.05f, 0.9f);
+            case PLANKTON -> set(120 + (int) (r * 80), 0.03f + r * 0.03f, 0.6f, 0, 0.96f);
+            case SPORE -> set(140 + (int) (r * 80), 0.04f + r * 0.03f, 0.8f, 0.004f, 0.95f);
+            case GLOWDUST -> set(120 + (int) (r * 80), 0.04f + r * 0.02f, 0.9f, -0.001f, 0.95f);
             case DNA -> set(60, 0.12f + r * 0.04f, 1, 0, 0.86f);
         }
         if (kind == Motes.FUR || kind == Motes.FEATHER || kind == Motes.SCALE || kind == Motes.PLATE || kind == Motes.SHELL || kind == Motes.CLAW) oRoll = roll = r * 6.28f;
@@ -109,7 +117,7 @@ public final class MoteParticle extends TextureSheetParticle {
                 xd += 0.003 * Math.sin(age * 0.4 + lifetime);
             }
             case SCALE, PLATE, SHELL -> roll += onGround ? 0 : 0.3f;
-            case FLY -> { // about the place it was made
+            case FLY, INSECT, FIREFLY -> { // about the place it was made
                 xd += (random.nextDouble() - 0.5) * 0.07 + (homeX - x) * 0.03;
                 yd += (random.nextDouble() - 0.5) * 0.05 + (homeY - y) * 0.03;
                 zd += (random.nextDouble() - 0.5) * 0.07 + (homeZ - z) * 0.03;
@@ -123,15 +131,23 @@ public final class MoteParticle extends TextureSheetParticle {
                 yd += dy / d * pull;
                 zd += dz / d * pull;
             }
+            case SEED, SPORE, PLANKTON, GLOWDUST -> { // borne by whatever moves there
+                xd += 0.0012 * Math.sin(age * 0.05 + lifetime) + (kind == Motes.SEED ? 0.0012 : 0);
+                zd += 0.0012 * Math.cos(age * 0.04 + lifetime);
+                alpha = seen * Math.min(1, Math.min(age / 15f, (1 - t) * 4));
+            }
+            case BUBBLE -> { if (level.getFluidState(net.minecraft.core.BlockPos.containing(x, y + 0.1, z)).isEmpty()) remove(); }
+            case STREAK -> alpha = seen * (float) Math.sin(Math.PI * t);
             default -> { }
         }
+        if (kind == Motes.FIREFLY) alpha = Math.max(0, (float) Math.sin(age * 0.16 + lifetime)) * Math.min(1, (1 - t) * 4);
     }
 
     @Override
     public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
 
     @Override
-    protected int getLightColor(float partial) { return kind == Motes.HIT || kind == Motes.DNA || kind == Motes.BOND || kind == Motes.LEVEL ? LightTexture.FULL_BRIGHT : super.getLightColor(partial); }
+    protected int getLightColor(float partial) { return kind == Motes.HIT || kind == Motes.DNA || kind == Motes.BOND || kind == Motes.LEVEL || kind == Motes.FIREFLY || kind == Motes.GLOWDUST ? LightTexture.FULL_BRIGHT : super.getLightColor(partial); }
 
     /** Makes one that is only there for the air of a place. The first to go without when there are many. */
     static void ambient(Motes kind, double x, double y, double z, double vx, double vy, double vz, int rgb) {
@@ -212,6 +228,29 @@ public final class MoteParticle extends TextureSheetParticle {
         if (alive >= MOST || wanted == ParticleStatus.MINIMAL || wanted == ParticleStatus.DECREASED && Math.random() < 0.5) return;
         var p = Minecraft.getInstance().particleEngine.createParticle(kind.type(), x, y, z, vx, vy, vz);
         if (p != null) p.setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+    }
+
+    /** Bits of the body somebody had fall off them, from all over and outward: many at once, or some that were left. */
+    public static void shed(LivingEntity e, Genome old, int n, boolean burst) {
+        if (!Grounding.on()) return;
+        var r = e.getRandom();
+        Motes kind = chip(old);
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, wide = e.getBbWidth() * (0.35 + 0.2 * r.nextDouble()), out = burst ? 0.05 + r.nextDouble() * 0.12 : 0.02;
+            int rgb = r.nextInt(3) == 0 ? old.paint().accent() : r.nextInt(4) == 0 ? old.paint().detail() : old.paint().base();
+            add(kind, e.getX() + Math.cos(a) * wide, e.getY(0.15 + 0.8 * r.nextDouble()), e.getZ() + Math.sin(a) * wide, Math.cos(a) * out, burst ? 0.05 + r.nextDouble() * 0.1 : 0, Math.sin(a) * out, rgb);
+        }
+    }
+
+    /** Light drawn in to a head from round about. */
+    public static void gather(LivingEntity e, int n) {
+        if (!Grounding.on()) return;
+        var r = e.getRandom();
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, up = r.nextDouble() * 1.6 - 0.5, far = 2.2 + r.nextDouble(), flat = Math.cos(up) * far, high = Math.sin(up) * far;
+            // What one covers in its 20 ticks, slowing as it does, is about 11 times its first speed.
+            add(Motes.LEVEL, e.getX() + Math.cos(a) * flat, e.getEyeY() + high, e.getZ() + Math.sin(a) * flat, -Math.cos(a) * flat / 11, -high / 11, -Math.sin(a) * flat / 11, -1);
+        }
     }
 
     /** Counts them anew, once all have ticked. */

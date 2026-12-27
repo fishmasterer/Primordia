@@ -3,7 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.Squad;
-import dev.primordia.core.civ.war.SquadTuning;
+import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.TroopTree;
 import dev.primordia.core.genome.Genome;
@@ -171,10 +171,9 @@ public final class TroopScreen extends Screen {
         PartyKit.pips(g, tx + 2, ty + 2, t.tier());
         g.drawString(font, Tidepool.fit(font, group(t.role().group()), tw), tx, ty + 7, T.muted(), false);
         y += side + 4;
-        SquadTuning n = SquadTuning.now();
         String[][] stats = {{"health", Tidepool.tr("troops.share", Math.round(t.health() * 100))}, {"damage", Tidepool.tr("troops.share", Math.round(t.damage() * 100))},
                 {"pace", Tidepool.tr("troops.share", Math.round(t.role().speed() * 100))}, {"reach", t.role().range() == 0 ? Tidepool.tr("troops.close") : String.valueOf(t.role().range())},
-                {"price", Tidepool.number(CivTuning.money(Offers.price(t, false)))}, {"wage", Tidepool.number(CivTuning.money(Squad.Rank.at(t.tier()).wage() * n.wage() * n.hire()))}};
+                {"price", Tidepool.number(CivTuning.money(Offers.price(t, false)))}, {"wage", Tidepool.number(CivTuning.money(SquadRules.wage(Squad.Rank.at(t.tier()))))}};
         int across = w >= 128 ? 2 : 1, half = across == 2 ? w / 2 - 3 : w;
         for (int i = 0; i < stats.length; i++) {
             int sx = x + i % across * (half + 6), sy = y + i / across * 10;

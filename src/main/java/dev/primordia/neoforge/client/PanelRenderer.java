@@ -3,8 +3,10 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.primordia.core.voyage.ship.LarderShelf;
 import dev.primordia.core.voyage.ship.Places;
 import dev.primordia.core.voyage.ship.RideRules;
+import dev.primordia.core.voyage.ship.ShipBoards;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.client.gui.Font;
@@ -22,12 +24,13 @@ import java.util.List;
 /**
  * What the dashboards in a ship's rooms show, from what this client knows of the ship's flight ({@link RideClient}): its
  * speed, height, heading, hull and energy at the helm; beside it a map of the land and the ships round it; and at the engine
- * station how hard the engines push. The screen is where {@code tools/art/make_ship_rooms.py} has it in the model.
+ * station how hard the engines push. The wall screens and the rooms' stations show what the server tells of the ship ({@link ShipBoards}).
+ * The screen is where {@code tools/art/make_ship_rooms.py} has it in the model.
  */
 final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEntity> {
     /** The size of a screen, 128 of these to a block. */
     private static final int WIDE = 120, HIGH = 72;
-    private static final int TEXT = 0xFFE8F4F0, FAINT = 0xFF7F97A0, TEAL = 0xFF6AE8D8, ORANGE = 0xFFE8A23C, RED = 0xFFE0503C, LINE = 0xFF2C4650, DARK = 0xFF11161C;
+    private static final int TEXT = 0xFFE8F4F0, FAINT = 0xFF7F97A0, TEAL = 0xFF6AE8D8, ORANGE = 0xFFE8A23C, RED = 0xFFE0503C, GREEN = 0xFF5FD38A, LINE = 0xFF2C4650, DARK = 0xFF11161C;
     /** Squares of the map to a side, their size on the screen, and the blocks each one stands for. */
     private static final int MAP = 21, DOT = 3, BLOCKS = 12;
     /** How far out the gunner's sight reaches, in blocks. */
@@ -67,6 +70,10 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         }
         VoyagePayloads.Ride r = RideClient.now();
         RideRules.Place at = r == null ? null : RideClient.place(partial);
+        if (be.getBlockState().getBlock() instanceof Interiors.WallBlock) {
+            wall(be, r, pose, buffers);
+            return;
+        }
         boolean medic = be.getBlockState().is(Interiors.MEDIC.get()), lab = be.getBlockState().is(Interiors.STUDY_BENCH.get()),
                 table = be.getBlockState().is(Interiors.CHART_TABLE.get()); // these show parked too
         if (at == null && !medic && !lab && !table) return;
@@ -94,6 +101,112 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         else if (be.getBlockState().is(Interiors.ENGINE_BOARD.get())) board(s, r);
         else engines(s, r, RideClient.thrust());
         pose.popPose();
+    }
+
+    /** A wall screen is twice as wide as its block, and drawn by the left one of its two. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(Interiors.PanelBlockEntity be) {
+        var box = new net.minecraft.world.phys.AABB(be.getBlockPos());
+        return be.getBlockState().getBlock() instanceof Interiors.WallBlock ? box.inflate(1) : box;
+    }
+
+    private void wall(Interiors.PanelBlockEntity be, VoyagePayloads.Ride r, PoseStack pose, MultiBufferSource buffers) {
+        var state = be.getBlockState();
+        var what = state.getValue(Interiors.WallBlock.DETAIL);
+        var out = state.getValue(Interiors.PanelBlock.FACING);
+        if (!what.live() || be.getLevel() == null) return; // the wall had one before a refit
+        var right = be.getLevel().getBlockState(be.getBlockPos().relative(out.getCounterClockWise()));
+        if (!(right.getBlock() instanceof Interiors.WallBlock) || right.getValue(Interiors.WallBlock.DETAIL) != what || right.getValue(Interiors.PanelBlock.FACING) != out) return;
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-out.toYRot()));
+        pose.translate(0.5, 0, 0.5 + 1.1 / 16);
+        pose.scale(1 / 70f, -1 / 70f, 1 / 70f);
+        pose.translate(-WIDE / 2f, -HIGH / 2f, 0);
+        Screen s = new Screen(pose, buffers);
+        s.box(0, 0, WIDE, HIGH, DARK);
+        pose.translate(0, 0, 0.4f);
+        ShipBoards b = RideClient.boards();
+        switch (what) {
+            case OUTSIDE -> outside(s, b, r);
+            case CARGO -> cargo(s, b.cargo());
+            case JOURNEY -> journey(s, b);
+            default -> {}
+        }
+        pose.popPose();
+    }
+
+    private void head(Screen s, Component title, int colour, Component right) {
+        s.fit(title, 8, 5, colour, 0, right == null ? WIDE - 16 : WIDE - 56);
+        if (right != null) s.fit(right, WIDE - 8, 5, FAINT, 1, 36);
+        s.box(6, 15, WIDE - 6, 16, LINE);
+    }
+
+    private static Component world(String name) {
+        return name.isEmpty() ? ui("home") : Component.literal(name);
+    }
+
+    /** By the bay door: the world outside, what of it gets at the body of whoever looks, and what would keep that off. */
+    private void outside(Screen s, ShipBoards b, VoyagePayloads.Ride r) {
+        head(s, b.space() ? ui("outside.space") : Component.translatable("primordia.ui.voyage.panel.outside", world(b.world())), TEAL, null);
+        int sky = r == null ? 0x8FB4D8 : r.sky();
+        if (b.space()) for (int i = 0; i < 24; i++) s.box(8 + i * 37 % 34, 20 + i * 53 % 34, 9 + i * 37 % 34, 21 + i * 53 % 34, 0xFFB8C8D8);
+        else ball(s, 25, 38, 16, sky);
+        int x = 48, y = 20;
+        var gets = b.dangers().stream().filter(d -> !d.kept()).toList();
+        for (ShipBoards.Danger d : b.dangers()) {
+            if (y > 40) break;
+            s.fit(Component.translatable("primordia.ui.voyage.hazard." + d.hazard()), x, y, d.kept() ? GREEN : RED, 0, 30);
+            s.fit(ui(d.kept() ? "outside.kept" : "outside.gets"), WIDE - 8, y, FAINT, 1, 32);
+            y += 10;
+        }
+        if (b.dangers().isEmpty()) s.fit(ui("outside.safe"), x, y, GREEN, 0, WIDE - x - 8);
+        if (r != null && !b.space()) {
+            long hour = Math.floorMod(r.time(), 24000L);
+            Component light = ui(hour < 12000 ? "outside.day" : hour < 13800 ? "outside.dusk" : hour < 22200 ? "outside.night" : "outside.dawn");
+            s.fit(r.thunder() > 0.2f ? ui("outside.storm") : r.rain() > 0.2f ? Component.translatable("primordia.ui.voyage.panel.outside.wet", light) : light, x, 48, TEXT, 0, WIDE - x - 8);
+        }
+        if (b.space()) s.fit(ui("outside.land"), 8, 60, FAINT, 0, WIDE - 16);
+        else if (!gets.isEmpty()) {
+            s.box(6, 58, WIDE - 6, 69, 0xFF3A2420);
+            s.fit(ui("outside.need." + gets.getFirst().hazard()), 9, 60, ORANGE, 0, WIDE - 18);
+        }
+    }
+
+    /** In the hold: what there is most of, and how much room is left. */
+    private void cargo(Screen s, LarderShelf hold) {
+        head(s, ui("cargo"), TEXT, Component.translatable("primordia.ui.voyage.panel.slots", hold.used(), hold.slots()));
+        if (hold.rows().isEmpty()) s.text(ui("cargo.empty"), WIDE / 2f, 32, FAINT, 0.5f, 1);
+        for (int i = 0; i < hold.rows().size(); i++) {
+            float x = 20 + i * 27;
+            var id = net.minecraft.resources.ResourceLocation.tryParse(hold.rows().get(i).item());
+            if (id != null) s.item(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id)), x, 30, 18);
+            s.text(Component.literal(String.valueOf(hold.rows().get(i).count())), x, 43, TEXT, 0.5f, 1);
+        }
+        bar(s, "larder.full", hold.full(), 60, hold.full() >= 1 ? RED : ORANGE);
+    }
+
+    /** In the Quarters: how long the ship has been lived in, and the last worlds it was at. */
+    private void journey(Screen s, ShipBoards b) {
+        head(s, Component.translatable("primordia.ui.voyage.panel.journey", b.days()), TEXT, null);
+        for (int i = 0; i < b.journey().size(); i++) {
+            float x = 23 + i * 37;
+            if (i > 0) s.box(x - 25, 35, x - 12, 36, LINE);
+            ball(s, x, 35, 11, b.journey().get(i).sky());
+            s.fit(world(b.journey().get(i).world()), x, 50, i == b.journey().size() - 1 ? TEAL : TEXT, 0.5f, 34);
+        }
+        s.fit(ui(b.space() ? "journey.away" : "journey.here"), 8, 62, FAINT, 0, WIDE - 16);
+    }
+
+    /** A world as a ball of its sky's colour, lit from the upper left. */
+    private void ball(Screen s, float cx, float cy, int radius, int rgb) {
+        for (int y = -radius; y < radius; y += 2) for (int x = -radius; x < radius; x += 2) {
+            double dx = (x + 1) / (double) radius, dy = (y + 1) / (double) radius, in = dx * dx + dy * dy;
+            if (in > 1) continue;
+            double light = Math.round(Mth.clamp(-0.55 * dx - 0.45 * dy + 0.75 * Math.sqrt(1 - in), 0.12, 1) * 6) / 6.0;
+            int c = 0xFF000000 | (int) ((rgb >> 16 & 255) * light) << 16 | (int) ((rgb >> 8 & 255) * light) << 8 | (int) ((rgb & 255) * light);
+            s.box(cx + x, cy + y, cx + x + 2, cy + y + 2, c);
+        }
     }
 
     private void helm(Screen s, VoyagePayloads.Ride r, RideRules.Place at, double speed) {
@@ -205,57 +318,40 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         bar(s, "energy", r.tank(), 60, ORANGE);
     }
 
-    /** The Sick bay's station, a medical monitor: a heart trace running across in green, the health of whoever looks, and the rule. */
+    /** The Sick bay's station: who aboard is hurt, the worst first. */
     private void medic(Screen s) {
-        var me = net.minecraft.client.Minecraft.getInstance().player;
-        int green = 0xFF5FD38A;
-        s.text(Component.literal("\u271A"), 8, 4, RED, 0, 1); // the cross
-        s.text(ui("medic"), 18, 5, TEXT, 0, 1);
-        s.box(6, 15, WIDE - 6, 16, LINE);
-        float share = me == null ? 1 : me.getHealth() / Math.max(1, me.getMaxHealth());
-        // The trace: flat, then a beat, every so often; a weaker heart beats faster and lower.
-        long now = net.minecraft.Util.getMillis();
-        int beat = share < 0.3f ? 22 : 34, mid = 31;
-        float head = (now / 25 % WIDE);
-        for (int x = 8; x < WIDE - 8; x++) {
-            int k = Math.floorMod(x - (int) head, beat);
-            float y = mid - (k == 3 ? 3 : k == 4 ? -9 * Math.max(0.4f, share) : k == 5 ? 5 : k == 7 ? -2 : 0);
-            float age = Math.floorMod((int) head - x, WIDE) / (float) WIDE; // newest brightest
-            int a = (int) (255 * (1 - age * 0.85f));
-            s.box(x, y, x + 1, y + 1, a << 24 | (share < 0.3f ? RED : green) & 0xFFFFFF);
+        ShipBoards b = RideClient.boards();
+        head(s, ui("medic"), GREEN, null);
+        int y = 20;
+        for (ShipBoards.Health h : b.crew()) {
+            int colour = h.share() < 35 ? RED : h.share() < 100 ? ORANGE : GREEN;
+            s.fit(Component.literal(h.name()), 8, y, TEXT, 0, 50);
+            s.box(62, y + 2, WIDE - 8, y + 6, LINE);
+            s.over(62, y + 2, 62 + (WIDE - 70) * Mth.clamp(h.share(), 0, 100) / 100f, y + 6, colour);
+            y += 10;
         }
-        float left = 48; // where the rate may begin: past the health, however long
-        if (me != null) {
-            s.text(Component.literal("\u2665"), 8, 44, share < 0.3f ? RED : green, 0, 1);
-            Component health = Component.literal(Math.round(me.getHealth()) + " / " + Math.round(me.getMaxHealth()));
-            s.text(health, 18, 44, TEXT, 0, 1);
-            left = 18 + font.width(health) + 4;
-        }
-        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rate", dev.primordia.core.voyage.ship.SickBay.EVERY_SECONDS), WIDE - 8, 45, green, 1, WIDE - 8 - left);
-        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.rest", dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS), 8, 56, FAINT, 0, WIDE - 16);
-        s.fit(Component.translatable("primordia.ui.voyage.panel.medic.quiet", dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS), 8, 64, FAINT, 0, WIDE - 16);
+        s.fit(ui("medic.rest"), 8, 62, FAINT, 0, WIDE - 16);
     }
 
-    /** The Lab's bench: a strand of DNA turning, and what the room does for surveys. */
+    /** The Lab's bench: which of the world's species are surveyed, and how many are still out there. */
     private void lab(Screen s) {
-        int green = 0xFF5FD38A;
-        s.text(ui("lab"), 8, 5, TEXT, 0, 1);
-        s.box(6, 15, WIDE - 6, 16, LINE);
-        double turn = net.minecraft.Util.getMillis() / 600.0;
-        for (int i = 0; i < 26; i++) { // two strands round each other, with rungs between
-            float y = 19 + i * 2;
-            float a = (float) Math.sin(turn + i * 0.45), b = -a;
-            float x0 = 22 + a * 10, x1 = 22 + b * 10;
-            if (i % 3 == 0) s.box(Math.min(x0, x1), y, Math.max(x0, x1), y + 0.6f, LINE);
-            s.over(x0 - 1, y - 1, x0 + 1, y + 1, Math.cos(turn + i * 0.45) > 0 ? TEAL : 0xFF2E7A72);
-            s.over(x1 - 1, y - 1, x1 + 1, y + 1, Math.cos(turn + i * 0.45) < 0 ? green : 0xFF2E6A48);
+        ShipBoards b = RideClient.boards();
+        if (b.species() == 0) {
+            head(s, ui("lab"), GREEN, null);
+            s.fit(ui(b.space() ? "lab.space" : "lab.none"), 8, 24, TEXT, 0, WIDE - 16);
+            s.fit(ui("lab.study"), 8, 60, TEAL, 0, WIDE - 16);
+            return;
         }
-        int x = 42;
-        s.text(Component.literal("+" + Math.round(dev.primordia.core.voyage.SurveyRules.LAB_MORE * 100) + "%"), x, 21, green, 0, 1.6f);
-        s.fit(Component.translatable("primordia.ui.voyage.panel.lab.more", Math.round(dev.primordia.core.voyage.SurveyRules.LAB_MORE * 100)), x, 36, TEXT, 0, WIDE - x - 6);
-        s.fit(ui("lab.while"), x, 45, FAINT, 0, WIDE - x - 6);
-        s.box(x, 54, WIDE - 6, 55, LINE);
-        s.fit(ui("lab.study"), x, 59, TEAL, 0, WIDE - x - 6);
+        head(s, Component.translatable("primordia.ui.voyage.panel.lab.life", world(b.world())), GREEN, Component.translatable("primordia.ui.voyage.panel.slots", b.found(), b.species()));
+        float wide = Math.min(16, (WIDE - 16) / (float) b.species());
+        for (int i = 0; i < b.species(); i++) s.box(8 + i * wide, 21, 8 + (i + 1) * wide - 2, 31, i < b.found() ? GREEN : LINE);
+        int y = 36;
+        for (String name : b.names()) {
+            s.fit(Component.literal(name), 8, y, TEXT, 0, WIDE - 16);
+            y += 10;
+        }
+        int left = b.species() - b.found();
+        s.fit(left == 0 ? ui("lab.all") : Component.translatable("primordia.ui.voyage.panel.lab.left", left), 8, 60, left == 0 ? GREEN : ORANGE, 0, WIDE - 16);
     }
 
     /** The Chart room's table: a star chart with the ship at its middle, a compass rose, and where the ship is. */
@@ -289,33 +385,25 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         s.fit(ui("table.helm"), WIDE - 8, HIGH - 16, FAINT, 1, WIDE / 2f - 12);
     }
 
-    /** The Engine room's board: three dials, for the drive's spool, the energy and the hull, and how fast systems come back. */
+    /** The Engine room's board: the ship from above with its nose to the left, and in red whatever has power knocked out. */
     private void board(Screen s, VoyagePayloads.Ride r) {
-        s.text(ui("board"), 8, 4, ORANGE, 0, 1);
-        s.box(6, 14, WIDE - 6, 15, ORANGE & 0x80FFFFFF);
-        dial(s, 22, 40, "warp", r.warping(), TEAL);
-        dial(s, 60, 40, "energy", r.tank(), ORANGE);
-        dial(s, 98, 40, "hull", r.hull(), r.hull() < 0.3 ? RED : TEAL);
-        s.fit(Component.translatable("primordia.ui.voyage.panel.board.mends", dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS), WIDE / 2f, 61, FAINT, 0.5f, WIDE - 16);
-    }
-
-    /** A gauge: an arc of ticks from left to right, lit up to its share, with a needle. */
-    private void dial(Screen s, float cx, float cy, String name, double share, int colour) {
-        float r = 14;
-        double v = Mth.clamp(share, 0, 1);
-        for (int i = 0; i <= 20; i++) {
-            double a = Math.PI + Math.PI * i / 20;
-            float x = cx + (float) Math.cos(a) * r, y = cy + (float) Math.sin(a) * r;
-            s.box(x - 0.8f, y - 0.8f, x + 0.8f, y + 0.8f, i / 20.0 <= v ? colour : LINE);
+        ShipBoards b = RideClient.boards();
+        head(s, ui("board"), ORANGE, Component.literal(Math.round(r.hull() * 100) + "%"));
+        // The words go at the top: the board's levers stand before the bottom of its screen.
+        int along = 1, across = 1;
+        for (ShipBoards.Block c : b.plan()) {
+            along = Math.max(along, c.along() + 1);
+            across = Math.max(across, c.across() + 1);
         }
-        double a = Math.PI + Math.PI * v;
-        for (int k = 0; k < 10; k++) {
-            float x = cx + (float) Math.cos(a) * k, y = cy + (float) Math.sin(a) * k;
-            s.over(x - 0.5f, y - 0.5f, x + 0.5f, y + 0.5f, TEXT);
+        float size = Math.min(10, Math.min((WIDE - 16) / (float) along, 28 / (float) across));
+        float left = WIDE / 2f - along * size / 2, top = 43 - across * size / 2, gap = Math.min(1, size / 5);
+        for (ShipBoards.Block c : b.plan()) {
+            boolean out = c.system() >= 0 && c.system() < b.knocked().size() && b.knocked().get(c.system()) > 0;
+            float x = left + c.along() * size, y = top + c.across() * size;
+            s.box(x, y, x + size - gap, y + size - gap, out ? RED : c.system() >= 0 ? TEAL : LINE);
         }
-        s.over(cx - 1.5f, cy - 1.5f, cx + 1.5f, cy + 1.5f, TEXT);
-        s.text(ui(name), cx, cy + 4, FAINT, 0.5f, 0.6f);
-        s.text(Component.literal(Math.round(v * 100) + "%"), cx, cy - 9, TEXT, 0.5f, 0.6f);
+        var broken = b.out();
+        s.fit(broken.map(k -> ui("board.out." + k.id())).orElseGet(() -> ui("board.fine")), 8, 18, broken.isPresent() ? RED : GREEN, 0, WIDE - 16);
     }
 
     /** The Larder's door: a smaller display set flat in it, with what the ship's food store holds. */
@@ -418,6 +506,16 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
             pose.translate(x - font.width(t) * size * right, y, 0.3f);
             pose.scale(size, size, 1);
             font.drawInBatch(t, 0, 0, colour, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            pose.popPose();
+        }
+
+        /** An item round this middle, laid flat on the screen. */
+        void item(net.minecraft.world.item.ItemStack st, float x, float y, float size) {
+            pose.pushPose();
+            pose.translate(x, y, 0.4f);
+            pose.scale(size, -size, 0.02f * size);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(st, net.minecraft.world.item.ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, buffers, null, 0);
             pose.popPose();
         }
 

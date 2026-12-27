@@ -10,15 +10,17 @@ a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The scr
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the
 strengths, wages and what weak foes teach are ours. The wages make as many of each tier as the same pay keeps an even match (`docs/battle-ai.md`). None is playtested.
+**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 3: Bannerlord's own figures were
+nothing beside a Works that earns 400 a day for each House by it (`docs/town-income.md`). Food and experience don't follow it. A recruit costs 75, 150, 375, 750, 1,500 and 3,000 by tier.
 
 | Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, each |
 | --- | --- | --- | --- | --- | --- |
-| I | Levy | 0.6 | 5 | | 300 |
-| II | Guard | 1 | 7.5 | 37.5 | 550 |
-| III | Veteran | 1.5 | 11.25 | 62.5 | 900 |
-| IV | Elite | 2.25 | 15 | 125 | 1,300 |
-| V | Champion | 3.2 | 18.75 | 250 | 1,700 |
-| VI | Paragon | 4.5 | 23.75 | 250 | |
+| I | Levy | 0.6 | 15 | | 300 |
+| II | Guard | 1 | 22.5 | 112.5 | 550 |
+| III | Veteran | 1.5 | 33.75 | 187.5 | 900 |
+| IV | Elite | 2.25 | 45 | 375 | 1,300 |
+| V | Champion | 3.2 | 56.25 | 750 | 1,700 |
+| VI | Paragon | 4.5 | 71.25 | 750 | |
 
 - **Experience.** A stack has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
   teaches the stack that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
@@ -51,6 +53,7 @@ strengths, wages and what weak foes teach are ours. The wages make as many of ea
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** When a fight is lost, a quarter of those who fell are gone for good. The rest are hurt: at home all are well by the next
   dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
+- **Captives** are beaten foes a party or a Jail holds beside its troops, never among them: `docs/captives.md`.
 - **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
 - **Species and home** stay with a squad when another side takes it in. Home says whether it is a rival city or a player's town.

@@ -7,6 +7,8 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.FieldFallPayload;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.WildSpawns;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import com.mojang.logging.LogUtils;
@@ -146,6 +148,7 @@ public final class FieldGuard {
         p.setAirSupply(p.getMaxAirSupply());
         p.removeAllEffects();
         Fields.toZone(p);
+        if (Fields.battle(p).isPresent()) Net.send(p, new FieldFallPayload());
         Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.fell");
     }
 

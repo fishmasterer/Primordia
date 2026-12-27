@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
@@ -17,10 +18,12 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.field.AfterBattle;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.civ.war.OldSquads;
@@ -53,7 +56,7 @@ public final class GarrisonGameTests {
     private GarrisonGameTests() {}
 
     /** A town with this many citizens, guards first, none of them loaded unless a test spawns them. */
-    private record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
+    record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
         Garrisons.Garrison garrison() {
             return Garrisons.of(p.server, town.id());
         }
@@ -111,7 +114,7 @@ public final class GarrisonGameTests {
         return new PartyDraft.Step(PartyDraft.What.MOVE, mine, s.species(), PartyDraft.kind(s), "", n);
     }
 
-    private static Place place(GameTestHelper helper, String name, int guards, int others) {
+    static Place place(GameTestHelper helper, String name, int guards, int others) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);
@@ -442,7 +445,7 @@ public final class GarrisonGameTests {
             helper.assertTrue(made == 6, "The six themselves stand on the field: " + made);
             helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, army.roster().stacks().getFirst().species(), FOOT.id(), "", 1))), "Nobody is sent away in the middle of a battle");
             Fields.soundHorn(at.p);
-        }).thenWaitUntil(() -> helper.assertTrue(at.p.level() == helper.getLevel(), "It ends")).thenExecute(() -> {
+        }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
             List<Squad> left = java.util.stream.Stream.concat(at.garrison().roster().stacks().stream(), Armies.all(server).stream().filter(x -> x.id().equals(army.id())).flatMap(x -> x.roster().stacks().stream())).toList();
             int size = left.stream().mapToInt(Squad::size).sum(), fit = SquadRules.fit(left, at.day()), xp = left.stream().mapToInt(Squad::xp).sum();
             helper.assertTrue(fit < 6, "Some fell: " + fit + " of " + size + " can fight");
@@ -548,6 +551,117 @@ public final class GarrisonGameTests {
     }
 
     /** Two armies large enough go to a battlefield, and the leader comes back to where they met. */
+    /** A won fight brings captives, who are missing in their city. They go to the Jail, some come to serve, others are sold or let go, and a beaten party loses them. */
+    @GameTest(template = "floor", batch = "captives", timeoutTicks = 200)
+    public static void captivesAreTakenHeldAndSold(GameTestHelper helper) {
+        Place at = place(helper, "Jailwall", 0, 0);
+        UUID foes = meet(helper, at, 12, 40, 600);
+        var server = at.p.server;
+        at.eat(10_000);
+        at.fund(100_000);
+        Party army = Armies.of(at.p).orElseThrow();
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var city = rivals.all().stream().filter(c -> c.name().equals("Foeholm")).findFirst().orElseThrow();
+        FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
+                theirs = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
+        List<Captured.Down> down = new ArrayList<>();
+        int fell = 0;
+        for (FieldForce.Unit u : theirs.units()) {
+            for (int i = 0; i < u.count(); i++) theirs.ledger().fell(server, u, false);
+            down.add(new Captured.Down(theirs, u, u.count()));
+            fell += u.count();
+        }
+        helper.assertTrue(fell >= 8 && foesLeft(server, foes) == 0, "All of them are down: " + fell);
+        Captured.won(server, theirs, List.of());
+        int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
+        AfterBattle.forTestsWon(server, ours, down);
+        Party now = Armies.of(at.p).orElseThrow();
+        int found = Money.fund(server, at.town.id()) - fund0;
+        helper.assertTrue(found > 0 && now.food() == food0 + 2 * fell, "What the fallen had is theirs: " + found);
+        int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
+        helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
+        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+        var after = rivals.get(city.id()).orElseThrow();
+        long gone = after.roster().wounds().values().stream().flatMap(List::stream).filter(d -> d > today + 2).count();
+        helper.assertTrue(gone == got, "Their places there stay empty like those of the dead: " + gone);
+        Captured.won(server, ours, down);
+        helper.assertTrue(Armies.of(at.p).orElseThrow().captives().size() == Math.min(6, got * 2) || got == 6, "Another fight brings no more than they can guard");
+        helper.assertTrue(Armies.forTestsReads(server), "Captives are read as they were written");
+
+        // Home: no Jail before the Barracks is raised.
+        var hall = at.town.hall();
+        at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().at(at.p.getX(), at.p.getZ()));
+        Squad one = Armies.of(at.p).orElseThrow().captives().all().stacks().getFirst();
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 1))), "There is no Jail");
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(at.town.id()).forEach(b -> data.putBuilding(at.town.id(), b.finished(2)));
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 1))) && at.garrison().jail().size() == 1, "A level 2 Barracks has one");
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, army.roster().stacks().getFirst(), 12))), "Captives can't be left alone on the road");
+        SaveCorpusWriter.snapshot(server);
+        helper.assertTrue(Garrisons.forTestsReads(server), "and so is the Jail");
+
+        // Dawns: they eat, and sooner or later the common ones offer to serve.
+        int left = Armies.of(at.p).orElseThrow().captives().size();
+        for (int i = 0; i < 12; i++) Garrisons.dawn(server, at.town);
+        now = Armies.of(at.p).orElseThrow();
+        helper.assertTrue(now.captives().size() + at.garrison().jail().size() <= left + 1, "Nobody is added");
+        Roster before = now.roster();
+        Captives known = new Captives(new Roster(List.of(foe(one, 4))), new Roster(List.of(foe(one, 2))));
+        Armies.forTestsPut(server, now.with(known));
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.ENLIST, true, one, 5))), "Those who offered are taken in");
+        now = Armies.of(at.p).orElseThrow();
+        helper.assertTrue(now.roster().size() == before.size() + 2 && now.captives().size() == 4 && now.captives().willing().isEmpty(), "both of them, and nobody who didn't");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.FREE, true, one, 1))) && Armies.of(at.p).orElseThrow().captives().size() == 3, "One is let go");
+
+        // Sold to a city: only with whoever buys beside them.
+        CreatureEntity chief = dev.primordia.neoforge.Primordia.CREATURE.get().create(helper.getLevel());
+        chief.moveTo(at.p.position());
+        helper.getLevel().addFreshEntity(chief);
+        int fund = Money.fund(server, at.town.id());
+        dev.primordia.neoforge.civ.war.Ransoms.open(at.p, rivals.get(city.id()).orElseThrow(), chief);
+        int each = dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.CaptiveRules.ransom(one, city.id()));
+        var buyer = rivals.get(city.id()).orElseThrow();
+        dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each - 1);
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "The city can't pay for two today");
+        dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each);
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "Two are sold");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.purse(server, buyer) == 0, "and its purse is empty");
+        helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and their own city pays the whole price for each: " + each);
+        chief.discard();
+
+        // Beaten, a party's captives are free.
+        Armies.fought(server, Armies.of(at.p).orElseThrow(), Armies.Outcome.LOST);
+        helper.assertTrue(Armies.all(server).stream().filter(x -> x.id().equals(army.id())).allMatch(x -> x.captives().isEmpty()) && at.garrison().jail().size() <= 1, "The last one is free");
+        unmeet(helper, at);
+        helper.succeed();
+    }
+
+    /** Raiders a town beats off go to its Jail, as far as it has room. */
+    @GameTest(template = "floor", batch = "captives_raid", timeoutTicks = 100)
+    public static void beatenRaidersGoToTheJail(GameTestHelper helper) {
+        Place at = place(helper, "Barwall", 0, 0);
+        UUID foes = meet(helper, at, 12, 40, 600);
+        var server = at.p.server;
+        UUID city = dev.primordia.neoforge.civ.rival.RivalCityData.get(server).all().stream().filter(c -> c.name().equals("Foeholm")).findFirst().orElseThrow().id();
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(at.town.id()).forEach(b -> data.putBuilding(at.town.id(), b.finished(2)));
+        int there = foesLeft(server, foes);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town);
+        helper.assertTrue(at.garrison().jail().size() == Math.min(16, Math.round(there / 2f)), "Half of the " + there + " are in the Jail: " + at.garrison().jail().size());
+        unmeet(helper, at);
+        helper.succeed();
+    }
+
+    private static PartyDraft.Step captive(PartyDraft.What what, boolean mine, Squad s, int n) {
+        return new PartyDraft.Step(what, mine, s.species(), PartyDraft.kind(s), "", n);
+    }
+
+    private static Squad foe(Squad like, int n) {
+        return new Squad(UUID.randomUUID(), like.rank(), like.troop(), n, List.of(), like.species(), like.home(), 0, 0);
+    }
+
     @GameTest(template = "floor", batch = "meeting_field", timeoutTicks = 24000)
     public static void armiesMeetAndGoToABattlefield(GameTestHelper helper) {
         Place at = place(helper, "Fieldmeet", 0, 0);
@@ -561,7 +675,7 @@ public final class GarrisonGameTests {
                     dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!");
                     helper.assertTrue(Fields.phase(at.p).isPresent(), "They go to a battlefield");
                 }).thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> Fields.soundHorn(at.p))
-                .thenWaitUntil(() -> helper.assertTrue(at.p.level() == helper.getLevel(), "It ends")).thenExecuteAfter(20, () -> {
+                .thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecuteAfter(20, () -> {
                     helper.assertTrue(at.p.position().distanceTo(met) < 3, "Back where they met");
                     int now = Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0), left = foesLeft(server, foes);
                     // Outnumbered, their commander may lead them off the field before anybody falls. Then they are on their way home.

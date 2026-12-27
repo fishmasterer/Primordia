@@ -100,6 +100,7 @@ public final class CivTests {
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
+                case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
@@ -107,8 +108,11 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "siege" -> siege(p);
+                case "heroes" -> heroes(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
+                case "captives" -> captives(p);
+                case "loot" -> loot(p);
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
@@ -565,6 +569,27 @@ public final class CivTests {
             if (!taken.contains(q) && TownBuildings.raise(server, Towns.levelOf(server, t), t, new TownDraft.Entry(kind, q, false), true).isEmpty()) return;
     }
 
+    private static String townSheet(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        TribeSavedData tribes = TribeSavedData.get(server);
+        // Somebody has to be a builder with nothing to build, whatever the crews made of the newcomers.
+        Tribe tribe = tribes.get(t.id()).orElseThrow();
+        if (tribe.members().stream().noneMatch(m -> m.role().equals(Roles.BUILDER)))
+            tribe.members().stream().filter(m -> m.kin() && m.role().equals(Roles.IDLE)).findFirst().ifPresent(m -> tribes.put(tribe.withRole(m.id(), Roles.BUILDER)));
+        RivalCityData data = RivalCityData.get(server);
+        if (dev.primordia.neoforge.civ.rival.Governors.ledger(server, t).isEmpty()) {
+            RivalCity won = near(server, t, true, 0);
+            meet(server, t, won);
+            long today = TownSavedData.get(server).onlineDays(t.id());
+            data.put(data.standing(won.id(), t.id(), today).withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, today, false, true))));
+        }
+        RivalCity seen = near(server, t, false, 0);
+        meet(server, t, seen);
+        toHall(p, t);
+        return ready(p, t) + ". You stand at its Hall, and have seen " + seen.name() + " from outside";
+    }
+
     private static String citySheet(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = anyTown(p);
@@ -721,6 +746,46 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String captives(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.level() < 2).toList().forEach(b -> data.putBuilding(t.id(), b.finished(2)));
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c);
+        return ready(p, t) + ". You have 6 captives from " + c.name() + " with you, and 4 are in the Jail";
+    }
+
+    private static String loot(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        int out = 110;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + out, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, c.id(), t.id(), at.getX() + 30, at.getZ());
+        return "An army of " + c.name() + " is 30 blocks east of you";
+    }
+
+    private static String heroes(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        toHall(p, t);
+        if (dev.primordia.neoforge.civ.hero.Heroes.owned(p.server, p.getUUID()).isEmpty()) {
+            String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
+            if (made.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO)) return made;
+        }
+        dev.primordia.neoforge.civ.hero.HeroTools.skill(p, dev.primordia.core.civ.hero.HeroSkill.LEADING, 50);
+        dev.primordia.neoforge.tribe.Tribes.migrant(p.server, t.id());
+        return ready(p, t) + ". A hero is beside you, and your kin are under People";
     }
 
     private static String recruits(ServerPlayer p) {

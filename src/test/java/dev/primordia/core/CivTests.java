@@ -224,6 +224,8 @@ public final class CivTests {
         campWork();
         squads();
         marches();
+        captives();
+        loot();
         rivalArmies();
         wounds();
         townRaidRules();
@@ -2475,13 +2477,51 @@ public final class CivTests {
         check("it goes round the land of a town it has no quarrel with, and gets there: " + steps, !on && steps < 60);
     }
 
+    private static void captives() {
+        var city = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, new java.util.UUID(0, 7));
+        java.util.function.BiFunction<Integer, Integer, Squad> of = (tier, n) -> new Squad(new java.util.UUID(tier, n), Squad.Rank.at(tier), java.util.Optional.empty(), n, List.of(5L), new java.util.UUID(0, 2), city, 900, 2);
+        var three = dev.primordia.core.civ.war.CaptiveRules.taken(List.of(10, 4, 0), List.of(1, 3, 6), 99, new java.util.Random(4));
+        check("half of the knocked out are taken: " + three, three.stream().mapToInt(i -> i).sum() == 7 && three.get(0) <= 10 && three.get(1) <= 4 && three.get(2) == 0);
+        check("the best first where not all can be guarded", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(100, 100), List.of(1, 3), 20, new java.util.Random(4)).equals(List.of(0, 20)));
+        check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(9), List.of(1), 0, new java.util.Random(1)).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.taken(List.of(), List.of(), 5, new java.util.Random(1)).isEmpty());
+        check("sixteen troops guard eight", dev.primordia.core.civ.war.CaptiveRules.party(16) == 8 && dev.primordia.core.civ.war.CaptiveRules.party(1) == 0);
+        check("only a raised Barracks has a Jail", dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1)) == 0 && dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1, 2, 3)) == 32);
+        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == dev.primordia.core.civ.war.SquadTuning.now().price(2) && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) * 0.5);
+        dev.primordia.core.civ.war.Captives some = dev.primordia.core.civ.war.Captives.NONE.with(of.apply(1, 6)).with(of.apply(3, 4));
+        check("they are well, and have nothing learnt and nothing owed", some.size() == 10 && some.held().stacks().stream().allMatch(s -> s.hurt().isEmpty() && s.xp() == 0 && s.unpaid() == 0));
+        dev.primordia.core.civ.war.Captives later = some;
+        var luck = new java.util.Random(9);
+        for (int i = 0; i < 4; i++) later = later.dawn(luck);
+        check("a dawn loses nobody, and the common ones come round first: " + later, later.size() == 10 && later.willing().size() > 0
+                && later.willing().stacks().stream().filter(s -> s.rank().tier() == 1).mapToInt(Squad::size).sum() >= 4);
+        check("whoever gets away is one of the best who won't serve", some.atMost(7).size() == 7 && some.atMost(7).held().stacks().stream().filter(s -> s.rank().tier() == 3).mapToInt(Squad::size).sum() == 1 && later.atMost(later.willing().size()).held().isEmpty());
+        String kind = dev.primordia.core.civ.war.PartyDraft.kind(of.apply(1, 1));
+        dev.primordia.core.civ.war.Captives.Split split = later.take(new java.util.UUID(0, 2), kind, 3, true);
+        check("some are taken out, and none are lost or made", split.taken().size() == 3 && split.left().size() == 7 && split.left().with(split.taken()).size() == 10);
+        // On the Party screen: into the Jail, out again, taken in, let go.
+        var troops = new dev.primordia.core.civ.war.Roster(List.of(Squad.levies(new java.util.UUID(3, 3), 8, new java.util.UUID(0, 9), city)));
+        dev.primordia.core.civ.war.Captives ready = new dev.primordia.core.civ.war.Captives(some.held(), new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.CaptiveRules.captive(of.apply(1, 2)))));
+        var draft = dev.primordia.core.civ.war.PartyDraft.of(troops, dev.primordia.core.civ.war.Roster.NONE, ready, dev.primordia.core.civ.war.Captives.NONE);
+        java.util.function.BiFunction<dev.primordia.core.civ.war.PartyDraft.What, Integer, dev.primordia.core.civ.war.PartyDraft.Step> step = (what, n) -> new dev.primordia.core.civ.war.PartyDraft.Step(what, true, new java.util.UUID(0, 2), kind, "", n);
+        var jailed = draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.HAND_OVER, 5), 0);
+        check("handed over they are on the other side", jailed.held().size() == 7 && jailed.jail().size() == 5 && jailed.party().size() == 8 && jailed.other().isEmpty());
+        var joined = draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.ENLIST, 5), 0);
+        check("only those who would serve can be taken in: " + joined.party().size(), joined.party().size() == 10 && joined.held().size() == 10 && joined.held().willing().isEmpty());
+        check("those let go are gone", draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.FREE, 8), 0).held().size() == 4);
+    }
+
+    private static void loot() {
+        check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * dev.primordia.core.civ.war.SquadTuning.now().price(1) + 2 * dev.primordia.core.civ.war.SquadTuning.now().price(3)) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
+        check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
+    }
+
     private static void marches() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(0, 1));
         java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)
                 .withTroop(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.role().id().equals(role)).findFirst().orElseThrow());
         double quick = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"))), slow = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"), of.apply("warden")));
         check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4) < 1e-9 && Math.abs(slow - 0.85) < 1e-9);
-        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), new dev.primordia.core.civ.war.Roster(List.of(of.apply("runner"))), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0, 0, 0, 0);
+        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), new dev.primordia.core.civ.war.Roster(List.of(of.apply("runner"))), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0, 0, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
         var one = dev.primordia.core.civ.war.PartyRules.step(p, 1, 30, 40, 5);
         check("one step of two seconds goes 11 blocks towards a leader far ahead", Math.abs(one.from(0, 0) - 4.3 * 1.3 * 2) < 1e-9 && Math.abs(one.x() / one.z() - 0.75) < 1e-9);
         var near = p;
@@ -2642,7 +2682,7 @@ public final class CivTests {
     static void squads() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
         Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
-        check("eight Levies fight like five Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 4.8) < 1e-9 && SquadRules.wage(s) == 40);
+        check("eight Levies fight like five Guards, for 120 a day", Math.abs(SquadRules.strength(s, 0) - 4.8) < 1e-9 && SquadRules.wage(s) == 120);
         Troop shell = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
         check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
         s = s.withTroop(shell);
@@ -2655,9 +2695,11 @@ public final class CivTests {
         Squad g = new Squad(s.id(), Squad.Rank.GUARD, java.util.Optional.of(plate), 8, List.of(), s.species(), home, 100, 0);
         check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 340 && SquadRules.drilled(g, 0, 9).equals(g));
         Squad v = g.withTroop(plate.next().get(1));
-        check("Veterans are worth twelve Guards and cost 90 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 90 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
+        check("Veterans are worth twelve Guards and cost 270 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 270 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
         check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
-        check("an upgrade costs half of what the better troop does more", SquadRules.cost(Squad.Rank.PARAGON) == 250);
+        check("an upgrade costs half of what the better troop does more", SquadRules.cost(Squad.Rank.PARAGON) == 750);
+        check("a town with one Works by one House can pay eight Levies and keep half its income", SquadRules.wage(s) * 2 <= dev.primordia.core.civ.IncomeTuning.now().worksLink()
+                && 8 * SquadTuning.now().price(1) <= dev.primordia.core.civ.IncomeTuning.now().start());
         check("beating the weak teaches a quarter", SquadRules.worth(10, 5) == 1 && SquadRules.worth(10, 4) == 0.25);
 
         check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
@@ -2840,7 +2882,7 @@ public final class CivTests {
         check("the better one stands, the more places are open", Offers.needs(0, -40) == 0 && Offers.needs(0, 0) == 0 && Offers.needs(1, 9) == 10 && Offers.needs(1, 10) == 0 && Offers.needs(2, 29) == 30 && Offers.needs(2, 30) == 0);
         check("one citizen in twenty a day may join, and one at least", dev.primordia.core.civ.war.RosterRules.calls(12) == 1 && dev.primordia.core.civ.war.RosterRules.calls(39) == 1 && dev.primordia.core.civ.war.RosterRules.calls(80) == 4);
         check("a beaten place is cowed for three days", Offers.cowed(5, 5) && Offers.cowed(5, 7) && !Offers.cowed(5, 8) && !Offers.cowed(-1, 1));
-        check("a recruit costs as in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(25, 50, 125, 250, 500, 1000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
+        check("a recruit costs three times what it does in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(75, 150, 375, 750, 1500, 3000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
 
         var why = RosterRules.reasons(r, 8, 1, 20);
         check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
