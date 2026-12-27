@@ -84,3 +84,7 @@ Not yet: money paid for peace by the side that is behind, a lord coming to the t
   day's warning are ours.
 - There the clans vote on war and peace. Here the ruler's sum decides for rivals and the leader for a town.
 - Allied towns are one side here. There a kingdom is one side with its clans.
+
+## Castles
+
+A castle a town holds stands with its side like a held city. It counts half a city's land, with its garrison, as a castle does for a rival realm.

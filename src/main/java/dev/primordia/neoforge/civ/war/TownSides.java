@@ -111,7 +111,7 @@ public final class TownSides {
         Map<UUID, List<Town>> towns = new LinkedHashMap<>();
         TownSavedData.get(server).all().stream().sorted(Comparator.comparing(Town::id)).forEach(t -> towns.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(t));
         Map<UUID, List<RivalCity>> held = new HashMap<>();
-        for (RivalCity c : RivalCityData.get(server).all())
+        for (RivalCity c : RivalCityData.get(server).places())
             if (c.placed()) RivalActs.holder(server, c.id()).ifPresent(t -> held.computeIfAbsent(id(server, t.id()), k -> new ArrayList<>()).add(c));
         List<Side> out = new ArrayList<>();
         towns.forEach((id, l) -> out.add(new Side(id, List.copyOf(l), List.copyOf(held.getOrDefault(id, List.of())))));
@@ -125,7 +125,7 @@ public final class TownSides {
         List<Town> towns = new ArrayList<>(List.of(first));
         Diplomacy.allies(server, side).stream().filter(t -> id(server, t.id()).equals(side)).sorted(Comparator.comparing(Town::id)).forEach(towns::add);
         List<RivalCity> held = new ArrayList<>();
-        for (RivalCity c : RivalCityData.get(server).all())
+        for (RivalCity c : RivalCityData.get(server).places())
             if (c.placed() && RivalActs.holder(server, c.id()).filter(t -> towns.stream().anyMatch(x -> x.id().equals(t.id()))).isPresent()) held.add(c);
         return Optional.of(new Side(side, List.copyOf(towns), List.copyOf(held)));
     }
@@ -156,7 +156,7 @@ public final class TownSides {
             troops += p.roster().fit(Garrisons.day(server, p.town()));
         }
         for (RivalCity c : s.held()) {
-            land += WarRules.city(c.level());
+            land += c.castle() ? WarRules.city(c.level()) / 2 : WarRules.city(c.level()); // a castle is half a city, as for a realm
             var home = HeldCities.roster(server, c, RivalActs.holder(server, c.id()).map(Town::id).orElse(s.id()));
             strength += home.strength(day);
             troops += home.fit(day);
