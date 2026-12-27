@@ -461,6 +461,7 @@ public final class FightModel {
             case "verdance" -> Signature.FALSE_LIGHTS;
             case "kiln" -> Signature.REFORGED;
             case "desert" -> Signature.SINKHOLE;
+            case "forest" -> Signature.OLD_GROWTH;
             case "hush" -> Signature.LIGHTS_OUT;
             case "scald" -> Signature.ERUPTION;
             case "brumal" -> Signature.HERD_MEMORY;
@@ -469,7 +470,7 @@ public final class FightModel {
         return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, dev.primordia.core.companion.ApexMoves.charges(sign) ? with(body.moves(), Kind.CHARGE) : body.moves()), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
     }
 
-    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy", "desert"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
+    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy", "desert", "forest"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
 
     static Boss giant(String name, String... parts) throws IOException {
         var body = body(List.of(parts));

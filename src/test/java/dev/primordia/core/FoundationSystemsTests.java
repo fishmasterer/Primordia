@@ -309,6 +309,12 @@ public final class FoundationSystemsTests {
         check("its second snap comes after the first has stopped protecting", ApexMoves.CLAMP_GAP_TICKS > 10 && ApexMoves.CLAMP_GAP_TICKS > MoveRules.AIM_LOCK_HEAVY);
         check("nobody waits for ever for it to come up", ApexMoves.lasts(Kind.SAND_SWIM) + 4 < MoveRules.LEAP_TIMEOUT_TICKS && ApexMoves.lasts(Kind.SINKHOLE) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
         check("running, one can outpace the sliding sand", ApexMoves.SINK_PULL / (1 - 0.546) / ApexMoves.SINK_EVERY_TICKS < 0.2);
+        var hart = ApexMoves.moves(Signature.OLD_GROWTH, List.of(Kind.SNAP, Kind.ROAR, Kind.CHARGE));
+        check("the Rootcrown Hart tosses, sends roots and drops leaves", hart.equals(List.of(Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.SNAP)) && !ApexMoves.charges(Signature.OLD_GROWTH));
+        check("from eight blocks off it sends roots, and a crowd gets the leaves", BossMoves.next(fight(hart, -1, 1, false, false, 8, null), k -> true).move() == Kind.ROOT_ROWS && BossMoves.next(fight(hart, -1, 3, true, false, 2, null), k -> true).move() == Kind.LEAF_FALL);
+        check("its strikes end in time", ApexMoves.lasts(Kind.ROOT_ROWS) + 4 < MoveRules.LEAP_TIMEOUT_TICKS && ApexMoves.lasts(Kind.LEAF_FALL) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
+        check("from the edge of a gap to the middle of the next is a walk between two rows at worst, and rows can be stood between", ApexMoves.ROW_WARNS * walk > ApexMoves.ROW_GAP / 2 + 0.3 && ApexMoves.ROW_APART - 2 * ApexMoves.ROW_HALF_WIDE >= 1.2);
+        check("left alone, its saplings give back no more than an eighth of its health", ApexMoves.SAPLINGS * ApexMoves.SAPLING_HEALS * ApexMoves.SAPLING_TICKS / ApexMoves.SAPLING_HEALS_EVERY <= 0.125);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

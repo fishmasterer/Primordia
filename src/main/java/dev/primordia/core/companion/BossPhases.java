@@ -116,6 +116,8 @@ public final class BossPhases {
         REFORGED(ApexMoves.CAP_RANGE, Kind.REFORGE, Kind.EMBERS, Kind.STILTS, Kind.HEAVY_STOMP),
         /** Dunesting Tyrant: the ground slides into its jaws, and its sting comes after whoever got away. */
         SINKHOLE(ApexMoves.SINK_REACH, Kind.SINKHOLE, Kind.CLAMP, Kind.STING),
+        /** Rootcrown Hart: saplings that heal it, and roots and antlers to keep you off them. */
+        OLD_GROWTH(ApexMoves.ROOT_REACH, Kind.OLD_GROWTH, Kind.ROOT_ROWS, Kind.TOSS),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

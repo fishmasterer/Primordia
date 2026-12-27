@@ -65,7 +65,7 @@ final class EarlyGuides {
                             step("Fight on until it roars.", "Everyone is thrown back, the stagger bar empties, and it fights differently from then on."),
                             step("Beat it.", "You get DNA and two part samples, and a message says the Creature stage is done.")),
                     List.of(new Shortcut("Jungle apex", "test boss jungle", "The apex of the jungle"), new Shortcut("Snowy apex", "test boss snowy", "The apex of the snowy peaks"),
-                            new Shortcut("Desert apex", "test boss desert", "The apex of the desert"), HEAL, GOD, CLEAR)),
+                            new Shortcut("Desert apex", "test boss desert", "The apex of the desert"), new Shortcut("Forest apex", "test boss forest", "The apex of the forest"), HEAL, GOD, CLEAR)),
             new Guide("giants", "Giants", BODY, NEXT, "A huge creature that wanders in and roams for days.",
                     "A giant near you, and three companions.",
                     List.of(step("Stand still near it, then sneak past it.", "The ground shakes as it walks. It doesn't notice you while you sneak."),

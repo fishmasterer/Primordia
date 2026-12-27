@@ -582,6 +582,46 @@ public final class ApexMotion {
                     beat(5, LEAN, 0.1, SINK, 0.2, YAW, 0.2, OVER, -1),
                     over(16))));
 
+    /** The Rootcrown Hart: tall, slow and sure of itself. Nothing it does is hurried but the blow. */
+    private static final Map<Kind, Clip> HART = new EnumMap<>(Map.of(
+            // Its whole crown goes down to the ground and to one side, and comes up under you.
+            Kind.TOSS, new Clip(false, READY,
+                    beat(-0.6, HEAD, 0.5, YAW, -0.2, PAW, 1, SINK, 0.06),
+                    beat(-0.2, SINK, 0.18, LEAN, -0.2, REACH, -0.1, HEAD, 0.95, YAW, -0.3, ROLL, -0.25),
+                    beat(0, SINK, 0.06, LEAN, -0.05, REACH, 0.18, HEAD, 0.4, YAW, 0, JAW, 0.3),
+                    beat(3, LEAN, 0.42, REACH, 0.16, HEAD, -0.5, YAW, 0.15, JAW, 0.4, FEET, 0.4),
+                    beat(8, LEAN, 0.36, REACH, 0.1, HEAD, -0.42, ROLL, 0.2, JAW, 0.3, FEET, 0.3),
+                    beat(16, SINK, 0.08, HEAD, 0.2),
+                    over(30)),
+            // Rears up slowly to its full height, comes down, and leans on its front feet while the roots run.
+            Kind.ROOT_ROWS, new Clip(false, READY,
+                    beat(-0.6, SINK, 0.1, HEAD, 0.4),
+                    beat(-0.2, LEAN, 0.55, HEAD, -0.15, FEET, 1, JAW, 0.3),
+                    beat(-0.08, LEAN, 0.6, HEAD, -0.2, FEET, 1, JAW, 0.4),
+                    beat(0, SINK, 0.24, LEAN, -0.14, HEAD, 0.75, REACH, 0.08),
+                    beat(10, SINK, 0.2, LEAN, -0.12, HEAD, 0.65, YAW, 0.12, REACH, 0.06),
+                    beat(18, SINK, 0.23, LEAN, -0.13, HEAD, 0.72, YAW, -0.12, REACH, 0.07),
+                    beat(26, SINK, 0.2, LEAN, -0.12, HEAD, 0.65, YAW, 0.12, REACH, 0.06),
+                    beat(34, SINK, 0.23, LEAN, -0.13, HEAD, 0.72, REACH, 0.07),
+                    over(54)),
+            // Lifts its crown to the sky and shakes it, long and slow.
+            Kind.LEAF_FALL, new Clip(false, READY,
+                    beat(-0.55, HEAD, 0.35, SINK, 0.08),
+                    beat(-0.1, LEAN, 0.16, HEAD, -0.34, JAW, 0.4),
+                    beat(0, LEAN, 0.18, HEAD, -0.3, YAW, 0.35, ROLL, 0.35, JAW, 0.35),
+                    beat(6, LEAN, 0.16, HEAD, -0.34, YAW, -0.35, ROLL, -0.35, JAW, 0.2),
+                    beat(12, LEAN, 0.18, HEAD, -0.3, YAW, 0.35, ROLL, 0.35, JAW, 0.35),
+                    beat(18, LEAN, 0.16, HEAD, -0.34, YAW, -0.35, ROLL, -0.35, JAW, 0.2),
+                    beat(25, LEAN, 0.16, HEAD, -0.3, YAW, 0.25, ROLL, 0.25, JAW, 0.2),
+                    beat(33, LEAN, 0.1, HEAD, -0.18),
+                    over(50)),
+            // Bows until its crown is on the ground, and holds it there while they come up.
+            Kind.OLD_GROWTH, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.12, HEAD, 0.6),
+                    beat(0, SINK, 0.3, LEAN, -0.22, HEAD, 1.05),
+                    beat(10, SINK, 0.3, LEAN, -0.22, HEAD, 1.05, JAW, 0.2),
+                    over(24))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -600,6 +640,7 @@ public final class ApexMotion {
             case "highwing" -> HIGHWING.get(k);
             case "keeper" -> KEEPER.get(k);
             case "dune" -> DUNE.get(k);
+            case "hart" -> HART.get(k);
             default -> null;
         };
     }

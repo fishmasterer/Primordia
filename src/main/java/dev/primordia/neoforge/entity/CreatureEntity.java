@@ -1943,6 +1943,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Also on chunk unload, which skips {@link #remove}: an old apex's bar used to stay on screen for good. */
     @Override
     public void onRemovedFromLevel() {
+        brain.kit().gone();
         clearApexBar();
         clearStaggerBar();
         super.onRemovedFromLevel();
@@ -2884,6 +2885,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
+        brain.kit().gone();
         if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.hero.Heroes.of(this).isPresent() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);

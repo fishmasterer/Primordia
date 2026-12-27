@@ -917,6 +917,127 @@ public final class BossPhaseGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "signHart", timeoutTicks = 600)
+    public static void theHartGrowsSaplingsThenSendsRootsAndTosses(GameTestHelper helper) {
+        signs(helper, ApexDesigns.FOREST, 3, Kind.OLD_GROWTH, Kind.ROOT_ROWS, Kind.TOSS);
+    }
+
+    @GameTest(template = "floor", batch = "hartToss", timeoutTicks = 600)
+    public static void theHartThrowsWhoeverStandsBeforeIt(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.FOREST, Kind.ROOT_ROWS, Kind.LEAF_FALL);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 1.8), behind = stands(a, p, boss, 0, -9);
+        loose(foe);
+        BossBrainGameTests.hit(boss, foe, 5);
+        double ground = foe.getY();
+        double[] top = {ground};
+        float[] health = {0, 0};
+        int[] told = {0};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.TOSS && boss.combatPhase() == Phase.TELL && ++told[0] == MoveRules.duration(Kind.TOSS, Phase.TELL, MoveRules.Tempo.BOSS, false) - 2) { // its aim is set
+                health[0] = foe.getHealth();
+                health[1] = behind.getHealth();
+                behind.moveTo(boss.position().add(0, 0, -2));
+            }
+            if (health[0] > 0) top[0] = Math.max(top[0], foe.getY());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(top[0] - ground > 1.5, "Not thrown yet, last move " + boss.brain().lastMove() + ", " + (top[0] - ground) + " up, " + a.where(boss));
+            if (foe.getHealth() >= health[0] || behind.getHealth() < health[1]) helper.fail("In front " + health[0] + " to " + foe.getHealth() + ", behind " + health[1] + " to " + behind.getHealth());
+            a.done(boss, foe, behind);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "hartRoots", timeoutTicks = 600)
+    public static void eachRowOfRootsHasAGap(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.FOREST, Kind.TOSS, Kind.LEAF_FALL);
+        ServerPlayer p = a.player(0, 0, 20);
+        double z = boss.getBbWidth() / 2 + ApexMoves.ROW_FIRST + ApexMoves.ROW_APART;
+        CreatureEntity[] foes = new CreatureEntity[7];
+        for (int i = 0; i < foes.length; i++) foes[i] = stands(a, p, boss, (i - 3) * 1.2, z);
+        BossBrainGameTests.hit(boss, foes[3], 5);
+        var w = new HurtBy(helper, boss, Kind.ROOT_ROWS, foes);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No roots yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            long hit = java.util.Arrays.stream(w.at).filter(t -> t >= 0).count();
+            if (hit < 3 || hit > 6) helper.fail(hit + " of 7 hit: " + w);
+            for (var f : foes) f.discard();
+            a.done(boss);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "hartTrunk", timeoutTicks = 600)
+    public static void aTrunkStopsTheRoots(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.FOREST, Kind.TOSS, Kind.LEAF_FALL);
+        a.fill(-3, 0, 4, 3, 2, 4, net.minecraft.world.level.block.Blocks.OAK_LOG);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 6.2), beside = stands(a, p, boss, -1.5, 6.2), other = stands(a, p, boss, 1.5, 6.2);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.ROOT_ROWS, foe, beside, other);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No roots yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (java.util.Arrays.stream(w.at).anyMatch(t -> t >= 0)) helper.fail("Hit through the trunk: " + w);
+            a.done(boss, foe, beside, other);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "hartLeaves", timeoutTicks = 600)
+    public static void thereAreNoLeavesUnderItsChin(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.FOREST, Kind.TOSS, Kind.ROOT_ROWS);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity near = stands(a, p, boss, 0, boss.getBbWidth() / 2 + 0.6), far = stands(a, p, boss, 0, -5);
+        BossBrainGameTests.hit(boss, near, 5);
+        var w = new HurtBy(helper, boss, Kind.LEAF_FALL, near, far);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No leaves yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] >= 0 || w.at[1] < 0) helper.fail("Near is safe and far is cut: " + w);
+            a.done(boss, near, far);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "hartSaplings", timeoutTicks = 600)
+    public static void saplingsHealTheHartUntilTheyArePulledUp(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.FOREST);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 9);
+        foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        worn(boss, foe, 0.2);
+        int[] step = {0};
+        float[] health = {0};
+        long[] at = {0};
+        helper.onEachTick(() -> {
+            var up = boss.brain().kit().saplings();
+            if (step[0] == 0 && up.size() == ApexMoves.SAPLINGS) {
+                step[0] = 1;
+                at[0] = helper.getTick();
+                health[0] = boss.getHealth();
+                for (var s : up) helper.assertTrue(a.level().getBlockState(s).isAir(), "No block is laid");
+            } else if (step[0] == 1 && helper.getTick() == at[0] + 45) {
+                helper.assertTrue(boss.getHealth() > health[0] + boss.getMaxHealth() * 0.02, "It heals: " + health[0] + " to " + boss.getHealth());
+                net.neoforged.neoforge.common.CommonHooks.onLeftClickBlock(p, up.get(0), net.minecraft.core.Direction.UP, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+                helper.assertTrue(boss.brain().kit().saplings().size() == 2, "One hit pulls it up");
+                foe.moveTo(up.get(1).getBottomCenter());
+                step[0] = 2;
+            } else if (step[0] == 2 && helper.getTick() == at[0] + 48) {
+                helper.assertTrue(up.size() == 1, "Trodden down: " + up);
+                step[0] = 3;
+            } else if (step[0] == 3 && up.isEmpty()) {
+                helper.assertTrue(helper.getTick() - at[0] >= ApexMoves.SAPLING_TICKS - 2, "The last stands its time: " + (helper.getTick() - at[0]));
+                step[0] = 4;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(step[0] == 4, "At step " + step[0] + ", last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
     /** Turned with its head towards {@code at}, or away from it. */
     private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
         float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);

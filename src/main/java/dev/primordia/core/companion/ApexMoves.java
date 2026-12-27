@@ -39,6 +39,8 @@ import java.util.Set;
  * move each of three other apexes.
  *
  * <p>Dunesting Tyrant: {@link Kind#STING}, {@link Kind#CLAMP} and {@link Kind#SAND_SWIM}, and {@link Kind#SINKHOLE} at the end.
+ *
+ * <p>Rootcrown Hart: {@link Kind#TOSS}, {@link Kind#ROOT_ROWS} and {@link Kind#LEAF_FALL}, and {@link Kind#OLD_GROWTH} at the end.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -222,6 +224,22 @@ public final class ApexMoves {
     public static final double SINK_REACH = 11, SINK_PULL = 0.32;
     public static final int SINK_TICKS = 32, SINK_EVERY_TICKS = 4;
 
+    // ---- the Rootcrown Hart ---------------------------------------------------------------------------------
+
+    /** Its rows of roots: how many, how long each is marked before the first comes up, and the ticks between two. */
+    public static final int ROWS = 4, ROW_WARNS = 10, ROW_EVERY_TICKS = 8;
+    /** How far past its body the first is and how far apart they are, half their length and half their depth, blocks. */
+    public static final double ROW_FIRST = 1.4, ROW_APART = 2.4, ROW_HALF_LONG = 4.5, ROW_HALF_WIDE = 0.5;
+    /** How wide the gap in each is, and how far from the middle it may be, blocks. */
+    public static final double ROW_GAP = 2.6, ROW_GAP_OUT = 2.4;
+    public static final double ROOT_REACH = ROW_FIRST + (ROWS - 1) * ROW_APART + ROW_HALF_WIDE;
+    /** Its leaves: how many times they cut, how often, ticks, and between how far past its body, blocks. */
+    public static final int LEAF_CUTS = 3, LEAF_EVERY_TICKS = 11;
+    public static final double LEAF_FROM = 1.1, LEAF_REACH = 6;
+    /** Its saplings: how many, how far past its body, how long they stand, how often each heals it and what share of its health. */
+    public static final int SAPLINGS = 3, SAPLING_TICKS = 160, SAPLING_HEALS_EVERY = 20;
+    public static final double SAPLING_ROUND = 4, SAPLING_HEALS = 0.005;
+
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
             NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
@@ -234,7 +252,8 @@ public final class ApexMoves {
             NOT_GLOAMJAW = EnumSet.of(Kind.CHARGE, Kind.LUNGE, Kind.TAIL_SLAM, Kind.ROAR),
             NOT_HIGHWING = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.POUNCE, Kind.ROAR),
             NOT_KEEPER = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE, Kind.ROAR),
-            NOT_TYRANT = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR);
+            NOT_TYRANT = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
+            NOT_HART = EnumSet.of(Kind.CHARGE, Kind.GORE_SWEEP, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -251,6 +270,7 @@ public final class ApexMoves {
             case STORMCIRCLE -> with(body, NOT_HIGHWING, Kind.FEATHERS, Kind.GALE);
             case REFORGED -> with(body, NOT_KEEPER, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH);
             case SINKHOLE -> with(body, NOT_TYRANT, Kind.STING, Kind.CLAMP, Kind.SAND_SWIM);
+            case OLD_GROWTH -> with(body, NOT_HART, Kind.TOSS, Kind.ROOT_ROWS, Kind.LEAF_FALL);
             default -> body;
         };
     }
@@ -264,13 +284,13 @@ public final class ApexMoves {
     /** Whether an apex has the charge its rank gives it. */
     public static boolean charges(Signature apex) {
         return switch (apex) {
-            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE -> false;
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH -> false;
             default -> true;
         };
     }
 
     /** Whether one of these does nobody any harm by itself. */
-    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE; }
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE || k == Kind.OLD_GROWTH; }
 
     /** About how long the strike of one of these goes on, ticks. */
     public static int lasts(Kind k) {
@@ -302,6 +322,8 @@ public final class ApexMoves {
             case CLAMP -> CLAMP_GAP_TICKS;
             case SAND_SWIM -> SWIM_SINKS + SWIM_TICKS + SWIM_WAITS;
             case SINKHOLE -> SINK_TICKS;
+            case ROOT_ROWS -> ROW_WARNS + (ROWS - 1) * ROW_EVERY_TICKS;
+            case LEAF_FALL -> LEAF_CUTS * LEAF_EVERY_TICKS;
             default -> 1;
         };
     }
@@ -312,9 +334,9 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM -> 200;
-            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING -> 160;
-            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP -> 120;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, LEAF_FALL -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS -> 160;
+            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS -> 120;
             case SHROUD -> 300;
             case HUG, DEATH_ROLL, LURE -> 260;
             case QUENCH -> 400;
