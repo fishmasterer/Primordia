@@ -788,6 +788,9 @@ public final class TribeTests {
         long day = 24_000;
         check("marks of skill come with practice", dev.primordia.core.tribe.KinTalent.marks(0) == 0 && dev.primordia.core.tribe.KinTalent.marks(day) == 1
                 && dev.primordia.core.tribe.KinTalent.marks(3 * day) == 2 && dev.primordia.core.tribe.KinTalent.marks(5 * day) == 3);
+        check("the page says how long until the next mark", dev.primordia.core.tribe.KinTalent.daysToMark(0, 0) == 1 && dev.primordia.core.tribe.KinTalent.daysToMark(day, 1) == 2
+                && dev.primordia.core.tribe.KinTalent.daysToMark(3 * day, 2) == 2 && dev.primordia.core.tribe.KinTalent.daysToMark(5 * day, 3) == 0);
+        kinCloseUp();
         kinStories();
         kinFaces();
         check("a job nobody sewed clothes for is dressed plainly", dev.primordia.core.look.Dress.Job.of("musician") == dev.primordia.core.look.Dress.Job.PLAIN);
@@ -802,6 +805,21 @@ public final class TribeTests {
 
     private static int apart(int a, int b) {
         return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+    }
+
+    /** The view of one kin has it whole, to the right of the middle, at any size. */
+    private static void kinCloseUp() {
+        boolean right = true, whole = true;
+        for (double size : new double[]{0.7, 1.2, 2, 4}) for (int turn = 0; turn < 8; turn++) {
+            double[] feet = {5, 64, -3}, dir = dev.primordia.core.tribe.CampShots.turned(new double[]{0, 1}, turn);
+            var s = dev.primordia.core.tribe.CampShots.close(feet, dir, size);
+            double dx = feet[0] - s.eye()[0], dz = feet[2] - s.eye()[2], out = -(dx * dir[0] + dz * dir[1]), side = dx * dir[1] - dz * dir[0];
+            double wide = Math.tan(Math.toRadians(s.fov() / 2)) * out * 16 / 9;
+            right &= side > 0 && side < wide * 0.6;
+            whole &= size < 2 * Math.tan(Math.toRadians(s.fov() / 2)) * out;
+        }
+        check("one kin stands right of the words", right);
+        check("and is seen whole", whole);
     }
 
     /** A story holds three deeds: the greatest, in the order they were done. */

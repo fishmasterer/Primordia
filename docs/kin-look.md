@@ -46,6 +46,10 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
   the place of the least. Saved in `primordia_kin_stories` by the creature's id alone, so a hero keeps theirs; forgotten
   when the creature dies. To tell a new deed, add a `Kind` with its greatness, a line under `primordia.kin.deed`, and call
   `KinStories.tell`.
+- **The Kin page** (`client/KinScreen`, `neoforge/tribe/KinPage`) puts it all together. The view closes in on that kin where it stands, or by
+  the fire when that place shows too little (`CampShots.close`). It stands still for the picture while the page is open. The words tell what it is doing, its marks of skill as feathers
+  with the days to the next, its knack and its story. Picking a job gives it that job for good, and picking the same again lets it
+  choose. A companion can be sent to the pack; a hero can be made once the tribe is a town. The arrows and the wheel go to the next kin.
 
 | Deed | Told when |
 | --- | --- |

@@ -53,14 +53,6 @@ public class TotemScreen extends Screen {
         else mc.setScreen(new TotemScreen(msg));
     }
 
-    /** One of a camp's people on a page of their own, opened from the camp's Kin page and going back there. */
-    static TotemScreen member(OpenTotemPayload totem, java.util.UUID id) {
-        TotemScreen s = new TotemScreen(totem);
-        s.tab = 1;
-        s.selectedMember = id;
-        return s;
-    }
-
     /** A town's Jobs page: its crews, in place of the tribe's Jobs tab. */
     private final TownCrewsPage crews = new TownCrewsPage(this);
 

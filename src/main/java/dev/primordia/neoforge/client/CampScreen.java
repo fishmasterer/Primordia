@@ -115,7 +115,10 @@ public class CampScreen extends Screen implements CampView.Shown {
     }
 
     /** Opens one kin's own page. */
-    static void meet(OpenTotemPayload totem, UUID id) { Minecraft.getInstance().setScreen(TotemScreen.member(totem, id)); }
+    static void meet(OpenTotemPayload totem, UUID id) { Minecraft.getInstance().setScreen(new KinScreen(totem, id)); }
+
+    /** For the pictures: opens the page of the first kin in sight. */
+    void meetFirst() { tabs().workers().stream().filter(k -> bodies().containsKey(k.id())).findFirst().ifPresent(k -> meet(totem, k.id())); }
 
     // ---- where things are ------------------------------------------------------------------------------------------------
 
