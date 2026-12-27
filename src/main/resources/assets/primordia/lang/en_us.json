@@ -573,6 +573,7 @@
   "primordia.ui.battle.group.riders": "Runners",
   "primordia.ui.battle.group.heavy_riders": "Rammers",
   "primordia.ui.battle.group.running_shots": "Outriders",
+  "primordia.ui.battle.waits": "%s waiting",
   "primordia.ui.battle.news.horn": "The horn sounds in %s s",
   "primordia.ui.battle.horn.how": "sounds it now",
   "primordia.ui.battle.news.breaks.ours": "Your army breaks",
