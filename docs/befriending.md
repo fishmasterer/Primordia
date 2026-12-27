@@ -19,6 +19,7 @@ mood it shows is the question. The rules are in `core/social/SocialRules`, the s
 3. **It answers you.** The right answer brings it a step closer, one at the wrong moment 60% of a step. A wrong one sends it back,
    and it is shy next; settling a shy one takes back a slip. After three wrong ones in a row it leaves for a quarter of a day.
 4. **It trusts you**: it comes up and touches heads with you. You may name it then; later that takes a Name Tag.
+   The view stays at the side until you have, with the picture of you both on top, and chat and labels wait.
 
 Keeping low near it all along still wins it, slowly, and its favourite food counts at any time. Teammates may each answer the same
 mood. A knocked-out creature skips the looking over and is never shy, nor is a planet's apex, which asks for its world's voices alone.
