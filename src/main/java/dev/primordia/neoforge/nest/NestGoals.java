@@ -290,6 +290,9 @@ public final class NestGoals {
         else if (s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) {
             drops = List.of(new ItemStack(dev.primordia.neoforge.wild.SeaMeals.SHELL_MEAT.get()));
             dev.primordia.neoforge.wild.SeaMeals.ShellBed.open(level, p);
+        } else if (s.is(dev.primordia.neoforge.wild.CaveMeals.GRUB_NEST.get())) {
+            drops = List.of(new ItemStack(dev.primordia.neoforge.wild.CaveMeals.GRUBS.get()));
+            dev.primordia.neoforge.wild.CaveMeals.GrubNest.open(level, p);
         } else if (s.is(Blocks.SEA_PICKLE)) {
             drops = List.of(new ItemStack(Items.SEA_PICKLE));
             level.setBlock(p, s.setValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES, s.getValue(net.minecraft.world.level.block.SeaPickleBlock.PICKLES) - 1), Block.UPDATE_ALL);

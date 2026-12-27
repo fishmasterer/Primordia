@@ -70,6 +70,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** How far a boat's sails are set, 0 to {@link Handling#FULL_SAIL}. */
     private static final EntityDataAccessor<Integer> DATA_SAIL = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
+    /** Whether its work part is at work, and who is seen in its pen. */
+    private static final EntityDataAccessor<Boolean> DATA_WORKS = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<CompoundTag> DATA_PENNED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
     /** Entity event: the ram struck a gate. */
@@ -102,6 +105,19 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Server: the last slice of tunnel it dug, how many ticks it is into the next, and how many slices the coal it burns is still good for. */
     @Nullable dev.primordia.core.civ.vehicle.BoreRules.Slice slice;
     int bored, coal;
+    /** The work its parts do ({@link Works}); whether its driver has it on, and what it needs to know from tick to tick. */
+    private java.util.Set<dev.primordia.core.civ.vehicle.Work> works = java.util.Set.of();
+    boolean workOn, pressed;
+    int sawn, sawFor, saidAt = -1000;
+    double workedX, workedZ, trawled;
+    /** Server: who stands in its pen, as the game saves them ({@link Pens}). */
+    private net.minecraft.nbt.ListTag penned = new net.minecraft.nbt.ListTag();
+    /** What it does for its riders ({@link Aboard}), where the sleepers lie, and the furnace in its galley. */
+    private java.util.Set<dev.primordia.core.civ.vehicle.Comfort> comforts = java.util.Set.of();
+    private List<double[]> bunks = List.of();
+    private final Galley galley = new Galley();
+    /** Where each of those in its pen stands, in blocks from its foot. */
+    private List<double[]> stalls = List.of();
     /** Server: the ride of the load aboard, from its wellspring so far, and how far it went in the last second. */
     @Nullable WellspringHaul.Ride ride;
     private Vec3 secondAgo = Vec3.ZERO;
@@ -356,6 +372,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         railCar = design.frame() != null && design.frame().stats().rail();
         bores = design.frame() != null && design.frame().stats().bore();
+        works = design.frame() == null ? java.util.Set.of() : dev.primordia.core.civ.vehicle.Work.of(design.frame().layout());
+        comforts = design.frame() == null ? java.util.Set.of() : dev.primordia.core.civ.vehicle.Comfort.of(design.frame().layout());
+        bunks = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.bunks(design.frame().layout());
+        stalls = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.stalls(design.frame().layout());
         length = design.frame() == null ? new double[]{-size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
         reach = top = 0;
@@ -378,6 +398,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         b.define(DATA_KNOCKED, false);
         b.define(DATA_SHUT, "");
         b.define(DATA_SAIL, 0);
+        b.define(DATA_WORKS, false);
+        b.define(DATA_PENNED, new CompoundTag());
     }
 
     @Override
@@ -409,6 +431,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         super.addAdditionalSaveData(tag);
         tag.putString("Design", line());
         if (coal > 0) tag.putInt("Coal", coal);
+        if (workOn) tag.putBoolean("Working", true);
+        if (trawled > 0) tag.putDouble("Trawled", trawled);
+        if (!penned.isEmpty()) tag.put("Penned", penned.copy());
+        if (!galley.idle()) tag.put("Galley", galley.save(registryAccess()));
         if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);
         if (owner != null) tag.putUUID("Owner", owner);
@@ -464,6 +490,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
         entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
         knockedAt = tag.getLong("KnockedAt");
         coal = tag.getInt("Coal");
+        workOn = tag.getBoolean("Working");
+        trawled = tag.getDouble("Trawled");
+        penned = tag.getList("Penned", net.minecraft.nbt.Tag.TAG_COMPOUND).copy();
+        Pens.show(this);
+        galley.load(tag.getCompound("Galley"), registryAccess());
         int[] cut = tag.getIntArray("Slice");
         slice = cut.length != 5 ? null : new dev.primordia.core.civ.vehicle.BoreRules.Slice(cut[0], cut[1], dev.primordia.core.civ.vehicle.BoreRules.Way.values()[Math.floorMod(cut[2], 4)], cut[3], cut[4]);
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
@@ -576,10 +607,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         player.startRiding(this);
         if (getFirstPassenger() == player) dev.primordia.neoforge.civ.Anthems.horn(this);
+        var jump = net.minecraft.network.chat.Component.keybind("key.jump");
         if (getFirstPassenger() == player && !VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(player)))
             Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
         else if (getFirstPassenger() == player && sails())
-            Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", net.minecraft.network.chat.Component.keybind("key.jump"));
+            Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", jump);
+        else if (!comforts.isEmpty() && !(getFirstPassenger() == player && Works.how(this) != null) && (comforts.size() > 1 || !comforts.contains(dev.primordia.core.civ.vehicle.Comfort.CABIN)))
+            Notify.bar(sp, Notify.Tone.NOTE, comforts.contains(dev.primordia.core.civ.vehicle.Comfort.BUNK) ? comforts.contains(dev.primordia.core.civ.vehicle.Comfort.GALLEY) ? "civ.aboard.how.both" : "civ.aboard.how.bunk"
+                    : "civ.aboard.how.galley", net.minecraft.network.chat.Component.keybind("key.primordia.ship_power"));
+        else if (getFirstPassenger() == player && Works.how(this) != null)
+            Notify.bar(sp, Notify.Tone.NOTE, Works.how(this), jump);
         return InteractionResult.CONSUME;
     }
 
@@ -638,7 +675,31 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
         var at = place(passenger);
+        double[] berth = passenger instanceof LivingEntity l && l.isSleeping() ? berth(passenger) : null;
+        if (berth != null) return seat(berth[0], berth[1], berth[2]);
         return at == null ? super.getPassengerAttachmentPoint(passenger, dims, scale) : seat(at.x(), at.y(), at.z());
+    }
+
+    /** The place in a bunk this rider has, or would have if they lay down now; null when all are taken. */
+    @Nullable
+    double[] berth(Entity who) {
+        int before = 0;
+        for (Entity e : getPassengers()) {
+            if (e == who) {
+                if (who instanceof LivingEntity l && l.isSleeping()) break;
+                continue;
+            }
+            if (e instanceof LivingEntity l && l.isSleeping()) before++;
+        }
+        return before < bunks.size() ? bunks.get(before) : null;
+    }
+
+    public java.util.Set<dev.primordia.core.civ.vehicle.Comfort> comforts() {
+        return comforts;
+    }
+
+    public Galley galley() {
+        return galley;
     }
 
     /** The place this rider has aboard, or null on one with none. */
@@ -803,6 +864,37 @@ public class VehicleEntity extends LivingEntity implements Decked {
     }
 
     // ---- on rails ---------------------------------------------------------------------------------------------
+
+    /** The work its parts do. */
+    public java.util.Set<dev.primordia.core.civ.vehicle.Work> works() {
+        return works;
+    }
+
+    /** Whether its work part is seen to turn. */
+    void shows(boolean on) {
+        entityData.set(DATA_WORKS, on);
+    }
+
+    public net.minecraft.nbt.ListTag penned() {
+        return penned;
+    }
+
+    void showPenned(CompoundTag seen) {
+        entityData.set(DATA_PENNED, seen);
+    }
+
+    /** Who is seen in its pen, and where each stands. */
+    public CompoundTag seenPenned() {
+        return entityData.get(DATA_PENNED);
+    }
+
+    public List<double[]> stalls() {
+        return stalls;
+    }
+
+    /** Client: those in its pen as they are drawn, made once from what the server sent. */
+    @Nullable public Object pennedOf;
+    public List<Entity> pennedSeen = List.of();
 
     /** Whether it has a bore head. */
     boolean digger() {
@@ -1096,6 +1188,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         if (reload > 0) reload--;
         if (bores && getControllingPassenger() instanceof ServerPlayer p) Boring.tick((ServerLevel) level(), this, p);
+        if (!works.isEmpty()) Works.tick((ServerLevel) level(), this);
+        else if (entityData.get(DATA_WORKS)) shows(false);
+        if (!penned.isEmpty() && stalls.isEmpty()) Pens.spill((ServerLevel) level(), this);
+        if (!galley.idle()) {
+            if (comforts.contains(dev.primordia.core.civ.vehicle.Comfort.GALLEY)) galley.tick((ServerLevel) level(), this);
+            else galley.empty().forEach(this::spawnAtLocation); // a refit took it off
+        }
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if (stats.ram() && dev.primordia.neoforge.util.Ticks.every(this, 5)) Vehicles.ramChampion((ServerLevel) level(), this);
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) {
@@ -1125,7 +1224,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         rig.tell(On.AIM, stats.boltThrower() && getFirstPassenger() != null ? Mth.wrapDegrees(getFirstPassenger().getYHeadRot() - getYRot()) / 180 : 0);
         // A throw takes 4 ticks and the arm comes slowly back; a ram draws back and drives home.
         double arm = stats.ram() ? sinceRam < 20 ? Math.sin(Math.PI * sinceRam / 20.0) : 0 : sinceThrow > 20 ? Math.max(0, 1 - (sinceThrow - 20) / 40.0) : Math.min(1, sinceThrow / 4.0);
-        rig.tell(On.SPOOL, arm);
+        rig.tell(On.SPOOL, stats.ram() || stats.catapult() || !entityData.get(DATA_WORKS) ? arm : 1);
         rig.tell(On.ENERGY, 1);
         rig.tell(On.GEAR, sails() ? furled : 0); // sails gather on it
         rig.tick();
@@ -1341,6 +1440,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     public void remove(RemovalReason reason) {
+        if (level() instanceof ServerLevel l && reason.shouldDestroy() && !penned.isEmpty()) Pens.spill(l, this);
         if (!level().isClientSide && reason.shouldDestroy() && keeper() != null)
             VehicleSavedData.get(((ServerLevel) level()).getServer()).removeVehicle(keeper(), getUUID());
         super.remove(reason);

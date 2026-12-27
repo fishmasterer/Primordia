@@ -55,7 +55,7 @@ final class CreatureMoves {
         if (t != null && (!t.isAlive() || !c.canAttack(t))) t = null;
         if (besideOwner()) return;
         glideTick();
-        boolean defends = Sieges.onDuty(c); // a besieged city's defender: it neither hides nor bolts, and one with a post keeps to it
+        boolean defends = Sieges.onDuty(c) || Sieges.storms(c); // one who fights in an assault: it neither hides nor bolts, and one with a post keeps to it
         stealthTick(defends ? null : t, now);
         if (lungeUntil > now) { lungeTick(t, now); return; }
         if (lungeRecovers) endLunge();
@@ -153,6 +153,7 @@ final class CreatureMoves {
         if (e instanceof CreatureEntity other && (other.isFriendlyWith(c) || other == c)) return false;
         if (c.isAlliedTo(e) || e.isAlliedTo(c)) return false;
         if (Sieges.onDuty(c)) return Sieges.defendsAgainst(c, e);
+        if (Sieges.storms(c)) return e instanceof CreatureEntity foe && Sieges.defendsAgainst(foe, c);
         LivingEntity owner = c.getOwner();
         if (e instanceof Mob m && (m.getTarget() == c || (owner != null && m.getTarget() == owner))) return true;
         if (c.isTame()) return e instanceof Monster;

@@ -96,7 +96,7 @@ public final class Abilities {
             .builtin(GLIDE, AbilityDef.passive(GLIDE, "Glide", "Glide on your wings, beat them three times in the air, and take no fall damage."))
             .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water, and holds its breath for two minutes."))
             .builtin(INTIMIDATE, AbilityDef.passive(INTIMIDATE, "Intimidate", "Hostile mobs nearby are weakened."))
-            .builtin(DIG, AbilityDef.passive(DIG, "Dig", "Dig soft blocks bare-handed."))
+            .builtin(DIG, AbilityDef.passive(DIG, "Dig", "Dig soft blocks bare-handed, and hold the Burrow key to tunnel through them."))
             .builtin(THORNS, AbilityDef.passive(THORNS, "Quills", "Whoever hits you up close gets pricked."))
             .builtin(TAIL_SWIPE, AbilityDef.passive(TAIL_SWIPE, "Tail swipe", "Attackers behind you get swiped away."))
             .builtin(POUNCE, AbilityDef.passive(POUNCE, "Pounce", "Crouch, then leap at a target a few blocks off."))

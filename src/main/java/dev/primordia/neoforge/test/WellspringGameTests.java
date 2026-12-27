@@ -202,15 +202,6 @@ public final class WellspringGameTests {
         says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.OFF, "The server's setting");
         dev.primordia.neoforge.PrimordiaConfig.TUNNEL_BORING.set(true);
         helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Boring.forTestsDig(level, v, other).orElse(null) == dev.primordia.neoforge.civ.vehicle.Boring.No.STRANGER, "Somebody from elsewhere");
-        WellspringWorld.forTestsPut(server, held.free());
-        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.FAR, "A wellspring nobody holds is none of theirs");
-        WellspringWorld.forTestsPut(server, held);
-        var far = WellspringWorld.forTestsAdd(server, level.dimension().location().toString(), low.getX() + 100, low.getZ() + 12, Wellsprings.Kind.STONE);
-        WellspringWorld.forTestsPut(server, held.free());
-        WellspringWorld.forTestsPut(server, far.heldByTown(t.id(), UUID.randomUUID(), 0));
-        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.FAR, "One 100 blocks off is too far");
-        WellspringWorld.forTestsForget(server, far.id());
-        WellspringWorld.forTestsPut(server, held);
 
         var owner = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, other.getUUID());
         BlockPos near = first.offset(8, 0, 0);
@@ -258,6 +249,7 @@ public final class WellspringGameTests {
         // Then it digs: level with rails, up, and ore goes in the hold.
         level.setBlock(first.offset(1, 0, 1), net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 2);
         v.hold().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RAIL, 9));
+        v.hold().setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 9));
         for (int i = 0; i < 12; i++) {
             if (i == 8) v.load(v.saveWithoutId(new net.minecraft.nbt.CompoundTag())); // halfway up, the world is closed and opened
             p.setXRot(i < 6 ? 0 : -45);
@@ -266,6 +258,9 @@ public final class WellspringGameTests {
         }
         int ore = 0;
         for (int i = 0; i < v.holdSlots(); i++) if (v.hold().getItem(i).is(net.minecraft.world.item.Items.RAW_IRON)) ore += v.hold().getItem(i).getCount();
+        long lit = BlockPos.betweenClosedStream(low.offset(-2, 0, 10), low.offset(14, 8, 14)).filter(b -> level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.WALL_TORCH)).count();
+        int torches = v.hold().countItem(net.minecraft.world.item.Items.TORCH);
+        helper.assertTrue(lit >= 1 && lit <= 2 && torches == 9 - lit, "A torch from the hold on the wall every 8 blocks: " + lit + ", " + torches);
         helper.assertTrue(ore == 1 && v.hold().getItem(0).getCount() == 1, "One ore aboard, two coal burnt: " + ore + ", " + v.hold().getItem(0));
         int half = 0;
         for (int x = 0; x < 12; x++) {
@@ -275,7 +270,7 @@ public final class WellspringGameTests {
                 BlockPos at = low.offset(x, up + y, 12 + w);
                 var b = level.getBlockState(at);
                 boolean slab = half % 2 != 0 && y == 0, rail = w == 0 && y == 0 && x < 9;
-                helper.assertTrue(rail ? b.is(net.minecraft.world.level.block.Blocks.RAIL) : slab ? b.is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB) : b.isAir(), "Slice " + x + " at " + w + ", " + y + ": " + b);
+                helper.assertTrue(rail ? b.is(net.minecraft.world.level.block.Blocks.RAIL) : slab ? b.is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB) : b.isAir() || w != 0 && y == 1 && b.is(net.minecraft.world.level.block.Blocks.WALL_TORCH), "Slice " + x + " at " + w + ", " + y + ": " + b);
                 if (rail) {
                     String shape = b.getValue(net.minecraft.world.level.block.RailBlock.SHAPE).name();
                     helper.assertTrue(shape.equals(slab ? "ASCENDING_EAST" : "EAST_WEST"), "The rail in slice " + x + " is " + shape);

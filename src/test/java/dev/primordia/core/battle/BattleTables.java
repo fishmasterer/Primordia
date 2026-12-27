@@ -1,6 +1,5 @@
 package dev.primordia.core.battle;
 
-import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
@@ -19,7 +18,7 @@ import java.util.stream.IntStream;
  */
 public final class BattleTables {
     private static final String[] MIXES = {Fights.MIXED, Fights.RIDERS, Fights.SHOTS, Fights.WALL};
-    private static final int PACE = 64, WAGE = 48, MOB = 96;
+    private static final int PACE = 64, WAGE = 48, MOB = 192;
     /** Ticks without a blow or a shot that count as standing still, once there has been one; before that they may take MARCH to find each other. */
     private static final int STILL = 2400, MARCH = 3600;
 
@@ -115,7 +114,7 @@ public final class BattleTables {
             int at = tier;
             List<Troop> all = Troop.all().stream().filter(t -> t.tier() == at && t.lands().contains("desert")).toList();
             List<Troop> better = all.stream().anyMatch(t -> !t.elite()) ? all.stream().filter(t -> !t.elite()).limit(3).toList() : all.stream().limit(3).toList();
-            double wage = Squad.Rank.at(tier).wage(), low = 1, high = wage * 2;
+            double wage = BattleTuning.now().holds(tier), low = 1, high = wage * 2;
             int each = 3;
             String ours = String.join(" ", better.stream().map(t -> t.id() + ":" + each).toList());
             for (int step = 0; step < 6; step++) {
@@ -123,7 +122,7 @@ public final class BattleTables {
                 if (rate(grounds, ours, levy.id() + ":" + (int) Math.round(mid * each * better.size()), step) > 0.5) low = mid;
                 else high = mid;
             }
-            System.out.printf("tier %d holds %.1f Levies each, wage %.2f (%+.0f%%)  %s%n", tier, (low + high) / 2, wage, 100 * ((low + high) / 2 / wage - 1), ours);
+            System.out.printf("tier %d holds %.1f Levies each, set down as %.2f (%+.0f%%)  %s%n", tier, (low + high) / 2, wage, 100 * ((low + high) / 2 / wage - 1), ours);
         }
     }
 
