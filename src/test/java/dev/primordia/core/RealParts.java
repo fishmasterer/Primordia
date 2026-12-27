@@ -91,11 +91,8 @@ final class RealParts {
         }
         for (var t : dev.primordia.core.civ.war.Troop.all()) for (String name : t.parts().keySet()) for (String style : dev.primordia.core.look.TroopParts.STYLES)
             map.computeIfAbsent(dev.primordia.core.look.TroopParts.id(name, style), id -> art(id, id));
-        for (String apex : List.of("ravager")) for (String kind : List.of("kit", "leg", "arm")) { // drawn for one apex, and no part (ApexLook)
-            String id = "primordia:" + kind + "_apex_" + apex;
-            PartArt a = art(id, id);
-            if (a != null) map.put(id, a);
-        }
+        for (String name : new java.io.File("src/main/resources/assets/primordia/parts").list((d, n) -> n.contains("_apex_"))) // drawn for one apex, and no part (ApexLook)
+            map.put("primordia:" + name, art("primordia:" + name, "primordia:" + name));
         return ArtLookup.of(map);
     }
 

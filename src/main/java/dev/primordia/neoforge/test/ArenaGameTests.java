@@ -96,7 +96,7 @@ public final class ArenaGameTests {
         Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.SNOWY);
         helper.assertTrue(is(a, 6, 0, 6, Blocks.PACKED_ICE) && is(a, 6, 1, 6, Blocks.PACKED_ICE) && !is(a, 6, 2, 6, Blocks.PACKED_ICE), "An ice ridge two high");
         apex.setNoAi(true);
-        apex.moveTo(Vec3.atBottomCenterOf(a.at(4, 0, 4)));
+        apex.moveTo(Vec3.atBottomCenterOf(a.at(4, 0, 4)).add(0.5, 0, 0.5)); // as close to the ridge as any of them stands
         CreatureEntity hidden = a.prey(a.player(7, 0, 7)), open = a.prey(a.player(1, 0, 4));
         for (var c : new CreatureEntity[]{hidden, open}) {
             c.setInvulnerable(false);

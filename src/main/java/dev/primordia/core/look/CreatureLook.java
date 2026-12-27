@@ -299,6 +299,7 @@ public final class CreatureLook {
             String id = p.partId();
             if (apex != null && ApexLook.covers(def)) continue;
             var own = apex == null ? java.util.Optional.<PartArt>empty() : art.get(ApexLook.limb(apex, def));
+            if (apex != null && own.isEmpty() && def.slot().is(PartSlot.ARM)) continue; // no arms on this sculpture
             (own.isPresent() ? own : art.get(id)).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }
@@ -718,7 +719,10 @@ public final class CreatureLook {
         if (kit != null) {
             // A sculpted head has its own mouth; the mouth part's art stays off it.
             drawn.add(kit.index());
-            if (ApexLook.of(genome) != null) for (int i = 0; i < placements.size(); i++) if (parts.get(placements.get(i).partId()).filter(ApexLook::covers).isPresent()) drawn.add(i);
+            if (ApexLook.of(genome) != null) for (int i = 0; i < placements.size(); i++) {
+                String id = placements.get(i).partId();
+                if (parts.get(id).filter(d -> ApexLook.covers(d) || d.slot().is(PartSlot.ARM) && !arts.containsKey(id)).isPresent()) drawn.add(i);
+            }
             // ...unless the head leaves a place for one (an at_mouth marker): then the creature's own mouth part goes there.
             mouthAt = kit.art().geo().bone("at_mouth").orElse(null);
             if (mouthAt == null) {
