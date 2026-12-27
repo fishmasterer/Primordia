@@ -1744,6 +1744,7 @@ public class CreatureEntity extends TamableAnimal {
                 return;
             }
             combat.stun(dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS);
+            brain.kit().crashed(fx, fz);
             playSound(PrimordiaSounds.CHARGE_CRASH.get(), 1.4f, 0.5f);
             playSound(PrimordiaSounds.CLANG.get(), 0.6f, 0.6f);
             if (level() instanceof ServerLevel sl) {
@@ -2026,6 +2027,9 @@ public class CreatureEntity extends TamableAnimal {
     public void roarForTest() { moves.roar(); }
 
     PartMoves partMoves() { return partMoves; }
+
+    /** Sets these moves recharging as if it had just made them, so that a test can watch another. */
+    public void spendMoves(dev.primordia.core.companion.MoveRules.Kind... kinds) { for (var k : kinds) partMoves.spend(k); }
 
     AllyMoves allyMoves() { return allyMoves; }
 

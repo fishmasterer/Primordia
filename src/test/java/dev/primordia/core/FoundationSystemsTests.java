@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.BossHide;
 import dev.primordia.core.companion.BossHide.Body;
 import dev.primordia.core.companion.BossMoves;
@@ -234,6 +235,24 @@ public final class FoundationSystemsTests {
                 && Signature.CHARGES.starts(all, false, 14) && !Signature.CHARGES.starts(all, false, 15));
         check("other apexes make their heaviest move twice", Signature.HEAVIEST.moves(all).equals(List.of(Kind.CRUNCH, Kind.CRUNCH))
                 && Signature.HEAVIEST.moves(List.of(Kind.SNAP, Kind.DOUBLE_SWIPE)).equals(List.of(Kind.CHARGE, Kind.CHARGE)));
+        // The Ravager's own moves.
+        var body = List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM);
+        var ravager = ApexMoves.moves(Signature.CHARGES, body);
+        check("the Ravager ploughs, whirls and kicks up dust instead of stomping", ravager.containsAll(List.of(Kind.FURROW, Kind.WHIRL, Kind.DUST_KICK, Kind.GORE_SWEEP, Kind.TAIL_SLAM))
+                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s != Signature.CHARGES).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
+        check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
+        check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
+                && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);
+        check("the cloud hangs through that charge's wind-up", ApexMoves.DUST_TICKS >= Kind.DUST_KICK.weight.recovery + BossMoves.REST_TICKS + MoveRules.duration(Kind.CHARGE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false));
+        check("with its charge spent it ploughs, but not further than the furrow runs", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> k == Kind.FURROW).move() == Kind.FURROW
+                && BossMoves.next(fight(ravager, -1, 1, false, false, 11, null), k -> k == Kind.FURROW) == null);
+        check("a step aside clears the furrow", MoveRules.hits(Kind.FURROW, 0, 0.5, 8, 0, 1.6, 0.3, true) && !MoveRules.hits(Kind.FURROW, 0, 1.5, 8, 0, 1.6, 0.3, true)
+                && !MoveRules.hits(Kind.FURROW, 0, 0, -3, 0, 1.6, 0.3, true));
+        check("the whirl reaches all round, can be braced, and the dust harms nobody", MoveRules.hits(Kind.WHIRL, 0, 0, -3, 0, 1.6, 0.3, true) && MoveRules.hits(Kind.WHIRL, 0, 0, 3, 0, 1.6, 0.3, true)
+                && !BossPhases.red(Kind.WHIRL) && BossPhases.red(Kind.FURROW) && MoveRules.shape(Kind.DUST_KICK).damage() == 0);
+        boolean beside = true;
+        for (int side = 0; side < ApexMoves.SIDES; side++) for (int[] b : ApexMoves.rubble(side)) beside &= (b[0] < 0 || b[0] > 1 || b[2] < 0 || b[2] > 1) && b[1] >= 0 && b[1] < 2;
+        check("rubble lies beside the pillar, two high", beside);
         check("every apex has a side its parts don't armour, or a hide of its own", everyApexHasAnOpenSide());
         check("Highwing is never up for more than 4 seconds, relaxed or not", MoveRules.duration(Kind.CHARGE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true)
                 + dev.primordia.core.companion.WaterAndAir.DIVE_MAX_TICKS <= dev.primordia.core.companion.WaterAndAir.AIR_MAX_TICKS);
