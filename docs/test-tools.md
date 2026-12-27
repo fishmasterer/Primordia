@@ -3,33 +3,44 @@
 For playtesting. Everything here needs operator rights: cheats on in single player, or `/op` on a server. Without them
 the key does nothing and the commands don't exist.
 
-**Press U** (change it under Controls, "Test menu") or type `/primordia test`. Every button is a command, shown at the
-bottom of the menu as you point at it. Tab or a click changes the page. The box at the bottom right (or Ctrl+F) finds a
-button on any page by its name or what it does.
+**Press U** (change it under Controls, "Test menu") or type `/primordia test`.
 
-## A quick start
+## How to test something
 
 1. Make a new world with cheats on, in Creative or Survival.
-2. Press U. The first page, Try it, lists the newest systems. Pick one and press Set it up.
-3. Do its steps. They stay at the top right while you play, each with what should happen.
-4. Press U again for that system's shortcuts, or to set up the next one. From scratch starts you over first.
-5. For an older stage, use the Set up page. Show has the numbers of bosses, companions and Nests.
+2. Press U. The list on the left has everything there is to test, in groups from your first creature to Space. Click a group to open it
+   and pick a test.
+3. Press **Start this test**. It gives you all it needs and takes you there. If you have no tribe, town or ship yet, you get one.
+4. Do what the card at the top right says. The blue words are what should happen.
+5. Press U and mark the step **Works** or **Broken**. The card goes on to the next step.
+6. If a step is broken, **Write bug report** appears on the test's page. The file has every step you marked as broken, and
+   everything about where you are.
 
-[test-checklist.md](test-checklist.md) has every system's steps by release, to tick off.
+**Start as a new player** does the same after forgetting your progress. It asks twice. For the start of the game, or founding a tribe or a
+town, it is the only way once you are past that.
 
-## The menu
+Your marks last from world to world (`config/primordia-tests.json` in your game folder). The list counts the tests you finished, with a red
+cross at those with a broken step. Click a marked step to do it again. Starting a finished test again clears its marks, and a step whose
+words change in a new release counts as new.
 
-| Page | What it does |
+Along the bottom, whatever you test: God mode, Heal all, Night, Next dawn, Finish builds and Clean up. The search box (or Ctrl+F)
+finds tests and buttons by what they are called and what they do.
+
+[test-checklist.md](test-checklist.md) has every test's steps by release, to tick off on paper.
+
+## The tools
+
+Under the tests. Press a button and it happens to you. If it needs a Nest, a tribe or a town, you get one first.
+
+| Tool | What it does |
 |---|---|
-| Try it | A list of systems. Each has a one-tap setup, what to try, what should happen, and its own shortcuts |
-| Set up | Jump to the Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play. "Start over at a stage" forgets your progress first. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food |
-| Town | Go to your Hall, the nearest city or your War Banner. Town size, full stores, newcomers arriving, how cities see you |
-| Give | DNA, parts, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
-| Fight | God mode, heal, clean up. Every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
-| Travel | Every story planet, generated planets and stars near you, space events |
-| Time | Nightfall, next dawn, 5 or 20 days, weather, the climate of the planet you are on |
-| Show | The overlay: the steps of the system you try, bosses, companions, Nest needs, world. Inspect, and the bug report file |
-| Reset | Clean up between tests, or start over as a new player |
+| Jump to a stage | The Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play, from where you are or as a new player. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food. What element your species is born to, breath and wet. Starting over |
+| Bosses and raids | Every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
+| Go somewhere | Your town, your ship, the nearest cities, your War Banner, the valley the world began in, every story planet, generated planets and stars near you, space events |
+| Change your town | Its size, full stores, newcomers arriving, how cities see you and how they feel |
+| Give me things | DNA, parts, money, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
+| Time and weather | 5 or 20 days, weather, the climate of the planet you are on |
+| Numbers on screen | Bosses, companions, Nest needs and the world, top right while you play. Inspect, and the bug report file |
 
 ## The commands
 
@@ -38,8 +49,11 @@ All start with `/primordia test`.
 | Command | What it does |
 |---|---|
 | (nothing) | Open the menu |
-| `try <system> [fresh]` | Set a system up and show its steps. `fresh` starts you over first |
-| `go <hall, city, sister, market, banner or valley>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, or the ledge this world began on, before dawn |
+| `try <system> [fresh]` | Start a test and show its steps. It first takes away what the last one spawned. `fresh` starts you over first |
+| `mark <system> <step> <works or broken>` | What the menu's marks send, for the bug report |
+| `herd` | Three wild creatures of one kind in front of you |
+| `event <night_lurker, starfall, visitors or creature_attack>` | One of the wild's events, if the land suits it |
+| `go <hall, city, sister, market, banner, valley, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, the ledge this world began on (before dawn) or your ship on its pad, or hail an empire |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
 | `town arrive` | Those the next dawn would bring come now |
@@ -55,7 +69,7 @@ All start with `/primordia test`.
 | `born <land, water or underground>` | Your species is born to that element ([elements.md](elements.md)) |
 | `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
-| `raid <nest, tribe, prowlers or town>` | That raid comes now |
+| `raid <nest, tribe, prowlers or town>` | That raid comes now. You get the Nest, tribe or town it needs |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
 | `war <empire>` | War with an empire, and its war party now |
 | `land <planet> <star>` | Land on a generated planet: its number, then the star's name or number |
@@ -85,12 +99,15 @@ Older commands the menu also uses: `/primordia help` lists them (DNA, parts, sto
 
 ## Adding to it
 
-`./gradlew runClient -Pshots=try` takes a picture of every page and sets every system up in turn on natural land; the log has
+`./gradlew runClient -Pshots=try` takes pictures of the menu and sets every system up in turn on natural land; the log has
 what each setup answered. `-Pshots=market` does the same for City prices alone and films the Market screen, also at the smallest size.
 
-A new system is one entry in `core/debug/TestGuides` (its steps and what should happen) and one setup in
-`civ/CivTests`. Then run `./gradlew testChecklist` to write `docs/test-checklist.md`; the build fails if you forget.
+A new system is one entry in `core/debug/TestGuides` (what it is, its steps and what should happen) and one setup under the same id.
+The stages before the town have their entries in `EarlyGuides` and their setups in `debug/EarlyTests`, battles and
+space in `LateGuides` and `civ/CivTests` or `voyage/SpaceTests`, and everything else in `TestGuides` and `civ/CivTests`. Entries of one group stand together. Then run
+`./gradlew testChecklist` to write `docs/test-checklist.md`; the build fails if you forget. A step is one thing to do and one thing to see:
+the tester gets them one at a time.
 
-A command goes in `debug/TestTools`, with a line in its `HELP` and in this file. A button is one line in
+A command goes in `debug/TestTools`, with a line in its `HELP` and in this file. A button of a tool is one line in
 `debug/TestMenu`; the client draws whatever the server sends. A new number on the overlay is one line in
 `debug/TestOverlay`. Everything these tools spawn carries the `primordia_test` tag, so `clear` can find it.

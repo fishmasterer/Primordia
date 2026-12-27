@@ -235,6 +235,7 @@ public final class ActiveAbilities {
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(radius),
                 c -> c.staggers() && c.distanceTo(p) <= radius))
             c.addStagger(dev.primordia.core.companion.StaggerRules.ROAR_SHARE * c.staggerCapacity());
+        dev.primordia.neoforge.civ.field.Fields.roared(p);
         for (ServerPlayer o : level.players()) {
             double d = o.distanceTo(p);
             double shake = CombatRules.roarShake(scale, d, radius);

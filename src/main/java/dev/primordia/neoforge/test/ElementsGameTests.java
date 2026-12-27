@@ -214,7 +214,7 @@ public final class ElementsGameTests {
                     pet.elements().secondForTest();
                 })
                 .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
-                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested"))
+                .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested")) // standing: in the middle of its hop out it may yet fall back
                 .thenExecuteFor(60, () -> helper.assertTrue(pet.elements().waits() && !pet.isInWater(), "It stays there"))
                 .thenExecute(() -> {
                     pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
