@@ -37,10 +37,16 @@ final class Glints {
             double turn = Math.PI / 2 * a + (white ? 0 : Math.PI / 4);
             for (int i = 1; i <= ARM_DOTS; i++) {
                 double out = arm * i / ARM_DOTS, side = Math.cos(turn) * out;
-                level.sendParticles(white ? WHITE : RED, x + Math.cos(yaw) * side, y + Math.sin(turn) * out, z + Math.sin(yaw) * side, 1, 0, 0, 0, 0);
+                show(c, level, white ? WHITE : RED, x + Math.cos(yaw) * side, y + Math.sin(turn) * out, z + Math.sin(yaw) * side);
             }
         }
-        if (white) level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0, 0, 0, 0);
+        if (white) show(c, level, ParticleTypes.END_ROD, x, y, z);
         c.playSound((white ? PrimordiaSounds.GLINT : PrimordiaSounds.GLINT_RED).get(), 1.0f, 1.0f);
+    }
+
+    /** One dot, for everyone near but those who can't see so far in the dark or the glare. They still hear it. */
+    private static void show(CreatureEntity c, ServerLevel level, net.minecraft.core.particles.ParticleOptions dot, double x, double y, double z) {
+        for (var p : level.players())
+            if (!dev.primordia.neoforge.dwell.PlayerElements.sense(p).hides(p.distanceTo(c))) level.sendParticles(p, dot, false, x, y, z, 1, 0, 0, 0, 0);
     }
 }

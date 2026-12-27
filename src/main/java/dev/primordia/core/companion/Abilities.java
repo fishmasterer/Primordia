@@ -59,6 +59,19 @@ public final class Abilities {
     /** Mammoth Pelt (Voyage, Brumal): the body keeps its warmth on a frozen world. */
     public static final String INSULATED = "primordia:insulated";
 
+    /** Gill slits: breathes under water for good ({@link dev.primordia.core.dwell.Elements}). */
+    public static final String GILLS = "primordia:gills";
+    /** Lung sac: a body born to the water breathes in the open air for good. */
+    public static final String LUNGS = "primordia:lungs";
+    /** Slime skin: a body with no lungs lasts four times as long out of water. */
+    public static final String SLIME_SKIN = "primordia:slime_skin";
+    /** Lidded eyes: a body born underground isn't dazzled by the open sky. */
+    public static final String LIDDED_EYES = "primordia:lidded_eyes";
+    /** Lure light: lifts the dark near it, and is noticed from further off. The social display has the same id. */
+    public static final String GLOW = "primordia:glow";
+    /** Antennae: every so often, creatures near show through rock. */
+    public static final String ECHO = "primordia:echo";
+
     /** Spark gland on land (the Tide Pool's zap): the next bite stuns, then it recharges. */
     public static final String TOUCH_SHOCK = "primordia:touch_shock";
     /** Ink sac on land (the Tide Pool's poison cloud): a puff behind you when hurt, and the chaser loses you. */
@@ -80,7 +93,7 @@ public final class Abilities {
             .builtin(BITE, AbilityDef.passive(BITE, "Bite", "Bites hit harder on an opening or from behind."))
             .builtin(SPRINT, AbilityDef.passive(SPRINT, "Sprint", "Faster while sprinting or chasing."))
             .builtin(GLIDE, AbilityDef.passive(GLIDE, "Glide", "Fall slowly and take no fall damage."))
-            .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water and never drowns."))
+            .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water, and holds its breath for two minutes."))
             .builtin(INTIMIDATE, AbilityDef.passive(INTIMIDATE, "Intimidate", "Hostile mobs nearby are weakened."))
             .builtin(DIG, AbilityDef.passive(DIG, "Dig", "Dig soft blocks bare-handed."))
             .builtin(THORNS, AbilityDef.passive(THORNS, "Quills", "Whoever hits you up close gets pricked."))
@@ -108,6 +121,12 @@ public final class Abilities {
             .builtin(SEALED, AbilityDef.passive(SEALED, "Sealed", "Your body keeps its own air: an airless world can't hurt you."))
             .builtin(DEEP_BODY, AbilityDef.passive(DEEP_BODY, "Deep body", "Your body takes the pressure of deep water on any world."))
             .builtin(INSULATED, AbilityDef.passive(INSULATED, "Insulated", "Your body keeps its warmth: a frozen world can't hurt you."))
+            .builtin(GILLS, AbilityDef.passive(GILLS, "Gills", "Breathes under water for as long as it likes."))
+            .builtin(LUNGS, AbilityDef.passive(LUNGS, "Lungs", "Breathes in the open air for as long as it likes."))
+            .builtin(SLIME_SKIN, AbilityDef.passive(SLIME_SKIN, "Slime skin", "A body with no lungs lasts two minutes out of water."))
+            .builtin(LIDDED_EYES, AbilityDef.passive(LIDDED_EYES, "Lidded eyes", "The open sky never dazzles you."))
+            .builtin(GLOW, AbilityDef.passive(GLOW, "Glow", "Lights the dark around you, but hunters notice you from twice as far."))
+            .builtin(ECHO, AbilityDef.passive(ECHO, "Echo", "Every 20 seconds you feel where creatures near you are, even through rock."))
             .builtin(TOUCH_SHOCK, AbilityDef.passive(TOUCH_SHOCK, "Touch shock", "Your next bite stuns for a moment, then the gland recharges."))
             .builtin(INK_PUFF, AbilityDef.passive(INK_PUFF, "Ink puff", "When hurt, a puff of ink behind you makes the chaser lose you for a few seconds."))
             .builtin(DRAIN_BITE, AbilityDef.passive(DRAIN_BITE, "Drain bite", "Your bites heal you for a quarter of the damage."))

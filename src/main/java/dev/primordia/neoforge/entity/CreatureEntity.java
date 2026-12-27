@@ -2299,6 +2299,9 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean doHurtTarget(Entity target) {
         double mult = moves.ambush();
+        // Out of the dark, or out of the sun, at someone who can't see it coming.
+        if (target instanceof ServerPlayer p && dev.primordia.neoforge.dwell.PlayerElements.surprises(this, p) && mult == 1)
+            mult = dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER;
         double bite = target instanceof LivingEntity victim ? biteMultiplier(this, has(Abilities.BITE), victim) : 1;
         if (bite > 1) {
             mult *= bite;

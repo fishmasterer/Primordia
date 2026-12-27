@@ -76,7 +76,7 @@ public final class Diorama {
     public static java.util.Set<String> blockIds() {
         java.util.Set<String> out = new java.util.TreeSet<>();
         for (Setting s : Setting.values()) for (int seed = 0; seed < 6; seed++) {
-            Diorama d = of(s, "", 10, seed);
+            Diorama d = of(s, "", 10, seed, true);
             d.ground.values().forEach(b -> out.add(b.id));
             d.props.forEach(p -> p.blocks.forEach(b -> out.add(b.id)));
         }
@@ -124,7 +124,10 @@ public final class Diorama {
      *               nothing grows on it and its rocks are made of it
      * @param radius how many blocks it reaches from the middle
      */
-    public static Diorama of(Setting s, String cover, int radius, long seed) {
+    public static Diorama of(Setting s, String cover, int radius, long seed) { return of(s, cover, radius, seed, false); }
+
+    /** @param pen whether it is the editor's test pen, which also has a ledge to jump up and a dummy to bite */
+    public static Diorama of(Setting s, String cover, int radius, long seed, boolean pen) {
         Makings m = makings(s);
         if (!cover.isEmpty()) m = m(cover, cover, cover, "minecraft:stone", "", "", 0, NONE, 0, a("rock:" + cover, "rock:" + cover));
         Diorama d = new Diorama(radius);
@@ -146,12 +149,34 @@ public final class Diorama {
             for (int k = 1; k < deep; k++) d.ground(x, -1 - k, z, k < 3 ? m.under : m.deep);
         }
         d.liquid = d.pool.isEmpty() ? "" : m.liquid;
+        if (pen) d.furnish(m, turn);
         d.stand(m, sd, turn);
         d.grow(m, sd);
         return d;
     }
 
     private void ground(int x, int y, int z, String id) { ground.put(key(x, y, z), new Block(x, y, z, id)); }
+
+    /** Where the dummy stands: straight ahead of a body that has just come in. */
+    public static final int DUMMY_X = 0, DUMMY_Z = 3;
+
+    /** The test pen's own things: the dummy, and steps one and two blocks high on the side away from the pool. */
+    private void furnish(Makings m, double poolAt) {
+        ground(DUMMY_X, -1, DUMMY_Z, m.top);
+        pool.removeIf(p -> p[0] == DUMMY_X && p[1] == DUMMY_Z);
+        dummy = new Prop(DUMMY_X + 0.5, DUMMY_Z + 0.5, 2, List.of(new Block(DUMMY_X, 0, DUMMY_Z, "hay_block"), new Block(DUMMY_X, 1, DUMMY_Z, "carved_pumpkin")));
+        props.add(dummy);
+        double a = poolAt + Math.PI * 0.75, b = poolAt + Math.PI * 1.25, t = Math.sin(a) < Math.sin(b) ? a : b; // the one farther from the dummy
+        int x = (int) Math.floor(Math.cos(t) * 4), z = (int) Math.floor(Math.sin(t) * 4);
+        List<Block> steps = new ArrayList<>();
+        for (int i = -1; i <= 1; i++) for (int k = 0; k < 2; k++) for (int y = 0; y <= (i < 0 ? 0 : 1); y++) if (firm(x + i, z + k)) steps.add(new Block(x + i, y, z + k, m.deep));
+        props.add(new Prop(x + 0.5, z + 1, 2, List.copyOf(steps)));
+    }
+
+    private Prop dummy;
+
+    /** The test pen's dummy, or null. */
+    public Prop dummy() { return dummy; }
 
     /** Tall things: spread round the edge, off the pool. */
     private void stand(Makings m, int sd, double poolAt) {

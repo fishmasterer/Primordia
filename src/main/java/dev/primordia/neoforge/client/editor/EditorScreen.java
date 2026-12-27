@@ -6,6 +6,11 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.primordia.core.anim.EditorCamera;
+import dev.primordia.core.anim.EditorMood;
+import dev.primordia.core.anim.EditorPops;
+import dev.primordia.core.anim.PracticeDummy;
+import dev.primordia.core.look.PaintWash;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
@@ -81,9 +86,7 @@ public class EditorScreen extends Screen {
 
     // Preview state. Zoom eases toward its target; the view centres on focus, an offset in rig space from the
     // body's middle that F moves to the selected part.
-    private static final float YAW = 210, PITCH = 12;
-    private float yaw = YAW, pitch = PITCH, zoom = 1, zoomTarget = 1;
-    private Vec3 focus = Vec3.ZERO, focusTarget = Vec3.ZERO;
+    private final EditorCamera camera = new EditorCamera();
 
     /** Asking whether to throw the unsaved draft away (Esc, Cancel). */
     private boolean confirmLeave;
@@ -134,7 +137,7 @@ public class EditorScreen extends Screen {
     private boolean pen;
     private final TestPen penState = new TestPen();
     /** The draft's reactions to edits, its test pen moves and where it looks. */
-    private final dev.primordia.core.anim.EditorMood mood = new dev.primordia.core.anim.EditorMood();
+    private final EditorMood mood = new EditorMood();
     private final Set<Integer> held = new HashSet<>();
     private boolean walking = true;
     private double walkPhase, animTime;
@@ -215,6 +218,10 @@ public class EditorScreen extends Screen {
 
         if (confirmLeave) {
             buildConfirmLeave();
+            return;
+        }
+        if (posing) {
+            buildPosing();
             return;
         }
         buildTop();
@@ -341,6 +348,7 @@ public class EditorScreen extends Screen {
             bar.add(word("editor.walk", () -> walking = !walking).on(() -> walking).tip(Tidepool.tr("editor.walk.tip")));
             bar.add(word("editor.silhouette", this::toggleSilhouette).on(() -> silhouette).tip(Tidepool.tr("editor.silhouette.tip")));
         }
+        if (paintSlot < 0 && !pen) bar.add(word("editor.picture", this::togglePosing).tip(Tidepool.tr("editor.picture.tip")));
         for (var d : dev.primordia.core.diorama.Daylight.values()) bar.add(word(d.key(), () -> daylight = d).on(() -> daylight == d));
         int w = 0;
         for (var b : bar) w += b.getWidth();
@@ -390,6 +398,10 @@ public class EditorScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (posing) {
+            togglePosing();
+            return;
+        }
         if (!leaving && unsaved()) {
             confirmLeave = true;
             pen = false;
@@ -460,7 +472,7 @@ public class EditorScreen extends Screen {
         rememberColour();
         if (paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint())) {
             history.record(paintOpenedWith);
-            mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+            mood.react(EditorMood.Cue.PAINTED);
         }
         paintSlot = -1;
         paintOpenedWith = null;
@@ -608,7 +620,7 @@ public class EditorScreen extends Screen {
             history.record(draft);
             pressSnapshot = null;
             draft = g;
-            mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+            mood.react(EditorMood.Cue.PAINTED);
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 0.9f);
             note("editor.share.pasted");
             rebuildWidgets();
@@ -687,7 +699,7 @@ public class EditorScreen extends Screen {
 
     private void togglePen() {
         pen = !pen;
-        pitch = pen ? 28 : PITCH;
+        camera.turnTo(pen ? 110 : EditorCamera.YAW, pen ? 28 : EditorCamera.PITCH); // from the side, so that the dummy ahead hides nothing
         penState.x = penState.z = penState.y = penState.vy = penState.floor = penState.heading = 0;
         held.clear();
         setFocused(null);
@@ -965,17 +977,18 @@ public class EditorScreen extends Screen {
         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
         mood.react(cueFor(def));
         selected = draft.parts().size() - 1;
+        turnToSee(selected);
         vertebra = -1;
         rebuildWidgets();
     }
 
     /** How the creature takes a new part: a chomp for a mouth, a few steps for legs, a cheer for the rest. */
-    private static dev.primordia.core.anim.EditorMood.Cue cueFor(PartDefinition def) {
-        return def.slot().is(PartSlot.MOUTH) ? dev.primordia.core.anim.EditorMood.Cue.NEW_MOUTH : def.slot().is(PartSlot.LEG) ? dev.primordia.core.anim.EditorMood.Cue.NEW_LEGS : dev.primordia.core.anim.EditorMood.Cue.ADDED;
+    private static EditorMood.Cue cueFor(PartDefinition def) {
+        return def.slot().is(PartSlot.MOUTH) ? EditorMood.Cue.NEW_MOUTH : def.slot().is(PartSlot.LEG) ? EditorMood.Cue.NEW_LEGS : EditorMood.Cue.ADDED;
     }
 
     /** The reaction to a part carried in from the list, held back until it is let go so the body stays still under the mouse. */
-    private dev.primordia.core.anim.EditorMood.Cue cueOnRelease;
+    private EditorMood.Cue cueOnRelease;
 
     /**
      * A part dragged out of the list. Over the water it floats under the mouse; once it reaches the creature it is
@@ -1194,7 +1207,7 @@ public class EditorScreen extends Screen {
         draft = g;
         selected = draft.parts().size() - 1;
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.15f);
-        mood.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
+        mood.react(EditorMood.Cue.ADDED);
         rebuildWidgets();
     }
 
@@ -1204,7 +1217,7 @@ public class EditorScreen extends Screen {
         pressSnapshot = null;
         draft = GenomeEdits.removePart(draft, selected);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
-        mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
+        mood.react(EditorMood.Cue.REMOVED);
         selected = Math.min(selected, draft.parts().size() - 1);
         rebuildWidgets();
     }
@@ -1369,7 +1382,7 @@ public class EditorScreen extends Screen {
         pressSnapshot = null; // recorded here, so the click doesn't record it again
         draft = g;
         selected = -1;
-        mood.react(dev.primordia.core.anim.EditorMood.Cue.ADDED);
+        mood.react(EditorMood.Cue.ADDED);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.0f);
         rebuildWidgets();
     }
@@ -1426,7 +1439,7 @@ public class EditorScreen extends Screen {
         draft = g;
         selected = -1;
         vertebra = -1;
-        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        mood.react(EditorMood.Cue.PAINTED);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 0.9f);
         note("editor.share.pasted");
         rebuildWidgets();
@@ -1476,7 +1489,7 @@ public class EditorScreen extends Screen {
         for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
         draft = GenomeEdits.withPaint(draft, worn.get((idx + 1) % worn.size()).paint());
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
-        mood.react(dev.primordia.core.anim.EditorMood.Cue.PAINTED);
+        mood.react(EditorMood.Cue.PAINTED);
     }
 
     // ---- validation and save ---------------------------------------------------------------------------
@@ -1507,14 +1520,57 @@ public class EditorScreen extends Screen {
     }
 
     private void save() {
-        if (!canSave()) return;
+        if (savedAt > 0 || !canSave()) return;
+        if (saveButton != null) saveFrom = new double[]{saveButton.getX() + saveButton.getWidth() / 2.0, saveButton.getY() + saveButton.getHeight() / 2.0};
+        posing = pen = confirmLeave = false;
+        paintSlot = -1;
+        held.clear();
+        padWalk(0, 0, false);
         PacketDistributor.sendToServer(new SaveGenomePayload(target.getId(), draft));
-        leave();
+        leaving = true; // it is saved: whatever closes the screen from here on, there is nothing to keep
+        savedAt = Util.getMillis();
+        silhouette = false;
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1.3f);
+        mood.react(EditorMood.Cue.ADDED);
+        camera.whole();
+        rebuildWidgets();
     }
+
+    /** When Save was pressed, or 0: the DNA flies into the creature before the screen closes. */
+    private long savedAt;
+    private static final long SAVE_MS = 1100;
+
+    /** DNA from the button into the body, each speck on its own curve, and a glow where it goes in. */
+    private void renderSaving(GuiGraphics g) {
+        double t = (Util.getMillis() - savedAt) / (double) SAVE_MS;
+        if (stage == null || saveFrom == null || lastPose == null || view == null) return;
+        double[] to = toScreen(new BodyMesher.Spine(lastPose.spine()).pointAt(0.5));
+        List<float[]> out = new ArrayList<>();
+        double in = 0;
+        for (int i = 0; i < 34; i++) {
+            double k = (t * 1.35 - i * 0.011) / 0.8;
+            if (k <= 0) continue;
+            if (k >= 1) { in = Math.max(in, 1 - (k - 1) * 3); continue; }
+            double e = k * k * (3 - 2 * k), bend = Math.sin(Math.PI * k) * (((i * 0.618) % 1) - 0.5) * 130;
+            double dx = to[0] - saveFrom[0], dy = to[1] - saveFrom[1], len = Math.max(1, Math.hypot(dx, dy));
+            float x = (float) (saveFrom[0] + dx * e - dy / len * bend), y = (float) (saveFrom[1] + dy * e + dx / len * bend);
+            boolean gold = i % 4 == 0;
+            out.add(new float[]{x, y, 0, 3.5f + 2 * (i % 3), gold ? 1f : 0.45f, gold ? 0.85f : 1f, gold ? 0.45f : 0.85f, (float) Math.min(1, Math.min(k, 1 - k) * 6)});
+        }
+        if (in > 0) out.add(new float[]{(float) to[0], (float) to[1], 0, (float) (45 + 60 * (1 - in)), 0.5f, 1f, 0.85f, (float) in * 0.7f});
+        g.flush();
+        stage.lights(out);
+    }
+
+    private double[] saveFrom;
 
     @Override
     public void tick() {
         super.tick();
+        if (savedAt > 0) {
+            if (Util.getMillis() - savedAt >= SAVE_MS || !target.isAlive()) leave();
+            return;
+        }
         // Keep the Save button's state current as the draft changes.
         if (saveButton != null) {
             saveButton.active = canSave();
@@ -1537,6 +1593,7 @@ public class EditorScreen extends Screen {
         renderPreview(g);
         if (confirmLeave) return;
         if (!pen && paintSlot < 0) renderHandles(g, mouseX, mouseY);
+        if (pen) renderDummy(g);
         // The shelf runs off the screen's edges; everything else has a piece of hide of its own.
         Hide.band(g, shelfY, width, height);
         Hide.strip(g, viewX - 2, shelfY - 34, width - EDGE + 4 - viewX, 16);
@@ -1550,6 +1607,15 @@ public class EditorScreen extends Screen {
         renderMouseY = mouseY;
         if (confirmLeave) {
             renderModal(g, mouseX, mouseY, partialTick);
+            return;
+        }
+        if (posing) {
+            renderPosing(g, mouseX, mouseY, partialTick);
+            return;
+        }
+        if (savedAt > 0) { // the controls are done with
+            renderPreview(g);
+            renderSaving(g);
             return;
         }
         refresh();
@@ -1573,7 +1639,9 @@ public class EditorScreen extends Screen {
         }
         String line = restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS ? Tidepool.tr("editor.restored")
                 : draft.parts().isEmpty() ? Tidepool.tr("editor.add_hint") : null;
-        if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 46, Hide.TEAL, true);
+        String breath = breathWarning();
+        if (breath != null) Tidepool.centred(g, font, Tidepool.fit(font, breath, width - 2 * EDGE), width / 2, shelfY - 46, Hide.BAD, true);
+        else if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 46, Hide.TEAL, true);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         if (paintSlot < 0 && !pen) {
@@ -1661,7 +1729,8 @@ public class EditorScreen extends Screen {
         List<Chip> chips = wide ? chips(was, is) : List.of();
         int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 13 : 11;
         int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
-        int full = (wide ? 11 : 8) + rows.size() * rh + rh + lines * 13;
+        boolean homes = wide && feelsElements();
+        int full = (wide ? 11 : 8) + rows.size() * rh + rh + (homes ? rh : 0) + lines * 13;
         while (lines > 0 && y + full > shelfY - 18) { lines--; full -= 13; }
         Hide.patch(g, x, y, w, full);
         int ry = y + (wide ? 8 : 6);
@@ -1687,8 +1756,17 @@ public class EditorScreen extends Screen {
             Tidepool.icon(g, "complexity", x + 6, ry - 1);
             g.drawString(font, Tidepool.fit(font, used + "/" + cap, w - 22), x + 18, ry, used > cap ? Hide.BAD : Hide.CREAM, false);
         }
-        if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of());
+        if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of())
+                + (feelsElements() && !wide ? "\n" + home(is) : "");
         ry += rh;
+        if (homes) {
+            // Where it can live, which a part may have just changed.
+            int now = elements(is).reach().size(), before = elements(was).reach().size();
+            if (now != before) g.fill(x + 6, ry - 2, x + w - 6, ry + rh - 2, now > before ? 0x304FA060 : 0x30B04040);
+            g.drawString(font, Tidepool.fit(font, home(is), w - 13), x + 6, ry, now > before ? Hide.GOOD : now < before ? Hide.BAD : Hide.CREAM, true);
+            if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = home(is) + "\n" + Tidepool.tr("editor.home.tip");
+            ry += rh;
+        }
         for (Chip c : chips) {
             if (c.row() >= lines) continue;
             int cx = x + 7 + c.x(), cy = ry + c.row() * 13;
@@ -1698,6 +1776,31 @@ public class EditorScreen extends Screen {
         }
         playsH = full;
         playsW = w;
+    }
+
+    /** Whether the elements (docs/elements.md) are felt by the body being made: the player's own, out of the Tide Pool. */
+    private boolean feelsElements() {
+        return ownBody() && dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.ELEMENTS)
+                && !dev.primordia.neoforge.stage.Stages.isSpawnling(minecraft.player);
+    }
+
+    private dev.primordia.core.dwell.Elements.Body elements(Playing p) {
+        return new dev.primordia.core.dwell.Elements.Body(dev.primordia.neoforge.form.Forms.get(minecraft.player).born(), p.profile().abilities());
+    }
+
+    /** "At home in: Land, Sea". */
+    private String home(Playing p) {
+        return Tidepool.tr("editor.home", elements(p).reach().stream().map(d -> Tidepool.tr("dwelling." + d.id())).collect(java.util.stream.Collectors.joining(", ")));
+    }
+
+    /** What saving this body here and now would leave the player short of, or null: the water over their head, or the air round them. */
+    private String breathWarning() {
+        if (saved == null || now == null || !feelsElements()) return null;
+        var had = elements(saved);
+        var has = elements(now);
+        boolean under = minecraft.player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
+        if (under) return had.breathesWater() && !has.breathesWater() ? Tidepool.tr("editor.no_gills") : null;
+        return had.breathesAir() && !has.breathesAir() ? Tidepool.tr("editor.no_lungs") : null;
     }
 
     private int playsW, playsH;
@@ -1870,7 +1973,8 @@ public class EditorScreen extends Screen {
         }
         Vec3 head = new BodyMesher.Spine(lastPose.spine()).pointAt(1);
         double[] h = toScreen(head), r = toScreen(head.add(new Vec3(1, 0, 0))), u = toScreen(head.add(Vec3.UP));
-        double[] gaze = dev.primordia.core.anim.EditorMood.gaze(mx - h[0], my - h[1], r[0] - h[0], r[1] - h[1], u[0] - h[0], u[1] - h[1]);
+        // For a picture it never looks down: the mouse has to go down there to take it.
+        double[] gaze = EditorMood.gaze(mx - h[0], posing ? Math.min(0, my - h[1]) : my - h[1], r[0] - h[0], r[1] - h[1], u[0] - h[0], u[1] - h[1]);
         mood.look(gaze[0], gaze[1], dt);
     }
 
@@ -1886,14 +1990,17 @@ public class EditorScreen extends Screen {
         long now = Util.getNanos();
         double dt = Math.min(0.1, (now - lastNanos) / 1e9);
         lastNanos = now;
-        // The camera eases: it closes half the gap to its target every 1/20 s.
-        double ease = 1 - Math.pow(0.5, dt * 20);
-        zoom += (float) ((zoomTarget - zoom) * ease);
-        focus = focus.add(focusTarget.sub(focus).scale(ease));
+        pops.see(draft, lastDrawn);
+        pops.update(dt);
         // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
         boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
         boolean still = holding || aiming();
         if (!still) animTime += dt;
+        double[] mouse = mouseNow();
+        if (mouse[0] != restX || mouse[1] != restY) camera.stir();
+        restX = mouse[0];
+        restY = mouse[1];
+        camera.update(dt, drag == Drag.ORBIT, still || pen || posing || confirmLeave || savedAt > 0 || getFocused() instanceof EditBox);
         mood.update(dt, holding);
         long seed = draft.id().getMostSignificantBits() ^ draft.id().getLeastSignificantBits();
         double time = animTime;
@@ -1910,6 +2017,10 @@ public class EditorScreen extends Screen {
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
             mood.look(0, 0, dt);
+            practise(dt);
+        } else if (posing) {
+            motion = new CreatureRig.Motion(pose == EditorMood.Posed.STRIDE ? 0.2 : 0, time, 0, pose == EditorMood.Posed.STRIDE ? 1 : 0);
+            watchCursor(dt);
         } else {
             // New legs get tried out: a few steps on the spot even with Walk off.
             double stepping = walking ? 1 : mood.stepping();
@@ -1917,7 +2028,7 @@ public class EditorScreen extends Screen {
             motion = new CreatureRig.Motion(walkPhase, time, 0, stepping);
             watchCursor(dt);
         }
-        Life life = mood.life(seed);
+        Life life = posing ? EditorMood.posed(pose, seed) : mood.life(seed);
         motion = motion.withLife(life);
         // Spore's paint preview: a colour scheme under the mouse shows on the creature before it is clicked.
         Genome shown = draft;
@@ -1935,14 +2046,19 @@ public class EditorScreen extends Screen {
         var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, shownRig);
         BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, shownRig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
-        List<OrientedBox> boxes = drawn.boxes();
+        // What the mouse takes hold of is where everything belongs; what is seen may still be on its way there.
+        BodyMesher.Built seen = trying ? drawn : pops.drawn(drawn);
+        List<OrientedBox> boxes = seen.boxes();
+        look = washed(shown, look, drawn.boxes());
 
         // Between the panels, where they leave little else.
         boolean tight = width < 640 && !pen && paintSlot < 0 && !confirmLeave && cardH > 0;
         int cx = tight ? (EDGE + (wide ? 164 : 60) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, Math.max(rig.bodyHeight() + draft.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
         if (pen) size *= 2.2;
-        float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size) * zoom;
+        float yaw = (float) camera.yaw(), pitch = (float) camera.pitch();
+        Vec3 focus = camera.focus();
+        float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size * camera.zoom());
 
         // The silhouette: the creature flat and dark on a pale ground, to judge its outline alone.
         if (silhouette) g.fill(0, 0, width, height, SILHOUETTE_GROUND);
@@ -1965,7 +2081,7 @@ public class EditorScreen extends Screen {
         } else if (!trying) { // what can be taken hold of is always the draft's
             view = new Matrix4f(ps.last().pose());
             lastAtlas = look.look() == null ? null : look.look().atlas();
-            lastBoxes = boxes;
+            lastBoxes = drawn.boxes();
             lastDrawn = drawn;
             lastPose = pose;
             bodyBoxes = look.look() != null ? look.look().bodyBoxes() : pose.spine().size() - 1;
@@ -1978,14 +2094,176 @@ public class EditorScreen extends Screen {
         else {
             if (stage == null) stage = new EditorStage(target, swimEditor());
             double unzoomed = pen ? size / 2.2 : size;
-            stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime);
+            stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
+            // On the pen's floor the creature's own space has moved with it, and what falls or flies is in that.
+            Matrix4f here = new Matrix4f(last.pose());
+            for (var d : pops.dropped()) {
+                CreatureRig dropRig = droppedRig(d.of());
+                stage.parts(here, d.boxes(), dev.primordia.neoforge.client.look.CreatureLooks.get(d.of(), dropRig), d.of(), daylight);
+            }
+            stage.specks(here, scale, pops.specks());
         }
-        if (!pen && !trying && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(drawn, look, buffers, last);
+        if (!pen && !trying && !confirmLeave && paintSlot < 0 && !silhouette && !posing && savedAt == 0) highlightParts(seen, look, buffers, last);
         g.flush();
+        if (drag == Drag.PART && moved && !silhouette && !trying) showTwin(seen, look, new Matrix4f(last.pose()));
+        if (pen && stage != null) headOfDummy = stage.dummyHead() == null ? null : onScreen(ground, stage.dummyHead().sub(new Vec3(penState.x, 0, penState.z)));
         Lighting.setupFor3DItems();
         ps.popPose();
         // The scene is as deep as it is wide: what is drawn over it starts from a clean slate.
         com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
+    }
+
+    private final EditorPops pops = new EditorPops();
+    private double restX, restY;
+    private CreatureRig dropRig;
+    private Genome dropRigFor;
+
+    /** The bones of the creature something fell off. */
+    private CreatureRig droppedRig(Genome of) {
+        if (dropRigFor != of) dropRig = new CreatureRig(dropRigFor = of, PartDataLoader.INSTANCE);
+        return dropRig;
+    }
+
+    // ---- paint that runs over the body ------------------------------------------------------------------------------
+
+    /** What the creature wore in the last frame, and the paint on its way over it. */
+    private Genome wore;
+    private dev.primordia.core.look.Img woreSkin;
+    private PaintWash wash;
+    private long washFrom, paintedAt;
+
+    /**
+     * New paint, clicked or only pointed at, runs over the body from the side the mouse is on. While a colour is being dragged
+     * about it changes at once instead, so that the eye can follow it.
+     */
+    private dev.primordia.neoforge.client.look.CreatureLooks.Entry washed(Genome shown, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, List<OrientedBox> boxes) {
+        if (look.look() == null || stage == null) return look;
+        var skin = look.look().atlas();
+        long now = Util.getMillis();
+        if (wore != null && wore != shown && !wore.paint().equals(shown.paint())) {
+            boolean same = GenomeEdits.withPaint(wore, shown.paint()).parts().equals(shown.parts()) && wore.segments().equals(shown.segments())
+                    && woreSkin != null && woreSkin.w() == skin.w() && woreSkin.h() == skin.h();
+            if (same && now - paintedAt > 150 && view != null && !boxes.isEmpty()) {
+                double[] m = mouseNow();
+                Vec3 from = boxes.get(0).center();
+                double near = Double.MAX_VALUE;
+                for (OrientedBox b : boxes) {
+                    double[] at = toScreen(b.center());
+                    double d = Math.hypot(at[0] - m[0], at[1] - m[1]);
+                    if (d < near) { near = d; from = b.center(); }
+                }
+                wash = new PaintWash(wash != null ? wash.still() : woreSkin, skin, boxes, from);
+                washFrom = now;
+            } else wash = null;
+            paintedAt = now;
+        } else if (wore != null && wore != shown && wash != null && !wore.equals(shown)) wash = null; // the body changed under it
+        wore = shown;
+        woreSkin = skin;
+        double t = (now - washFrom) / 1000.0;
+        if (wash != null && t >= PaintWash.SECONDS) wash = null;
+        return wash == null ? look : stage.wearing(look, wash.at(t));
+    }
+
+    /** While one of a pair is dragged, the one on the far side shows through the body. */
+    private void showTwin(BodyMesher.Built seen, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, Matrix4f here) {
+        if (stage == null || selected < 0 || selected >= draft.parts().size() || lastPose == null) return;
+        var mounts = PartDrag.mounts(seen, selected);
+        if (mounts.size() < 2) return;
+        Vec3 viewer = camera.viewer();
+        List<OrientedBox> twin = new ArrayList<>();
+        var spine = new BodyMesher.Spine(lastPose.spine());
+        for (var m : mounts) {
+            Vec3 at = m.drawn(), out = at.sub(spine.pointAt(EditorGeometry.surfaceAt(at, lastPose.spine()).seg()));
+            if (out.length() < 1e-3 || out.normalize().dot(viewer) >= -0.15) continue;
+            for (int i = bodyBoxes; i < seen.boxes().size() && i < seen.owners().size(); i++)
+                if (seen.owners().get(i) == selected && seen.boxes().get(i).center().x() * at.x() >= 0) twin.add(seen.boxes().get(i));
+        }
+        if (!twin.isEmpty()) stage.twin(here, twin, look, draft);
+    }
+
+    // ---- the test pen's dummy ------------------------------------------------------------------------------------------
+
+    private final PracticeDummy dummy = new PracticeDummy();
+    private double[] headOfDummy;
+    private long lastBite;
+
+    /** A bite that reaches the dummy swings it. It goes down after as many as a zombie would. */
+    private void practise(double dt) {
+        double dx = dev.primordia.core.diorama.Diorama.DUMMY_X + 0.5, dz = dev.primordia.core.diorama.Diorama.DUMMY_Z + 0.5;
+        boolean near = PracticeDummy.reached(penState.x, penState.z, penState.heading, draft.spineLength() / 2, dx, dz) && penState.y < 1.5;
+        if (now == null || now.of() != draft) now = playing(draft);
+        if (dummy.update(dt, mood.attack(), near, Math.atan2(dx - penState.x, dz - penState.z), now.reading().kills())) {
+            lastBite = Util.getMillis();
+            ui(net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, 0.9f + 0.05f * dummy.taken());
+        }
+    }
+
+    /** Over the dummy: how many bites it has taken, of how many a zombie would. */
+    private void renderDummy(GuiGraphics g) {
+        if (headOfDummy == null || dummy.taken() == 0 || Util.getMillis() - lastBite > 3000) return;
+        String line = Tidepool.tr(dummy.isDown() ? "editor.pen.dummy_down" : "editor.pen.dummy", dummy.taken(), now.reading().kills());
+        Tidepool.centred(g, font, line, (int) headOfDummy[0], (int) Math.max(48, headOfDummy[1] - 12), dummy.isDown() ? Hide.GOLD : Hide.CREAM, true);
+    }
+
+    // ---- a picture ---------------------------------------------------------------------------------------------------
+
+    /** Posing for a picture: nothing but the creature, its country and one row of words. */
+    private boolean posing;
+    private EditorMood.Posed pose = EditorMood.Posed.STAND;
+    /** The next frame is the picture, with nothing over it. */
+    private boolean shoot;
+    private long flashAt;
+
+    private void togglePosing() {
+        posing = !posing;
+        shoot = false;
+        if (posing) {
+            silhouette = false;
+            if (naming) doneNaming();
+        }
+        rebuildWidgets();
+    }
+
+    private void buildPosing() {
+        List<Hide.Press> row = new ArrayList<>();
+        row.add(word("editor.picture.pose." + pose.name().toLowerCase(Locale.ROOT), () -> {
+            pose = EditorMood.Posed.values()[(pose.ordinal() + 1) % EditorMood.Posed.values().length];
+            rebuildWidgets();
+        }).tip(Tidepool.tr("editor.picture.pose.tip")));
+        for (var d : dev.primordia.core.diorama.Daylight.values()) row.add(word(d.key(), () -> daylight = d).on(() -> daylight == d));
+        row.add(word("editor.picture.done", this::togglePosing));
+        int w = 0;
+        for (var b : row) w += b.getWidth();
+        var take = Hide.plaque(Tidepool.tr("editor.picture.take"), () -> shoot = true).wide(96).tall(18);
+        viewX = (width - w) / 2;
+        int x = viewX, y = height - 24;
+        for (var b : row) {
+            addRenderableWidget(b.at(x, y));
+            x += b.getWidth();
+        }
+        viewTo = x;
+        addRenderableWidget(take.at((width - 96) / 2, y - 24));
+        setInitialFocus(take);
+    }
+
+    private int viewTo;
+
+    private void renderPosing(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderPreview(g);
+        if (shoot) {
+            shoot = false;
+            g.flush();
+            net.minecraft.client.Screenshot.grab(minecraft.gameDirectory, minecraft.getMainRenderTarget(), said -> {});
+            flashAt = Util.getMillis();
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.6f);
+            note("editor.picture.taken");
+            return;
+        }
+        Hide.strip(g, viewX - 4, height - 25, viewTo - viewX + 8, 16);
+        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        long since = Util.getMillis() - flashAt;
+        if (since < 260) g.fill(0, 0, width, height, (int) (170 * (1 - since / 260.0)) << 24 | 0xFFFFFF);
+        if (note != null && Util.getMillis() < noteUntil) Tidepool.centred(g, font, note, width / 2, height - 62, Hide.GOLD, true);
     }
 
     /** The preview is showing a body from the gallery on the creature, not the draft. */
@@ -2051,10 +2329,7 @@ public class EditorScreen extends Screen {
 
     /** Back to the starting angle, zoom and centre (middle-click, or double-click empty space). */
     private void resetView() {
-        yaw = YAW;
-        pitch = PITCH;
-        zoomTarget = 1;
-        focusTarget = Vec3.ZERO;
+        camera.reset();
     }
 
     /** The middle of the body in rig space: where the view centres when focus is zero. */
@@ -2073,13 +2348,27 @@ public class EditorScreen extends Screen {
             for (OrientedBox b : own) mid = (mid == null ? Vec3.ZERO : mid).add(b.center().scale(1.0 / own.size()));
         }
         Vec3 target = mid == null ? Vec3.ZERO : mid.sub(bodyMiddle());
-        if (mid == null || target.sub(focusTarget).length() < 0.05) {
-            focusTarget = Vec3.ZERO;
-            zoomTarget = 1;
-        } else {
-            focusTarget = target;
-            zoomTarget = Math.max(zoomTarget, 2f);
+        if (mid == null || camera.framing(target)) camera.whole();
+        else {
+            camera.frame(target, 2);
+            if (selected >= 0 && vertebra < 0) turnToSee(selected);
         }
+    }
+
+    /** Turns the view until a part that was put on or picked out of sight can be seen, whichever of a pair is nearer. */
+    private void turnToSee(int part) {
+        if (rig == null || pen || part < 0 || part >= draft.parts().size()) return;
+        PartPlacement p = draft.parts().get(part);
+        Vec3 viewer = camera.viewer(), best = null;
+        double a = Math.toRadians(p.angleDeg()), up = Math.cos(a);
+        PartDefinition def = defOf(p);
+        // What is on top, underneath or on the face shows from the front as well as from anywhere.
+        if (def == null || Math.abs(up) > 0.8 || def.slot().is(PartSlot.MOUTH) || def.slot().is(PartSlot.EYES)) return;
+        for (int side = 1; side >= (p.mirror() ? -1 : 1); side -= 2) {
+            Vec3 out = new Vec3(Math.sin(a) * side, 0, 0);
+            if (best == null || out.dot(viewer) > best.dot(viewer)) best = out;
+        }
+        camera.show(best);
     }
 
     /** Esc while the mouse is down: put back what this press changed (a drag in the preview, a slider) and stop it. */
@@ -2113,6 +2402,10 @@ public class EditorScreen extends Screen {
 
     /** Rig space to screen. */
     private double[] toScreen(Vec3 v) {
+        return onScreen(view, v);
+    }
+
+    private static double[] onScreen(Matrix4f view, Vec3 v) {
         Vector3f o = view.transformPosition(new Vector3f((float) v.x(), (float) v.y(), (float) v.z()));
         return new double[]{o.x, o.y};
     }
@@ -2436,7 +2729,15 @@ public class EditorScreen extends Screen {
     }
 
     private boolean clicked(double mx, double my, int button) {
+        if (savedAt > 0) return true;
+        camera.stop();
         if (confirmLeave) return super.mouseClicked(mx, my, button);
+        if (posing) {
+            if (super.mouseClicked(mx, my, button)) return true;
+            if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) camera.reset();
+            else drag = Drag.ORBIT;
+            return true;
+        }
         if (naming && !getChildAt(mx, my).filter(c -> c == getFocused()).isPresent()) doneNaming();
         if (paintSlot >= 0) {
             // While picking paint, the preview still turns so you can see the colours all round.
@@ -2545,8 +2846,7 @@ public class EditorScreen extends Screen {
         if (Math.hypot(mx - pressX, my - pressY) > 2) moved = true;
         switch (drag) {
             case ORBIT -> {
-                yaw += (float) dx * 1.5f;
-                pitch = Math.max(-60, Math.min(80, pitch + (float) dy));
+                camera.turn(dx * 1.5, dy);
             }
             case PART -> {
                 if (!moved || selected < 0) break;
@@ -2640,7 +2940,7 @@ public class EditorScreen extends Screen {
             }
         }
         pressedBody = false;
-        if (confirmLeave || paintSlot >= 0) {
+        if (confirmLeave || posing || paintSlot >= 0) {
             drag = Drag.NONE;
             return super.mouseReleased(mx, my, button);
         }
@@ -2659,9 +2959,13 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (confirmLeave) return true;
+        if (confirmLeave || savedAt > 0) return true;
+        if (posing) {
+            camera.zoomBy(sy > 0 ? 1.1 : 1 / 1.1);
+            return true;
+        }
         if (paintSlot >= 0) {
-            if (inPreview(mx, my)) zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
+            if (inPreview(mx, my)) camera.zoomBy(sy > 0 ? 1.1 : 1 / 1.1);
             return true;
         }
         if (!inPreview(mx, my)) {
@@ -2672,7 +2976,7 @@ public class EditorScreen extends Screen {
             return used;
         }
         if (pen || hasShiftDown()) {
-            zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
+            camera.zoomBy(sy > 0 ? 1.1 : 1 / 1.1);
             return true;
         }
         Genome before = draft;
@@ -2686,7 +2990,7 @@ public class EditorScreen extends Screen {
             EditorGeometry.Hit hit = pick(mx, my, true);
             if (hit != null) draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.scaleRadiusAt(draft, EditorGeometry.surfaceAt(hit.point(), lastPose.spine()).seg(), k));
         } else {
-            zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
+            camera.zoomBy(sy > 0 ? 1.1 : 1 / 1.1);
             return true;
         }
         if (!before.equals(draft)) {
@@ -2701,6 +3005,15 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        camera.stir();
+        if (savedAt > 0) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) leave();
+            return true;
+        }
+        if (posing) {
+            if (key == GLFW.GLFW_KEY_P || key == GLFW.GLFW_KEY_ESCAPE) { togglePosing(); return true; }
+            return super.keyPressed(key, scan, mods);
+        }
         if (confirmLeave) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { stayEditing(); return true; }
             return super.keyPressed(key, scan, mods);
@@ -2738,6 +3051,10 @@ public class EditorScreen extends Screen {
             toggleSilhouette();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_P && !hasControlDown() && !mouseHeld && !(getFocused() instanceof EditBox)) {
+            togglePosing();
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_F && !(getFocused() instanceof EditBox)) {
             frameSelected();
             return true;
@@ -2757,7 +3074,7 @@ public class EditorScreen extends Screen {
             history.record(draft);
             draft = GenomeEdits.removePart(draft, selected);
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
-            mood.react(dev.primordia.core.anim.EditorMood.Cue.REMOVED);
+            mood.react(EditorMood.Cue.REMOVED);
             selected = Math.min(selected, draft.parts().size() - 1);
             rebuildWidgets();
             return true;
@@ -2809,12 +3126,11 @@ public class EditorScreen extends Screen {
 
     /** Turns and tilts the preview by these many degrees. */
     public void padOrbit(double dYaw, double dPitch) {
-        yaw += (float) dYaw;
-        pitch = (float) Math.max(-60, Math.min(80, pitch + dPitch));
+        camera.turn(dYaw, dPitch);
     }
 
     public void padZoom(double factor) {
-        zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * factor));
+        camera.zoomBy(factor);
     }
 
     /** A controller is in use, so the shelf shows what its buttons do and which tile it is on. */
@@ -2854,7 +3170,8 @@ public class EditorScreen extends Screen {
 
     /** Build, Paint and Test in turn. */
     public void padMode(int dir) {
-        if (confirmLeave) return;
+        if (confirmLeave || savedAt > 0) return;
+        if (posing) togglePosing();
         padWalk(0, 0, false);
         padTools = false;
         switchMode(Mode.values()[Math.floorMod(mode().ordinal() + dir, Mode.values().length)]);
@@ -2884,11 +3201,11 @@ public class EditorScreen extends Screen {
     }
 
     public void padUndo() {
-        if (!pen && paintSlot < 0 && !confirmLeave) undo();
+        if (!pen && !posing && savedAt == 0 && paintSlot < 0 && !confirmLeave) undo();
     }
 
     public void padRedo() {
-        if (!pen && paintSlot < 0 && !confirmLeave) redo();
+        if (!pen && !posing && savedAt == 0 && paintSlot < 0 && !confirmLeave) redo();
     }
 
     // ---- text helpers ------------------------------------------------------------------------------------
@@ -2934,11 +3251,11 @@ public class EditorScreen extends Screen {
     /** Test pen moves: B bite, E eat, C cheer, R rest (again to get up), X shake, Q call. */
     private void penMove(int key) {
         switch (key) {
-            case GLFW.GLFW_KEY_B -> mood.play(dev.primordia.core.anim.EditorMood.Move.BITE);
-            case GLFW.GLFW_KEY_E -> mood.play(dev.primordia.core.anim.EditorMood.Move.EAT);
-            case GLFW.GLFW_KEY_C -> mood.play(dev.primordia.core.anim.EditorMood.Move.CHEER);
-            case GLFW.GLFW_KEY_R -> mood.play(dev.primordia.core.anim.EditorMood.Move.REST);
-            case GLFW.GLFW_KEY_X -> mood.play(dev.primordia.core.anim.EditorMood.Move.SHAKE);
+            case GLFW.GLFW_KEY_B -> mood.play(EditorMood.Move.BITE);
+            case GLFW.GLFW_KEY_E -> mood.play(EditorMood.Move.EAT);
+            case GLFW.GLFW_KEY_C -> mood.play(EditorMood.Move.CHEER);
+            case GLFW.GLFW_KEY_R -> mood.play(EditorMood.Move.REST);
+            case GLFW.GLFW_KEY_X -> mood.play(EditorMood.Move.SHAKE);
             case GLFW.GLFW_KEY_Q -> {
                 mood.wake();
                 draft.parts().stream().map(this::defOf).filter(d -> d != null && d.slot().is(PartSlot.MOUTH)).findFirst()
