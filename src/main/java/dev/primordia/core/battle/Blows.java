@@ -15,8 +15,6 @@ public final class Blows {
     public static final double SHIELDED = 0.75;
     /** Shots into a wood do this much, and against a loose shape hit this often beside others. */
     public static final double WOOD = 0.5, LOOSE = 0.5;
-    /** Every shot does so much more on a battlefield than elsewhere: with the health troops have there, shooters would count for little. */
-    public static final double SHOT = 1.4;
     /** From the tier at which the shielded lock their shields, runners ride clear of a charge, and the braced set at once. */
     public static final int MOVE = 3, SECOND_MOVE = 5;
     /** Blocks of run at which a charge begins to tell, and at which it tells in full. */
@@ -59,7 +57,7 @@ public final class Blows {
         boolean front = front(to, by.x, by.z);
         double n = to.has(Troop.Trait.SHIELDED) ? front && shielded(to, true) ? SquadRules.SHIELDED_SHOTS : 1 : SquadTuning.now().edge();
         if (!front) n = Math.max(n, SquadTuning.now().flank());
-        return (ground.wooded(to.x, to.z) ? n * WOOD : n) * SHOT;
+        return (ground.wooded(to.x, to.z) ? n * WOOD : n) * SquadTuning.now().fieldShotHurts();
     }
 
     /** Whether a charge is stopped dead by whom it hits, and the charger takes the blow. */

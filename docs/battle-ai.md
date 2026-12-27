@@ -84,7 +84,7 @@ kinds its troop has. Every troop can shove with its body.
 - **Breaking off.** A blow worth 13% of its foe's health elsewhere (2% more for each tier), or any by a troop of the shock kind, breaks off what the foe was
   winding up and leaves it open for 8 ticks. So does any quick blow that lands on one who winds up a sweep or a heavy one, unless that one is three tiers above. Shots never do.
 - **Opening.** One whose blow was turned aside, or met nobody, is off balance for 16 ticks, and whoever turned it hits back at once. In
-  a held line a soldier waits up to 14 ticks for a foe to be off balance, busy or looking elsewhere; in an advance 7; in a charge not at all.
+  a held line a soldier waits up to 14 ticks for a foe to be off balance, busy or looking elsewhere; in an advance 7 (`field_waits_held`, `field_waits_advance`); in a charge not at all.
 - **Stepping back.** The badly hurt back away with their face to the foe, and so do those with three on them, from tier II, if they are not charging.
 - **Ranks.** When someone in front falls, the one behind steps up and nobody else in the front rank moves. Twice a second whoever in
   front is under 40% health changes places with someone fresh behind.
@@ -93,7 +93,7 @@ A player's own blows and guard are theirs (`Fighter.played`). Troops never guard
 a wind-up with an animation of its kind, and the glint before it lands on a player: white for one to guard, red for a heavy one or a shove.
 
 `Army.timed` makes a side fight as it did before any of this, for comparing. Troops have 2.5 times their health on a battlefield (`field_health` in `civ_tuning.json`), so that
-lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_shots`) that hurt 1.4 times as much, to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
+lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_shots`) that hurt 1.4 times as much (`field_shot_hurts`), to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
 
 | | A first group breaks | An army breaks |
 |---|---|---|

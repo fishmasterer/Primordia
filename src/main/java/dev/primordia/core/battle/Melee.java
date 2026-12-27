@@ -112,8 +112,8 @@ final class Melee {
         if (f.group == null) return 4;
         return switch (f.group.stance) {
             case CHARGE, RUN -> 0;
-            case WALK -> 7;
-            case HOLD -> 14;
+            case WALK -> SquadTuning.now().fieldWaitsAdvance();
+            case HOLD -> SquadTuning.now().fieldWaitsHeld();
         };
     }
 
