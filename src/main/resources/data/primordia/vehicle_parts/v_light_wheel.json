@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Racing wheel",
-  "description": "Carries 15 weight at up to 8 speed on roads, and 40% of that on rough ground.",
+  "description": "Carries 15 weight. Up to 10 speed on roads and 3.2 on rough ground.",
   "mass": 1,
   "cost": {"minecraft:iron_ingot": 1, "minecraft:stick": 2},
   "join": ["left"],

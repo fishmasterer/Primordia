@@ -497,6 +497,38 @@ A wrecked vehicle keeps its cargo where it lies, and a mallet mends one on the r
 - [ ] Use the Builder's Mallet on the damaged wagon until it is whole, then once more.
   - **Should happen:** Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.
 
+### Vehicles of your own
+
+A Field Workshop builds vehicles that are yours and not your town's.
+
+**Set it up:** A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.
+
+- [ ] Hold the Field Workshop and place it on clear ground, then use it.
+  - **Should happen:** An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles.
+- [ ] Pick the Cart and Change it first. Look for the weapons.
+  - **Should happen:** They are greyed, and a line says that a vehicle of your own can't carry them.
+- [ ] Build the Cart, then open the Yard again and try to build one more.
+  - **Should happen:** It says that you have 2 of 2.
+- [ ] With a second player, not of your team or town, use the rover and strike it.
+  - **Should happen:** A line says whose it is. They can't open it, drive it or hurt it.
+
+### Hauling
+
+Loading posts fill and empty a vehicle, and a crew runs between two of them.
+
+**Set it up:** A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.
+
+- [ ] Look at the post beside the cart and wait.
+  - **Should happen:** Its arrow points up. The wheat goes into the cart's hold, a stack every half second.
+- [ ] Use the post with an empty hand, then again.
+  - **Should happen:** The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does.
+- [ ] Use the post with wheat in your hand, then sneak and use it with empty hands.
+  - **Should happen:** It says that it moves only wheat, then anything.
+- [ ] Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.
+  - **Should happen:** The cart drives to the far post.
+- [ ] Follow it, and wait by the far post.
+  - **Should happen:** It empties there and goes back for more.
+
 ### First flights
 
 Take off, and learn to fly over your own town.

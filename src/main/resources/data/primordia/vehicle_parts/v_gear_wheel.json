@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Cog wheel",
-  "description": "Carries 30 weight at up to 5 speed on roads, and 90% of that on rough ground.",
+  "description": "Carries 30 weight. Up to 7 speed on roads and 4.5 on rough ground.",
   "mass": 4,
   "cost": {"minecraft:iron_ingot": 4},
   "join": ["left"],

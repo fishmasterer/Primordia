@@ -911,7 +911,7 @@ public final class ShipTools {
     static Optional<UUID> playerBehind(MinecraftServer server, Entity e) {
         if (e instanceof Player pl) return Optional.of(pl.getUUID());
         if (e instanceof ShipEntity s) return Optional.ofNullable(s.owner());
-        if (e instanceof VehicleEntity v) return leader(server, v.town());
+        if (e instanceof VehicleEntity v) return v.owner() != null ? Optional.of(v.owner()) : leader(server, v.town());
         if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return leader(server, c.groupOwner().get().id());
         return e instanceof OwnableEntity o ? Optional.ofNullable(o.getOwnerUUID()) : Optional.empty();
     }
