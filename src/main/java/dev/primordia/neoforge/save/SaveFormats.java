@@ -50,6 +50,11 @@ public final class SaveFormats {
             .step(2, SaveFormats::journalChronicle)
             .build();
 
+    /** Player attachment {@code primordia:left_things}: what waits in the Nest for a player the ship took. */
+    public static final Migrations<Dynamic<?>> LEFT_THINGS = Versioned.dynamic("left_things")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
     public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
             .step(0, Versioned.introduced())

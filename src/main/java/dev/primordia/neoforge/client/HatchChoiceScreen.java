@@ -42,7 +42,7 @@ public class HatchChoiceScreen extends Screen {
             boolean sea = i == 0;
             choices[i] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(card(f, i),
                     Component.literal(Tidepool.tr(sea ? "hatch.sea" : "hatch.land")), () -> {
-                PacketDistributor.sendToServer(new HatchChoicePayload(msg.pos(), sea));
+                PacketDistributor.sendToServer(new HatchChoicePayload(msg.pos(), sea, dev.primordia.neoforge.client.moment.MomentPlayer.length()));
                 onClose();
             }));
             choices[i].active = !sea || msg.sea();
