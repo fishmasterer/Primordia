@@ -69,7 +69,7 @@ public final class OnHull {
     }
 
     private static void step(LocalPlayer p, boolean end) {
-        if (!walks(p)) {
+        if (!walks(p) || DoorView.inTransit()) { // through a ship's open doorway its hull is no wall
             ship = null;
             return;
         }

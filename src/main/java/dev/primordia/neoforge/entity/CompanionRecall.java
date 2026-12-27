@@ -102,13 +102,18 @@ public final class CompanionRecall {
 
     /** Next to its owner, downed or not (a downed one still needs feeding to get up). */
     private static void bring(CreatureEntity c, ServerPlayer p) {
+        bring(c, p.serverLevel(), p.blockPosition());
+    }
+
+    /** By a place, in whatever world it is: as a companion is brought to its owner. */
+    public static void bring(CreatureEntity c, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos by) {
         c.setTarget(null);
         c.hold(null);
         c.getNavigation().stop();
         c.fallDistance = 0;
-        var at = Unstick.landing(p.serverLevel(), c, p.blockPosition(), 1, false, Integer.MAX_VALUE); // called on purpose: land by the player, wherever they stand
-        double x = at == null ? p.getX() : at.getX() + 0.5, y = at == null ? p.getY() : at.getY(), z = at == null ? p.getZ() : at.getZ() + 0.5;
-        c.teleportTo(p.serverLevel(), x, y, z, java.util.Set.of(), c.getYRot(), c.getXRot());
+        var at = Unstick.landing(level, c, by, 1, false, Integer.MAX_VALUE); // called on purpose: land by the place, whatever stands there
+        double x = at == null ? by.getX() + 0.5 : at.getX() + 0.5, y = at == null ? by.getY() : at.getY(), z = at == null ? by.getZ() + 0.5 : at.getZ() + 0.5;
+        c.teleportTo(level, x, y, z, java.util.Set.of(), c.getYRot(), c.getXRot());
     }
 
     private static void tick(MinecraftServer server) {
