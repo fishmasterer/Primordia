@@ -481,4 +481,54 @@ public final class SeaLifeGameTests {
             done(helper, p);
         });
     }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aGrowthStepOffersOneOfTwoParts(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        java.util.function.Predicate<String> has = id -> dev.primordia.neoforge.data.Evolution.get(p).unlockedParts().contains(id);
+        String fangs = "primordia:mouth_fangs", spikes = "primordia:spikes_back", jet = dev.primordia.core.tidepool.SwimParts.JET, quills = "primordia:detail_quills";
+        dev.primordia.neoforge.tidepool.DriftFood.growBy(p, TidePoolRules.growthFor(2), false); // two steps at once
+        helper.assertTrue(dev.primordia.neoforge.tidepool.PartOffers.open(p) == 1 && !has.test(fangs) && !has.test(spikes), "Step 1's choice is open first");
+        // Saved while open.
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var codec = dev.primordia.neoforge.tidepool.SpawnlingData.CODEC;
+        helper.assertTrue(codec.parse(ops, codec.encodeStart(ops, TidePool.data(p)).getOrThrow()).getOrThrow().offers() == TidePool.data(p).offers(), "Open choices are saved");
+        helper.assertTrue(dev.primordia.neoforge.tidepool.WaterPowers.use(p, dev.primordia.neoforge.tidepool.PartOffers.FIRST_KEY + 1), "The fourth key picks the second part");
+        helper.assertTrue(has.test(spikes) && !has.test(fangs) && dev.primordia.neoforge.tidepool.PartOffers.open(p) == 2, "Spikes, and on to step 2's choice");
+        // With one of the two already found, the other is simply given.
+        dev.primordia.neoforge.data.Evolution.set(p, dev.primordia.neoforge.data.Evolution.get(p).unlock(dev.primordia.core.tidepool.SwimParts.BARB));
+        dev.primordia.neoforge.tidepool.DriftFood.growBy(p, TidePoolRules.growthFor(3) - TidePoolRules.growthFor(2), false);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.WaterPowers.use(p, dev.primordia.neoforge.tidepool.PartOffers.FIRST_KEY), "The third key picks the first part");
+        helper.assertTrue(has.test(jet) && !has.test(quills), "A jet fin");
+        helper.assertTrue(has.test(dev.primordia.core.tidepool.SwimParts.SPARK) && dev.primordia.neoforge.tidepool.PartOffers.open(p) == 0, "The spark gland was given, nothing is open");
+        helper.assertFalse(dev.primordia.neoforge.tidepool.WaterPowers.use(p, dev.primordia.neoforge.tidepool.PartOffers.FIRST_KEY), "No choice, no part");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aKillByYourSpikesIsYours(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        wear(p, "primordia:spikes_back");
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 3.5)), 0, 0);
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.8, 3.5));
+        needle.setNoAi(true);
+        int dna = dev.primordia.neoforge.data.Evolution.get(p).dna(), growth = TidePool.data(p).growth();
+        dev.primordia.neoforge.tidepool.SeaDefence.prick(p, needle);
+        helper.assertTrue(Math.abs(needle.getMaxHealth() - needle.getHealth() - dev.primordia.core.tidepool.SwimDefence.THORNS_PER_PART) < 0.01f, "Pricked for 3: " + needle.getHealth());
+        needle.setHealth(1);
+        needle.invulnerableTime = 0;
+        dev.primordia.neoforge.tidepool.SeaDefence.prick(p, needle);
+        helper.assertTrue(!needle.isAlive(), "The spikes kill it");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).dna() == dna + Kind.HUNTER.dna, "Hunt DNA: " + (dev.primordia.neoforge.data.Evolution.get(p).dna() - dna));
+        helper.assertTrue(TidePool.data(p).growth() == growth + TidePoolRules.PART_KILL_GROWTH, "And growth: " + (TidePool.data(p).growth() - growth));
+        // A bite pays DNA only: its meat is what feeds you.
+        MicroSwimmer fry = micro(helper, Kind.GRAZER, new Vec3(3.5, 1.5, 3.5));
+        growth = TidePool.data(p).growth();
+        fry.setHealth(0.5f);
+        click(p, fry);
+        helper.assertTrue(!fry.isAlive() && TidePool.data(p).growth() == growth, "No growth for a bite's kill");
+        done(helper, p);
+    }
 }

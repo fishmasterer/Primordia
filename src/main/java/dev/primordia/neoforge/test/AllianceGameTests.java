@@ -62,7 +62,7 @@ public final class AllianceGameTests {
     }
 
     /** A full trade route waiting on its pact, with the gap long passed. */
-    private static final RivalTribe.Trade ALMOST = new RivalTribe.Trade(RivalRules.TRADE_GOAL, -1, 0, true, Long.MIN_VALUE);
+    private static final RivalTribe.Trade ALMOST = new RivalTribe.Trade(RivalRules.PACT_POINTS, -1, 0, true, Long.MIN_VALUE);
 
     private static int meter(MinecraftServer server, UUID rival) {
         return Rivals.meter(server, RivalSavedData.get(server).get(rival).orElseThrow());
@@ -72,6 +72,9 @@ public final class AllianceGameTests {
         var server = helper.getLevel().getServer();
         RivalTribe r = at(helper, Rivals.appear(server, t).get(0), new BlockPos(3, 1, 3), ALMOST);
         Rivals.sealPact(server, r.id());
+        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(t.id()), dev.primordia.core.faction.Side.tribe(r.id()),
+                dev.primordia.core.tribe.RivalWants.JOIN - meter(server, r.id()));
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsAccept(server, r.id()), "It joins at 90");
         return RivalSavedData.get(server).get(r.id()).orElseThrow();
     }
 
@@ -158,7 +161,9 @@ public final class AllianceGameTests {
                 .filter(s -> Rivals.isAsk(ask, s)).findFirst().orElseThrow();
         for (int i = 0; i < agreed.items(); i++) p.getInventory().add(goods.copyWithCount(1));
         dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, chief, "rc:pact_pay");
-        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().won() && Rivals.askCount(p, ask) == 0, "the agreed price seals the pact");
+        RivalTribe sealed = RivalSavedData.get(server).get(r.id()).orElseThrow();
+        helper.assertTrue(sealed.meeting().pact() && !sealed.won() && sealed.offers(meter(server, r.id())) && Rivals.askCount(p, ask) == 0,
+                "the agreed price seals the pact, and from 60 it offers to join: " + meter(server, r.id()));
         chief.discard();
         helper.succeed();
     }

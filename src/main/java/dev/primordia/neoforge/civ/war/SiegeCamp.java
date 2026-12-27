@@ -451,7 +451,7 @@ public final class SiegeCamp {
         }
         s.party.add(v.getUUID());
         VehicleSavedData.get(level.getServer()).addVehicle(s.town, v.getUUID(), b.design().name(), VehicleSavedData.get(level.getServer()).designOf(b.by(), s.town, b.design()));
-        v.setPlate(new dev.primordia.neoforge.civ.vehicle.VehiclePlate(WorldClock.day(level.getServer()), 0));
+        v.setPlate(dev.primordia.neoforge.civ.vehicle.VehiclePlate.made(WorldClock.day(level.getServer())));
         done(level, s, b, at, b.name());
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, s.town));
     }

@@ -9,13 +9,13 @@ import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
-import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Slot;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
@@ -25,6 +25,7 @@ import dev.primordia.neoforge.client.look.PartArtLoader;
 import dev.primordia.neoforge.client.ui.Pictures;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.Presets;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -42,15 +43,25 @@ import java.util.stream.Stream;
 /** Draws a weapon by itself, held up from the side with the shoulder at the left, for the Shape view and wherever else one is on show. */
 public final class WeaponDrawing {
     static final PartLookup PARTS = WeaponLook.with(PartDataLoader.INSTANCE);
-    /** Looking at the creature's right arm from outside and a little above. */
-    private static final double YAW = Math.toRadians(112), PITCH = Math.toRadians(10);
-    private static final Vec3 INTO = new Vec3(Math.sin(YAW) * Math.cos(PITCH), -Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH));
-    private static final Vec3 RIGHT = INTO.cross(Vec3.UP).normalize(), UP = RIGHT.cross(INTO).normalize();
+
+    /** Where a weapon is looked at from: outside and a little above, with the body at the left and what strikes at the right. */
+    private record Eye(Vec3 into, Vec3 right, Vec3 up) {
+        static final Eye CLAW = of(112), TAIL = of(-68);
+
+        static Eye of(double degrees) {
+            double yaw = Math.toRadians(degrees), pitch = Math.toRadians(10);
+            Vec3 into = new Vec3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), right = into.cross(Vec3.UP).normalize();
+            return new Eye(into, right, right.cross(into).normalize());
+        }
+
+        static Eye on(Family f) { return f == Family.TAIL ? TAIL : CLAW; }
+    }
+
     /** A picture of a piece nobody has taught yet: what the drawing's colours are multiplied by. */
     private static final int CHARCOAL = 0xFF7A5E44, GLOW = 0x48FFD040;
 
-    /** One arm with a weapon on, and which piece each box is of. */
-    record Arm(Genome genome, CreatureRig rig, CreatureLooks.Entry look, List<OrientedBox> boxes, List<Slot> slots) {
+    /** One arm or tail with a weapon on, and which piece each box is of. */
+    record Arm(Family family, Genome genome, CreatureRig rig, CreatureLooks.Entry look, List<OrientedBox> boxes, List<Slot> slots) {
         List<OrientedBox> only(Predicate<Slot> which) {
             List<OrientedBox> out = new ArrayList<>();
             for (int i = 0; i < boxes.size(); i++) if (which.test(slots.get(i))) out.add(boxes.get(i));
@@ -61,8 +72,9 @@ public final class WeaponDrawing {
         Vec3 end(Slot slot, double x, double y) {
             Vec3 best = null;
             double most = -Double.MAX_VALUE;
+            Eye eye = Eye.on(family);
             for (OrientedBox b : only(s -> s == slot)) {
-                double far = b.center().dot(RIGHT) * x + b.center().dot(UP) * y;
+                double far = b.center().dot(eye.right) * x + b.center().dot(eye.up) * y;
                 if (far > most) {
                     most = far;
                     best = b.center();
@@ -87,46 +99,59 @@ public final class WeaponDrawing {
 
     private static Genome plain;
 
-    /** A body to draw weapons on: the first of these with arms, or else a plain one that has them. */
+    /** A body to draw weapons on: the first of these with arms, or else a plain one that has them. What a weapon of another family goes on is added as it is drawn. */
     public static Genome holder(Stream<Genome> bodies) {
-        return bodies.filter(g -> WeaponLook.arms(g, PartDataLoader.INSTANCE) >= 0).findFirst().orElseGet(() -> {
+        return bodies.filter(g -> WeaponLook.place(g, Family.CLAW, PartDataLoader.INSTANCE) >= 0).findFirst().orElseGet(() -> {
             if (plain == null) plain = GenomeEdits.addPart(Presets.ALL.get("starter").apply(new UUID(0, 0)), PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
             return plain;
         });
     }
 
-    static Arm arm(Genome body, Design d) {
-        Genome g = WeaponLook.on(body, d, PartDataLoader.INSTANCE);
+    /** The body, with a part for a weapon of this family to be drawn on if it has none. */
+    private static Genome ready(Genome body, Family family) {
+        if (WeaponLook.place(body, family, PartDataLoader.INSTANCE) >= 0) return body;
+        return PartDataLoader.INSTANCE.get(family == Family.TAIL ? "primordia:tail_blade" : "primordia:arm_claw").map(d -> GenomeEdits.addPart(body, d)).orElse(body);
+    }
+
+    static Arm arm(Genome of, Design d) {
+        Genome body = ready(of, d.family()), g = WeaponLook.on(body, d, PartDataLoader.INSTANCE);
         CreatureRig rig = new CreatureRig(g, PARTS);
         var look = CreatureLooks.get(g, rig);
         CreatureRig.Motion still = new CreatureRig.Motion(0, 0, 0, 0);
         BodyMesher.Built all = BodyMesher.built(g, PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, look.look(), FaceInput.NONE);
-        int arms = WeaponLook.arms(body, PartDataLoader.INSTANCE);
+        int on = WeaponLook.place(body, d.family(), PartDataLoader.INSTANCE);
+        boolean pair = d.family() == Family.CLAW;
         List<OrientedBox> own = new ArrayList<>();
-        for (int i = 0; i < all.boxes().size(); i++) if (all.owners().get(i) == arms && all.boxes().get(i).center().x() > 0) own.add(all.boxes().get(i));
-        return new Arm(g, rig, look, own, look.look() == null ? java.util.Collections.nCopies(own.size(), null) : WeaponLook.slots(look.look(), g, own, PartArtLoader.INSTANCE.lookup()));
+        for (int i = 0; i < all.boxes().size(); i++) if (all.owners().get(i) == on && (!pair || all.boxes().get(i).center().x() > 0)) own.add(all.boxes().get(i));
+        return new Arm(d.family(), g, rig, look, own, look.look() == null ? java.util.Collections.nCopies(own.size(), null) : WeaponLook.slots(look.look(), g, d.family(), own, PartArtLoader.INSTANCE.lookup()));
     }
 
-    /** The view that shows {@code boxes} as big as fits a box of the screen, at {@code most} pixels a block or fewer. */
-    static Matrix4f view(List<OrientedBox> boxes, float cx, float cy, float w, float h, float most) {
+    /** The view that shows some of {@code a}'s {@code boxes} as big as fits a box of the screen, at {@code most} pixels a block or fewer. */
+    static Matrix4f view(Arm a, List<OrientedBox> boxes, float cx, float cy, float w, float h, float most) {
+        Vec3 right = Eye.on(a.family).right, up = Eye.on(a.family).up, into = Eye.on(a.family).into;
         double x0 = Double.MAX_VALUE, x1 = -x0, y0 = x0, y1 = -x0, z0 = x0, z1 = -x0;
         for (OrientedBox b : boxes) for (int i = 0; i < 8; i++) {
             Vec3 c = b.corner(i);
-            double x = c.dot(RIGHT), y = c.dot(UP);
+            double x = c.dot(right), y = c.dot(up);
             x0 = Math.min(x0, x);
             x1 = Math.max(x1, x);
             y0 = Math.min(y0, y);
             y1 = Math.max(y1, y);
-            z0 = Math.min(z0, c.dot(INTO));
-            z1 = Math.max(z1, c.dot(INTO));
+            z0 = Math.min(z0, c.dot(into));
+            z1 = Math.max(z1, c.dot(into));
         }
         if (boxes.isEmpty()) return new Matrix4f();
         float s = (float) Math.min(most, Math.min(w / Math.max(.05, x1 - x0), h / Math.max(.05, y1 - y0)));
         return new Matrix4f(
-                (float) RIGHT.x() * s, (float) -UP.x() * s, (float) -INTO.x() * s, 0,
-                (float) RIGHT.y() * s, (float) -UP.y() * s, (float) -INTO.y() * s, 0,
-                (float) RIGHT.z() * s, (float) -UP.z() * s, (float) -INTO.z() * s, 0,
+                (float) right.x() * s, (float) -up.x() * s, (float) -into.x() * s, 0,
+                (float) right.y() * s, (float) -up.y() * s, (float) -into.y() * s, 0,
+                (float) right.z() * s, (float) -up.z() * s, (float) -into.z() * s, 0,
                 cx - s * (float) (x0 + x1) / 2, cy + s * (float) (y0 + y1) / 2, 150 + s * (float) (z0 + z1) / 2, 1);
+    }
+
+    /** "Iron claw, tier II". */
+    public static String kind(Design d) {
+        return tr(d.family().id(), tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), tr("tier." + d.topTier()));
     }
 
     static float[] at(Matrix4f view, Vec3 p) {
@@ -139,10 +164,10 @@ public final class WeaponDrawing {
 
     /** One piece in a square of {@code px}; what isn't known of it yet, from the left, is only a dark drawing. */
     void piece(GuiGraphics g, Genome body, Piece p, double known, int cx, int cy, int px) {
-        if (known < 1) pictures.draw(g, p.id() + " unknown", cx, cy, px, (to, x, y, size) -> paint(to, body, Design.FIRST.with(p), p.slot, x, y, size, CHARCOAL));
+        if (known < 1) pictures.draw(g, p.id() + " unknown", cx, cy, px, (to, x, y, size) -> paint(to, body, Design.first(p.family).with(p), p.slot, x, y, size, CHARCOAL));
         if (known <= 0) return;
         if (known < 1) g.enableScissor(cx - px / 2, cy - px / 2, cx - px / 2 + (int) Math.round(px * known), cy + px / 2);
-        pictures.draw(g, p.id(), cx, cy, px, (to, x, y, size) -> paint(to, body, Design.FIRST.with(p), p.slot, x, y, size, -1));
+        pictures.draw(g, p.id(), cx, cy, px, (to, x, y, size) -> paint(to, body, Design.first(p.family).with(p), p.slot, x, y, size, -1));
         g.flush();
         if (known < 1) g.disableScissor();
     }
@@ -158,7 +183,7 @@ public final class WeaponDrawing {
         if (boxes.isEmpty()) return;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.mulPose(view(boxes, cx, cy, px, px, 10_000));
+        ps.mulPose(view(a, boxes, cx, cy, px, px, 10_000));
         Lighting.setupForEntityInInventory();
         CreatureRenderer.drawLook(boxes, a.genome(), a.look(), ps.last(), g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint);
         g.flush();

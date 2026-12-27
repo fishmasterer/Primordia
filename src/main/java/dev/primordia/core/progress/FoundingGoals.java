@@ -123,15 +123,20 @@ public final class FoundingGoals {
      * @param hut       a hut that would help this route and isn't built ("Larder"), or empty
      * @param hutEffect what that hut gives ("unlocks Traders")
      * @param instrument an instrument this rival wants to hear that the chief doesn't carry ("Reed Flute"), or empty
+     * @param want       what the chief can do for it next ({@link dev.primordia.core.tribe.RivalWants#words})
      */
     public record RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect,
-                            String instrument) {
+                            String instrument, String want) {
         public RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect) {
-            this(name, words, route, have, need, ask, hut, hutEffect, "");
+            this(name, words, route, have, need, ask, hut, hutEffect, "", "");
         }
+
+        /** Whether it is won over by peace and waits for the chief's yes. */
+        boolean offers() { return !route.equals("raid") && need > 0 && have >= need; }
 
         public RivalStep {
             if (instrument == null) instrument = "";
+            if (want == null) want = "";
             if (route == null) route = "";
             if (ask == null) ask = "";
             if (hut == null) hut = "";
@@ -171,7 +176,7 @@ public final class FoundingGoals {
 
     /**
      * The next rival as concrete steps: an instrument it wants that the chief lacks, a hut that helps the route under
-     * way, then the route's own line. Two ways are named, befriend or conquer; trade still counts but is not pushed.
+     * way, then what the rival wants most and how far it has warmed, or the raid under way.
      */
     static List<Goal> rivalGoals(RivalStep r, int won, int total) {
         List<Goal> out = new ArrayList<>();
@@ -179,12 +184,16 @@ public final class FoundingGoals {
         if (music && !r.instrument().isEmpty()) out.add(new Goal("Craft a " + r.instrument() + ": " + r.name() + " want to hear it", 0, 1));
         if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
         out.add(switch (r.route()) {
-            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": bring loads of " + r.ask() + ", or hand them to your Trader"), r.have(), r.need());
-            case "trials" -> new Goal("Befriend " + r.name() + ": play for them at their Totem", r.have(), r.need());
             case "raid" -> new Goal("Conquer " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
-            default -> new Goal("Win " + r.words() + ": play music at their Totem, or conquer it", won, total);
+            case "trade", "trials" -> new Goal(r.offers() ? capital(r.name()) + " offer to join: use their Totem with an empty hand"
+                    : "Win over " + r.name() + ": " + (r.want().isEmpty() ? "play for them at their Totem" : r.want()), r.have(), r.need());
+            default -> new Goal("Win " + r.words() + ": " + (r.want().isEmpty() ? "play for them at their Totem" : r.want()) + ", or conquer it", won, total);
         });
         return out;
+    }
+
+    static String capital(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     static String lowerFirst(String s) {

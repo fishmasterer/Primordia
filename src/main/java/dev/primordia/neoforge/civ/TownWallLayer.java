@@ -213,6 +213,14 @@ public final class TownWallLayer {
         return done;
     }
 
+    /** Whether something stands in one of a town's gates. */
+    public static boolean inGate(MinecraftServer server, ServerLevel level, Town town, net.minecraft.world.phys.AABB box) {
+        if (level != Towns.levelOf(server, town)) return false;
+        BlockPos hall = Towns.hallOf(town);
+        return work(server, level, town, Towns.size(server, town)).filter(w -> w.gates().stream().flatMap(List::stream)
+                .anyMatch(c -> box.maxX > hall.getX() + c.x() && box.minX < hall.getX() + c.x() + 1 && box.maxZ > hall.getZ() + c.z() && box.minZ < hall.getZ() + c.z() + 1)).isPresent();
+    }
+
     private static boolean layIfOurs(MinecraftServer server, ServerLevel level, BlockPos hall, TownWall.Column c, Work w, Town town, Claimant land) {
         BlockPos base = hall.offset(c.x(), -1, c.z());
         return level.hasChunkAt(base) && ours(server, level, base, land) && layColumn(level, base, c, w, town);

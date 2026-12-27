@@ -97,6 +97,10 @@ public final class Vehicles {
     public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> VEHICLE = ENTITIES.register("vehicle",
             () -> EntityType.Builder.<VehicleEntity>of(VehicleEntity::new, MobCategory.MISC)
                     .sized(1.6f, 1.1f).clientTrackingRange(10).build("vehicle"));
+    /** Shows a {@link Wreck}; never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<WreckEntity>> WRECK = ENTITIES.register("vehicle_wreck",
+            () -> EntityType.Builder.<WreckEntity>of(WreckEntity::new, MobCategory.MISC)
+                    .sized(2.4f, 1.2f).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).noSave().noSummon().fireImmune().build("vehicle_wreck"));
     public static final DeferredBlock<VehicleWorkshopBlock> WORKSHOP = BLOCKS.register("vehicle_workshop",
             () -> new VehicleWorkshopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
     public static final DeferredItem<BlockItem> WORKSHOP_ITEM = ITEMS.registerSimpleBlockItem("vehicle_workshop", WORKSHOP);
@@ -136,6 +140,7 @@ public final class Vehicles {
             Preaching.tick(e.getServer());
             Errands.tick(e.getServer());
             Tows.tick(e.getServer());
+            Wrecks.tick(e.getServer());
             Trials.tick(e.getServer());
             Benches.tick(e.getServer());
         });
@@ -245,7 +250,7 @@ public final class Vehicles {
                 .flatMap(e -> e.design().stream()).findFirst().orElseGet(() -> VehicleDesign.starter(speciesLooks(p)));
         Map<UUID, Integer> built = data.built(town);
         boolean leads = dev.primordia.neoforge.civ.Roles.may(p.server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD);
-        List<WorkshopPayloads.Lost> lost = data.lost(town).stream().map(l -> new WorkshopPayloads.Lost(l.id(), l.name(), l.code(), l.day(), l.where(p.server), l.carried())).toList();
+        List<WorkshopPayloads.Lost> lost = data.lost(town).stream().map(l -> new WorkshopPayloads.Lost(l.id(), l.name(), l.code(), l.day(), l.where(p.server), l.carried(), l.plate().words(), Wrecks.daysLeft(p.server, town, l.id()))).toList();
         String building = "";
         int left = 0;
         WorkshopPayloads.Pad pad = new WorkshopPayloads.Pad(Optional.ofNullable(on).filter(v -> town.equals(v.town())).map(net.minecraft.world.entity.Entity::getUUID),
@@ -318,8 +323,8 @@ public final class Vehicles {
         List<Far> all = new ArrayList<>();
         VehicleSavedData.get(level.getServer()).fleet(town).forEach((id, name) -> {
             VehicleEntity v = find(level.getServer(), town, id);
-            all.add(v == null ? new Far(new WorkshopPayloads.Mine(id, name, "", VehicleSavedData.get(level.getServer()).tow(id).isPresent() ? WorkshopPayloads.Can.TOWED : WorkshopPayloads.Can.AWAY, 0), Double.MAX_VALUE)
-                    : new Far(new WorkshopPayloads.Mine(id, v.design().name(), v.design().encode(), can(level, workshop, v), v.plate().built()), v.level() == level ? v.distanceToSqr(workshop.getCenter()) : Double.MAX_VALUE));
+            all.add(v == null ? new Far(new WorkshopPayloads.Mine(id, name, "", VehicleSavedData.get(level.getServer()).tow(id).isPresent() ? WorkshopPayloads.Can.TOWED : WorkshopPayloads.Can.AWAY, 0, ""), Double.MAX_VALUE)
+                    : new Far(new WorkshopPayloads.Mine(id, v.design().name(), v.design().encode(), can(level, workshop, v), v.plate().built(), v.plate().words()), v.level() == level ? v.distanceToSqr(workshop.getCenter()) : Double.MAX_VALUE));
         });
         return all.stream().sorted(java.util.Comparator.comparing((Far f) -> f.mine().can()).thenComparingDouble(Far::away).thenComparing(f -> f.mine().name()))
                 .limit(WorkshopPayloads.Mine.MOST).map(Far::mine).toList();
@@ -602,7 +607,7 @@ public final class Vehicles {
         if (v == null) return;
         if (pad) Pads.park(level, workshop, v);
         v.setHome(workshop);
-        v.setPlate(new VehiclePlate(dev.primordia.neoforge.clock.WorldClock.day(level.getServer()), 0));
+        v.setPlate(VehiclePlate.made(dev.primordia.neoforge.clock.WorldClock.day(level.getServer())));
         if (town != null) {
             VehicleSavedData data = VehicleSavedData.get(level.getServer());
             data.addVehicle(town, v.getUUID(), d.name(), saved);
@@ -648,28 +653,21 @@ public final class Vehicles {
         return v;
     }
 
-    /** A wreck: half the materials and all the cargo drop where it stood, and its town remembers it, to build it again. */
+    /**
+     * A vehicle is wrecked. A town's stays where it was as a {@link Wreck} with its cargo and half of what it was made of, and its town
+     * remembers it, to build it again. Of any other the same drops to the ground.
+     */
     public static void wrecked(ServerLevel level, VehicleEntity v, net.minecraft.world.damagesource.DamageSource by) {
         VehicleSavedData data = VehicleSavedData.get(level.getServer());
-        if (v.town() != null && data.fleet(v.town()).containsKey(v.getUUID())) {
+        boolean owned = v.town() != null && data.fleet(v.town()).containsKey(v.getUUID());
+        if (owned) {
             if (v.known()) data.adopt(v.town(), v.getUUID(), v.design());
             data.lose(v.town(), new LostVehicle(v.getUUID(), data.designOf(v.town(), v.getUUID()), v.line(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), v.blockPosition().immutable()),
                     by.getLocalizedDeathMessage(v).getString().replace(v.getDisplayName().getString(), v.design().name()), dev.primordia.neoforge.clock.WorldClock.day(level.getServer()), LostVehicle.cargo(v.hold())));
         }
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
-        for (var e : VehicleRules.wreck(v.design()).entrySet()) {
-            Item item = representative(e.getKey());
-            int left = e.getValue();
-            while (item != Items.AIR && left > 0) {
-                int n = Math.min(left, item.getDefaultMaxStackSize());
-                v.spawnAtLocation(new ItemStack(item, n));
-                left -= n;
-            }
-        }
-        for (int i = 0; i < v.hold().getContainerSize(); i++) {
-            ItemStack s = v.hold().removeItemNoUpdate(i);
-            if (!s.isEmpty()) v.spawnAtLocation(s);
-        }
+        if (owned) Wrecks.leave(level, v, v.town());
+        else for (ItemStack s : Wrecks.leaves(v)) v.spawnAtLocation(s);
         level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_WRECK.get(), SoundSource.NEUTRAL, 1f, 0.9f);
         level.sendParticles(ParticleTypes.CLOUD, v.getX(), v.getY() + 0.5, v.getZ(), 20, 0.8, 0.4, 0.8, 0.02);
         NeoForge.EVENT_BUS.post(new VehicleEvent.Wrecked(v, v.town()));
@@ -679,6 +677,11 @@ public final class Vehicles {
 
     public static void forTestsSecond(VehicleEntity v) {
         secondTick((ServerLevel) v.level(), v);
+    }
+
+    /** So many seconds of a vehicle standing on a town's land. */
+    public static void forTestsStands(VehicleEntity v, UUID on, int seconds) {
+        for (int i = 0; i < seconds; i++) Guard.inTheWay((ServerLevel) v.level(), v, Optional.of(new Claimant(Claimant.SETTLEMENT, on)));
     }
 
     /** Keeps the town's count of vehicles that harvest: a refit may change what one is for. */
@@ -718,6 +721,7 @@ public final class Vehicles {
         }
         v.setOnCity(city);
         KnockOuts.mend(level, v, owner);
+        Guard.inTheWay(level, v, owner);
         noteJob(level, v);
         WellspringHaul.step(level, v);
         Errands.step(level, v);
