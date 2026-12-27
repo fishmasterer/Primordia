@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
@@ -40,7 +41,8 @@ public class BattleMapScreen extends Screen {
     @Override
     protected void init() {
         font = Tidepool.font();
-        size = Math.min(height - 100, width - 20);
+        double unit = width / Fine.from(width);
+        size = Math.min(height - 42 - (int) Math.ceil((BattleOrdersClient.BRIEF + 14) * unit), width - 20);
         left = (width - size) / 2;
         top = 42; // under the bars of the two armies
     }
@@ -56,7 +58,7 @@ public class BattleMapScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        if (BattleOrdersClient.pickAt(new BattleOrdersClient.GuiSize(width, height), x, y)) return true;
+        if (BattleOrdersClient.pickAt(width, height, x, y)) return true;
         if (!on(x, y)) return super.mouseClicked(x, y, button);
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) from = new double[]{x, y};
         else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -117,11 +119,13 @@ public class BattleMapScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        FieldMapView.draw(g, font, left, top, size, true);
+        FieldMapView.large(g, left, top, size);
         if (!FieldMapView.known()) Tidepool.centred(g, font, Tidepool.tr("battle.map.none"), width / 2, height / 2, Tidepool.MUTED, true);
         if (from != null) line(g, from[0], from[1], mouseX, mouseY);
-        Tidepool.centred(g, font, Tidepool.tr("battle.map.hint"), width / 2, top + size + 5, Tidepool.TEXT, true);
-        BattleOrdersClient.cards(g);
+        try (Fine f = Fine.open(g)) {
+            f.say(Component.translatable("primordia.ui.battle.map.hint"), f.w / 2, Fine.from(top + size) + 3, 0xFFFAEA, 0.5);
+            BattleOrdersClient.brief(f);
+        }
     }
 
     private static void line(GuiGraphics g, double x, double y, double tx, double ty) {

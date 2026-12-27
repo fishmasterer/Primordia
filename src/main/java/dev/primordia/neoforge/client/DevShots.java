@@ -95,20 +95,22 @@ public final class DevShots {
     /** {@code -Pshots=market}: a city's Market screen ({@link MarketShots}). */
     static final boolean MARKET = "market".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
-    static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
+    static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots")) || BattleShots.ORDERS;
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
     static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
     static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
+    static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
     static final boolean LIVED = "lived".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = LIVED || ELEMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = LIVED || CREATURES || ELEMENTS || OPENING || MARKET || SCENES || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -212,6 +214,10 @@ public final class DevShots {
         }
         if (CROWD) {
             CrowdShots.tick(mc, tick);
+            return;
+        }
+        if (CREATURES) {
+            if (CreaturesShots.run(mc, tick)) mc.stop();
             return;
         }
         if (PARTY) {
