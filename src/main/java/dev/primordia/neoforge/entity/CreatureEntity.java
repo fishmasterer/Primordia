@@ -616,6 +616,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public java.util.Set<java.util.UUID> guarding() { return java.util.Collections.unmodifiableSet(guarding); }
 
+    /** Client: the colour of the line round it, or -1 for its team's. Only the one you are befriending has it ({@code client.Befriending}). */
+    public int marked = -1;
+
+    @Override
+    public int getTeamColor() { return marked >= 0 ? marked : super.getTeamColor(); }
+
     public boolean guards(LivingEntity e) { return e instanceof Player p && guarding.contains(p.getUUID()); }
 
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
@@ -1101,6 +1107,7 @@ public class CreatureEntity extends TamableAnimal {
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
         goalSelector.addGoal(3, new dev.primordia.neoforge.social.WarnGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.social.CuriousGoal(this));
+        goalSelector.addGoal(5, new dev.primordia.neoforge.social.HangBackGoal(this)); // while someone befriends another of them
         // A wild herd's young keep to a grown member and play.
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.YoungGoal(this));
         goalSelector.addGoal(5, new dev.primordia.neoforge.social.EatOfferingGoal(this));

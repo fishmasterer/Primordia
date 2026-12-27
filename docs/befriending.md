@@ -19,7 +19,7 @@ mood it shows is the question. The rules are in `core/social/SocialRules`, the s
 3. **It answers you.** The right answer brings it a step closer, one at the wrong moment 60% of a step. A wrong one sends it back,
    and it is shy next; settling a shy one takes back a slip. After three wrong ones in a row it leaves for a quarter of a day.
 4. **It trusts you**: it comes up and touches heads with you. You may name it then; later that takes a Name Tag.
-   The view stays at the side until you have, with the picture of you both on top, and chat and labels wait.
+   After the touch it steps back, so that you see it while you name it. The picture of you both stays on top, and chat and labels wait.
 
 Keeping low near it all along still wins it, slowly, and its favourite food counts at any time. Teammates may each answer the same
 mood. A knocked-out creature skips the looking over and is never shy, nor is a planet's apex, which asks for its world's voices alone.
@@ -31,14 +31,22 @@ body can do them. `RigAnimator.talks` eases them in over the walk. A creature's 
 with `BodyTalkPayload`, so everyone near sees your body do the display. Pack creatures that join in do it too. The moments that count
 (`BodyTalk.inTime`) and the pose come from the same clock.
 
+## Which one it is
+
+- **One at a time.** Of all the wild ones close by, the one you look at takes an interest, or else the nearest (`SocialRules.notice`). Until
+  that ends, no other does. It never changes to another by itself: only greeting another with an empty hand does that. After one leaves,
+  the next waits 3 seconds, and 12 after one is won, while you name it.
+- **`Social.wooed`** is that one, for the displays, the drum and the screen alike. A teammate with none of their own helps with yours.
+- **The others** within 10 blocks keep at least 3 blocks further from you than it does, and look on (`HangBackGoal`).
+- **A gold line** round it, for you alone, which also shows through leaves and hills (`Befriending.mark`).
+
 ## On the screen (`client/Befriending`)
 
 - **Top centre, under any boss bars:** the two of you, drawn live from the side, since a hill or a tree can stand between you. The gap
   between you closes as it warms to you. Under it are its mood, the food if it is hungry, and your slips once there are any.
 - **Over the hotbar:** one line that says what its body means. After three good answers to a mood its line stays away, and comes back if
   you slip (`moodsLearned` in the client config).
-- **The view** swings to the side when you answer (`client/BefriendView`), and back as soon as you walk or look about, are hurt, or open
-  a screen. `befriendView` in the client config turns it off. Walls on both sides keep it in.
+- **The view** is always the player's own: nothing here moves the camera. Your own body's answer shows in the picture on top.
 
 ## Pictures
 

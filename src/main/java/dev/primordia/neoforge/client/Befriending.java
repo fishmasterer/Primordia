@@ -31,7 +31,7 @@ public final class Befriending {
     /** The picture's height, half its width, and how far apart the two stand in it before it trusts you at all. */
     static final int HIGH = 60, HALF = 112, APART = 58;
     /** Ticks its name stays, and how many right answers teach you a mood. */
-    static final int NAMED = 100, LEARNED = 3;
+    static final int NAMED = 110, LEARNED = 3;
 
     /** The creature in the picture, since when, and when it went. */
     private static int id = -1;
@@ -66,11 +66,9 @@ public final class Befriending {
                 trust = msg;
                 trustAt = now;
                 id = msg.creature();
-                if (c != null) BefriendView.touch(c);
                 return;
             }
         }
-        if (msg.what() != BefriendPayload.SETTLED && c != null) BefriendView.show(c);
     }
 
     /** Once a client tick. */
@@ -82,14 +80,13 @@ public final class Befriending {
         long now = mc.level.getGameTime();
         int with = ClientState.hud.impressId();
         if (trust != null) {
-            if (now - trustAt == BodyTalk.TOUCH_TICKS + 16 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
+            if (now - trustAt == BodyTalk.TOUCH_TICKS + 32 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
                     && mc.level.getEntity(trust.creature()) instanceof CreatureEntity c) {
-                BefriendView.naming(c);
                 mc.setScreen(new NameFriendScreen(c, trust.name()));
             }
             if (now - trustAt > NAMED || now < trustAt) trust = null;
         }
-        boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS + 20 || mc.screen instanceof NameFriendScreen;
+        boolean touching = trust != null && now - trustAt < BodyTalk.TOUCH_TICKS + 36 || mc.screen instanceof NameFriendScreen;
         if (with >= 0 && with != id && !touching) {
             id = with;
             since = now;
@@ -102,6 +99,7 @@ public final class Befriending {
             if (now - gone > 10) id = -1;
         } else gone = 0;
         wasShare = share;
+        mark(id >= 0 && gone == 0 && !(mc.screen instanceof NameFriendScreen) && mc.level.getEntity(id) instanceof CreatureEntity one ? one : null);
         if (id < 0) return;
         if (!(mc.level.getEntity(id) instanceof CreatureEntity c)) return;
         double to = touching ? 1 : c.rapport() < 0 ? share : 0.92 * Mth.clamp(c.rapport() / (double) SocialRules.RAPPORT_GOAL, 0, 1) - 0.1 * ClientState.hud.misses();
@@ -117,10 +115,26 @@ public final class Befriending {
     static boolean naming() { return trust != null || Minecraft.getInstance().screen instanceof NameFriendScreen; }
 
     /** Whether the two bodies, or the name of the one that came to you, are on the screen. */
-    static boolean shows() { return id >= 0 || trust != null; }
+    public static boolean shows() { return id >= 0 || trust != null; }
+
+    private static CreatureEntity marked;
+
+    /** The one you are befriending has a gold line round it, which shows through leaves and hills too, until it is yours. */
+    private static void mark(CreatureEntity c) {
+        if (marked == c) return;
+        if (marked != null) marked.marked = -1;
+        marked = c;
+        if (c != null) c.marked = Tidepool.GILT & 0xFFFFFF;
+    }
+
+    public static boolean marks(net.minecraft.world.entity.Entity e) { return e == marked; }
+
+    /** Whether this is the one in the picture: its name is told there, not over its head. */
+    static boolean with(CreatureEntity c) { return c.getId() == id; }
 
     static void clear() {
         id = -1;
+        mark(null);
         trust = null;
         took = -1;
     }
