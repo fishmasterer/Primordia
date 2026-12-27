@@ -1,6 +1,6 @@
 # Dealing with a rival city
 
-Step 3 of making the Civilization stage work as Spore's does. Everything here is done at the city's chief, and gifts, words
+Step 3 of making the Civilization stage work as Spore's does. Everything here is done at the city's governor, and gifts, words
 and the answer to a demand also by letter from the Atlas once the town has met the city. As in Spore those need no visit. A pact, a paid raid,
 stopping trade and buying the city do. Rules:
 `core/civ/rival/CityDealings`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/Dealings`; the screen is
@@ -26,7 +26,7 @@ stopping trade and buying the city do. Rules:
 - **Tribute**: at a dawn with a leader or steward on, the most hostile city (-50 or worse) that is stronger than the town may
   demand it. Three such dawns without an answer count as a refusal, -10. Paid, it neither raids nor asks for 3 online days.
   Refused, it doesn't ask again until the relation has been above -50. One demand at a time, and none on Peaceful or
-  with raids off. Answer at the chief or with `/town tribute pay` and `/town tribute refuse`.
+  with raids off. Answer at the governor or with `/town tribute pay` and `/town tribute refuse`.
 - **Surrender**: with three quarters of the Atlas held for 2 online days, each city the town never attacked joins by itself,
   unless another town has a treaty with it. It is held as Joined, and hangs the banner of the route the town has won most
   cities by.
@@ -36,10 +36,10 @@ stopping trade and buying the city do. Rules:
 
 ## The bargaining table
 
-Bargain, on the chief's screen, sits the player down with the chief. Rules: `core/civ/rival/CityBargain`; world side: `neoforge/civ/rival/Bargains`;
+Bargain, on the governor's screen, sits the player down with the governor. Rules: `core/civ/rival/CityBargain`; world side: `neoforge/civ/rival/Bargains`;
 screen: `client/BargainScreen` over `client/editor/Hall`; numbers: the `bargain` part of `civ_tuning.json` (`BargainTuning`). It needs a visit.
 
-- **The sum.** Everything on the table has one worth, and the chief says yes when what it gets counts for as much as what it gives. Credits count in
+- **The sum.** Everything on the table has one worth, and the governor says yes when what it gets counts for as much as what it gives. Credits count in
   full. Goods are worth what the city's market pays or asks for them now, and count 40% for the side that gets them and 210% for the city that
   gives them. So a swap of goods is always poor, and credits close the gap. The 40%, the 210%, the quarter and the 3 days follow Bannerlord.
 - **What the town may ask for:** credits, up to a quarter of the market keeper's purse; goods from its stock; one war; one end to trade.
@@ -67,7 +67,7 @@ numbers: the `offers` part of `civ_tuning.json` (`OfferTuning`). Two cities are 
 
 - **When.** At a dawn with a leader or steward on, a city that has something to ask does so one time in four, and then rests 6 online
   days. A town hears one thing at a time, tribute included. Hermits, besieged cities and those that answer to another never ask.
-- **Answer** at the chief, by letter, or with `/town offer accept`, `refuse` or `bargain`. Three such dawns without an answer count as a refusal.
+- **Answer** at the governor, by letter, or with `/town offer accept`, `refuse` or `bargain`. Three such dawns without an answer count as a refusal.
   An offer is dropped if it no longer makes sense, say because the two made up or a town took one of them.
 - **A stopped trade** is a promise for 5 online days. Starting it sooner costs 30 relation with the city that asked.
 - **From Spore:** who asks what of whom, the three answers, the step a refusal costs, the 2,000 and the 4,000. In Spore the city that proposes has
@@ -77,7 +77,7 @@ numbers: the `offers` part of `civ_tuning.json` (`OfferTuning`). Two cities are 
 
 Whatever rival cities do to a town, it can do to them, at the same price and under the same limits. Rules: `core/civ/rival/CityDemands`;
 world side: `neoforge/civ/rival/Demands`; numbers: the `demands` part of `civ_tuning.json` (`DemandTuning`). While at least one of these can be done,
-the chief's "Say a hard word" becomes "Be hard on it", a page with the hard word and whichever of the three apply. The rest are absent, not greyed out. They take a visit.
+the governor's "Say a hard word" becomes "Be hard on it", a page with the hard word and whichever of the three apply. The rest are absent, not greyed out. They take a visit.
 
 | Deal | Who | When | What it does |
 | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ the chief's "Say a hard word" becomes "Be hard on it", a page with the hard word
 - **A named enemy** counts as having the town set against it, so it is all but sure to choose the town as its nemesis in turn. A city whose
   enemy it is may agree to a pact against it from a relation of 0, four times in ten at least.
 - Tribute and a named enemy are the ruler's and move with the capital. An embargo is the city's own.
-- **To try one**: `/primordia test dealing <tribute, embargo or enemy>` sets two cities near you up for it and says which chief to visit.
+- **To try one**: `/primordia test dealing <tribute, embargo or enemy>` sets two cities near you up for it and says which governor to visit.
 
 ## A shared enemy
 
@@ -123,9 +123,9 @@ Unity Spire is needed, and the star falls near the Hall. Rules: `core/civ/UnionR
 
 ## Favours and news
 
-Playtest 24 Dec: "the chiefs of other towns are practically useless other than greeting". So each chief also does
+Playtest 24 Dec: "the chiefs of other towns are practically useless other than greeting". So each governor also does
 something for a town in its own city's way. Rules: `core/civ/rival/ChiefFavours`, tested by `./gradlew civTests`; world
-side: `neoforge/civ/rival/Favours`; the buttons are on the chief's screen (`CityTalk`).
+side: `neoforge/civ/rival/Favours`; the buttons are on the governor's screen (`CityTalk`).
 
 | Trait | Favour | Warm (relation 40 or more) | Close (75 or more), or a held city |
 | --- | --- | --- | --- |
@@ -137,12 +137,12 @@ side: `neoforge/civ/rival/Favours`; the buttons are on the chief's screen (`City
 
 - Any member may ask. A favour costs 5 relation, and the same city grants one every 3 online days. A Hermit with no
   city left to tell of grants nothing.
-- **A city the town holds**: its chief grants the large favour for nothing, whatever the relation, and its screen
+- **A city the town holds**: its governor grants the large favour for nothing, whatever the relation, and its screen
   shows the governor and a button to move the governor to its next focus (as sneak-using the Hall does).
-- **News**: any chief that isn't hostile (and every held city's) says what it has heard, most urgent first and three
+- **News**: any governor that isn't hostile (and every held city's) says what it has heard, most urgent first and three
   at most: its own city has the town as its nemesis, a raid on the town is announced, another met city has the town
   as its nemesis, which city another has its eye on, and the weakest met city nobody holds. After those comes a line of price news
   (`docs/city-prices.md`).
-- Under siege a chief still won't talk: its answer is its last stand by the bell.
+- Under siege a governor still won't talk: its answer is its last stand by the bell.
 - Kept in the town's standing with the city as `dealings` progress (`favourDay`, `soldiers`, `soldiersUntil`), so
   the save format is unchanged.

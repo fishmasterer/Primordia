@@ -101,7 +101,7 @@ public final class JournalGuide {
                     "Can a rival capture my town? No. If a raid holds your square, it takes a fifth of your goods and food and some of your money, and goes home. Your buildings, chests and land stay yours.",
                     "Can I lose a city I won? Yes. Raids and unhappy people lower its loyalty, and with too little left it breaks away. Another player's town can take one in a war. Guards and a road to it help.",
                     "Why do they raid me? They dislike you, or a neighbour has set itself against you. A Peaceful town is left alone by all but those who dislike it.",
-                    "How do I stop a raid? Beat it at the square, meet its army on the road before dusk, or make peace: gifts, trade and a treaty with the city's chief all help.",
+                    "How do I stop a raid? Beat it at the square, meet its army on the road before dusk, or make peace: gifts, trade and a treaty with the city's governor all help.",
                     "Are there armies out in the world? Yes. A city that means to raid you sends its army on foot the same day. You can see its banner bearer on the way. See Meeting an army.",
                     "What happens while I'm away? Nothing, while nobody from your town is on. Raids wait until one of you is back.")),
             new Page("ask_army", "Armies and battles", List.of(
@@ -400,7 +400,7 @@ public final class JournalGuide {
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
             new Page("civilizations", "Rival civilizations", List.of(
                     "Most rival cities stand in groups of two or three under one ruler. Each group is a civilization with a name and a colour of its own. Its ruler sits in the capital, its largest city as a rule.",
-                    "What you agree with the ruler holds for every city of the civilization: pacts, treaties and tribute. Ask any other chief for a pact and they tell you where their ruler sits.",
+                    "What you agree with the ruler holds for every city of the civilization: pacts, treaties and tribute. While they are out on the roads, the capital's governor deals for them. Governors of the other cities tell you where the ruler sits.",
                     "The rest stays with each city: how it feels about you, gifts, words, trade, favours and sieges. So you still win the cities one at a time.",
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
@@ -418,7 +418,7 @@ public final class JournalGuide {
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
                     "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
-                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
+                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
             new Page("workshops", "Workshops", List.of(
                     "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
                     "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",
@@ -431,27 +431,27 @@ public final class JournalGuide {
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
                     "It plays at the Hall when the bell rings, a festival opens, a city joins or a member comes home after a day away, and at dawn in cities you hold. Vehicles sound its first notes when you take the helm. Having one lifts the town's mood by 2.",
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
-            new Page("dealings", "Dealing with a chief", List.of(
-                    "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
+            new Page("dealings", "Dealing with a governor", List.of(
+                    "A rival city's governor deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
                     "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
-                    "Bargain: lay [money] and goods on the chief's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
+                    "Bargain: lay [money] and goods on the governor's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
-                    "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its chief or by letter. Leave it for three dawns and that is a no.")),
+                    "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its governor or by letter. Leave it for three dawns and that is a no.")),
             new Page("demands", "Demands on a ruler", List.of(
-                    "What rival cities do to your town, it can do back. Visit a chief: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
+                    "What rival cities do to your town, it can do back. Visit a governor: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
                     "Demand tribute of a ruler whose cities are much weaker than yours. The wider the gap, the more likely they pay. If they pay, you must leave them be for 3 days. If they refuse, they may set themselves against you.",
                     "Ask a city that doesn't dislike you to stop trading with your enemy. You do it at the bargaining table, and it does so for 5 days, for 2,000 [money] at most.",
                     "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
                     "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
-            new Page("favours", "A chief's favours", List.of(
-                    "A rival city's chief that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same chief grants one every three days.",
-                    "A Martial chief lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout chief blesses everyone in your town who is on: they heal, and traders give them better prices.",
-                    "A Builder chief sends stone and timber to your stockpile. A Hermit chief tells you where a city is that you haven't found, and puts it on your Atlas. A close chief, from 75, gives twice as much.",
-                    "Ask any chief that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
-                    "The chief of a city you hold gives its large favour for nothing, whatever it once thought of you. Its screen also shows its governor, and moves the governor to its next focus.")),
+            new Page("favours", "A governor's favours", List.of(
+                    "A rival city's governor that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same governor grants one every three days.",
+                    "A Martial governor lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout governor blesses everyone in your town who is on: they heal, and traders give them better prices.",
+                    "A Builder governor sends stone and timber to your stockpile. A Hermit governor tells you where a city is that you haven't found, and puts it on your Atlas. A close governor, from 75, gives twice as much.",
+                    "Ask any governor that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
+                    "A city you hold gives its large favour for nothing, whatever it once thought of you. Ask its governor there. The same screen shows the city's focus, and moves it to the next one.")),
             new Page("asks", "What cities ask of you", List.of(
-                    "A city that likes your town may ask something of it. Talk to its chief and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
+                    "A city that likes your town may ask something of it. Talk to its governor and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
                     "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more relation than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
@@ -593,7 +593,7 @@ public final class JournalGuide {
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
             new Page("heroes", "Heroes", List.of(
                     "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
-                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the chief, choose Recruits and press Playhouse to see who waits there for hire.",
+                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the governor, choose Recruits and press Playhouse to see who waits there for hire.",
                     "Leading, Fighting and Scouting grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Governing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
                     "At 50 and at 100 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
@@ -606,7 +606,7 @@ public final class JournalGuide {
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
-                    "Hire troops from other peoples. In a city or village speak to its chief, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
+                    "Hire troops from other peoples. In a city or village speak to its governor, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
                     "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one to put them in your party, or Take all, look at the price and the wages below, then press Recruit.",
                     "The first place is open to anyone but an enemy. The second needs a standing of 10 and the third 30, and the best troops wait there. Trade, gifts and missions raise it.",
                     "Each of them finds one new recruit at dawn. Whoever isn't hired gets better: a tier every 3 days, up to III, or IV in a city where a ruler sits.",
@@ -633,11 +633,11 @@ public final class JournalGuide {
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
             new Page("captives", "Captives", List.of(
-                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
+                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+                    "Any city or village buys captives. Speak to its governor with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
             new Page("won_field", "A won field", List.of(
                     "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
@@ -704,9 +704,9 @@ public final class JournalGuide {
                     "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Leave the square for 30 seconds and half of a wave's beaten guards get up, unless your crewed war vehicle stands there.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
             new Page("last_stand", "A city's last stand", List.of(
-                    "With three waves beaten, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
-                    "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
-                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.",
+                    "With three waves beaten, the city's governor makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
+                    "No vehicle hurts a city's governor, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
+                    "Throw two stones at the governor and it comes for your catapult. You can't Evade while you ride.",
                     "Once the last stand begins, you have 5 minutes more after the assault's time is up, as long as one of your party stays in the city.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
@@ -771,7 +771,7 @@ public final class JournalGuide {
             new Page("planet_cities", "Cities on the planets", List.of(
                     "Some planets have walled cities. Walk up to a gate with no weapon in your hand and it opens, unless the city dislikes your team. Then the guards keep you out, and a city that hates you attacks.",
                     "Each city has a mood toward your team. Bombs, floods, lifting its people, taking spice from its vent and a climate tool that makes the planet worse are remembered badly. Gifts, trade and its requests are remembered well.",
-                    "Talk to the chief in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
+                    "Talk to the governor in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
                     "At Liked the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Friendly someone joins you, the market buys spice and its engines guard your ships.",
                     "Friendly with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
