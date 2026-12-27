@@ -57,12 +57,16 @@ public final class Cloak {
             double s = BodyMesher.spineParam(pose.spine(), b.center());
             return s > 0.08 && s < 0.74;
         }).toList();
+        // A fin or a crest along the back isn't what the cloth lies on: it stands out of it.
+        Vec3 across = new Frame(spine, 0.5).right;
+        double widest = trunk.stream().mapToDouble(b -> wide(b, across)).max().orElse(0);
+        List<OrientedBox> back = trunk.stream().filter(b -> wide(b, across) > widest * 0.4).toList();
         for (int k = 0; k <= ROWS; k++) {
             Vec3 at = spine.pointAt(s(k));
             Frame f = new Frame(spine, s(k));
             up[k] = half[k] = 0;
-            for (OrientedBox b : trunk) for (double h : new double[]{-0.5, 0, 0.5}) up[k] = Math.max(up[k], reach(b, at.add(f.right.scale(h * third)), Vec3.UP));
-            for (OrientedBox b : trunk) for (double h : new double[]{0.35, 0.65}) for (int d = -1; d <= 1; d += 2) half[k] = Math.max(half[k], reach(b, at.add(Vec3.UP.scale(h * up[k])), f.right.scale(d)));
+            for (OrientedBox b : back) for (double h : new double[]{-0.5, 0, 0.5}) up[k] = Math.max(up[k], reach(b, at.add(f.right.scale(h * third)), Vec3.UP));
+            for (OrientedBox b : back) for (double h : new double[]{0.35, 0.65}) for (int d = -1; d <= 1; d += 2) half[k] = Math.max(half[k], reach(b, at.add(Vec3.UP.scale(h * up[k])), f.right.scale(d)));
         }
         Row[] rows = new Row[ROWS + 1];
         for (int k = 0; k <= ROWS; k++) {
@@ -248,6 +252,12 @@ public final class Cloak {
     }
 
     private static double mix(double a, double b, double t) { return a + (b - a) * t; }
+
+    /** How wide a box is across the body. */
+    private static double wide(OrientedBox b, Vec3 across) {
+        double[] on = span(b, b.center(), across);
+        return on[1] - on[0];
+    }
 
     /** How far along a line from a point a box ends, or 0 if the line misses it. */
     private static double reach(OrientedBox b, Vec3 from, Vec3 way) {

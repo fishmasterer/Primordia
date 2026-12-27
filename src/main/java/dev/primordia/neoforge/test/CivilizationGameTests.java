@@ -399,6 +399,13 @@ public final class CivilizationGameTests {
             Civilizations.ensure(server, List.of(a, b));
             String ruler = "Ruler of " + Civilizations.of(server, a.id()).orElseThrow().name();
             helper.assertTrue(Civilizations.chief(server, a).equals(ruler) && Civilizations.chief(server, b).equals("Governor of Holt"), "At home: " + Civilizations.chief(server, a) + ", " + Civilizations.chief(server, b));
+            var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(a.species());
+            for (RivalCity c : List.of(a, b)) dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), c.species(), body, body, body.name(), "TRIBAL");
+            var bell = RivalCityWorld.spawn(helper.getLevel(), a, "chief", helper.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+            var other = RivalCityWorld.spawn(helper.getLevel(), b, "chief", helper.absolutePos(new net.minecraft.core.BlockPos(3, 1, 3)));
+            helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).job() == dev.primordia.core.look.Dress.Job.RULER && other.dress() == 0, "The ruler has a cloak and crown, a governor hasn't: " + bell.dress() + " " + other.dress());
+            bell.discard();
+            other.discard();
             var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, a.id(), a.x() + 60, a.z());
             helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.who(server, lord).getString().endsWith(ruler), "The ruler leads the troops: " + dev.primordia.neoforge.civ.war.Roamers.who(server, lord).getString());
             helper.assertTrue(Civilizations.chief(server, a).equals("Governor of Fernhaven"), "And a governor keeps the capital: " + Civilizations.chief(server, a));

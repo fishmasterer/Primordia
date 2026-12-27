@@ -813,6 +813,7 @@ public final class TribeTests {
         kinCloseUp();
         kinStories();
         kinFaces();
+        cloaks();
         check("a job nobody sewed clothes for is dressed plainly", dev.primordia.core.look.Dress.Job.of("musician") == dev.primordia.core.look.Dress.Job.PLAIN);
         String bare = "";
         var parts = dev.primordia.core.look.TroopParts.with(RealParts.PARTS);
@@ -821,6 +822,34 @@ public final class TribeTests {
         var g = RealParts.species(51, 4, 0);
         var look = dev.primordia.core.look.KinWear.dressed(g, dev.primordia.core.look.Dress.of(dev.primordia.core.look.Dress.Job.GUARD, 3, true, 0x169C9C, g.paint().base()));
         check("dressing leaves the body's own parts first, and the genome alone", look.genome().parts().subList(0, g.parts().size()).equals(g.parts()) && look.genome().parts().size() > g.parts().size());
+    }
+
+    /** A lord's cloak on every kind of body: whole, off the ground, no higher than the back, and simpler and still far away. */
+    private static void cloaks() {
+        var parts = dev.primordia.core.look.TroopParts.with(RealParts.PARTS);
+        String off = "";
+        for (int row = 0; row < 5; row++) for (int i = 0; i < 2; i++) {
+            var g = dev.primordia.core.look.TroopLook.lord(RealParts.species(3 + i, row, i), RealParts.PARTS);
+            var on = dev.primordia.core.look.KinWear.dressed(g, dev.primordia.core.look.Dress.of(dev.primordia.core.look.Dress.Job.RULER, 0, false, 0x3C6FB5, g.paint().base()));
+            var rig = new dev.primordia.core.anim.CreatureRig(on.genome(), parts);
+            var look = dev.primordia.core.look.CreatureLook.build(on.genome(), parts, rig, RealParts.art(), on.body());
+            var rest = new dev.primordia.core.anim.CreatureRig.Motion(0, 0, 0, 0);
+            var walk = new dev.primordia.core.anim.CreatureRig.Motion(0.3, 5, 0, 1);
+            var stands = rig.pose(rest, dev.primordia.core.anim.CreatureRig.FLAT);
+            var body = look.mesh(parts, rig, stands, rest, 0, dev.primordia.core.look.FaceInput.NONE).boxes();
+            var cloak = dev.primordia.core.anim.Cloak.cut(stands, body.subList(0, look.bodyBoxes()), body, 1.2);
+            double top = body.stream().flatMapToDouble(b -> java.util.stream.IntStream.range(0, 8).mapToDouble(k -> b.corner(k).y())).max().orElse(0);
+            var pose = rig.pose(walk, dev.primordia.core.anim.CreatureRig.FLAT);
+            var near = cloak.cloth(pose, walk, 1.2, false);
+            var far = cloak.cloth(pose, walk, 1.2, true);
+            boolean fine = near.size() == 84 && far.size() == 16 && far.stream().map(b -> b.center()).toList().equals(cloak.cloth(pose, new dev.primordia.core.anim.CreatureRig.Motion(0.3, 9, 0, 1), 1.2, true).stream().map(b -> b.center()).toList());
+            for (var all : List.of(near, far)) for (var b : all) for (int k = 0; k < 8; k++) fine &= b.corner(k).y() > -0.05 && b.corner(k).y() < top + 0.3; // NaN is neither
+            if (!fine) off += row + ":" + i + " ";
+        }
+        check("a cloak fits every body" + (off.isEmpty() ? "" : ": not " + off), off.isEmpty());
+        var d = dev.primordia.core.look.Dress.unpack(dev.primordia.core.look.Dress.pack(dev.primordia.core.look.Dress.Job.RULER, 0, false, 0xFFFFFF), 0);
+        check("a ruler's dress comes over the network whole", d.job() == dev.primordia.core.look.Dress.Job.RULER && d.noble() && d.cloth() == 0xFFFFFF);
+        check("a cloak hides what is carried", dev.primordia.core.look.KinWear.wears(dev.primordia.core.look.Dress.Job.RULER, "tribe_chief_staff"));
     }
 
     private static int apart(int a, int b) {

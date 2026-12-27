@@ -345,6 +345,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                  dev.primordia.neoforge.client.look.CreatureLooks.Entry look, float scale, PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay) {
         var dress = dev.primordia.core.look.Dress.unpack(c.dress(), 0);
         if (!dress.noble() || look == null || look.look() == null) return false;
+        if (LordShots.bare) return true;
+        long from = DevShots.LORDS ? System.nanoTime() : 0;
         var cut = CLOAKS.computeIfAbsent(rig, r -> {
             CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
             CreatureRig.Pose stands = r.pose(rest, CreatureRig.FLAT, look.look().lift());
@@ -358,6 +360,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (far) return true;
         VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
         for (OrientedBox box : cut.clasp(pose, scale)) drawBox(plain, last, box, dev.primordia.core.anim.Cloak.colour(dress.cloth(), box.paint()), light, overlay);
+        if (DevShots.LORDS) LordShots.took(System.nanoTime() - from);
         return true;
     }
 
