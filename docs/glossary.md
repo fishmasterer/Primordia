@@ -115,12 +115,18 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
 | Carving skill | How well you make weapons, 20 to 100: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Championship | A contest at your Totem: three bouts in a row for one weapon that is on show from the start. The other seven are fighters, and whoever is beaten yields | tournament, arena, Games |
-| Bout | One fight between two in a championship or at the Games. It ends when one yields, or on points | match, round, duel |
+| Warmth (of a rival tribe) | How much a rival tribe likes yours. At 90 it offers to join, and you accept at its Totem with an empty hand | friendship points, reputation, progress |
+| Best fighter (of a rival tribe) | The one a proud rival sends out to meet your best kin. Nobody dies | champion (that is a struck chief) |
+| Trail | The path that shows between your camp and a rival's once you have been there twice. Your tribe goes faster on it | road (that is a town's), track |
+| Bout | One fight between two in a championship, at the Games, or between your best kin and a rival tribe's best fighter. It ends when one yields, or on points | match, round, duel |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
 | Skill (of a hero) | One of six things a hero learns by doing: Leading, Fighting, Trading, Governing, Healing, Scouting, 0 to 100 | level, stat, XP |
 | Talent | One of two things a hero can choose at 50 and at 100 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
+| Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
+| Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
+| Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |

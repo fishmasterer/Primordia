@@ -170,8 +170,8 @@ public final class EarlyPeopleGameTests {
             helper.assertTrue(r.tribe().equals(t.id()) && r.index() == 0 && r.members() == 6 && r.size() == 6, "It keeps its camp and is a first rival's size: " + r);
             helper.assertTrue(r.totemStanding() && r.chiefHome(server.overworld().getGameTime()) && helper.getBlockState(new BlockPos(5, 1, 5)).is(Primordia.RIVAL_TOTEM.get()), "Whole, whatever was done to it before");
             helper.assertTrue(rivals.get(1).size() == 8 && rivals.get(4).size() == 12, "The others are the sizes they always were");
-            int first = r.startMeter(0);
-            helper.assertTrue(Rivals.meter(server, r) >= first && Rivals.meter(server, r) <= first + 30, "It feels as a first rival does: " + Rivals.meter(server, r));
+            int first = r.startMeter();
+            helper.assertTrue(Rivals.meter(server, r) == first, "It feels as a first rival does: " + Rivals.meter(server, r));
             helper.assertTrue(now(server, far).isFree(), "One 600 blocks off sleeps on");
             helper.assertTrue(Rivals.appear(server, t).size() == 5, "And nothing more on a second look");
             RivalSavedData.get(server).forgetTribe(t.id());

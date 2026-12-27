@@ -7,9 +7,8 @@ import java.util.List;
 /**
  * The deals a rival posts on the trade route (Dec 2026, "make winning tribes by trade more active"; after the Wares
  * mod's sealed delivery agreements and Millénaire's village needs). A rival wants one thing at a time: some loads of
- * one of its goods by a deadline. Filling it moves the route on by the deal's worth and the next deal is posted at
- * once; letting it lapse costs a point and posts the next one. Traders' standing runs only carry a route to
- * {@link RivalRules#TRADER_CAP}; the rest is deals, and the last step is the pact with the chief ({@link PactRules}).
+ * one of its goods by a deadline. Filling it warms the rival by the deal's worth and the next deal is posted at once;
+ * one that lapses is only replaced. After about two its chief talks of a pact ({@link PactRules}).
  *
  * <p>Nothing about a deal is saved but its number and the day it was posted: the goods, size and deadline are worked
  * out from the rival's seed, so every world's rivals ask differently and a save holds two numbers.
@@ -23,7 +22,7 @@ public final class TradeDeals {
 
         /** Loads of {@link RivalRules#handLoad} items it wants. */
         public final int loads;
-        /** Route points it is worth. */
+        /** Points it is worth: a plain load is as good as a Trader's run, the others that much better ({@link RivalTribe#dealMeter}). */
         public final int worth;
         /**
          * Days it stays open after the day it is posted: it lapses at the last one's dusk. A deal posted late in a day

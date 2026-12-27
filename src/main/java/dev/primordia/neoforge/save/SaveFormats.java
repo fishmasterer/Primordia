@@ -993,6 +993,9 @@ public final class SaveFormats {
     /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
     public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
+            // v2 (captains and governors): optional {@code Duty} of each. An older world has none, so the step changes nothing: it
+            // warns an older release before it drops them.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */
@@ -1395,7 +1398,25 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalTradePoints)
             .step(2, tag -> tag)
+            .step(3, SaveFormats::rivalMeetings)
             .build();
+
+    /**
+     * v4 (Tribe plan, step 7): a rival is won on its relation meter, not by counting three performances or twelve route
+     * points. What an unwon rival had come to is written down as meter it is owed, which it gets when its tribe next
+     * looks at it ({@code Rivals.check}); the counts themselves stay.
+     */
+    static CompoundTag rivalMeetings(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || c.contains("WonBy") || c.contains("Meeting")) continue;
+            int owed = dev.primordia.core.tribe.RivalWants.cameTo(c.getInt("TrialsPassed"), c.getCompound("Trade").getInt("Deliveries"));
+            if (owed == 0) continue;
+            CompoundTag m = new CompoundTag();
+            m.putInt("Owed", owed);
+            c.put("Meeting", m);
+        }
+        return in;
+    }
 
     /**
      * v2 (Dec 2026, trade deals and the pact, {@code docs/trade-deals.md}): a trade route's "Deliveries" counted
@@ -1407,7 +1428,7 @@ public final class SaveFormats {
             if (!(t instanceof CompoundTag c) || !c.contains("Trade")) continue;
             CompoundTag tr = c.getCompound("Trade");
             if (tr.contains("Deal")) continue;
-            tr.putInt("Deliveries", Math.min(dev.primordia.core.tribe.RivalRules.TRADE_GOAL, tr.getInt("Deliveries") * 2));
+            tr.putInt("Deliveries", Math.min(12, tr.getInt("Deliveries") * 2));
             tr.putInt("Deal", 0);
             tr.putLong("DealDay", -1);
         }

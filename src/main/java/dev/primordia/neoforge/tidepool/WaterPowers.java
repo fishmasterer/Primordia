@@ -60,6 +60,25 @@ public final class WaterPowers {
         return powerHit;
     }
 
+    /** True while one of a Spawnling's parts, or a Pebbleshell it knocked, does the damage: a kill then feeds it (not the sucker, which feeds as it drains). */
+    private static boolean partHit;
+
+    static boolean partHit() {
+        return partHit;
+    }
+
+    /** Runs {@code hit} as damage by a part: it is not measured as a bite, and a kill is the Spawnling's. */
+    static void byPart(Runnable hit) {
+        boolean power = powerHit, part = partHit;
+        powerHit = partHit = true;
+        try {
+            hit.run();
+        } finally {
+            powerHit = power;
+            partHit = part;
+        }
+    }
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener(WaterPowers::tick);
         NeoForge.EVENT_BUS.addListener(WaterPowers::levelTick);
@@ -102,6 +121,8 @@ public final class WaterPowers {
 
     /** A Spawnling presses ability key {@code slot}. True if a power fired. */
     public static boolean use(ServerPlayer p, int slot) {
+        // The keys no power uses pick a part from an open choice.
+        if (slot >= PartOffers.FIRST_KEY && PartOffers.pick(p, slot - PartOffers.FIRST_KEY)) return true;
         Power power = Power.onKey(slot);
         var body = Forms.genome(p).orElse(null);
         if (power == null || body == null || !TidePoolLife.powers(body).contains(power) || Forms.isDowned(p)) return false;
@@ -139,7 +160,7 @@ public final class WaterPowers {
         ServerLevel level = p.serverLevel();
         Vec3 c = p.position().add(0, p.getBbHeight() / 2, 0);
         Leeches.zapOff(p);
-        powerHit = true;
+        powerHit = partHit = true;
         try {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(TidePoolLife.SPARK_RANGE),
                     e -> e != p && e.position().add(0, e.getBbHeight() / 2, 0).distanceTo(c) <= TidePoolLife.SPARK_RANGE + e.getBbWidth() / 2)) {
@@ -153,7 +174,7 @@ public final class WaterPowers {
                 }
             }
         } finally {
-            powerHit = false;
+            powerHit = partHit = false;
         }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 24, 0.6, 0.4, 0.6, 0.3);
         MicroSwimmer.wakeNear(level, c, 8); // a zap is loud: sleepers nearby wake
@@ -163,12 +184,7 @@ public final class WaterPowers {
 
     /** Damage dealt for a Spawnling (a knocked Pebbleshell): credited to them, outside the bite cap. */
     static void hitAs(ServerPlayer by, LivingEntity victim, float amount) {
-        powerHit = true;
-        try {
-            victim.hurt(by != null ? by.damageSources().playerAttack(by) : victim.damageSources().generic(), amount);
-        } finally {
-            powerHit = false;
-        }
+        byPart(() -> victim.hurt(by != null ? by.damageSources().playerAttack(by) : victim.damageSources().generic(), amount));
     }
 
     /** The ink sac: a cloud where you are, 2 blocks across, for 5 seconds. */
@@ -201,7 +217,7 @@ public final class WaterPowers {
             if (now % 20 != 0) continue;
             ServerPlayer owner = level.getPlayerByUUID(c.owner) instanceof ServerPlayer sp ? sp : null;
             var box = new net.minecraft.world.phys.AABB(c.at, c.at).inflate(TidePoolLife.INK_RADIUS);
-            powerHit = true;
+            powerHit = partHit = true;
             try {
                 for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, box, v -> v.position().add(0, v.getBbHeight() / 2, 0).distanceTo(c.at) <= TidePoolLife.INK_RADIUS + v.getBbWidth() / 2)) {
                     if (v instanceof MicroSwimmer m && !m.isMate()) {
@@ -213,7 +229,7 @@ public final class WaterPowers {
                     }
                 }
             } finally {
-                powerHit = false;
+                powerHit = partHit = false;
             }
         }
     }

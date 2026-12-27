@@ -114,6 +114,10 @@ public final class CivTests {
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
+                case "captains" -> {
+                    String had = heroes(p);
+                    yield had.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) ? had : party(p) + ", and a hero is beside you";
+                }
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
