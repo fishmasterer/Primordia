@@ -24,6 +24,9 @@ import java.util.UUID;
 public final class TradePriceSim {
     private TradePriceSim() {}
 
+    /** The keeper's cut. */
+    static final double CUT = dev.primordia.core.civ.IncomeTuning.USUAL.markUp();
+
     static RivalCity city(int level, int rotation) {
         var start = RivalCityRules.start(level);
         List<String> goods = RivalCityRules.GOODS;
@@ -37,14 +40,21 @@ public final class TradePriceSim {
 
     /** {@code perDay} crates a day of the first {@code goods} of its wants in turn, or of one unwanted good if 0. */
     static Run now(int level, int perDay, int goods, int length) {
-        Map<String, Double> stock = new HashMap<>();
+        Map<String, Double> stock = new HashMap<>(), supply = new HashMap<>();
         int bar = 0, full = 0, sum = 0, late = 0, last = 0, k = 0;
         for (int day = 1; day <= length; day++) {
             RivalCity c = city(level, (day - 1) / RivalCityRules.WANTS_ROTATE);
-            stock.replaceAll((item, n) -> CityGoods.after(n, CityGoods.rest(c, item, List.of()), 1, false));
+            if (day == 1) for (String item : RivalCityRules.GOODS) stock.put(item, CityGoods.rest(c, item, List.of())); // a new want is only short of it after a while
+            if (day == 1) supply.putAll(stock);
+            stock.replaceAll((item, n) -> {
+                CityGoods.Held then = after(c, item, n, supply.get(item), 1);
+                supply.put(item, then.supply());
+                return then.stock();
+            });
             for (int i = 0; i < perDay; i++) {
                 String item = goods == 0 ? "minecraft:dirt" : c.wants().get(k++ % goods);
-                CityGoods.Good g = good(c, item, stock.computeIfAbsent(item, x -> CityGoods.rest(c, x, List.of())), 0, CivDifficulty.NORMAL);
+                CityGoods.Good g = good(c, item, stock.computeIfAbsent(item, x -> CityGoods.rest(c, x, List.of())),
+                        supply.computeIfAbsent(item, stock::get), CUT, CivDifficulty.NORMAL);
                 stock.merge(item, 1.0, Double::sum);
                 bar += TradeRoute.worth(item, g.band(), c.speciality()).loyalty();
                 last = g.pays(0);
@@ -56,8 +66,12 @@ public final class TradePriceSim {
         return new Run(full, sum, late / 6, last);
     }
 
-    static CityGoods.Good good(RivalCity c, String item, double stock, double markUp, CivDifficulty d) {
-        return new CityGoods.Good(item, stock, CityGoods.need(c.citizens()), d.pays(TownIncome.crate(item)), markUp);
+    static CityGoods.Good good(RivalCity c, String item, double stock, double supply, double markUp, CivDifficulty d) {
+        return new CityGoods.Good(item, stock, supply, CityGoods.need(c.citizens()), d.pays(TownIncome.crate(item)), markUp);
+    }
+
+    static CityGoods.Held after(RivalCity c, String item, double stock, double supply, int days) {
+        return CityGoods.after(stock, supply, CityGoods.need(c.citizens()), CityGoods.makes(c, item, List.of()), days);
     }
 
     /** The most a trader makes a trip, in the long run, going every so many days: the best of taking few crates or many. */
@@ -73,9 +87,10 @@ public final class TradePriceSim {
         String item = "minecraft:leather";
         RivalCity from = c.withWants(c.wants(), item, 0), to = c.withWants(List.of(item, "minecraft:sand", "minecraft:wheat"), c.speciality(), 0);
         double has = CityGoods.rest(from, item, List.of()), lacks = CityGoods.rest(to, item, List.of());
+        double had = has, lacked = lacks;
         int made = 0, purse = (int) CityGoods.purse(level);
         for (int trip = 1; trip <= trips; trip++) {
-            CityGoods.Good a = good(from, item, has, 0.2, CivDifficulty.NORMAL), b = good(to, item, lacks, 0.2, CivDifficulty.NORMAL);
+            CityGoods.Good a = good(from, item, has, had, CUT, CivDifficulty.NORMAL), b = good(to, item, lacks, lacked, CUT, CivDifficulty.NORMAL);
             made = 0;
             int n = 0, spent = 0;
             while (n < Math.min(load, a.whole()) && b.pays(n) > a.asks(n) && spent + b.pays(n) <= purse) {
@@ -84,8 +99,11 @@ public final class TradePriceSim {
                 n++;
             }
             purse = CityGoods.refill(purse - spent, (int) CityGoods.purse(level), every);
-            has = CityGoods.after(has - n, CityGoods.rest(from, item, List.of()), every, false);
-            lacks = CityGoods.after(lacks + n, CityGoods.rest(to, item, List.of()), every, false);
+            CityGoods.Held f = after(from, item, has - n, had, every), b2 = after(to, item, lacks + n, lacked, every);
+            has = f.stock();
+            had = f.supply();
+            lacks = b2.stock();
+            lacked = b2.supply();
         }
         return made;
     }

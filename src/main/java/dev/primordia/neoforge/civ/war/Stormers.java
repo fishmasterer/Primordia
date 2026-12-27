@@ -125,7 +125,7 @@ final class Stormers {
         if (foe != null) return;
         Vec3 to = p.position();
         double near = KEEPS_UP;
-        if (g.walled() && !Sieges.anyOpen(s.open) && Math.max(Math.abs(p.getX() - g.x()), Math.abs(p.getZ() - g.z())) > g.ring()) {
+        if (g.walled() && !s.wayIn() && Math.max(Math.abs(p.getX() - g.x()), Math.abs(p.getZ() - g.z())) > g.ring()) {
             to = java.util.Arrays.stream(SiegeRules.Gate.values()).map(x -> g.face(x, 2)).min(Comparator.comparingDouble(v -> v.distanceToSqr(p.position()))).orElse(to);
             near = 1.5;
         }

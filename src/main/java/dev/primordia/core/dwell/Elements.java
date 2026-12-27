@@ -37,6 +37,12 @@ public final class Elements {
     public static final int SURPRISE_SECONDS = 30;
 
     /** Echo: how far it reaches, how long it shows and how often it comes, in ticks. */
+    /** What a side line feels under water: how far, schools of so many within so many blocks of each other, and bodies this big. Looks every so many ticks. */
+    public static final double SIDE_RANGE = 32, SCHOOL_WIDE = 12;
+    public static final int SCHOOL = 3, SIDE_EVERY = 5;
+
+    public static boolean felt(double width, double height) { return width * width * height >= 2; }
+
     public static final double ECHO_RANGE = 24;
     public static final int ECHO_TICKS = 60, ECHO_EVERY = 400;
 
