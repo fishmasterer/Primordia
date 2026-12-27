@@ -138,6 +138,10 @@ public final class JournalScenes {
                     step("Bite what grows.", "Kelp, seagrass and sea pickles, with an empty hand.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), item("minecraft:sea_pickle", Spot.RIGHT)),
                     step("Crack a Shell Bed.", "A mouth that bites gets the meat.", you(Spot.LEFT), item("primordia:shell_bed", Spot.MID), item("primordia:shell_meat", Spot.ABOVE_MID)),
                     step("A school balls up.", "Go for one at its edge.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("caves", List.of(
+                    step("Eat what grows in the dark.", "Gardens and fungus, with an empty hand.", you(Spot.LEFT), item("minecraft:mycelium", Spot.MID), item("minecraft:brown_mushroom", Spot.ABOVE_MID)),
+                    step("Open a Grub Nest.", "A mouth that bites or a body that digs gets the grubs.", you(Spot.LEFT), item("primordia:grub_nest", Spot.MID), item("primordia:grubs", Spot.ABOVE_MID)),
+                    step("Sneak past a blind hunter.", "It hears steps. Stand still and it loses you.", you(Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)))),
             new Scene("abilities", List.of(
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
@@ -250,11 +254,11 @@ public final class JournalScenes {
                     step("Invite a city.", "On the town sheet: Your town, Towns.", you(Spot.LEFT), item("minecraft:paper", Spot.MID), wild(Spot.RIGHT)),
                     step("Feast or Song, at dusk.", "Many foods, or the right displays.", item("minecraft:cake", Spot.LEFT), you(Spot.MID), glyph("display_dance", Spot.ABOVE_MID)))),
             new Scene("dealings", List.of(
-                    step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Talk to its governor.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
                     step("Bargain.", "Ask for a war beside you, or an end to trade.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("demands", List.of(
-                    step("Visit a chief.", "Be hard on it shows what you can ask.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Visit a governor.", "Be hard on it shows what you can ask.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Demand tribute.", "The weaker they are, the sooner they pay.", wild(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Name an enemy.", "Their enemies like you more for it.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("scenes", List.of(
@@ -262,11 +266,11 @@ public final class JournalScenes {
                     step("Stand in a circle.", "Three seconds, and you have joined.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
                     step("Place a Scene Stand.", "It plays the scene you choose.", you(Spot.LEFT), item("primordia:scene_stand", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("favours", List.of(
-                    step("Ask a chief that likes you.", "Its favour, on the chief's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Ask a governor that likes you.", "Its favour, on the governor's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Each city its own way.", "Soldiers, coin, a blessing, stone, a secret.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:emerald", Spot.MID), item("minecraft:stone_bricks", Spot.RIGHT)),
                     step("Ask for news.", "Who has your town in its sights.", you(Spot.LEFT), item("minecraft:map", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("asks", List.of(
-                    step("Hear what a chief asks.", "Hear its ask, on the chief's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Hear what a governor asks.", "Hear its ask, on the governor's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
                     step("See a trader home.", "It follows you to your Hall.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("goods", List.of(
@@ -280,12 +284,12 @@ public final class JournalScenes {
                     step("Cheer drops when you help.", "Walk over the hearts.", kin(Spot.LEFT), item("primordia:cheer", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("The bell spends Cheer.", "From level 2 on.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:cheer", Spot.RIGHT)))),
             new Scene("crews", List.of(
-                    step("Open the Hall's Jobs page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Open the Hall's Work page.", "Each job has 0 to 4 blocks.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
                     step("Give a crew more blocks.", "More of the town works at that job.", kin(Spot.LEFT), item("minecraft:iron_axe", Spot.ABOVE_LEFT), kin(Spot.RIGHT), item("minecraft:iron_axe", Spot.ABOVE_RIGHT)),
                     step("Pick a leader.", "A creature you befriended makes the crew better.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order a whole crew.", "Point at who, then at the order.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("crew_goals", List.of(
-                    step("Set a goal in the morning.", "One crew a day, on the Jobs page.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
+                    step("Set a goal in the morning.", "One crew a day, on the Work page.", item("primordia:town_hall", Spot.LEFT), you(Spot.RIGHT)),
                     step("Meet it by dusk.", "It earns 1 Cheer and a better day tomorrow.", kin(Spot.LEFT), item("minecraft:wheat", Spot.ABOVE_LEFT), bar(0.9, Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ten goals make a speciality.", "Pick one of two. The crew keeps it.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("mood", List.of(
@@ -344,6 +348,10 @@ public final class JournalScenes {
                     step("Ask what a city needs.", "Its market keeper opens the market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Sell where it is short.", "Each crate makes the next one cheaper.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
                     step("Buy, carry and sell.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
+            new Scene("workshops", List.of(
+                    step("Buy a workshop.", "Its market keeper sells one.", you(Spot.LEFT), item("minecraft:leather", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("It works at dawn.", "It buys, makes and sells right there.", item("minecraft:wheat", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("minecraft:leather", Spot.RIGHT)),
+                    step("Take your share.", "It comes to your purse each day.", item("minecraft:crafting_table", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),
@@ -400,6 +408,25 @@ public final class JournalScenes {
                     step("Design at the Vehicle Workshop.", "A body, a bench and wheels, then a job.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
                     step("Pay the materials in person.", "Ready in 20 seconds, or 40 if heavy.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
                     step("Heavy needs pulling power.", "A large body or an engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
+            new Scene("own_vehicles", List.of(
+                    step("Set down a Field Workshop.", "Clear ground before it, 9 by 11 blocks.", you(Spot.LEFT), item("primordia:field_workshop", Spot.MID)),
+                    step("Build up to 2 of your own.", "They cost nothing a day.", you(Spot.LEFT), item("primordia:field_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Your town and team may drive them.", "Only you can change them.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("They carry no weapons.", "Only a town at war with yours can hurt them.", you(Spot.LEFT), item("minecraft:shield", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("hauling", List.of(
+                    step("Drive on roads.", "2 faster, and up to 10 with crates.", you(Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:cobblestone", Spot.RIGHT)),
+                    step("A Loading Post by a chest.", "Park within 7 blocks of it.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("Use it to turn it round.", "It fills holds or empties them.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:wheat", Spot.RIGHT)),
+                    step("Your crew runs the loop.", "Whistle, then pick two posts.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("farm_vehicles", List.of(
+                    step("Reap and sow as you drive.", "Tap jump to start and stop.", you(Spot.LEFT), item("minecraft:wheat", Spot.MID), item("minecraft:wheat_seeds", Spot.RIGHT)),
+                    step("Drive a saw at a tree.", "Logs aboard, a sapling in its place.", you(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
+                    step("Stop by animals and tap jump.", "A pen carries 4 of them.", you(Spot.LEFT), item("minecraft:oak_fence", Spot.MID), wild(Spot.RIGHT)),
+                    step("A net fills as you sail.", "The fish go to the hold.", you(Spot.LEFT), item("minecraft:cod", Spot.MID), item("minecraft:chest", Spot.RIGHT)))),
+            new Scene("road_vehicles", List.of(
+                    step("Lay a road as you drive.", "Stone or bricks from the hold.", you(Spot.LEFT), item("minecraft:stone_bricks", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Dig a tunnel through a hill.", "It lays rails and hangs torches.", you(Spot.LEFT), item("minecraft:rail", Spot.MID), item("minecraft:torch", Spot.RIGHT)),
+                    step("Sleep and cook on the way.", "Press the power key aboard.", you(Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:furnace", Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),
@@ -423,7 +450,7 @@ public final class JournalScenes {
                     step("They fight by themselves.", "Armies and robbers, but none too strong.", kin(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Or have them govern.", "Your town, or a city it holds.", item("primordia:town_hall", Spot.LEFT), kin(Spot.MID)))),
             new Scene("recruits", List.of(
-                    step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Speak to a governor or a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("They join you at once.", "The town's fund pays.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)))),
             new Scene("squad_upgrades", List.of(
@@ -439,7 +466,7 @@ public final class JournalScenes {
                     step("Its bearer speaks.", "Fight, scare them off or turn away.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("Win, and there is no raid.", "Their city is weaker for days.", you(Spot.LEFT), kin(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("captives", List.of(
-                    step("Win a fight.", "Half of the fallen foes are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Win a fight.", "The foes knocked out are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),
                     step("Take them in, or sell them.", "Any city pays for them.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)))),
             new Scene("won_field", List.of(
@@ -520,7 +547,7 @@ public final class JournalScenes {
                     step("Win every camp over.", "Friendly camps join you as allies.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("planet_cities", List.of(
                     step("Walk up to the gate unarmed.", "It opens unless the city dislikes you.", you(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),
-                    step("Talk to the chief in the hall.", "Do its requests, and it will think better of you.", you(Spot.LEFT), item("minecraft:bundle", Spot.MID), wild(Spot.RIGHT)),
+                    step("Talk to the governor in the hall.", "Do its requests, and it will think better of you.", you(Spot.LEFT), item("minecraft:bundle", Spot.MID), wild(Spot.RIGHT)),
                     step("Trade at the market.", "At Liked it sells you its own good.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
                     step("Win every city over.", "Its people start as your allies in space.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
@@ -551,7 +578,7 @@ public final class JournalScenes {
                     step("A siege tower takes you over.", "Hold the winch for 10 seconds.", you(Spot.LEFT), item("minecraft:ladder", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
                     step("Knocked out vehicles come home.", "Mend them at the Workshop.", item("primordia:vehicle_workshop", Spot.LEFT), you(Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)))),
             new Scene("last_stand", List.of(
-                    step("Take the square.", "The chief steps up to the bell.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Take the square.", "The governor steps up to the bell.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Fill its stagger bar.", "Stones and rams shake it too.", you(Spot.LEFT), item("minecraft:stone", Spot.ABOVE_RIGHT), wild(Spot.RIGHT)),
                     step("At a quarter health it yields.", "Then hold the bell rope.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("flight", List.of(

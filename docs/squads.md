@@ -9,18 +9,20 @@ a companion or kin, is never in one: they are heroes (`docs/heroes.md`). The scr
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
 the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the
-strengths, wages and what weak foes teach are ours. The wages make as many of each tier as the same pay keeps an even match (`docs/battle-ai.md`). None is playtested.
-**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 3: Bannerlord's own figures were
-nothing beside a Works that earns 400 a day for each House by it (`docs/town-income.md`). Food and experience don't follow it. A recruit costs 75, 150, 375, 750, 1,500 and 3,000 by tier.
+strengths, a Levy's wage and price and what weak foes teach are ours. Wages and prices rise by tier by Bannerlord's steps, so from tier III a troop costs more than it is
+worth in a fight (`docs/battle-ai.md`): what it saves is room and food. None is playtested.
+**Army cost.** `army_cost` in the same section multiplies wages, recruit prices and better parts, and so whatever follows them. It is 1. It was 3 while a party was 16 at most: parties of 30 to 170
+cost enough by themselves beside a Works that earns 400 a day for each House by it (`docs/town-income.md`): 100 Levies are 500 a day, 100 Veterans 1,250. Food and experience don't follow it. A recruit costs 25, 62.5, 125, 250, 500 and 750 by tier. Better parts
+cost half of the difference between two tiers.
 
 | Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, each |
 | --- | --- | --- | --- | --- | --- |
-| I | Levy | 0.6 | 15 | | 300 |
-| II | Guard | 1 | 22.5 | 112.5 | 550 |
-| III | Veteran | 1.5 | 33.75 | 187.5 | 900 |
-| IV | Elite | 2.25 | 45 | 375 | 1,300 |
-| V | Champion | 3.2 | 56.25 | 750 | 1,700 |
-| VI | Paragon | 4.5 | 71.25 | 750 | |
+| I | Levy | 0.6 | 5 | | 300 |
+| II | Guard | 1 | 7.5 | 18.75 | 550 |
+| III | Veteran | 1.5 | 12.5 | 31.25 | 900 |
+| IV | Elite | 2.25 | 20 | 62.5 | 1,300 |
+| V | Champion | 3.2 | 30 | 125 | 1,700 |
+| VI | Paragon | 4.5 | 42.5 | 125 | |
 
 - **Experience.** A stack has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
   teaches the stack that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
@@ -51,8 +53,8 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
   maulers, braces, pincers and elites with pincers behind a shield. The Hills have guards, maulers, rams, quill shooters at 24 blocks
   and elites that shoot and brace. Every land now has its own troops; the common ones serve only where no land is known.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
-- **Wounds.** When a fight is lost, a quarter of those who fell are gone for good. The rest are hurt: at home all are well by the next
-  dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
+- **Wounds.** Whoever falls dies by the chance of its tier, won or lost (`docs/knock-outs.md`). The rest are hurt: at home 15 mend each
+  dawn (`RosterRules.beds`), on the road 5 whatever the party's size, 10 with a healer in the town. None while they are hungry.
 - **Captives** are beaten foes a party or a Jail holds beside its troops, never among them: `docs/captives.md`.
 - **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
@@ -66,8 +68,8 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 - **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
   every 7 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
-- **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
-  days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
+- **Dawn** (`Garrisons.dawn`): food (one for every 20, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. It has
+  morale of its own (`Garrison.spirit`), as a party does. When any of it isn't paid, 5 more leave each dawn. Hungry, a tenth of the healthy fall ill and nobody mends.
 - **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
   to 24 while the alarm lasts. When one falls another takes its place while the garrison has any.
 - **At its post** (`GuardPosts.man`): troops take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
@@ -75,7 +77,9 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
   26 Dec 2026 goes back to the first of the town to come within 8 blocks.
 - **Traits** (`SquadMoves`): the shielded take half from shots in front, the shock troops hit shields and spears harder, spears and
   shields stop a charge, a charge's first blow knocks down, and anyone struck from behind takes more.
-- **Falls.** The first fall of a night is a 40 second rest. The next takes the troop out of the fight, and `Garrisons.fought` settles it when the raid is over.
+- **Falls.** Whoever falls is out of the fight, and `Garrisons.fought` settles it when the raid is over.
+  Nobody has a second chance, and most of the fallen die, so raids cost a town that wins them: 3 dead at most by the numbers, against 1 citizen in 20 who can be called up a day.
+  A town that calls up 1 a day and draws the largest raid every 3 days just breaks even. Mind that when tuning raids.
 - **Nobody home.** The town holds if its strength is at least half the number of raiders, and its strength decides how many fall
   (`SquadRules.fallenUnseen`).
 - **Militia.** While the alarm lasts, the grown citizens nearest the Hall arm and stand before it. They go down, and never die.
@@ -94,10 +98,12 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 `neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
 
 - **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
-- **Size.** 30 in a town of level 1, 25 more for each level above that, and 20 more with a Marshal in the town; with a hero who leads, 170 at most. More may come along: each one over takes 1 from morale, and one leaves each dawn.
-- **Food.** It packs 3 days' food from the store as it sets out, and each of them eats one a day.
-- **Morale** (`RosterRules.reasons`) begins at 50. A win gives 10 and a loss takes 20, which wears off by 5 a day. Each day unpaid takes 10,
-  each day hungry 15. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
+- **Size.** 30 in a town of level 1, 25 more for each level above that, and 20 more with a Marshal in the town; with a hero who leads, 170 at most. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
+- **Food.** It packs 3 days' food from the store as it sets out, and every 20 of them eat one a day.
+- **Morale** (`RosterRules.reasons`) begins at 50, by Bannerlord's sums. Recent events (`Party.spirit`) add to it, and a tenth of them wears off each dawn:
+  a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
+  While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
+  Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
 - **Pace.** As fast as the slowest troop, and slower the more there are (100 troops: 15% slower; `PartyRules.crowd`), a third faster while its leader is ahead. With no player near, the record walks a straight
@@ -119,7 +125,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 - **Dawn.** One new recruit for each who has a place free, one in ten of a rare line. After 3 days unhired a troop is a tier better, up to III, or IV
   where a ruler sits. This is worked out when somebody looks, for 12 dawns at most.
 - **Troops** are of the place's own species, on the tree of the land it stands in, and keep that place as their home.
-- **Price** by tier, before the money scale: 25, 50, 125, 250, 500, 1,000 (`*_price`). Half in a held city that wasn't taken by force, and in a tribe won in peace.
+- **Price** by tier, before the money scale: 25, 62.5, 125, 250, 500, 750 (`*_price`). Half in a held city that wasn't taken by force, and in a tribe won in peace.
 - **Hiring** is all or nothing. The town's fund pays (`FUND`), the party must have room and be with the player, and each recruit brings food for 3 days.
 - **By force.** For 3 days after the town took a village or conquered a tribe, it gives that town everybody it has for nothing, as far as there is room, once
   a day. A city never does. That takes 15 from the standing

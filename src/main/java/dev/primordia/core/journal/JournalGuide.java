@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -101,7 +101,7 @@ public final class JournalGuide {
                     "Can a rival capture my town? No. If a raid holds your square, it takes a fifth of your goods and food and some of your money, and goes home. Your buildings, chests and land stay yours.",
                     "Can I lose a city I won? Yes. Raids and unhappy people lower its loyalty, and with too little left it breaks away. Another player's town can take one in a war. Guards and a road to it help.",
                     "Why do they raid me? They dislike you, or a neighbour has set itself against you. A Peaceful town is left alone by all but those who dislike it.",
-                    "How do I stop a raid? Beat it at the square, meet its army on the road before dusk, or make peace: gifts, trade and a treaty with the city's chief all help.",
+                    "How do I stop a raid? Beat it at the square, meet its army on the road before dusk, or make peace: gifts, trade and a treaty with the city's governor all help.",
                     "Are there armies out in the world? Yes. A city that means to raid you sends its army on foot the same day. You can see its banner bearer on the way. See Meeting an army.",
                     "What happens while I'm away? Nothing, while nobody from your town is on. Raids wait until one of you is back.")),
             new Page("ask_army", "Armies and battles", List.of(
@@ -160,7 +160,15 @@ public final class JournalGuide {
                     "A school that sees a hunter balls up, and half the bites at it miss. Pick off one at its edge, or go for a sheller before it closes.",
                     "With an empty hand, a plant eater bites off kelp, seagrass and sea pickles. A mouth that bites cracks a Shell Bed on the seabed for meat. The shells fill again in a day.",
                     "A current runs along every coast and carries you the way its streaks go. Sneak to hold your place. Swim with a school along one at dawn or dusk and it counts as a migration.",
-                    "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.")),
+                    "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.",
+                    "If you can stay under water, the map to an apex may lead to the Tidecrown Elder, on a reef in the open sea. If it surges into a sandbar it lies stranded and open. Strike its bubbles first. Get up on a sandbar when it draws the water in.")),
+            new Page("caves", "Life in the caves", List.of(
+                    "Gardens grow in the dark: a mossy grove in lush and wet caves, a pale mat on plain stone, and a tangle of roots under forests. A herd that eats one bare walks on to the next.",
+                    "With an empty hand, a plant eater bites off the ground of a garden and the fungus on it. It grows back in two days. A mouth that bites, or a body that digs, opens a Grub Nest for meat. It fills again in a day.",
+                    "A blind hunter has no eyes and goes by sound. It hears you sprint from 16 blocks and walk from 8. It never hears you sneak or stand still, and it loses you after 3 quiet seconds.",
+                    "Droppers hang from the roof and fall on what walks under them. Grit comes down first, so step aside. Grub diggers hide in cracks where no hunter fits, and roof gliders hang in high halls.",
+                    "With claws that dig, hold [key:burrow] to tunnel through earth, sand, gravel, clay or moss the way you look, with your pack behind you. Not through stone, not within 3 blocks of anything built, and not on someone else's land.",
+                    "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
@@ -213,7 +221,7 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps, and its land helps you. Badlands pillars stun a charge, trunks stop roots or hide you, ridges stop a stomp, rock stops a digger, and a dry mound in the swamp stops a croak.",
+                    "Its lair is a ring with four gaps, and its land helps you. Pillars stun a charge, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
@@ -236,7 +244,7 @@ public final class JournalGuide {
                     "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Jobs page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
+                    "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -289,7 +297,7 @@ public final class JournalGuide {
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
-                    "The arrows by its name go to the cities you hold. For any other city press Its numbers in Towns: you see as much as you have learned.",
+                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns: you see as much as you have learned.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
@@ -314,14 +322,14 @@ public final class JournalGuide {
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
-                    "A town is run in crews, not one citizen at a time. On the Jobs page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
+                    "A town is run in crews, not one citizen at a time. On the Work page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
                     "Healers, traders, scouts, criers and street diggers are small crews: one citizen for each block, and one more for every 40 citizens. With less than two days of food, at least half the town's hands go after food.",
-                    "With - and + you hold a crew at a number of your own. Put to work moves citizens to it from the others. Call crew gathers the whole crew round you.",
+                    "With - and + you hold a crew at a number of your own. Its number is under More. Put to work gives everyone without a job one. Call them gathers the whole crew round you.",
                     "A creature you befriended can lead a crew. It works there, and everyone in that crew does the job 5 to 15 percent better. The better the leader is at the job, the more it helps.",
                     "Hold [key:orders] with your Bone Whistle for the town's order wheel. Point at who on the inner ring: guards, builders, food crews, all, or friends. Then point at the order on the outer ring, and let go.",
                     "Try this: give your builders one more block, then pick a befriended creature as their leader. Friends near you wear a name tag with the medal of their job.")),
             new Page("crew_goals", "Crew goals", List.of(
-                    "One crew a day can have a goal. Open the Hall's Jobs page, pick a crew and press Goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
+                    "One crew a day can have a goal. Open the Hall's Work page, pick a crew and press More, then Set the goal. It asks for about as much as the crew brought in yesterday, so set it early in the day.",
                     "Met by dusk, the town gains 1 Cheer and the crew works a tenth better the next day. Missed, nothing is lost. A goal for builders is to finish a building.",
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
@@ -337,7 +345,7 @@ public final class JournalGuide {
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
                     "With a Garden, Fountain, Market, Playhouse or Temple in its ward a House is comfortable. So is every House of a complete Homes ward. When most are, one more comes each dawn and a falling mood falls half as fast.",
                     "Five days in one job make a citizen skilled at it. A Granary, Workshop, Works, Market, Temple or Playhouse at level 3 makes its own kind of work better: the Planner says how when you raise it.",
-                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the Citizens page pick a House to see who lives there, or to move them.",
+                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the People page click a House to see who lives there, or to move them.",
                     "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
@@ -399,7 +407,7 @@ public final class JournalGuide {
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
             new Page("civilizations", "Rival civilizations", List.of(
                     "Most rival cities stand in groups of two or three under one ruler. Each group is a civilization with a name and a colour of its own. Its ruler sits in the capital, its largest city as a rule.",
-                    "What you agree with the ruler holds for every city of the civilization: pacts, treaties and tribute. Ask any other chief for a pact and they tell you where their ruler sits.",
+                    "What you agree with the ruler holds for every city of the civilization: pacts, treaties and tribute. While they are out on the roads, the capital's governor deals for them. Governors of the other cities tell you where the ruler sits.",
                     "The rest stays with each city: how it feels about you, gifts, words, trade, favours and sieges. So you still win the cities one at a time.",
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
@@ -415,35 +423,42 @@ public final class JournalGuide {
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
-                    "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
+                    "Bring goods in your bag or a town vehicle parked near by. You can sell weapons too. Orders shows which ones the city pays far more for. With a trade route open, crates you sell also fill your Trade bar, wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
-                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
+                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
+            new Page("workshops", "Workshops", List.of(
+                    "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
+                    "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",
+                    "It costs a little every day, even when it stands still. That happens when the market has none of what it uses, when its goods are too cheap, or when the keeper has no money left. The keeper tells you which.",
+                    "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for each trade rank.",
+                    "War takes it. If your town besieges its city, or fights the town that holds it, the workshop is gone with all it holds. Sell it first.",
+                    "Try this: look for a city that has plenty of wheat and is short of leather, and buy a tannery there.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
                     "It plays at the Hall when the bell rings, a festival opens, a city joins or a member comes home after a day away, and at dawn in cities you hold. Vehicles sound its first notes when you take the helm. Having one lifts the town's mood by 2.",
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
-            new Page("dealings", "Dealing with a chief", List.of(
-                    "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
+            new Page("dealings", "Dealing with a governor", List.of(
+                    "A rival city's governor deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
                     "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
-                    "Bargain: lay [money] and goods on the chief's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
+                    "Bargain: lay [money] and goods on the governor's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
-                    "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its chief or by letter. Leave it for three dawns and that is a no.")),
+                    "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its governor or by letter. Leave it for three dawns and that is a no.")),
             new Page("demands", "Demands on a ruler", List.of(
-                    "What rival cities do to your town, it can do back. Visit a chief: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
+                    "What rival cities do to your town, it can do back. Visit a governor: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
                     "Demand tribute of a ruler whose cities are much weaker than yours. The wider the gap, the more likely they pay. If they pay, you must leave them be for 3 days. If they refuse, they may set themselves against you.",
                     "Ask a city that doesn't dislike you to stop trading with your enemy. You do it at the bargaining table, and it does so for 5 days, for 2,000 [money] at most.",
                     "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
                     "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
-            new Page("favours", "A chief's favours", List.of(
-                    "A rival city's chief that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same chief grants one every three days.",
-                    "A Martial chief lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout chief blesses everyone in your town who is on: they heal, and traders give them better prices.",
-                    "A Builder chief sends stone and timber to your stockpile. A Hermit chief tells you where a city is that you haven't found, and puts it on your Atlas. A close chief, from 75, gives twice as much.",
-                    "Ask any chief that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
-                    "The chief of a city you hold gives its large favour for nothing, whatever it once thought of you. Its screen also shows its governor, and moves the governor to its next focus.")),
+            new Page("favours", "A governor's favours", List.of(
+                    "A rival city's governor that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same governor grants one every three days.",
+                    "A Martial governor lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout governor blesses everyone in your town who is on: they heal, and traders give them better prices.",
+                    "A Builder governor sends stone and timber to your stockpile. A Hermit governor tells you where a city is that you haven't found, and puts it on your Atlas. A close governor, from 75, gives twice as much.",
+                    "Ask any governor that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
+                    "A city you hold gives its large favour for nothing, whatever it once thought of you. Ask its governor there. The same screen shows the city's focus, and moves it to the next one.")),
             new Page("asks", "What cities ask of you", List.of(
-                    "A city that likes your town may ask something of it. Talk to its chief and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
+                    "A city that likes your town may ask something of it. Talk to its governor and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
                     "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more relation than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
@@ -500,7 +515,9 @@ public final class JournalGuide {
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
                     "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
-                    "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.")),
+                    "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
+                    "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
+                    "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
@@ -524,7 +541,7 @@ public final class JournalGuide {
             new Page("spice_cave", "Spice caves", List.of(
                     "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until your vehicles can get down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
                     "Take the wellspring first, then dig a tunnel 3 wide. Wheels need slabs to climb: half a block at a time. A Boring wagon does it all: hold the jump key to dig ahead, and look up or down to slope the tunnel.",
-                    "The bore needs coal in its hold, and lays rails from there too. It stops near water, drops, anything built and other people's land.",
+                    "The bore needs coal in its hold, and lays rails and torches from there too. It stops near water, drops, anything built and other people's land.",
                     "Drive a vehicle into the cave and stop, and it loads there. Your harvester crews know the way from then on.",
                     "Lay rails from the cave to your town and ride a Rail car home with a load. If nearly all of the way was on rails, that wellspring loses half as much for the next 10 days.",
                     "A rival city that holds a Spice wellspring digs a ramp to the cave in 3 days. The ramp stays when you take the wellspring.")),
@@ -549,6 +566,29 @@ public final class JournalGuide {
                     "Each vehicle costs 50 [money] a day. A city you hold makes room for 6, a house for 1, up to 24, and for 2 harvesters. Your cities save a quarter: Martial on war vehicles, Devout on preachers, Merchant on traders, Builder on harvesters.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.",
                     "A wrecked vehicle can be built again. Its cargo and half its parts wait in the wreck for 7 days, and the Atlas or a compass in your hand shows where. A Builder's Mallet mends a vehicle on the road with what it is made of.")),
+            new Page("own_vehicles", "Vehicles of your own", List.of(
+                    "In the Civilization stage a Field Workshop lets you build up to 2 vehicles of your own. It needs no town. Set it down where the 9 by 11 blocks before it are clear, and use it as you would a Vehicle Workshop.",
+                    "Your own vehicles cost nothing a day and take none of your town's room, but they can't carry weapons. Your town and your team may drive one and open its hold. Only you can change it, scrap it or empty its wreck.",
+                    "Nobody can hurt your vehicle unless their town is at war with yours, and on your own land not even then, outside a siege. If you live in no town, no other player can hurt it at all.")),
+            new Page("hauling", "Hauling", List.of(
+                    "Vehicles are quickest on a road: paths, gravel, stone and planks add 2 to their speed. With crates aboard one goes 10 at most on a road and 6 off it, and rough ground slows it further, so a road between two places that trade pays.",
+                    "A Loading Post moves goods between the chests that touch it and a vehicle parked within 7 blocks. It empties the hold until you use it with an empty hand, then it fills it. An arrow on it shows which.",
+                    "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it with empty hands to have it move anything. It serves the vehicles that whoever set it down may use.",
+                    "A guard crew can run between two posts by itself, 18 blocks apart or more. Use the Bone Whistle on your town's crewed vehicle, pick Run between two loading posts, then where to load and where to unload. It waits at each.")),
+            new Page("farm_vehicles", "Farm vehicles", List.of(
+                    "A farm wagon works a field as you drive. Its Reaper cuts ripe crops in a strip 3 wide, plants them again and puts the rest in the hold. Its Seed Drill tills the ground behind it and sows seeds from the hold.",
+                    "A Saw fells the tree you drive into and takes the logs aboard. It plants a sapling from the hold in its place. It leaves anything built alone.",
+                    "A Pen carries 4 animals or village folk. Stop by them and tap [key:jump]: they board. Tap it again where you want them, and they walk out.",
+                    "A Trawl Net fills by itself as a boat goes over water 2 deep or more.",
+                    "Tap [key:jump] at the helm to start a Reaper, Seed Drill or Saw, and again to stop it. They work only with a driver or crew, on your own land or land that is nobody's, and stop when the hold is full.",
+                    "A vehicle has one such part, but a Reaper and a Seed Drill go together. The Yard has a design ready for each, under Starters.")),
+            new Page("road_vehicles", "Roads and comfort", List.of(
+                    "A Paver lays a road 3 wide as you drive, from stone, bricks or gravel in the hold. Where there is a gap of up to 8 blocks it lays planks from the hold. It changes only natural ground, on your own land or land that is nobody's.",
+                    "Tap [key:jump] at the helm to start a Paver, and again to stop it. Wheels go faster on a road.",
+                    "A Bore Head digs a tunnel 3 wide wherever you could dig by hand. Hold [key:jump], and look up or down to slope it. With coal in the hold it digs, with rails it lays a track, and with torches it hangs one every 8 blocks.",
+                    "A Bunk sleeps 2 riders. Press [key:power] aboard at night, by the same rules as a bed. The vehicle can go on under way, and you still respawn where you did before.",
+                    "A Galley is a furnace and a crafting table. Hold [key:power] aboard to use them. The furnace goes on cooking as you drive.",
+                    "Nothing a mob does with claws or arrows gets through a closed iron cabin: the vehicle takes the blow instead. What explodes still hurts you.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -561,14 +601,14 @@ public final class JournalGuide {
                     "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Security halves that at best. Last until dawn or beat them all to win. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
                     "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
-                    "The troops at home are your garrison: 50 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 20 citizens. Hire others abroad: see Recruiting.",
-                    "Your town's fund pays them each dawn, and each eats one food a day from its store. After 2 days without pay or food, some leave each dawn.",
+                    "The troops at home are your garrison: 50 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 7 citizens. Hire others abroad: see Recruiting.",
+                    "Your town's fund pays them each dawn, and every 20 of them eat one food a day from its store. Unpaid, a garrison loses 5 or more a day. Hungry, some fall ill each day.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
             new Page("heroes", "Heroes", List.of(
                     "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
-                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the chief, choose Recruits and press Playhouse to see who waits there for hire.",
+                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the governor, choose Recruits and press Playhouse to see who waits there for hire.",
                     "Leading, Fighting and Scouting grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Governing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
                     "At 50 and at 100 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
@@ -581,7 +621,7 @@ public final class JournalGuide {
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
-                    "Hire troops from other peoples. In a city or village speak to its chief, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
+                    "Hire troops from other peoples. In a city or village speak to its governor, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
                     "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one to put them in your party, or Take all, look at the price and the wages below, then press Recruit.",
                     "The first place is open to anyone but an enemy. The second needs a standing of 10 and the third 30, and the best troops wait there. Trade, gifts and missions raise it.",
                     "Each of them finds one new recruit at dawn. Whoever isn't hired gets better: a tier every 3 days, up to III, or IV in a city where a ruler sits.",
@@ -592,13 +632,13 @@ public final class JournalGuide {
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
-                    "Those who fall are hurt, shown by a red drop. At home all are well the next day. On the road one in five mends each day. If a fight is lost, a quarter of the fallen are gone for good.")),
+                    "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop. 15 mend each day at home and 5 on the road.")),
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
-                    "A party holds 30 troops, 25 more for each level of your town above the first, and 20 more with a Marshal. You may take more, but morale falls and one leaves each day. Your companions come along and don't count.",
+                    "A party holds 30 troops, 25 more for each level of your town above the first, and 20 more with a Marshal. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
                     "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
-                    "They pack food for 3 days from the town's store as they leave, and each of them eats one a day. Wages still come from the town's fund.",
-                    "Morale goes from 0 to 100. A win raises it. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Point at it to see why it is what it is.",
+                    "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
+                    "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("meeting", "Meeting an army", List.of(
                     "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",
@@ -608,11 +648,11 @@ public final class JournalGuide {
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
             new Page("captives", "Captives", List.of(
-                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
+                    "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
-                    "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+                    "Captives eat as troops do, one food a day for every 20, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
+                    "Any city or village buys captives. Speak to its governor with them beside you. It pays a quarter of what recruiting them costs. The money goes to your town's fund. A city can only spend so much a day.")),
             new Page("won_field", "A won field", List.of(
                     "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
@@ -636,13 +676,13 @@ public final class JournalGuide {
                     "Try this: hold your shields in front with R, send one group round the side, and press E for all when the foe turns to face it.")),
             new Page("siege", "Laying siege", List.of(
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square.",
-                    "Its defenders fight as wild creatures do. Watch for the wind-up before each blow and step aside. Only two at a time strike at one of you while the others circle, so don't let them get behind you.",
-                    "A defender can dodge or brace against a companion's signature move, at most once in 8 seconds. Guards on the wall stay at their posts.",
+                    "Its defenders wind up each blow, so step aside. Only two at a time strike at one of you while the others try to get behind you. One can dodge or brace against a companion's signature move, at most once in 8 seconds.",
+                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. If too many of your troops fall, the rest run and are out of this assault.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
-                    "The defenders are its real garrison, and 12 of your party fight beside you at a time. If an assault fails, those you beat are missing next time. The walls and gates stay as worn as they are.",
+                    "The defenders are its real garrison. 40 of your party and about 60 of them fight at a time, and others step in as they fall. If an assault fails, those you beat are missing next time, and walls and gates stay worn.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",
@@ -679,9 +719,9 @@ public final class JournalGuide {
                     "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Leave the square for 30 seconds and half of a wave's beaten guards get up, unless your crewed war vehicle stands there.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
             new Page("last_stand", "A city's last stand", List.of(
-                    "With three waves beaten, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
-                    "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
-                    "Throw two stones at the chief and it comes for your catapult. You can't Evade while you ride.",
+                    "With three waves beaten, the city's governor makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
+                    "No vehicle hurts a city's governor, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
+                    "Throw two stones at the governor and it comes for your catapult. You can't Evade while you ride.",
                     "Once the last stand begins, you have 5 minutes more after the assault's time is up, as long as one of your party stays in the city.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
@@ -746,7 +786,7 @@ public final class JournalGuide {
             new Page("planet_cities", "Cities on the planets", List.of(
                     "Some planets have walled cities. Walk up to a gate with no weapon in your hand and it opens, unless the city dislikes your team. Then the guards keep you out, and a city that hates you attacks.",
                     "Each city has a mood toward your team. Bombs, floods, lifting its people, taking spice from its vent and a climate tool that makes the planet worse are remembered badly. Gifts, trade and its requests are remembered well.",
-                    "Talk to the chief in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
+                    "Talk to the governor in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
                     "At Liked the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Friendly someone joins you, the market buys spice and its engines guard your ships.",
                     "Friendly with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
@@ -1019,7 +1059,7 @@ public final class JournalGuide {
                     new Group("first", "nest", "editor", "diet", "growing"),
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
-                    new Group("body", "elements", "sea", "abilities", "style", "stealth"),
+                    new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
@@ -1029,10 +1069,10 @@ public final class JournalGuide {
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
-                    new Group("work", "goods", "wealth", "crews", "crew_goals"),
+                    new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),

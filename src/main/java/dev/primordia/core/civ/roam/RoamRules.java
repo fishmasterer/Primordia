@@ -28,11 +28,11 @@ public final class RoamRules {
     /** Cities further apart than this have no road that a lord would keep. */
     public static final int REACH = 1500;
     /** Troops: a lord's least and most, and a band's. */
-    public static final int LEAST = 12, FULL = 40, BAND_LEAST = 4, BAND_MOST = 8;
+    public static final int LEAST = 30, FULL = 120, BAND_LEAST = 4, BAND_MOST = 8;
 
     /** How many troops ride with the lord of a city of this level, 1 to 5; a ruler brings more. */
     public static int troops(int cityLevel, boolean ruler) {
-        return Math.max(LEAST, Math.min(FULL, 8 + 4 * cityLevel + (ruler ? 8 : 0)));
+        return Math.max(LEAST, Math.min(FULL, 15 + 15 * cityLevel + (ruler ? 30 : 0)));
     }
 
     /** What tiers so many troops are, the first for tier 1: higher ones the higher the city's level, and most always of the lowest. */
@@ -64,7 +64,7 @@ public final class RoamRules {
     // ---- what a lord does -------------------------------------------------------------------------------------------
 
     /** Dawns of food a party carries from a city, and troops it finds there on one visit. */
-    public static final int FOOD = 3, RECRUITS = 8;
+    public static final int FOOD = 3, RECRUITS = 24;
     /** How long a visit to a city takes. */
     public static final int STAY = 60 * 20;
     /** A way this long halves what something at its end is worth. */
@@ -155,11 +155,41 @@ public final class RoamRules {
     /**
      * Going after robbers seen so long ago, so far off. A lord too weak for them leaves them be, one who has chased long enough gives up,
      * and one who is slower than they run tries less, down to half: {@code speed} is the lord's pace over theirs. Robbers in sight
-     * ({@code seenAgo} 0) come before everything but hunger and a city to defend: no lord walks past them.
+    // ---- in a war (docs/wars.md) -----------------------------------------------------------------------------------
+
+    /** A lord raids a city only with this share of the strength that would meet them there: its garrison and the lords beside it. */
+    public static final double RAIDS = 0.75;
+    /** A lord beaten down to fewer than this goes home for good, and whoever is at war with them hears of it. */
+    public static final int BROKEN = 6;
+
+    /**
+     * Going after an enemy lord in sight: by the lord's strength over theirs, their friends counted on both sides. One who wouldn't
+     * dare the fight doesn't go, more than half again as strong adds nothing, and a slower one tries less, down to half.
      */
+    public static double huntLord(double own, double theirs, double far, long chasedFor, double speed) {
+        if (own < theirs * dev.primordia.core.civ.war.UnseenFight.DARES || chasedFor > CHASE) return 0;
+        return 6 * near(far) * Math.min(1, own / Math.max(0.01, theirs) / 1.5) * (0.5 + 0.5 * Math.pow(Math.max(0, Math.min(1, speed)), 4));
+    }
+
+    /** Raiding an enemy city: only with {@link #RAIDS} of what stands there, and more the stronger the lord is, up to twice. */
+    public static double raid(double own, double opposition, double far) {
+        if (own < RAIDS * opposition) return 0;
+        return 5 * Math.min(2, own / Math.max(0.01, opposition)) / 2 * near(far);
+    }
+
+    /** Whether a lord runs from an enemy lord in sight: when that one would dare to fight them. */
+    public static boolean runs(double own, double theirs) {
+        return dev.primordia.core.civ.war.UnseenFight.dares(theirs, own);
+    }
+
     /** What going after robbers a lord can see is worth, before distance. */
     public static final double IN_SIGHT = 10;
 
+    /**
+     * Going after robbers seen so long ago, so far off. A lord too weak for them leaves them be, one who has chased long enough gives up,
+     * and one who is slower than they run tries less, down to half: {@code speed} is the lord's pace over theirs. Robbers in sight
+     * ({@code seenAgo} 0) come before everything but hunger and a city to defend: no lord walks past them.
+     */
     public static double hunt(double own, double theirs, double far, long seenAgo, long chasedFor, double speed) {
         if (own < theirs * HUNTS || seenAgo > FRESH || chasedFor > CHASE) return 0;
         return (seenAgo == 0 ? IN_SIGHT : 5) * near(far) * (1 - 0.5 * seenAgo / FRESH) * (0.5 + 0.5 * Math.pow(Math.max(0, Math.min(1, speed)), 4));

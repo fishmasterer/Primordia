@@ -95,6 +95,50 @@ public final class ArenaRules {
         return d <= DEEP * DEEP ? DEEPEST : d <= STEP * STEP ? 2 : 1;
     }
 
+    // ---- the home world's reef ---------------------------------------------------------------------------------
+
+    /** How deep the water is inside the ring of coral, blocks: over the head of anyone who stands on its floor. */
+    public static final int REEF_DEEP = 4;
+    /** The middle of the first quarter's sandbar in the reef: further apart than in Selke's pool, so there is room to swim round one. */
+    private static final int REEF_BAR_X = 8, REEF_BAR_Z = 4;
+    /** Outside the ring the reef's side falls away by this much for each block out, and no further out than this. */
+    public static final int REEF_FALL = 3, REEF_SIDE = 9;
+    /** Water this shallow or this deep is no place for one, from the surface to the seabed. */
+    public static final int REEF_LEAST = 4, REEF_MOST = 34;
+
+    /** Whether a sandbar of the reef stands here: three blocks square and level with the water, one in each quarter. */
+    public static boolean reefBar(int x, int z) {
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(x - REEF_BAR_X) <= 1 && Math.abs(z - REEF_BAR_Z) <= 1) return true;
+            int turned = -x;
+            x = z;
+            z = turned;
+        }
+        return false;
+    }
+
+    // ---- the home world's hall underground ----------------------------------------------------------------------
+
+    /** How high the hall is over the middle of its floor, and at its walls, blocks. */
+    public static final int HALL_HIGH = 9, HALL_LOW = 6;
+    /** From each gap in its wall a way in runs out until it meets a cave, this far at most, and this high; blocks. */
+    public static final int WAY_LONG = 24, WAY_HIGH = 4;
+    /** The crack across the floor: as wide as this, so nobody as big as an apex falls in, and this deep. */
+    public static final int CRACK_WIDE = 2, CRACK_DEEP = 3;
+    private static final int CRACK_Z = -6, CRACK_FROM = -6, CRACK_TO = 3;
+
+    /** How many free blocks stand over the floor here. */
+    public static int hall(int x, int z) {
+        double out = Math.min(1, Math.hypot(x, z) / RADIUS);
+        return (int) Math.round(HALL_LOW + (HALL_HIGH - HALL_LOW) * Math.sqrt(1 - out * out));
+    }
+
+    /** How deep the crack is here, 0 for solid floor. It steps up at both ends, so whoever fell in walks out. */
+    public static int crack(int x, int z) {
+        if (z < CRACK_Z || z >= CRACK_Z + CRACK_WIDE || x < CRACK_FROM || x > CRACK_TO) return 0;
+        return Math.min(CRACK_DEEP, 1 + Math.min(x - CRACK_FROM, CRACK_TO - x));
+    }
+
     // ---- Loft's sky shelf -----------------------------------------------------------------------------------
 
     /** An arch's legs stand this high, with one block of lintel on them: too high for a stomp or to see through. */

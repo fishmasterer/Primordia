@@ -1088,7 +1088,7 @@ public final class SiegeGameTests {
         return RivalCityData.get(f.server).get(f.city).orElseThrow().guards(WorldClock.day(f.server));
     }
 
-    /** Whoever falls in an assault is missing in the next one, and a city that is taken still has a garrison the day after. */
+    /** Whoever falls in an assault is missing in the next one, and those of a taken city who live are its garrison the day after. */
     @GameTest(template = "floor", batch = "siege_roster", timeoutTicks = 200)
     public static void whoeverFallsInAnAssaultStaysLost(GameTestHelper helper) {
         Field f = Field.of(helper, 24600);
@@ -1114,7 +1114,7 @@ public final class SiegeGameTests {
             f.night();
             helper.assertTrue(Sieges.forTestsGarrison(f.city) - left == Sieges.forTestsGarrison(f.city) - guards(f) && Sieges.forTestsDefenders(f.level, f.city).size() < out + 1, "Fewer come out the next time");
             f.down();
-            Sieges.forTestsWin(f.level, f.city);
+            GarrisonGameTests.fate(0, () -> Sieges.forTestsWin(f.level, f.city)); // all could die, and then nobody would be left
             var taken = data.get(f.city).orElseThrow();
             helper.assertTrue(Sieges.on(f.server, f.city).isEmpty() && RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())), "The city is theirs");
             helper.assertTrue(taken.guards(WorldClock.day(f.server) + 1) > 0 && taken.guards(WorldClock.day(f.server) + 1) <= left, "and has a garrison the next day: " + taken.guards(WorldClock.day(f.server) + 1));
@@ -1213,6 +1213,103 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The besiegers' troops wait for a ram that somebody drives, and go in all at once when it is at the gate; the defenders come to that gate. */
+    @GameTest(template = "floor", batch = "siege_wait", timeoutTicks = 200)
+    public static void troopsWaitForTheRam(GameTestHelper helper) {
+        Field f = Field.of(helper, 42600);
+        helper.runAfterDelay(5, () -> {
+            VehicleEntity ram = f.vehicle(f.before(30), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+            at(f, f.before(30));
+            f.p.startRiding(ram, true);
+            party(f, 16);
+            for (int i = 0; i < 4; i++) f.night();
+            helper.assertTrue(!Sieges.forTestsStormers(f.city).isEmpty() && !Sieges.forTestsSentIn(f.city), "They wait for it");
+            ram.moveTo(Vec3.atBottomCenterOf(f.before(3)));
+            Sieges.ramAtGate(f.server, f.city, f.before(1)); // as the ram itself says it once it beats at the gate
+            for (int i = 0; i < 2; i++) f.night();
+            helper.assertTrue(Sieges.forTestsSentIn(f.city), "It has come up, so they go in");
+            var holds = Sieges.forTestsDefenders(f.level, f.city).stream().map(e -> Sieges.forTestsHolds(f.city, e)).filter(x -> !x.isEmpty()).toList();
+            helper.assertTrue(!holds.isEmpty() && holds.stream().allMatch("gate/NORTH"::equals), "The gates' guards all hold that one: " + holds);
+            ram.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** With nothing on its way they go at once, one climbs a ladder over the wall, and they give up when most have fallen. */
+    @GameTest(template = "floor", batch = "siege_climb", timeoutTicks = 400)
+    public static void troopsClimbALadderAndGiveUpWhenBeaten(GameTestHelper helper) {
+        Field f = Field.of(helper, 44600);
+        helper.runAfterDelay(5, () -> {
+            BlockPos wall = wall(f, true), foot = wall.north();
+            f.p.moveTo(Vec3.atBottomCenterOf(foot.north(3)));
+            f.night();
+            f.night();
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, net.minecraft.core.Direction.NORTH), "A ladder stands");
+            Sieges.forTestsDefenders(f.level, f.city).forEach(e -> e.setNoAi(true));
+            party(f, 16);
+            for (int i = 0; i < 3; i++) f.night();
+            helper.assertTrue(Sieges.forTestsSentIn(f.city), "Nothing is on its way, so nobody waits");
+            CreatureEntity one = Sieges.forTestsStormers(f.city).getFirst();
+            one.setTarget(null);
+            one.moveTo(Vec3.atBottomCenterOf(foot));
+            f.night();
+            helper.runAfterDelay(100, () -> {
+                int ring = f.centre.getZ() - RING;
+                helper.assertTrue(one.isAlive() && one.getZ() > ring, "Up and over: " + one.position() + ", the wall is at " + ring);
+                helper.assertTrue(one.getHealth() == one.getMaxHealth() || one.getHealth() > 0, "And down without harm");
+                for (int i = 0; i < 40 && !Sieges.forTestsBeaten(f.city); i++) {
+                    var up = Sieges.forTestsStormers(f.city);
+                    if (up.isEmpty()) break;
+                    var by = Sieges.forTestsDefenders(f.level, f.city).getFirst();
+                    up.getFirst().invulnerableTime = 0;
+                    up.getFirst().hurt(f.level.damageSources().mobAttack(by), 100000);
+                    f.night();
+                }
+                int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
+                helper.assertTrue(Sieges.forTestsBeaten(f.city) && left > 0, "They run before the last has fallen: " + left);
+                for (int i = 0; i < 14; i++) f.night();
+                helper.assertTrue(Sieges.forTestsStormers(f.city).isEmpty() && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == left, "And are a party again, out of this assault");
+                f.timeUp();
+                dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
+                f.done();
+                wall(f, false);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Of a large garrison only some stand there at once. The others step in as they fall, on their line and then in the waves, and everybody who fell is written down. */
+    @GameTest(template = "floor", batch = "siege_reserves", timeoutTicks = 400)
+    public static void aLargeGarrisonComesInAsOthersFall(GameTestHelper helper) {
+        Field f = Field.of(helper, 46600);
+        helper.runAfterDelay(5, () -> {
+            var data = RivalCityData.get(f.server);
+            var c = data.get(f.city).orElseThrow();
+            var many = dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.at(1), java.util.Optional.empty(), 150, c.species(), RivalCityWorld.claimant(c.id()));
+            data.put(c.withGarrison(List.of(many)));
+            int all = data.get(f.city).orElseThrow().guards(WorldClock.day(f.server)), most = dev.primordia.core.civ.war.GuardRules.AT_ONCE;
+            helper.assertTrue(all == 150, "A garrison of 150: " + all);
+            at(f, f.before(20));
+            f.night();
+            f.night();
+            helper.assertTrue(Sieges.forTestsDefenders(f.level, f.city).size() <= most && Sieges.forTestsDefenders(f.level, f.city).size() > most / 2, "So many stand there at once: " + Sieges.forTestsDefenders(f.level, f.city).size());
+            int fell = 0;
+            for (int i = 0; i < 40 && Storm.forTestsReserve(f.city) > most; i++) {
+                for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (!g.isDowned()) fell++;
+                f.down();
+                for (int k = 0; k < 5; k++) f.night();
+                helper.assertTrue(Sieges.forTestsDefenders(f.level, f.city).size() <= most + 20, "Never many more: " + Sieges.forTestsDefenders(f.level, f.city).size());
+            }
+            helper.assertTrue(Storm.forTestsReserve(f.city) <= most && fell > most, "Others stepped in: " + fell + " fell, " + Storm.forTestsReserve(f.city) + " wait");
+            f.timeUp();
+            int left = data.get(f.city).orElseThrow().guards(WorldClock.day(f.server));
+            helper.assertTrue(left < 150 - most && left > 0, "Those who were carried off are missing too: " + left);
+            f.done();
+            helper.succeed();
+        });
+    }
+
     /** The camp is set up first, then one thing is built after another, and faster with a party there. */
     @GameTest(template = "floor", batch = "siege_pace", timeoutTicks = 200)
     public static void moreTroopsBuildFasterOneThingAfterAnother(GameTestHelper helper) {
@@ -1222,10 +1319,10 @@ public final class SiegeGameTests {
             stock(f, 20);
             helper.assertTrue(SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS) && SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Two orders");
             helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).pace() == 50, "One alone is slow");
-            party(f, 35);
+            party(f, 159);
             Storm.forTestsCamped(f.server, f.city, 0);
             var view = SiegeCamp.forTestsView(f.p, f.banner);
-            helper.assertTrue(view.pace() == 200 && view.plots().get(0).left() == 2400 + 600 && view.plots().get(1).left() == 2400 + 1200, "36 are twice as fast as 9: " + view.pace() + ", " + view.plots());
+            helper.assertTrue(view.pace() == 200 && view.plots().get(0).left() == 2400 + 600 && view.plots().get(1).left() == 2400 + 1200, "160 are twice as fast as 40: " + view.pace() + ", " + view.plots());
             Storm.forTestsCamped(f.server, f.city, 2400);
             int first = SiegeCamp.forTestsView(f.p, f.banner).plots().get(0).left();
             helper.assertTrue(first == 600, "The camp stands: " + first);
@@ -1382,23 +1479,26 @@ public final class SiegeGameTests {
         Field f = Field.of(helper, 28600);
         helper.runAfterDelay(5, () -> {
             at(f, f.before(20));
-            party(f, 16);
-            for (int i = 0; i < 9; i++) f.night();
+            party(f, 50);
+            for (int i = 0; i < 12; i++) f.night();
             var with = Sieges.forTestsStormers(f.city);
-            helper.assertTrue(with.size() == 12, "As many as there is room for: " + with.size());
+            helper.assertTrue(with.size() == 40, "As many as there is room for: " + with.size());
             helper.assertTrue(with.stream().allMatch(e -> Sieges.fightable(f.server, Sieges.forTestsDefenders(f.level, f.city).getFirst(), e)), "They may strike the defenders");
-            CreatureEntity one = with.getFirst();
+            CreatureEntity one = with.getFirst(), guard = Sieges.forTestsDefenders(f.level, f.city).getFirst();
+            helper.assertTrue(Sieges.storms(one) && !Sieges.storms(guard) && Sieges.together(one, with.get(1)) && !Sieges.together(one, guard), "They fight together, as the defenders do");
+            var blow = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+            helper.assertTrue(one.getAttribute(blow).getModifiers().stream().anyMatch(m -> guard.getAttribute(blow).hasModifier(m.id()) && m.amount() == dev.primordia.core.civ.war.GuardRules.SIEGE_BLOW - 1), "and their blows do as much more");
             float health = one.getHealth();
             one.hurt(f.level.damageSources().playerAttack(f.p), 5);
             helper.assertTrue(one.getHealth() == health, "and their leader can't hurt them");
             one.invulnerableTime = 0;
             one.hurt(f.level.damageSources().mobAttack(Sieges.forTestsDefenders(f.level, f.city).getFirst()), 100000);
             int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
-            helper.assertTrue(left == 15 && Sieges.forTestsStormers(f.city).size() == 11, "One fell: " + left);
+            helper.assertTrue(left == 49 && Sieges.forTestsStormers(f.city).size() == 39, "One fell: " + left);
             f.night();
-            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 12, "Another takes the place");
+            helper.assertTrue(Sieges.forTestsStormers(f.city).size() == 40, "Another takes the place");
             f.timeUp();
-            helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 15, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
+            helper.assertTrue(with.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved) && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 49, "They are a party again: " + with.stream().filter(e -> !e.isRemoved()).count() + " still there, " + Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(-1) + ", " + f.siege().phase());
             f.done();
             helper.succeed();
         });

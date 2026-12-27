@@ -157,6 +157,12 @@ final class CombatState {
                 ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
     }
 
+    /** Ticks left of its phase. */
+    int left() { return left; }
+
+    /** Whether it winds up and no longer turns after whoever it aims at. */
+    boolean aimLocked() { return phase == Phase.TELL && MoveRules.aimLocked(kind.weight, tempo, left); }
+
     /** Tests: straight into {@code k}'s strike, which does nothing by itself. */
     void strikeForTest(Kind k) {
         tell(k, () -> {});
@@ -179,6 +185,12 @@ final class CombatState {
     void aimAgain(LivingEntity at, double most) {
         lockedYaw = (float) MoveRules.turnToward(lockedYaw, MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()), most);
         hold(lockedYaw);
+    }
+
+    /** While it strikes: heads this way from now on. */
+    void heads(float yaw) {
+        lockedYaw = yaw;
+        hold(yaw);
     }
 
     /** Its head glints at the one it aims at. */
@@ -233,7 +245,7 @@ final class CombatState {
                 // The aim is locked: the head glints, white or red, for whoever it is about to hit.
                 if (left == MoveRules.aimLock(kind.weight, tempo)) glint();
                 if (--left <= 0) {
-                    set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
+                    set(Phase.STRIKE, dev.primordia.core.companion.ApexMoves.strikeLimit(kind));
                     strike.run();
                 }
             }

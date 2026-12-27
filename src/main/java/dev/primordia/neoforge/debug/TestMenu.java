@@ -148,7 +148,7 @@ final class TestMenu {
     private static Tab fight(ServerPlayer p) {
         List<Button> bosses = new ArrayList<>(), war = new ArrayList<>(), ships = new ArrayList<>();
         for (String b : TestTools.bosses().keySet())
-            bosses.add(go(title(b), "test boss " + b, b.equals("alpha") ? "A herd's leader from this biome" : b.equals("giant") ? "A roaming giant" : "The apex of " + title(b)));
+            bosses.add(go(title(b), "test boss " + b, b.equals("alpha") ? "A herd's leader from this biome" : b.equals("giant") ? "A roaming giant, a drifting one if you swim, or a burrowing one in a cave" : b.equals("reef") ? "The apex of the open sea: be in deep water" : b.equals("caves") ? "The apex of the caves: be in a high hall" : "The apex of " + title(b)));
         int n = 0;
         for (Map.Entry<String, String> e : SpaceTests.empires(p.server).entrySet()) {
             if (n++ >= 12) break;

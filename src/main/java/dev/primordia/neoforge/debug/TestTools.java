@@ -121,7 +121,7 @@ public final class TestTools {
             new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
             new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
-            new String[]{"test roam <lord|robbers|caravan|scores>", "the nearest city's lord or caravan sets out before you, robbers hide by its road, or what the nearest lord weighs"},
+            new String[]{"test roam <lord|robbers|caravan|scores|war|peace|enemy>", "the nearest city's lord or caravan sets out before you, robbers hide by its road, what the nearest lord weighs, or its side goes to war, makes peace, or an enemy lord comes"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
             new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
             new String[]{"test star <star>", "take the ship you pilot to a star"},
@@ -366,7 +366,7 @@ public final class TestTools {
         var town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) return SpaceTests.NO + "you have no town";
         if (!dev.primordia.neoforge.civ.rival.Demands.SITUATIONS.contains(what)) return SpaceTests.NO + "no such dealing";
-        return dev.primordia.neoforge.civ.rival.Demands.arrange(p.server, town.get(), what).map(at -> "Talk to the chief of " + at)
+        return dev.primordia.neoforge.civ.rival.Demands.arrange(p.server, town.get(), what).map(at -> "Talk to the governor of " + at)
                 .orElse(SpaceTests.NO + "your town needs to be stronger, or to have more cities near it");
     }
 
@@ -413,7 +413,9 @@ public final class TestTools {
         ServerLevel level = p.serverLevel();
         BlockPos at = DebugTools.inFront(p, 12);
         CreatureEntity c;
-        if (what.equals("giant")) c = dev.primordia.neoforge.progress.Giants.spawnAt(level, at);
+        if (what.equals("giant")) c = level.getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER) ? dev.primordia.neoforge.progress.Giants.spawnInSea(level, at)
+                : dev.primordia.neoforge.wild.spawn.SpawnProbe.inCave(level, p.blockPosition()) ? dev.primordia.neoforge.progress.Giants.spawnInCave(level, at)
+                : dev.primordia.neoforge.progress.Giants.spawnAt(level, at);
         else {
             c = Primordia.CREATURE.get().create(level);
             if (c == null) return SpaceTests.NO + "it could not be made";

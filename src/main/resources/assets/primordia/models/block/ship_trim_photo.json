@@ -1,0 +1,105 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "kit": "primordia:block/ship_trim_kit",
+    "face": "primordia:block/ship_trim_photo",
+    "particle": "primordia:block/ship_trim_kit"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        3.2,
+        -0.5
+      ],
+      "to": [
+        14.5,
+        12.8,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ],
+          "neoforge_data": {
+            "block_light": 9
+          }
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ],
+          "neoforge_data": {
+            "block_light": 9
+          }
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ],
+          "neoforge_data": {
+            "block_light": 9
+          }
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ],
+          "neoforge_data": {
+            "block_light": 9
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0.7,
+        -0.6
+      ],
+      "to": [
+        14,
+        15.3,
+        -0.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -174,7 +174,7 @@ public final class LoopGoals {
         long day = dev.primordia.neoforge.clock.WorldClock.day(p.server);
         if (lastGift.get().getOrDefault(p.getUUID(), -1L) == day) return;
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class,
-                p.getBoundingBox().inflate(CreatureGoals.GIFT_RANGE), c -> c.isAlive() && !c.isTame() && bond(p, c) == Bond.ALLIED)) {
+                p.getBoundingBox().inflate(CreatureGoals.GIFT_RANGE), c -> c.isAlive() && !c.isTame() && c.aboard() == null && bond(p, c) == Bond.ALLIED)) {
             lastGift.get().put(p.getUUID(), day);
             Progression.giveDna(p, CreatureGoals.GIFT_DNA, "gift from the " + c.getName().getString());
             p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,

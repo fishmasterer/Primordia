@@ -17,7 +17,7 @@ they chose. None of the numbers is playtested.
   Those who came to the town by themselves can't.
 - **For hire.** In every city that is no village somebody of another people waits at the Playhouse for a week (Recruits, Playhouse), the
   same for every player, with one skill at 20 to 35 and one at 10 to 20. Hiring costs 200 and 5 for each level of the two, and 20 a day
-  after that, both times `army_cost` in `civ_tuning.json` (3, so 1,050 to 1,425 and 60 a day) and from the town's fund. The record keeps the 20. Without pay for 3 dawns they leave, which is no death: they are a hero no more at
+  after that, both times `army_cost` in `civ_tuning.json` (1) and from the town's fund. The record keeps the 20. Without pay for 3 dawns they leave, which is no death: they are a hero no more at
   once, so their place and their pay are free. One who is parked in land that isn't loaded is an ordinary companion there from then on,
   with no skills and no talents.
 - One who is given away or set free is a hero no more.
@@ -36,7 +36,7 @@ Six, 0 to 100, and each grows only by doing it. Level = the root of points / 5. 
 | Fighting | Blows at something that fights | 20% more damage of their own |
 | Trading | Trades while they are with the player | 10% off recruits |
 | Governing | Leading a crew or the garrison of the town | 2 loyalty a day in the place they govern |
-| Healing | Being a town's Healer, and hurt troops in the party at dawn | 20% more of the hurt mend each dawn |
+| Healing | Being a town's Healer, and hurt troops in the party at dawn | A fifth more of the hurt mend each dawn |
 | Scouting | The way they walk with the player | 10% more pace |
 
 At 50 and at 100 a skill offers two talents (`HeroPerk` in code; players never read "perk"), of which one can be had, for good.
@@ -89,7 +89,7 @@ party then walks home by itself and joins the garrison, more than it has room fo
   food with a day's left.
 - **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
   tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to half its troops fall, the fewer the
-  weaker the other side was, and the loser 60%. As in any fight, most of those are only hurt. The rule is
+  weaker the other side was, and the loser 60%. Who of them dies goes by tier (`docs/knock-outs.md`), a tenth less often than in a fight that is seen, and a healer in their town counts a quarter. The rule is
   `core/civ/war/UnseenFight`, for any two parties that no player sees.
 - **They bring nothing yet.** A captain who wins alone brings neither loot nor captives.
 - **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together.

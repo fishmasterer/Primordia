@@ -294,51 +294,42 @@ def mouth_grazer():
 
 # ------------------------------------------------------------------------------------------------ eyes
 
-EYE = {  # K lid line, I iris, i shaded iris, P pupil, H catchlight, S socket skin; five wide, four tall
-    "round": ["KKKKKK", "iIHPIi", "IIPPII", ".IIII."],
-    "wide": ["KKKKKK", "IIHPII", "IIPPII", "......"],
-    "sleepy": ["LLLLLL", "KKKKKK", "IIHPII", ".IIII."],
-    "beady": [".KKKK.", "KIHPIK", ".IPPI.", "......"]}
+WHITE, SHADE = (0xF1, 0xEA, 0xDB), (0xB8, 0xB0, 0xA2)
+
+
+def flat(put):
+    """Paints every side of a box in one colour."""
+    def paint(s, u, v, w, h, d):
+        for x0, y0, fw, fh in faces(u, v, w, h, d).values():
+            for y in range(fh):
+                for x in range(fw): put(s, (x0 + x, y0 + y))
+    return paint
+
+
+def living_eye(p, at, size, v=0, iris=1, pupil=2):
+    """An eye that the game moves (LivingEye): its white at a place under the bone eye, and the colours of what lies over it. An iris
+    three wide is broad, a pupil one wide is a slit. Takes 32 by 11 pixels of the sheet, from row v."""
+    def white(s, u, v, w, h, d):
+        for name, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
+            for y in range(fh):
+                for x in range(fw):
+                    if name == "north": s.fixed(x0 + x, y0 + y, SHADE if y == 0 else WHITE)
+                    else: s.grey(x0 + x, y0 + y, 95, B)
+
+    def dark(s, u, v, w, h, d):
+        flat(lambda s, q: s.fixed(*q, PUPIL))(s, u, v, w, h, d)
+        x, y = faces(u, v, w, h, d)["north"][:2]; s.fixed(x, y, GLINT)
+    p.box("eye", list(at), list(size), white, uv=[0, v]); u = 0
+    for name, (w, h), paint in (("iris", (iris, 1), flat(lambda s, q: s.grey(*q, 95 if iris == 1 else 150, IRIS))), ("pupil", (pupil, 3), dark), ("lid", (1, 1), flat(lambda s, q: s.grey(*q, 150, B))),
+                                ("lid_line", (1, 1), flat(lambda s, q: s.grey(*q, 72, B))), ("lid_low", (1, 1), flat(lambda s, q: s.grey(*q, 160, B)))):
+        p.bone(name, "eye"); p.box(name, [-w / 2, -h / 2, at[2] - 0.2], [w, h, 1], paint, uv=[u, v + 6]); u += 2 * w + 2
 
 
 def eyes_basic():
-    """A round eye with an iris of the creature's own colour under a dark lid line. The same three pupils and four shapes."""
-    p = Part("eyes_basic"); p.bone("eye"); W, H, BW, BH = 6, 4, 14, 5
-    p.extra["primordia:frames"] = [BW, BH]; p.reserve = (70, BH * 12)
-
-    def pupil(rows, kind):
-        if kind == "round": return rows
-        out = []
-        for r in rows:
-            if kind == "slit": r = r.replace("IPPI", "IPII")
-            if kind == "bar": r = r.replace("IHPI", "IHII") if rows[2] != r else r
-            out.append(r)
-        return out
-
-    def frame(rows, f):
-        k = max(i for i, r in enumerate(rows) if "P" in r); w = [("." if ch == "." else "L") for ch in rows[k]]
-        if f == "half": return ["L" * 6 if i == 0 else "K" * 6 if i == 1 else r for i, r in enumerate(rows)]
-        if f == "closed": return ["".join(w) if i < k else "K" * 6 if i == k else "......" for i in range(4)]
-        if f == "happy": return ["LLLLLL", "LKKKKL", "K....K", "......"]
-        if f == "angry": return ["KKKKLL", rows[1][:4] + "KK"] + rows[2:]
-        return rows
-
-    def paint(s, u, v, w, h, d):
-        for si, st in enumerate(EYE):
-            for r, kind in enumerate(("round", "bar", "slit")):
-                for f, name in enumerate(("open", "half", "closed", "happy", "angry")):
-                    fc = faces(u + f * BW, v + (si * 3 + r) * BH, w, h, d)["north"]
-                    for y, row in enumerate(frame(pupil(EYE[st], kind), name)):
-                        for x, ch in enumerate(row):
-                            q = (fc[0] + x, fc[1] + y)
-                            if ch == "P": s.fixed(*q, PUPIL)
-                            elif ch == "H": s.fixed(*q, GLINT)
-                            elif ch == "I": s.grey(*q, 205, IRIS)
-                            elif ch == "i": s.grey(*q, 117, IRIS)
-                            elif ch == "K": s.fixed(*q, (0x1C, 0x17, 0x1B))
-                            elif ch == "L": s.grey(*q, 117, B)
-    p.box("eye", [-3, -2, -1], [W, H, 1], paint, uv=[0, 0])
-    finish(p, "EYES", 0.12, "eyes", 0.95, 5, True, view="mouth", min_w=64); grain("eyes_basic")
+    """A small, simple eye (Sky picked it from four, 27 Dec 2026): a white, shaded at the top, and a pupil in a dark iris and two lids of
+    hide that the game moves over it. No frames: every blink and mood is made by moving those."""
+    p = Part("eyes_basic"); p.bone("eye"); p.reserve = (32, 11); living_eye(p, (-2, -1.5, -1), (4, 3, 1))
+    finish(p, "EYES", 0.12, "eyes", 0.95, 5, True, view="mouth", min_w=32); grain("eyes_basic")
 
 
 # ------------------------------------------------------------------------------------------------ legs
@@ -669,8 +660,8 @@ ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded,
        tail_blade, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
-    import fine_mouths, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect  # noqa: E401
+    import fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect  # noqa: E401
     wanted = sys.argv[1:]
-    for part in ALL + [p for m in (fine_mouths, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect) for p in m.ALL]:
+    for part in ALL + [p for m in (fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect) for p in m.ALL]:
         if not wanted or part.__name__ in wanted:
             part()

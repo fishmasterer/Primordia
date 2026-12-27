@@ -32,13 +32,13 @@ import java.util.UUID;
  * @param bodies   the bodies of the species that are here
  * @param heroes   those who go with the player, and {@code leaders} who drills the garrison
  * @param held     the captives with the party, and {@code jail} those in the town's Jail
- * @param buyer    the city that buys captives from them now, "" without one, and {@code buyerId} which it is
+ * @param buyer    the city that buys captives from them now, "" without one
  * @param post     the city their town holds that they stand in, whose garrison is the one beside them
  * @param captain  the hero whose party {@code garrison} is instead, or {@link PartyActionPayload#GARRISON}
  */
 public record PartyPayload(boolean open, String town, String apart, Roster party, Roster garrison, String state, Numbers numbers, boolean commands, boolean spends,
                            List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders,
-                           Captives held, Captives jail, String buyer, UUID buyerId, Post post, UUID captain) implements CustomPacketPayload {
+                           Captives held, Captives jail, String buyer, Post post, UUID captain) implements CustomPacketPayload {
     /**
      * @param most    the most troops of the party, and {@code garrisonMost} of the garrison
      * @param day     the town's online day, by which wounds are told
@@ -80,7 +80,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         public static final Post NONE = new Post("", false, 0, 0);
     }
 
-    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", new UUID(0, 0), Post.NONE, PartyActionPayload.GARRISON);
+    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", Post.NONE, PartyActionPayload.GARRISON);
 
     public static final Type<PartyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "party"));
     public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.of(PartyPayload::write, PartyPayload::read);
@@ -97,7 +97,6 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         t.put("Jail", captives(m.jail));
         b.writeNbt(t);
         b.writeUtf(m.buyer);
-        b.writeUUID(m.buyerId);
         b.writeUtf(m.state);
         Numbers n = m.numbers;
         for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks, n.heroTroops, n.heroMorale, n.jailMost, n.purse}) b.writeInt(i);
@@ -139,14 +138,13 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         Roster party = new Roster(SquadNbt.readAll(t, "Party")), garrison = new Roster(SquadNbt.readAll(t, "Garrison"));
         Captives held = captives(t, "Held"), jail = captives(t, "Jail");
         String buyer = b.readUtf();
-        UUID buyerId = b.readUUID();
         String state = b.readUtf();
         int[] n = new int[16];
         for (int i = 0; i < n.length; i++) n[i] = b.readInt();
         Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14], n[15]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
-                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, buyerId, new Post(b.readUtf(), b.readBoolean(), b.readVarInt(), b.readVarInt()), b.readUUID());
+                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, new Post(b.readUtf(), b.readBoolean(), b.readVarInt(), b.readVarInt()), b.readUUID());
     }
 
     private static CompoundTag captives(Captives c) {

@@ -79,6 +79,7 @@ public final class ShipyardGameTests {
         Yard(GameTestHelper helper, ShipLayout design) {
             this.helper = helper;
             level = helper.getLevel();
+            noStorage(level, helper.absolutePos(new BlockPos(3, 1, 3)));
             p = TestPlayers.mock(helper);
             tribe = TownGameTests.chief(helper, p);
             Stages.completeCurrent(p);
@@ -91,6 +92,20 @@ public final class ShipyardGameTests {
             ship.setNoGravity(true);
             p.teleportTo(pad.getX() + 0.5, pad.getY() + 1, pad.getZ() + 2.5);
             p.getInventory().clearContent();
+        }
+
+        /**
+         * Takes away the chests an earlier test left round the pad. The dry dock pays from them and gives back to them, well
+         * beyond the test's own floor, so what it gives back would never reach the pilot.
+         */
+        private static void noStorage(ServerLevel level, BlockPos pad) {
+            int r = dev.primordia.core.voyage.ship.DeckRules.reach(ShipClass.C) + 2; // DryDock.CHESTS
+            for (int cx = pad.getX() - r >> 4; cx <= pad.getX() + r >> 4; cx++) for (int cz = pad.getZ() - r >> 4; cz <= pad.getZ() + r >> 4; cz++)
+                for (BlockPos b : List.copyOf(level.getChunk(cx, cz).getBlockEntities().keySet())) {
+                    if (!(level.getBlockEntity(b) instanceof net.minecraft.world.Container) || Math.abs(b.getY() - pad.getY()) > r) continue;
+                    level.removeBlockEntity(b); // first, so that nothing spills out of it
+                    level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
         }
 
         boolean refit(ShipLayout to) {

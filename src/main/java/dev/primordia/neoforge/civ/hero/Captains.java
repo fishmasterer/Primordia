@@ -16,6 +16,7 @@ import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.field.Fields;
@@ -278,14 +279,22 @@ public final class Captains {
         Random r = new Random(server.overworld().getRandom().nextLong());
         Collections.shuffle(own, r);
         Collections.shuffle(foes, r);
-        int dead = SquadRules.lost(f.own(), f.won()), theirDead = SquadRules.lost(f.foes(), !f.won());
-        for (int i = 0; i < f.own(); i++) Armies.fell(server, p, own.get(i), i < dead);
-        for (int i = 0; i < f.foes(); i++) RivalArmies.fell(server, a.id(), foes.get(i), i < theirDead);
+        Map<UUID, Integer> tiers = new HashMap<>();
+        for (var s : p.roster().stacks()) tiers.put(s.id(), s.rank().tier());
+        for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) tiers.put(u.squad().id(), u.squad().rank().tier());
+        WoundTuning wounds = WoundTuning.now();
+        boolean healer = Armies.healer(server, p);
+        for (UUID id : own.subList(0, f.own())) Armies.fell(server, p, id, r.nextDouble() < wounds.diesUnseen(tiers.get(id), healer));
+        for (UUID id : foes.subList(0, f.foes())) RivalArmies.fell(server, a.id(), id, r.nextDouble() < wounds.diesUnseen(tiers.get(id), false));
         Heroes.learn(server, h.id(), HeroSkill.FIGHTING, HeroRules.DAY / 2);
         ServerPlayer owner = player(server, p);
         if (owner != null) Notify.event(owner, "town", f.won() ? "civ.heroes.captain_won" : "civ.heroes.captain_lost", h.name(), city, f.own());
         RivalArmies.fought(server, a.id(), f.won() ? Armies.Outcome.LOST : Armies.Outcome.WON);
-        Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST);
+        Armies.fought(server, p, f.won() ? Armies.Outcome.WON : Armies.Outcome.LOST, RosterRules.won(power(own, tiers), power(foes, tiers), RosterRules.IN_THE_FIELD));
+    }
+
+    private static double power(List<UUID> who, Map<UUID, Integer> tiers) {
+        return who.stream().mapToDouble(id -> SquadRules.power(tiers.get(id))).sum();
     }
 
     /** What a captain's troops learn from so many foes nobody saw them meet, shared as at home ({@link Garrisons}). */

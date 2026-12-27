@@ -8,10 +8,9 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 
 ## Taken
 
-- **A won fight** with a party, on a battlefield or on the spot: half of the foes who are knocked out as it ends are caught (`TAKEN`), whoever it
-  happens to be. The leader chooses who of them comes along, as far as they can be guarded (`docs/loot.md`); until then, and if they never do, it is
-  the best of them. The dead are dead, and the other half gets away. A test battle against made-up foes gives none.
-- **A raid beaten off** by a town, if an army walked to it: half of the raiders who fell go to the town's Jail, as far as it has room.
+- **A won fight** with a party, on a battlefield or on the spot: all of the foes who are knocked out as it ends and live are caught. The leader chooses who of them comes along, as far as they can be guarded (`docs/loot.md`); until then, and if they never do, it is
+  the best of them. Whoever still stands gets away (Bannerlord catches a quarter of those). A test battle against made-up foes gives none.
+- **A raid beaten off** by a town, if an army walked to it: the raiders who fell and live go to the town's Jail, as far as it has room.
 - **Their side** misses them: a rival city has lost them, as it has its dead, and must hire others (`docs/city-sheet.md`). A player's troops are gone from their party.
 
 ## Held
@@ -19,15 +18,15 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 - **By a party:** one for every 2 of its troops (`GUARDS`). **In the Jail:** 16 for each Barracks of level 2 or 3 (`JAIL`).
 - Beside the roster, not in it: `Party.captives`, `Garrisons.Garrison.jail`. They don't fight, count for no strength, take no room from
   troops, learn nothing and are paid nothing. Their wounds are seen to at once.
-- **Dawn** (`Captured.dawn`): each eats one food. Those beyond the limit get away, those who won't serve first and of them the best. Then
+- **Dawn** (`Captured.dawn`): every 20 eat one food. Those beyond the limit get away, those who won't serve first and of them the best. Then
   each of the others may offer to serve: 40, 30, 20, 12, 6 or 3 in a hundred by tier. Whoever has offered stays willing.
 - A party that is beaten loses all of them. One that goes home puts them in the Jail, and those it has no room for get away at dawn.
 
 ## What to do with them
 
 - **Take them in:** the gold + on the Party screen makes those who offered into troops of the party or garrison, for nothing.
-- **Sell them** to any city or village: speak to its chief with the party beside you. It pays half the recruit price of their tier
-  (`docs/squads.md`), their own city all of it and they serve it again, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`)
+- **Sell them** to any city or village: speak to its chief with the party beside you. It pays a quarter of the recruit price of their tier
+  (`docs/squads.md`), as in Bannerlord, before the money scale. Those of its own serve it again. It goes to the town's fund (`MoneyRules.RANSOM`)
   and comes out of the city's market purse (`docs/city-prices.md`), which trade spends too: with that empty it buys no more until morning.
   The limit is on purpose: a small city can't afford a good captive, so the player carries them to a larger one, and ransom never becomes the best income.
 - **Let them go.**

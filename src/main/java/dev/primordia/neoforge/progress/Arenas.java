@@ -48,7 +48,10 @@ public final class Arenas {
             case PLAINS -> Blocks.HAY_BLOCK.defaultBlockState();
             case SWAMP -> Blocks.PACKED_MUD.defaultBlockState();
             case DESERT -> Blocks.CUT_SANDSTONE.defaultBlockState();
+            case SAVANNA -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
             case BADLANDS -> Blocks.RED_TERRACOTTA.defaultBlockState();
+            case REEF -> Blocks.BRAIN_CORAL_BLOCK.defaultBlockState();
+            case CAVES -> Blocks.DRIPSTONE_BLOCK.defaultBlockState();
         };
     }
 
@@ -59,8 +62,9 @@ public final class Arenas {
             case PLAINS -> Blocks.GRASS_BLOCK.defaultBlockState();
             case SWAMP -> Blocks.MUD.defaultBlockState();
             case SNOWY -> Blocks.SNOW_BLOCK.defaultBlockState();
-            case DESERT -> Blocks.SAND.defaultBlockState();
-            case BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
+            case DESERT, REEF -> Blocks.SAND.defaultBlockState();
+            case CAVES -> Blocks.STONE.defaultBlockState();
+            case SAVANNA, BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
         };
     }
 
@@ -72,7 +76,19 @@ public final class Arenas {
         return build(level, site, kind(level, site));
     }
 
+    /** The open sea's reef, in a sea a test made, with its highest water at {@code top}. */
+    public static BlockPos forTestsReef(ServerLevel level, BlockPos site, int top) { return ReefArena.build(level, site, top); }
+
+    /** The caves' hall, in rock a test made, with {@code floor} the middle block of its floor. */
+    public static BlockPos forTestsHall(ServerLevel level, BlockPos floor) { return HallArena.build(level, floor); }
+
+    /** The middle of a hall standing near here, or null. */
+    @javax.annotation.Nullable
+    public static BlockPos forTestsHallNear(ServerLevel level, int x, int z) { return HallArena.near(level, x, z); }
+
     public static BlockPos build(ServerLevel level, BlockPos site, ApexDesigns.Lair kind) {
+        if (kind == ApexDesigns.Lair.CAVES) return HallArena.build(level, site);
+        if (kind == ApexDesigns.Lair.REEF) return ReefArena.build(level, site);
         int r = ArenaRules.RADIUS;
         Kept kept = Kept.round(level, site, r + LairSites.SKIRT);
         BlockPos floor = site.atY(middleHeight(level, site, r, kept));
@@ -92,6 +108,7 @@ public final class Arenas {
                 ferns(level, floor, kept, earth);
             }
             case FOREST -> pillars(level, floor, kept, ArenaRules.TRUNK_HEIGHT, Blocks.OAK_LOG.defaultBlockState());
+            case SAVANNA -> pillars(level, floor, kept, ArenaRules.TRUNK_HEIGHT, Blocks.ACACIA_LOG.defaultBlockState());
             case SNOWY -> {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.ridge(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.RIDGE_HEIGHT, stone);
@@ -100,6 +117,7 @@ public final class Arenas {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.fallen(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.FALLEN_HEIGHT, stone);
             }
+            case REEF, CAVES -> {} // built above
         }
         LairSites.skirt(level, floor, r, fill, kept::at);
         return floor.above();

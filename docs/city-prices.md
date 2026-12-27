@@ -56,6 +56,11 @@ sum out again, and refuses it if the prices have moved.
 - **Weapons** the player has and nobody wears are under the goods. A market pays a quarter of what one is worth (`MarketRules.WEAPON`), the same in every
   city, out of the same purse. It never has them on sale. They count for no route, Trade bar or trade rank. The one picked is shown next to what the
   player fights with.
+- **Orders** are the left side's second heading. A city posts one order for a weapon every 3 days and keeps each open for 9, so it has 3 at most
+  (`core/civ/rival/WeaponOrders`). An order names a blade, and any weapon with it that is plain or better fits. It pays 1.5 times what the weapon is worth,
+  with better pieces than its blade counted as no better. That is six times what the market gives, and it doesn't come out of the purse. A level 1 city asks for
+  tiers I and II, the others for II and III. All players share a city's orders, and the first to bring a weapon fills one. The order that ends first takes the
+  best weapon in the trade. Only which ones were filled is saved.
 - The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, and each morning closes a quarter of the gap to a full one,
   and what towns buy adds to it. All towns share it.
 - A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
@@ -73,6 +78,32 @@ Goods travel by caravans that choose their own road: "Caravans" in [roaming-part
 prices and out of the same purse as everybody, and carry gluts off. In a sum over five cities, five caravans bring a wanted good from 2.1 to 1.4 times its usual price.
 Cities of the sea, the air and the deep send none: there a Merchant city and its partner send each other up to 3 crates a day of whatever makes the most, which arrive before dusk.
 The same goes for every city while `roamingParties` is off.
+
+## Workshops
+
+A player can own a workshop in a rival city, one in each, bought from the market keeper. Rules: `core/civ/rival/WorkshopRules`, tested by `./gradlew civTests`; the world side and the keeper's page are `neoforge/civ/rival/Workshops`.
+It has no store and no screen of its own: all it uses and makes goes through that market, at its prices and out of its purse, as in Bannerlord. Sums are before the world's money scale, and a fifth of Bannerlord's, as a caravan's are.
+
+| Workshop | Uses | Makes | Tools |
+| --- | --- | --- | --- |
+| Glassworks | sand | glass | 200 |
+| Weaving mill | string | white wool | 200 |
+| Tannery | wheat | leather | 200 |
+| Redstone mill | cobblestone | redstone | 600 |
+| Coppersmith | coal | copper | 600 |
+| Honey house | sugar cane | honeycomb | 1,000 |
+| Ironworks | coal | iron | 1,000 |
+
+- **A day**: two tries at dawn, and one more if the first try of the day before failed: a failed try is used up, and one after it is kept. A try turns half a crate into one crate. It stops when the market has nothing to use, when the goods would bring no more than 20 over what they take, when
+  the keeper can't pay, or when it can't pay itself. It pays a fifth of the keeper's cut.
+- **Money**: it starts with 2,000 and costs 20 a day whether it works or not. Its owner gets a fifth of what it has over 2,000 each dawn, whether they are on or not. Under 1,000 the owner's purse pays the 20 if it can. One that can't pay is sold.
+- **Price**: tools + (4,000 x the city's level + 2,000) / 5, so 2,200 to 3,000 at level 2. It sells for half of (tools + 100 x level + what it holds). Other tools cost their price, and what it holds stays.
+- **How many**: one, and one more for each trade rank. A city has room for 4 that players own. One in each city for a player is ours: Bannerlord only has the room of the city.
+- **War** between the city and the owner's town takes it at once with all it holds: when the town besieges the city, or is at war with the town that holds it. While nobody of the owner's town is on it only stands still, so a war declared
+  overnight takes nothing before anybody could sell it. That is ours, for servers. A siege by others has no rule of its own. A held city about to rise has nobody at work.
+- **Trade rank**: a fifth of the usual price of what it sells counts as profit.
+- **What it brings**, from a sum over five cities and all seven kinds: about 15 a day at the middle with no caravans and 32 with five, up to 88 for a kind that suits its city, so most pay for themselves in 40 to 120 days. A kind makes its own goods cheaper there.
+- **Not here yet**: bringing its goods from your own store, and sending what it makes there. Bannerlord has both.
 
 ## Knowing prices
 
@@ -100,21 +131,24 @@ The Market shows the rank under the player's name; point at it for what it gives
 | --- | --- | --- |
 | 1 | 500 | the Market shows what each good will cost tomorrow, if nobody trades there |
 | 2 | 2,500 | today's prices in every city the town has met, for Where to sell it |
-| 3 | 6,000 | 3% more for goods |
-| 4 | 12,000 | 5% more, instead |
+| 3 | 6,000 | nothing more of its own |
+| 4 | 12,000 | nothing more of its own |
+
+Each rank also takes something off the keeper's cut, both ways, and allows one more workshop. The cut is Bannerlord's `6% / (1 + 0.002 x skill)`, with 75 points of its Trade skill to a rank: 6%, 5.2%, 4.6%, 4.1% and 3.75%.
+It comes from the rank of the player who trades, on the Market screen only. Ranks 3 and 4 used to add 3% and 5% to what goods bring; that is gone, because Bannerlord has nothing like it.
 
 - **Profit** is what goods bring over what the player paid for them, before the world's money scale. The game remembers how many crates of each good they bought and for how much; those are sold
   first. Any other crate is from home, and a sixth of what it brings counts. A deal at a loss takes nothing away, so a rank is never lost.
 - The game counts crates bought against crates sold, at the average paid for that good. It doesn't follow the items: crates bought and then eaten, lost or given away still count as bought,
   so the next ones sold are measured against what those cost.
 - It belongs to the player, not the town. Only trades on the Market screen count, not crates handed over or carried by crews.
-- What rank 3 and 4 add is paid on top, not from the keeper's purse, together with a hero's selling talent, 12% at most, and never for goods bought in the same city that day.
+- What a hero's selling talent adds is paid on top, not from the keeper's purse, 12% at most, and never for goods bought in the same city that day.
 - **Pace**, from the sums of `TradePriceSim`: carrying goods between cities of level 2, one city a day, makes about 110 a day, and eight crates from home count for about 35. Both together take about 2, 7, 26 and 80 days.
 
 ## Saving
 
 World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
-caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries; the prices each player has seen; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

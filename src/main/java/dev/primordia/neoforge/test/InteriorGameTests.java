@@ -114,15 +114,19 @@ public class InteriorGameTests {
             in.setBlockAndUpdate(seat, Blocks.CHEST.defaultBlockState());
             ((ChestBlockEntity) in.getBlockEntity(seat)).setItem(0, new ItemStack(Items.EMERALD, 7));
             in.setBlockAndUpdate(deck, Interiors.WALL.get().defaultBlockState());
+            BlockPos floor = shell.all(Rooms.Piece.DECK_COCKPIT).stream().map(place).filter(q -> !q.equals(deck)).findFirst().orElseThrow();
+            in.setBlockAndUpdate(floor, in.getBlockState(floor).setValue(Interiors.DeckBlock.ZONE, dev.primordia.core.voyage.ship.Zone.NONE)); // from before a floor told what its room is for
             s.setOnGround(true);
             helper.assertTrue(Interiors.leave(p, true) && Interiors.enter(p, s), "Out and in again");
             helper.assertTrue(in.getBlockState(seat).is(Interiors.SEAT.get()) && in.getBlockState(deck).is(Interiors.DECK_COCKPIT.get()), "The new pieces are there");
             helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(6), e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 7).size() == 1, "And what the chest held is by the door");
+            helper.assertTrue(shell.all(Rooms.Piece.LIGHT).stream().allMatch(q -> in.getBlockState(place.apply(q)).getLightEmission(in, place.apply(q)) == 15), "The lamps give what crops need, however soft they look");
             shell.facing().forEach((q, side) -> helper.assertTrue(in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepX() == side.x
                     && in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepZ() == side.z, "It looks " + side));
             shell.looks().forEach((q, look) -> {
                 var as = in.getBlockState(place.apply(q));
                 helper.assertTrue(!as.hasProperty(Interiors.STYLE) || as.getValue(Interiors.STYLE) == look.style(), "It is fitted out as " + look.style());
+                helper.assertTrue(!as.hasProperty(Interiors.DeckBlock.ZONE) || as.getValue(Interiors.DeckBlock.ZONE) == look.zone(), "It is the floor of " + look.zone());
             });
             helper.assertTrue(in.getBlockEntity(one.apply(Rooms.Piece.HELM)) instanceof Interiors.PanelBlockEntity, "The helm has a screen");
             p.teleportTo(in, seat.getX() + 0.5, seat.getY() + 0.4, seat.getZ() + 0.5, 0, 0);
@@ -226,11 +230,15 @@ public class InteriorGameTests {
             ShipEntity s = y.ship;
             var server = p.server;
             s.forTestsLanded();
+            ShipDoor.Frame hull = Doorways.forTestsHull(s);
+            // It opens beyond the test's own floor, where a building of an earlier test may still stand.
+            BlockPos before = BlockPos.containing(hull.at(2, 0, 1)[0], hull.y() + 1, hull.at(2, 0, 1)[2]);
+            for (BlockPos b : BlockPos.betweenClosed(before.offset(-3, -1, -3), before.offset(3, 4, 3)))
+                if (!y.level.getBlockState(b).isAir()) y.level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             helper.assertTrue(Interiors.doorState(s).open(), "A ship that stands with its ramp down has an open door: " + Interiors.doorState(s));
             helper.assertTrue(Interiors.enter(p, s) && Interiors.leave(p, false), "Its rooms are there");
             int plot = record(p).plot();
             helper.assertTrue(Doorways.forTestsState(s, plot).open(), "And nothing stands in its doorway: " + Doorways.forTestsState(s, plot));
-            ShipDoor.Frame hull = Doorways.forTestsHull(s);
 
             // From near, whoever may board watches it; a stranger is sent nothing.
             put(p, hull.at(2, 0.3, 0));

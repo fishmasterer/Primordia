@@ -125,7 +125,7 @@ public final class BossBrain {
         if (boss.healerMark().comes(t)) {
             if (!combat.slotFree(t)) return;
             Kind in = BossMoves.closeIn(moves(), inReach(t), boss.distanceTo(t), k -> ready(k, t));
-            if (in == Kind.CHARGE && !boss.rush().divesAt(t)) return; // it walks up to them
+            if (in == Kind.CHARGE && !boss.rush().chargesAt(t)) return; // it walks up to them
             boss.healerMark().struckOut();
             make(BossMoves.Why.HEALER, in, t);
             return;
@@ -163,7 +163,7 @@ public final class BossBrain {
         if (!boss.phase().signs() || now() < signatureAt) return false;
         var s = boss.phase().signature();
         List<Kind> body = boss.fight().moves();
-        if (s == BossPhases.Signature.STORMCIRCLE && !boss.rush().divesAt(t)) return false;
+        if (s == BossPhases.Signature.STORMCIRCLE && !boss.rush().chargesAt(t)) return false;
         if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !footed() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
                 || boss.threat().dueABreak(t) || !boss.combat().slotFree(t)) return false;
         signatureAt = now() + BossPhases.SIGNATURE_EVERY_TICKS;
@@ -234,13 +234,22 @@ public final class BossBrain {
     /** Whether the move it is making is part of an ambush. */
     boolean ambushes() { return signing && boss.phase().signature() == BossPhases.Signature.AMBUSH; }
 
-    /** Whether the stomp it is making lands a second ring. */
+    /** Whether the stomp or the tail sweep it is making comes twice. */
     boolean secondRing() {
         return runs() && boss.isGiant() && boss.phase().now() >= 2;
     }
 
+    /** A giant of the sea sweeps its tail where one on land stomps. It has no earth to throw, so it surges at whoever shoots. */
+    private boolean seaGiant() { return boss.isGiant() && boss.isAquatic(); }
+
     /** Whether it answers shooters with earth. */
-    boolean throwsEarth() { return runs() && boss.isGiant() && boss.phase().now() >= 2; }
+    boolean throwsEarth() { return runs() && !seaGiant() && (!boss.burrows() || kit.keptAbove()) && boss.isGiant() && boss.phase().now() >= 2; }
+
+    /** Whether it goes under the ground and comes up beneath them instead. */
+    private boolean heaves() { return runs() && boss.burrows() && !kit.keptAbove() && boss.phase().now() >= 2; }
+
+    /** Whether it is a giant that has begun to answer whoever shoots at it. */
+    boolean mindsShots() { return throwsEarth() || heaves(); }
 
     private void make(BossMoves.Why because, Kind move, LivingEntity at) {
         begun(because, move);
@@ -289,12 +298,13 @@ public final class BossBrain {
     private List<Kind> moves() {
         List<Kind> body = boss.fight().moves();
         // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
-        Kind own = boss.isApex() ? ApexMoves.charges(boss.phase().signature()) ? Kind.CHARGE : null : boss.isGiant() ? Kind.STOMP : null;
+        Kind own = boss.isApex() ? ApexMoves.charges(boss.phase().signature()) ? Kind.CHARGE : null : boss.isGiant() ? seaGiant() ? Kind.TAIL_WAVE : Kind.STOMP : null;
         if (boss.isApex()) body = ApexMoves.moves(boss.phase().signature(), body);
-        if (own == null || body.contains(own) && !throwsEarth()) return body;
+        if (own == null || body.contains(own) && !throwsEarth() && !heaves()) return body;
         var all = new ArrayList<>(body);
         if (!all.contains(own)) all.add(own);
         if (throwsEarth()) all.add(Kind.EARTH);
+        if (heaves()) all.add(Kind.UPHEAVAL);
         return all;
     }
 
@@ -304,12 +314,13 @@ public final class BossBrain {
         boolean way = !boss.bossUnstick().stuck();
         return switch (k) {
             case SNAP -> true;
-            case CHARGE -> way && boss.chargeReady() && boss.rush().divesAt(t);
+            case CHARGE -> way && boss.chargeReady() && boss.rush().chargesAt(t);
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);
             case EARTH, BOULDER -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
             case DROP, DUST_STEP, PLOUGH, LAVA_TRAIL -> way && footed() && boss.partMoves().ready(k);
+            case UPHEAVAL -> footed() && kit.digs() && boss.partMoves().ready(k); // the ground is its way
             case SAND_SWIM -> way && footed() && kit.digs() && boss.partMoves().ready(k);
             case DUST_KICK -> way && boss.partMoves().ready(k) && boss.chargeReady(); // a charge comes out of the cloud
             default -> boss.partMoves().ready(k);
@@ -324,7 +335,7 @@ public final class BossBrain {
         LivingEntity by = shots.getLast().by;
         if (!boss.threat().canFight(by) || !boss.getSensing().hasLineOfSight(by) || boss.threat().dueABreak(by)) return null;
         boolean shot = BossMoves.answer(moves(), by.distanceTo(boss), k -> ready(k, by)) != Kind.CHARGE;
-        return shot || boss.bossUnstick().canReach(by) && boss.rush().divesAt(by) ? by : null;
+        return shot || boss.bossUnstick().canReach(by) && boss.rush().chargesAt(by) ? by : null;
     }
 
     private int crowd(LivingEntity t) {

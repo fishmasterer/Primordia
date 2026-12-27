@@ -1,0 +1,38 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "kit": "primordia:block/ship_trim_kit",
+    "face": "primordia:block/ship_trim_sign_quarters_left",
+    "particle": "primordia:block/ship_trim_kit"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        -7,
+        -2.05
+      ],
+      "to": [
+        16,
+        1,
+        -2.05
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 14
+      },
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

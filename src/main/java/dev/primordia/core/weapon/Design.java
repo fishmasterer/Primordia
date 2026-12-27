@@ -22,12 +22,23 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
     /** The same for jaws. */
     public static final Design FIRST_JAW = new Design(Piece.NIPPERS, Piece.PLAIN_BROW, Piece.BROAD_JAW, Piece.PLAIN_HINGE);
 
+    /** The same for a shooter. */
+    public static final Design FIRST_SHOOTER = new Design(Piece.SPLINTERS, Piece.PLAIN_MUZZLE, Piece.REED_BARREL, Piece.PLAIN_SAC);
+
     public static Design first(Family family) {
         return switch (family) {
             case CLAW -> FIRST;
             case TAIL -> FIRST_TAIL;
             case JAW -> FIRST_JAW;
+            case SHOOTER -> FIRST_SHOOTER;
         };
+    }
+
+    /** A simple one with this blade and everything else of its tier. */
+    public static Design of(Piece blade) {
+        Design d = first(blade.family);
+        for (Piece p : d.pieces()) if (p.slot != Slot.BLADE) d = d.with(p.at(blade.tier));
+        return d.with(blade);
     }
 
     public Design {

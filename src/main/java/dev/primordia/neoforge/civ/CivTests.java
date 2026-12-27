@@ -98,6 +98,7 @@ public final class CivTests {
                 case "diamond" -> diamond(p);
                 case "tails" -> tails(p);
                 case "jaws" -> jaws(p);
+                case "shooters" -> shooters(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -106,11 +107,17 @@ public final class CivTests {
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
-                case "city_prices" -> cityPrices(p);
+                case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "workshops" -> {
+                    String at = cityPrices(p);
+                    dev.primordia.neoforge.civ.rival.Workshops.forTestsNone(p);
+                    yield at;
+                }
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
+                case "wars" -> wars(p);
                 case "caravans" -> caravans(p);
                 case "siege" -> siege(p);
                 case "dawn_raid" -> dawnRaid(p);
@@ -128,6 +135,10 @@ public final class CivTests {
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
                 case "vehicle_wrecks" -> vehicleWrecks(p);
+                case "own_vehicles" -> ownVehicles(p);
+                case "hauling" -> hauling(p);
+                case "farm_vehicles" -> farmVehicles(p);
+                case "road_vehicles" -> roadVehicles(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -533,6 +544,19 @@ public final class CivTests {
         return "You have a won pair of jaws and two won pairs of claws";
     }
 
+    private static String shooters(ServerPlayer p) {
+        claws(p);
+        give(p, net.minecraft.world.item.Items.BONE, 32);
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.SHOOTER)) {
+            var with = Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:acid_sac").orElseThrow()));
+            if (!dev.primordia.neoforge.weapon.Weapons.fits(with, dev.primordia.core.weapon.Piece.Family.SHOOTER)) throw new Refused("take the Space part your body shoots from off first");
+            dev.primordia.neoforge.form.Forms.set(p, with);
+        }
+        won(p, dev.primordia.core.weapon.Piece.Family.SHOOTER, 2);
+        return "You have a won shooter and two won pairs of claws";
+    }
+
     private static String tails(ServerPlayer p) {
         claws(p);
         var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
@@ -559,6 +583,113 @@ public final class CivTests {
         give(p, Items.WHITE_WOOL, 16);
         give(p, Primordia.BONE_WHISTLE.get(), 1);
         return ready(p, t) + ". You carry a Vehicle Workshop";
+    }
+
+    /** A farm wagon before a ripe field, a stock wagon by two cows and a logging wagon before an oak, all the player's own. */
+    private static String farmVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos at = outside(p, level, t, -20);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-14, -1, -8), at.offset(14, 9, 18)))
+            level.setBlock(b, b.getY() < at.getY() ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-13, 0, 2), at.offset(-7, 0, 16))) {
+            level.setBlock(b.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
+            level.setBlock(b, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7), 2);
+        }
+        own(p, level, at.offset(-10, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON).hold().setItem(0, new ItemStack(Items.WHEAT_SEEDS, 32));
+        own(p, level, at.offset(0, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.STOCK_WAGON);
+        own(p, level, at.offset(9, 0, -4), dev.primordia.core.civ.vehicle.VehicleStarter.LOGGING_WAGON);
+        for (int x : new int[]{-3, 3}) net.minecraft.world.entity.EntityType.COW.spawn(level, at.offset(x, 0, 1), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE).getHolderOrThrow(net.minecraft.data.worldgen.features.TreeFeatures.OAK).value()
+                .place(level, level.getChunkSource().getGenerator(), level.random, at.offset(9, 0, 9));
+        to(p, level, at.offset(0, 0, -7));
+        p.setYRot(0);
+        return ready(p, t) + ". Three wagons of your own stand before you";
+    }
+
+    /** A caravan, and a loaded road wagon before a ditch, both the player's own, as night falls. */
+    private static String roadVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos at = outside(p, level, t, 25);
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-8, -4, -8), at.offset(12, 9, 30))) {
+            boolean ditch = b.getZ() >= at.getZ() + 10 && b.getZ() < at.getZ() + 16 && b.getY() >= at.getY() - 3;
+            level.setBlock(b, b.getY() < at.getY() && !ditch ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        }
+        var pans = own(p, level, at.offset(-3, 0, -2), dev.primordia.core.civ.vehicle.VehicleStarter.CARAVAN).galley().slots();
+        pans.setItem(0, new ItemStack(Items.RAW_IRON, 64));
+        pans.setItem(1, new ItemStack(Items.COAL, 8));
+        var road = own(p, level, at.offset(6, 0, -2), dev.primordia.core.civ.vehicle.VehicleStarter.ROAD_WAGON);
+        road.hold().setItem(0, new ItemStack(Items.STONE_BRICKS, 64));
+        road.hold().setItem(1, new ItemStack(Items.STONE_BRICKS, 64));
+        road.hold().setItem(2, new ItemStack(Items.OAK_PLANKS, 64));
+        level.setDayTime(level.getDayTime() / 24_000 * 24_000 + 12_600);
+        to(p, level, at.offset(0, 0, -7));
+        p.setYRot(0);
+        return ready(p, t) + ". A caravan and a road wagon of your own stand before you";
+    }
+
+    private static dev.primordia.neoforge.civ.vehicle.VehicleEntity own(ServerPlayer p, ServerLevel level, BlockPos at, dev.primordia.core.civ.vehicle.VehicleStarter of) {
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(of.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName(of.title);
+        var v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, at, design, null, 0);
+        if (v == null) throw new Refused("there is no room for a wagon by your Hall");
+        v.setOwner(p.getUUID());
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), v.getUUID(), of.title);
+        return v;
+    }
+
+    /** A crewed cart by a loading post with a full chest, and another post 40 blocks off. */
+    private static String hauling(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos hall = Towns.hallOf(t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName("Hauler");
+        var cart = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, hall.offset(5, 0, 5), design, t.id(), 0);
+        if (cart == null) throw new Refused("there is no room for a cart by your Hall");
+        dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(t.id(), cart.getUUID(), "Hauler");
+        BlockPos near = onGround(level, hall.offset(9, 0, 5)), far = onGround(level, hall.offset(45, 0, 5));
+        for (BlockPos at : List.of(near, far)) {
+            level.setBlockAndUpdate(at.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            dev.primordia.neoforge.civ.vehicle.LoadingPosts.put(p, level, at, at == near);
+        }
+        if (level.getBlockEntity(near.east()) instanceof net.minecraft.world.Container chest) for (int i = 0; i < 27; i++) chest.setItem(i, new ItemStack(Items.WHEAT, 64));
+        toHall(p, t);
+        if (dev.primordia.neoforge.civ.vehicle.Vehicles.boardGuards(p, cart) > 0) cart.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, p.getUUID());
+        give(p, dev.primordia.neoforge.Primordia.BONE_WHISTLE.get(), 1);
+        give(p, Items.WHEAT, 1);
+        return ready(p, t) + ". A cart stands here by a loading post, and another post is 45 blocks east";
+    }
+
+    /** Level enough land east of the town's last street, where it builds nothing. */
+    private static BlockPos outside(ServerPlayer p, ServerLevel level, Town t, int south) {
+        return onGround(level, Towns.hallOf(t).offset(CityPlan.edge(Towns.size(p.server, t).rings) + 30, 0, south));
+    }
+
+    private static BlockPos onGround(ServerLevel level, BlockPos at) {
+        level.getChunk(at);
+        return level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+    }
+
+    private static String ownVehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.CART_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p))).withName("Rover");
+        var rover = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, Towns.hallOf(t).offset(5, 0, 5), design, null, 0);
+        if (rover == null) throw new Refused("there is no room for a cart by your Hall");
+        rover.setOwner(p.getUUID());
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.keepsOwn(p.getUUID());
+        data.addVehicle(p.getUUID(), rover.getUUID(), "Rover");
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.civ.vehicle.Vehicles.FIELD_WORKSHOP_ITEM.get(), 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.OAK_LOG, 32);
+        give(p, Items.STICK, 32);
+        give(p, Items.IRON_INGOT, 32);
+        give(p, Items.CHEST, 4);
+        return ready(p, t) + ". A rover of your own stands here";
     }
 
     /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
@@ -696,8 +827,10 @@ public final class CivTests {
         toCity(p, t, c);
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
         give(p, want, 4 * TradeRoute.CRATE);
+        var orders = dev.primordia.neoforge.civ.rival.Markets.orders(server, c);
+        if (!orders.isEmpty()) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), orders.get(0).likely(), dev.primordia.core.weapon.Quality.FINE, "Redcrag");
         for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(server, p.getUUID(), tier, "Redcrag");
-        return "You are in " + c.name() + " with 2 won weapons and 4 crates of " + new ItemStack(want).getHoverName().getString();
+        return "You are in " + c.name() + " with " + (orders.isEmpty() ? "2 won weapons" : "3 won weapons, one of which the city ordered,") + " and 4 crates of " + new ItemStack(want).getHoverName().getString();
     }
 
     private static String bargain(ServerPlayer p) {
@@ -782,6 +915,23 @@ public final class CivTests {
                 .orElseThrow(() -> new Refused(c.name() + " has no lord to send out. Try Start as a new player"));
     }
 
+    /** The capital of {@link #lords}, at war with the nearest city of another side, which stands in the world too. */
+    private static String wars(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        lords(p);
+        Town t = anyTown(p);
+        RivalCity c = pair(server, t).get(0);
+        for (int i = 0; ; i++) {
+            RivalCity o = near(server, t, true, i); // refuses when there are none left
+            if (dev.primordia.neoforge.civ.war.RealmWars.side(server, o.id()).equals(dev.primordia.neoforge.civ.war.RealmWars.side(server, c.id()))) continue;
+            meet(server, t, o);
+            if (built(server, t, o, CitySize.TOWN).isEmpty()) continue;
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, c.id(), o.id());
+            if (!dev.primordia.neoforge.civ.war.RealmWars.atWar(server, c.id(), o.id())) continue;
+            return Civilizations.label(server, c) + " is at war with " + String.join(" and ", dev.primordia.neoforge.civ.war.RealmWars.enemies(server, c.id())) + ". You stand outside " + c.name();
+        }
+    }
+
     private static String caravans(ServerPlayer p) {
         lords(p);
         dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
@@ -794,13 +944,25 @@ public final class CivTests {
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
         MinecraftServer server = p.server;
+        if (what.equals("war") || what.equals("peace") || what.equals("enemy")) {
+            boolean begin = what.equals("war");
+            RivalCity[] two = dev.primordia.neoforge.civ.war.RealmWars.forTestsNear(p, !begin).orElse(null);
+            if (two == null) return NO + (begin ? "no two sides that could go to war are here" : "the nearest city's side is at war with nobody. Press Go to war first");
+            if (what.equals("enemy")) {
+                var r = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, two[1].id(), p.getX() + p.getLookAngle().x * 30, p.getZ() + p.getLookAngle().z * 30);
+                return dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + " of the enemy is 30 blocks ahead, " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong";
+            }
+            if (begin) dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, two[0].id(), two[1].id());
+            else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
+            return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
+        }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy");
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
@@ -934,7 +1096,7 @@ public final class CivTests {
         relation(server, t, c, 50);
         Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
         toCity(p, t, c);
-        return "You are in " + c.name() + ". Its chief stands by its Hall";
+        return "You are in " + c.name() + ". Its governor stands by its Hall";
     }
 
     private static String raid(ServerPlayer p) {

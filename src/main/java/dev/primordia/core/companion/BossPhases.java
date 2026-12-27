@@ -102,6 +102,8 @@ public final class BossPhases {
         DEATH_GLIDE(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE, Kind.POUNCE),
         /** Undertow: a pull that draws everyone in, then a bite. */
         PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
+        /** Tidecrown Elder: what the Old One did in the Tide Pool, one after another: it drinks the water in, sweeps its tail and comes. */
+        OLD_TIDE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.TAIL_WAVE, Kind.CHARGE),
         /** Highwing: three dives in a row, and then it lies worn out. An arch it hits ends it. */
         STORMCIRCLE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE),
         /** Stillwarden: its lantern goes dark, and flashes for each of the legs that come down, twice over. */
@@ -122,6 +124,10 @@ public final class BossPhases {
         DEEP_CROAK(ApexMoves.CROAK_REACH, Kind.CROAK, Kind.FLOP, Kind.TONGUE),
         /** Goldenreap: it waits for the first to move, then mows and snaps. Nobody moved: it stands there open instead. */
         HARVEST(ApexMoves.STILL_REACH, Kind.STILLNESS, Kind.MOW, Kind.SCYTHE),
+        /** Nightbellow: every light goes out, and in the dark it charges and brings the roof down. A pillar stuns it all the same. */
+        NIGHTFALL(StageGoals.CHARGE_MAX, Kind.SNUFF, Kind.CHARGE, Kind.EMBERS),
+        /** Sunmane Sovereign: blazes at whoever looks, leaps at whoever is alone, and swats them. */
+        HIGH_NOON(ApexMoves.PRIDE_MAX, Kind.HIGH_NOON, Kind.PRIDE, Kind.SWAT),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

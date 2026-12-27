@@ -35,6 +35,7 @@ import static dev.primordia.core.civ.vehicle.VehicleTuning.*;
  * @param steps     whether it steps up a whole block
  * @param rail      whether it runs on rails: its speed is what it does there
  * @param bore      whether it digs tunnels
+ * @param crates    whether it carries cargo parts, which hold its speed down
  * @param heavy     whether it is over {@link VehicleTuning#HEAVY}
  * @param engine    whether it has an engine
  * @param power     its purpose parts' power
@@ -43,7 +44,7 @@ import static dev.primordia.core.civ.vehicle.VehicleTuning.*;
  * @param buildTicks how long the Workshop takes
  */
 public record FrameStats(Domain domain, int weight, int pull, double speed, double openSea, double airSpeed, double rough, int carry, int floats, int lift,
-                         int hull, int cargo, int seats, int turn, boolean steps, boolean rail, boolean bore, boolean heavy, boolean engine, int power, int voice, Purpose purpose,
+                         int hull, int cargo, int seats, int turn, boolean steps, boolean rail, boolean bore, boolean crates, boolean heavy, boolean engine, int power, int voice, Purpose purpose,
                          int buildTicks) {
 
     /** What a vehicle is for. Its parts say: a weapon before all, then what sways, then what harvests, then what carries. */
@@ -56,6 +57,9 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
             this.title = title;
         }
     }
+
+    /** The cap of one without crates. */
+    private static final double FREE = Double.MAX_VALUE;
 
     public static FrameStats of(ShipLayout l) {
         List<VehiclePartSpec> all = specs(l);
@@ -88,27 +92,31 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         }
         boolean armed = any(all, Group.FIGHT), flies = domain == Domain.AIR, heavy = weight > HEAVY;
         double over = Math.max(0, weight - pull) / OVER_A_SPEED;
+        double cap = crate ? VehicleRules.CARGO_SPEED_CAP : FREE;
         double ground = switch (domain) {
-            case SEA -> speed(top(all, Group.BOAT), over, crate, 1);
-            case AIR -> top(all, Group.WHEELS) == 0 && floats > 0 && wing > 0 ? speed(FLOATS_TOP, over, crate, 1) : speed(top(all, Group.WHEELS), over, crate, steps ? VehicleRules.LEGS_FACTOR : 1);
-            default -> speed(top(all, Group.WHEELS), over, crate && !rail, steps ? VehicleRules.LEGS_FACTOR : 1);
+            case SEA -> speed(top(all, Group.BOAT), over, cap, 1);
+            case AIR -> top(all, Group.WHEELS) == 0 && floats > 0 && wing > 0 ? speed(FLOATS_TOP, over, cap, 1) : speed(top(all, Group.WHEELS), over, cap, steps ? VehicleRules.LEGS_FACTOR : 1);
+            default -> {
+                int top = top(all, Group.WHEELS), road = rail || steps || top == 0 ? 0 : VehicleRules.ROAD_BONUS;
+                yield Math.min(speed(top, over, FREE, 1) + road, crate && !rail ? VehicleRules.CARGO_ROAD_CAP : FREE) * (steps ? VehicleRules.LEGS_FACTOR : 1);
+            }
         };
         int air = 0;
         for (VehiclePartSpec s : all) if (s.group() == Group.AIR && s.moves()) air = Math.max(air, s.driven() && bag > 0 ? BALLOON_TOP : s.top());
         int crew = Math.min(MOST_SEATS, row ? seats - 1 : seats);
         Purpose purpose = armed ? Purpose.MILITARY : any(all, Group.SWAY) ? Purpose.MISSIONARY : any(all, Group.HARVEST) ? Purpose.HARVESTER : any(all, Group.TRADE) ? Purpose.TRADER : Purpose.NONE;
-        return new FrameStats(domain, weight, pull, ground, domain == Domain.SEA && ground > 0 ? speed(top(all, Group.BOAT) + sail, over, crate, 1) : ground,
-                flies ? speed(air, over, crate, 1) : 0, steps ? 1 : rough, carry, floats, wing > 0 ? wing : burner ? bag : 0,
+        return new FrameStats(domain, weight, pull, ground, domain == Domain.SEA && ground > 0 ? speed(top(all, Group.BOAT) + sail, over, cap, 1) : ground,
+                flies ? speed(air, over, cap, 1) : 0, steps ? 1 : rough, carry, floats, wing > 0 ? wing : burner ? bag : 0,
                 Math.min(MOST_HULL, (int) Math.round(hull * (domain == Domain.SEA ? SEA_HULL : domain == Domain.AIR ? AIR_HULL : 1))), cargo, Math.max(1, crew), !flies ? heavy ? TURN_HEAVY : TURN_LIGHT : wing > 0 ? TURN_PLANE + turn : TURN_BALLOON,
-                steps, rail, bore, heavy, engine, power, armed ? 0 : voice, purpose,
+                steps, rail, bore, crate, heavy, engine, power, armed ? 0 : voice, purpose,
                 flies ? AIR_BUILD_TICKS : heavy ? VehicleRules.HEAVY_BUILD_TICKS : VehicleRules.LIGHT_BUILD_TICKS);
     }
 
-    /** Blocks a second with this top speed: a speed less for each {@link VehicleTuning#OVER_A_SPEED} over, never under the least, never over what crates allow. */
-    private static double speed(int top, double over, boolean crate, double share) {
+    /** Blocks a second with this top speed: a speed less for each {@link VehicleTuning#OVER_A_SPEED} over, never under the least, never over {@code cap}. */
+    private static double speed(int top, double over, double cap, double share) {
         if (top == 0) return 0;
         double v = Math.max(VehicleRules.MIN_SPEED, top - over);
-        return (crate ? Math.min(v, VehicleRules.CARGO_SPEED_CAP) : v) * share;
+        return Math.min(v, cap) * share;
     }
 
     /** The top speed of what moves it this way: the slowest of them, or 0 with none. */
@@ -139,10 +147,17 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         if (domain == Domain.SEA) return water ? g == VehicleRules.Ground.OPEN_SEA ? openSea : speed : g == VehicleRules.Ground.AIR ? speed : speed * 0.1;
         return switch (g) {
             case ROAD, RAIL -> speed;
-            case AIR -> domain == Domain.AIR ? airSpeed : speed;
-            case ROUGH -> speed * rough;
-            case OPEN_SEA, RIVER -> domain != Domain.AIR ? speed * 0.25 : floats > 0 ? speed : Math.max(1, speed * 0.25);
+            case AIR -> domain == Domain.AIR ? airSpeed : offRoad();
+            case ROUGH -> offRoad() * rough;
+            case OPEN_SEA, RIVER -> domain != Domain.AIR ? offRoad() * 0.25 : floats > 0 ? speed : Math.max(1, speed * 0.25);
         };
+    }
+
+    /** What it does off a road before the ground slows it: wheels lose what a road gives them, and crates hold it to less. */
+    private double offRoad() {
+        if (domain != Domain.LAND || speed == 0) return speed;
+        double plain = steps ? speed : speed - VehicleRules.ROAD_BONUS;
+        return crates ? Math.min(plain, VehicleRules.CARGO_SPEED_CAP * (steps ? VehicleRules.LEGS_FACTOR : 1)) : plain;
     }
 
     /** Whether only a large body can drive it. */
@@ -241,7 +256,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
     public static boolean taps(ShipLayout l) {
-        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore());
+        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore() && s.work() == null);
     }
 
     /**
@@ -253,7 +268,40 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
      * @param floor  how far under it the feet have room to hang
      * @param stands whether it is a perch to stand on
      */
-    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands) {}
+    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands, boolean closed) {}
+
+    /** Where each animal in its pen stands, across, up and along from the vehicle's foot in blocks; empty without a pen. */
+    public static List<double[]> stalls(ShipLayout l) {
+        Placed pen = l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.work() == Work.PEN).orElse(false)).findFirst().orElse(null);
+        if (pen == null) return List.of();
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        double size = size(l), x = pen.cells().stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = pen.cells().stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0);
+        int y = pen.cells().stream().mapToInt(ShipLayout.Cell::y).min().orElse(0);
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < Work.PEN_ROOM; i++) {
+            double[] at = Work.stall(i);
+            out.add(new double[]{size * (x + at[0] + o[0] / ShipLayout.WIDE), size * (y + 2 / 16.0 + o[1] / ShipLayout.HIGH), size * (z + at[1] + o[2] / ShipLayout.WIDE)});
+        }
+        return out;
+    }
+
+    /** Where those who sleep in its bunks lie, across, up and along from the vehicle's foot in blocks; empty without a bunk. */
+    public static List<double[]> bunks(ShipLayout l) {
+        float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        double size = size(l);
+        List<double[]> out = new ArrayList<>();
+        for (Placed bunk : l.modules()) {
+            if (VehicleParts.spec(bunk).map(s -> s.comfort() != Comfort.BUNK).orElse(true)) continue;
+            double x = bunk.cells().stream().mapToDouble(c -> c.x() + 0.5).average().orElse(0), z = bunk.cells().stream().mapToDouble(c -> c.z() + 0.5).average().orElse(0);
+            int y = bunk.cells().stream().mapToInt(ShipLayout.Cell::y).min().orElse(0);
+            for (int i = 0; i < Comfort.SLEEPERS; i++)
+                out.add(new double[]{size * (x + o[0] / ShipLayout.WIDE), size * (y + BERTHS[i] / 16.0 + o[1] / ShipLayout.HIGH), size * (z + o[2] / ShipLayout.WIDE)});
+        }
+        return out;
+    }
+
+    /** How high the mattresses of a bunk are, in its file's pixels. */
+    private static final double[] BERTHS = {6, 19};
 
     /** Where its riders sit, the driver first and then from the front back. */
     public static List<Place> seats(ShipLayout l) {
@@ -275,7 +323,8 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 double[] high = high(p, side);
                 out.add(new Place(size * (c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE), size * (c.y() + o[1] / ShipLayout.HIGH) + px * high[0],
                         size * (c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE), p.turn(), high[1] < 0 ? ROOM : Math.min(ROOM, px * (high[1] - high[0])),
-                        size * (pair ? 2 * SIDE + 0.1 : 0.9), px * high[0], high[0] <= PERCH));
+                        size * (pair ? 2 * SIDE + 0.1 : 0.9), px * high[0], high[0] <= PERCH,
+                        VehicleParts.spec(p).orElseThrow().comfort() == Comfort.CABIN));
             }
         }
         return out;
@@ -321,7 +370,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 z = i == 0 ? f.hl() - 0.28 : f.hl() - 0.35 - (i + 1) / 2 * 0.9;
                 floor = i == 0 ? 0.455 : 0;
             }
-            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false));
+            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false, false));
         }
         return out;
     }

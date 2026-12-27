@@ -8,7 +8,7 @@ Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game re
 | Food | days its stock of food lasts | days its store lasts |
 | Order | its people's mood (`PreachRules.mood`) | its Mood; left out with moods off |
 | Garrison | its guards fit to fight, in squads, and how many are hurt | its Guards |
-| Militia | those who join a siege's rally: half the garrison (`GuardRules.militia`) | on the town sheet only |
+| Militia | those who join a siege's rally: half the garrison and 20 at the most (`GuardRules.militia`) | on the town sheet only |
 
 Order is the mood under one name, not a third number beside mood and loyalty. A held city's loyalty is still its own thing.
 

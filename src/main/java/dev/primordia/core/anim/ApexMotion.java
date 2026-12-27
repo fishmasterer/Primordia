@@ -717,6 +717,60 @@ public final class ApexMotion {
                     beat(36, LEAN, -0.2, REACH, 0.12, SINK, 0.1, ARMS, 0.6, ELBOW, 0, HEAD, 0.3),
                     over(60))));
 
+    /** Nightbellow: a hunched back, a deep throat. It fills, and empties. */
+    private static final Map<Kind, Clip> BELLOW = new EnumMap<>(Map.of(
+            // Draws a long breath with its head down, then throws it up and lets go; the roar shakes it from end to end.
+            Kind.SNUFF, new Clip(false, READY,
+                    beat(-0.7, SINK, 0.14, HEAD, 0.3, FLARE, 0.5),
+                    beat(-0.3, SINK, 0.24, LEAN, -0.1, HEAD, 0.55, FLARE, 1),
+                    beat(-0.1, SINK, 0.26, LEAN, -0.14, HEAD, 0.6, FLARE, 1),
+                    beat(0, LEAN, 0.2, REACH, 0.1, HEAD, -0.55, JAW, 1.1, FEET, 0.4),
+                    beat(6, LEAN, 0.22, REACH, 0.12, HEAD, -0.6, JAW, 1.15, TWIST, 0.06, FEET, 0.4),
+                    beat(12, LEAN, 0.2, REACH, 0.1, HEAD, -0.5, JAW, 1, TWIST, -0.06),
+                    over(24))));
+    /** The Sunmane Sovereign: never in a hurry, head high, until it is all at once in the air. */
+    private static final Map<Kind, Clip> SUN = new EnumMap<>(Map.of(
+            // Sits back on its haunches and hits like a cat: one paw across, and then the other with its whole back behind it.
+            Kind.SWAT, new Clip(false, READY,
+                    beat(-0.55, LEAN, 0.16, REACH, -0.08, TWIST, 0.2, SPIN, 14, HEAD, -0.15, FEET, 0.6, TAIL, 0.3, CURL, 0.4),
+                    beat(-0.15, LEAN, 0.24, REACH, -0.12, TWIST, 0.3, SPIN, 24, HEAD, -0.2, FEET, 1, TAIL, 0.35, CURL, 0.7, JAW, 0.2),
+                    beat(0, LEAN, 0.06, REACH, 0.12, TWIST, -0.2, SPIN, -14, HEAD, 0.1, FEET, 0.6, JAW, 0.5, TAIL, 0.2, CURL, -0.4),
+                    beat(3, LEAN, 0.02, REACH, 0.1, TWIST, -0.3, SPIN, -24, HEAD, 0.15, FEET, 0.2, JAW, 0.4, CURL, -0.7),
+                    beat(9, LEAN, 0.32, REACH, -0.14, TWIST, -0.38, SPIN, -34, HEAD, -0.25, FEET, 1, TAIL, 0.5, CURL, -0.9, JAW, 0.7),
+                    beat(13, LEAN, 0.02, REACH, 0.2, TWIST, 0.28, SPIN, 20, HEAD, 0.2, FEET, 0.5, JAW, 0.9, TAIL, 0.1, CURL, 0.7),
+                    beat(17, SINK, 0.1, REACH, 0.14, TWIST, 0.34, SPIN, 30, HEAD, 0.25, JAW, 0.5, CURL, 0.9),
+                    over(30)),
+            // Down in the grass, hindquarters treading, tail twitching; then one long leap that comes down paws first.
+            Kind.PRIDE, new Clip(false, READY,
+                    beat(-0.65, SINK, 0.26, REACH, -0.08, HEAD, -0.1, TAIL, 0.1, CURL, 0.5),
+                    beat(-0.45, SINK, 0.3, REACH, -0.1, TWIST, 0.06, HEAD, -0.12, TAIL, 0.1, CURL, -0.5),
+                    beat(-0.28, SINK, 0.32, REACH, -0.12, TWIST, -0.06, HEAD, -0.14, TAIL, 0.12, CURL, 0.5),
+                    beat(-0.1, SINK, 0.36, REACH, -0.18, HEAD, -0.15, TAIL, 0.1, CURL, -0.2),
+                    beat(0, LEAN, 0.4, REACH, 0.14, HEAD, -0.2, TAIL, -0.3, FEET, 1, JAW, 0.3),
+                    beat(7, LEAN, 0.12, REACH, 0.14, HEAD, 0, TAIL, 0.3, FEET, 1, JAW, 0.9, KICK, 0.6),
+                    beat(14, LEAN, -0.26, REACH, 0.1, HEAD, 0.1, TAIL, 0.8, FEET, 0.8, JAW, 1),
+                    beat(17, SINK, 0.32, LEAN, -0.08, HEAD, 0.35, TAIL, 0.5, JAW, 0.2),
+                    beat(23, SINK, 0.2, HEAD, 0.2, TAIL, 0.2),
+                    over(34)),
+            // Strikes its tail on the ground until it catches, then runs low with it dragging behind.
+            Kind.GRASS_FIRE, new Clip(true, READY,
+                    beat(-0.7, SINK, 0.08, HEAD, -0.1, TAIL, 0.9, YAW, 0.5, CURL, 0.3),
+                    beat(-0.55, SINK, 0.12, HEAD, 0.05, TAIL, -0.3, YAW, 0.5, CURL, 0.2),
+                    beat(-0.4, SINK, 0.08, HEAD, -0.1, TAIL, 0.9, YAW, -0.5, CURL, -0.3),
+                    beat(-0.22, SINK, 0.12, HEAD, 0.05, TAIL, -0.3, YAW, -0.5, CURL, -0.2, JAW, 0.4),
+                    beat(0, SINK, 0.16, REACH, 0.06, HEAD, 0.2, TAIL, -0.4, TWIST, 0.08, JAW, 0.3),
+                    beat(5, SINK, 0.08, HEAD, 0, TAIL, -0.1),
+                    over(16)),
+            // Walks its front up, draws its head right down against its chest, and throws it back.
+            Kind.HIGH_NOON, new Clip(false, READY,
+                    beat(-0.7, SINK, 0.1, REACH, -0.08, HEAD, 0.6, TAIL, 0.2),
+                    beat(-0.3, SINK, 0.16, REACH, -0.14, HEAD, 0.85, TAIL, 0.1, CURL, 0.3),
+                    beat(-0.08, SINK, 0.18, REACH, -0.16, HEAD, 0.9, TAIL, 0.1, CURL, -0.3),
+                    beat(0, LEAN, 0.2, REACH, 0.08, HEAD, -0.5, JAW, 0.9, FEET, 0.4, TAIL, 0.7),
+                    beat(8, LEAN, 0.24, REACH, 0.06, HEAD, -0.6, JAW, 1, FEET, 0.5, TAIL, 0.8),
+                    beat(22, LEAN, 0.18, REACH, 0.04, HEAD, -0.5, JAW, 0.9, FEET, 0.2, TAIL, 0.7),
+                    over(36))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -729,6 +783,7 @@ public final class ApexMotion {
             case "ribwalker" -> RIBWALKER.get(k);
             case "warden" -> WARDEN.get(k);
             case "undertow" -> UNDERTOW.get(k);
+            case "elder" -> k == Kind.BUBBLES ? MIRE.get(k) : k == Kind.DEATH_ROLL ? null : UNDERTOW.get(k); // it swims as Undertow does
             case "cinder" -> CINDER.get(k);
             case "rime" -> RIME.get(k);
             case "gloam" -> GLOAM.get(k);
@@ -738,6 +793,8 @@ public final class ApexMotion {
             case "hart" -> HART.get(k);
             case "mire" -> MIRE.get(k);
             case "mantis" -> MANTIS.get(k);
+            case "bellow" -> k == Kind.RAKE ? STALKER.get(k) : k == Kind.EMBERS ? CINDER.get(k) : BELLOW.get(k);
+            case "sun" -> SUN.get(k);
             default -> null;
         };
     }

@@ -3,7 +3,6 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.WreckRules;
-import dev.primordia.core.claim.Claimant;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.war.TownWars;
@@ -49,11 +48,8 @@ public final class Wrecks {
             ItemStack s = v.hold().removeItemNoUpdate(i);
             if (!s.isEmpty()) out.add(s);
         }
-        VehicleRules.wreck(v.design()).forEach((key, n) -> {
-            Item item = Vehicles.representative(key);
-            if (item == Items.AIR) return;
-            for (int left = n; left > 0; left -= item.getDefaultMaxStackSize()) out.add(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
-        });
+        out.addAll(v.galley().empty());
+        out.addAll(Vehicles.stacks(VehicleRules.wreck(v.design())));
         return out;
     }
 
@@ -105,7 +101,7 @@ public final class Wrecks {
         VehicleSavedData data = VehicleSavedData.get(server);
         long now = now(server);
         for (UUID town : data.townsWithWrecks()) for (Wreck w : data.wrecks(town)) {
-            boolean orphan = TownSavedData.get(server).get(town).isEmpty();
+            boolean orphan = !Owners.stands(server, town);
             if (w.hold.isEmpty()) {
                 data.removeWreck(w.id);
                 discard(server, w);
@@ -136,7 +132,7 @@ public final class Wrecks {
 
     /** Whether a place is the town's or nobody's: a pad that another town has since taken is no home, and nor are the chests by it. */
     private static boolean ours(MinecraftServer server, GlobalPos at, UUID town) {
-        return Claims.ownerAt(server, at.dimension(), at.pos()).map(new Claimant(Claimant.SETTLEMENT, town)::equals).orElse(true);
+        return Owners.free(server, town, at);
     }
 
     /** Takes what is in a wreck to the chests by its home pad, and sets down there what they have no room for, where it stays until somebody takes it. */
@@ -145,7 +141,7 @@ public final class Wrecks {
         if (all.isEmpty()) return;
         GlobalPos hall = TownSavedData.get(server).get(town).map(Town::hall).map(h -> GlobalPos.of(
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(h.dim())), new BlockPos(h.x(), h.y(), h.z()))).orElse(null);
-        GlobalPos to = hall == null ? w.at : w.home.filter(h -> Tows.stands(server, h) && ours(server, h, town)).orElse(hall);
+        GlobalPos to = !Owners.stands(server, town) ? w.at : w.home.filter(h -> Tows.stands(server, h) && ours(server, h, town)).orElse(hall == null ? w.at : hall);
         ServerLevel level = server.getLevel(to.dimension());
         if (level == null) {
             to = w.at;
@@ -156,11 +152,11 @@ public final class Wrecks {
             to = GlobalPos.of(level.dimension(), level.getSharedSpawnPos());
         }
         Errands.hold(level, to.pos());
-        List<ItemStack> left = level.getBlockState(to.pos()).is(Vehicles.WORKSHOP.get()) ? Pads.store(level, to.pos(), all) : all;
+        List<ItemStack> left = level.getBlockState(to.pos()).getBlock() instanceof VehicleWorkshopBlock ? Pads.store(level, to.pos(), all) : all;
         BlockPos by = to.pos();
         double y = Math.max(by.getY() + 1, level.getMinBuildHeight());
         if (to.equals(w.at)) y = w.y + 0.2;
-        else if (!level.getBlockState(by).is(Vehicles.WORKSHOP.get())) y = Math.max(y, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, by.getX(), by.getZ()));
+        else if (!(level.getBlockState(by).getBlock() instanceof VehicleWorkshopBlock)) y = Math.max(y, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, by.getX(), by.getZ()));
         for (ItemStack s : left) {
             ItemEntity e = new ItemEntity(level, by.getX() + 0.5, y, by.getZ() + 0.5, s, 0, 0.1, 0);
             e.setUnlimitedLifetime();
@@ -169,10 +165,15 @@ public final class Wrecks {
         tell(server, town, "civ.vehicles.wreck.home", w.name());
     }
 
+    /** Whether a player's town is at war with the one whose wreck it is, or that its owner lives in. */
+    private static boolean war(ServerPlayer p, UUID keeper) {
+        UUID own = RivalCities.townOf(p.server, p.getUUID()).map(Town::id).orElse(null), side = Owners.side(p.server, keeper);
+        return own != null && side != null && !own.equals(side) && TownWars.between(p.server, own, side).isPresent();
+    }
+
     private static boolean mayOpen(ServerPlayer p, Wreck w) {
-        UUID town = VehicleSavedData.get(p.server).townOfWreck(w.id).orElse(null), own = RivalCities.townOf(p.server, p.getUUID()).map(Town::id).orElse(null);
-        if (town == null || own == null) return false;
-        return WreckRules.mayOpen(town.equals(own), !own.equals(town) && TownWars.between(p.server, own, town).isPresent(), now(p.server) - w.since);
+        UUID town = VehicleSavedData.get(p.server).townOfWreck(w.id).orElse(null);
+        return town != null && WreckRules.mayOpen(Owners.owns(p.server, p.getUUID(), town), war(p, town), now(p.server) - w.since);
     }
 
     /** Opens a wreck for whoever may take from it. */
@@ -181,12 +182,10 @@ public final class Wrecks {
         Wreck w = data.wreck(e.getUUID()).orElse(null);
         UUID town = w == null ? null : data.townOfWreck(w.id).orElse(null);
         if (town == null) return;
-        UUID own = RivalCities.townOf(p.server, p.getUUID()).map(Town::id).orElse(null);
         long age = now(p.server) - w.since;
-        boolean war = own != null && !own.equals(town) && TownWars.between(p.server, own, town).isPresent();
         if (!mayOpen(p, w)) {
-            if (war) Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.wreck.wait", (WreckRules.ENEMY_WAITS - age + 1199) / 1200);
-            else Notify.bar(p, Notify.Tone.DANGER, "civ.vehicles.wreck.theirs");
+            if (war(p, town)) Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.wreck.wait", (WreckRules.ENEMY_WAITS - age + 1199) / 1200);
+            else Notify.bar(p, Notify.Tone.DANGER, data.own(town) ? "civ.vehicles.own.wreck" : "civ.vehicles.wreck.theirs");
             return;
         }
         if (p.server.getPlayerList().getPlayers().stream().noneMatch(o -> o.containerMenu instanceof Hold h && h.of == w)) w.moveUp();
@@ -227,9 +226,9 @@ public final class Wrecks {
         }
     }
 
-    /** The wrecks of a player's town in the world they are in. */
+    /** The wrecks of a player's town, and their own, in the world they are in. */
     public static List<Mark> near(ServerPlayer p) {
-        return RivalCities.townOf(p.server, p.getUUID()).map(t -> marks(p.server, t.id(), p.level().dimension().location().toString())).orElse(List.of());
+        return marks(p, p.level().dimension().location().toString());
     }
 
     /** How many days the wreck of one of the town's lost vehicles stays; 0 where there is none. */
@@ -240,14 +239,14 @@ public final class Wrecks {
     /** One of a town's wrecks, for a map: where, its name and how many days it stays. */
     public record Mark(String name, BlockPos pos, int days) {}
 
-    /** A town's wrecks in one world. */
-    public static List<Mark> marks(MinecraftServer server, UUID town, String dim) {
-        return VehicleSavedData.get(server).wrecks(town).stream().filter(w -> w.at.dimension().location().toString().equals(dim))
-                .map(w -> new Mark(w.name(), w.at.pos(), WreckRules.daysLeft(w.until, now(server)))).toList();
+    /** The same in any world. */
+    public static List<Mark> marks(ServerPlayer p, String dim) {
+        return Owners.of(p).stream().flatMap(keeper -> VehicleSavedData.get(p.server).wrecks(keeper).stream()).filter(w -> w.at.dimension().location().toString().equals(dim))
+                .map(w -> new Mark(w.name(), w.at.pos(), WreckRules.daysLeft(w.until, now(p.server)))).toList();
     }
 
     private static void tell(MinecraftServer server, UUID town, String key, Object... args) {
-        TownSavedData.get(server).get(town).ifPresent(t -> Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, key, args));
+        Owners.tell(server, town, key, args);
     }
 
     // ---- for tests ---------------------------------------------------------------------------------------------

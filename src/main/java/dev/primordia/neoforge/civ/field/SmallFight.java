@@ -225,7 +225,7 @@ final class SmallFight {
             AfterBattle.won(level.getServer(), forces.get(won), down(lost, knocked.getOrDefault(lost, Map.of())), down(lost, all));
         }
         forces.forEach((side, force) -> {
-            force.fought(level.getServer(), won == null ? Outcome.DRAWN : won == side ? Outcome.WON : Outcome.LOST);
+            force.fought(level.getServer(), won == null ? Outcome.DRAWN : won == side ? Outcome.WON : Outcome.LOST, forces.get(side == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH));
         });
     }
 

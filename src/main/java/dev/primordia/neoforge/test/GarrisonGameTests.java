@@ -341,7 +341,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** Troops are paid from the town's fund and eat from its store. After two days without either, one in ten leaves each dawn. */
+    /** Troops are paid from the town's fund and eat from its store. Unpaid, five leave each dawn; hungry, a tenth fall ill. */
     @GameTest(template = "floor", batch = "garrison_pay", timeoutTicks = 100)
     public static void unpaidAndHungryTroopsLeave(GameTestHelper helper) {
         Place at = place(helper, "Paywall", 0, 10);
@@ -352,20 +352,23 @@ public final class GarrisonGameTests {
         at.fund(wage + 1);
         at.eat(1000);
         int food = TribeSavedData.get(server).get(at.town.id()).orElseThrow().food();
+        var old = Garrisons.write(at.town.id(), at.garrison()); // as it was saved before garrisons had morale: what is saved is only what recent events add to 50
+        old.remove("Spirit");
+        Garrisons.Garrison was = Garrisons.read(old);
+        int morale = dev.primordia.core.civ.war.RosterRules.sum(dev.primordia.core.civ.war.RosterRules.reasons(was.roster(), 24, was.hungry(), was.spirit()));
+        helper.assertTrue(was.equals(at.garrison()) && morale == 50, "A garrison of an older save rests at 50: " + morale);
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == food - 24, "24 are paid, and eat one each");
+        helper.assertTrue(at.garrison().roster().size() == 24, "and nobody leaves it at the next dawn");
+        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == food - 2, "24 are paid, and eat two");
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && Garrisons.unpaid(server, at.town.id()) == 24, "Nothing is taken when it isn't enough, and the Hall says so");
+        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && Garrisons.unpaid(server, at.town.id()) == 19, "Nothing is taken when it isn't enough, and the Hall says so");
+        helper.assertTrue(at.garrison().roster().size() == 19 && at.garrison().spirit() == -6, "and five of them leave: " + at.garrison());
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 24, "Two days without pay");
-        Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 21, "On the third three of them leave: " + at.garrison().roster().size());
+        helper.assertTrue(at.garrison().roster().size() == 14, "and five more: " + at.garrison().roster().size());
         at.fund(100_000);
         dev.primordia.neoforge.tribe.Tribes.takeFood(server, at.town.id(), Integer.MAX_VALUE);
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 21 && at.garrison().hungry() == 2, "Two days without food");
-        Garrisons.dawn(server, at.town);
-        helper.assertTrue(at.garrison().roster().size() == 18, "and on the third three more: " + at.garrison().roster().size());
+        helper.assertTrue(at.garrison().roster().size() == 14 && at.garrison().hungry() == 2 && at.garrison().roster().fit(at.day()) < 14, "Two days without food make some ill, and nobody leaves for it: " + at.garrison());
         Garrisons.forget(server, at.town.id());
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
@@ -406,14 +409,14 @@ public final class GarrisonGameTests {
         helper.assertTrue(at.stack(0).xp() == 0, "What a fight teaches is counted when it is over");
         there.get(1).kill();
         GuardPosts.forTestsQuiet(at.town.id());
-        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        fate(0, () -> GuardPosts.forTestsMan(helper.getLevel(), at.town));
         helper.assertTrue(at.stack(0).xp() > 0 && at.stack(0).size() == 20 && at.stack(0).fit(at.day()) == 19 && at.stack(0).fit(at.day() + 1) == 20, "They learnt a little, and the one who fell is well tomorrow: " + at.garrison());
         helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || GuardPosts.kitOf(c).isPresent()) && Garrisons.forTestsStanding(at.town.id()).size() == 8, "and all of it is as before");
 
-        // A raid that is lost costs one in four of those who fell.
+        // Those who don't live are gone, by the same rule as on a battlefield.
         Garrisons.forTestsFell(at.town.id(), at.stack(0).id(), 8);
-        Garrisons.forTestsFought(server, at.town, false);
-        helper.assertTrue(at.stack(0).size() == 18 && at.stack(0).id().equals(s.id()), "Two of eight are gone: " + at.stack(0).size());
+        fate(1, () -> Garrisons.forTestsFought(server, at.town));
+        helper.assertTrue(at.stack(0).size() == 12 && at.stack(0).id().equals(s.id()), "Eight are gone: " + at.stack(0).size());
         citizens.forEach(net.minecraft.world.entity.Entity::discard);
         Garrisons.forget(server, at.town.id());
         helper.assertTrue(there.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "None of them outlives the garrison");
@@ -467,6 +470,7 @@ public final class GarrisonGameTests {
         dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Foes", "civilization");
         var city = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Foeholm", species, 0xC83A32, dev.primordia.core.civ.rival.RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
                 hall.x() + 4000, hall.y(), hall.z(), 1, 1, citizens, List.of(TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        city = city.withGarrison(city.roster().garrison().subList(0, 2)); // of whom one squad stays at home: few enough to beat
         dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(city);
         // They meet out in the open: a test's own ground has walls and a lid.
         var level = helper.getLevel();
@@ -558,7 +562,7 @@ public final class GarrisonGameTests {
         var server = at.p.server;
         // Any kind of weapon can lie among the spoils, so its body can wear every one.
         var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
-        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
+        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club", "primordia:acid_sac")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
         dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(body));
         helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)).size() == dev.primordia.core.weapon.Piece.Family.values().length, "It can wear any weapon: " + dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)));
         FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
@@ -636,15 +640,15 @@ public final class GarrisonGameTests {
         int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
         AfterBattle.forTestsWon(server, ours, down);
         var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
-        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == Math.round(fell / 2f) && field.numbers().carried() == 12 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
+        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == fell && field.numbers().carried() == 12 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
         AfterBattle.forTestsLeft(at.p);
         helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "Whoever goes without choosing");
         Party now = Armies.of(at.p).orElseThrow();
         int found = Money.fund(server, at.town.id()) - fund0;
         helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
-        int want = Math.min(6, Math.round(fell / 2f)), got = now.captives().size();
-        helper.assertTrue(got == want && now.roster().size() == 12, "Half of them, and no more than twelve guard: " + got + " of " + fell);
-        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like");
+        int want = Math.min(6, fell), got = now.captives().size();
+        helper.assertTrue(got == want && now.roster().size() == 12, "As many as twelve can guard: " + got + " of " + fell);
+        helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like: " + now.captives().all().stacks());
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         var after = rivals.get(city.id()).orElseThrow();
         helper.assertTrue(after.roster().size() == city.roster().size() - got && after.roster().away(today + 2) == city.roster().away(today) - got && after.guards(today) == city.guards(today), "Their city has lost them, and the others mend: " + after.roster().size());
@@ -684,7 +688,7 @@ public final class GarrisonGameTests {
         helper.getLevel().addFreshEntity(chief);
         int fund = Money.fund(server, at.town.id());
         dev.primordia.neoforge.civ.war.Ransoms.open(at.p, rivals.get(city.id()).orElseThrow(), chief);
-        int each = dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.CaptiveRules.ransom(one, city.id()));
+        int each = dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.CaptiveRules.ransom(one));
         var buyer = rivals.get(city.id()).orElseThrow();
         dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each - 1);
         helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "The city can't pay for two today");
@@ -692,7 +696,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "Two are sold");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.purse(server, buyer) == 0, "and its purse is empty");
         helper.assertTrue(rivals.get(city.id()).orElseThrow().roster().size() == buyer.roster().size() + 2, "They serve their own city again");
-        helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and their own city pays the whole price for each: " + each);
+        helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and the city pays for each: " + each);
         chief.discard();
 
         // Beaten, a party's captives are free.
@@ -712,10 +716,21 @@ public final class GarrisonGameTests {
         TownSavedData data = TownSavedData.get(server);
         data.buildings(at.town.id()).forEach(b -> data.putBuilding(at.town.id(), b.finished(2)));
         int there = foesLeft(server, foes);
-        dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town);
-        helper.assertTrue(at.garrison().jail().size() == Math.min(16, Math.round(there / 2f)), "Half of the " + there + " are in the Jail: " + at.garrison().jail().size());
+        fate(0, () -> dev.primordia.neoforge.civ.war.RivalArmies.forTestsRaided(server, city, there, at.town));
+        helper.assertTrue(at.garrison().jail().size() == Math.min(16, there), "The " + there + " are in the Jail: " + at.garrison().jail().size());
         unmeet(helper, at);
         helper.succeed();
+    }
+
+    /** Does something while each of the fallen dies by this chance, 0 or 1, whatever its tier. */
+    static void fate(int dies, Runnable what) {
+        var was = dev.primordia.core.civ.war.WoundTuning.now();
+        dev.primordia.core.civ.war.WoundTuning.use(new dev.primordia.core.civ.war.WoundTuning(1, 0, dies == 1 ? 0 : 1e12, 0, 0, 0));
+        try {
+            what.run();
+        } finally {
+            dev.primordia.core.civ.war.WoundTuning.use(was);
+        }
     }
 
     private static PartyDraft.Step captive(PartyDraft.What what, boolean mine, Squad s, int n) {
@@ -805,7 +820,7 @@ public final class GarrisonGameTests {
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(false, foot, 12), move(false, guards, 4), move(true, foot, 2))), "They set out");
         Party army = Armies.of(at.p).orElseThrow();
         helper.assertTrue(army.roster().size() == 14 && at.garrison().roster().size() == 10, "Fourteen go, and ten stay: " + army.roster().size());
-        helper.assertTrue(army.food() == 42 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - 42, "with food for three days out of the store: " + army.food());
+        helper.assertTrue(army.food() == 3 && TribeSavedData.get(server).get(at.town.id()).orElseThrow().food() == store - 3, "with food for three days out of the store: " + army.food());
         helper.assertTrue(Garrisons.defence(server, at.town).strength() < before, "The town is weaker without them");
         helper.assertTrue(Armies.forTestsReads(server), "All of it is read as it was written");
         SaveCorpusWriter.snapshot(server);
@@ -826,15 +841,15 @@ public final class GarrisonGameTests {
         Party now = Armies.of(at.p).orElseThrow();
         helper.assertTrue(now.roster().size() == 13 && Armies.number(server, now) == 8 && now.roster().stack(stack).orElseThrow().xp() == 50, "Five are hurt, one is gone, and they learnt, with no ending needed: " + now);
         Armies.fought(server, now, Armies.Outcome.WON);
-        helper.assertTrue(RosterRules.morale(Armies.morale(server, Armies.of(at.p).orElseThrow())) == 60, "Winning lifts them");
+        helper.assertTrue(RosterRules.morale(Armies.morale(server, Armies.of(at.p).orElseThrow())) == 50, "A win nobody bled for changes nothing");
 
-        // Two dawns on the road: they are paid and eat, and one in five of the hurt mends each time.
+        // Two dawns on the road: they are paid and eat, and up to five of the hurt mend each time.
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
-        helper.assertTrue(Armies.number(server, now) == 10 && now.food() == 16 && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "Two are well again and food is left for a day: " + now);
+        helper.assertTrue(Armies.number(server, now) == 13 && now.food() == 1 && now.roster().stacks().stream().allMatch(x -> x.unpaid() == 0), "All are well again and food is left for a day: " + now);
         for (int i = 0; i < 4; i++) Garrisons.dawn(server, at.town);
         now = Armies.of(at.p).orElseThrow();
-        helper.assertTrue(now.hungry() == 3 && now.roster().size() < 13 && RosterRules.morale(Armies.morale(server, now)) < 20, "Starved, some leave and the rest lose heart: " + now);
+        helper.assertTrue(now.hungry() == 3 && Armies.number(server, now) < 13 && RosterRules.morale(Armies.morale(server, now)) < 20, "Starved, many are ill and all lose heart: " + now);
 
         // Its leader is far ahead: it follows at its own pace. Told to camp, it stays.
         Party behind = now.at(at.p.getX() + 1000, at.p.getZ());
@@ -861,7 +876,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** A party over its limit loses one a day, a Marshal makes room for twenty more, and no more join a full garrison. */
+    /** A party over its limit loses a quarter of those too many each day, a Marshal makes room for twenty more, and no more join a full garrison. */
     @GameTest(template = "floor", batch = "garrison_limits", timeoutTicks = 100)
     public static void limitsHold(GameTestHelper helper) {
         Place at = place(helper, "Fullwall", 0, 4);
@@ -873,11 +888,11 @@ public final class GarrisonGameTests {
         Party army = at.setOut(helper);
         helper.assertTrue(Armies.most(server, at.town.id()) == 30 && army.roster().size() == 40, "Too many may set out");
         Garrisons.dawn(server, at.town);
-        helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 39, "and one leaves at dawn");
+        helper.assertTrue(Armies.of(at.p).orElseThrow().roster().size() == 38, "and a quarter of the ten too many leave at dawn");
         at.serve(20, FOOT);
         helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 31))), "Thirty-one more don't fit beside twenty");
         helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(move(true, s, 30))) && at.garrison().roster().size() == 50, "Thirty do");
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 9))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(new PartyDraft.Step(PartyDraft.What.DISMISS, true, s.species(), FOOT.id(), "", 8))) && Armies.of(at.p).isEmpty(), "The last are sent away, and there is no party");
         Garrisons.forget(server, at.town.id());
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();

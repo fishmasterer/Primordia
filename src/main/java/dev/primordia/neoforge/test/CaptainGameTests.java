@@ -165,7 +165,7 @@ public final class CaptainGameTests {
         int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
         helper.assertTrue(Duties.give(at.p, at.id(), Duty.guard(x, z).asked()) && at.now().duty().equals(Duty.guard(x, z)), "Guard a spot");
         helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.PATROL, UUID.randomUUID()).asked()), "No road to nowhere");
-        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(1, 0));
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(0, 0));
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().orElseThrow().x() < x - 1_000, "With no food left they walk home for more");
         Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(100, 0));
@@ -221,7 +221,7 @@ public final class CaptainGameTests {
         helper.assertTrue(at.party().isEmpty() && at.now().duty().equals(Duty.NONE), "Beaten, their troops go home");
         helper.assertTrue(Fainting.recovers(server, at.p.getUUID(), at.id()) && CreatureStorage.get(server).stored(at.p.getUUID(), at.id()).isEmpty(), "and the hero is hurt for a day");
         int now = Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).mapToInt(q -> q.roster().size()).sum();
-        helper.assertTrue(now <= before && now >= before * (1 - UnseenFight.LOSERS_FALL), "Most of those who fell are only hurt: " + now + " of " + before);
+        helper.assertTrue(now <= before && now >= before - Math.ceil(before * UnseenFight.LOSERS_FALL), "None but those who fell are dead: " + now + " of " + before);
         at.done(weak.id(), strong.id());
     }
 
@@ -249,6 +249,10 @@ public final class CaptainGameTests {
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) > 0 && Heroes.income(server, at.town, city.id()) > 0, "It has something of it");
         helper.assertTrue(Heroes.loyalty(server, at.town, town) == 0 && Heroes.income(server, at.town, town) == 0, "and nowhere else");
         helper.assertTrue(at.hero.isRemoved(), "They are away there");
+        var sheet = dev.primordia.neoforge.civ.rival.CitySheets.view(at.p, at.town, city.id()).orElseThrow().getCompound("Governor");
+        helper.assertTrue(sheet.getString("Name").equals(at.now().name()) && sheet.getInt("Loyalty") > 0 && sheet.getInt("Income") > 0 && sheet.getUUID("Place").equals(city.id())
+                && sheet.getBoolean("May") && sheet.getBoolean("Heroes"), "The city's sheet shows them: " + sheet);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownSheets.view(at.p, at.town).getCompound("Governor").getString("Name").isEmpty(), "The town's shows nobody");
 
         CreatureEntity kin = HeroGameTests.member(helper, at.p, TribeMember.Kind.KIN, false);
         helper.assertTrue(Heroes.raise(at.p, kin.getUUID()) && Duties.give(at.p, kin.getUUID(), Duty.of(Duty.Kind.GOVERN, town).asked()), "One who lives in the town governs that");

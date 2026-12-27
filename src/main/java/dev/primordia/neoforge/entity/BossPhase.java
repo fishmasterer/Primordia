@@ -39,6 +39,8 @@ public final class BossPhase {
             Map.entry(ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.WHITEOUT),
             Map.entry(ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.DEATH_GLIDE),
             Map.entry(ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.REEF), Signature.OLD_TIDE),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.CAVES), Signature.NIGHTFALL),
             Map.entry(ApexDesigns.idOf(ApexDesigns.LOFT), Signature.STORMCIRCLE),
             Map.entry(ApexDesigns.idOf(ApexDesigns.HUSH), Signature.LIGHTS_OUT),
             Map.entry(ApexDesigns.idOf(ApexDesigns.SCALD), Signature.ERUPTION),
@@ -48,7 +50,8 @@ public final class BossPhase {
             Map.entry(ApexDesigns.idOf(ApexDesigns.DESERT), Signature.SINKHOLE),
             Map.entry(ApexDesigns.idOf(ApexDesigns.FOREST), Signature.OLD_GROWTH),
             Map.entry(ApexDesigns.idOf(ApexDesigns.SWAMP), Signature.DEEP_CROAK),
-            Map.entry(ApexDesigns.idOf(ApexDesigns.PLAINS), Signature.HARVEST));
+            Map.entry(ApexDesigns.idOf(ApexDesigns.PLAINS), Signature.HARVEST),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.SAVANNA), Signature.HIGH_NOON));
 
     private final CreatureEntity boss;
     private int phase = 1;

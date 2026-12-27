@@ -29,10 +29,20 @@ final class RoamTests {
         patrols();
         robbers();
         ways();
+        war();
+    }
+
+    private static void war() {
+        check("a lord goes for an enemy lord they would dare to fight, and not for one they wouldn't", RoamRules.huntLord(30, 12, 0.2, 0, 1) > 0 && RoamRules.huntLord(12, 30, 0.2, 0, 1) == 0 && RoamRules.huntLord(20, 19, 0.2, 0, 1) == 0);
+        check("more for the weaker enemy, and no more past half again as strong", RoamRules.huntLord(30, 25, 0.2, 0, 1) < RoamRules.huntLord(30, 20, 0.2, 0, 1) && RoamRules.huntLord(30, 20, 0.2, 0, 1) == RoamRules.huntLord(60, 20, 0.2, 0, 1));
+        check("a slower lord tries half as hard, and nobody chases for ever", Math.abs(RoamRules.huntLord(30, 12, 0.2, 0, 0) - RoamRules.huntLord(30, 12, 0.2, 0, 1) / 2) < 1e-9 && RoamRules.huntLord(30, 12, 0.2, RoamRules.CHASE + 1, 1) == 0);
+        check("a city is raided with three quarters of what stands there, not with less", RoamRules.raid(15, 20, 0.5) > 0 && RoamRules.raid(14, 20, 0.5) == 0 && RoamRules.raid(10, 0, 0.5) > 0);
+        check("an empty city is worth more than a held one, and a near one more than a far one", RoamRules.raid(20, 5, 0.5) > RoamRules.raid(20, 20, 0.5) && RoamRules.raid(20, 5, 0.2) > RoamRules.raid(20, 5, 1));
+        check("a lord runs from one who would dare to fight them, and from no other", RoamRules.runs(12, 30) && !RoamRules.runs(30, 12) && !RoamRules.runs(20, 20));
     }
 
     private static void numbers() {
-        check("a village's lord has 12 troops, a great city's ruler 36, and nobody over 40", RoamRules.troops(1, false) == 12 && RoamRules.troops(5, true) == 36 && RoamRules.troops(9, true) == 40);
+        check("a village's lord has 30 troops, a great city's ruler 120, and nobody more", RoamRules.troops(1, false) == 30 && RoamRules.troops(5, true) == 120 && RoamRules.troops(9, true) == 120);
         for (int level = 1; level <= 5; level++)
             for (int n = RoamRules.LEAST; n <= RoamRules.FULL; n++) {
                 int[] t = RoamRules.tiers(n, level);

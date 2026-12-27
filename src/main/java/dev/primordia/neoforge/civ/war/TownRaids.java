@@ -513,8 +513,8 @@ public final class TownRaids {
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
         switch (outcome) {
-            case DEFENDED, HELD_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, true); Garrisons.fought(server, t, true, r.count); }
-            case LOST, LOST_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, false); Garrisons.fought(server, t, false, r.count); }
+            case DEFENDED, HELD_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, true); Garrisons.fought(server, t, true, r.count, outcome == Outcome.DEFENDED); }
+            case LOST, LOST_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, false); Garrisons.fought(server, t, false, r.count, outcome == Outcome.LOST); }
             default -> {}
         }
         switch (outcome) {
@@ -549,7 +549,7 @@ public final class TownRaids {
             case CALLED_OFF -> {
             }
         }
-        if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null);
+        if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null, outcome != Outcome.HELD_AWAY && outcome != Outcome.LOST_AWAY);
         scheduleNext(server, p, online);
     }
 

@@ -411,6 +411,9 @@ public final class Primordia {
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.wild.SeaMeals.register(modBus);
+        dev.primordia.neoforge.wild.CaveMeals.register(modBus);
+        dev.primordia.neoforge.dwell.Burrowing.register(modBus);
+        dev.primordia.neoforge.worldgen.CaveGardensFeature.register(modBus);
         dev.primordia.neoforge.entity.Nests.register();
         dev.primordia.neoforge.home.HomeFindsSetup.register(modBus);
         dev.primordia.neoforge.start.StartSetup.register(modBus);
@@ -502,7 +505,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("16");
+        var r = e.registrar("17");
         r.playToServer(dev.primordia.neoforge.network.EditorClosedPayload.TYPE, dev.primordia.neoforge.network.EditorClosedPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,

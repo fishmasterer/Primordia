@@ -23,7 +23,17 @@ public record Scene(String where, List<Place> places, List<Step> steps, String p
     public static final int REACH = 5;
     public static final Set<String> WHERE = Set.of("square", "street", "gate", "firepit", "fire", "rubble");
     /** What an actor can do. */
-    public static final Set<String> MOVES = Set.of("cheer", "dance", "work", "sit", "eat", "bow", "talk", "argue", "sing", "look_out", "watch", "wait", "put_out");
+    public static final Set<String> MOVES = Set.of("cheer", "dance", "work", "sit", "eat", "bow", "talk", "argue", "sing", "look_out", "watch", "wait", "put_out", "drum");
+    /** The move for "work": what is in hand says which. */
+    public static dev.primordia.core.anim.Activity work(String holds) {
+        return switch (holds) {
+            case "tribe_mallet" -> dev.primordia.core.anim.Activity.HAMMER;
+            case "tribe_spear" -> dev.primordia.core.anim.Activity.DRILL;
+            case "tribe_basket" -> dev.primordia.core.anim.Activity.LIFT;
+            case "protest_sign" -> dev.primordia.core.anim.Activity.WAVE;
+            default -> dev.primordia.core.anim.Activity.CRAFT;
+        };
+    }
     /** What an actor can hold: the mod's own tools, or a bucket. */
     public static final Set<String> TOOLS = Set.of("", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_basket", "protest_sign", "water_bucket");
     public static final Set<String> TIMES = Set.of("any", "dawn", "day", "dusk", "night"), ATTITUDES = Set.of("any", "friendly", "neutral", "hostile"),

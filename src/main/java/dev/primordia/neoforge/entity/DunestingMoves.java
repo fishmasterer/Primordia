@@ -19,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Server side: the Dunesting Tyrant's own moves ({@link ApexMoves}): its sting comes down over its head, its jaws snap
- * twice, and it swims under loose ground. Rock is safe from that, and from its sinkhole. Not saved.
+ * twice, and it swims under loose ground. Rock is safe from that, and from its sinkhole. A Burrowing Giant goes under in
+ * the same way, through anything the ground made: what people have laid is safe from it. Not saved.
  */
 final class DunestingMoves {
     private final CreatureEntity boss;
@@ -28,16 +29,21 @@ final class DunestingMoves {
     private Vec3 spot = Vec3.ZERO;
     /** Ticks until its jaws shut the second time, or 0. */
     private int untilClamp;
+    /** Which of the two ways under the ground it is making. */
+    private Kind under = Kind.SAND_SWIM;
     /** Ticks since it went under, or negative; and since it stopped to come up, or negative. */
     private int swim = -1, stopped = -1;
     private boolean hidden;
+    /** Whether something people laid stopped it on its way under the ground, and how often in a row one has. */
+    private boolean denied;
+    private int denials;
     /** Ticks its sinkhole has run, or negative. */
     private int sink = -1;
 
     DunestingMoves(CreatureEntity boss) { this.boss = boss; }
 
     /** Whether it can dig where it stands. */
-    boolean digs() { return loose(boss.level(), boss.position()); }
+    boolean digs() { return dug(boss.level(), boss.position()); }
 
     boolean strikes(Kind k) {
         switch (k) {
@@ -54,7 +60,9 @@ final class DunestingMoves {
                 if (boss.combat().parried()) boss.combat().strikeDone();
                 else untilClamp = ApexMoves.CLAMP_GAP_TICKS + 1; // counted down from this tick on
             }
-            case SAND_SWIM -> {
+            case SAND_SWIM, UPHEAVAL -> {
+                under = k;
+                denied = false;
                 swim = 0;
                 stopped = -1;
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.6f);
@@ -80,7 +88,7 @@ final class DunestingMoves {
             else untilClamp = 0;
         }
         if (swim >= 0) {
-            if (now == Kind.SAND_SWIM) swims(level);
+            if (now == under) swims(level);
             else swim = -1; // dug out by a blow
         }
         if (hidden && swim < 0) hide(false);
@@ -93,7 +101,7 @@ final class DunestingMoves {
             case STING -> {
                 if (combat.aim() != null) target(level, StalkerMoves.ground(level, inReach(combat.aim().position())));
             }
-            case SAND_SWIM -> { if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 1.5); }
+            case SAND_SWIM, UPHEAVAL -> { if (boss.tickCount % 6 == 0) ApexShow.once(boss, ApexFx.BURST, ApexShow.ground(boss), boss.position(), 1.5); }
             case SINKHOLE -> ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + ApexMoves.SINK_REACH, 0, 0, 0);
             default -> {}
         }
@@ -109,6 +117,13 @@ final class DunestingMoves {
     private static boolean loose(Level level, Vec3 at) {
         BlockState s = level.getBlockState(BlockPos.containing(at.x, at.y - 0.2, at.z));
         return !s.isAir() && s.getFluidState().isEmpty() && !s.is(BlockTags.MINEABLE_WITH_PICKAXE);
+    }
+
+    /** Whether it can go under here, or come up. */
+    private boolean dug(Level level, Vec3 at) {
+        if (!boss.burrows()) return loose(level, at);
+        BlockState s = level.getBlockState(BlockPos.containing(at.x, at.y - 0.2, at.z));
+        return !s.isAir() && s.getFluidState().isEmpty() && dev.primordia.neoforge.dwell.Burrowing.natural(s);
     }
 
     // ---- the sting ------------------------------------------------------------------------------------------
@@ -173,6 +188,7 @@ final class DunestingMoves {
 
     private void swims(ServerLevel level) {
         swim++;
+        boolean giant = under == Kind.UPHEAVAL;
         if (swim < ApexMoves.SWIM_SINKS) {
             still();
             return;
@@ -181,10 +197,11 @@ final class DunestingMoves {
         if (stopped < 0) {
             LivingEntity t = boss.combat().aim();
             Vec3 to = t == null ? Vec3.ZERO : t.position().subtract(boss.position()).multiply(1, 0, 1);
-            Vec3 step = to.length() < 0.5 ? Vec3.ZERO : to.normalize().scale(Math.min(ApexMoves.SWIM_SPEED, to.length()));
+            Vec3 step = to.length() < 0.5 ? Vec3.ZERO : to.normalize().scale(Math.min(giant ? ApexMoves.HEAVE_SPEED : ApexMoves.SWIM_SPEED, to.length()));
             Vec3 next = boss.position().add(step.scale(2));
-            boolean far = swim >= ApexMoves.SWIM_SINKS + ApexMoves.SWIM_TICKS;
-            if (far || step == Vec3.ZERO || !loose(level, StalkerMoves.ground(level, next)) || boss.horizontalCollision || boss.bossUnstick().ring().outside(next.x, next.z)) stopped = 0;
+            boolean far = swim >= ApexMoves.SWIM_SINKS + (giant ? ApexMoves.HEAVE_TICKS : ApexMoves.SWIM_TICKS);
+            denied = giant && !far && step != Vec3.ZERO && !dug(level, StalkerMoves.ground(level, next));
+            if (far || denied || step == Vec3.ZERO || !dug(level, StalkerMoves.ground(level, next)) || boss.horizontalCollision || boss.bossUnstick().ring().outside(next.x, next.z)) stopped = 0;
             else {
                 boss.combat().aimAgain(t, 30);
                 boss.setDeltaMovement(step.x, boss.getDeltaMovement().y, step.z);
@@ -198,14 +215,22 @@ final class DunestingMoves {
         }
         // Whoever stands over it sees the ground shake before it comes up.
         still();
-        if (stopped % 3 == 0) ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(Kind.SAND_SWIM).reach(), 0, 0, 0);
-        if (++stopped < ApexMoves.SWIM_WAITS) return;
+        if (stopped % 3 == 0) ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(under).reach(), 0, 0, 0);
+        if (++stopped < (giant ? ApexMoves.HEAVE_WAITS : ApexMoves.SWIM_WAITS)) return;
         swim = -1;
         hide(false);
-        boss.partMoves().area(Kind.SAND_SWIM);
+        boss.partMoves().area(under);
+        if (denied) boss.partMoves().shakesOff(e -> !dug(level, e.position()));
+        denials = denied ? denials + 1 : 0;
         boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
         boss.combat().strikeDone();
     }
+
+    /** Whether it no longer goes under: those it fights keep to what people laid. */
+    boolean kept() { return denials >= ApexMoves.HEAVE_DENIED; }
+
+    /** It has struck someone. */
+    void struck() { denials = 0; }
 
     private void still() { boss.setDeltaMovement(0, Math.min(0, boss.getDeltaMovement().y), 0); }
 

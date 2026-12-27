@@ -7,6 +7,81 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.43.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Vehicles of your own
+
+A Field Workshop builds vehicles that are yours and not your town's.
+
+**Set it up:** A town with a rover of your own beside the Hall, a Field Workshop to place, and what a cart takes.
+
+- [ ] Hold the Field Workshop and place it on clear ground, then use it.
+  - **Should happen:** An outline shows its pad. You look at the pad as at a Vehicle Workshop, which says that you have 1 of 2 vehicles.
+- [ ] Pick the Cart and Change it first. Look for the weapons.
+  - **Should happen:** They are greyed, and a line says that a vehicle of your own can't carry them.
+- [ ] Build the Cart, then open the Yard again and try to build one more.
+  - **Should happen:** It says that you have 2 of 2.
+- [ ] With a second player, not of your team or town, use the rover and strike it.
+  - **Should happen:** A line says whose it is. They can't open it, drive it or hurt it.
+
+### Hauling
+
+Loading posts fill and empty a vehicle, and a crew runs between two of them.
+
+**Set it up:** A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.
+
+- [ ] Look at the post beside the cart and wait.
+  - **Should happen:** Its arrow points up. The wheat goes into the cart's hold, a stack every half second.
+- [ ] Use the post with an empty hand, then again.
+  - **Should happen:** The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does.
+- [ ] Use the post with wheat in your hand, then sneak and use it with empty hands.
+  - **Should happen:** It says that it moves only wheat, then anything.
+- [ ] Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.
+  - **Should happen:** The cart drives to the far post.
+- [ ] Follow it, and wait by the far post.
+  - **Should happen:** It empties there and goes back for more.
+
+### Farm and animals
+
+Vehicles that reap and sow, fell trees and carry animals.
+
+**Set it up:** Three wagons of your own: a farm wagon before a ripe field, a stock wagon by two cows, and a logging wagon before an oak.
+
+- [ ] Board the farm wagon, tap jump and drive through the wheat.
+  - **Should happen:** It cuts a strip 3 wide and plants it again. The reel turns.
+- [ ] Sneak and use the wagon, then drive out over the grass.
+  - **Should happen:** The wheat is in its hold. Behind it the grass is tilled and sown.
+- [ ] Board the stock wagon, stop by the cows and tap jump.
+  - **Should happen:** Both get in, and you see them stand in the pen.
+- [ ] Drive a little way, stop and tap jump.
+  - **Should happen:** The cows walk out behind it.
+- [ ] Board the logging wagon, tap jump and drive at the oak.
+  - **Should happen:** It saws, the tree falls and the logs are in its hold.
+
+### Roads and comfort
+
+Vehicles that lay roads, and ones to live in on the way.
+
+**Set it up:** Two wagons of your own at dusk: a caravan, and a road wagon before a ditch 6 blocks wide.
+
+- [ ] Board the caravan, hold the power key (N) and pick Sleep aboard.
+  - **Should happen:** You lie in the bunk, still aboard, and wake there in the morning.
+- [ ] Hold the power key and pick Cook.
+  - **Should happen:** Raw iron cooks over coal, and goes on while you drive.
+- [ ] Hold the power key and pick Craft.
+  - **Should happen:** A crafting table opens.
+- [ ] Board the road wagon, tap jump and drive at the ditch.
+  - **Should happen:** Stone bricks lie 3 wide behind it. Planks lie over the ditch before its wheels.
+
 ## 0.42.0
 
 ### Every time
@@ -286,6 +361,21 @@ Crafted jaws for your plain blow, which hold on to what they bite.
 - [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
   - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
 
+### Shooters
+
+A crafted weapon for a part that shoots, in three kinds.
+
+**Set it up:** A tribe, a body with arms and a part that shoots, a won shooter, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Shooter. Pick a dart, a muzzle, a barrel and a sac.
+  - **Should happen:** The shooter changes as you pick, and so do its damage, reach, shots and how far off it goes.
+- [ ] Press Try it.
+  - **Should happen:** Your creature shoots the post, stops while it is too hot, and goes on.
+- [ ] Make a cut, a pierce and a blunt shooter. Wear each in turn and shoot.
+  - **Should happen:** Cut scatters splinters. Pierce is one dart that flies far. Blunt lobs a lump that also hurts whatever stands near.
+- [ ] Keep shooting.
+  - **Should happen:** It overheats after as many shots as the Shape view said.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.
@@ -299,6 +389,38 @@ A town lets you learn and make tier III weapons.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
+### Weapons a city orders
+
+A city asks for a certain weapon every 3 days, and pays six times what its market does.
+
+**Set it up:** You in a friendly city, with three won weapons. One of them fits an order.
+
+- [ ] Use the market keeper with an empty hand. Press Open the market, then click Orders.
+  - **Should happen:** Up to three weapons, with what each pays. The price is green where you have one that fits.
+- [ ] Click each order.
+  - **Should happen:** It says how long it stays open, and whether you have one, can make one, or haven't learned to.
+- [ ] Press the arrow of the green one, then Trade.
+  - **Should happen:** You were paid what it said, and the order is gone. The keeper still has as much to spend.
+- [ ] Press Next dawn three times, then open the market again.
+  - **Should happen:** There is a new order.
+
+### Workshops in other cities
+
+Buy a workshop from a market keeper. It uses and makes goods there each day and pays you a share.
+
+**Set it up:** You in a friendly city with a trade route to it and money to spend. You own no workshop yet.
+
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Buy a workshop and point at the kinds.
+  - **Should happen:** Each says what it makes, from what, and about how much a day at today's prices.
+- [ ] Press the one that would make the most.
+  - **Should happen:** It is yours, and your purse went down by its price.
+- [ ] Close, press Next dawn, then use the keeper and press the button with your workshop's name.
+  - **Should happen:** It says what it made yesterday, or why it stood still, and what it holds.
+- [ ] Press Make something else, then a kind.
+  - **Should happen:** Your purse pays for the tools, and it says that it starts work at dawn.
+- [ ] Press Sell it, then Sell it for.
+  - **Should happen:** The money is in your purse, and the keeper offers you a workshop again.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.
@@ -306,7 +428,7 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 **Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you. The cities take a while to build the first time.
 
 - [ ] Look at the party before you.
-  - **Should happen:** A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road.
+  - **Should happen:** A cloaked lord carries the banner before a short column. A ruler has a crown too. The name says who it is and what they are doing.
 - [ ] Right-click the bearer.
   - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
 - [ ] Walk beside them for a while.
@@ -315,6 +437,23 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
+
+### Civilizations at war
+
+Rival sides go to war and make peace by themselves, and their lords fight it on the roads.
+
+**Set it up:** The capital of the lords test, now at war with the nearest city of another side. You stand outside it by day, its lord beside you. The cities take a while to build the first time.
+
+- [ ] Read the chat.
+  - **Should happen:** A red line says which side has gone to war with which.
+- [ ] Press Open the war map.
+  - **Should happen:** The civilization's line begins with who it is at war with.
+- [ ] Close the map and press Why that?
+  - **Should happen:** The lord's list now has raiding the enemy's city in it, with what it is worth.
+- [ ] Press Enemy lord.
+  - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
+- [ ] Press Make peace.
+  - **Should happen:** A green line says so, and the lords go back to their roads.
 
 ### Caravans that choose their road
 
@@ -375,7 +514,7 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
   - **Should happen:** They change places. No more fit with you than one for every 2 troops.
 - [ ] Press Next dawn a few times and look again.
   - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
-- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+- [ ] Press To the city, use its governor and choose Recruits and captives, then Sell captives.
   - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
 - [ ] Choose Captives again away from your Hall.
   - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
@@ -641,24 +780,24 @@ Five numbers for your town, why each moves, and work for idle builders.
 - [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
   - **Should happen:** Security moved a fifth of the way to where it was heading.
 - [ ] Press the arrow by the town's name.
-  - **Should happen:** The city you hold, with the same five numbers and its governor.
+  - **Should happen:** The city you hold, with the same five numbers, its governor and what it works for.
 - [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
 
 ### The bargaining table
 
-Sit down with a chief: credits and goods one way, credits, goods, a war or an end to trade the other.
+Sit down with a governor: credits and goods one way, credits, goods, a war or an end to trade the other.
 
 **Set it up:** You by the bell of a city that likes you and trades with your enemy, with 8 crates of goods and money in your town's fund.
 
-- [ ] Use the chief, by the bell, and press Bargain.
-  - **Should happen:** A hall with a table, you on the left and the chief on the right, both alive.
+- [ ] Use the governor, by the bell, and press Bargain.
+  - **Should happen:** A hall with a table, you on the left and the governor on the right, both alive.
 - [ ] Press Ask for, then An end to trade, and pick the city.
-  - **Should happen:** A paper lies on the table, the scales tip to the chief's side and it leans back.
+  - **Should happen:** A paper lies on the table, the scales tip to the governor's side and it leans back.
 - [ ] Press Make it fair.
-  - **Should happen:** Credits lie on your side, the scales are level and the chief leans in.
+  - **Should happen:** Credits lie on your side, the scales are level and the governor leans in.
 - [ ] Press Offer.
-  - **Should happen:** The chief agrees, your fund went down by that much, and those two cities stop trading.
+  - **Should happen:** The governor agrees, your fund went down by that much, and those two cities stop trading.
 - [ ] Press Bargain again.
   - **Should happen:** It has bargained enough for now and only takes a gift. After three dawns it bargains again.
 
@@ -693,7 +832,7 @@ Kin and companions with a name learn six skills and are never troops.
   - **Should happen:** Their page shows all six skills at 0. They still live in your town.
 - [ ] Press Knock out, then Heal.
   - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
-- [ ] Go to the nearest city, ask the chief for Recruits and press Playhouse.
+- [ ] Go to the nearest city, ask the governor for Recruits and press Playhouse.
   - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
 
 ### Captains and governors
@@ -719,7 +858,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
 
 **Set it up:** A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.
 
-- [ ] Use the city's chief and choose Recruits.
+- [ ] Use the city's governor and choose Recruits.
   - **Should happen:** Four people of the city are on the left, each with three places. Your party is on the right.
 - [ ] Click some recruits, then point at the numbers below.
   - **Should happen:** They show green in your party. The fund and the wages show what will change.
@@ -727,7 +866,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
   - **Should happen:** The fund pays, their places are empty, and a banner bearer with your troops walks behind you.
 - [ ] Press Troops, click one of the tree and press an arrow by the title.
   - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
-- [ ] Press Back and Cancel, press Next dawn and ask the chief again.
+- [ ] Press Back and Cancel, press Next dawn and ask the governor again.
   - **Should happen:** Each of the four has found one new recruit.
 
 ## 0.39.0
@@ -823,10 +962,10 @@ People come to live in your empty Houses by themselves, more to a happy town.
 - [ ] Press Newcomers arrive.
   - **Should happen:** They walk in by the south avenue, and a message says how many came to live in your town.
 - [ ] Go to your Hall and open People.
-  - **Should happen:** The top right says how many come at the next dawn. A House by the Garden says Comfortable.
-- [ ] Click a House in the list, then press House.
-  - **Should happen:** Its page shows its level, what makes it comfortable, and everybody who lives there.
-- [ ] Press Move and pick another House.
+  - **Should happen:** Your friends stand in the street before one of your Houses. The lines at the top say how many come at the next dawn.
+- [ ] Press Houses, then the arrows.
+  - **Should happen:** The view goes to each House. Its people stand before it, and the top lines say its level and comfort.
+- [ ] Press Change places, pick another House with the arrows, then press Change with these.
   - **Should happen:** The people of the two Houses change places.
 - [ ] Press Next dawn a few times.
   - **Should happen:** More come each day, until the Houses are full. The Hall then says it needs more Houses.
@@ -852,11 +991,11 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
-  - **Should happen:** With Auto on, its head count goes up and others go down.
+- [ ] Use the Hall, click People, then Work. Pick a crew and press + by its share.
+  - **Should happen:** You see the town from above, with a name over each crew. With Auto on, that crew's number goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
-  - **Should happen:** Your friends who can build are listed. The crew works better with one.
-- [ ] Under Goal, make it today's goal. Then press Finish builds.
+  - **Should happen:** Your friends who can build stand in the street, with stars for how good they are. The crew works better with one.
+- [ ] Press More, then Set the goal. Then press Finish builds.
   - **Should happen:** Goal met: 1 Cheer, and the crew can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.
@@ -895,7 +1034,7 @@ Rival cities show up to 80 people living their day.
 
 A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.
 
-**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, two won weapons and money to spend.
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
@@ -905,7 +1044,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
   - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
-- [ ] Use the chief, by the bell, then pick News.
+- [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 
 ### Rival civilizations
@@ -914,10 +1053,10 @@ Rival cities stand in groups of two or three under one ruler.
 
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
-- [ ] Use the chief, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, and Bargain can ask it for a war.
-- [ ] Press Its other city, then use the chief there.
-  - **Should happen:** It is called Chief of its city. Bargain offers no war here: the ruler decides that, in the capital.
+- [ ] Use the ruler, by the bell.
+  - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
+- [ ] Press Its other city, then use the governor there.
+  - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and click both cities.
   - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
@@ -942,7 +1081,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 
 ### Laying siege
 
-Take a city by force: camp, assault, square, chief.
+Take a city by force: camp, assault, square, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
@@ -951,10 +1090,10 @@ Take a city by force: camp, assault, square, chief.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
-  - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
+  - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
 - [ ] Fight your way to the square.
   - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
-- [ ] Beat the chief, then hold the bell rope for 5 seconds.
+- [ ] Beat the governor, then hold the bell rope for 5 seconds.
   - **Should happen:** The city joins your town as Occupied.
 
 ### Town raids

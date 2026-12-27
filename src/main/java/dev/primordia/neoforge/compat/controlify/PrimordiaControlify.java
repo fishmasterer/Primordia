@@ -47,7 +47,6 @@ import dev.primordia.neoforge.client.ReadoutScreen;
 import dev.primordia.neoforge.client.ShipEditorScreen;
 import dev.primordia.neoforge.client.GalaxyMapScreen;
 import dev.primordia.neoforge.client.TeamScreen;
-import dev.primordia.neoforge.client.TotemScreen;
 import dev.primordia.neoforge.client.TownsScreen;
 import dev.primordia.neoforge.client.VehicleEditorScreen;
 import dev.primordia.neoforge.client.TownWheelScreen;
@@ -135,6 +134,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         bind(api, category, "glow", PlayerFormClient.GLOW, iconId("display_glow"), NOT_ABOARD);
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
+        bind(api, category, "burrow", PlayerFormClient.BURROW, iconId("ability_heavy"), NOT_ABOARD);
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
         key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");
         orders = bind(api, category, "orders", PlayerFormClient.ORDERS, iconId("team"), NO_POWER);
@@ -207,10 +207,11 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TownsScreen.class);
         pointer(dev.primordia.neoforge.client.TownSheetScreen.class);
         pointer(TeamScreen.class);
-        pointer(TotemScreen.class);
+        pointer(dev.primordia.neoforge.client.TownLifeScreen.class);
         pointer(dev.primordia.neoforge.client.FoundScreen.class);
         pointer(dev.primordia.neoforge.client.CampScreen.class);
         pointer(dev.primordia.neoforge.client.KinScreen.class);
+        pointer(dev.primordia.neoforge.client.ShipmatesScreen.class);
         pointer(PartyScreen.class);
         pointer(TakeScreen.class);
         pointer(HeroScreen.class);

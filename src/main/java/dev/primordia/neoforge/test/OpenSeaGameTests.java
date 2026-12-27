@@ -293,4 +293,136 @@ public final class OpenSeaGameTests {
         p.getFoodData().setFoodLevel(10);
         return p;
     }
+
+    // ---- the Drifting Giant ---------------------------------------------------------------------------------
+
+    private static CreatureEntity driftingGiant(GameTestHelper helper, BlockPos at) {
+        CreatureEntity g = dev.primordia.neoforge.progress.Giants.spawnInSea(helper.getLevel(), at);
+        helper.assertTrue(g != null && g.isGiant() && g.isAquatic() && g.isAlive(), "A giant of the drifters");
+        return g;
+    }
+
+    private static net.minecraft.server.level.ServerPlayer swimmer(GameTestHelper helper, Vec3 at) {
+        var p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(at);
+        return p;
+    }
+
+    /** It swims its loop, and lets a swimmer beside it be. */
+    @GameTest(template = "floor", batch = "drifting_giant_calm", timeoutTicks = 300)
+    public static void aDriftingGiantLetsYouSwimBeside(GameTestHelper helper) {
+        BlockPos floor = sea(helper), at = floor.above(3);
+        CreatureEntity g = driftingGiant(helper, at);
+        var p = swimmer(helper, Vec3.atCenterOf(at.offset(5, 0, 0)));
+        Vec3 from = g.position();
+        double[] far = {0};
+        helper.onEachTick(() -> far[0] = Math.max(far[0], g.position().distanceTo(from)));
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(g.getTarget() == null && !g.attacksOnSight(p) && p.getHealth() == p.getMaxHealth(), "It has nothing against them");
+            helper.assertTrue(g.isInWater(), "It keeps to the water");
+            helper.assertTrue(dev.primordia.neoforge.wild.FoodChains.inChain(g) == false, "It neither hunts nor is hunted");
+            drain(helper, floor);
+            helper.succeed();
+        });
+    }
+
+    /** Hurt, it turns on whoever did it: it sweeps its tail and never stomps or throws earth, and at half health the wave comes twice. */
+    @GameTest(template = "floor", batch = "drifting_giant_fight", timeoutTicks = 900)
+    public static void aDriftingGiantFightsWithItsTail(GameTestHelper helper) {
+        BlockPos floor = sea(helper), at = floor.above(3);
+        CreatureEntity g = driftingGiant(helper, at);
+        var p = swimmer(helper, Vec3.atCenterOf(at.offset(5, 0, 0)));
+        java.util.Set<dev.primordia.core.companion.MoveRules.Kind> made = new java.util.HashSet<>();
+        boolean[] half = {false};
+        helper.onEachTick(() -> {
+            p.setHealth(p.getMaxHealth());
+            p.setAirSupply(p.getMaxAirSupply());
+            if (!p.isAlive()) return;
+            p.moveTo(Vec3.atCenterOf(at.offset(5, 0, 0)));
+            if (helper.getTick() % 40 == 5) g.hurt(helper.getLevel().damageSources().playerAttack(p), 2);
+            if (g.brain().lastMove() != null) made.add(g.brain().lastMove());
+            if (!half[0] && made.contains(dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE)) {
+                half[0] = true;
+                g.setHealth(g.getMaxHealth() * 0.45f);
+                made.clear();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(half[0] && made.contains(dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE), "It sweeps, before half health and after: " + made + " " + g.getTarget());
+            helper.assertTrue(made.stream().noneMatch(k -> k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.EARTH), "No stomps, no earth: " + made);
+            drain(helper, floor);
+        });
+    }
+
+    /** It lets be whoever gets out of the water. */
+    @GameTest(template = "floor", batch = "drifting_giant_shore", timeoutTicks = 800)
+    public static void aDriftingGiantDoesNotFollowAshore(GameTestHelper helper) {
+        BlockPos floor = sea(helper);
+        CreatureEntity g = driftingGiant(helper, floor.above(3));
+        var p = swimmer(helper, Vec3.atBottomCenterOf(floor.offset(R + 1, DEEP, R + 1)));
+        g.hurt(helper.getLevel().damageSources().playerAttack(p), 2);
+        g.setTarget(p);
+        helper.runAfterDelay(dev.primordia.core.progress.GiantRules.LETS_BE_TICKS + 60, () -> {
+            helper.assertTrue(g.getTarget() == null && g.isInWater(), "It has let them be: " + g.getTarget() + " " + g.position().subtract(Vec3.atCenterOf(floor)));
+            drain(helper, floor);
+            helper.succeed();
+        });
+    }
+
+    /** While a friend still swims it neither ends the fight nor heals, whoever hurt it most: it goes for the friend. */
+    @GameTest(template = "floor", batch = "drifting_giant_friend", timeoutTicks = 800)
+    public static void aDriftingGiantTurnsToWhoStillSwims(GameTestHelper helper) {
+        BlockPos floor = sea(helper);
+        CreatureEntity g = driftingGiant(helper, floor.above(3));
+        helper.assertTrue(g.getMaxHealth() == (float) dev.primordia.core.progress.GiantRules.SEA_HEALTH, "Its own health: " + g.getMaxHealth());
+        g.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).setBaseValue(0.01);
+        var ashore = swimmer(helper, Vec3.atBottomCenterOf(floor.offset(R + 1, DEEP, R + 1)));
+        var swims = swimmer(helper, Vec3.atCenterOf(floor.offset(-5, 3, 0)));
+        g.hurt(helper.getLevel().damageSources().playerAttack(swims), 4);
+        helper.runAfterDelay(15, () -> g.hurt(helper.getLevel().damageSources().playerAttack(ashore), 60));
+        float[] low = {0};
+        helper.runAfterDelay(20, () -> low[0] = g.getHealth());
+        helper.onEachTick(() -> {
+            ashore.moveTo(Vec3.atBottomCenterOf(floor.offset(R + 1, DEEP, R + 1)));
+            swims.moveTo(Vec3.atCenterOf(floor.offset(-5, 3, 0)));
+            swims.setHealth(swims.getMaxHealth());
+            swims.setAirSupply(swims.getMaxAirSupply());
+            if (helper.getTick() % 100 == 50) g.hurt(helper.getLevel().damageSources().playerAttack(swims), 1);
+        });
+        helper.runAfterDelay(dev.primordia.core.progress.GiantRules.LETS_BE_TICKS + 80, () -> {
+            helper.assertTrue(g.getTarget() == swims, "It goes for the one in the water: " + g.getTarget());
+            helper.assertTrue(g.getHealth() <= low[0], "And is not whole again: " + low[0] + " to " + g.getHealth());
+            drain(helper, floor);
+            helper.succeed();
+        });
+    }
+
+    /** Its wave reaches whoever dives under it. */
+    @GameTest(template = "floor", batch = "drifting_giant_under", timeoutTicks = 900)
+    public static void theWaveOfADriftingGiantIsAWall(GameTestHelper helper) {
+        BlockPos floor = sea(helper), at = floor.above(5);
+        CreatureEntity g = driftingGiant(helper, at);
+        g.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        // The mock player can't be hurt, so one of its pack is under it.
+        CreatureEntity p = Primordia.CREATURE.get().create(helper.getLevel());
+        p.setGenome(Presets.ALL.get("starter").apply(new UUID(7, 7)));
+        p.tame(swimmer(helper, Vec3.atBottomCenterOf(floor.offset(-R, 0, -R))));
+        p.setNoAi(true);
+        p.moveTo(Vec3.atBottomCenterOf(floor.offset(6, 0, 0)));
+        helper.getLevel().addFreshEntity(p);
+        boolean[] caught = {false};
+        helper.onEachTick(() -> {
+            g.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, g.getYRot(), g.getXRot());
+            if (g.combatKind() == dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE && g.combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STRIKE) caught[0] |= p.getHealth() < p.getMaxHealth();
+            else p.setHealth(p.getMaxHealth());
+            p.setAirSupply(p.getMaxAirSupply());
+            p.moveTo(Vec3.atBottomCenterOf(floor.offset(6, 0, 0)));
+            if (helper.getTick() % 40 == 5) g.hurt(helper.getLevel().damageSources().mobAttack(p), 1);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(caught[0], "Not caught yet: " + g.brain().lastMove() + ", " + (g.getY() - p.getY()) + " under it");
+            drain(helper, floor);
+        });
+    }
 }

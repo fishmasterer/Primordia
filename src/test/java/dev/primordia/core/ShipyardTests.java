@@ -15,8 +15,11 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.Moves;
+import dev.primordia.core.voyage.ship.RoomTrim;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
+import dev.primordia.core.voyage.ship.CrewPaths;
+import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
@@ -53,6 +56,7 @@ import dev.primordia.core.voyage.ship.WalkRules;
 import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
+import dev.primordia.core.voyage.ship.Zone;
 import dev.primordia.core.voyage.ship.SteerRules;
 import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.core.voyage.ship.Yards;
@@ -108,6 +112,7 @@ public final class ShipyardTests {
             records();
             rooms();
             furniture();
+            shipmates();
             doorStates();
             doorways();
             livingRooms();
@@ -1831,6 +1836,79 @@ public final class ShipyardTests {
 
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
     /** Where furniture goes in a refit: every place in a room is the same place again, however the room is turned. */
+    static void shipmates() {
+        check("two, four and six by class, one to a bunk", CrewWork.places(ShipClass.A, 2) == 2 && CrewWork.places(ShipClass.A, 6) == 2 && CrewWork.places(ShipClass.B, 6) == 4
+                && CrewWork.places(ShipClass.C, 6) == 6 && CrewWork.places(ShipClass.C, 2) == 2 && CrewWork.places(ShipClass.C, 0) == 0);
+        check("jobs by what the ship has", CrewWork.open(List.of(), 0).equals(List.of(CrewWork.Job.ENGINEER, CrewWork.Job.LOADER, CrewWork.Job.LOOKOUT))
+                && CrewWork.open(List.of(RoomKind.GALLEY, RoomKind.SICK_BAY), 1).size() == CrewWork.Job.values().length);
+        java.util.Map<String, dev.primordia.core.nest.NestRoles.Rating> r = new java.util.HashMap<>();
+        for (String role : dev.primordia.core.nest.NestRoles.ALL) r.put(role, new dev.primordia.core.nest.NestRoles.Rating(role, 0.6, 1));
+        r.put(dev.primordia.core.sim.Roles.HUNTER, new dev.primordia.core.nest.NestRoles.Rating(dev.primordia.core.sim.Roles.HUNTER, 1, 3));
+        r.put(dev.primordia.core.sim.Roles.BUILDER, new dev.primordia.core.nest.NestRoles.Rating(dev.primordia.core.sim.Roles.BUILDER, 1, 0));
+        List<CrewWork.Job> all = List.of(CrewWork.Job.values());
+        check("the better of a guard and a hunter is the gunner's", CrewWork.pips(CrewWork.Job.GUNNER, r) == 3 && CrewWork.best(all, r).orElseThrow() == CrewWork.Job.GUNNER);
+        check("what its body can't do is never offered", CrewWork.pips(CrewWork.Job.ENGINEER, r) == 0);
+        java.util.Optional<CrewWork.Job> none0 = java.util.Optional.empty(), cook = java.util.Optional.of(CrewWork.Job.COOK), engineer = java.util.Optional.of(CrewWork.Job.ENGINEER), medic = java.util.Optional.of(CrewWork.Job.MEDIC);
+        List<CrewWork.Hand> crew = List.of(new CrewWork.Hand("a", cook, r), new CrewWork.Hand("b", medic, r), new CrewWork.Hand("c", engineer, r), new CrewWork.Hand("d", none0, r));
+        check("a job changes hands", CrewWork.change(crew, 4, CrewWork.Job.COOK, "b") == CrewWork.Change.SWAPS && CrewWork.change(crew, 4, CrewWork.Job.COOK, "c") == CrewWork.Change.RESTS
+                && CrewWork.change(crew, 4, CrewWork.Job.COOK, "d") == CrewWork.Change.RESTS && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "d") == CrewWork.Change.TAKES
+                && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "a") == CrewWork.Change.MOVES);
+        check("one from ashore needs a bunk", CrewWork.change(crew, 4, CrewWork.Job.COOK, "z") == CrewWork.Change.REPLACES && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "z") == CrewWork.Change.FULL
+                && CrewWork.change(crew, 6, CrewWork.Job.COOK, "z") == CrewWork.Change.COMES_RESTS && CrewWork.change(crew, 6, CrewWork.Job.LOADER, "z") == CrewWork.Change.COMES);
+        check("hungry is one pip, never none", CrewWork.works(3, false) == 1 && CrewWork.works(3, true) == 3 && CrewWork.works(0, false) == 0);
+        boolean more = true, none = CrewWork.mends(0) == 0 && CrewWork.volley(0) == 1 && CrewWork.carries(0) == 0 && CrewWork.fills(0) == 0 && CrewWork.sees(0) == 1 && CrewWork.calls(0) == 0 && CrewWork.heals(0) == 1;
+        for (int p = 1; p < 3; p++) more &= CrewWork.mends(p + 1) > CrewWork.mends(p) && CrewWork.volley(p + 1) < CrewWork.volley(p) && CrewWork.carries(p + 1) > CrewWork.carries(p)
+                && CrewWork.fills(p + 1) > CrewWork.fills(p) && CrewWork.sees(p + 1) > CrewWork.sees(p) && CrewWork.calls(p + 1) > CrewWork.calls(p) && CrewWork.heals(p + 1) > CrewWork.heals(p);
+        check("nobody changes nothing, and every pip helps", none && more);
+        check("a player at the guns or the engines does better than any creature", CrewWork.volley(3) > 1 && CrewWork.mends(3) < Combat.STATION_MENDS * 20 - 20);
+        check("the day aboard", CrewWork.hour(0) == CrewWork.Hour.EAT && CrewWork.hour(6000) == CrewWork.Hour.WORK && CrewWork.hour(12500) == CrewWork.Hour.REST && CrewWork.hour(18000) == CrewWork.Hour.SLEEP
+                && CrewWork.hour(23900) == CrewWork.Hour.EAT && CrewWork.hour(24000L * 7 + 6000) == CrewWork.Hour.WORK);
+        // Everywhere a player can stand in a ship, a shipmate can walk to: every job, bunk and stove of every starter with rooms to live in.
+        for (Hull h : Hull.values()) {
+            ShipLayout l = ShipLayout.starter(h);
+            for (String room : List.of("quarters", "dome_galley", "sick_bay", "iron_engine_room", "chart_room", "gunnery")) l = withRoom(l, room);
+            Rooms.Shell shell = Rooms.of(l);
+            if (shell.entry() == null) continue;
+            Rooms.Spot door = new Rooms.Spot((int) Math.floor(shell.entry().x()), (int) Math.floor(shell.entry().y()), (int) Math.floor(shell.entry().z()));
+            var reach = CrewPaths.from(shell, door, s -> true);
+            List<String> far = new java.util.ArrayList<>();
+            for (Rooms.Piece p : List.of(Rooms.Piece.HELM, Rooms.Piece.CONSOLE, Rooms.Piece.BAY, Rooms.Piece.STOVE, Rooms.Piece.BUNK, Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.CHART_TABLE, Rooms.Piece.GUN_DESK, Rooms.Piece.NEST))
+                for (Rooms.Spot s : shell.all(p)) {
+                    var by = CrewPaths.beside(shell, reach.keySet(), s, List.of());
+                    if (by.isEmpty() || Math.abs(by.get().x() - s.x()) + Math.abs(by.get().z() - s.z()) > 3 || Math.abs(by.get().y() - s.y()) > 3) far.add(p + " " + s + " from " + by);
+                }
+            check("a shipmate gets to every station of a " + h + ": " + far, far.isEmpty() && reach.size() > 20);
+            boolean steps = true;
+            for (Rooms.Spot s : reach.keySet()) {
+                Rooms.Spot was = door;
+                for (Rooms.Spot n : CrewPaths.way(reach, s)) {
+                    steps &= Math.abs(n.x() - was.x()) + Math.abs(n.z() - was.z()) <= 1 && Math.abs(n.y() - was.y()) <= 1 && CrewPaths.stands(shell, n, x -> true);
+                    was = n;
+                }
+                steps &= was.equals(s);
+            }
+            check("one step at a time, never through a wall, in a " + h, steps);
+            // The view of the crew screen: inside the rooms, with the whole crew or whoever works in plain sight.
+            List<Rooms.Spot> floor = reach.keySet().stream().filter(s -> CrewPaths.floor(shell, s)).sorted(CrewPaths.ORDER).toList();
+            dev.primordia.core.voyage.ship.CrewShots.Sight sight = (a, b) -> {
+                for (int i = 0; i <= 60; i++) {
+                    Rooms.Piece in = shell.pieces().get(new Rooms.Spot((int) Math.floor(a[0] + (b[0] - a[0]) * i / 60), (int) Math.floor(a[1] + (b[1] - a[1]) * i / 60), (int) Math.floor(a[2] + (b[2] - a[2]) * i / 60)));
+                    if (in != Rooms.Piece.FREE && in != Rooms.Piece.LADDER) return false;
+                }
+                return true;
+            };
+            int many = CrewWork.most(l.shipClass());
+            var group = dev.primordia.core.voyage.ship.CrewShots.gather(floor, shell.all(Rooms.Piece.TABLE)).flatMap(m -> dev.primordia.core.voyage.ship.CrewShots.group(floor, m, many, null, dev.primordia.core.voyage.ship.CrewShots.side(4 / 3.0), sight));
+            check("the whole crew of a " + h + " is in one picture: " + group.map(g -> g.stands().size()) + " of " + many, group.isPresent() && group.get().stands().size() == many);
+            for (CrewWork.Job j : CrewWork.Job.values()) {
+                var piece = CrewPaths.station(shell, j);
+                if (piece.isEmpty()) continue;
+                var work = CrewPaths.beside(shell, floor, piece.get(), List.of()).flatMap(at0 -> dev.primordia.core.voyage.ship.CrewShots.work(floor, at0, piece.get(), sight));
+                check("the " + j + " of a " + h + " is seen at work", work.isPresent());
+            }
+        }
+    }
+
     static void furniture() {
         for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) {
             Placed p = new Placed("galley", 3, 1, 5, turn, flip), q = new Placed("dome_galley", 3, 1, 5, turn, flip);
@@ -2056,6 +2134,7 @@ public final class ShipyardTests {
             looks.addAll(two.looks().values());
         }
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
+        trim();
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
         for (Inside.Detail d : Inside.Detail.values()) if (d != Inside.Detail.BURST) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
@@ -2074,6 +2153,75 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+    }
+
+    /** What dresses the rooms: every wall a room sees by what the room is for, a word over every doorway, and nothing for what isn't a room's. */
+    private static void trim() throws java.io.IOException {
+        var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
+        for (String m : RoomTrim.models()) {
+            var at = assets.resolve("models/block/ship_trim_" + m + ".json");
+            check("there is a model for the trim " + m, java.nio.file.Files.exists(at));
+            var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
+            while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
+        }
+        Set<Zone> seen = java.util.EnumSet.noneOf(Zone.class);
+        Set<String> used = new java.util.HashSet<>();
+        for (Hull h : Hull.values()) {
+            Rooms.Shell shell = Rooms.of(ShipLayout.starter(h));
+            RoomTrim.View v = new RoomTrim.View() {
+                @Override
+                public RoomTrim.What at(int x, int y, int z) {
+                    Rooms.Piece p = shell.at(x, y, z);
+                    return p == null ? RoomTrim.What.AIR : switch (p) {
+                        case FREE -> RoomTrim.What.AIR;
+                        case WALL, WALL_LOW, WALL_HIGH -> RoomTrim.What.WALL;
+                        case DECK, DECK_COCKPIT, DECK_CABIN, DECK_HOLD, DECK_ENGINE, LIGHT -> RoomTrim.What.DECK;
+                        case WINDOW -> RoomTrim.What.WINDOW;
+                        case LADDER -> RoomTrim.What.LADDER;
+                        case DOOR, HATCH -> RoomTrim.What.SHUT;
+                        case HELM, DASH, CONSOLE -> RoomTrim.What.PANEL;
+                        default -> RoomTrim.What.OPEN;
+                    };
+                }
+
+                @Override
+                public Zone zone(int x, int y, int z) {
+                    return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k ? k.zone() : Zone.NONE;
+                }
+
+                @Override
+                public boolean shows(int x, int y, int z, Side side) {
+                    return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k && k.facing() == side && k.detail().live();
+                }
+            };
+            for (var e : shell.pieces().entrySet()) {
+                Rooms.Spot s = e.getKey();
+                int up = Math.floorMod(s.y(), Rooms.UP);
+                boolean wall = v.at(s.x(), s.y(), s.z()) == RoomTrim.What.WALL;
+                List<RoomTrim.Part> on = wall ? RoomTrim.wall(v, s.x(), s.y(), s.z(), up, side -> true)
+                        : e.getValue() == Rooms.Piece.WINDOW ? RoomTrim.window(v, s.x(), s.y(), s.z(), up) : up == 0 ? java.util.stream.Stream.concat(RoomTrim.under(v, s.x(), s.y(), s.z()).stream(), RoomTrim.over(v, s.x(), s.y(), s.z()).stream()).toList() : List.of();
+                if (on.stream().anyMatch(p -> p.model().equals("plant"))) check(h + "'s plant stands where nothing does", shell.at(s.x(), s.y() + 1, s.z()) == Rooms.Piece.FREE);
+                for (RoomTrim.Part p : on) {
+                    check(h + " uses a part there is: " + p.model(), RoomTrim.models().contains(p.model()));
+                    seen.add(p.zone());
+                    used.add(p.model());
+                }
+                if (wall) for (Side side : new Side[]{Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT})
+                    if (shell.at(s.x() + side.x, s.y(), s.z() + side.z) == Rooms.Piece.FREE)
+                        check(h + "'s wall at " + s + " has a panel to the " + side, on.stream().anyMatch(p -> p.side() == side && p.model().startsWith("panel_")));
+                // A doorway's two halves each say their half of the word, one to each side.
+                for (RoomTrim.Part p : on) if (p.model().startsWith("sign_")) {
+                    boolean left = p.model().endsWith("_left");
+                    Side to = RoomTrim.turned(p.side(), left ? -1 : 1);
+                    String other = p.model().replace(left ? "_left" : "_right", left ? "_right" : "_left");
+                    check(h + "'s word " + p.model() + " goes on beside it", RoomTrim.under(v, s.x() + to.x, s.y(), s.z() + to.z).stream().anyMatch(o -> o.side() == p.side() && o.model().equals(other)));
+                    int from = s.y() - Rooms.UP;
+                    check("and is of the room beyond", v.zone(s.x() - p.side().x, from, s.z() - p.side().z) == p.zone());
+                }
+            }
+        }
+        check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
+        check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
     }
 
     /** A ship's wall screens: each once, two blocks side by side on a wall of the room it is about, with nothing before them; the door's always. */

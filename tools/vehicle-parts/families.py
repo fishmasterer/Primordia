@@ -160,9 +160,9 @@ def add(m):
     for id, (first, boxes, more) in glass.items():
         for metal, (pay, _, skin) in metals.items():
             iron, hull = metal == 'iron', (7 if metal == 'iron' else 4) + more
-            part(f'{id}_{metal}', f'{first} {metal} cabin', 'seats', 5 if iron else 4, 'Seats 2 behind glass. The front seat drives.',
+            part(f'{id}_{metal}', f'{first} {metal} cabin', 'seats', 5 if iron else 4, ('Seats 2 in a closed cabin that mobs can\'t hit through: it takes the blow. The front seat drives.' if iron and id != 'half_dome' else 'Seats 2 behind glass. The front seat drives.'),
                  [[*x[:6], made(x[6], iron), *x[7:]] for x in tub + boxes] + ([b(0, y, 0, 16, y + 1.3, 16, 'engine') for y in (2.4, 6)] if iron else []), {pay: 4, 'minecraft:glass': 3},
-                 kin='seat', limit=6, hull=hull, seats=2, skin=skin)
+                 kin='seat', limit=6, hull=hull, seats=2, skin=skin, **({'comfort': 'cabin'} if iron and id != 'half_dome' else {}))
 
     # ---- wheels, legs and tracks ---------------------------------------------------------------------------------
     c = [6, 8, 8]
@@ -198,7 +198,7 @@ def add(m):
         ('roller', 'Roller', drum('x', c, 7, -1, 11, 'engine', roll) + [b(11, 6, 6, 12.4, 10, 10, 'trim', roll)], 6, 8, 45, 5, 0.9, {'iron_ingot': 5}, IRON),
     ]
     for id, name, boxes, mass, hull, carry, top, rough, cost, skin in wheels:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight at up to {top} speed on roads, and {round(rough * 100)}% of that on rough ground.', boxes + axle, cost, join=['left'], hull=hull, carry=carry,
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * rough, 1):g} on rough ground.', boxes + axle, cost, join=['left'], hull=hull, carry=carry,
              top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
     hip = [4, 9, 8]
     def stride(k=22):
@@ -227,7 +227,7 @@ def add(m):
         ('runner', 'Sledge runner', [b(4, -1, 2, 7, 1, 26, 'engine'), b(4, 0, 25, 7, 3, 29, 'engine'), b(4, 2, 28, 7, 7, 31, 'engine')] + [b(4.6, 1, z, 6.4, 8, z + 2, 'wood') for z in (4, 13, 22)] + [b(-3, 7, 3, 6.4, 9, 24.5, 'wood')], 3, 2, 40, 5, 0.9, {P: 3, 'iron_ingot': 1}, IRON),
     ]
     for id, name, boxes, mass, hull, carry, top, rough, cost, skin in tracks:
-        part(id, name, 'wheels', mass, f'Carries {carry} weight at up to {top} speed, and {round(rough * 100)}% of that on rough ground.', boxes, cost, join=['left'], size=[1, 1, 2], hull=hull, carry=carry,
+        part(id, name, 'wheels', mass, f'Carries {carry} weight. Up to {top + 2} speed on roads and {round(top * rough, 1):g} on rough ground.', boxes, cost, join=['left'], size=[1, 1, 2], hull=hull, carry=carry,
              top=top, rough=rough, ways='ahead', soft=True, skin=skin, on=['land', 'air'], **{'is': 'wheels'})
 
     # Two axles in a frame, on the gauge of the game's rails.
@@ -416,7 +416,7 @@ def add(m):
     ]
     for id, name, boxes, n, cost, skin in loads:
         cargo, mass, power = size_[n]
-        part(id, name, 'trade', mass, 'Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.', boxes, cost, kin='load', limit=6, cargo=cargo, power=power, on_bed=True, skin=skin, join=['down', 'up'],
+        part(id, name, 'trade', mass, 'Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed, or 10 on a road.', boxes, cost, kin='load', limit=6, cargo=cargo, power=power, on_bed=True, skin=skin, join=['down', 'up'],
              **{'is': 'cargo_crate'})
 
     # ---- sway: masts, horns, drums and strings ---------------------------------------------------------------------

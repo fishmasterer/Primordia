@@ -9,7 +9,9 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.TradeRoute;
+import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.civ.Cheer;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.money.Money;
@@ -59,7 +61,7 @@ public final class MarketDesk {
     }
 
     static MarketPayload look(ServerPlayer p, RivalCity c, Town t, int keeper) {
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         List<Slot> slots = slots(p, t);
         int free = 0;
         for (Slot s : slots) if (s.get().isEmpty()) free += Item.DEFAULT_MAX_STACK_SIZE / TradeRoute.CRATE;
@@ -76,12 +78,12 @@ public final class MarketDesk {
                     best.map(Markets.Place::city).orElse(""), best.map(Markets.Place::pays).orElse(0), best.map(Markets.Place::blocks).orElse(0), best.map(Markets.Place::daysAgo).orElse(0),
                     then.stock(), then.supply()));
         }
-        return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), (int) profit, rows);
+        return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), (int) profit, rows, Markets.orders(p.server, c));
     }
 
     /** The player has now seen what this city pays. */
     static void saw(ServerPlayer p, RivalCity c, Town t) {
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         Map<String, Integer> pays = new HashMap<>();
         for (String id : RivalCityRules.GOODS) pays.put(id, m.pays(id));
         Markets.saw(p, c, pays);
@@ -110,7 +112,7 @@ public final class MarketDesk {
             p.displayClientMessage(net.minecraft.network.chat.Component.literal(shut.get()), true);
             return false;
         }
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         List<Slot> slots = slots(p, t);
         long gets = 0, costs = 0;
         Map<String, Long> each = new HashMap<>();
@@ -131,12 +133,13 @@ public final class MarketDesk {
             }
         }
         if (sold + bought + msg.weapons().size() == 0) return false;
-        Optional<Integer> priced = Weapons.price(p, msg.weapons());
-        if (priced.isEmpty()) return refuse(p, "moved");
-        int arms = priced.get();
+        Optional<List<Weapon>> weapons = Weapons.forSale(p, msg.weapons());
+        if (weapons.isEmpty()) return refuse(p, "moved");
+        WeaponOrders.Sale sale = WeaponOrders.sell(Markets.orders(p.server, c), weapons.get());
+        int arms = sale.total(), ordered = sale.ordered();
         long gain = gets + arms - costs;
         if (gets + arms != msg.gets() || costs != msg.costs()) return refuse(p, "moved");
-        if (gain > Markets.purse(p.server, c)) return refuse(p, "purse");
+        if (gain - ordered > Markets.purse(p.server, c)) return refuse(p, "purse");
         if (-gain > Money.balance(p)) return refuse(p, "money");
         // Tried on copies first: what is sold makes room for what is bought.
         List<ItemStack> after = new ArrayList<>();
@@ -147,10 +150,13 @@ public final class MarketDesk {
         if (gain > 0) Money.earn(p, (int) gain, MoneyRules.MARKET);
         else if (gain < 0 && !Money.pay(p, (int) -gain, MoneyRules.MARKET)) return refuse(p, "money");
         for (int i = 0; i < slots.size(); i++) if (!ItemStack.matches(slots.get(i).get(), after.get(i))) slots.get(i).set(after.get(i));
-        Markets.pay(p.server, c, (int) -gain);
+        Markets.pay(p.server, c, (int) (ordered - gain)); // what it ordered is paid from money set aside
         if (arms > 0) {
             Weapons.sold(p, msg.weapons());
-            Notify.news(p, Notify.Tone.HINT, msg.weapons().size() == 1 ? "civ.market.weapon" : "civ.market.weapons", c.name(), Money.text(arms), msg.weapons().size());
+            Markets.filled(p.server, c, sale.filled().values());
+            int orders = sale.filled().size(), others = msg.weapons().size() - orders;
+            if (orders > 0) Notify.news(p, Notify.Tone.HINT, orders == 1 ? "civ.market.order" : "civ.market.orders", c.name(), Money.text(ordered), orders);
+            if (others > 0) Notify.news(p, Notify.Tone.HINT, others == 1 ? "civ.market.weapon" : "civ.market.weapons", c.name(), Money.text(arms - ordered), others);
         }
         dev.primordia.neoforge.civ.hero.Heroes.traded(p, gets + costs);
         int more = dev.primordia.neoforge.civ.hero.Heroes.sold(p, c.id(), gets, costs);
@@ -201,11 +207,11 @@ public final class MarketDesk {
         }
     }
 
-    /** The player's pockets, then the holds of their town's vehicles near by. */
+    /** The player's pockets, then the holds of their town's vehicles and their own near by. */
     static List<Slot> slots(ServerPlayer p, Town t) {
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < p.getInventory().items.size(); i++) out.add(new Slot(p.getInventory(), i));
-        for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> t.id().equals(v.town()) && !v.knockedOut()))
+        for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> (t.id().equals(v.town()) || p.getUUID().equals(v.owner())) && !v.knockedOut()))
             for (int i = 0; i < Math.min(v.holdSlots(), v.hold().getContainerSize()); i++) out.add(new Slot(v.hold(), i));
         return out;
     }
@@ -256,7 +262,7 @@ public final class MarketDesk {
 
     /** The trade a player's screen would send for these crates, priced as the market stands. */
     public static MarketTradePayload forTestsOffer(ServerPlayer p, RivalCity c, Town t, int keeper, Map<String, Integer> crates) {
-        CityMarket m = CityMarket.of(p.server, c, t.id());
+        CityMarket m = CityMarket.of(p, c, t.id());
         int gets = 0, costs = 0;
         for (var x : crates.entrySet())
             if (x.getValue() > 0) costs += m.good(x.getKey()).asksFor(x.getValue());
