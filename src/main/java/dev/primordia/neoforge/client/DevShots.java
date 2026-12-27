@@ -271,6 +271,7 @@ public final class DevShots {
                 case 9 -> { if (CatalogueShots.run(mc, tick)) releaseNext(mc); }
                 case 10 -> { if (ReleaseShots.panels(mc, c, tick)) releaseNext(mc); }
                 case 12 -> { if (VehicleShots.vehicles(mc)) releaseNext(mc); }
+                case 16 -> { if (VehicleShots.pad(mc)) releaseNext(mc); }
                 case 13 -> { if (VehicleShots.city(mc)) releaseNext(mc); }
                 case 15 -> { if (ShapeShots.run(mc, tick)) releaseNext(mc); }
                 case 14 -> { if (PoolShots.run(mc, tick)) releaseNext(mc); }
@@ -704,7 +705,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the Tide Pool, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {14, 12, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+    private static final int[] RELEASE_ORDER = {14, 12, 16, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {

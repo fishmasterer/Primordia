@@ -972,6 +972,11 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         if (mine != null) row.add(hint("", Tidepool.tr(selling ? "vehicle.editor.sell_sure" : "vehicle.editor.sell"), b -> sell(), selling, "vehicle.editor.sell.tip"));
     }
 
+    /** For pictures: the first press on a vehicle that isn't on the pad. */
+    void devAway() {
+        open.mine().stream().filter(m -> m.can() == WorkshopPayloads.Can.AWAY).findFirst().ifPresent(this::call);
+    }
+
     /** Development screenshots: the first design of the garage opened, and then another saved under its name; or the first lost vehicle. */
     void devGarage(boolean ask, boolean gone) {
         take(new Own(gone ? Own.Kind.LOST : Own.Kind.GARAGE, shape(gone ? open.lost().get(0).id() : open.garage().get(0).id(), ""), 0, ""));

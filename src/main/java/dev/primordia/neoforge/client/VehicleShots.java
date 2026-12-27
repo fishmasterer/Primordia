@@ -367,7 +367,10 @@ final class VehicleShots {
     private static Scene padScene(Minecraft mc) {
         Scene s = new Scene();
         var keys = mc.options;
-        s.step(100, null, () -> server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "primordia test stage civilization")));
+        s.step(100, null, () -> {
+            yard = false;
+            server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "primordia test stage civilization"));
+        });
         s.step(20, null, () -> server(mc, p -> {
             p.teleportTo(p.server.overworld(), YARD.getX(), YARD.getY() + 6, YARD.getZ() + 14, 180, 20);
             pads(p);
@@ -395,10 +398,27 @@ final class VehicleShots {
             look(-32, 1, -14, -32, 1, -12).accept(p);
             Vehicles.openWorkshop(p, workshop(4));
         }));
-        s.step(20, "pad-7-screen-small", () -> {
+        s.step(10, "pad-7-call-home", () -> { if (mc.screen instanceof VehicleEditorScreen v) v.devAway(); });
+        s.step(20, "pad-8-screen-small", () -> {
             mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
             mc.resizeDisplay();
         });
+        s.step(50, "pad-9-trial", () -> {
+            mc.setScreen(null);
+            mc.options.guiScale().set(0);
+            mc.resizeDisplay();
+            keys.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server(mc, p -> {
+                p.server.overworld().tickRateManager().setFrozen(false);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                p.server.overworld().getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(YARD).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+                Vehicles.action(p, workshop(4), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Action.TRY, VehicleDesign.framed(VehicleStarter.WAGON_STARTER.layout(Vehicles.speciesLooks(p))).encode(), null);
+            });
+        });
+        s.step(20, null, () -> server(mc, p -> {
+            p.stopRiding();
+            for (int i = 0; i < 5; i++) p.server.overworld().removeBlock(workshop(i), false);
+        }));
         return s;
     }
 

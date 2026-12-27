@@ -87,6 +87,23 @@ blocks: nothing is placed for it but by a town's builders. Vehicles are built, c
 - **Try it.** Drives a copy of the design for 60 seconds, within 48 blocks of the Workshop (`Trials`). It costs nothing, holds nothing, can't
   be hurt or used for work, and is never saved. At the end the player is back where they stood and the design is back on the screen.
 
+### To look at
+
+The rules above are tested, but **nobody has seen the pad drawn yet**. The next `-Pshots=release` run takes these pictures (`-Pshots=pad`
+takes only them). Look at each before the release goes out, fix what is wrong, then take this list away.
+
+- [ ] `pad-1-stages`: four Workshops in a row; the corner posts stand at each pad's corners and the row reads as four stages.
+- [ ] `pad-2-stage-1` to `4`: frame, then wheels, then the ram, then paint. Parts sit on the ground at the finished vehicle's size and
+      facing, away from the Workshop, and the crane arm reaches them.
+- [ ] `pad-3-parked`: a finished wagon in the middle of its pad, with chocks at its wheels.
+- [ ] `pad-4-preview`: with a Workshop in hand, a green outline 9 by 11 on the ground, and the mark of which way a vehicle faces.
+- [ ] `pad-5-preview-blocked`: the outline is amber, the fence red and the dirt amber.
+- [ ] `pad-6-screen`: opens on "Mud Hopper", the one on the pad. Try it, Change it and Scrap it are there and nothing overlaps.
+- [ ] `pad-7-call-home`: "Far Cart" pressed once; the line asks for a second press to have it towed home.
+- [ ] `pad-8-screen-small`: the same at 427 by 240; the row of buttons fits and no word is cut.
+- [ ] `pad-9-trial`: the player drives the trial wagon, off the pad's middle or on it, with the camera behind.
+- [ ] By hand: the line for a blocked pad on the screen, a tow that arrives, and the design back on the screen after a trial.
+
 ## Designs
 
 `VehicleDesign.framed(layout)` is a design from parts. It saves and travels as one line, `v3|` and the layout's own code.
