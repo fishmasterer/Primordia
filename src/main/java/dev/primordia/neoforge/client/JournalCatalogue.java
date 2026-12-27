@@ -362,6 +362,7 @@ public final class JournalCatalogue {
         ps.scale(scale, scale, 1);
         // A flat picture turned all the way round would vanish twice, so it sways.
         if (yaw != 0) ps.mulPose(Axis.YP.rotationDegrees((float) (35 * Math.sin(Math.toRadians(yaw)))));
+        ps.translate(0, 0, -150); // an item is drawn that far forward, and would swing round out of the picture
         g.renderItem(s, -8, -8);
         ps.popPose();
     }

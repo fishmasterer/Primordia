@@ -1077,7 +1077,7 @@ public class JournalScreen extends Screen {
                     .tip(Tidepool.tr("stat.health") + " " + Math.round(c.health()) + "/" + Math.round(c.maxHealth()));
         else if (!c.downed()) now.words(Tidepool.tr("journal.pack.far")).colour(DIM);
         now.line(switch (c.order()) { case "follow", "hunt", "stay" -> "order_" + c.order(); default -> "food"; }, Tidepool.tr("journal.pack.order." + c.order()), "");
-        now.line(roleIcon(c.job()), Tidepool.tr("journal.pack.job." + c.job()), "").colour(c.job().equals("idle") ? DIM : CREAM);
+        now.line(roleIcon(c.job()), Tidepool.tr("journal.pack.job." + (c.job().isEmpty() ? "idle" : c.job())), "").colour(roleIcon(c.job()).equals("role_idle") ? DIM : CREAM);
         now.words(whereFromHere(c.dimension(), c.x(), c.z())).icon("compass_find");
 
         var bond = h.left("bond", Tidepool.tr("journal.pack.bond_gives")).word(Tidepool.tr("journal.pack.bond")).brief(1);
@@ -1178,7 +1178,7 @@ public class JournalScreen extends Screen {
 
     /** A job's mark; two of them share another's. */
     private static String roleIcon(String job) {
-        return "role_" + switch (job) { case "fisher" -> "gatherer"; case "earthworks" -> "builder"; default -> job; };
+        return "role_" + switch (job) { case "fisher" -> "gatherer"; case "earthworks" -> "builder"; case "" -> "idle"; default -> job; };
     }
 
     /** What this species' body would be good at, and what it eats. */
@@ -1187,6 +1187,7 @@ public class JournalScreen extends Screen {
         for (var r : dev.primordia.neoforge.client.ui.WorkPips.best(body)) q.line(roleIcon(r.role()), dev.primordia.neoforge.client.ui.WorkPips.name(r.role()), "").tip(Tidepool.tr("work.tip"))
                 .full(r.pips() / (double) dev.primordia.core.nest.NestRoles.MAX_PIPS, BAR_GOLD);
         var diet = dev.primordia.core.progress.Diet.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        if (diet == dev.primordia.core.progress.Diet.NONE) return;
         String icon = StatusScreen.dietIcon(diet), name = Tidepool.tr("diet." + diet.id());
         q.line(icon == null ? "food" : icon, name.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + name.substring(1), "");
     }
@@ -1445,7 +1446,6 @@ public class JournalScreen extends Screen {
     /** Everything the game told you this session, the newest first. */
     private void headNews(Head h) {
         h.name = Tidepool.tr("journal.news.list");
-        h.sub = Tidepool.tr("journal.news.footer");
         h.place = JournalScene.Place.of(Setting.FOREST, Daylight.NIGHT);
         var all = ClientNews.entries();
         if (all.isEmpty()) {
@@ -1454,7 +1454,7 @@ public class JournalScreen extends Screen {
         }
         h.wide = !small();
         long now = net.minecraft.Util.getMillis();
-        var q = h.left("news", Tidepool.tr("journal.chronicle.newest"));
+        var q = h.left("news", Tidepool.tr("journal.news.footer"));
         for (var e : all) {
             q.words(e.title().getString()).value(ago(now - e.at()), DIM).colour(e.alert() ? BAD : BRIGHT);
             q.words(e.detail().getString()).colour(e.alert() ? BAD : DIM);
@@ -1515,7 +1515,7 @@ public class JournalScreen extends Screen {
             var r = home.rivals().get(i);
             int row = i + 1;
             rivals.line(r.won() ? "crown" : dev.primordia.core.social.Feeling.of(r.relation()).icon, r.name(), r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation()))
-                    .go(() -> select(Tab.HOME, row)).valueColour = r.won() || r.relation() > 0 ? GOOD : r.relation() < 0 ? BAD : DIM;
+                    .go(() -> select(Tab.HOME, row)).valueColour = r.won() ? GOOD : standing(Reputation.band(r.relation()));
         }
         if (!snap.goal().lesson().isEmpty()) h.act = new Act(Tidepool.tr("journal.goal.how"), () -> showLesson(snap.goal().lesson()));
     }
@@ -1870,7 +1870,7 @@ public class JournalScreen extends Screen {
                 wx += ww + 9;
             }
             y += 16;
-            if (!open.title.equals(open.word) || !open.value.isEmpty()) {
+            if (!open.title.equals(open.word)) {
                 heading(g, open.title, open.value, x, y, w, null);
                 y += 13;
             }
@@ -2034,7 +2034,7 @@ public class JournalScreen extends Screen {
 
     /** A creature's face, small. */
     private JournalGroup.Pic face(dev.primordia.core.genome.Genome body, boolean dark) {
-        return (g, x, y) -> faces.draw(g, body.id() + (dark ? " dark" : "") + " small", x + 4, y + 4, 13, (to, cx, cy, size) -> {
+        return (g, x, y) -> faces.draw(g, body.id() + (dark ? " dark" : "") + " small", x + 5, y + 4, 11, (to, cx, cy, size) -> {
             if (dark) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.10f, 0.08f, 0.07f, 1f);
             dev.primordia.neoforge.client.ui.CreaturePortrait.face(to, body, cx, cy, size * 5 / 4);
             if (dark) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
@@ -2386,8 +2386,8 @@ public class JournalScreen extends Screen {
         String title = Tidepool.tr("journal.guide." + id + ".title");
         if (reads) {
             // Dark behind the words, not a sheet: the picture goes on under them.
-            g.fillGradient(x0 - 8, LIST_Y - 6, width, LIST_Y + 60, 0x00120B08, 0x8C120B08);
-            g.fillGradient(x0 - 8, LIST_Y + 60, width, wordsY() - 8, 0x8C120B08, 0x00120B08);
+            g.fillGradient(0, LIST_Y - 6, width, LIST_Y + 60, 0x00120B08, 0x8C120B08);
+            g.fillGradient(0, LIST_Y + 60, width, wordsY() - 8, 0x8C120B08, 0x00120B08);
             int tw = Math.min(w, 270), tx = small() ? x0 : x0 + (w - tw) / 2;
             say(g, Tidepool.title(Tidepool.fitTitle(font, title, tw)), tx, LIST_Y, GOLD, 0);
             var all = paragraphs(item, at == 0);
