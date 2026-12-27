@@ -99,6 +99,11 @@ public final class Hud {
             prompt(g, font, mc, w, h);
             return;
         }
+        if (BattleHud.on()) { // the battle's own screen has the rest; the powers show only while one of them is still coming back
+            if (cooling(mc)) strip(g, font, mc, w, h);
+            prompt(g, font, mc, w, h);
+            return;
+        }
         bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
         calling(g, font, mc, w);
         // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
@@ -490,6 +495,17 @@ public final class Hud {
     }
 
     // ---- stance and ability strip --------------------------------------------------------------------------
+
+    /** Whether any ability isn't ready yet. */
+    private static boolean cooling(Minecraft mc) {
+        long now = mc.level.getGameTime();
+        Set<String> has = PlayerFormClient.selfAbilities();
+        for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
+            ActiveAbility a = ActiveAbility.slot(i, has).orElse(null);
+            if (a != null && a.availableWith(has) && a.cooldownLeft(PlayerFormClient.lastUsed[i], now) > 0) return true;
+        }
+        return now < PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS || ShotClient.on();
+    }
 
     static void strip(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
         int x = w / 2 + 91 + 6, y = h - 23;

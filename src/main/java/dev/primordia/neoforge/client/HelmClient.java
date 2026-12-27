@@ -321,12 +321,18 @@ public final class HelmClient {
     /** Where something this far from the camera is on the screen, or null behind it or off the edge. */
     @org.jetbrains.annotations.Nullable
     static double[] onScreen(net.minecraft.client.gui.GuiGraphics g, Vec3 off) {
+        double[] at = project(g, off);
+        return at == null || at[0] < 8 || at[1] < 8 || at[0] > g.guiWidth() - 8 || at[1] > g.guiHeight() - 8 ? null : at;
+    }
+
+    /** The same past the edges too: null only behind the camera. */
+    @org.jetbrains.annotations.Nullable
+    static double[] project(net.minecraft.client.gui.GuiGraphics g, Vec3 off) {
         Camera c = Minecraft.getInstance().gameRenderer.getMainCamera();
         double z = off.dot(new Vec3(c.getLookVector()));
         if (z < 0.1) return null;
         double k = g.guiHeight() / 2.0 / Math.tan(Math.toRadians(fov / 2)) / z;
-        double x = g.guiWidth() / 2.0 - off.dot(new Vec3(c.getLeftVector())) * k, y = g.guiHeight() / 2.0 - off.dot(new Vec3(c.getUpVector())) * k;
-        return x < 8 || y < 8 || x > g.guiWidth() - 8 || y > g.guiHeight() - 8 ? null : new double[]{x, y};
+        return new double[]{g.guiWidth() / 2.0 - off.dot(new Vec3(c.getLeftVector())) * k, g.guiHeight() / 2.0 - off.dot(new Vec3(c.getUpVector())) * k};
     }
 
     /** Four short lines round a dot, with a dark edge so they show against snow and sky. */

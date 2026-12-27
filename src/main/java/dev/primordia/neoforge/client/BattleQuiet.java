@@ -15,12 +15,14 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Keeps toasts back while a player is on a battlefield, where they would cover the armies' bars, and shows them afterwards. */
+/** Keeps toasts back while a player is on a battlefield, where they would cover the battle's screen, and shows them afterwards. */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class BattleQuiet {
     private BattleQuiet() {}
 
     private static final List<Toast> kept = new ArrayList<>();
+
+    private static boolean inside;
 
     private static boolean battle() {
         Minecraft mc = Minecraft.getInstance();
@@ -37,6 +39,9 @@ public final class BattleQuiet {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
+        boolean was = inside;
+        inside = battle();
+        if (inside && !was) mc.getToasts().clear(); // those already up: Minecraft's own hints stay for minutes
         if (kept.isEmpty() || mc.level == null || battle()) return;
         List<Toast> now = List.copyOf(kept);
         kept.clear();
