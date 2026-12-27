@@ -50,7 +50,10 @@ public final class ColosseumGameTests {
         RivalCity c = RivalCityGameTests.city(helper, offset, species);
         RivalCityWorld.lay(p.serverLevel(), c);
         c = RivalCityData.get(p.server).get(c.id()).orElseThrow();
-        Colosseums.Arena a = Colosseums.buildNow(p.serverLevel(), c).orElseThrow();
+        return set(p, c, Colosseums.buildNow(p.serverLevel(), c).orElseThrow());
+    }
+
+    private static Set set(ServerPlayer p, RivalCity c, Colosseums.Arena a) {
         int[] by = a.spot().building().host();
         BlockPos at = a.at(by[0], 1, by[1]);
         p.teleportTo(at.getX() + .5, at.getY(), at.getZ() + .5);
@@ -66,15 +69,64 @@ public final class ColosseumGameTests {
     @GameTest(template = "floor", batch = "colosseum_win", timeoutTicks = 600)
     public static void fourRoundsWinTheCitysChampionship(GameTestHelper helper) {
         Set s = set(helper, 29000);
-        ServerPlayer p = s.p;
-        Championship open = ColosseumFights.openNow(p.server, s.city).orElseThrow();
-        helper.assertTrue(ColosseumFights.forTestsReadsBack(p.server), "Saved whole");
+        win(helper, s.p, () -> s);
+    }
+
+    /** The same in a city on one of the six plans, turned a quarter: its colosseum is inside the walls and built with the rest of it. */
+    @GameTest(template = "floor", batch = "colosseum_big_city", timeoutTicks = 12_000)
+    public static void aBigCityHoldsItsChampionshipInsideItsWalls(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        TestPlayers.ready(p);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(UUID.randomUUID())));
+        var level = p.serverLevel();
+        RivalCityData data = RivalCityData.get(p.server);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 54_000);
+        var start = dev.primordia.core.civ.rival.RivalCityRules.start(4);
+        UUID id = UUID.randomUUID(), species = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).all().stream().findFirst().orElseThrow().id();
+        data.put(new RivalCity(id, "Ringham", species, 0, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 4, 4,
+                start.citizens(), start.buildings(), start.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false)
+                .on(dev.primordia.core.civ.rival.CityGround.on(dev.primordia.core.civ.CityShape.HARBOUR_FORT, 1)));
+        Set[] stands = {null};
+        helper.onEachTick(() -> {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || stands[0] != null) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000); // a test server ticks faster than ground is made
+            if (!c.placed()) {
+                RivalCityWorld.lay(level, c);
+                return;
+            }
+            for (int i = 0; i < 12; i++) dev.primordia.neoforge.civ.rival.BigCityWorld.forTestsStrip(level, c);
+            Colosseums.Arena a = Colosseums.of(p.server, id).orElse(null);
+            if (a == null) return;
+            int[] n = new int[2];
+            java.util.Map<BlockPos, String> drawn = new java.util.HashMap<>();
+            a.spot().building().build(RivalCityWorld.kit(level, c), (x, y, z, b) -> { if (y > 0) drawn.put(a.at(x, y, z), b); });
+            java.util.Map<String, Integer> wrong = new java.util.TreeMap<>();
+            drawn.forEach((where, b) -> dev.primordia.neoforge.work.Building.stateOf(b).ifPresent(want -> {
+                n[0]++;
+                if (level.getBlockState(where).isSolid() == want.isSolid()) return; // which kind of stone lies where is by chance
+                n[1]++;
+                wrong.merge(b.split("\\[")[0] + " is " + level.getBlockState(where).getBlock().getDescriptionId(), 1, Integer::sum);
+            }));
+            helper.assertTrue(n[0] > 1000 && n[1] * 50 < n[0], "It stands where the fights take it to: " + n[1] + " of " + n[0] + " blocks are open or filled that shouldn't be, " + wrong);
+            stands[0] = set(p, c, a);
+        });
+        win(helper, p, () -> stands[0]);
+    }
+
+    private static void win(GameTestHelper helper, ServerPlayer p, java.util.function.Supplier<Set> where) { // where: null until the city stands
+        Championship[] open = {null};
         Money.earn(p, 200, "test");
         int had = Money.balance(p);
         int[] rounds = {0};
         boolean[] done = {false};
         helper.onEachTick(() -> {
-            if (done[0]) return;
+            Set s = where.get();
+            if (done[0] || s == null) return;
+            if (open[0] == null) {
+                open[0] = ColosseumFights.openNow(p.server, s.city).orElseThrow();
+                helper.assertTrue(ColosseumFights.forTestsReadsBack(p.server), "Saved whole");
+            }
             ColosseumFights.forTestsShow(p.server);
             if (rounds[0] == 0) {
                 if (ColosseumFights.forTestsShown(s.city.id()).size() < 7) return;
@@ -96,8 +148,9 @@ public final class ColosseumGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(rounds[0] == Championship.ROUNDS && ColosseumFights.round(p) < 0, "Four rounds: " + rounds[0]);
             done[0] = true;
+            Set s = where.get();
             var won = Weapons.book(p.server, p.getUUID()).weapons();
-            helper.assertTrue(won.size() == 1 && won.getFirst().design().equals(open.prize().design()) && won.getFirst().quality() == open.prize().quality(), "The very prize: " + won);
+            helper.assertTrue(won.size() == 1 && won.getFirst().design().equals(open[0].prize().design()) && won.getFirst().quality() == open[0].prize().quality(), "The very prize: " + won);
             helper.assertTrue(Money.balance(p) == had - 100 + ColosseumRules.pays(100, 0, 0), "And the bet: " + Money.balance(p));
             helper.assertTrue(ColosseumFights.open(p.server, s.city.id()).isEmpty() && !ColosseumFights.fight(p, s.city.id(), 0), "And it is over");
             helper.assertTrue(p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(s.arena.at(0, -2, 0)).expandTowards(72, 24, 72), dev.primordia.neoforge.contest.Championships::isFighter).isEmpty(), "Nobody is left in the ring");
