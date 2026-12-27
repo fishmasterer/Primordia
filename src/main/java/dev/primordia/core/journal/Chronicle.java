@@ -141,6 +141,13 @@ public record Chronicle(List<Entry> entries) {
         return new Chronicle(out);
     }
 
+    /** The same story with a species' lines (by its id) under another name. */
+    public Chronicle renamed(String speciesId, String name) {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : entries) out.add(Group.SPECIES.holds(e.kind()) && e.detail().equals(speciesId) ? new Entry(e.kind(), name, e.detail(), e.day()) : e);
+        return new Chronicle(out);
+    }
+
     private static int oldestToDrop(List<Entry> list) {
         // The newest line is never the one dropped.
         for (int i = 0; i < list.size() - 1; i++) if (list.get(i).kind().small) return i;

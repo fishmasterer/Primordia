@@ -114,6 +114,10 @@ public final class Grounding {
     @Nullable
     static Genome form(Entity e) { return e instanceof Player p ? ClientForms.get(p).map(f -> f.genome).orElse(null) : null; }
 
+    /** The design a creature or a player has, or null. */
+    @Nullable
+    static Genome design(Entity e) { return e instanceof CreatureEntity c ? c.genome().orElse(null) : form(e); }
+
     /** A body this player can't see mustn't give itself away. */
     static boolean hidden(Entity e) {
         Player me = Minecraft.getInstance().player;
@@ -470,6 +474,7 @@ public final class Grounding {
             buffers.endBatch(type);
             SHADOWS.clear();
         }
+        BodyEffects.marks(mc.level, buffers, cam, partial);
         if (!LIGHTS.isEmpty()) {
             LIGHTS.sort(java.util.Comparator.comparingDouble(l -> l[6]));
             RenderType type = GroundTypes.LIGHT.apply(GroundTypes.pool());
@@ -538,8 +543,10 @@ public final class Grounding {
             if (t.marks.wet() > 0.25 && !l.isInWater() && d < 24 * 24 && level.random.nextFloat() < t.marks.wet() * 0.35 * Math.min(2, l.getBbWidth()))
                 MoteParticle.add(Motes.DRIP, l.getRandomX(0.5), l.getY() + l.getBbHeight() * (0.3 + 0.3 * level.random.nextDouble()), l.getRandomZ(0.5), 0, 0, 0, -1);
             if (now - t.drawn > 5) unseen(level, l, t, now);
+            if (d < 24 * 24) BodyEffects.tick(level, l, now);
         }
         LivePlants.tick(mc, level, eye);
+        BodyEffects.dna(mc.player);
         if (now % 100 == 0) TOUCHES.values().removeIf(t -> now - t.seen > 200);
     }
 
@@ -547,7 +554,7 @@ public final class Grounding {
     private static void unseen(ClientLevel level, LivingEntity e, Touch t, long now) {
         if (!e.onGround()) return;
         if (t.kinds.length == 0) {
-            Genome g = e instanceof CreatureEntity c ? c.genome().orElse(null) : form(e);
+            Genome g = design(e);
             if (g != null) t.guessFeet(g, PartDataLoader.INSTANCE, e.getBbWidth() / (e.getScale() * e.getAgeScale()));
             if (t.kinds.length == 0) return;
         }
@@ -584,5 +591,6 @@ public final class Grounding {
         LIGHTS.clear();
         Prints.clear();
         LivePlants.clear();
+        BodyEffects.forget();
     }
 }

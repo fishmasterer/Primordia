@@ -10,7 +10,7 @@ import dev.primordia.core.part.PartSlot;
  * named in its design file's {@code "body"} line. It is only a look. It has no part file, so nobody can find it, wear it
  * or inherit it, and it adds nothing to a fight. The parts the design lists still give the apex its moves, its stats and
  * what its remains hold, but the sculpture has its own horns, plates and teeth, so those parts aren't drawn over it. Its
- * legs and arms are drawn with {@code leg_apex_<name>} and {@code arm_apex_<name>}.
+ * legs and arms are drawn with {@code leg_apex_<name>} and {@code arm_apex_<name>}; without the latter it has no arms to see.
  */
 public final class ApexLook {
     private ApexLook() {}
@@ -28,6 +28,9 @@ public final class ApexLook {
         for (PartPlacement p : g.parts()) if (is(p.partId())) return p.partId().substring(BODY.length());
         return null;
     }
+
+    /** The genome without its sculpture: only real parts, for whatever judges a body by them. */
+    public static Genome bare(Genome g) { return g.withParts(g.parts().stream().filter(p -> !is(p.partId())).toList()); }
 
     /** Whether the sculpture stands in for this part's own art. */
     public static boolean covers(PartDefinition def) { return !def.slot().is(PartSlot.LEG) && !def.slot().is(PartSlot.ARM); }

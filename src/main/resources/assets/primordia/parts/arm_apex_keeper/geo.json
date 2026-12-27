@@ -1,0 +1,254 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.arm_apex_hammer",
+    "texture_width": 64,
+    "texture_height": 128,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ik_upper",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3.0,
+        -11,
+        -3.0
+       ],
+       "size": [
+        6,
+        11,
+        6
+       ],
+       "uv": [
+        0,
+        21
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_lower",
+     "parent": "ik_upper",
+     "pivot": [
+      0,
+      -11,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3.0,
+        -21,
+        -3.0
+       ],
+       "size": [
+        6,
+        10,
+        6
+       ],
+       "uv": [
+        24,
+        21
+       ]
+      }
+     ]
+    },
+    {
+     "name": "hand",
+     "parent": "ik_lower",
+     "pivot": [
+      0,
+      -21,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        -29,
+        -7
+       ],
+       "size": [
+        8,
+        8,
+        13
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -5,
+        -30,
+        -9
+       ],
+       "size": [
+        10,
+        10,
+        4
+       ],
+       "uv": [
+        0,
+        54
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        -29,
+        -9.6
+       ],
+       "size": [
+        8,
+        8,
+        1
+       ],
+       "uv": [
+        16,
+        68
+       ]
+      },
+      {
+       "origin": [
+        -4.6,
+        -29.6,
+        4
+       ],
+       "size": [
+        9.2,
+        9.2,
+        3
+       ],
+       "uv": [
+        28,
+        54
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_upper_plus",
+     "parent": "ik_upper",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        -7,
+        -4
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        0,
+        38
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_lower_plus",
+     "parent": "ik_lower",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        -18,
+        -4
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        32,
+        38
+       ]
+      },
+      {
+       "origin": [
+        -3.4,
+        -20,
+        -3.4
+       ],
+       "size": [
+        6.8,
+        1,
+        6.8
+       ],
+       "uv": [
+        34,
+        68
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        -15,
+        3
+       ],
+       "size": [
+        2,
+        3,
+        6
+       ],
+       "uv": [
+        0,
+        68
+       ],
+       "pivot": [
+        0,
+        -14,
+        3
+       ],
+       "rotation": [
+        -30,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
