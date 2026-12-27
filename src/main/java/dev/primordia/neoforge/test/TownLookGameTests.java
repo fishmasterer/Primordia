@@ -372,9 +372,11 @@ public final class TownLookGameTests {
         at.level.setBlock(at.hall.offset(4, -1, 4), Blocks.DIAMOND_BLOCK.defaultBlockState(), 2);
         int first = TownDressLayer.layFor(at.server(), t, TownDress.HALL_PER_PASS);
         helper.assertTrue(first > 0 && first <= TownDress.HALL_PER_PASS + TownDress.PAVING_PER_PASS + 60, "A little at a time: " + first);
+        helper.assertTrue(needs(at).contains("town.needs.hall_rising|"), "The Town page says it is going up: " + needs(at));
         work(at, 400);
         double up = share(at, kit, CitySize.VILLAGE);
         helper.assertTrue(up > 0.98, "The village's Hall stands: " + up);
+        helper.assertFalse(needs(at).contains("town.needs.hall_rising"), "and the page no longer says it is going up");
         for (int y = -1; y >= -4; y--) helper.assertFalse(at.level.getBlockState(at.hall.offset(-10, y, -18)).isAir(), "on a stone base over the dip");
         helper.assertTrue(at.state(0, 1, -14).isAir() && at.state(0, 2, -14).isAir(), "Its passage is open");
         // The Hall Desk (Town Hall design, step 4): set once the ground floor stands; inside the building counts as at the Hall.

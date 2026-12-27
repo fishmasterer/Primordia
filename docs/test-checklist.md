@@ -1057,10 +1057,10 @@ The ground is checked before a Town Hall goes down.
 
 Your town from above, for placing, moving and changing buildings.
 
-**Set it up:** A town with full stores. You stand at its Hall.
+**Set it up:** A town with full stores and a finished Town Hall. You stand on its square.
 
-- [ ] Use the Hall, then open Plan.
-  - **Should happen:** The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
+- [ ] Use the little bell house, then open Plan.
+  - **Should happen:** The Town Hall is whole, north of it. The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
 - [ ] Pick a House, then point at free plots.
   - **Should happen:** Plots turn green where it is worth more and red where less. A see-through House shows on the plot.
 - [ ] Click a green plot.
