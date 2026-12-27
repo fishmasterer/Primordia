@@ -1,0 +1,54 @@
+# The town sheet
+
+The screen a player's town opens at its Hall, its Hall Desk, a Job Board or the Totem. It is step 5 of the Bannerlord plan: five
+numbers, each with what the next dawn does to it and why, and arrows by the name to the cities the town holds.
+
+| Row | What it is | What moves it |
+| --- | --- | --- |
+| People | citizens, of the most the town has room for | `Newcomers`, and hunger at dusk |
+| Food | the store, and how many days it lasts | yesterday's food by job, builders in the fields, Claim Posts, won tribes; citizens and troops eat |
+| Loyalty | the town's mood (`docs/town-mood.md`) | a fifth of the way to its target at each dawn |
+| Security | how well its guards watch it, 0 to 100 | a fifth of the way to its target at each dawn |
+| Militia | citizens who arm when the bell rings | citizens and loyalty (`SquadRules.militia`), and the builders' drill |
+
+Rules: `core/civ/sheet`, tested by `./gradlew sheetTests`. World side: `neoforge/civ/TownSheets` and `civ/rival/CitySheets`; screen:
+`client/TownSheetScreen`. The rows are worked out with the rules that move the numbers (`Moods.tomorrow`, `RivalCities.keep`,
+`ClaimPosts.day`), so the sheet can't say one thing and the dawn do another. Change a rule there, never on the sheet.
+
+## Security
+
+The one new number. A town needs one guard on a post for every 6 citizens, 2 at least; past 40 citizens each counts half. It heads
+for the share of them that it has. Guards without a post count a quarter. Only those at home that day count, so a party on the march leaves the town less safe.
+
+It only helps: at 0 everything is as it was before there was such a number. At 100 a lost raid carries off half as much
+(`TownRaidRules.kept`) and robbers stop its caravans half as often (`RobberyRules.robs`). A city's Security is shown the same way and
+changes nothing yet.
+
+## Standing work
+
+On a day that dawns with nothing to build, every idle builder, 5 at most, does the one work the town picked. The leader or a steward picks it.
+
+| Work | Each builder adds |
+| --- | --- |
+| Feast | loyalty heads 1 higher |
+| Drill | 1 more militia |
+| Fields (what a town starts with) | 4 food at dawn |
+| Coin | 10 credits at dawn, so 50 a day at most |
+
+Any open work order or unfinished building of the town means its builders aren't idle. Feast and Drill are worked out live; nothing is saved for them.
+
+## Other cities
+
+The arrows go through the held cities; Towns has **Its numbers** on every city's card. A held city, or one the town knows
+(`docs/city-sheet.md`), shows numbers. Any other city that was met shows words: the server sends no number for it. A held
+city's Loyalty is its own, with what the next dawn adds. A rival's is its people's mood.
+
+## Saved
+
+`TownSheet` in the town's own file (`primordia_towns`, the optional list `Sheets`): security, the work picked, and yesterday's food by job. A town without one reads
+as the defaults, and its security starts where it is heading, so no format step was needed (`TownSheetGameTests.anOlderTownGetsASheet`).
+
+## The rest of the Hall
+
+There are no tabs. Every other page opens from the sheet, from the number it belongs to or from **Your town**, and has one way back.
+**Each day** says what the next dawn does to the fund; crates, chests and deals come on top. **Fund** opens `MoneyScreen` as one card.

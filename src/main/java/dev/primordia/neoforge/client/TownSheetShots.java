@@ -1,0 +1,132 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.logging.LogUtils;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.sheet.SheetRow.Kind;
+import dev.primordia.neoforge.civ.HallDoors;
+import dev.primordia.neoforge.civ.TownHallBlockEntity;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownSheets;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * {@code -Pshots=town_sheet}: the town sheet of the town {@link PeopleShots} founds, everything it can show, the sheets of a city it
+ * holds and of one it has only seen, the fund's card and the pages it leads to, at 427 by 240, then the sheet again at 320 by 240 and large. Development only.
+ */
+final class TownSheetShots {
+    private TownSheetShots() {}
+
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final int FROM = 160, STEP = 25;
+
+    /** One picture: its name, and what to do {@link #STEP} ticks before it. */
+    private record Shot(String name, Consumer<Minecraft> act) {}
+
+    private static final List<Shot> ALL = List.of(
+            new Shot("needs", TownSheetShots::open),
+            new Shot("people", mc -> TownSheetScreen.show(Kind.PEOPLE.name())),
+            new Shot("food", mc -> TownSheetScreen.show(Kind.FOOD.name())),
+            new Shot("loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
+            new Shot("security", mc -> TownSheetScreen.show(Kind.SECURITY.name())),
+            new Shot("militia", mc -> TownSheetScreen.show(Kind.MILITIA.name())),
+            new Shot("day", mc -> TownSheetScreen.show("money")),
+            new Shot("town", mc -> TownSheetScreen.show("town")),
+            new Shot("rename", mc -> TownSheetScreen.show("rename")),
+            new Shot("held", mc -> city(mc, 0)),
+            new Shot("held-loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
+            new Shot("rival", mc -> city(mc, 1)),
+            new Shot("fund", mc -> MoneyScreen.askFund(mc.screen)),
+            new Shot("town-again", TownSheetShots::open),
+            new Shot("goods", mc -> TownTabs.go(HallDoors.GOODS)),
+            new Shot("look", mc -> TownTabs.go(HallDoors.LOOK)),
+            new Shot("citizens", mc -> TownTabs.go(HallDoors.CITIZENS)),
+            new Shot("jobs", mc -> TownTabs.go(HallDoors.JOBS)),
+            new Shot("nest", mc -> TownTabs.go(HallDoors.NEST)),
+            new Shot("small-needs", mc -> { size(mc, 960, 720, 3); open(mc); }),
+            new Shot("small-loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
+            new Shot("small-town", mc -> TownSheetScreen.show("town")),
+            new Shot("small-held", mc -> city(mc, 0)),
+            new Shot("large-food", mc -> { size(mc, 1600, 900, 2); open(mc); TownSheetScreen.show(Kind.FOOD.name()); }),
+            new Shot("large-town", mc -> TownSheetScreen.show("town")));
+
+    /** Runs the scene; true once it is over. */
+    static boolean run(Minecraft mc, int tick) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) return false;
+        mc.getToasts().clear();
+        if (tick == 20) {
+            size(mc, 1280, 720, 3);
+            server(mc, PeopleShots::town);
+        }
+        if (tick == 100) server(mc, TownSheetShots::cities);
+        int n = (tick - FROM) / STEP;
+        if (tick < FROM || (tick - FROM) % STEP != 0) return false;
+        if (n > 0 && n <= ALL.size()) DevShots.shot(mc, "sheet-" + String.format("%02d-", n) + ALL.get(n - 1).name());
+        if (n < ALL.size()) ALL.get(n).act().accept(mc);
+        return n > ALL.size();
+    }
+
+    private static void size(Minecraft mc, int w, int h, int scale) {
+        mc.getWindow().setWindowed(w, h);
+        mc.options.guiScale().set(scale);
+        mc.resizeDisplay();
+    }
+
+    private static void server(Minecraft mc, Consumer<ServerPlayer> act) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        UUID me = mc.player.getUUID();
+        server.execute(() -> {
+            try {
+                act.accept(server.getPlayerList().getPlayer(me));
+            } catch (RuntimeException e) {
+                LOG.error("Shots: the server's part failed", e);
+            }
+        });
+    }
+
+    private static void open(Minecraft mc) {
+        mc.setScreen(null);
+        server(mc, p -> {
+            BlockPos hall = PeopleShots.hall();
+            p.teleportTo(p.serverLevel(), hall.getX() + 0.5, hall.getY(), hall.getZ() + 2.5, 180, 8);
+            if (p.serverLevel().getBlockEntity(hall) instanceof TownHallBlockEntity be) Towns.openScreen(p, be);
+        });
+    }
+
+    /** The town holds the first city it knows of, and has seen the second. */
+    private static void cities(ServerPlayer p) {
+        Town t = Towns.ledBy(p).orElseThrow();
+        RivalCityData data = RivalCityData.get(p.server);
+        List<UUID> ring = RivalCities.ensureRing(p.server, t);
+        for (int i = 0; i < 2; i++) data.put(data.standing(ring.get(i), t.id(), 0).metNow());
+        data.put(data.standing(ring.get(0), t.id(), 0).withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));
+        TownSavedData.get(p.server).tickOnlineDay(t.id());
+        // As if they came to know it four days ago: what a visit tells is forgotten.
+        for (int i = 0; i < 4; i++) TownSavedData.get(p.server).tickOnlineDay(t.id());
+    }
+
+    private static void city(Minecraft mc, int n) {
+        server(mc, p -> {
+            Town t = Towns.ledBy(p).orElseThrow();
+            RivalCity c = RivalCityData.get(p.server).get(RivalCities.ensureRing(p.server, t).get(n)).orElseThrow();
+            BlockPos hall = PeopleShots.hall();
+            if (n == 0) Towns.action(p, hall, dev.primordia.neoforge.network.TownHallActionPayload.SHEET, c.id().toString());
+            else TownSheets.openCity(p, t, c.id().toString());
+        });
+    }
+}

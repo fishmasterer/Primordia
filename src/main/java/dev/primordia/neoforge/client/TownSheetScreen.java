@@ -261,7 +261,7 @@ public final class TownSheetScreen extends Screen {
     /** Doors in rows of three along the foot of the card on the right. */
     private void doors(List<Door> all) {
         Tidepool.Rect r = why();
-        int w = (r.w() - 8 - 2 * GAP) / 3, lines = (all.size() + 2) / 3;
+        int across = Math.max(1, Math.min(3, all.size())), w = (r.w() - 8 - (across - 1) * GAP) / across, lines = (all.size() + 2) / 3;
         for (int i = 0; i < all.size(); i++) {
             Door d = all.get(i);
             int x = r.x() + 4 + i % 3 * (w + GAP), y = r.bottom() - 3 - (lines - i / 3) * (DOOR + GAP) + GAP;
@@ -517,6 +517,9 @@ public final class TownSheetScreen extends Screen {
             String n = c.n() == 0 ? "" : signed(c.n());
             Tidepool.right(g, font, n, right, y, c.n() > 0 ? GOOD : BAD, false);
             g.drawString(font, Tidepool.fit(font, words(c), w - font.width(n) - 4), x, y, T.cardText(), false);
+            // A line of the town's mood says under the mouse what makes it, with the town's own numbers.
+            if (own() && c.key().startsWith(MOOD_LINE) && c.args().size() == 2)
+                hovers.add(new Hover(new Tidepool.Rect(x, y - 1, w, LINE), () -> List.of(Tidepool.tr("town.mood.tip." + c.key().substring(MOOD_LINE.length()), c.args().toArray()).split("\\|"))));
         }
         if (show < causes.size()) {
             g.drawString(font, Tidepool.tr("sheet.more", causes.size() - show), x, y, T.cardMuted(), false);
@@ -525,9 +528,14 @@ public final class TownSheetScreen extends Screen {
         if (!said.isEmpty()) {
             g.fill(x, y + 1, right, y + 2, 0x55604A28);
             y += 4;
-            for (int i = 0; i < said.size() && y + 7 <= bottom + 1; i++, y += LINE) g.drawString(font, said.get(i), x, y, T.cardMuted(), false);
+            for (var line : said) {
+                if (y + 7 <= bottom + 1) g.drawString(font, line, x, y, T.cardMuted(), false);
+                y += LINE;
+            }
         }
-        hovers.add(new Hover(new Tidepool.Rect(r.x(), r.y(), r.w(), bottom - r.y()), () -> {
+        // Under the mouse only when something found no room: said twice it is in the way.
+        boolean all = show == causes.size() && y - LINE + 7 <= bottom + 1 && causes.stream().allMatch(c -> font.width(words(c)) <= w - font.width(c.n() == 0 ? "" : signed(c.n())) - 4);
+        if (!all) hovers.add(new Hover(new Tidepool.Rect(r.x(), r.y(), r.w(), bottom - r.y()), () -> {
             List<String> out = new ArrayList<>(List.of(title));
             for (Cause c : causes) out.add((c.n() == 0 ? "" : signed(c.n()) + " ") + words(c));
             if (!note.isEmpty()) out.add(note);
@@ -535,8 +543,11 @@ public final class TownSheetScreen extends Screen {
         }));
     }
 
+    private static final String MOOD_LINE = "loyalty.";
+
     private static String words(Cause c) {
-        return Tidepool.tr("sheet.cause." + c.key(), c.args().toArray());
+        String mood = c.key().startsWith(MOOD_LINE) && !c.key().equals("loyalty.always") ? c.key().substring(MOOD_LINE.length()) : "";
+        return mood.isEmpty() ? Tidepool.tr("sheet.cause." + c.key(), c.args().toArray()) : Tidepool.tr("town.mood.row." + mood);
     }
 
     private void needs(GuiGraphics g, Tidepool.Rect r, int mx, int my) {
@@ -553,7 +564,7 @@ public final class TownSheetScreen extends Screen {
     private void town(GuiGraphics g, Tidepool.Rect r) {
         var h = hall();
         int x = r.x() + 5, w = r.w() - 10, y = r.y() + 5, bottom = r.bottom() - 3 - 3 * (DOOR + GAP) - 2;
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, h.checks().isEmpty() ? Tidepool.tr("town.top_level") : Tidepool.tr("town.bell", h.level() + 1), w - 48)), x, y, T.head(), false);
+        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, h.checks().isEmpty() ? Tidepool.tr("town.top_level") : Tidepool.tr("sheet.bell", h.level() + 1), w - 48)), x, y, T.head(), false);
         y += 13;
         for (var c : h.checks()) {
             if (y + LINE > bottom) break;
@@ -648,7 +659,9 @@ public final class TownSheetScreen extends Screen {
         int x = b.x() + 5, w = b.w() - 10;
         boolean has = sheet().contains("Focus");
         g.drawString(font, Tidepool.fit(font, has ? Tidepool.tr("sheet.governor", sheet().getString("Focus")) : Tidepool.tr("sheet.governor.none"), w - (has ? 50 : 0)), x, b.y() + 5, T.head(), false);
-        wrap(g, has ? Tidepool.tr("sheet.governor.does", sheet().getString("Does")) : Tidepool.tr("sheet.governor.how"), x, b.y() + 18, w, T.cardMuted(), b.bottom() - 2);
+        String does = sheet().getString("Does"), says = has && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) + "." : Tidepool.tr("sheet.governor.how");
+        wrap(g, says, x, b.y() + 18, w, T.cardMuted(), b.bottom() - 2);
+        hovers.add(new Hover(b, () -> List.of(says)));
     }
 
     // ---- the tiles ---------------------------------------------------------------------------------------------------

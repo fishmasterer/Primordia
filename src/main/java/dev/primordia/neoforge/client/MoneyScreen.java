@@ -275,7 +275,7 @@ public class MoneyScreen extends Screen {
             CompoundTag m = log.get(i);
             int y = listTop() + (i - scroll) * LINE, n = m.getInt("Amount");
             g.drawString(font, Tidepool.tr("money.day", m.getLong("Day") + 1), x, y, T.muted(), false);
-            Tidepool.right(g, font, (n > 0 ? "+" : "") + Tidepool.number(n), x + 92, y, n > 0 ? T.cardGood() : PartyKit.BAD, false);
+            Tidepool.right(g, font, (n > 0 ? "+" : "") + Tidepool.number(n), x + 92, y, n > 0 ? 0xFF3E7A2E : PartyKit.BAD, false);
             String to = m.getString("To"), who = to.isEmpty() ? m.getString("Who") : Tidepool.tr("money.who_to", m.getString("Who"), to), why = reason(m.getString("Reason"));
             g.drawString(font, Tidepool.fit(font, who.isEmpty() ? why : why + " · " + who, w - 100), x + 100, y, T.text(), false);
         }

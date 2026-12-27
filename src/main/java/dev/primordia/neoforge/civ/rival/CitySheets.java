@@ -110,7 +110,8 @@ public final class CitySheets {
             // The rest is how it was won: an Occupied city's unrest, a Partner whose route is cut. At the ends of the scale nothing more fits.
             if (change != sum) why.add(Cause.of(change < sum ? s.loyalty() + sum > 100 ? "city.loyalty.full" : "city.loyalty.unrest" : "city.loyalty.floor", change - sum));
             if (why.isEmpty()) why.add(Cause.of("city.loyalty.steady", 0));
-            out.add(new Shown(new SheetRow(Kind.LOYALTY, s.loyalty(), change, SheetRow.NOWHERE, why), 100, "city.loyal", 0, "city.loyalty", RivalCityRules.REBEL_BELOW));
+            out.add(new Shown(new SheetRow(Kind.LOYALTY, s.loyalty(), change, SheetRow.NOWHERE, why), 100, "city.loyal", 0,
+                    s.held().orElseThrow().kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED ? "city.loyalty" : "", RivalCityRules.REBEL_BELOW));
         } else {
             SheetRow r = SheetRules.loyalty(mood, still ? mood : PreachRules.mood(next, today + 1), PreachRules.rows(c, today));
             out.add(new Shown(new SheetRow(r.kind(), r.value(), r.change(), SheetRow.NOWHERE, r.causes()), 100, "loyalty." + TownMood.band(mood).id(), 0, "city.mood", 0));

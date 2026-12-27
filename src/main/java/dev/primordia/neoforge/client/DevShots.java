@@ -57,6 +57,8 @@ public final class DevShots {
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=town_sheet}: a town's sheet and what it leads to ({@link TownSheetShots}). */
+    static final boolean TOWN_SHEET = "town_sheet".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=people}: a town's people ({@link PeopleShots}). */
     static final boolean PEOPLE = "people".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
@@ -104,7 +106,7 @@ public final class DevShots {
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = ELEMENTS || OPENING || MARKET || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = ELEMENTS || OPENING || MARKET || PARTY || EDITOR || SHAPE || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || TOWN_SHEET || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -232,6 +234,10 @@ public final class DevShots {
         }
         if (CRAWL) {
             crawl(mc, c);
+            return;
+        }
+        if (TOWN_SHEET) {
+            if (TownSheetShots.run(mc, tick)) mc.stop();
             return;
         }
         if (PEOPLE) {

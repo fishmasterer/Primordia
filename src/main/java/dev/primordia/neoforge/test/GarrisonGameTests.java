@@ -53,7 +53,7 @@ public final class GarrisonGameTests {
     private GarrisonGameTests() {}
 
     /** A town with this many citizens, guards first, none of them loaded unless a test spawns them. */
-    private record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
+    record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
         Garrisons.Garrison garrison() {
             return Garrisons.of(p.server, town.id());
         }
@@ -111,7 +111,7 @@ public final class GarrisonGameTests {
         return new PartyDraft.Step(PartyDraft.What.MOVE, mine, s.species(), PartyDraft.kind(s), "", n);
     }
 
-    private static Place place(GameTestHelper helper, String name, int guards, int others) {
+    static Place place(GameTestHelper helper, String name, int guards, int others) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);

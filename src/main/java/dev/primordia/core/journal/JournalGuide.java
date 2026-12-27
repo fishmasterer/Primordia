@@ -61,7 +61,7 @@ public final class JournalGuide {
                     "Going hungry? Look at the icon by your hunger bar. A plant eater can graze by sneaking near a wild herd, a meat eater can hunt or fish. The wrong food makes you sick. You can change your mouth at the Nest.",
                     "Too weak to win a fight? Look at the creature first to see its strength next to yours. Bring your pack, step aside when it winds up, and come back with better parts.",
                     "Lost? Follow your Goal Scent, or use a compass on a sign to make a Way Sign that points home. In space, going home is free from anywhere.",
-                    "A town that stands still nearly always lacks something. Open the Hall: the Needs you list says what, and a click takes you there.",
+                    "A town that stands still nearly always lacks something. Use the Hall: Needs you says what, and a click takes you there.",
                     "Nothing you skipped is lost. You can go back to your Nest, your pack and wild creatures in every later stage.")),
             new Page("friends", "Playing with friends", List.of(
                     "To team up, sneak and right-click the other player with an empty hand, and they do the same back within a minute. If one of you has a team already, its leader has to do it. [key:team] shows your team.",
@@ -92,7 +92,7 @@ public final class JournalGuide {
                     "When can I build a town? With all five rivals won and 14 members. The two needn't come in any order.")),
             new Page("ask_town", "Your town", List.of(
                     "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
-                    "Why is nobody building? Look at Needs you on the Hall's Town tab. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
+                    "Why is nobody building? Use the Hall and look at Needs you. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
                     "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much a day, so a second good day beats one big load.",
                     "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money and Cheer.",
                     "Why does nobody move in? You need a House with room, food in the store and citizens who aren't Weary or Angry. After a lost raid it takes 2 days.",
@@ -270,8 +270,8 @@ public final class JournalGuide {
                     "Greeting a chief opens a talk at any time. Ask who they are and what they want, give food or play for them. Hold the Chief's Staff to demand tribute. They remember what you last did to them for three days.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",
-                    "Place it beside your Totem and use it (see the next page). Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the Hall's screen.",
-                    "The Hall has seven tabs. Town lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same screen, and every tab works anywhere inside.")),
+                    "Place it beside your Totem and use it (see the next page). Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the town sheet.",
+                    "The sheet lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same sheet, and all of it works anywhere inside.")),
             new Page("town_hall", "Building your Town Hall", List.of(
                     "Craft it from 4 iron ingots, a bell, any banner and 3 stone bricks. Your first Hall goes beside your Totem, within 2 blocks and on the same ground, so where your Totem stands decides where your city will.",
                     "Pick flat, dry land. A city reaches 40 blocks out from the Hall on every side, and a Great City 57, on plots of 7 by 7 blocks. Hills, steep slopes and water cost you plots.",
@@ -279,6 +279,13 @@ public final class JournalGuide {
                     "Then use the Hall, choose your town's name, look and colour, and press Found the town. Nothing changes until you do.",
                     "Your citizens raise the big Hall building by themselves, for nothing. It goes up just north of the square and is 21 blocks wide and 9 deep. Keep that strip clear: they never touch what you built, so they wait.",
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
+            new Page("town_sheet", "The town sheet", List.of(
+                    "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
+                    "The arrows by its name go to the cities you hold. For any other city press Its numbers in Towns: you see as much as you have learned.",
+                    "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
+                    "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 10 [money]. Up to 5 builders count. The leader or a steward picks.",
+                    "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
+                    "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
             new Page("civ_start", "Your first days as a town", List.of(
                     "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
                     "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
@@ -297,9 +304,9 @@ public final class JournalGuide {
                     "A chest takes 50 [money] per citizen a day. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
                     "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
-                    "The Hall's Towns button lists every city and town you have met. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
+                    "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("crews", "Crews", List.of(
-                    "A town is run in crews, not one citizen at a time. On the Hall's Jobs page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
+                    "A town is run in crews, not one citizen at a time. On the Jobs page each job has 0 to 4 blocks. The more blocks a job has, the more of the town works at it, and the crews grow as the town grows.",
                     "Healers, traders, scouts, criers and street diggers are small crews: one citizen for each block, and one more for every 40 citizens. With less than two days of food, at least half the town's hands go after food.",
                     "With - and + you hold a crew at a number of your own. Put to work moves citizens to it from the others. Call crew gathers the whole crew round you.",
                     "A creature you befriended can lead a crew. It works there, and everyone in that crew does the job 5 to 15 percent better. The better the leader is at the job, the more it helps.",
@@ -311,22 +318,22 @@ public final class JournalGuide {
                     "After ten goals met under a leader, a crew picks one of two specialities and keeps it for good. Read both first. Hunters may become Trappers, who let their catch go.",
                     "Try this: give your gatherers a leader, and a goal each morning. Guards, healers, traders, scouts, criers and street diggers have no goals.")),
             new Page("mood", "Your citizens' mood", List.of(
-                    "Your citizens' mood shows as a face at the Hall and runs from 0 to 100. The Mood page lists all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
+                    "Your citizens' mood is Loyalty on the town sheet, from 0 to 100. Click it to see all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
                     "Food for three days, a bed for everyone and work to do lift it. So do a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, a town wall, a raid beaten off and a good festival.",
                     "From 80 your town is Joyful: it earns a fifth more and works faster. Under 50 both slip. Below 20 it is Angry: it earns half as much and works a quarter slower.",
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
                     "After three days of protest the town riots, and its money is halved until the second dusk.",
-                    "A street party costs 20 food and 1,500 [money], once every 3 days. Throw one on the Mood page, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
+                    "A street party costs 20 food and 1,500 [money], once every 3 days. Click Loyalty on the town sheet to hold one, or set a cake down by the Hall. It lifts the mood, sends protesters home and doubles that day's money while the mood is over 50.")),
             new Page("townsfolk", "Newcomers", List.of(
                     "People come to live in your empty Houses by themselves. One comes each dawn, one more for every 10 empty places, and two more to a Joyful town. They walk in by the south avenue.",
                     "Nobody comes while the food store is empty, while the town is Weary or Angry, or for 2 days after a lost raid. If the store stays empty for 2 days, one citizen leaves each day until there is food.",
                     "With a Garden, Fountain, Market, Playhouse or Temple in its ward a House is comfortable. So is every House of a complete Homes ward. When most are, one more comes each dawn and a falling mood falls half as fast.",
                     "Five days in one job make a citizen skilled at it. A Granary, Workshop, Works, Market, Temple or Playhouse at level 3 makes its own kind of work better: the Planner says how when you raise it.",
-                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. At the Hall's People page pick a House to see who lives there, or to move them.",
+                    "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the Citizens page pick a House to see who lives there, or to move them.",
                     "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
-                    "The Hall's Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
+                    "The Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
@@ -338,7 +345,7 @@ public final class JournalGuide {
                     "Citizens rebuild one building a day when a style changes, so a town or a city you won looks mixed for a while. Rival cities from before this was added keep their old style until a town holds them.",
                     "It matters in a siege. A swamp city stands on a deck with steps at its gates. Desert and Hermit towns have stone walls, so their gates take longer to break.")),
             new Page("town_planner", "The town planner", List.of(
-                    "Press Planner at the Hall for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
+                    "Press Plan on the town sheet for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
                     "Click a building that stands to change it. Raise costs what the Blueprint says. Move and Turn are free, but the builders put it up again first. Take down pays you back.",
                     "The Draft page lets you pencil buildings in for free, even on the plots of your town's next size. The numbers are the order they go up in, and the arrows change it.",
                     "Start building sets the builders to work through the draft. Each building is paid for only when they start on it. If they stop, the page says what they wait for.",
@@ -378,7 +385,7 @@ public final class JournalGuide {
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
                     "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a few may ask to come home with you: sneak-use to agree.")),
             new Page("city_sheet", "The city sheet", List.of(
-                    "Every city runs on the same few numbers. Point at a city you have met on your Atlas to see them on its card. Your own Hall's mark shows yours.",
+                    "Every city runs on the same few numbers. Point at a city you have met on your Atlas to see them on its card, or press Its numbers in Towns for all five and why they move.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
@@ -390,7 +397,7 @@ public final class JournalGuide {
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
             new Page("war_map", "The war map", List.of(
-                    "Open the Hall's Realm tab, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
+                    "Use the Hall, press Your town, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
                     "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
                     "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
@@ -541,7 +548,7 @@ public final class JournalGuide {
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet or chestplate on a guard to equip it.",
                     "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.",
                     "On the day of a raid the city's army walks to your town, to be there by dusk. Meet and beat it on the way and there is no raid: see Meeting an army.",
-                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they win and carry off a fifth of your goods and food, and some money. Last until dawn or beat them all and you win. No raid can take your town.")),
+                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Security halves that at best. Last until dawn or beat them all to win. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
                     "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
                     "The troops at home are your garrison: 24 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 20 citizens. Hire others abroad: see Recruiting.",
@@ -598,7 +605,7 @@ public final class JournalGuide {
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("town_wars", "War with another town", List.of(
-                    "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Open the Hall's Towns button and name that town your rival. A full day later you can declare war.",
+                    "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
                     "It is fought at the first dusk after one of the defenders is online at midday, or after 3 days without one. Hold the square until the meter fills. Dawn means the defenders held.",
                     "Nobody dies: a beaten fighter gets up on their own side's ground, drops nothing, and counts in the square again after 20 seconds. One siege ends the war.",
@@ -633,7 +640,7 @@ public final class JournalGuide {
                     "Or end it by alliance: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
-                    "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Hall's Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
+                    "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
                     "Force: Hard Hulls keeps your vehicles from harm. Stonefall fells some of a city's buildings and guards. Broken Gates takes a city, wrecked. Influence: Quiet Day heals your town. Good Word makes a city like you. Dark Sky angers its people.",
                     "Trade: Dead Calm stops a city's work for a day. Fat Purse keeps its raiders home. Golden Week fills your Trade bar there. They reach any city you have met that no town holds. In your own siege, some fall when the fight starts.",
                     "With 6 cities, your town among them, you may call a last act: The Last March, The Great Chorus or The Grand Bargain. It takes every city on your Atlas that no town holds. A town can use only one, once ever.",
@@ -927,7 +934,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "town_sheet", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),

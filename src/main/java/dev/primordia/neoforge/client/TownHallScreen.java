@@ -40,7 +40,7 @@ public class TownHallScreen extends Screen {
     /** The page shown (a page opened from the town's sheet); {@link #palette} follows it. */
     private String page = dev.primordia.neoforge.civ.HallDoors.GOODS;
     private static final int SWATCH = 12;
-    /** The look buttons' rows on the Look page, short enough to leave the note room under the tab rows. */
+    /** The look buttons' rows on the Look page, short enough to leave the note room under the way back. */
     private static final int LOOK_ROW = 18;
     static final int GAP = 4;
 
@@ -48,7 +48,7 @@ public class TownHallScreen extends Screen {
         super(Component.literal("Town Hall"));
         this.hall = hall;
         if (hall.founded()) {
-            TownTabs.at(hall.pos()); // the town's tabs open from here (HallDoors)
+            TownTabs.at(hall.pos()); // the town's pages open from here (HallDoors)
         }
     }
 
@@ -57,6 +57,8 @@ public class TownHallScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof TownHallScreen s && s.hall.pos().equals(msg.pos()) && s.hall.founded() == msg.founded()) {
             s.hall = msg;
+            String asked = TownTabs.takeAsked();
+            if (dev.primordia.neoforge.civ.HallDoors.HALL_PAGES.contains(asked)) s.page(asked);
             s.rebuildWidgets();
         } else {
             TownHallScreen s = new TownHallScreen(msg);
@@ -162,8 +164,14 @@ public class TownHallScreen extends Screen {
 
     /** Draws {@code text} wrapped to {@code w}, one line per "\n" paragraph, and returns the y under it. */
     private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour) {
+        return wrap(g, text, x, y, w, colour, Integer.MAX_VALUE);
+    }
+
+    /** The same, as far as the lines start above {@code bottom}. */
+    private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour, int bottom) {
         for (String para : text.split("\n"))
             for (var line : font.split(Component.literal(para), w)) {
+                if (y >= bottom) return y;
                 g.drawString(font, line, x, y, colour, false);
                 y += 10;
             }
@@ -240,7 +248,7 @@ public class TownHallScreen extends Screen {
             if (id == null) continue;
             String[] lines = Tidepool.tr("town.tip." + id).split("\\|");
             int cx = x + 6 + i * colW, y = wy + 18;
-            for (int l = 1; l < lines.length && y < wy + wh - 10; l++) y = wrap(g, lines[l], cx, y, colW - 10, T.cardText());
+            for (int l = 1; l < lines.length && y < wy + wh - 10; l++) y = wrap(g, lines[l], cx, y, colW - 10, T.cardText(), wy + wh - 9);
         }
     }
 

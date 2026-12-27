@@ -581,6 +581,10 @@ public final class TownRaids {
         return String.join(", ", parts);
     }
 
+    public static void forTestsPlunder(MinecraftServer server, Town t, UUID city) {
+        plunder(server, t, city);
+    }
+
     /** The same line, if a raid is announced or under way. */
     public static Optional<String> due(MinecraftServer server, Town t) {
         Plan p = Data.get(server).plans.get(t.id());

@@ -244,7 +244,7 @@ public final class Moods {
     }
 
     /** The mood after the next dawn if nothing changes till then. */
-    static double tomorrow(MinecraftServer server, Town t) {
+    public static double tomorrow(MinecraftServer server, Town t) {
         return of(server, t.id()).dawn(needs(server, t), online(server, t.id()) + 1, Arrivals.comfortable(server, t.id())).state().mood();
     }
 

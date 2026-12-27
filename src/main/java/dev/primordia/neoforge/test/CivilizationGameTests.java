@@ -60,7 +60,7 @@ public final class CivilizationGameTests {
         return t;
     }
 
-    private static RivalCity city(GameTestHelper helper, Town t, String name, int x, int citizens) {
+    static RivalCity city(GameTestHelper helper, Town t, String name, int x, int citizens) {
         return city(helper, t, name, x, citizens, RivalTrait.BUILDER, 0);
     }
 
