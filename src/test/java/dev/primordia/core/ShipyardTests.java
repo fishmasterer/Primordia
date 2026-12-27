@@ -1838,6 +1838,10 @@ public final class ShipyardTests {
     /** Plots are numbered one way and far apart, and the rooms of every ship are whole: nothing leaks and all can be walked to. */
     /** Where furniture goes in a refit: every place in a room is the same place again, however the room is turned. */
     static void shipmates() {
+        var few = java.util.Arrays.asList(dev.primordia.core.voyage.ship.Comfort.Kind.values()).subList(0, 2);
+        check("comfort by kinds", dev.primordia.core.voyage.ship.Comfort.level(2) == 0 && dev.primordia.core.voyage.ship.Comfort.level(3) == 1 && dev.primordia.core.voyage.ship.Comfort.level(6) == 2
+                && dev.primordia.core.voyage.ship.Comfort.level(dev.primordia.core.voyage.ship.Comfort.Kind.values().length) == 3 && dev.primordia.core.voyage.ship.Comfort.heals(0) == 1 && dev.primordia.core.voyage.ship.Comfort.hungers(0) == 1);
+        check("what is missing is suggested", dev.primordia.core.voyage.ship.Comfort.missing(few, 1).equals(List.of(dev.primordia.core.voyage.ship.Comfort.Kind.values()[2])));
         check("two, four and six by class, one to a bunk", CrewWork.places(ShipClass.A, 2) == 2 && CrewWork.places(ShipClass.A, 6) == 2 && CrewWork.places(ShipClass.B, 6) == 4
                 && CrewWork.places(ShipClass.C, 6) == 6 && CrewWork.places(ShipClass.C, 2) == 2 && CrewWork.places(ShipClass.C, 0) == 0);
         check("jobs by what the ship has", CrewWork.open(List.of(), 0).equals(List.of(CrewWork.Job.ENGINEER, CrewWork.Job.LOADER, CrewWork.Job.LOOKOUT))

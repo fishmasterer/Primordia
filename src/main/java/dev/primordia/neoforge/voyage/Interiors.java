@@ -799,8 +799,12 @@ public final class Interiors {
         return false;
     }
 
+    public static List<BlockPos> forTestsFree(MinecraftServer server, int plot) {
+        return free(server, plot).stream().map(s -> place(plot, s)).toList();
+    }
+
     /** Where players may have put something in a plot. */
-    private static List<Rooms.Spot> free(MinecraftServer server, int plot) {
+    static List<Rooms.Spot> free(MinecraftServer server, int plot) {
         return shellOf(server, plot).pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE).map(Map.Entry::getKey).toList();
     }
 
@@ -1203,7 +1207,7 @@ public final class Interiors {
                 Notify.bar(p, line);
             }
             case NEST -> Berths.open(p);
-            case BUNK -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.bunk", ship.stats().bunks());
+            case BUNK -> Rested.tell(p);
             case LARDER -> {
                 if (furnishes(p, p.blockPosition())) Lockers.openLarder(p, plot);
             }

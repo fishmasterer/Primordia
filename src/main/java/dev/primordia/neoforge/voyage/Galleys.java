@@ -180,6 +180,7 @@ public final class Galleys {
             ship.bay().setChanged();
             p.setData(Primordia.EATEN, new Eaten(m.id, false));
             p.getFoodData().eat(Meal.FOOD, Meal.SATURATION);
+            Rested.rest(p);
             p.level().playSound(null, at, SoundEvents.SMOKER_SMOKE, SoundSource.BLOCKS, 1, 1);
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.4f, 1);
         }

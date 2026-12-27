@@ -19,6 +19,7 @@ import dev.primordia.neoforge.voyage.Berths;
 import dev.primordia.neoforge.voyage.Galleys;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.Rested;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.SickBays;
@@ -387,6 +388,46 @@ public class ShipmateGameTests {
                         .getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "meal/" + n.id())))
                         .filter(t -> t.size() > 0).isPresent(), "Something counts as " + n.id());
         } finally {
+            s.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Each kind of furniture counts once, and sleeping or eating among enough of them leaves one rested. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void aFurnishedShipLeavesYouRested(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        y.ship.discard();
+        ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), home().withName("Hearth"));
+        s.setNoGravity(true);
+        try {
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            ServerLevel in = (ServerLevel) p.level();
+            helper.assertTrue(Rested.forTestsKinds(p).isEmpty(), "What a ship comes with isn't furniture: " + Rested.forTestsKinds(p));
+            List<BlockPos> free = Interiors.forTestsFree(p.server, plot(p)).stream().filter(b -> in.getBlockState(b).isAir()).limit(8).toList();
+            var put = List.of(Blocks.LANTERN, Blocks.TORCH, Blocks.OAK_STAIRS, Blocks.BOOKSHELF, Blocks.CHEST, Blocks.JUKEBOX, Blocks.CRAFTING_TABLE);
+            for (int i = 0; i < 3; i++) in.setBlock(free.get(i), put.get(i).defaultBlockState(), 2);
+            helper.assertTrue(Rested.forTestsKinds(p).size() == 2, "Two lamps are one kind: " + Rested.forTestsKinds(p));
+            Rested.forTestsRest(p);
+            helper.assertTrue(Rested.level(p) == 0, "Two kinds are too few");
+            for (int i = 3; i < put.size(); i++) in.setBlock(free.get(i), put.get(i).defaultBlockState(), 2);
+            Rested.forTestsRest(p);
+            helper.assertTrue(Rested.forTestsKinds(p).size() == 6 && Rested.level(p) == 2, "Six kinds, the second level: " + Rested.forTestsKinds(p) + " " + Rested.level(p));
+            p.setHealth(5);
+            p.heal(2);
+            helper.assertTrue(Math.abs(p.getHealth() - 7.4f) < 0.01, "It heals more: " + p.getHealth());
+            var food = p.getFoodData();
+            food.setExhaustion(1);
+            Rested.forTestsHunger(p);
+            food.setExhaustion(2);
+            Rested.forTestsHunger(p);
+            helper.assertTrue(Math.abs(food.getExhaustionLevel() - 1.8f) < 0.01, "And tires less: " + food.getExhaustionLevel());
+            Rested.forTestsHunger(p);
+            helper.assertTrue(Math.abs(food.getExhaustionLevel() - 1.8f) < 0.01, "but nothing is given back for standing still");
+        } finally {
+            p.removeAllEffects();
             s.discard();
             y.cleanUp();
         }

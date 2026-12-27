@@ -51,7 +51,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Docking Hatch | docking collar | go over to the ship you are docked to |
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
 | Reactor Core, lamps | | look at |
-| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid |
+| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid, the stove cooks and a bunk says how comfortable the ship is |
 
 The walls have a dark skirting and cornice, the ceilings are dark, and the deck differs by the kind of room: cockpit, cabin and pen,
 hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the textures and models. Ships from before this get the new
@@ -186,6 +186,21 @@ fast on the next landing. Nothing is carried, so there is never a meal to stock 
 - The screen (`GalleyScreen`) is the Galley itself, as the shipmates' screen is the ship: the view stands before the stove (`MealShots`) with the dishes
   on it and on the Larder if that is beside it. Click a dish, scroll or use the arrow keys, and the hazard outside is chosen at first.
 - The dishes are models, made by `tools/art/make_meals.py`.
+
+### Comfort
+
+What players put in the rooms makes them comfortable (`Comfort`, `Rested`). There are twelve kinds of furniture: a light, a rug, a plant, a seat, a table, a
+bed, a picture, storage, books, a fire, a banner and music. Each kind counts once, however many of it there are, so it pays to furnish and never to
+fill a room with one thing. What the ship itself comes with doesn't count. Block tags `primordia:comfort/<kind>` say what is what; paintings and item frames are pictures too.
+
+| Kinds | Rested | Healing | Hunger |
+| --- | --- | --- | --- |
+| 3 | I | 10% more | 10% slower |
+| 6 | II | 20% more | 20% slower |
+| 9 | III | 30% more | 30% slower |
+
+Sleeping a night, eating something or cooking a meal aboard leaves whoever did it Rested for half a day (10 minutes), wherever they go after. A ship's bunk says how many
+kinds there are and names one that is missing. On a prize being boarded nobody rests.
 
 ### Shipmates
 
