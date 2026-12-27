@@ -53,6 +53,8 @@ public final class ApexKit {
     private final HighwingMoves highwing;
     private final KeeperMoves keeper;
     private final DunestingMoves dunesting;
+    private final HartMoves hart;
+    private final MireMoves mire;
 
     ApexKit(CreatureEntity boss) {
         this.boss = boss;
@@ -67,7 +69,11 @@ public final class ApexKit {
         highwing = new HighwingMoves(boss);
         keeper = new KeeperMoves(boss);
         dunesting = new DunestingMoves(boss);
+        hart = new HartMoves(boss);
+        mire = new MireMoves(boss);
     }
+
+    public static void register() { HartMoves.register(); }
 
     /** Runs the strike of {@code k} if that is one of these. */
     boolean strikes(Kind k) {
@@ -88,7 +94,7 @@ public final class ApexKit {
             default -> {
                 return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
                         || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k)
-                        || dunesting.strikes(k);
+                        || dunesting.strikes(k) || hart.strikes(k) || mire.strikes(k);
             }
         }
         return true;
@@ -114,6 +120,8 @@ public final class ApexKit {
         highwing.tick(level);
         keeper.tick(level);
         dunesting.tick(level);
+        hart.tick(level);
+        mire.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
     }
 
@@ -123,7 +131,20 @@ public final class ApexKit {
         colossus.hurt(source, amount);
         undertow.hurt(source, amount);
         gloamjaw.hurt(source);
+        mire.hurt(source, amount);
     }
+
+    /** It has died or left the world. */
+    void gone() { hart.gone(); }
+
+    /** A player hit the ground cover shown here. */
+    void uproot(net.minecraft.core.BlockPos at) { hart.uproot(at); }
+
+    /** Where the saplings that heal it stand. */
+    public java.util.List<net.minecraft.core.BlockPos> saplings() { return hart.saplings(); }
+
+    /** How many of its bubbles drift about. */
+    public int bubbles() { return mire.bubbles(); }
 
     /** Whether the ground under it is loose enough to dive into. */
     boolean digs() { return dunesting.digs(); }

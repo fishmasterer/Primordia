@@ -78,6 +78,10 @@ final class EarlyTests {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "badlands");
             });
+            case "land_apexes" -> then(creature(p, DnaRewards.MAX_LEVEL), () -> {
+                CivTests.friends(p, 3);
+                return TestTools.boss(p, "desert");
+            });
             case "giants" -> then(creature(p, 4), () -> {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "giant");

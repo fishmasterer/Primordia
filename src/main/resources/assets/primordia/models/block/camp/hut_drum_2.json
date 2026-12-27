@@ -1,0 +1,290 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/hide",
+  "bark": "primordia:block/camp/bark",
+  "horn": "primordia:block/camp/horn",
+  "horn_a": "primordia:block/camp/horn_a",
+  "wood": "primordia:block/camp/wood"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    6
+   ],
+   "to": [
+    2,
+    16,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      0,
+      10,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      0,
+      10,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      6,
+      2,
+      10
+     ],
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      6,
+      2,
+      10
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    0,
+    6
+   ],
+   "to": [
+    16,
+    16,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bark",
+     "uv": [
+      0,
+      0,
+      2,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      0,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      0,
+      10,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#bark",
+     "uv": [
+      6,
+      0,
+      10,
+      16
+     ],
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      6,
+      16,
+      10
+     ],
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#bark",
+     "uv": [
+      14,
+      6,
+      16,
+      10
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    3,
+    7
+   ],
+   "to": [
+    14,
+    5,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      11,
+      14,
+      13
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      11,
+      14,
+      13
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      7,
+      11,
+      9,
+      13
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      7,
+      11,
+      9,
+      13
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      7,
+      14,
+      9
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      7,
+      14,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    1,
+    8
+   ],
+   "to": [
+    16,
+    17,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#horn",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#horn",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    1,
+    8
+   ],
+   "to": [
+    16,
+    17,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#horn_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#horn_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

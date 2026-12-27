@@ -263,6 +263,7 @@ public final class CreatureMoves {
                     c.setOrder(Order.FOLLOW); // leaving the Nest frees its place there
                     nest.removeResident(id);
                 } else {
+                    if (!c.elements().canLiveAt(nest.place())) return "nest.creatures.cant_breathe";
                     String why = NestKeeping.settle(nest, c);
                     if (why != null) return "nest.creatures.nest_full";
                 }
@@ -272,9 +273,10 @@ public final class CreatureMoves {
                 if (!toPack && !toNest) return null;
                 CreatureEntity c = CreatureStorage.release(p, id, level, nest.getBlockPos());
                 if (c == null) return "nest.creatures.away";
+                boolean lives = c.elements().canLiveAt(nest.place());
                 if (toNest && NestKeeping.settle(nest, c) != null) {
-                    CreatureStorage.store(p, c, true); // can't happen after the room check, but never lose it
-                    return "nest.creatures.nest_full";
+                    CreatureStorage.store(p, c, true);
+                    return lives ? "nest.creatures.nest_full" : "nest.creatures.cant_breathe";
                 }
                 return null;
             }

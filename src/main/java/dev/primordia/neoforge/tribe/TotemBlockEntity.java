@@ -36,6 +36,15 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
 
     @Nullable private UUID placer;
     @Nullable private UUID tribe;
+    /** What the camp has put out round this Totem ({@link CampLand}). */
+    static final class Camp {
+        /** Where its things stand, and where a player took one away. */
+        final it.unimi.dsi.fastutil.longs.LongSet placed = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet(), refused = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        /** The way its gate looks (a quarter turn count from north), -1 until there is a rival to look toward. */
+        int front = -1;
+    }
+
+    final Camp camp = new Camp();
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 
     public TotemBlockEntity(BlockPos pos, BlockState state) {
@@ -61,6 +70,9 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         super.saveAdditional(tag, registries);
         if (placer != null) tag.putUUID("Placer", placer);
         if (tribe != null) tag.putUUID("Tribe", tribe);
+        if (!camp.placed.isEmpty()) tag.putLongArray("CampThings", camp.placed.toLongArray());
+        if (!camp.refused.isEmpty()) tag.putLongArray("CampRefused", camp.refused.toLongArray());
+        if (camp.front >= 0) tag.putInt("CampFront", camp.front);
         ContainerHelper.saveAllItems(tag, items, registries);
     }
 
@@ -69,6 +81,11 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         super.loadAdditional(tag, registries);
         placer = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
         tribe = tag.hasUUID("Tribe") ? tag.getUUID("Tribe") : null;
+        camp.placed.clear();
+        for (long p : tag.getLongArray("CampThings")) camp.placed.add(p);
+        camp.refused.clear();
+        for (long p : tag.getLongArray("CampRefused")) camp.refused.add(p);
+        camp.front = tag.contains("CampFront") ? tag.getInt("CampFront") & 3 : -1;
         items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
     }
@@ -140,7 +157,10 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         if (t.tribe == null || level.getGameTime() % FOOD_SWEEP != 0 || !(level instanceof ServerLevel server)) return;
         level.updateNeighbourForOutputSignal(pos, state.getBlock()); // the food signal follows the store
         // The pole wears one carving for each rival tribe won (and catches up in worlds saved before carvings).
-        if (level.getGameTime() % TROPHY_SWEEP == 0) TotemBlock.setTrophies(level, pos, Rivals.board(server.getServer(), t.tribe).won());
+        if (level.getGameTime() % TROPHY_SWEEP == 0) {
+            TotemBlock.setTrophies(level, pos, Rivals.of(server.getServer(), t.tribe).stream().filter(dev.primordia.core.tribe.RivalTribe::won).map(dev.primordia.core.tribe.RivalTribe::index).toList());
+            TotemBlock.alert(level, pos, RivalRaids.raidOn(t.tribe).isPresent());
+        }
         for (int i = 0; i < SIZE; i++) {
             ItemStack stack = t.items.get(i);
             int value = Tribes.foodValue(stack);

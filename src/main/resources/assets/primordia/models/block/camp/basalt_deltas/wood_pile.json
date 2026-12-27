@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/wood_pile",
+ "textures": {
+  "particle": "minecraft:block/basalt_side",
+  "bark": "minecraft:block/basalt_side",
+  "log_end": "minecraft:block/basalt_top"
+ }
+}

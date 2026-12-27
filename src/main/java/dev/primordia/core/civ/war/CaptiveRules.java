@@ -38,21 +38,29 @@ public final class CaptiveRules {
         return AGREES[rank.ordinal()];
     }
 
-    /**
-     * Who of the beaten is taken: half of all who were knocked out, whoever it happens to be, and the best of those where not all can be held.
-     *
-     * @param down  how many of each stack were knocked out
-     * @param tiers the tier of each stack
-     * @return how many of each are taken
-     */
-    public static List<Integer> taken(List<Integer> down, List<Integer> tiers, int room, Random luck) {
+    /** Who of the beaten doesn't get away: half of all who were knocked out, whoever it happens to be. {@code down} is how many of each stack that was, and so is what comes back. */
+    public static List<Integer> caught(List<Integer> down, Random luck) {
         List<Integer> who = new ArrayList<>(), out = new ArrayList<>(Collections.nCopies(down.size(), 0));
         for (int i = 0; i < down.size(); i++) for (int k = 0; k < down.get(i); k++) who.add(i);
         Collections.shuffle(who, luck);
-        List<Integer> caught = new ArrayList<>(who.subList(0, (int) Math.round(who.size() * TAKEN)));
-        caught.sort(Comparator.comparingInt(i -> -tiers.get(i)));
-        for (int i : caught.subList(0, Math.min(caught.size(), Math.max(0, room)))) out.set(i, out.get(i) + 1);
+        for (int i : who.subList(0, (int) Math.round(who.size() * TAKEN))) out.set(i, out.get(i) + 1);
         return out;
+    }
+
+    /** The best of those, where not all can be held. {@code tiers} is the tier of each stack. */
+    public static List<Integer> best(List<Integer> caught, List<Integer> tiers, int room) {
+        List<Integer> out = new ArrayList<>(Collections.nCopies(caught.size(), 0));
+        int left = Math.max(0, room);
+        for (int i : java.util.stream.IntStream.range(0, caught.size()).boxed().sorted(Comparator.comparingInt(i -> -tiers.get(i))).toList()) {
+            out.set(i, Math.min(left, caught.get(i)));
+            left -= out.get(i);
+        }
+        return out;
+    }
+
+    /** Both at once, where nobody is there to choose. */
+    public static List<Integer> taken(List<Integer> down, List<Integer> tiers, int room, Random luck) {
+        return best(caught(down, luck), tiers, room);
     }
 
     /** Some as captives: their wounds are seen to, and what they had learnt and were owed is behind them. */

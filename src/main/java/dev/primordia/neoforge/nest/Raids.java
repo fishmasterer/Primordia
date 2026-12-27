@@ -7,6 +7,7 @@ import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.api.event.RaidEvent;
 import dev.primordia.neoforge.clock.WorldClock;
 
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.social.Reputation;
@@ -31,6 +32,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -78,6 +82,10 @@ public final class Raids {
         /** The side a Scout saw them on, as an angle in the x-z plane; NaN when nobody did, and they come from all round. */
         double side = Double.NaN;
         public final List<CreatureEntity> raiders = new ArrayList<>();
+        /** Drowned that came along to a Reef Nest: they don't count for how it ends, and leave with it. */
+        public final List<Mob> pests = new ArrayList<>();
+        /** The layer the Nest is in, as the raiders came. */
+        Dwelling place = Dwelling.LAND;
         @Nullable public Outcome outcome;
         /** When the leader fell and the rest began to run (-1: still raiding). */
         long routedAt = -1;
@@ -160,14 +168,21 @@ public final class Raids {
         if (!RaidRules.rolls(p.getRandom().nextDouble())) return;
         SpeciesRegistry registry = SpeciesRegistry.get(p.server);
         Set<String> wild = new HashSet<>();
-        for (var sp : registry.all()) if (sp.wild()) wild.add(sp.id().toString());
-        Optional<String> species = RaidRules.raidingSpecies(dev.primordia.neoforge.faction.Relations.speciesStandings(p), wild);
         NestBlockEntity nest = Nests.home(p);
+        // Only a kind that swims comes for a Nest on the seabed.
+        boolean reef = nest != null && nest.place() == Dwelling.WATER;
+        for (var sp : registry.all()) if (sp.wild() && (!reef || swims(sp.body()))) wild.add(sp.id().toString());
+        Optional<String> species = RaidRules.raidingSpecies(dev.primordia.neoforge.faction.Relations.speciesStandings(p), wild);
         if (species.isEmpty() || nest == null) return;
         var entry = registry.find(species.get()).orElseThrow();
         if (start(p, nest, species.get(), entry.name(), entry.body(), RaidRules.WARNING_TICKS) != null) {
             NestFeatures.set(p, NestFeatures.get(p).raided(today));
         }
+    }
+
+    private static boolean swims(Genome body) {
+        var can = dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).abilities();
+        return can.contains(dev.primordia.core.companion.Abilities.SWIM) || can.contains(dev.primordia.core.companion.Abilities.GILLS);
     }
 
     /**
@@ -207,7 +222,7 @@ public final class Raids {
         }
         long now = WorldClock.now(server);
         if (!r.spawned()) {
-            if (now >= r.arriveAt) spawn(level, r);
+            if (now >= r.arriveAt) spawn(level, r, nest.place());
             return;
         }
         CreatureEntity leader = r.leader();
@@ -242,13 +257,13 @@ public final class Raids {
                 end(server, r, Outcome.FOOD_TAKEN, nest);
                 return;
             }
-            role(c, RaidRoles.role(i, dev.primordia.core.companion.Shot.isRanged(c.abilities())), centre, now);
+            role(c, RaidRoles.role(i, dev.primordia.core.companion.Shot.isRanged(c.abilities())), centre, now, r.place);
         }
         if (now % 40 < 10) rallyAllies(level, owner, centre, alive);
     }
 
     /** One raider's job this tick (plan C2). */
-    private static void role(CreatureEntity c, RaidRoles.Role role, Vec3 centre, long now) {
+    private static void role(CreatureEntity c, RaidRoles.Role role, Vec3 centre, long now, Dwelling place) {
         LivingEntity t = c.getTarget();
         switch (role) {
             case BRUTE -> {
@@ -280,7 +295,8 @@ public final class Raids {
             case LEADER -> {}
         }
         if (t == null && (c.getNavigation().isDone() || role == RaidRoles.Role.BRUTE && now % 20 == 0)) {
-            c.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.15);
+            if (place == Dwelling.UNDERGROUND) dev.primordia.neoforge.tribe.CampWay.approach((ServerLevel) c.level(), c, BlockPos.containing(centre), 1.15);
+            else c.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.15);
         }
     }
 
@@ -316,20 +332,45 @@ public final class Raids {
         }
     }
 
-    private static void spawn(ServerLevel level, Raid r) {
+    /** How often a raider looks for water to come from before it stays away. */
+    private static final int WATER_TRIES = 8;
+    /** Drowned that come along to a Reef Nest at night. */
+    private static final int DROWNED = 2;
+
+    /** Where one of a raid appears: on the surface, in open water off a Reef Nest, or on the way in to a Den. */
+    private static Optional<Vec3> arrival(ServerLevel level, Raid r, List<BlockPos> taken) {
         var rng = level.getRandom();
-        for (int i = 0; i < r.count; i++) {
+        for (int tries = 0; tries < (r.place == Dwelling.WATER ? WATER_TRIES : 1); tries++) {
             double angle = Double.isNaN(r.side) ? rng.nextDouble() * Math.PI * 2 : r.side + (rng.nextDouble() - 0.5) * Math.PI / 4;
             double dist = RaidRules.SPAWN_MIN + rng.nextDouble() * (RaidRules.SPAWN_MAX - RaidRules.SPAWN_MIN);
+            if (r.place == Dwelling.UNDERGROUND) return dev.primordia.neoforge.tribe.CampWay.deepArrival(level, r.nest, angle, dist, taken).map(p -> {
+                taken.add(p);
+                return Vec3.atBottomCenterOf(p);
+            });
             int x = r.nest.getX() + (int) Math.round(Math.cos(angle) * dist), z = r.nest.getZ() + (int) Math.round(Math.sin(angle) * dist);
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (r.place != Dwelling.WATER) return Optional.of(new Vec3(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5));
+            // As deep as the Nest, or over the bed where that is higher.
+            int y = Math.max(r.nest.getY() + 1, level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) + 1);
+            BlockPos p = new BlockPos(x, y, z);
+            if (level.getFluidState(p).is(FluidTags.WATER) && level.getFluidState(p.above()).is(FluidTags.WATER)) return Optional.of(Vec3.atBottomCenterOf(p));
+        }
+        return Optional.empty();
+    }
+
+    private static void spawn(ServerLevel level, Raid r, Dwelling place) {
+        var rng = level.getRandom();
+        r.place = place;
+        List<BlockPos> taken = new ArrayList<>();
+        for (int i = 0; i < r.count; i++) {
+            Vec3 from = arrival(level, r, taken).orElse(null);
+            CreatureEntity c = from == null ? null : Primordia.CREATURE.get().create(level);
             if (c == null) continue;
             c.setGenome(r.genome);
-            c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            if (place == Dwelling.WATER) c.setDwelling(Dwelling.WATER); // it came by water, so it is at home there
+            c.moveTo(from.x, from.y, from.z, rng.nextFloat() * 360, 0);
             c.addTag(RAIDER_TAG);
             c.setPersistenceRequired();
-            if (i == 0) {
+            if (r.raiders.isEmpty()) {
                 c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(r.name) + " raid leader").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RaidRules.GIVE_UP_TICKS + 200, 0, false, false));
             }
@@ -337,12 +378,24 @@ public final class Raids {
             raiderIds.get().add(c.getUUID());
             level.addFreshEntity(c);
         }
-        if (r.raiders.isEmpty()) active.get().remove(r.owner);
+        if (r.raiders.isEmpty()) { // no water or no way for them to come by
+            active.get().remove(r.owner);
+            return;
+        }
+        if (place == Dwelling.WATER && level.isNight() && dev.primordia.neoforge.wild.FoodChains.vanillaLife() && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL)
+            for (int i = 0; i < DROWNED; i++) arrival(level, r, taken).ifPresent(at -> {
+                Mob d = EntityType.DROWNED.create(level);
+                if (d == null) return;
+                d.moveTo(at.x, at.y, at.z, rng.nextFloat() * 360, 0);
+                d.setTarget(level.getServer().getPlayerList().getPlayer(r.owner));
+                if (level.addFreshEntity(d)) r.pests.add(d);
+            });
     }
 
     static void end(MinecraftServer server, Raid r, Outcome outcome, @Nullable NestBlockEntity nest) {
         r.outcome = outcome;
         active.get().remove(r.owner);
+        for (Mob d : r.pests) if (d.isAlive()) d.discard();
         if (nest != null && outcome != Outcome.CALLED_OFF && outcome != Outcome.FOOD_TAKEN) NestCare.raidHeld(nest);
         NeoForge.EVENT_BUS.post(new RaidEvent.End(r.owner, r.nest, r.species, outcome.name()));
         ServerPlayer owner = server.getPlayerList().getPlayer(r.owner);

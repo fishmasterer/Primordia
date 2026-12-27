@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/camp_gate_right",
+ "textures": {
+  "particle": "minecraft:block/spruce_log",
+  "cobblestone": "minecraft:block/mossy_cobblestone",
+  "bark": "minecraft:block/spruce_log",
+  "log_end": "minecraft:block/spruce_log_top"
+ }
+}

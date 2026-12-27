@@ -1,0 +1,148 @@
+{
+ "variants": {
+  "bright=false,hooded=false,land=plains": {
+   "model": "primordia:block/camp/torch"
+  },
+  "bright=false,hooded=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/torch"
+  },
+  "bright=false,hooded=false,land=desert": {
+   "model": "primordia:block/camp/desert/torch"
+  },
+  "bright=false,hooded=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/torch"
+  },
+  "bright=false,hooded=false,land=snow": {
+   "model": "primordia:block/camp/snow/torch"
+  },
+  "bright=false,hooded=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/torch"
+  },
+  "bright=false,hooded=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/torch"
+  },
+  "bright=false,hooded=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/torch"
+  },
+  "bright=false,hooded=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/torch"
+  },
+  "bright=false,hooded=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/torch"
+  },
+  "bright=false,hooded=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/torch"
+  },
+  "bright=false,hooded=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/torch"
+  },
+  "bright=false,hooded=true,land=plains": {
+   "model": "primordia:block/camp/torch_hooded"
+  },
+  "bright=false,hooded=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/torch_hooded"
+  },
+  "bright=false,hooded=true,land=desert": {
+   "model": "primordia:block/camp/desert/torch_hooded"
+  },
+  "bright=false,hooded=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/torch_hooded"
+  },
+  "bright=false,hooded=true,land=snow": {
+   "model": "primordia:block/camp/snow/torch_hooded"
+  },
+  "bright=false,hooded=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/torch_hooded"
+  },
+  "bright=false,hooded=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/torch_hooded"
+  },
+  "bright=false,hooded=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/torch_hooded"
+  },
+  "bright=false,hooded=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/torch_hooded"
+  },
+  "bright=false,hooded=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/torch_hooded"
+  },
+  "bright=false,hooded=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/torch_hooded"
+  },
+  "bright=false,hooded=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/torch_hooded"
+  },
+  "bright=true,hooded=false,land=plains": {
+   "model": "primordia:block/camp/torch_bright"
+  },
+  "bright=true,hooded=false,land=taiga": {
+   "model": "primordia:block/camp/taiga/torch_bright"
+  },
+  "bright=true,hooded=false,land=desert": {
+   "model": "primordia:block/camp/desert/torch_bright"
+  },
+  "bright=true,hooded=false,land=savanna": {
+   "model": "primordia:block/camp/savanna/torch_bright"
+  },
+  "bright=true,hooded=false,land=snow": {
+   "model": "primordia:block/camp/snow/torch_bright"
+  },
+  "bright=true,hooded=false,land=swamp": {
+   "model": "primordia:block/camp/swamp/torch_bright"
+  },
+  "bright=true,hooded=false,land=jungle": {
+   "model": "primordia:block/camp/jungle/torch_bright"
+  },
+  "bright=true,hooded=false,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/torch_bright"
+  },
+  "bright=true,hooded=false,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/torch_bright"
+  },
+  "bright=true,hooded=false,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/torch_bright"
+  },
+  "bright=true,hooded=false,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/torch_bright"
+  },
+  "bright=true,hooded=false,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/torch_bright"
+  },
+  "bright=true,hooded=true,land=plains": {
+   "model": "primordia:block/camp/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=taiga": {
+   "model": "primordia:block/camp/taiga/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=desert": {
+   "model": "primordia:block/camp/desert/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=savanna": {
+   "model": "primordia:block/camp/savanna/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=snow": {
+   "model": "primordia:block/camp/snow/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=swamp": {
+   "model": "primordia:block/camp/swamp/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=jungle": {
+   "model": "primordia:block/camp/jungle/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=nether_wastes": {
+   "model": "primordia:block/camp/nether_wastes/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=crimson_forest": {
+   "model": "primordia:block/camp/crimson_forest/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=warped_forest": {
+   "model": "primordia:block/camp/warped_forest/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=soul_sand_valley": {
+   "model": "primordia:block/camp/soul_sand_valley/torch_hooded_bright"
+  },
+  "bright=true,hooded=true,land=basalt_deltas": {
+   "model": "primordia:block/camp/basalt_deltas/torch_hooded_bright"
+  }
+ }
+}

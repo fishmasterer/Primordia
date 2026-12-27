@@ -762,7 +762,21 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     /** At home in the water, wild or owned: it swims freely, never drowns and doesn't stroll ashore by itself. */
-    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER; }
+    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER || reefHome; }
+
+    /** Lives at a Reef Nest and breathes there, wherever it was born: it swims like one born to the water. Never saved: its Nest says so. */
+    private boolean reefHome;
+
+    /** Its Nest says whether it stands on the seabed ({@link NestKeeping#check}). */
+    void setReefHome(boolean reef) {
+        boolean now = reef && elements.breathesInWater();
+        if (now == reefHome) return;
+        reefHome = now;
+        applyMoveMode();
+    }
+
+    /** A wild wader, or one that was. */
+    boolean wades() { return wildMark != null && wildMark.amphibious; }
 
     /** Wild waders and everything at home in the water move on land and in water in one, the way an axolotl or frog does. */
     public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious; }
@@ -1982,6 +1996,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Also on chunk unload, which skips {@link #remove}: an old apex's bar used to stay on screen for good. */
     @Override
     public void onRemovedFromLevel() {
+        brain.kit().gone();
         clearApexBar();
         clearStaggerBar();
         super.onRemovedFromLevel();
@@ -2628,6 +2643,7 @@ public class CreatureEntity extends TamableAnimal {
             NestKeeping.leave(this, keptAt);
             if (!level().isClientSide) dev.primordia.neoforge.tribe.Pens.forget(this); // out of a Pen too, if it was in one
             keptAt = null;
+            setReefHome(false);
             clearRestriction();
             if (groupOwner == null) { // its Nest's work stays at the Nest; its role goes with it
                 work.dropCarried(this);
@@ -2926,6 +2942,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
+        brain.kit().gone();
         if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.hero.Heroes.of(this).isPresent() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);

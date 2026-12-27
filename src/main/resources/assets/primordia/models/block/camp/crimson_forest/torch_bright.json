@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/torch_bright",
+ "textures": {
+  "particle": "minecraft:block/crimson_stem",
+  "bark": "minecraft:block/crimson_stem"
+ }
+}
