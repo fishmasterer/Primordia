@@ -81,7 +81,7 @@ public final class CampLookGameTests {
         long time = level.getDayTime();
         Map<BlockPos, BlockState> was = new LinkedHashMap<>();
         for (BlockPos p : BlockPos.betweenClosed(totem.offset(-R, -1, -R), totem.offset(R, 7, R))) was.put(p.immutable(), level.getBlockState(p));
-        UUID id = UUID.randomUUID(), chief = UUID.randomUUID();
+        UUID id = new UUID(UUID.randomUUID().getMostSignificantBits(), 7), chief = UUID.randomUUID(); // the ground wears by the second half: the same every time
         Tribe t = new Tribe(id, chief, "Look Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
                 new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), 100, List.of(), 0, 1, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
         Claimant land = new Claimant(Claimant.SETTLEMENT, id);
