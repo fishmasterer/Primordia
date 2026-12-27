@@ -182,6 +182,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         // Controlify's screen-processor hook is not part of its public api package, so a future Controlify could
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.editor.ShapeScreen.class, ShapeScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);

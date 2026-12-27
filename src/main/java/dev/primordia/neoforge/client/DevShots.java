@@ -65,6 +65,8 @@ public final class DevShots {
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=drag}: parts in the creature editor dragged and resized with the game's own mouse, on two bodies; the log says what each did. */
     /** {@code -Pshots=editor}: the creature editor in every mode, country, light and screen size, then all of {@code drag} ({@link EditorShots}). */
+    /** {@code -Pshots=shape}: the Shape view ({@link ShapeShots}). */
+    static final boolean SHAPE = "shape".equals(System.getProperty("primordia.shots"));
     static final boolean EDITOR = "editor".equals(System.getProperty("primordia.shots"));
     static final boolean DRAG = "drag".equals(System.getProperty("primordia.shots"));
     static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
@@ -92,7 +94,7 @@ public final class DevShots {
     static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = EDITOR || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = EDITOR || SHAPE || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -240,6 +242,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (SHAPE) {
+            if (!ShapeShots.done && ShapeShots.run(mc, tick)) mc.stop();
             return;
         }
         if (EDITOR && !EditorShots.done) {

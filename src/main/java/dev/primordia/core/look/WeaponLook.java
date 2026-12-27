@@ -1,5 +1,6 @@
 package dev.primordia.core.look;
 
+import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
@@ -70,6 +71,31 @@ public final class WeaponLook {
         all = all.joined(knuckle, "").joined(blade, "");
         return Optional.of(new PartArt(id, all.geo(), all.texture(), all.mask(), all.glow(), blade.anim()));
     }
+
+    /** Which piece each of these boxes of a weapon drawn on {@code g} belongs to, told by where on the weapon's sheet its skin is; null for a box of anything else. */
+    public static List<Slot> slots(CreatureLook look, Genome g, List<OrientedBox> boxes, ArtLookup art) {
+        String id = g.parts().stream().map(PartPlacement::partId).filter(WeaponLook::is).findFirst().orElse(null);
+        Design d = id == null ? null : design(id).orElse(null);
+        int[] at = id == null ? null : look.sheetAt(id);
+        List<Slot> out = new ArrayList<>();
+        int[] ends = new int[SHEETS.size()];
+        if (d != null && at != null) for (int i = 0, end = at[1]; i < ends.length; i++) {
+            Piece p = d.at(SHEETS.get(i));
+            ends[i] = end += p == Piece.NO_SPUR ? 0 : art.get(ART + p.id()).map(a -> a.texture().h()).orElse(0);
+        }
+        for (OrientedBox b : boxes) {
+            Slot s = null;
+            if (b.skin() != null && at != null) {
+                float v = b.skin().uv()[13], u = b.skin().uv()[12];
+                if (v >= at[1] && u >= at[0]) for (int i = 0; i < ends.length && s == null; i++) if (v < ends[i]) s = SHEETS.get(i);
+            }
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** The order the pieces' pictures lie in on a weapon's sheet, from the top ({@link #build}). */
+    private static final List<Slot> SHEETS = List.of(Slot.BONE, Slot.SPUR, Slot.KNUCKLE, Slot.BLADE);
 
     /** How big its blade is drawn, and where that grows from; null for any other part. */
     static CreatureLook.Shrunk blade(String partId) {

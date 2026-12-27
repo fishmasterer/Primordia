@@ -20,10 +20,10 @@ import java.util.UUID;
  *
  * @param weapon which of the player's weapons, for the acts about one
  * @param wearer who is to wear it: the player or a companion of theirs
- * @param design what to make, keep or forget
+ * @param design what to make
  */
 public record WeaponActPayload(Act act, UUID weapon, UUID wearer, String design) implements CustomPacketPayload {
-    public enum Act { MAKE, SALVAGE, WEAR, TAKE_OFF, KEEP, FORGET }
+    public enum Act { MAKE, SALVAGE, WEAR, TAKE_OFF }
 
     public static final Type<WeaponActPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "weapon_act"));
     private static final StreamCodec<ByteBuf, Act> ACT = ByteBufCodecs.idMapper(ByIdMap.continuous(Act::ordinal, Act.values(), ByIdMap.OutOfBoundsStrategy.WRAP), Act::ordinal);

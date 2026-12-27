@@ -145,18 +145,11 @@ public final class Weapons {
             case SALVAGE -> salvage(p, weapon);
             case WEAR -> wear(p, weapon, wearer);
             case TAKE_OFF -> takeOff(p, weapon);
-            case KEEP -> Design.parse(code).map(d -> design(p, b -> b.keep(d))).orElse("gone");
-            case FORGET -> Design.parse(code).map(d -> design(p, b -> b.forget(d))).orElse("gone");
         };
         if (why.isEmpty()) return true;
         Notify.bar(p, Notify.Tone.NOTE, "weapon.no." + why);
         send(p, "no", null); // what they see may be out of date
         return false;
-    }
-
-    private static String design(ServerPlayer p, UnaryOperator<WeaponBook> change) {
-        change(p.server, p.getUUID(), change, "", null);
-        return "";
     }
 
     /** Why nothing can be carved here and now; "" when it can. */
@@ -180,7 +173,7 @@ public final class Weapons {
             take(p, Items.CHARCOAL, CarvingRules.CHARCOAL);
         }
         UUID id = UUID.randomUUID();
-        change(p.server, p.getUUID(), b -> b.make(id, d, p.getGameProfile().getName(), openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")).book(), "made", id);
+        change(p.server, p.getUUID(), b -> b.make(id, d, p.getGameProfile().getName(), openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")).book().keep(d), "made", id);
         return "";
     }
 
@@ -220,7 +213,7 @@ public final class Weapons {
         return "";
     }
 
-    static Item item(Material m) {
+    public static Item item(Material m) {
         return switch (m) {
             case BONE -> Items.BONE;
             case IRON -> Items.IRON_INGOT;

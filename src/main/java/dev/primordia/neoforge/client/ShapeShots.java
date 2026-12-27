@@ -1,0 +1,98 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.Weapon;
+import dev.primordia.core.weapon.WeaponBook;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.editor.EditorScreen;
+import dev.primordia.neoforge.client.editor.ShapeScreen;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.WeaponActPayload.Act;
+import dev.primordia.neoforge.weapon.Weapons;
+import net.minecraft.Util;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** {@code -Pshots=shape}: the Shape view in every step and at three window sizes, then a worn weapon in the world from behind and in first person. */
+final class ShapeShots {
+    private ShapeShots() {}
+
+    static boolean done;
+    private static final int STEP = 24;
+    private static final String IRON = "long_hook.105/ridge_cuff.100/stout_bone.100/thorn_spur.100";
+
+    private record Shot(String name, String to, int tab, String design) {}
+
+    private static final List<Shot> SHOTS = List.of(new Shot("1-blade", "SHAPE", 0, IRON), new Shot("2-knuckle", "SHAPE", 1, ""), new Shot("3-bone", "SHAPE", 2, ""), new Shot("4-spur", "SHAPE", 3, ""),
+            new Shot("5-yours", "YOURS", 0, ""), new Shot("6-make", "MAKE", 0, ""), new Shot("7-made", "MADE", 0, ""), new Shot("8-learn", "LEARN", 0, ""), new Shot("9-apart", "APART", 0, ""),
+            new Shot("10-try", "TRY", 0, ""), new Shot("11-blunt", "SHAPE", 0, "ram_fist.100/wrapped_cuff.100/forearm.100/disc_spur.100"));
+    private static final int[][] SIZES = {{1708, 960, 4}, {1920, 1080, 3}, {960, 720, 3}};
+
+    static boolean run(Minecraft mc, int t) {
+        var g = DevShots.wearing("mouth_beak", "body_fur", "leg_fast");
+        if (t == 20) {
+            var server = mc.getSingleplayerServer();
+            var me = mc.player.getUUID();
+            server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(me);
+                p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(2, 0, 2), Primordia.NEST.get().defaultBlockState());
+                dev.primordia.neoforge.stage.Stages.enter(p, Stage.TRIBE);
+                Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+                p.getInventory().clearContent();
+                p.getInventory().setItem(9, new ItemStack(Items.BONE, 12));
+                p.getInventory().setItem(10, new ItemStack(Items.IRON_INGOT, 9));
+                p.getInventory().setItem(11, new ItemStack(Items.CHARCOAL, 3));
+                Weapons.forTest(server, me, b -> {
+                    WeaponBook out = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, 25.0, Piece.RIDGE_CUFF, 25.0, Piece.STOUT_BONE, 25.0, Piece.THORN_SPUR, 25.0, Piece.RAM_FIST, 25.0,
+                            Piece.DISC_SPUR, 25.0, Piece.BARBED_SPIKE, 11.0), 38, 120, List.of(), List.of());
+                    String[] all = {"fang_spike.100/plain_cuff.100/short_bone.100/no_spur.100", "barbed_spike.95/horn_ring.100/slim_bone.104/no_spur.100", IRON};
+                    for (int i = 0; i < all.length; i++) out = out.with(new Weapon(new UUID(7, i), Design.parse(all[i]).orElseThrow(), i == 2 ? Quality.FINE : Quality.PLAIN, i == 0 ? p.getGameProfile().getName() : "Redcrag", i > 0, Optional.empty()));
+                    return out;
+                });
+            });
+        }
+        int n = (t - 60) / STEP, at = (t - 60) % STEP;
+        if (t < 60) return false;
+        mc.getToasts().clear();
+        if (n < SHOTS.size() * SIZES.length) {
+            Shot shot = SHOTS.get(n % SHOTS.size());
+            int size = n / SHOTS.size();
+            if (at == 0 && n % SHOTS.size() == 0) {
+                mc.getWindow().setWindowed(SIZES[size][0], SIZES[size][1]);
+                mc.options.guiScale().set(SIZES[size][2]);
+                mc.resizeDisplay();
+                mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+                mc.setScreen(new EditorScreen(mc.player, ClientForms.self().orElseThrow().genome));
+            }
+            if (at == 1 && mc.screen instanceof EditorScreen e) e.forTestsShape();
+            if (at == 3 && mc.screen instanceof ShapeScreen s) s.forTests(shot.to, shot.tab, shot.design);
+            if (at == STEP - 2) DevShots.shot(mc, "shape-" + SIZES[size][0] + "-" + shot.name);
+            return false;
+        }
+        int k = n - SHOTS.size() * SIZES.length;
+        if (k == 0 && at == 0) {
+            mc.setScreen(null);
+            var server = mc.getSingleplayerServer();
+            var me = mc.player.getUUID();
+            server.execute(() -> Weapons.act(server.getPlayerList().getPlayer(me), Act.WEAR, new UUID(7, 2), me, ""));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+        if (k == 1 && at == 0) DevShots.shot(mc, "shape-world-front");
+        if (k == 1 && at == 1) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (k == 2 && at == 0) DevShots.shot(mc, "shape-world-first");
+        if (k == 2 && at == 2) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (k == 3 && at == 0) DevShots.shot(mc, "shape-world-inventory");
+        if (k == 3 && at == 4) return done = true;
+        return false;
+    }
+}

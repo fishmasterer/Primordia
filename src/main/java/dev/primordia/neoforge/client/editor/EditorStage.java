@@ -164,6 +164,16 @@ final class EditorStage {
         RenderSystem.depthMask(true);
     }
 
+    /** Draws a few boxes of a creature over a picture that is done, near the viewer and in the same light. */
+    void held(Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, Daylight hour) {
+        RenderSystem.clear(256, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        creature(view, boxes, look, genome, StageLight.of(setting, hour), List.of(), new Vec3(1, 0, 0), new Vec3(0, 0, 1));
+        RenderSystem.enableCull();
+    }
+
     /** Which way in the creature's space a screen axis (0 right, 1 up, 2 toward the viewer) points. */
     private static Vec3 row(Matrix4f m, int axis, float k) {
         Vector3f r = new Vector3f(axis == 0 ? m.m00() : m.m02(), axis == 0 ? m.m10() : m.m12(), axis == 0 ? m.m20() : m.m22()).mul(k);
