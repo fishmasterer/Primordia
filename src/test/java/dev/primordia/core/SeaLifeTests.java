@@ -184,8 +184,13 @@ public final class SeaLifeTests {
         check("a second apex hunts the weeds", Kind.KELPCOIL.role == Role.APEX && Kind.KELPCOIL.weedHunter() && !Kind.GULPER.weedHunter());
         check("the Kelpcoil only turns up at step 4", Kind.KELPCOIL.fromStep == 4 && !Kind.KELPCOIL.chases(3) && Kind.KELPCOIL.chases(4));
         check("the Kelpcoil is a smaller, weaker apex than the Gulper", Kind.KELPCOIL.health < Kind.GULPER.health && Kind.KELPCOIL.dna < Kind.GULPER.dna);
-        check("Needlemaws still behave as before", MicroSwimmers.hunts(3) && !MicroSwimmers.hunts(4));
-        check("Needlemaws flee once outgrown", Kind.HUNTER.flees(4) && !Kind.HUNTER.flees(3));
+        check("Needlemaws still behave as before", MicroSwimmers.hunts(1) && !MicroSwimmers.hunts(2));
+        check("Needlemaws flee once outgrown", Kind.HUNTER.flees(2) && !Kind.HUNTER.flees(1));
+        check("each step outgrows its hunters", MicroSwimmers.outgrownAt(0).isEmpty() && MicroSwimmers.outgrownAt(1).equals(java.util.List.of(Kind.DRIFTJAW))
+                && MicroSwimmers.outgrownAt(2).equals(java.util.List.of(Kind.HUNTER)) && MicroSwimmers.outgrownAt(3).equals(java.util.List.of(Kind.RINGFIN))
+                && EnumSet.copyOf(MicroSwimmers.outgrownAt(4)).equals(EnumSet.of(Kind.NIPPER, Kind.SPITFRY, Kind.LEECHLING))
+                && EnumSet.copyOf(MicroSwimmers.outgrownAt(5)).equals(EnumSet.of(Kind.LURKJAW, Kind.LINKWORM)));
+        check("a parasite isn't fooled by a dorsal fin", Kind.LEECHLING.chases(3, 4) && !Kind.LEECHLING.flees(3, 4) && Kind.SPITFRY.flees(3, 4));
         check("a Lurkjaw strikes until full size", Kind.LURKJAW.chases(4) && !Kind.LURKJAW.chases(TidePoolRules.STEPS));
         check("Stingbells never chase", !Kind.STINGBELL.chases(0) && Kind.STINGBELL.attack > 0);
         check("Shellmites are tougher prey with more meat", Kind.SHELLMITE.health > Kind.GRAZER.health && Kind.SHELLMITE.meat > Kind.GRAZER.meat);
@@ -332,7 +337,7 @@ public final class SeaLifeTests {
         check("cover hides you unless a hunter is right there", !dev.primordia.core.tidepool.SwimDefence.seen(true, 3) && dev.primordia.core.tidepool.SwimDefence.seen(true, 1)
                 && dev.primordia.core.tidepool.SwimDefence.seen(false, 9));
         check("blooms are guarded, but not for hatchlings or at full size", dev.primordia.core.tidepool.SwimDefence.bloomGuard(0) == null
-                && dev.primordia.core.tidepool.SwimDefence.bloomGuard(2) == Kind.HUNTER && dev.primordia.core.tidepool.SwimDefence.bloomGuard(4) == Kind.LURKJAW
+                && dev.primordia.core.tidepool.SwimDefence.bloomGuard(1) == Kind.HUNTER && dev.primordia.core.tidepool.SwimDefence.bloomGuard(2) == Kind.RINGFIN && dev.primordia.core.tidepool.SwimDefence.bloomGuard(4) == Kind.LURKJAW
                 && dev.primordia.core.tidepool.SwimDefence.bloomGuard(TidePoolRules.STEPS) == null);
     }
 

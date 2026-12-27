@@ -41,7 +41,6 @@ public final class Battle {
     private final Melee melee;
     private final Fear fear;
     private final List<Note> notes = new ArrayList<>();
-    private final SplittableRandom luck;
     private int now, lastBlow, foundAt = -1, met = -1, nextFighter, nextGroup;
     private boolean begun, over;
     private Army won;
@@ -52,7 +51,6 @@ public final class Battle {
     public Battle(Ground ground, FieldSize size, long seed) {
         this.ground = ground;
         this.size = size;
-        this.luck = new SplittableRandom(seed);
         melee = new Melee(this, new SplittableRandom(seed ^ 0x3e1ee));
         fear = new Fear(this, new SplittableRandom(seed ^ 0xfea4));
     }
@@ -94,7 +92,7 @@ public final class Battle {
     private Army army(FieldSide home, boolean attacks, Plan.Nature nature, boolean mob) {
         if (armies.size() == 2) throw new IllegalStateException("A battle has two sides");
         Army a = new Army(armies.size(), home, attacks, nature, mob);
-        a.commander = new Commander(this, a, luck.split());
+        a.commander = new Commander(this, a);
         a.sight = new Sight(a, ground);
         armies.add(a);
         if (armies.size() == 2) {
@@ -179,6 +177,7 @@ public final class Battle {
         }
         now++;
         if (now % 10 == 1) for (Army a : armies) a.sight.look(now);
+        for (Army a : armies) a.fire(now);
         for (Army a : armies) if (!a.mob) a.commander.tick(now);
         for (Army a : armies) for (Group g : a.groups) {
             g.middle();
@@ -301,6 +300,8 @@ public final class Battle {
     /** Someone was hit: for so much of its health, from the front or not. Its health is set by whoever moves the bodies. */
     public void struck(Fighter by, Fighter to, double damage, boolean shot) {
         lastBlow = now;
+        to.byShot = shot;
+        if (shot) to.shotAt = now;
         if (met < 0 && !shot) met = now;
         if (!shot) melee.felt(by, to, damage, now);
         if (by.group != null) by.group.lastBlow = shot ? by.group.lastBlow : now;
@@ -340,6 +341,7 @@ public final class Battle {
             for (Group g : a.enemy.groups) gain(g, HEART);
             return;
         }
+        if (f.byShot) a.shotDown++;
         Group g = f.group;
         g.leaves(f);
         fear.fell(f);

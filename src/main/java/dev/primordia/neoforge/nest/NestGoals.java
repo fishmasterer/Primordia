@@ -168,10 +168,8 @@ public final class NestGoals {
      */
     static final class DayGoal extends RoleGoal {
         private DayRoutine.Doing was = DayRoutine.Doing.WORK;
-        /** Where it is walking to. */
-        @javax.annotation.Nullable
-        private Vec3 spot;
         private boolean ate;
+        private Vec3 going;
 
         DayGoal(CreatureEntity c) { super(c, ""); }
 
@@ -196,10 +194,7 @@ public final class NestGoals {
             Optional<NestBlockEntity> at = NestJobs.nestOf(c);
             if (d.isEmpty() || at.isEmpty()) return;
             NestBlockEntity nest = at.get();
-            if (d.get() != was) {
-                ate = false;
-                spot = null;
-            }
+            if (d.get() != was) ate = false;
             was = d.get();
             boolean unfed = nest.isUnfed(c.getUUID());
             if (unfed && was == DayRoutine.Doing.BREAK) Activities.blocked(c, c.work.role(), "", NestJobs.UNFED);
@@ -238,16 +233,18 @@ public final class NestGoals {
             boolean bed = i < ground.beds().size();
             Vec3 at = bed ? Vec3.atBottomCenterOf(ground.beds().get(i)) : TribeLife.around(nest.getBlockPos(), i, n, 3);
             if (!arrive(at, bed ? 0.8 : 1.5, 0.9)) return;
+            // No way through for a body this wide (the Nest itself may be in it): it is on its bed rather than beside the Nest.
+            if (bed && TribeLife.flat(c, at) > 2.3 && c.teleportNear(ground.beds().get(i), 1)) c.getNavigation().stop();
             c.setActivity(Activity.REST);
             if (bed && c.tickCount % 100 == 0 && c.getHealth() < c.getMaxHealth()) c.heal(1);
         }
 
         /** Walks there; one that can't get closer stays where it got to. */
         private boolean arrive(Vec3 at, double near, double speed) {
-            // Somewhere else to go is a new walk: how near it got to the last place says nothing about whether it is stuck.
-            if (!at.equals(spot)) {
-                spot = at;
+            if (going == null || going.distanceToSqr(at) > 0.25) { // a new way: how far the last one got says nothing of it
+                going = at;
                 walk.reset();
+                if (c.activity() == Activity.REST) c.setActivity(Activity.NONE);
             }
             double left = TribeLife.flat(c, at);
             if (left <= near || c.activity() == Activity.REST && left < near + 1.5 || walk.stuck(left)) {
