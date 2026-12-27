@@ -1,20 +1,15 @@
 {
- "name": "Stillwarden",
- "length": 2.6,
- "paint": {
-  "base": "8E909A",
-  "accent": "4A4C58",
-  "detail": "7FE8FF",
-  "pattern": "spots"
- },
- "parts": [
-  "primordia:lithic_stilts",
-  "primordia:lithic_stilts",
-  "primordia:lithic_stilts",
-  "primordia:lithic_maw",
-  "primordia:eyes_glow",
-  "primordia:lithic_shell",
-  "primordia:lithic_lantern",
-  "primordia:lithic_lantern"
- ]
+  "name": "Stillwarden",
+  "body": "warden",
+  "size": 0.72,
+  "length": 2.9,
+  "spine": [[0, 0.04, 20], [0.12, 0.2, 0], [0.35, 0.26, 6], [0.6, 0.34, 6], [0.8, 0.26, 0], [0.9, 0.26, -6], [1, 0.24, -6]],
+  "build": [1.1, 0.95, 0.9],
+  "legs": {"at": [0.2, 0.45, 0.68], "scale": 1.2, "length": 1.4},
+  "paint": {"base": "34364A", "accent": "9C9FAE", "detail": "7FE8FF", "pattern": "plain"},
+  "parts": [
+    "primordia:lithic_stilts", "primordia:lithic_stilts", "primordia:lithic_stilts",
+    "primordia:lithic_maw", "primordia:eyes_glow", "primordia:lithic_shell",
+    "primordia:lithic_lantern", "primordia:lithic_lantern"
+  ]
 }

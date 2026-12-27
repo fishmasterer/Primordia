@@ -240,6 +240,7 @@ public final class BossUnstick {
             target = t;
             last = null;
             stuck.reset();
+            lookFurther(false);
         }
         if (boss.combat().busy()) return; // mid-move or stunned: neither getting there nor failing to
         Path path = boss.getNavigation().getPath();
@@ -260,7 +261,13 @@ public final class BossUnstick {
         }
     }
 
+    private void lookFurther(boolean on) {
+        if (boss.ownNavigation() instanceof WideGroundNavigation nav) nav.lookFurther(on);
+    }
+
     private void freeItself(ServerLevel level, LivingEntity t, boolean moved) {
+        // The way round may be longer than it looks for one: a slim boss stops in a nook near its target instead.
+        lookFurther(true);
         Area area = walk(level, boss.blockPosition(), t);
         if (area.reached) { // there is a way: it is on it, or waiting its turn beside the target
             if (moved || boss.distanceTo(t) < 6) stuck.reset();

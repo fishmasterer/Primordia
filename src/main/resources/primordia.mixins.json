@@ -16,6 +16,7 @@
     "BiomeMixin",
     "CameraMixin",
     "ClientLevelMixin",
+    "HorizonMixin",
     "InventoryPreviewMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",
