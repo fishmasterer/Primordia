@@ -256,6 +256,23 @@ Two armies on a field of their own, with you in the middle.
 - [ ] Win, lose or press Leave.
   - **Should happen:** The battle says how it ended. You are back where you were, with all your items.
 
+### Vehicles
+
+Build a vehicle from parts on the Workshop's pad and drive it.
+
+**Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
+
+- [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
+  - **Should happen:** An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from.
+- [ ] Pick the Cart and press Try it. Get off after a while.
+  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
+- [ ] Pick the Cart, change one part and build it.
+  - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
+- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
+  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
+- [ ] Use the Bone Whistle on it.
+  - **Should happen:** One of your town's guards climbs aboard.
+
 ### First flights
 
 Take off, and learn to fly over your own town.
@@ -486,23 +503,6 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
   - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
 - [ ] Press Back and Cancel, press Next dawn and ask the chief again.
   - **Should happen:** Each of the four has found one new recruit.
-
-### Vehicles
-
-Build a vehicle from parts on the Workshop's pad and drive it.
-
-**Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
-
-- [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
-  - **Should happen:** An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from.
-- [ ] Pick the Cart and press Try it. Get off after a while.
-  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
-- [ ] Pick the Cart, change one part and build it.
-  - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
-- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
-  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
-- [ ] Use the Bone Whistle on it.
-  - **Should happen:** One of your town's guards climbs aboard.
 
 ## 0.39.0
 

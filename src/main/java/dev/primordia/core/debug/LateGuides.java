@@ -33,7 +33,7 @@ final class LateGuides {
                             step("Win, lose or press Leave.", "The battle says how it ended. You are back where you were, with all your items.")),
                     List.of(new Shortcut("Sound the horn", "battlefield horn", "The battle starts now"), new Shortcut("Bigger battle", "battlefield fight 60 3", "60 against 60, better troops"),
                             new Shortcut("Leave", "battlefield leave", "Back to where you were"), GOD)),
-            new Guide("vehicles", "Vehicles", TestGuides.WAR, "0.41.0", "Build a vehicle from parts on the Workshop's pad and drive it.",
+            new Guide("vehicles", "Vehicles", TestGuides.WAR, "0.42.0", "Build a vehicle from parts on the Workshop's pad and drive it.",
                     "A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.",
                     List.of(step("Hold the Vehicle Workshop, then place it on your town's land and use it.", "An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from."),
                             step("Pick the Cart and press Try it. Get off after a while.", "You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen."),
