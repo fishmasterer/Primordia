@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * Your town's edge, by its size and look, fitted to the land ({@link TownRampart}): a village's low wall at ring 21, a
  * town's palisade and a city's stone wall at ring 38, a Great City's stone wall at ring 55. The citizens put it up a few
- * columns at a time ({@code TownWallLayer}), the gates first and out to the corners, and take down what a smaller size's edge left in the way.
+ * columns at a time ({@code TownWallLayer}), the gates first, each of them whole, and out to the corners, and take down what a smaller size's edge left in the way.
  * The land is measured once, before the wall goes up, and kept, so the wall doesn't shift when the ground round it does.
  *
  * <p>Offsets are from the Hall, and heights from the ground layer the Hall stands on (y 0), as in {@link CityBuilder}.
@@ -20,7 +20,7 @@ import java.util.Map;
 public final class TownWall {
     private TownWall() {}
 
-    /** Columns put up per pass (every 5 seconds): a palisade of about 300 columns goes up in some five minutes. */
+    /** Columns put up per pass (every 5 seconds), or one whole gate: a palisade of about 1000 columns goes up in some ten minutes. */
     public static final int COLUMNS_PER_PASS = 6;
     /** Ground further than this above or below the Hall's gets no wall. */
     public static final int REACH = 48;
@@ -144,6 +144,23 @@ public final class TownWall {
                 .thenComparingInt(c -> Math.max(Math.abs(c.x()), Math.abs(c.z())))
                 .thenComparingInt(Column::x).thenComparingInt(Column::z));
         return out;
+    }
+
+    /**
+     * The columns of each gate, so that it can go up whole: a gatehouse half built looks like one cut in two. In the order
+     * of {@link #columns}, with a Builder's inner gates apart from the outer ones on the same road.
+     */
+    public static List<List<Column>> gates(List<Column> columns, CityKit k, CitySize size) {
+        int reach = TownRampart.gateReach(k, size);
+        Map<Integer, List<Column>> out = new LinkedHashMap<>();
+        for (Column c : columns) {
+            int ax = Math.abs(c.x()), az = Math.abs(c.z());
+            if (Math.min(ax, az) > reach) continue;
+            int side = az >= ax ? c.z() > 0 ? 0 : 2 : c.x() > 0 ? 1 : 3;
+            boolean inner = size != CitySize.VILLAGE && Math.max(ax, az) < CityGrid.WALL_STREET - 1;
+            out.computeIfAbsent(inner ? side + 4 : side, s -> new ArrayList<>()).add(c);
+        }
+        return List.copyOf(out.values());
     }
 
     /**

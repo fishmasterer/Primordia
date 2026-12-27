@@ -3209,6 +3209,27 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(dev.primordia.core.civ.TownWall.kit("hermit:oak")), lands)).isEmpty() && dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(), lands)).isEmpty());
     }
 
+    /** A gate's columns are kept together, roof and all, so that it goes up in one go. */
+    static void wholeGates() {
+        boolean four = true, whole = true, once = true;
+        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : CitySize.values()) {
+            CityKit k = CityKit.of(look, null, null);
+            var plan = TownWall.plan(k, size, (x, z) -> 0);
+            var columns = TownWall.columns(plan);
+            var gates = TownWall.gates(columns, k, size);
+            four &= gates.size() == (look == CityKit.Look.BUILDER && size != CitySize.VILLAGE ? 7 : 4);
+            java.util.Set<Long> in = new java.util.HashSet<>();
+            for (var g : gates) for (var c : g) once &= in.add(TownWall.key(c.x(), c.z()));
+            // No roof goes on past a gate's edge.
+            int reach = in.stream().mapToInt(c -> Math.min(Math.abs((int) (c >> 32)), Math.abs(c.intValue()))).max().orElse(0);
+            for (var c : columns) if (Math.min(Math.abs(c.x()), Math.abs(c.z())) == reach + 1)
+                for (var s : c.spots()) whole &= !s.block().startsWith(k.roofStair("north", false).split("\\[")[0]) || s.block().contains("half=top");
+        }
+        check("Every wall has its gates, a Builder's inner ones apart", four);
+        check("and a column is in one gate", once);
+        check("A gate takes in all of its roof", whole);
+    }
+
     /** A land's style rides on the wood, has ids of its own, and leaves every form from before it as it was. */
     static void landForms() {
         var M = CityKit.Look.MARTIAL;
@@ -3395,6 +3416,7 @@ public final class CivTests {
         check("Every kind of House keeps to its plot", sized);
         for (String id : TownForms.all().keySet()) back &= TownForms.parse(id).filter(f -> f.id().equals(id)).isPresent();
         check("The forms towns already stand in read back too", back);
+        wholeGates();
         landForms();
         check("What isn't a form doesn't read", TownForms.parse("primordia:town_form/house_oak/v9").isEmpty() && TownForms.parse("primordia:town_form/house_cherry").isEmpty()
                 && TownForms.parse("primordia:town_form/house_oak/v0").isEmpty() && TownForms.parse("primordia:town_form/granary_ward_oak/s3").isEmpty()
