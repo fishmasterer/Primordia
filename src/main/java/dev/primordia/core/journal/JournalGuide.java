@@ -907,7 +907,7 @@ public final class JournalGuide {
                     "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops. Hardiness: more health.",
                     "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(
-                    "Press [key:journal] or use the Journal in your hand to open it. Pick a word at the bottom, then a picture under it. Notes opens the paper with all the rest, and typing anywhere searches every page.",
+                    "Press [key:journal] or use the Journal in your hand to open it. Pick a word at the bottom, then a picture under it. A gold heading with > opens to show more, and typing anywhere searches every page.",
                     "You: what to do next, your companions, Nests and team. Species: all you have met or seen. Parts: what each does and where to look.",
                     "Guide: these lessons. Story: your past, the news and what you built. Your Town and Space get words of their own when you reach them.")));
 

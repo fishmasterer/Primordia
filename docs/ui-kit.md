@@ -253,8 +253,14 @@ always play.
 - **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town and Space (`Word`). Town and Space show only once
   there is something in them. A word with several kinds of things on its shelf switches between them with small words above it.
 - **Shelf:** one row of tiles. Left and Right move along it.
-- **Paper:** Notes, or Up and Down, brings out one paper that scrolls. Everything about the picked thing is in it, so a new
-  page goes here and never on a pager or a tab.
+- **Groups:** what there is to say about the picked thing stands beside the picture, never on a sheet over it. At the top left
+  one big line with its bar (the goal, the bond, the standing), a line or two under it, then small groups (`JournalGroup`) down
+  the left and right. A group shows its first `brief` lines and a ">" when there is more; pressing its heading opens all of it in
+  the same column, and the wheel or Page Up and Down move it. New things to say are a group or a line in one, with the most
+  useful first; the screen drops lines from the longest group when a window is short. In a small window the groups are a row of
+  words with one open.
+- **Guide:** a lesson is acted out with short captions. Read it all brings its words, one paragraph at a time. A lesson with no
+  scene is read straight away.
 - **Search:** typing anywhere looks through every page. Esc goes back.
-- **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page at three sizes, then
+- **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
   clicks about at random and logs what throws.

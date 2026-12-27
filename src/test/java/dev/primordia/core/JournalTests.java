@@ -617,7 +617,7 @@ public final class JournalTests {
         }
         for (String d : List.of("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west", "here"))
             keys.add("journal.dir." + d.replace('-', '_'));
-        for (String k : List.of("word.you", "goal.title", "goal.where", "goal.how", "road.title", "road.next_level", "road.top", "road.tribe_line", "today"))
+        for (String k : List.of("word.you", "goal.where", "goal.how", "road.title", "road.tribe_line", "today.title"))
             keys.add("journal." + k);
         for (String k : keys) check("lang has " + k, lang.contains("\"primordia.ui." + k + "\""));
     }

@@ -18,7 +18,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * The Journal as a player sees it ({@code -Pshots=journal}, and a part of the release scene): every kind of page with its picture and with its paper out, a
+ * The Journal as a player sees it ({@code -Pshots=journal}, and a part of the release scene): every kind of page some with one of their groups open, a
  * search, a controller's typing row, half a screen and a small window. Then keys and clicks land on it at random, and anything
  * that throws is in the log.
  */
@@ -30,20 +30,18 @@ final class JournalShots {
     private static int thrown;
     private static int[] before;
 
-    /** One picture: its name, what to open, and whether the paper is out. */
-    private record View(String name, Tab tab, int row, boolean paper) {}
+    /** One picture: its name, what to open, and which of its groups is open. */
+    private record View(String name, Tab tab, int row, String group) {}
 
     private static final List<View> VIEWS = List.of(
-            new View("you", Tab.YOU, 0, false), new View("you-notes", Tab.YOU, 0, true),
-            new View("companion", Tab.PACK, 0, false), new View("companion-notes", Tab.PACK, 0, true),
-            new View("species", Tab.SPECIES, 0, false), new View("species-notes", Tab.SPECIES, 0, true), new View("species-unknown", Tab.SPECIES, 6, false),
-            new View("part", Tab.PARTS, 3, false), new View("part-notes", Tab.PARTS, 3, true),
-            new View("guide", Tab.GUIDE, 0, false), new View("guide-notes", Tab.GUIDE, 4, true),
-            new View("story", Tab.LINEAGE, 0, false), new View("story-notes", Tab.LINEAGE, 0, true),
-            new View("news-notes", Tab.NEWS, 0, true), new View("catalogue", Tab.CATALOGUE, 0, false),
-            new View("town", Tab.HOME, 0, false), new View("town-notes", Tab.HOME, 0, true),
-            new View("planet", Tab.PLANETS, 0, false), new View("planet-notes", Tab.PLANETS, 0, true),
-            new View("relics", Tab.RELICS, 0, false), new View("deeds", Tab.DEEDS, 0, false), new View("deeds-notes", Tab.DEEDS, 1, true));
+            new View("you", Tab.YOU, 0, null), new View("you-dna", Tab.YOU, 0, "dna"), new View("you-road", Tab.YOU, 0, "road"), new View("you-body", Tab.YOU, 0, "body"),
+            new View("pack", Tab.PACK, 0, null), new View("companion", Tab.PACK, 1, null), new View("companion-can", Tab.PACK, 1, "can"),
+            new View("species", Tab.SPECIES, 0, null), new View("species-notes", Tab.SPECIES, 0, "notes"), new View("species-seen", Tab.SPECIES, 6, null),
+            new View("part", Tab.PARTS, 3, null), new View("part-locked", Tab.PARTS, 9999, null),
+            new View("guide", Tab.GUIDE, 0, null), new View("guide-read", Tab.GUIDE, 4, "read"),
+            new View("story", Tab.LINEAGE, 0, null), new View("body", Tab.LINEAGE, 1, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
+            new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null),
+            new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null));
 
     static boolean run(Minecraft mc, int t) {
         if (t == 20) {
@@ -84,16 +82,16 @@ final class JournalShots {
             View v = VIEWS.get(n);
             if (at == 0) {
                 DevShots.mouse(mc, s.width / 2.0, s.height * 0.45);
-                guarded(v.name, () -> s.devOpen(v.tab, v.row, v.paper));
+                guarded(v.name, () -> s.devOpen(v.tab, v.row, v.group));
             }
             name = String.format("%02d-%s", n + 1, v.name);
         } else switch (n - VIEWS.size()) {
-            case 0 -> { if (at == 0) guarded("search", () -> { s.devOpen(Tab.YOU, 0, false); for (char c : "nest".toCharArray()) s.charTyped(c, 0); }); name = "30-search"; }
-            case 1 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080, 3); s.devOpen(Tab.YOU, 0, false); } name = "31-half-screen"; }
-            case 2 -> { if (at == 0) { size(mc, 640, 480, 2); s.devOpen(Tab.YOU, 0, false); } name = "32-320x240"; }
-            case 3 -> { if (at == 0) s.devOpen(Tab.SPECIES, 0, false); name = "33-320x240-species"; }
-            case 4 -> { if (at == 0) s.devOpen(Tab.GUIDE, 2, true); name = "34-320x240-notes"; }
-            case 5 -> { if (at == 0) { size(mc, 1708, 960, 3); s.devOpen(Tab.SPECIES, 1, false); } name = "35-scale-3"; }
+            case 0 -> { if (at == 0) guarded("search", () -> { s.devOpen(Tab.YOU, 0, null); for (char c : "nest".toCharArray()) s.charTyped(c, 0); }); name = "30-search"; }
+            case 1 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080, 3); s.devOpen(Tab.YOU, 0, null); } name = "31-half-screen"; }
+            case 2 -> { if (at == 0) { size(mc, 640, 480, 2); s.devOpen(Tab.YOU, 0, null); } name = "32-320x240"; }
+            case 3 -> { if (at == 0) s.devOpen(Tab.SPECIES, 0, null); name = "33-320x240-species"; }
+            case 4 -> { if (at == 0) s.devOpen(Tab.GUIDE, 2, null); name = "34-320x240-guide"; }
+            case 5 -> { if (at == 0) { size(mc, 1708, 960, 3); s.devOpen(Tab.SPECIES, 1, null); } name = "35-scale-3"; }
             case 6, 7, 8, 9, 10, 11 -> {
                 if (at == 0) size(mc, n % 2 == 0 ? 1708 : 640, n % 2 == 0 ? 960 : 480, n % 2 == 0 ? 4 : 2);
                 poke(s, new Random(t));
