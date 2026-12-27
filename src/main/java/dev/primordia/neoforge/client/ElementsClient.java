@@ -57,7 +57,8 @@ public final class ElementsClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         if (showing > 0 && --showing == 0) echoed.clear();
-        if (!PrimordiaConfig.get(PrimordiaConfig.ELEMENTS) || !Forms.isEvolved(mc.player) || Stages.isSpawnling(mc.player) || !Forms.has(mc.player, Abilities.ECHO)) {
+        if (!PrimordiaConfig.get(PrimordiaConfig.ELEMENTS) || !Forms.isEvolved(mc.player) || Stages.isSpawnling(mc.player) || !Forms.has(mc.player, Abilities.ECHO)
+                || mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)) { // nothing comes back through that roar
             quiet();
             return;
         }
