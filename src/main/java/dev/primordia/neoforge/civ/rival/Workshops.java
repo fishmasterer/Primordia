@@ -141,7 +141,7 @@ public final class Workshops {
         return t.isPresent() && hostile(server, c, t.get());
     }
 
-    private static boolean hostile(MinecraftServer server, RivalCity c, Town t) {
+    static boolean hostile(MinecraftServer server, RivalCity c, Town t) {
         return Sieges.on(server, c.id()).filter(x -> x.town.equals(t.id())).isPresent()
                 || RivalCities.holder(server, c.id()).filter(h -> !h.equals(t.id()) && TownWars.between(server, t.id(), h).isPresent()).isPresent();
     }

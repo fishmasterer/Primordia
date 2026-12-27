@@ -236,7 +236,6 @@ public final class DeathMotion {
                 beat(54, KEEL, 88, HEAD, 0.2, JAW, 0.4, WORK, 0.5, FLARE, 0, KICK, 0.5),
                 beat(62, KEEL, 86, HEAD, 0.1, JAW, 0.3, WORK, 0.3, FLARE, 0, KICK, 0.1),
                 beat(74, KEEL, 86, HEAD, 0.25, JAW, 0.2, WORK, 0.4, FLARE, 0, FEET, 0.3))));
-        // It strikes the beat it has always kept, slower and slower, and its last blow never lands. It cools where it stands, and tips.
         // It blazes once more and it gutters. Then it turns round once, as a lion does where it means to sleep, and lies down for good.
         OWN.put("sun", new Death(116, 72, 92, clip(ALIVE,
                 beat(5, LEAN, 0.1, REACH, -0.1, HEAD, -0.25, JAW, 0.8, TAIL, 0.5),
@@ -252,6 +251,7 @@ public final class DeathMotion {
                 beat(88, SINK, 0.5, SPIN, -360, KEEL, 10, HEAD, -0.2, JAW, 0.2, CURL, 1),
                 beat(100, SINK, 0.5, SPIN, -360, KEEL, 24, HEAD, 0.5, YAW, 0.2, TWIST, 0.12, CURL, 1.1),
                 beat(106, SINK, 0.5, SPIN, -360, KEEL, 26, HEAD, 0.55, YAW, 0.25, TWIST, 0.15, CURL, 1.1))));
+        // It strikes the beat it has always kept, slower and slower, and its last blow never lands. It cools where it stands, and tips.
         OWN.put("keeper", new Death(110, 80, 70, clip(ALIVE,
                 beat(4, LEAN, 0.1, REACH, -0.08, HEAD, -0.2, JAW, 0.5),
                 beat(10, LEAN, 0.12, HEAD, -0.2, ARMS, 2.2, ELBOW, 0.4),
@@ -264,6 +264,30 @@ public final class DeathMotion {
                 beat(80, SINK, 0.3, LEAN, -0.42, REACH, 0.2, HEAD, 0.4, ARMS, 1.5, ELBOW, 0.3, KEEL, 6),
                 beat(83, SINK, 0.26, LEAN, -0.35, REACH, 0.2, HEAD, 0.3, ARMS, 1.4, ELBOW, 0.3, KEEL, 5),
                 beat(88, SINK, 0.32, LEAN, -0.42, REACH, 0.2, HEAD, 0.45, ARMS, 1.5, ELBOW, 0.3, KEEL, 7))));
+        // It reaches out for something with its great claw, finds nothing, and draws it in and shuts its door. The wreck settles, once and again.
+        OWN.put("wreck", new Death(106, 56, 74, clip(ALIVE,
+                beat(4, LEAN, 0.1, REACH, -0.1, HEAD, -0.2, JAW, 0.6, KEEL, -5),
+                beat(12, SINK, 0.2, HEAD, 0.3, KEEL, 9, ARMS, 0.4),
+                beat(20, SINK, 0.12, HEAD, 0.1, KEEL, -6, ARMS, 0.5),
+                beat(34, SINK, 0.14, LEAN, 0.06, REACH, 0.16, HEAD, -0.2, JAW, 0.4, ARMS, 1.6, WIDE, 0.6, ELBOW, -0.3),
+                beat(42, SINK, 0.16, LEAN, 0.04, REACH, 0.18, HEAD, -0.15, JAW, 0.3, ARMS, 1.5, WIDE, 0.7, ELBOW, -0.3, KEEL, 3),
+                beat(56, SINK, 0.5, REACH, -0.1, HEAD, 0.4, ARMS, 1.3, WIDE, -0.4, ELBOW, 0.7, KEEL, 12, FEET, 0.3),
+                beat(59, SINK, 0.46, REACH, -0.1, HEAD, 0.4, ARMS, 1.3, WIDE, -0.45, ELBOW, 0.7, KEEL, 8),
+                beat(68, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 10),
+                beat(80, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 17),
+                beat(84, SINK, 0.52, REACH, -0.12, HEAD, 0.5, ARMS, 1.3, WIDE, -0.55, ELBOW, 0.75, KEEL, 15))));
+        // Its slates come off it one at a time. It looks at them, curls up as it always has, and this time does not uncurl.
+        OWN.put("scree", new Death(108, 66, 82, clip(ALIVE,
+                beat(4, LEAN, 0.12, REACH, -0.1, HEAD, -0.25, JAW, 0.6, FLARE, 0.8),
+                beat(12, SINK, 0.16, HEAD, 0.35, FLARE, 0.2, KEEL, 5),
+                beat(20, SINK, 0.1, HEAD, 0.5, YAW, 0.6, FLARE, 0.6, ARMS, 0.6, KEEL, -3),
+                beat(32, SINK, 0.14, HEAD, 0.55, YAW, 0.6, FLARE, -0.4, ARMS, 0.5),
+                beat(42, SINK, 0.18, HEAD, 0.55, YAW, -0.5, FLARE, 0.2, ARMS, 0.4, KEEL, 4),
+                beat(54, SINK, 0.36, LEAN, -0.3, HEAD, 0.9, FLARE, -0.8, ARMS, 0.5, WIDE, -0.4, ELBOW, 1, TAIL, -0.4),
+                beat(66, SINK, 0.46, LEAN, -0.36, HEAD, 1.2, FLARE, -1, ARMS, 0.5, WIDE, -0.5, ELBOW, 1.3, TAIL, -0.7, KEEL, 62, CURL, 0.6),
+                beat(70, SINK, 0.42, LEAN, -0.36, HEAD, 1.2, FLARE, -1, ARMS, 0.5, WIDE, -0.5, ELBOW, 1.3, TAIL, -0.7, KEEL, 52, CURL, 0.7),
+                beat(76, SINK, 0.44, LEAN, -0.36, HEAD, 1.2, FLARE, -1, ARMS, 0.5, WIDE, -0.5, ELBOW, 1.3, TAIL, -0.7, KEEL, 57, CURL, 0.8),
+                beat(94, SINK, 0.44, LEAN, -0.38, HEAD, 1.25, FLARE, -0.8, ARMS, 0.5, WIDE, -0.5, ELBOW, 1.3, TAIL, -0.75, KEEL, 57, CURL, 1))));
     }
 
     /** @param body the sculpted body of an apex ({@link dev.primordia.core.look.ApexLook}), or null */

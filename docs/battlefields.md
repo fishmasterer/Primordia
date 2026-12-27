@@ -133,13 +133,13 @@ Troops' blows and shots do 0.65 of it to a player (`field_hurts_player`), whose 
 | Sprints 8 blocks and strikes | A charge: no guard stops it, it does 1.5 times as much and knocks down all but a body 1.8 times the player's size or more, as drawn. One with its horns or shields set stops it, and the player takes that troop's blow, 1.5 times as hard |
 | Holds the use button with both hands empty | Braces, as the Evade key does, and never sidesteps. The orders key takes the button for itself |
 | Braces against a troop | It holds as against any creature (`EvadeRules`), and a parry leaves the troop open. A heavy blow or a shove, which glints red, breaks it |
-| Roars | Troops of theirs within 12 blocks get 25 nerve and their group a third of that, once in 45 seconds |
-| Stands within 8 blocks of their troops | They lose half as much nerve when a friend falls or runs, as beside a captain |
+| Roars | Troops of theirs within 12 blocks get 25 courage, less for better ones ([how](battle-ai.md#courage)), once in 45 seconds |
+| Stands within 8 blocks of their troops | They lose half as much courage when a friend falls or runs |
 
 The view goes behind the player's own body as they arrive, and what they had comes back when they leave (`client/BattleView`; `battleFromBehind` in the
 client config turns it off, and the perspective key works as always).
 
-Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them.
+Falling costs troops close by courage, once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them.
 The view then follows one of their groups (`FieldFallPayload`): attack goes to the next group, use to the one before, and sneak gives back their own eyes.
 Orders point from where the view stands.
 
@@ -227,7 +227,7 @@ what just happened, with no number to learn but how many stand.
 - **A curve by the crosshair** on the side a troop's blow comes from, from the glint until it lands (`FieldBlowPayload`): white to guard. Red, in three pieces, is
   for heavy blows and shoves, which go through a guard: step away from those.
 
-Nerve is told in words only: steady, shaken under 65, wavering under 35, and running once broken (`core/field/GroupMood`). The server picks the word, so the enemy's number
+Courage is told in words only: steady, shaken when a group has under 65% of what it came with, wavering under 35%, and running once most of those left have run (`core/field/GroupMood`). The server picks the word, so the enemy's number
 never leaves it. Minecraft's hotbar, hearts, food and boss bars, the pack column, goal lines and the look card are away meanwhile, and the ability slots show only
 while one is still coming back. It needs no key, so a controller has all of it, and it fits a window of 320 by 240.
 

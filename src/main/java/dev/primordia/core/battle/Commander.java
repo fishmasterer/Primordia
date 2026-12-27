@@ -80,7 +80,7 @@ public final class Commander {
 
     void tick(int now) {
         if (plan != null && now % 20 != army.id) return;
-        if (army.broken) return;
+        if (!army.stands()) return;
         look();
         if (told == null && (plan == null || now % LOOK == army.id)) decide();
         steer(now);
@@ -91,7 +91,7 @@ public final class Commander {
 
     private void look() {
         double sx = 0, sz = 0, n = 0;
-        for (Group e : army.enemy.groups) if (army.sight.knows(e, battle.now()) && !e.broken) {
+        for (Group e : army.enemy.groups) if (army.sight.knows(e, battle.now()) && e.fights()) {
             Sight.Seen s = army.sight.of(e);
             double w = e.count() * (e.fast() ? 0.4 : 1);
             sx += s.x() * w;
@@ -164,7 +164,7 @@ public final class Commander {
         scores.clear();
         BattleTuning t = BattleTuning.now();
         Sight sight = army.sight;
-        double ours = army.power(g -> true), theirs = sight.power(g -> true), p = (ours + 1) / (theirs + 1);
+        double ours = army.power(g -> true) + army.waitingPower(), theirs = sight.power(g -> true) + army.enemy.waitingPower(), p = (ours + 1) / (theirs + 1);
         balance = p;
         if (balance0 == 0) {
             double we = brought(army), they = brought(army.enemy); // both sides know who came, seen or not
@@ -205,7 +205,7 @@ public final class Commander {
     private static double brought(Army of) {
         double n = 0;
         for (Group g : of.groups) n += g.came() * g.worth();
-        return n;
+        return n + of.waitingPower();
     }
 
     /** How many of a side stand, the enemy's as far as is known. */
@@ -501,13 +501,15 @@ public final class Commander {
             wayMade = now;
             wayAt = 0;
         }
+        if (plan == Plan.WEAR_THEM_DOWN && gap < 60 && shooting()) stood++;
         double behind = 0;
         int n = 0;
         for (Group g : army.groups) if (g.fights() && g.told == null && (g.job == Job.WALK_UP || g.job == Job.HELP || g.job == Job.HOLD && plan == Plan.WEAR_THEM_DOWN)) {
             behind = Math.max(behind, g.off(g.postX, g.postZ) - 5 + g.ragged);
             n++;
         }
-        double step = mid.speed() * 20 * (plan == Plan.ALL_FORWARD ? 1.4 : plan == Plan.WEAR_THEM_DOWN && gap < 60 ? shooting() ? 0 : 0.6 : 0.95) * (n > 0 && behind > 9 ? 0 : behind > 5 ? 0.5 : 1);
+        if (behind <= 5) lagged = 0;
+        double step = mid.speed() * 20 * (plan == Plan.ALL_FORWARD ? 1.4 : plan == Plan.WEAR_THEM_DOWN && gap < 60 ? stood < STANDS && shooting() ? 0 : 0.6 : 0.95) * (n > 0 && behind > 9 && lagged++ < LAGS ? 0 : behind > 5 ? 0.5 : 1);
         while (step > 0 && wayAt < way.length) {
             double dx = way[wayAt][0] - frontX, dz = way[wayAt][1] - frontZ, d = Math.hypot(dx, dz);
             if (d <= step) {
@@ -527,6 +529,14 @@ public final class Commander {
         } else turn(fx, fz);
     }
 
+    /** Seconds the line has stood for its stragglers since it was last whole, and the most it does before it goes on slowly. */
+    private int lagged;
+    private static final int LAGS = 30;
+
+    /** Seconds the line has waited for its shooters, and the most it does in a battle: in a wood they could go on for ever. */
+    private int stood;
+    private static final int STANDS = 60;
+
     /** Whether its shooters on foot are shooting: while they do, the line that wears them down waits. */
     private boolean shooting() {
         for (Group g : army.groups) if (g.fights() && g.shotsOnFoot() && g.range() > 0 && battle.now() - g.lastLoosed < 200) return true;
@@ -545,10 +555,10 @@ public final class Commander {
 
     // ---- posts -------------------------------------------------------------------------------------------------
 
-    /** Lays the groups out round the front: the line side by side, shock at its ends, shooters behind, riders out to the sides. */
     /** Whether shooters behind the line stand high enough to shoot over it. */
     boolean over;
 
+    /** Lays the groups out round the front: the line side by side, shock at its ends, shooters behind, riders out to the sides. */
     private void posts() {
         double len = Math.hypot(faceX, faceZ);
         faceX /= len;

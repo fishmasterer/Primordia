@@ -170,7 +170,7 @@ public final class JournalGuide {
                     "With claws that dig, hold [key:burrow] to tunnel through earth, sand, gravel, clay or moss the way you look, with your pack behind you. Not through stone, not within 3 blocks of anything built, and not on someone else's land.",
                     "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
-                    "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
+                    "Parts give you passive abilities: glide, swim, bite, sprint and intimidate. On wings, look down to dive and up to climb, press Jump in the air for up to three wingbeats, walk back to brake and sneak to drop.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
                     "With a shooting part, [key:ability4] turns ranged mode on: attack fires and use aims. Press it again to bite and use things as before. A spitter mouth spits venom that poisons, slows and knocks flyers out of the air.",
                     "A Quill back looses a fan of quills, best up close, and an Acid sac lobs acid that leaves a pool. Every shot heats the part. Too many in a row and it overheats, so give it a breath now and then.",
@@ -221,7 +221,7 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a ring with four gaps, and its land helps you. Pillars stun a charge, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
+                    "Its lair is a ring with four gaps. Pillars stun a charge, boulders crack a roll, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
@@ -433,6 +433,13 @@ public final class JournalGuide {
                     "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for each trade rank.",
                     "War takes it. If your town besieges its city, or fights the town that holds it, the workshop is gone with all it holds. Sell it first.",
                     "Try this: look for a city that has plenty of wheat and is short of leather, and buy a tannery there.")),
+            new Page("own_caravans", "Your own caravans", List.of(
+                    "Send out a caravan of your own. Come to a market keeper with one of your heroes beside you, press Send out a caravan and pick who leads it. A large one has more guards and carries more.",
+                    "What you pay is what it trades with. It picks its cities by itself: it buys what is cheap in one and sells it where it is dear, like the cities' own caravans.",
+                    "Each dawn you get a tenth of what it has over the sum it needs, and it pays its guards. When it runs low while you are on, your purse fills it up again, so call in one that only costs you.",
+                    "More caravans on the same roads earn less each. A trade route with a city draws yours there. It stays away from cities at war with your town, and from besieged ones.",
+                    "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
+                    "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -664,7 +671,7 @@ public final class JournalGuide {
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
                     "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",
                     "You can't die there or lose items, and you can't change the land. If you fall you wake behind your line: you may still give orders, but not strike.",
-                    "Troops watch each other. A group struck from the side or behind, or one that loses its captain, may lose heart and run. Blows from behind also hurt far more. So hold them in front and go round.",
+                    "Troops watch each other. Each one loses heart when a friend falls or runs, most of all a captain, and takes heart when a foe does. Whoever has none left runs. Blows from behind also hurt far more. So hold them in front and go round.",
                     "Troops with shields shrug off shots from ahead. Rams and maulers break shields. Horned troops stop a charge. Runners catch those who shoot.",
                     "Many who fall are only knocked out and come home hurt. Others die. A Healer in town saves more, and your own blunt blows, from a tail club or ram horns, knock foes out.")),
             new Page("battle_orders", "Orders in a battle", List.of(
@@ -1069,7 +1076,7 @@ public final class JournalGuide {
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
-                    new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
+                    new Group("work", "goods", "wealth", "workshops", "own_caravans", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),

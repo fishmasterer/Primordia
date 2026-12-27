@@ -9,12 +9,20 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.Cloak;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.Dress;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.KinWear;
 import dev.primordia.core.look.Quirks;
+import dev.primordia.core.look.TroopBody;
+import dev.primordia.core.look.TroopLook;
+import dev.primordia.core.look.TroopParts;
+import dev.primordia.core.part.PartLookup;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -46,8 +54,14 @@ public final class Hall {
      */
     public record Thing(Kind kind, String item, int many) {}
 
-    /** Somebody at the table. */
-    public record Sitter(Genome body, long seed) {}
+    /**
+     * Somebody at the table.
+     *
+     * @param dress what they wear ({@link Dress#pack}): a ruler sits there in cloak and crown. 0 for a body as it is
+     */
+    public record Sitter(Genome body, long seed, int dress) {
+        public Sitter(Genome body, long seed) { this(body, seed, 0); }
+    }
 
     /** How many things have room on one side. */
     public static final int PLACES = 3;
@@ -77,15 +91,25 @@ public final class Hall {
 
     /** Somebody's shape, with how large it is drawn and where it stands. */
     private static final class Body {
+        private static final PartLookup PARTS = TroopParts.with(PartDataLoader.INSTANCE);
+
         final Genome genome;
+        final TroopBody worn;
+        final Dress dress;
         final long seed;
         final CreatureRig rig;
+        /** A leader's cloak, or null; and it as it hangs now, with what holds it. */
+        private Cloak cloak;
+        List<OrientedBox> cloth = List.of(), clasp = List.of();
         double x;
 
         Body(Sitter s, boolean right) {
-            genome = s.body();
+            dress = Dress.unpack(s.dress(), s.body().paint().base());
+            KinWear.Look on = dress.noble() ? KinWear.dressed(TroopLook.lord(s.body(), dress, PartDataLoader.INSTANCE), dress) : new KinWear.Look(s.body(), TroopBody.NONE);
+            genome = on.genome();
+            worn = on.body();
             seed = s.seed();
-            rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
+            rig = new CreatureRig(genome, PARTS);
             List<OrientedBox> as = boxes(FaceInput.NONE, 0, right, 1, 0);
             double high = 0, x0 = 1e9, x1 = -1e9;
             for (OrientedBox b : as) for (int i = 0; i < 8; i++) {
@@ -97,7 +121,15 @@ public final class Hall {
             k = Math.min(39 / Math.max(0.1, high), 48 / Math.max(0.1, x1 - x0));
             // Its front comes up to the table's end.
             x = right ? Math.clamp(LONG + 1 - x0 * k, 34, 54) : -Math.clamp(LONG + 1 + x1 * k, 34, 54);
+            if (!dress.noble()) return;
+            var rest = new CreatureRig.Motion(0, 0, 0, 0);
+            var stands = rig.pose(rest, CreatureRig.FLAT);
+            CreatureLook look = look().look();
+            List<OrientedBox> plain = BodyMesher.build(genome, PARTS, rig, stands, rest, 0, look, FaceInput.NONE);
+            cloak = Cloak.cut(stands, plain.subList(0, look.bodyBoxes()), plain, k / 16);
         }
+
+        CreatureLooks.Entry look() { return CreatureLooks.get(genome, rig, worn); }
 
         private double k = 1;
 
@@ -109,9 +141,18 @@ public final class Hall {
         private List<OrientedBox> boxes(FaceInput face, double lean, boolean right, double k, double at) {
             var motion = new CreatureRig.Motion(0, Util.getNanos() / 1e9 + (right ? 7 : 0), 0, 0);
             var pose = rig.pose(motion, CreatureRig.FLAT);
+            if (cloak != null) {
+                cloth = seated(cloak.cloth(pose, motion, k / 16, false), lean, right, k, at);
+                clasp = seated(cloak.clasp(pose, k / 16), lean, right, k, at);
+            }
+            return seated(BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look().look(), face), lean, right, k, at);
+        }
+
+        /** Boxes of a body where it sits. */
+        private static List<OrientedBox> seated(List<OrientedBox> boxes, double lean, boolean right, double k, double at) {
             List<OrientedBox> out = new ArrayList<>();
             double turn = Math.toRadians(right ? -62 : 64), c = Math.cos(lean), s = Math.sin(lean);
-            for (OrientedBox b : BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, motion, 0, CreatureLooks.get(genome, rig).look(), face)) {
+            for (OrientedBox b : boxes) {
                 OrientedBox n = new OrientedBox(nod(b.center(), c, s).scale(k), nod(b.ax(), c, s), nod(b.ay(), c, s), nod(b.az(), c, s), b.hx() * k, b.hy() * k, b.hz() * k, b.paint(), b.skin()).turned(turn, 0);
                 out.add(new OrientedBox(n.center().add(new Vec3(at, 0, -1)), n.ax(), n.ay(), n.az(), n.hx(), n.hy(), n.hz(), n.paint(), n.skin()));
             }
@@ -222,7 +263,7 @@ public final class Hall {
 
     /** A body in the hall's light, and then what glows on it. */
     private void creature(Matrix4f view, List<OrientedBox> boxes, Body who) {
-        CreatureLooks.Entry look = CreatureLooks.get(who.genome, who.rig);
+        CreatureLooks.Entry look = who.look();
         for (int pass = 0; pass < 2; pass++) {
             BufferBuilder b = EditorStage.begin();
             for (OrientedBox box : boxes) {
@@ -236,6 +277,23 @@ public final class Hall {
             }
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, pass == 0 ? CreatureRenderer.SKIN : look.atlas());
+            EditorStage.end(b);
+        }
+        if (who.cloak != null) {
+            int tint = Cloak.tint(who.dress.cloth());
+            RenderSystem.setShaderTexture(0, CreatureRenderer.CLOAK);
+            BufferBuilder b = EditorStage.begin();
+            for (OrientedBox box : who.cloth) for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) {
+                int corner = OrientedBox.FACES.get(f)[k];
+                EditorStage.corner(b, view, box, f, corner, k, Cloak.TEXTURE, Cloak.TEXTURE, lit(box.corner(corner), box.faceNormal(f), tint, 1));
+            }
+            EditorStage.end(b);
+            RenderSystem.setShaderTexture(0, CreatureRenderer.SKIN);
+            b = EditorStage.begin();
+            for (OrientedBox box : who.clasp) for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) {
+                int corner = OrientedBox.FACES.get(f)[k];
+                EditorStage.corner(b, view, box, f, corner, k, 1, 1, lit(box.corner(corner), box.faceNormal(f), Cloak.colour(who.dress.cloth(), box.paint()), 1));
+            }
             EditorStage.end(b);
         }
         if (look.glow() == null) return;

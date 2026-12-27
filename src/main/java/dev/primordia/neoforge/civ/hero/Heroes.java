@@ -177,6 +177,7 @@ public final class Heroes {
         for (Hero h : owned(p.server, p.getUUID())) {
             Captains.look(p.server, h);
             Governance.look(p.server, h);
+            CaravanLeaders.look(p.server, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
                 WALKED.get().remove(h.id());
                 continue;
@@ -304,6 +305,14 @@ public final class Heroes {
     /** What a hero's hire or pay comes to in this world's money: like troops they cost as much more as any army does. */
     static int cost(int base) {
         return CivTuning.money(base * dev.primordia.core.civ.war.SquadTuning.now().armyCost());
+    }
+
+    /** What the town pays its players' hired heroes at the next dawn. */
+    public static int payroll(MinecraftServer server, Town t) {
+        int n = 0;
+        for (Hero h : book(server).heroes().values())
+            if (h.pay() != 0 && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(t.id())).isPresent()) n += cost(h.pay());
+        return n;
     }
 
     /** The town pays its players' hired heroes each dawn. One who gets nothing for so long leaves for good, which is no death. */

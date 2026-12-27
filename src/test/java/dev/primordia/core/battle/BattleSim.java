@@ -19,7 +19,7 @@ public final class BattleSim {
     public final Battle battle;
     public final java.util.List<Shot> shots = new java.util.ArrayList<>();
     private final SplittableRandom luck;
-    private final int[] ready;
+    private int[] ready;
     private final java.util.List<Fighter> all = new java.util.ArrayList<>();
     /** Nanoseconds spent in the battle's own minds. */
     public long minds, worst;
@@ -39,6 +39,10 @@ public final class BattleSim {
     }
 
     public void tick() {
+        if (all.size() != battle.armies.get(0).fighters.size() + battle.armies.get(1).fighters.size()) { // a wave has come
+            for (Army a : battle.armies) for (Fighter f : a.fighters) if (!all.contains(f)) all.add(f);
+            ready = java.util.Arrays.copyOf(ready, all.size());
+        }
         long from = System.nanoTime();
         battle.tick();
         long took = System.nanoTime() - from;

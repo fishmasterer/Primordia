@@ -159,9 +159,9 @@ public final class RosterRules {
         return reasons.stream().mapToInt(Reason::amount).sum();
     }
 
-    /** The nerve a fighter starts a battle with beyond its own: a tenth of it either way at the ends. */
+    /** The courage a fighter starts a battle with beyond its own: 25 either way at the ends. */
     public static double nerve(int morale) {
-        return (morale - MORALE) * 0.2;
+        return (morale - MORALE) * 0.5;
     }
 
     /** Recent events with one more. */

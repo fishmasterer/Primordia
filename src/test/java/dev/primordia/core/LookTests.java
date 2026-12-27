@@ -302,7 +302,9 @@ final class LookTests {
             boolean ok = true;
             for (OrientedBox b : shaped) {
                 ok &= b.skin() != null && b.hx() > 0 && b.hy() > 0 && b.hz() > 0 && Double.isFinite(b.center().x() + b.center().y() + b.center().z());
-                ok &= Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6;
+                // A piece of a wing's skin is flat, and pulled out of square between its fingers.
+                double square = Math.abs(b.ax().dot(b.ay().cross(b.az())));
+                ok &= Math.abs(square - 1) < 1e-6 || id.startsWith("wing_") && b.hy() < 1e-2 && square > 0 && Math.abs(b.ay().length() - 1) < 1e-6;
             }
             check(id + ": sculpted, still well-formed", ok);
             if (slot(id).is(PartSlot.EYES)) continue;

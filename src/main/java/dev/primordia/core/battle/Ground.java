@@ -58,8 +58,33 @@ public final class Ground {
         }
         for (int z = -g.half; z < g.half; z += 16) for (int x = -g.half; x < g.half; x += 16)
             for (FieldPlan.Tree t : plan.trees(x, z)) if (g.inside(t.x(), t.z())) g.what[g.at(t.x(), t.z())] |= SOLID;
+        g.fill();
         g.weigh();
         return g;
+    }
+
+    /** Whatever is walled in all round, such as the inside of a ruin, counts as solid: nobody can get in, and whoever is thrown in is let out. */
+    private void fill() {
+        boolean[] open = new boolean[what.length];
+        int[] next = new int[what.length];
+        int from = 0, to = 0;
+        for (int i = 0; i < what.length; i++) {
+            int x = i % wide, z = i / wide;
+            if ((x == 0 || z == 0 || x == wide - 1 || z == wide - 1) && (what[i] & SOLID) == 0) {
+                open[i] = true;
+                next[to++] = i;
+            }
+        }
+        while (from < to) {
+            int i = next[from++], x = i % wide, z = i / wide;
+            for (int side = 0; side < 4; side++) {
+                int nx = x + (side == 0 ? 1 : side == 1 ? -1 : 0), nz = z + (side == 2 ? 1 : side == 3 ? -1 : 0), n = nx + nz * wide;
+                if (nx < 0 || nz < 0 || nx >= wide || nz >= wide || open[n] || (what[n] & SOLID) != 0) continue;
+                open[n] = true;
+                next[to++] = n;
+            }
+        }
+        for (int i = 0; i < what.length; i++) if (!open[i]) what[i] |= SOLID;
     }
 
     /** Level, open ground, for tests. */
