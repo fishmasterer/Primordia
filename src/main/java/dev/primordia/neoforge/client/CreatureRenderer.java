@@ -50,7 +50,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** None while bodies cast a shadow of their own shape ({@link dev.primordia.neoforge.client.ground.Grounding}). */
     @Override
     protected float getShadowRadius(CreatureEntity entity) {
-        return dev.primordia.neoforge.client.ground.Grounding.on() ? 0 : super.getShadowRadius(entity);
+        return dev.primordia.neoforge.client.ground.Grounding.shadows() ? 0 : super.getShadowRadius(entity);
     }
 
     @Override

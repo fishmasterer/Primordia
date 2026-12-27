@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class LivingShadowMixin {
     @Inject(method = "getShadowRadius(Lnet/minecraft/world/entity/LivingEntity;)F", at = @At("HEAD"), cancellable = true)
     private void primordia$ownShadow(LivingEntity e, CallbackInfoReturnable<Float> to) {
-        if (e instanceof Player p && Grounding.on() && ClientForms.get(p).isPresent()) to.setReturnValue(0f);
+        if (e instanceof Player p && Grounding.shadows() && ClientForms.get(p).isPresent()) to.setReturnValue(0f);
     }
 }

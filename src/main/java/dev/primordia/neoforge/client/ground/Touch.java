@@ -64,6 +64,14 @@ final class Touch {
         }
     }
 
+    /** The feet of a body that hasn't been drawn yet, about as long as such a body's are. They are measured once it is. */
+    void guessFeet(Genome g, PartLookup parts, double wide) {
+        kinds = kinds(g, parts).toArray(FootStamp.Kind[]::new);
+        lengths = new double[kinds.length];
+        java.util.Arrays.fill(lengths, wide * 0.3);
+        planted = new boolean[kinds.length];
+    }
+
     private static List<FootStamp.Kind> kinds(Genome g, PartLookup parts) {
         List<FootStamp.Kind> out = new ArrayList<>();
         for (PartPlacement p : g.parts()) { // the order GaitPlanner numbers the legs in

@@ -17,6 +17,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.client.CameraShake;
+import dev.primordia.neoforge.client.ClientForms;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -37,6 +38,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
@@ -45,6 +48,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -66,7 +71,7 @@ public final class Grounding {
     static final int AIR_DOWN = 8;
     /** Bodies this near have their shadow made anew every frame. */
     static final double CLOSE = 6;
-    /** Shadows made anew in one frame at most, but for those. The rest keep the one they have a frame longer. */
+    /** Shadows made anew in one frame, but for those and any body's first. The rest keep the one they have a frame longer. */
     static final int CASTS = 6;
     /** From this far a shadow's pixels are twice as big, which can't be told from there, and hides carry no dust or scratches. */
     static final double COARSE = 14;
@@ -81,6 +86,8 @@ public final class Grounding {
     private static final List<double[]> LIGHTS = new ArrayList<>();
     private static ClientLevel world;
     private static int casts;
+    /** Ticks a shadow has to be kept before it is made anew: more while there are too many to make, so that each body gets its turn. */
+    private static double patience;
     /** Nanoseconds this took in the frame now drawn, and eased over the last ones, for {@link #cost}. */
     private static final long[] spent = new long[4];
     private static final double[] cost = new double[4];
@@ -91,6 +98,19 @@ public final class Grounding {
     /** Whether any of this is drawn: the {@code creatureGraphics} setting. */
     public static boolean on() {
         return PrimordiaConfig.get(PrimordiaClientConfig.CREATURE_GRAPHICS) == PrimordiaClientConfig.CreatureGraphics.RICH;
+    }
+
+    /** Whether bodies have these shadows in place of the game's: not under a shader pack, which has its own. */
+    public static boolean shadows() { return on() && !ShaderPack.on(); }
+
+    /** The creature a player is, or null. */
+    @Nullable
+    static Genome form(Entity e) { return e instanceof Player p ? ClientForms.get(p).map(f -> f.genome).orElse(null) : null; }
+
+    /** A body this player can't see mustn't give itself away. */
+    static boolean hidden(Entity e) {
+        Player me = Minecraft.getInstance().player;
+        return e.isSpectator() || e != me && me != null && e.isInvisibleTo(me);
     }
 
     static Touch touch(Entity e) {
@@ -132,7 +152,7 @@ public final class Grounding {
     public static void body(Entity e, Genome genome, CreatureRig rig, CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes, MeshLod.Tier tier,
                             CreatureLooks.Entry look, PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, float scale, float bodyYaw,
                             double x, double y, double z, net.minecraft.world.phys.Vec3 cam) {
-        if (!(e instanceof LivingEntity l) || !(e.level() instanceof ClientLevel level) || !on()) return;
+        if (!(e instanceof LivingEntity l) || e instanceof ArmorStand || ShaderPack.shadowPass() || !(e.level() instanceof ClientLevel level) || !on()) return;
         Matrix4f m = last.pose();
         // A picture of a body in a menu is drawn by the same code, but not at its place in the world.
         if (Math.abs(m.m30() - (x - cam.x)) + Math.abs(m.m31() - (y - cam.y)) + Math.abs(m.m32() - (z - cam.z)) > 6 + 2 * scale) return;
@@ -142,7 +162,7 @@ public final class Grounding {
         t.drawn = t.seen = now;
         t.feet(genome, PartDataLoader.INSTANCE, pose, boxes);
         boolean rides = e.isPassenger(), swims = swims(e);
-        if (tier != MeshLod.Tier.KEYFRAME) coat(l, t, cam.distanceToSqr(x, y, z) < COARSE * COARSE * Math.max(1, scale), rig, boxes, bodyBoxes, last, buffers, light, overlay);
+        if (tier != MeshLod.Tier.KEYFRAME) coat(l, t, cam.distanceToSqr(x, y, z) < COARSE * COARSE * Math.max(1, scale), rig, boxes, bodyBoxes, last, light, overlay);
         long coated = System.nanoTime();
         if (look != null && look.look() != null && look.glow() != null) glow(e, t, look, level, x, y, z, scale, cam);
         if (!rides && !swims) {
@@ -158,16 +178,16 @@ public final class Grounding {
 
     // ---- on the body ---------------------------------------------------------------------------------------------
 
-    private static void coat(LivingEntity e, Touch t, boolean near, CreatureRig rig, List<OrientedBox> boxes, int bodyBoxes, PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay) {
+    private static void coat(LivingEntity e, Touch t, boolean near, CreatureRig rig, List<OrientedBox> boxes, int bodyBoxes, PoseStack.Pose last, int light, int overlay) {
         BodyMarks k = t.marks;
         double hips = rig.bodyHeight(), hurt = e.getMaxHealth() <= 0 ? 0 : 1 - e.getHealth() / e.getMaxHealth();
-        if (near && k.dust() > 0.05) Coat.draw(boxes, boxes.size(), last, buffers, GroundTypes.grime(), t.dust, light, overlay, Coat.below(hips * (0.5 + 0.6 * k.dust()), 0.55 * k.dust()));
+        if (near && k.dust() > 0.05) Coat.draw(boxes, boxes.size(), last, GroundTypes.grime(), t.dust, light, overlay, Coat.below(hips * (0.5 + 0.6 * k.dust()), 0.55 * k.dust()));
         if (near && hurt > 0.25 && !e.isDeadOrDying())
-            Coat.draw(boxes, bodyBoxes > 0 ? Math.min(bodyBoxes, boxes.size()) : boxes.size(), last, buffers, GroundTypes.scratches(), Coat.CUT, light, overlay,
+            Coat.draw(boxes, bodyBoxes > 0 ? Math.min(bodyBoxes, boxes.size()) : boxes.size(), last, GroundTypes.scratches(), Coat.CUT, light, overlay,
                     (y, up, boxY) -> (float) Math.min(0.85, (hurt - 0.25) * 1.3));
         // To the knees, which are half way up to the hips.
-        if (k.mud() > 0.05) Coat.draw(boxes, boxes.size(), last, buffers, GroundTypes.grime(), Coat.MUD, light, overlay, Coat.below(hips * 0.62 * k.mud(), 0.95));
-        if (k.snow() > 0.05) Coat.draw(boxes, boxes.size(), last, buffers, GroundTypes.grime(), Coat.SNOW, light, overlay, Coat.above(hips * 0.7, 0.92 * Math.min(1, k.snow() * 1.3)));
+        if (k.mud() > 0.05) Coat.draw(boxes, boxes.size(), last, GroundTypes.grime(), Coat.MUD, light, overlay, Coat.below(hips * 0.62 * k.mud(), 0.95));
+        if (k.snow() > 0.05) Coat.draw(boxes, boxes.size(), last, GroundTypes.grime(), Coat.SNOW, light, overlay, Coat.above(hips * 0.7, 0.92 * Math.min(1, k.snow() * 1.3)));
     }
 
     /** What lies around a body now, for {@link BodyMarks}. */
@@ -191,11 +211,11 @@ public final class Grounding {
     private static void shadow(Entity e, Touch t, MeshLod.Tier tier, List<OrientedBox> boxes, Matrix4f m, float scale,
                                double x, double y, double z, net.minecraft.world.phys.Vec3 cam, long now) {
         double far = SHADOW_FAR * Math.max(1, Math.min(3, scale)), d = Math.sqrt(cam.distanceToSqr(x, y, z));
-        if (d >= far || e.isInvisible()) return;
+        if (d >= far || e.isInvisible() || !shadows() || !Minecraft.getInstance().options.entityShadows().get()) return;
         // Made anew each frame only right by the camera; else once in a few ticks, and only some bodies' in the same frame.
-        double every = d < CLOSE * Math.max(1, scale) ? 0 : tier == MeshLod.Tier.FULL ? 1.5 : tier == MeshLod.Tier.REDUCED ? 3 : 6;
+        double every = d < CLOSE * Math.max(1, scale) ? 0 : tier == MeshLod.Tier.FULL ? 2 : tier == MeshLod.Tier.REDUCED ? 4 : 8;
         double time = now + partial();
-        if (every == 0 || time < t.made || time - t.made >= every && casts < CASTS) {
+        if (every == 0 || time < t.made || t.made < 0 || time - t.made >= Math.max(every, patience) && casts < CASTS) {
             if (every > 0) casts++;
             t.made = time;
             t.atX = x;
@@ -374,8 +394,10 @@ public final class Grounding {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        patience = Mth.clamp(patience + (casts >= CASTS ? 0.5 : -0.1), 0, 20);
         casts = 0;
         if (!on()) {
+            Coat.flush();
             SHADOWS.clear();
             LIGHTS.clear();
             return;
@@ -384,6 +406,8 @@ public final class Grounding {
         var buffers = mc.renderBuffers().bufferSource();
         var cam = e.getCamera().getPosition();
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        buffers.endBatch(); // the bodies, which the coats lie on
+        Coat.flush();
         LivePlants.draw(mc, buffers, cam, partial);
         spent[2] = System.nanoTime() - began;
         RenderType prints = RenderType.entityShadow(GroundTypes.prints());
@@ -412,7 +436,7 @@ public final class Grounding {
         }
         spent[3] = System.nanoTime() - began - spent[2];
         for (int i = 0; i < spent.length; i++) {
-            cost[i] += (spent[i] - cost[i]) * 0.05;
+            cost[i] += (spent[i] - cost[i]) * 0.02;
             spent[i] = 0;
         }
     }
@@ -439,17 +463,19 @@ public final class Grounding {
             forget();
             world = mc.level;
         }
-        if (mc.level == null || mc.isPaused() || mc.player == null) return;
+        if (mc.level == null || mc.player == null) return;
         if (!on()) {
             LivePlants.letGo(mc);
             return;
         }
+        if (mc.isPaused()) return;
+        MoteParticle.counted();
         ClientLevel level = mc.level;
         long now = level.getGameTime();
         Prints.tick(level, now);
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         for (Entity body : level.entitiesForRendering()) {
-            if (!(body instanceof LivingEntity l) || !(body instanceof CreatureEntity) && !TOUCHES.containsKey(body.getId())) continue;
+            if (!(body instanceof LivingEntity l) || !(body instanceof CreatureEntity) && !TOUCHES.containsKey(body.getId()) && form(body) == null || hidden(body)) continue;
             double d = l.distanceToSqr(eye);
             if (d > 64 * 64) continue;
             Touch t = touch(l);
@@ -471,7 +497,12 @@ public final class Grounding {
 
     /** A herd leaves its trail behind the player's back too: a print each stride, from side to side. */
     private static void unseen(ClientLevel level, LivingEntity e, Touch t, long now) {
-        if (!e.onGround() || t.kinds.length == 0) return;
+        if (!e.onGround()) return;
+        if (t.kinds.length == 0) {
+            Genome g = e instanceof CreatureEntity c ? c.genome().orElse(null) : form(e);
+            if (g != null) t.guessFeet(g, PartDataLoader.INSTANCE, e.getBbWidth() / (e.getScale() * e.getAgeScale()));
+            if (t.kinds.length == 0) return;
+        }
         if (Double.isNaN(t.printX)) {
             t.printX = e.getX();
             t.printZ = e.getZ();
@@ -495,12 +526,15 @@ public final class Grounding {
     @SubscribeEvent
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) { forget(); }
 
+    /** New chunks of the next world must not leave out this one's plants. */
+    @SubscribeEvent
+    public static void unloaded(LevelEvent.Unload e) { if (e.getLevel().isClientSide()) forget(); }
+
     private static void forget() {
         TOUCHES.clear();
         SHADOWS.clear();
         LIGHTS.clear();
         Prints.clear();
         LivePlants.clear();
-        MoteParticle.forget();
     }
 }

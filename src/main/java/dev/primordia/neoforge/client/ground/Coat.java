@@ -2,9 +2,12 @@ package dev.primordia.neoforge.client.ground;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
@@ -49,9 +52,21 @@ final class Coat {
         };
     }
 
-    static void draw(List<OrientedBox> boxes, int count, PoseStack.Pose pose, MultiBufferSource buffers, net.minecraft.resources.ResourceLocation picture,
+    /** All bodies' coats, kept until every body is drawn: a change of buffers for each body would cost more than the coats do. */
+    private static MultiBufferSource.BufferSource own;
+
+    /** Draws what was put on this frame's bodies. */
+    static void flush() { if (own != null) own.endBatch(); }
+
+    /** Puts a coat on a body, to be drawn at {@link #flush}. */
+    static void draw(List<OrientedBox> boxes, int count, PoseStack.Pose pose, net.minecraft.resources.ResourceLocation picture,
                      int rgb, int light, int overlay, Cover cover) {
-        VertexConsumer vc = buffers.getBuffer(GroundTypes.COAT.apply(picture));
+        if (own == null) {
+            var kept = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
+            for (var p : List.of(GroundTypes.grime(), GroundTypes.scratches())) kept.put(GroundTypes.COAT.apply(p), new ByteBufferBuilder(1 << 16));
+            own = MultiBufferSource.immediateWithBuffers(kept, new ByteBufferBuilder(256));
+        }
+        VertexConsumer vc = own.getBuffer(GroundTypes.COAT.apply(picture));
         // Where the camera is in the body's own space: only what faces it needs a coat.
         Vector3f eye = pose.pose().invert(new Matrix4f()).transformPosition(new Vector3f());
         Vec3[] corners = new Vec3[8];

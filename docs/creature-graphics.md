@@ -18,7 +18,8 @@ creature stage graphics too? Not just the creature editor".
 - **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
 
 The setting is `creatureGraphics` in the client's settings: RICH (the default) or PLAIN, which has the game's round shadows and none
-of this. It changes at once.
+of this. It changes at once. The game's own settings hold too: Entity Shadows turns the shadows off, and
+Particles thins out or stops the specks. Under an Iris shader pack the pack's own shadows are used.
 
 ## How it works
 
@@ -39,9 +40,11 @@ after all entities. What needs no Minecraft is in `core/ground` and is tested by
 ## What it may cost
 
 1.5 ms of a frame with 40 creatures in view. `./gradlew runClient -Pshots=ground` logs the cost of each scene and takes each with
-the setting at RICH and at PLAIN (`SHOT_ONLY=mud,crowd` for some of them). It was 1.2 ms for 40 on 27 Dec 2026, drawn without a
-graphics card. What keeps it there:
+the setting at RICH and at PLAIN (`SHOT_ONLY=mud,crowd` for some of them). It was 1.1 ms for 40 on 27 Dec 2026, drawn without a
+graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes every core and the figure jumps about by half. What keeps it there:
 
-- Shadows are made anew each frame only within 6 blocks. The others wait a few ticks and at most 6 are made in a frame.
+- Shadows are made anew each frame only within 6 blocks. The others wait a few ticks and at most 6 are made in a frame;
+  with more to make, all wait longer, so that each body gets its turn.
+- All coats are drawn in one go after the bodies: changing buffers for each body cost more than the coats.
 - From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
 - Plants bend within 16 blocks of the camera, at most 160 at a time.

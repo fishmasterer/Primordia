@@ -24,7 +24,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DeadBushBlock;
@@ -45,7 +44,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Grass and flowers that bend as bodies go through them. The land's own mesh can't move, so the plants round a body near the
@@ -94,10 +95,21 @@ final class LivePlants {
         return b instanceof TallGrassBlock || b instanceof FlowerBlock || b instanceof DoublePlantBlock || b instanceof DeadBushBlock;
     }
 
+    private static final Map<BlockState, Boolean> FLAT = new IdentityHashMap<>();
+
+    /** Whether a plant is only crossed pictures, lit the same all over. One with a shape of its own would change its shading when drawn here. */
+    private static boolean flat(Minecraft mc, BlockState s) {
+        return FLAT.computeIfAbsent(s, k -> {
+            BakedModel model = mc.getBlockRenderer().getBlockModel(k);
+            for (Direction side : SIDES) for (BakedQuad q : model.getQuads(k, side, RandomSource.create(0), ModelData.EMPTY, null)) if (q.isShade()) return false;
+            return true;
+        });
+    }
+
     static void tick(Minecraft mc, ClientLevel level, Vec3 eye) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (Entity e : level.entitiesForRendering()) {
-            if (!(e instanceof CreatureEntity || e instanceof LivingEntity && e == mc.player) || e.isPassenger() || e.distanceToSqr(eye) > NEAR * NEAR || e.isSpectator()) continue;
+            if (!(e instanceof CreatureEntity || e == mc.player || Grounding.form(e) != null) || Grounding.hidden(e) || e.isPassenger() || e.distanceToSqr(eye) > NEAR * NEAR || e.isSpectator()) continue;
             double reach = e.getBbWidth() * 0.5 + 0.55, look = reach + AHEAD, vx = e.getX() - e.xo, vz = e.getZ() - e.zo;
             boolean stands = vx * vx + vz * vz < 1e-5;
             int y = Mth.floor(e.getY() + 0.1);
@@ -110,7 +122,7 @@ final class LivePlants {
                         if (p == null || p.leaving >= 0) {
                             if (stands && dx * dx + dz * dz > reach * reach) continue;
                             BlockState s = level.getBlockState(at.set(x, y + dy, z));
-                            if (!bends(s.getBlock()) || s.hasProperty(DoublePlantBlock.HALF) && s.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) continue;
+                            if (!bends(s.getBlock()) || !flat(mc, s) || s.hasProperty(DoublePlantBlock.HALF) && s.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) continue;
                             if (p == null) {
                                 if (PLANTS.size() >= MOST) continue;
                                 PLANTS.put(key, p = new Plant(key, s.getBlock() instanceof DoublePlantBlock));
@@ -216,6 +228,7 @@ final class LivePlants {
     }
 
     static void clear() {
+        FLAT.clear();
         PLANTS.clear();
         SECTIONS.clear();
         out = LongSet.of();

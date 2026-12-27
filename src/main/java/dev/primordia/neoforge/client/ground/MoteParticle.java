@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client.ground;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
@@ -16,11 +17,11 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 public final class MoteParticle extends TextureSheetParticle {
     /** The most of them alive at once; past it no more are made. */
     static final int MOST = 400;
-    private static int alive;
+    /** How many there are: those that ticked last, and the ones made since. The game drops particles without a word, so they can't be counted out. */
+    private static int alive, ticked;
 
     private final Motes kind;
     private final float size, seen;
-    private boolean counted = true;
 
     MoteParticle(Motes kind, ClientLevel level, SpriteSet sprites, double x, double y, double z, double vx, double vy, double vz) {
         super(level, x, y, z);
@@ -59,6 +60,7 @@ public final class MoteParticle extends TextureSheetParticle {
 
     @Override
     public void tick() {
+        ticked++;
         super.tick();
         float t = (float) age / lifetime;
         alpha = seen * Math.min(1, (1 - t) * (kind == Motes.DUST || kind == Motes.SILT ? 1.4f : 4));
@@ -66,24 +68,21 @@ public final class MoteParticle extends TextureSheetParticle {
     }
 
     @Override
-    public void remove() {
-        if (counted) alive--;
-        counted = false;
-        super.remove();
-    }
-
-    @Override
     public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
 
     /** Makes one, in a colour (0xRRGGBB, white: as its picture is). */
     static void add(Motes kind, double x, double y, double z, double vx, double vy, double vz, int rgb) {
-        if (alive >= MOST) return;
+        ParticleStatus wanted = Minecraft.getInstance().options.particles().get();
+        if (alive >= MOST || wanted == ParticleStatus.MINIMAL || wanted == ParticleStatus.DECREASED && Math.random() < 0.5) return;
         var p = Minecraft.getInstance().particleEngine.createParticle(kind.type(), x, y, z, vx, vy, vz);
         if (p != null) p.setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 
-    /** The game drops its particles without a word when the world changes. */
-    static void forget() { alive = 0; }
+    /** Counts them anew, once all have ticked. */
+    static void counted() {
+        alive = ticked;
+        ticked = 0;
+    }
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     static final class Register {
