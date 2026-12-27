@@ -37,6 +37,15 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.stage.Stages;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -223,6 +232,66 @@ public final class WeaponGameTests {
         Weapons.chiefBeaten(server, rival.id(), tribe.chief(), rival.name());
         won = Weapons.book(server, tribe.chief()).weapons();
         helper.assertTrue(won.size() == 2 && won.get(1).design().topTier() == 2, "The chief's of tier II, once: " + won);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_town")
+    public static void aTownOpensTierThreeAndACityWonTierFour(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        helper.assertTrue(Weapons.openTier(p) == CarvingRules.TRIBE_TIER, "A tribe has two tiers");
+        Stages.completeCurrent(p);
+        Town t = Towns.found(p, TownGameTests.hall(helper, p), "Edgeton").orElseThrow();
+        helper.assertTrue(Weapons.openTier(p) == CarvingRules.TOWN_TIER, "A town opens tier III, not " + Weapons.openTier(p));
+        RivalCities.ensureRing(p.server, t);
+        var cities = RivalCityData.get(p.server);
+        RivalCities.join(p.server, cities.atlas(t.id()).get(1), t.id(), HeldKind.PARTNER, 100);
+        helper.assertTrue(Weapons.openTier(p) == CarvingRules.CITY_WON_TIER, "A city won opens tier IV");
+        cities.put(cities.existing(cities.atlas(t.id()).get(1), t.id()).orElseThrow().withHeld(Optional.empty()));
+        helper.assertTrue(Weapons.openTier(p) == CarvingRules.TOWN_TIER, "Lost before anything was learned, it closes");
+        Weapons.forTest(p.server, p.getUUID(), b -> new WeaponBook(java.util.Map.of(Piece.TWIN_SPUR, 160.0), b.skill(), b.stamina(), b.weapons(), b.designs()));
+        helper.assertTrue(Weapons.openTier(p) == CarvingRules.CITY_WON_TIER, "But what was learned stays");
+        helper.succeed();
+    }
+
+    /** Between players tier III strikes and reaches as tier II does. */
+    @GameTest(template = "floor", batch = "weapon_players")
+    public static void anotherPlayerMeetsATierTwoWeapon(GameTestHelper helper) {
+        ServerPlayer p = carver(helper), other = TestPlayers.survival(helper);
+        Weapon w = new Weapon(UUID.randomUUID(), new Design(Piece.TWIN_SICKLE, Piece.CROSS_SPURS, Piece.LONG_BONE, Piece.WEIGHT_SPUR), Quality.PLAIN, "test", true, Optional.empty());
+        Weapons.forTest(p.server, p.getUUID(), b -> b.with(w));
+        helper.assertTrue(Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), ""), "Worn");
+        double less = WeaponBlows.tooFar(w, other);
+        helper.assertTrue(less > 0 && less == w.stats().reach() - w.heldStats().reach(), "Some of its reach doesn't count: " + less);
+        helper.assertTrue(WeaponBlows.tooFar(w, companion(helper, p)) == 0, "All of it does against anything else");
+
+        double box = other.getBbWidth() / 2, reach = p.entityInteractionRange();
+        for (boolean near : new boolean[]{true, false}) {
+            other.moveTo(p.getX() + box + reach - less + 1 + (near ? -.1 : .1), p.getEyeY() - .5, p.getZ());
+            var blow = new AttackEntityEvent(p, other);
+            NeoForge.EVENT_BUS.post(blow);
+            helper.assertTrue(blow.isCanceled() != near, near ? "Lands with a slow connection's block to spare" : "Misses past it");
+        }
+        helper.succeed();
+    }
+
+    /** One who stands in for a companion on a battlefield fights with its weapon, and falls without taking it off the companion. */
+    @GameTest(template = "floor", batch = "weapon_companion")
+    public static void aCopyOfACompanionHasItsWeapon(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        CreatureEntity c = companion(helper, p), copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 4));
+        copy.setGenome(c.genome().orElseThrow());
+        copy.setNoAi(true);
+        Weapon w = give(p, Piece.LONG_HOOK);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, w.id(), c.getUUID(), ""), "Worn");
+        helper.assertTrue(copy.weapon().isEmpty() && copy.knownAs().equals(copy.getUUID()), "Nothing on just any creature");
+        copy.standFor(c.getUUID(), p.getUUID());
+        Weapons.refresh(copy);
+        helper.assertTrue(copy.weapon().filter(x -> x.id().equals(w.id())).isPresent() && copy.weaponDesign().equals(w.design().code()) && copy.knownAs().equals(c.getUUID()), "The copy has it");
+        helper.assertTrue(c.weapon().isPresent(), "And so does the original");
+        copy.hurt(copy.damageSources().genericKill(), Float.MAX_VALUE);
+        Weapons.refresh(c);
+        helper.assertTrue(c.weapon().isPresent() && book(p).weapon(w.id()).orElseThrow().wearer().equals(Optional.of(c.getUUID())), "The copy's end takes nothing off the original");
         helper.succeed();
     }
 

@@ -443,6 +443,25 @@ public class CreatureEntity extends TamableAnimal {
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
     }
 
+    /** Whose copy this is, for one that only stands in for it in a fight, and the player the original belongs to. */
+    public record StandsFor(java.util.UUID id, java.util.UUID owner) {}
+
+    @Nullable private StandsFor standsFor;
+
+    /**
+     * Makes this a copy of someone for one fight, such as a hero on a battlefield. What is kept by the original's id counts for the copy too, such
+     * as the weapon it wears, and the copy's end changes none of it. Never saved, as a copy isn't.
+     */
+    public void standFor(java.util.UUID original, java.util.UUID owner) {
+        standsFor = new StandsFor(original, owner);
+        dev.primordia.neoforge.weapon.Weapons.refresh(this);
+    }
+
+    public Optional<StandsFor> standsFor() { return Optional.ofNullable(standsFor); }
+
+    /** The id others know this one by: its own, or the original's of a copy. */
+    public java.util.UUID knownAs() { return standsFor == null ? getUUID() : standsFor.id(); }
+
     /** For a weapon that is there to be seen and changes nothing about how it fights. */
     public void showWeaponOnly(dev.primordia.core.weapon.Design d) { entityData.set(WEAPON, d.code()); }
 
@@ -450,6 +469,12 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
         double further = weapon.map(w -> w.stats().reach()).orElse(0.0) + slimmed();
         return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
+    }
+
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        double less = weapon.map(w -> dev.primordia.neoforge.weapon.WeaponBlows.tooFar(w, target)).orElse(0.0);
+        return super.isWithinMeleeAttackRange(target) && (less == 0 || getAttackBoundingBox().inflate(-less, 0, -less).intersects(target.getHitbox()));
     }
 
     public int squadMarks() { return entityData.get(SQUAD_MARKS); }

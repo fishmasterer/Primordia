@@ -7,6 +7,30 @@ If something else happens, press U, then Show, then Bug report, and say which st
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.42.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Diamond weapons
+
+A town lets you learn and make tier III weapons.
+
+**Set it up:** A town, a body with arms, three won weapons, the best of them of diamond, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest and press Shape weapon. Open Yours and take the diamond weapon apart.
+  - **Should happen:** A dark piece of tier III fills in part of the way, and a diamond comes back.
+- [ ] Press a dark piece of tier III, then one of tier IV.
+  - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
+- [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
+  - **Should happen:** It strikes harder than bare hands, and from a little further.
+
 ## 0.41.0
 
 ### Every time
