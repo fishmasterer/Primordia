@@ -234,7 +234,7 @@ public final class Rooms {
         List<Entry> beside = new ArrayList<>();
         for (Cell c : cells.values()) {
             Side ahead = c.kind == ModuleKind.COCKPIT ? c.module.open().filter(s -> s.y == 0).orElseGet(() -> bare(all, c)) : null;
-            out.put(c.at(3, UP, 2), Piece.LIGHT);
+            out.put(c.at(Lamps.X, UP, Lamps.Z), Piece.LIGHT);
             for (Side s : FLAT) {
                 Cell n = joined(all, c, s);
                 if (n != null) {

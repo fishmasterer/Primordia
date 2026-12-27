@@ -548,6 +548,11 @@ public final class Armies {
         return BEARERS.get().values().stream().filter(b -> b.creature == c || b.column.stream().anyMatch(w -> w.creature() == c)).map(b -> b.party).findFirst();
     }
 
+    /** Whether a creature walks for this player's own party, or for one a companion leads for them. */
+    public static boolean leads(ServerPlayer p, CreatureEntity c) {
+        return walksFor(c).flatMap(id -> get(p.server, id)).filter(party -> player(p.server, party) == p).isPresent();
+    }
+
     /** One stack of an army, and how many of it can fight now. */
     public record Unit(Squad squad, int fit) {}
 

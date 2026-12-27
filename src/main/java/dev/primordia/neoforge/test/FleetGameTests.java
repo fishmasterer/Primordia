@@ -166,6 +166,8 @@ public final class FleetGameTests {
                     two.hurt(r.p.damageSources().playerAttack(r.p), 500);
                 }
                 helper.assertTrue(!two.isAlive(), "Another is shot down");
+                var plates = dev.primordia.neoforge.voyage.Shelves.forTestsSavedPlates(server, r.p.getUUID());
+                helper.assertTrue(!plates.isEmpty() && plates.getLast().name().equals(two.design().name()), "Its plate is for the pilot who did it: " + plates);
                 helper.assertTrue(Empires.relation(server, r.town.id(), empire).meter() < before, "And the empire remembers who did it");
             } finally {
                 clean.run();
