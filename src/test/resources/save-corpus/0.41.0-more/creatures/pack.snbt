@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Leebrag"',
+    CustomName: '"Drialiath"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -39,31 +39,31 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -0.052057582534840975d,
+        -0.044622371591045554d,
         -0.0784000015258789d,
-        0.043062021017604896d
+        0.05106217050320973d
     ],
     NeoForgeData: {},
     OnGround: 1b,
-    Owner: [I; -308809322, -1504031019, -1351780170, -271674423],
+    Owner: [I; 347946391, -375898108, -1558264612, 2043855124],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697458.768822363d,
+        -7697483.109997344d,
         -60.0d,
-        7758710.86398903d
+        7758711.0604329845d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:sweet_berries",
-            times: [L; 0L, -4611686018427387904L, 320L, 0L, 19357L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:carrot",
+            times: [L; 0L, -4611686018427387904L, 240L, 0L, 21387L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "ed97f196-a65a-4ed5-af6d-78b6efce93c9",
+            author: "14bd3d97-e998-4004-a31e-c4dc79d2c114",
             format: 1,
-            id: "38ffdc0e-2c5d-419d-a249-2c655df15315",
+            id: "4acaea36-a5e4-497b-9278-10347c31bb26",
             name: "Starter",
             parts: [
                 {
@@ -115,7 +115,7 @@
                 ]
             }
         },
-        kept_at: -2115861112049672251L,
+        kept_at: -2115867709119438907L,
         moult_day: 0L,
         nest: {
             pin: "hauler",
@@ -130,56 +130,56 @@
                 }
             ],
             job: "hauler",
-            post: [I; -7697458, -59, 7758709]
+            post: [I; -7697482, -59, 7758709]
         }
     },
-    PrimordiaGivenName: "Leebrag",
+    PrimordiaGivenName: "Drialiath",
     Rotation: [
-        49.14264f,
+        41.505615f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -330557948, -1026339185, -1497449282, -983342058],
+    UUID: [I; -875625771, 646856988, -1724271218, 1297177536],
     attributes: [
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
         },
         {
             base: 39.6d,
             id: "minecraft:generic.max_health"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         }
     ],
     id: "primordia:creature"

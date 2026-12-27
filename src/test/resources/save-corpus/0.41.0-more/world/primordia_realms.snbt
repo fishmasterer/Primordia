@@ -1,7 +1,7 @@
 {
     DataVersion: 9,
     Boards: {
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:tessellate": {
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:tessellate": {
             Done: 0,
             Open: [
                 {
@@ -19,11 +19,11 @@
         }
     },
     Contacts: {
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:lumen": {
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:lumen": {
             Day: 0L,
             Player: "test-mock-player"
         },
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:tessellate": {
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:tessellate": {
             Day: 0L,
             Player: "test-mock-player"
         },
@@ -41,8 +41,8 @@
         }
     },
     Dealt: {
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:lumen": 0L,
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:tessellate": 0L
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:lumen": 0L,
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:tessellate": 0L
     },
     Demands: {},
     Embassies: [],
@@ -62,6 +62,7 @@
         170: "primordia:vashti",
         172: "primordia:realm_4",
         174: "primordia:realm_5",
+        18: "primordia:realm_3",
         185: "primordia:realm_12",
         191: "primordia:realm_5",
         193: "primordia:realm_10",
@@ -102,6 +103,9 @@
         98: "primordia:tessellate"
     },
     Lent: [],
+    Marks: {
+        "captures|75beac5d-e30e-4d0c-9dee-b8b1b9bd88c3|primordia:realm_3": 1L
+    },
     Means: {
         "primordia:tessellate": {
             Arms: 4,
@@ -127,7 +131,31 @@
         }
     },
     Memories: {
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:lumen": {
+        "75beac5d-e30e-4d0c-9dee-b8b1b9bd88c3|primordia:realm_3": {
+            Rows: [
+                {
+                    Day: 0L,
+                    Kind: "old_grudge",
+                    Times: 1,
+                    Value: -60.0d
+                },
+                {
+                    By: "test-mock-player",
+                    Day: 0L,
+                    Kind: "city_razed",
+                    Times: 1,
+                    Value: -20.0d
+                },
+                {
+                    Day: 0L,
+                    Kind: "took_star",
+                    Times: 1,
+                    Value: -10.0d
+                }
+            ],
+            Synced: -90
+        },
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:lumen": {
             Rows: [
                 {
                     Day: 0L,
@@ -145,7 +173,7 @@
             ],
             Synced: 61
         },
-        "c290449b-f4bd-4c60-a9f8-18cda15243c6|primordia:tessellate": {
+        "8b64c13a-eb65-48e2-8f2b-bd74c984b6f7|primordia:tessellate": {
             Rows: [
                 {
                     Day: 0L,
@@ -160,6 +188,10 @@
     Offers: {},
     Pacts: {},
     Raided: {},
+    Raised: [I; 18],
+    Settled: {
+        "primordia:galaxy/18/0": "primordia:realm_3"
+    },
     ShipLost: {},
     StarGifts: [],
     Wins: {}

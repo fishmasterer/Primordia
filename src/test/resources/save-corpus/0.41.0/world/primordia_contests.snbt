@@ -1,60 +1,60 @@
 {
     DataVersion: 1,
     Chiefs: {
-        794ece00-0c63-4bf3-892e-2e11709ae112: {
-            Next: 3L
-        },
-        b9b6aa60-beb7-4513-887b-309995d7fd24: {
+        2277dd6f-8547-40a3-9da7-cf583f471f24: {
             Next: 0L,
             Open: {
-                Prize: "fang_spike.106/plain_cuff.110/forearm.98/no_spur.98",
-                Quality: "fine",
+                Prize: "ram_fist.108/wrapped_cuff.102/forearm.110/thorn_spur.90",
+                Quality: "plain",
                 Rivals: [
                     {
-                        From: "Nybo Tribe",
-                        Grade: 1,
-                        Name: "Hiakrias",
-                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
-                    },
-                    {
                         From: "Yarix Tribe",
-                        Grade: 2,
-                        Name: "Feez",
+                        Grade: 1,
+                        Name: "Zaifaish",
                         Species: [I; 1335291525, 1867000418, -544141566, -784889887]
                     },
                     {
                         From: "Velelvin Tribe",
                         Grade: 2,
-                        Name: "Vower",
+                        Name: "Levor",
                         Species: [I; -510266997, 695268120, -1479241680, 1542383804]
                     },
                     {
-                        From: "Velelvin Tribe",
-                        Grade: 3,
-                        Name: "Hep",
-                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                        From: "Yarix Tribe",
+                        Grade: 2,
+                        Name: "Fodot",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 4,
+                        Name: "Rahial",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
                     },
                     {
                         From: "Vorix Tribe",
                         Grade: 3,
-                        Name: "Zuth",
+                        Name: "Sheeleeg",
                         Species: [I; 595410215, 1466731751, 913059240, -405316081]
                     },
                     {
-                        From: "Nybo Tribe",
+                        From: "Yarix Tribe",
                         Grade: 1,
-                        Name: "Bras",
-                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                        Name: "Hidith",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
                     },
                     {
-                        From: "Yarix Tribe",
-                        Grade: 4,
-                        Name: "Zeekeet",
-                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Drip",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
                     }
                 ],
-                Seed: 429681161803068432L
+                Seed: -4628257814984842456L
             }
+        },
+        f4a48d74-17f9-488d-8e80-2c7b5e8dc190: {
+            Next: 3L
         }
     }
 }

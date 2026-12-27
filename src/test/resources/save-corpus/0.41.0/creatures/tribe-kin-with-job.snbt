@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 23.68f,
+    Health: 26.64f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -50,44 +50,44 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697451.5d,
+        -7697498.5d,
         -60.0d,
-        7765006.5d
+        7764992.5d
     ],
     PrimordiaCreature: {
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "b9b6aa60-beb7-4513-887b-309995d7fd24",
+            author: "2277dd6f-8547-40a3-9da7-cf583f471f24",
             evolution: {
                 generation: 2
             },
             format: 1,
-            id: "740167e9-336b-42dd-b616-a7486c0eb474",
+            id: "6bf10edb-180e-4d42-9c98-4241cc09a113",
             name: "test-mock-player",
             paint: {
-                accent: "#DAA7C2",
-                base: "#8A3A90",
-                detail: "#2F1D31",
-                pattern: "spots"
+                accent: "#92DD84",
+                base: "#9EBC61",
+                detail: "#1B1F12",
+                pattern: "gradient"
             },
             parts: [
                 {
                     part: "primordia:fin_tail",
-                    scale: 1.0817833908327454d,
+                    scale: 1.0665118130294162d,
                     seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 1.1260227855526876d,
+                    scale: 1.1269018647980273d,
                     seg: 1.0d
                 },
                 {
-                    angle: 53.89683302341365d,
+                    angle: 43.467527413143245d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 1.092737086740682d,
-                    seg: 0.8258093192926995d
+                    scale: 0.9442408218281333d,
+                    seg: 0.8597025436237986d
                 },
                 {
                     angle: 90.0d,
@@ -111,39 +111,58 @@
                 }
             ],
             spine: {
-                length: 0.8818727494812874d,
+                length: 0.5533920595629161d,
                 segments: [
                     {
-                        radius: 0.089d,
+                        radius: 0.135d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.206d,
+                        radius: 0.273d,
                         t: 0.5d
                     },
                     {
-                        radius: 0.13d,
+                        radius: 0.223d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        group_owner: "settlement:813b3b2b-b3e1-4cf1-8197-c9ffc231c047",
+        group_owner: "settlement:1d824d80-cb5d-4d1a-9039-36a3ef8a52b3",
         order: "follow",
         work: {
             job: "guard",
-            post: [I; -7697452, -60, 7765005]
+            post: [I; -7697500, -60, 7764992]
         }
     },
     Rotation: [
-        323.3132f,
+        275.2002f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -1746953722, 675496789, -1674103168, 354326215],
+    UUID: [I; -1293324409, 2011844169, -1214779680, -1763301167],
     attributes: [
         {
-            base: 0.27d,
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.48d,
+                    id: "primordia:guard_kit_health",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.26d,
             id: "minecraft:generic.movement_speed",
             modifiers: [
                 {
@@ -155,11 +174,7 @@
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
             base: 8.0d,
@@ -173,35 +188,20 @@
             ]
         },
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
             base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            id: "minecraft:generic.scale"
         },
         {
-            base: 16.0d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.48d,
-                    id: "primordia:guard_kit_health",
-                    operation: "add_multiplied_base"
-                }
-            ]
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         }
     ],
     id: "primordia:creature"

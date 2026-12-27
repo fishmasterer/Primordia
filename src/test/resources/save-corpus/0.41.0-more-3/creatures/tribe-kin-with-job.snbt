@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"test-mock-player"',
+    CustomName: '"Jeebeeg"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -36,35 +36,38 @@
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
-    Invulnerable: 0b,
+    Invulnerable: 1b,
     LeftHanded: 0b,
     Motion: [
-        0.0d,
-        0.0d,
-        0.0d
+        1.3047576977978168d,
+        -0.0210868151588835d,
+        1.2789727889124862d
     ],
     NeoForgeData: {
-        PrimordiaOutpost: "e6f15942-b770-4dd7-8d5d-082c2ec223d0|primordia:galaxy/gametest-sanctuary3039/0"
+        PrimordiaPracticeAt: 76260L,
+        PrimordiaServedDay: 3L
     },
-    OnGround: 0b,
+    NoAI: 1b,
+    OnGround: 1b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        486.5d,
-        141.0d,
-        496.5d
+        -7697457.5d,
+        -59.0d,
+        7758775.5d
     ],
     PrimordiaCreature: {
         bond: {
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, -1L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:melon_slice",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 103759L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "08322612-7507-43ba-a55c-ff459f2c0f48",
+            author: "7ba55695-6704-45de-ab3b-0de55988db60",
             format: 1,
-            id: "791077ec-9da3-4cb8-8f6c-8b94de88fcb2",
-            name: "test-mock-player",
+            id: "4845037b-ac51-4541-87ec-d0f705c319d3",
+            name: "Starter",
             parts: [
                 {
                     angle: 90.0d,
@@ -109,47 +112,29 @@
                 ]
             }
         },
-        group_owner: "settlement:e6f15942-b770-4dd7-8d5d-082c2ec223d0",
+        group_owner: "settlement:c1762de2-fc84-46fa-bce7-50d54abfa4fa",
         order: "follow",
+        tribe_tool: "tribe_mallet",
         work: {
             job: "builder",
-            post: [I; 488, 141, 494]
+            post: [I; -7697457, -59, 7758776]
         }
     },
+    PrimordiaGivenName: "Jeebeeg",
     Rotation: [
-        164.48573f,
+        223.2135f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -696714098, -1412478145, -1814190867, -731017126],
+    UUID: [I; -328945427, 941310996, -1373600885, -721645580],
     attributes: [
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.max_health"
-        },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 1.0d,
@@ -158,6 +143,30 @@
         {
             base: 0.49999999999999994d,
             id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature"

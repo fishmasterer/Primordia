@@ -39,9 +39,9 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.15499110139491606d,
-        0.175259166880536d,
-        0.15499110139491606d
+        0.09299466896221455d,
+        0.1752591668676135d,
+        0.09299466896221455d
     ],
     NeoForgeData: {},
     NoGravity: 1b,
@@ -49,18 +49,18 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697458.8187204525d,
-        -57.28465647566157d,
-        7759034.1812795475d
+        -7697519.329680113d,
+        -57.82116411892185d,
+        7759046.670319887d
     ],
     PrimordiaCreature: {
         colour_variant: -1,
         data_version: 2,
         dwelling: "air",
         genome: {
-            author: "351164a5-1e0a-414a-aca3-c28851cddef3",
+            author: "00bc2063-b018-4119-bf8f-84e03e12d505",
             format: 1,
-            id: "e366f7ed-2522-4ad4-a888-a049798ed473",
+            id: "aac59761-ff54-43fc-8848-a3ac6773edd2",
             name: "Starter",
             parts: [
                 {
@@ -120,7 +120,7 @@
                 Herd: 9494L,
                 Niche: "test_gliders",
                 Rhythm: "diurnal",
-                SpawnedAt: 50351L
+                SpawnedAt: 17306L
             }
         }
     },
@@ -129,35 +129,15 @@
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 1160329715, -1402649139, -1899774504, -206630524],
+    UUID: [I; -1661495293, 568020044, -1149574406, 2004912027],
     attributes: [
         {
             base: 0.27999999999999997d,
             id: "minecraft:generic.movement_speed"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
             base: 2.0d,
             id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.7d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 16.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
         },
         {
             base: 0.0d,
@@ -165,7 +145,27 @@
         },
         {
             base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 16.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.7d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 39.6d,

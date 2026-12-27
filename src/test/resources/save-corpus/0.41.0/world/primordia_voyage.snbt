@@ -2,55 +2,20 @@
     DataVersion: 13,
     Beacons: [
         {
-            Dim: "primordia:galaxy/241/0",
-            Player: [I; 2003288412, 314722473, -1361297464, 643347576],
-            Pos: -164651867488175L
+            Dim: "minecraft:the_end",
+            Player: [I; -1885465451, 559108063, -1405430753, 649005444],
+            Pos: 10995116441680L
         }
     ],
-    Breaker: {
-        Built: [
-            "primordia:galaxy/gametest-tinter7305/0"
-        ],
-        Watched: [
-            "primordia:galaxy/241/0",
-            "primordia:galaxy/290/2"
-        ]
-    },
-    Climates: [
-        {
-            Day: 0L,
-            Devices: [],
-            Gauges: [I; 50, 65, 35, 34, 35, 35],
-            Granted: 0,
-            Lands: [],
-            Level: 2,
-            Marked: [I; 0, 0, 0],
-            Marks: [],
-            Owed: [
-                0.0d,
-                0.0d,
-                0.0d
-            ],
-            Planet: "primordia:galaxy/241/0",
-            Pushes: [],
-            Resting: 0,
-            Rooted: 2,
-            Round: 1b,
-            Tint: [I; 210, 220, 0],
-            TintDay: -1L,
-            Unfilled: 0,
-            Wet: 1b
-        }
-    ],
+    Climates: [],
     Depots: {},
     Drives: {
-        9fb63b3e-6ae4-4145-b18e-fa2766c457c5: [
-            "maker:ascendancy:hardpoint",
+        13854fda-fd92-4d1a-9105-00ce2757ce67: [
             "corsair",
-            "hulk:gloam",
-            "maker:gloam:reactor"
+            "ring2",
+            "outpost"
         ],
-        a4cc0d6e-e5aa-4ce7-b37c-a183bd6b7bf9: [
+        8f9e1495-2153-4fdf-ac3a-d41f26af0984: [
             "corsair"
         ]
     },
@@ -60,29 +25,15 @@
             Firsts: [
                 "landed"
             ],
-            Planet: "primordia:galaxy/gametest-adventure-escort/0",
-            Player: [I; -2036510991, -1349761547, -1167799152, -1436235759]
+            Planet: "primordia:the_end",
+            Player: [I; -1885465451, 559108063, -1405430753, 649005444]
         },
         {
             Firsts: [
                 "landed"
             ],
-            Planet: "primordia:galaxy/gametest-city-lives/0",
-            Player: [I; 1055299040, 182274848, -1683754524, 7009649]
-        },
-        {
-            Firsts: [
-                "landed"
-            ],
-            Planet: "primordia:galaxy/gametest-giant/0",
-            Player: [I; -778765861, -1394521567, -1243742190, 1695478310]
-        },
-        {
-            Firsts: [
-                "landed"
-            ],
-            Planet: "primordia:galaxy/gametest-adventure-escort/0",
-            Player: [I; -1898588523, 173294175, -1092769221, -629909515]
+            Planet: "primordia:galaxy/gametest-adventure-beast/0",
+            Player: [I; -1350697855, -1613872855, -2094558035, 394871334]
         }
     ],
     GiantsFell: {},
@@ -93,156 +44,263 @@
         Towns: {},
         Used: {}
     },
-    LastPlot: 7,
-    Learnt: {},
+    LastPlot: 0,
+    Learnt: {
+        8f9e1495-2153-4fdf-ac3a-d41f26af0984: [
+            "seen:afterburner",
+            "seen:barrow_hold_1",
+            "seen:barrow_vault",
+            "seen:bay_door",
+            "seen:bellows_drive_1",
+            "seen:brightseed_reactor_1",
+            "seen:bunk_room",
+            "seen:burr_cannon_1",
+            "seen:burr_repeater_1",
+            "seen:cab",
+            "seen:cabin",
+            "seen:cargo_magnet",
+            "seen:cat_paw_gear",
+            "seen:cistern_cell_1",
+            "seen:cockpit",
+            "seen:coffer_hold_1",
+            "seen:coffer_vault_1",
+            "seen:creel_hold_1",
+            "seen:creel_vault_1",
+            "seen:curlew_cockpit_1",
+            "seen:dayfly_engine_1",
+            "seen:deep_hold",
+            "seen:docking_collar",
+            "seen:dome_armoury",
+            "seen:dome_brace",
+            "seen:dome_bunk_room",
+            "seen:dome_cargo_hall",
+            "seen:dome_fins",
+            "seen:dome_galley",
+            "seen:dome_great_nose",
+            "seen:dome_helm_room",
+            "seen:dome_high_cowl",
+            "seen:dome_high_end",
+            "seen:dome_high_run",
+            "seen:dome_high_side_cowl",
+            "seen:dome_high_side_end",
+            "seen:dome_high_side_run",
+            "seen:dome_jets",
+            "seen:dome_low_cowl",
+            "seen:dome_low_side_cowl",
+            "seen:dome_low_side_end",
+            "seen:dome_low_side_run",
+            "seen:dome_nose_cone",
+            "seen:dome_pen",
+            "seen:dome_retro",
+            "seen:dome_side_fins",
+            "seen:dome_stair",
+            "seen:dome_store",
+            "seen:dome_struts",
+            "seen:dome_top_fins",
+            "seen:dome_window",
+            "seen:dome_wing",
+            "seen:drawbridge_bay_door",
+            "seen:ember_engine",
+            "seen:engine_station",
+            "seen:farstep_drive_1",
+            "seen:fin",
+            "seen:finch_cockpit_1",
+            "seen:flask_cell_1",
+            "seen:floodlight",
+            "seen:fuel_scoop",
+            "seen:galley",
+            "seen:glance_ward_shield_1",
+            "seen:gourd_cell_1",
+            "seen:great_gourd_cell_1",
+            "seen:greenshell_ward_shield_1",
+            "seen:hammerfall_cannon_1",
+            "seen:hammerfall_repeater_1",
+            "seen:handclasp_collar",
+            "seen:handclasp_slim_collar",
+            "seen:hardpoint",
+            "seen:hold",
+            "seen:iron_armoury",
+            "seen:iron_belly",
+            "seen:iron_belly_end",
+            "seen:iron_brace",
+            "seen:iron_bumper",
+            "seen:iron_bumper_end",
+            "seen:iron_bumper_run",
+            "seen:iron_bunk_room",
+            "seen:iron_cargo_hall",
+            "seen:iron_cowl",
+            "seen:iron_fins",
+            "seen:iron_galley",
+            "seen:iron_helm_room",
+            "seen:iron_keel",
+            "seen:iron_pen",
+            "seen:iron_retro",
+            "seen:iron_skid",
+            "seen:iron_slab",
+            "seen:iron_spine_1",
+            "seen:iron_spine_2",
+            "seen:iron_spine_3",
+            "seen:iron_spine_4",
+            "seen:iron_spine_5",
+            "seen:iron_spine_6",
+            "seen:iron_spine_7",
+            "seen:iron_stair",
+            "seen:iron_store",
+            "seen:iron_tail",
+            "seen:iron_wing_1",
+            "seen:iron_wing_1_end",
+            "seen:iron_wing_2",
+            "seen:iron_wing_3",
+            "seen:iron_wing_4",
+            "seen:iron_wing_4_end",
+            "seen:iron_wing_5",
+            "seen:iron_wing_5_end",
+            "seen:kestrel_cockpit_1",
+            "seen:knot_reactor_1",
+            "seen:landing_gear",
+            "seen:lantern_armoury",
+            "seen:lantern_bunk_room",
+            "seen:lantern_cargo_hall",
+            "seen:lantern_cowl",
+            "seen:lantern_cowl_end",
+            "seen:lantern_end_cap",
+            "seen:lantern_feelers",
+            "seen:lantern_galley",
+            "seen:lantern_helm_room",
+            "seen:lantern_mid_cap_1",
+            "seen:lantern_mid_cap_2",
+            "seen:lantern_pen",
+            "seen:lantern_retro",
+            "seen:lantern_service_plate",
+            "seen:lantern_side_cap_1",
+            "seen:lantern_side_cap_2",
+            "seen:lantern_side_retro",
+            "seen:lantern_slope",
+            "seen:lantern_spine_1",
+            "seen:lantern_spine_2",
+            "seen:lantern_stair",
+            "seen:lantern_store",
+            "seen:lantern_tail_cap",
+            "seen:lanternwell_reactor_1",
+            "seen:light_tank",
+            "seen:long_tank",
+            "seen:long_tongue_bay_door",
+            "seen:longthorn_cannon_1",
+            "seen:longthorn_repeater_1",
+            "seen:mantis_cockpit_1",
+            "seen:marlin_engine_1",
+            "seen:marlin_engine_16",
+            "seen:moonshell_ward_shield_1",
+            "seen:nose",
+            "seen:outrigger_mount_1",
+            "seen:palisade_ward_shield_1",
+            "seen:pannier_hold_1",
+            "seen:pannier_vault_1",
+            "seen:parlour_armoury",
+            "seen:parlour_bunk_room",
+            "seen:parlour_cap_aft",
+            "seen:parlour_cap_fore",
+            "seen:parlour_cargo_hall",
+            "seen:parlour_cowl_1",
+            "seen:parlour_cowl_2",
+            "seen:parlour_cowl_3",
+            "seen:parlour_engine_brace_1",
+            "seen:parlour_engine_brace_2",
+            "seen:parlour_engine_mount",
+            "seen:parlour_galley",
+            "seen:parlour_helm_room",
+            "seen:parlour_nose_1",
+            "seen:parlour_nose_2",
+            "seen:parlour_nose_3",
+            "seen:parlour_nose_4",
+            "seen:parlour_nose_5",
+            "seen:parlour_pen",
+            "seen:parlour_retro",
+            "seen:parlour_side_cap",
+            "seen:parlour_stair",
+            "seen:parlour_store",
+            "seen:parlour_tail_cap",
+            "seen:pearl_engine_1",
+            "seen:pearl_engine_2",
+            "seen:pen",
+            "seen:pin_gear_1",
+            "seen:plate",
+            "seen:plating",
+            "seen:puffin_cockpit_1",
+            "seen:pulseheart_reactor_1",
+            "seen:reactor",
+            "seen:sandpiper_gear_1",
+            "seen:scale_armour_1",
+            "seen:scale_armour_2",
+            "seen:scale_cowl_1",
+            "seen:scale_cowl_2",
+            "seen:scale_mast",
+            "seen:skimmer_engine_1",
+            "seen:slipstone_drive_1",
+            "seen:sprint_drive",
+            "seen:star_drive",
+            "seen:tank",
+            "seen:thimble_drive_1",
+            "seen:tool_mount",
+            "seen:tortoise_ward_shield_1",
+            "seen:truss",
+            "seen:twin_ember",
+            "seen:ward_shield",
+            "seen:waterskin_cell_1",
+            "seen:wing",
+            "seen:works_armoury",
+            "seen:works_bumper",
+            "seen:works_bunk_room",
+            "seen:works_cap",
+            "seen:works_cap_aft",
+            "seen:works_cap_fore",
+            "seen:works_cap_mid",
+            "seen:works_cargo_hall",
+            "seen:works_cross_brace",
+            "seen:works_fins",
+            "seen:works_galley",
+            "seen:works_helm_room",
+            "seen:works_lamp_mast",
+            "seen:works_nose_1",
+            "seen:works_nose_2",
+            "seen:works_pen",
+            "seen:works_pipes_1",
+            "seen:works_pipes_2",
+            "seen:works_pipes_fore",
+            "seen:works_riser_1",
+            "seen:works_riser_2",
+            "seen:works_spine",
+            "seen:works_stair",
+            "seen:works_store"
+        ]
+    },
     Outposts: [],
-    Pads: {
-        6ad4191e-9a7f-4a35-9e81-240c9612d8a5: {
-            Dim: "minecraft:overworld",
-            Pos: -2115856988879958055L
-        }
-    },
+    Pads: {},
     Plates: {
-        619e99c7-ecef-4a84-bed4-14906a61d900: 48,
-        6234c61e-7f76-4c90-b038-940e56e31943: 48,
-        6ad4191e-9a7f-4a35-9e81-240c9612d8a5: 48,
-        86888720-5905-4e6f-8641-975bd71e73d6: 48,
-        9ddb2490-d238-4142-9c3d-2f622de0d633: 48,
-        a4fd8a2e-f3a0-4c2a-969d-147aaa68b71e: 48
+        643c8eec-2513-42f4-bd2b-6d9a8f2a27d8: 48,
+        c0ac356c-439b-4b51-9e2f-66823c9217c8: 48
     },
-    Plots: [
-        {
-            Dim: "primordia:deep",
-            Owner: [I; 2136073461, -1770567555, -2081896054, -1515641777],
-            Plot: 1,
-            Pos: 3472532816527360L,
-            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; -48609648, 111757737, -1891212555, 919011903],
-            Plot: 2,
-            Pos: -2115861112049242170L,
-            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; 681515215, 2087667609, -1092832938, 1092230517],
-            Plot: 3,
-            Pos: -2115867709118955578L,
-            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; -1553867818, -1578548987, -1603908566, 184507668],
-            Plot: 4,
-            Pos: -2115867159363088442L,
-            Shape: "m1|Teal|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; 1291441574, -1180348514, -1627465813, -315711867],
-            Plot: 5,
-            Pos: -2115871007653785658L,
-            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; -998854137, -32292313, -1268565259, 979349397],
-            Plot: 6,
-            Pos: -2115864410583859258L,
-            Shape: "m1|Wayfarer|-,-|lift_beam|landing_gear=101,201,203;tool_mount=202;ember_engine=111,311,221;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;cabin=222;tank=223"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; -592153101, -1966453471, -1894596551, 1232382732],
-            Plot: 7,
-            Pos: -2115864410583433274L,
-            Shape: "m1|Curio|-,-||lab=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        }
-    ],
+    Plots: [],
     Relics: {
-        Found: {},
+        Found: {
+            108eab2f-b094-4fe5-874d-c686ed387ab7: {
+                bone_flutes.2: "Glow woods",
+                drift_glass.2: "Glow woods"
+            }
+        },
         Paid: {},
-        Spots: {}
+        Spots: {
+            108eab2f-b094-4fe5-874d-c686ed387ab7: [
+                "primordia:galaxy/gametest-sites/0|site:0",
+                "primordia:galaxy/gametest-sites/0|site:1"
+            ]
+        }
     },
     Returns: [],
     Rooms: [],
-    Ships: [
-        {
-            Hangar: [
-                {
-                    Body: [I; 1447459451, 630801361, -2137377700, -1557491618],
-                    Crippled: 0b,
-                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
-                    Energy: 3,
-                    Generation: 1,
-                    Towed: -1L
-                }
-            ],
-            Out: 0,
-            Owner: [I; -819105095, -1572387975, -1895665212, -1954813691]
-        },
-        {
-            Hangar: [
-                {
-                    Body: [I; 2061749798, 558845905, -1544425502, -1047805865],
-                    Crippled: 0b,
-                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
-                    Energy: 3,
-                    Generation: 3,
-                    Towed: -1L
-                }
-            ],
-            Out: 0,
-            Owner: [I; 2003288412, 314722473, -1361297464, 643347576]
-        },
-        {
-            Hangar: [
-                {
-                    Body: [I; 1460655894, -1751560905, -1962570162, -1387507181],
-                    Crippled: 0b,
-                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
-                    Energy: 3,
-                    Generation: 1,
-                    Towed: -1L
-                }
-            ],
-            Out: 0,
-            Owner: [I; 457077657, 1067140003, -1894723070, 1468613266]
-        },
-        {
-            Hangar: [
-                {
-                    Body: [I; 1530355977, 262555512, -1867490403, 617255673],
-                    Crippled: 0b,
-                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
-                    Energy: 3,
-                    Generation: 1,
-                    Towed: -1L
-                }
-            ],
-            Out: 0,
-            Owner: [I; 1055299040, 182274848, -1683754524, 7009649]
-        }
-    ],
+    Ships: [],
     SmallTaken: [],
-    TeamFinds: [
-        {
-            Done: [
-                "giant_fed:-1"
-            ],
-            Planet: "primordia:galaxy/gametest-giant/0",
-            Team: [I; -778765861, -1394521567, -1243742190, 1695478310]
-        },
-        {
-            Done: [
-                "giant_fed:-1"
-            ],
-            Planet: "primordia:galaxy/gametest-giant/0",
-            Team: [I; -399659686, 1077103820, -1472707805, 1834827394]
-        }
-    ],
+    TeamFinds: [],
     UberTurrets: {},
     WalkPlans: {},
     Waymarks: {}

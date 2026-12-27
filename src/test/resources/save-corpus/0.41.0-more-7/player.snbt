@@ -1,42 +1,35 @@
 {
     "primordia:evolution": {
         data_version: 2,
-        dna: 600,
+        dna: 400,
+        lifetime_dna: 300,
         stages: {
             creature: {
                 goals: {
-                    seen_parts: [
-                        "primordia:ears_round",
-                        "primordia:ears_long",
-                        "primordia:eyes_basic",
-                        "primordia:mouth_basic",
-                        "primordia:tail_blade",
-                        "primordia:body_plates",
-                        "primordia:ears_pointed",
-                        "primordia:leg_stout"
-                    ]
-                }
+                    apex_calmed: 1b,
+                    apex_dealt: 1b
+                },
+                social_acts: 10
             }
         },
         unlocked: [
-            "primordia:mouth_basic",
             "primordia:ears_pointed",
             "primordia:ears_round",
-            "primordia:snout_barb",
-            "primordia:leg_stout",
-            "primordia:tail_blade",
-            "primordia:ears_long",
+            "primordia:mouth_basic",
+            "primordia:mouth_tusks",
+            "primordia:detail_horns",
             "primordia:eyes_basic",
-            "primordia:body_plates"
+            "primordia:ears_long",
+            "primordia:leg_stout"
         ]
     },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "ecb8281b-ea65-416a-8384-1d9e31a2f0e0",
+                    author: "d985d5d1-6018-4514-a9f9-7a8d36599401",
                     format: 1,
-                    id: "f200920f-4ceb-409f-884d-9649a5cc3172",
+                    id: "5f738e39-aa0f-4c1a-819c-795738bf28d4",
                     name: "test-mock-player",
                     parts: [
                         {

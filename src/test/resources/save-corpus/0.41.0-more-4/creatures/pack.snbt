@@ -1,7 +1,7 @@
 {
     AbsorptionAmount: 0.0f,
     Age: 0,
-    Air: 293s,
+    Air: 300s,
     ArmorDropChances: [
         0.085f,
         0.085f,
@@ -18,11 +18,11 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Broubeep"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
-    Fire: 0s,
+    Fire: -1s,
     ForcedAge: 0,
     HandDropChances: [
         0.085f,
@@ -32,9 +32,9 @@
         {},
         {}
     ],
-    Health: 1000.0f,
+    Health: 1.0f,
     HurtByTimestamp: 0,
-    HurtTime: 0s,
+    HurtTime: 7s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
@@ -46,28 +46,28 @@
     NeoForgeData: {},
     NoAI: 1b,
     OnGround: 0b,
-    Owner: [I; -1980486934, 2028358661, -1952420488, -2082469570],
-    PersistenceRequired: 0b,
+    Owner: [I; -750265332, 226119183, -1822828037, -646110063],
+    PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697464.5d,
-        20.0d,
-        7758798.5d
+        -7697504.5d,
+        -59.0d,
+        7758711.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:beetroot",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 102874L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 100L, 0L, 24399L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
-        data_version: 2,
-        elements: {
-            clock: 0.03333333333333333d
+        combat: {
+            downed_ticks: 100000
         },
+        data_version: 2,
         genome: {
-            author: "89f42aea-78e6-4c05-8ba0-6d7883e0093e",
+            author: "d347dc0c-0d7a-4e0f-9359-d9fbd97d2491",
             format: 1,
-            id: "bad04baa-0e00-48f8-b984-39fbac5d7bc0",
+            id: "b549e99e-f678-42a3-ba70-481ac4c93e7e",
             name: "Starter",
             parts: [
                 {
@@ -91,6 +91,12 @@
                     mirror: 1b,
                     part: "primordia:eyes_basic",
                     seg: 0.95d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    seg: 0.8d
                 }
             ],
             spine: {
@@ -113,50 +119,24 @@
                 ]
             }
         },
+        moult_day: 0L,
         order: "follow"
     },
+    PrimordiaGivenName: "Broubeep",
     Rotation: [
-        2.2748141f,
+        5.0232553f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -257648247, -350008884, -1167442679, -1196327315],
+    UUID: [I; 826195872, -1867626423, -1505560560, 374489045],
     attributes: [
-        {
-            base: 1.0d,
-            id: "minecraft:generic.knockback_resistance"
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 1000.0d,
-            id: "minecraft:generic.max_health"
-        },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
             base: 1.0d,
@@ -167,8 +147,28 @@
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature"

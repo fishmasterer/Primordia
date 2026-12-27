@@ -1,0 +1,69 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Climates: [],
+    Depots: {},
+    Drives: {
+        d1fd00ed-ec71-4762-935e-2a8884098b92: [
+            "tool:cloud_seeder"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        2a2d89b8-43aa-40d9-9a9e-5d7e0966ad51: {
+            Dim: "minecraft:overworld",
+            Pos: -2115870183020290107L
+        }
+    },
+    Plates: {},
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -760751726, 176571729, -1984684058, -2113123856],
+            Plot: 1,
+            Pos: -2115861112049401914L,
+            Shape: "m1|Mercy|-,-||sick_bay=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -178795328, -1021164474, -1623306824, -2009777689],
+                    Charge: 98,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|pulse_cannon|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; -1919430004, -1305263171, -1205864954, 1358294612]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

@@ -1,12 +1,18 @@
 {
     DataVersion: 1,
     Beaten: [],
-    Called: [],
+    Called: [
+        {
+            Count: 1,
+            Day: 0L,
+            Id: [I; 867038542, -66434377, -2056012549, 1240001564]
+        }
+    ],
     Places: [
         {
             Day: 0L,
             Forced: -1L,
-            Place: [I; 145776110, -181187076, -1519348545, 1325681068],
+            Place: [I; 1431614813, -430288925, -2095811631, 1810272578],
             Voices: [
                 {
                     Id: "chief",
@@ -47,7 +53,7 @@
         {
             Day: 0L,
             Forced: 0L,
-            Place: [I; 1607745353, 29966848, -1429668624, -967473744],
+            Place: [I; 991069325, -1138735797, -1681310479, 273974195],
             Voices: [
                 {
                     Id: "chief",
@@ -88,22 +94,22 @@
         {
             Day: 0L,
             Forced: -1L,
-            Place: [I; 1064486356, 614220137, -1620943204, 2089817694],
+            Place: [I; -2111460713, -1900722853, -1401580829, -103956894],
             Voices: [
                 {
                     Id: "chief",
                     Slots: [
                         {
                             Age: 2,
-                            Troop: "meadow_levy"
+                            Troop: "shellbacks"
                         },
                         {
                             Age: 0,
-                            Troop: "domehead"
+                            Troop: "platebearers"
                         },
                         {
                             Age: 1,
-                            Troop: "domehead"
+                            Troop: "platebearers"
                         }
                     ]
                 },
@@ -146,15 +152,15 @@
                     Slots: [
                         {
                             Age: 2,
-                            Troop: "shellbacks"
+                            Troop: "meadow_levy"
                         },
                         {
                             Age: 0,
-                            Troop: "platebearers"
+                            Troop: "domehead"
                         },
                         {
                             Age: 1,
-                            Troop: "platebearers"
+                            Troop: "domehead"
                         }
                     ]
                 }

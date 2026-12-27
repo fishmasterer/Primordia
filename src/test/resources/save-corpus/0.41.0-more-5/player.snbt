@@ -9,8 +9,8 @@
         stages: {
             completed: [
                 "creature",
-                "civilization",
-                "tribe"
+                "tribe",
+                "civilization"
             ],
             creature: {
                 goals: {
@@ -25,9 +25,9 @@
                 },
                 {
                     body: {
-                        author: "b54b4f0a-acee-4326-9fa6-cff10d9b856d",
+                        author: "e234ef9e-ef4f-48c2-994a-ea61f3d2083b",
                         format: 1,
-                        id: "a54913dd-c56f-4206-8a82-48fa85bd83fe",
+                        id: "7731eaca-9884-4509-8203-417dad8e297d",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -80,11 +80,11 @@
             ]
         },
         unlocked: [
-            "primordia:ears_pointed",
-            "primordia:eyes_basic",
-            "primordia:ears_long",
-            "primordia:ears_round",
             "primordia:leg_stout",
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
             "primordia:mouth_basic"
         ]
     },
@@ -92,9 +92,9 @@
         bodies: [
             {
                 body: {
-                    author: "eff38b1d-3bf9-4e82-93d6-2c2b4c0c233d",
+                    author: "9c3c3df8-4108-4349-9cab-69e405586606",
                     format: 1,
-                    id: "e53df6e9-1e24-48b2-b50d-ed8979a28ef0",
+                    id: "e8f029e0-e92c-4a83-ab27-2c52484a00a3",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -158,9 +158,9 @@
         data_version: 3,
         extras: {
             unread: [
-                "species:early",
+                "chronicle",
                 "species:later",
-                "chronicle"
+                "species:early"
             ]
         },
         learned: [

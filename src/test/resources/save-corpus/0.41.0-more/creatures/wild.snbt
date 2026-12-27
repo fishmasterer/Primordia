@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Zirkin"',
+    CustomName: '"Alpha Zirkin"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,33 +32,34 @@
         {},
         {}
     ],
-    Health: 26.4f,
+    Health: 33.0f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
-    LeftHanded: 1b,
+    LeftHanded: 0b,
     Motion: [
-        -0.020163310765294856d,
-        -0.0784000015258789d,
-        -1.425696533998353E-4d
+        0.0d,
+        0.0d,
+        0.0d
     ],
     NeoForgeData: {},
-    OnGround: 1b,
-    PersistenceRequired: 0b,
+    OnGround: 0b,
+    PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697479.627181775d,
+        -7697458.5d,
         -58.0d,
-        7759204.512561164d
+        7759228.5d
     ],
     PrimordiaCreature: {
-        colour_variant: 334,
+        colour_variant: 1312,
+        combat: {
+            alpha_part: "primordia:detail_crest",
+            rank: 1
+        },
         data_version: 2,
         dwelling: "water",
-        elements: {
-            clock: 0.03333333333333333d
-        },
         genome: {
             author: "00000000-0000-0000-0000-000000000000",
             build: {
@@ -117,6 +118,10 @@
                     part: "primordia:fin_tail",
                     scale: 0.75d,
                     seg: 0.0d
+                },
+                {
+                    part: "primordia:detail_crest",
+                    seg: 0.92d
                 }
             ],
             spine: {
@@ -160,61 +165,30 @@
             mark: {
                 Amphibious: 1b,
                 Context: "water",
-                Herd: 9292L,
+                Herd: 9191L,
                 Niche: "test_school",
                 Rhythm: "diurnal",
-                SpawnedAt: 84610L
+                SpawnedAt: 85366L
             }
         }
     },
     Rotation: [
-        90.807495f,
+        203.78926f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 2119580192, 160714292, -1950951981, -1605123769],
+    UUID: [I; 1442315619, 126698433, -1110427444, 1553523058],
     attributes: [
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range",
-            modifiers: [
-                {
-                    amount: 0.027195193939087776d,
-                    id: "minecraft:random_spawn_bonus",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 26.400000000000002d,
-            id: "minecraft:generic.max_health"
-        },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 0.25d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.step_height"
-        },
-        {
-            base: 1.0d,
+            base: 1.25d,
             id: "minecraft:generic.scale"
         },
         {
@@ -222,8 +196,43 @@
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 2.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 14.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: 0.003528989288844421d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 33.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.3d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.step_height"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.25d,
+            id: "minecraft:generic.movement_speed"
         }
     ],
     id: "primordia:creature",

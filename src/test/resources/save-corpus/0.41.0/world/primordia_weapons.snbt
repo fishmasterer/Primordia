@@ -1,7 +1,59 @@
 {
     DataVersion: 1,
     Books: {
-        6b4b8c9f-17cf-49ac-8295-7b4b12effb88: {
+        2277dd6f-8547-40a3-9da7-cf583f471f24: {
+            Designs: [],
+            Points: {},
+            Skill: 20.0d,
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fang_spike.101/wrapped_cuff.100/short_bone.105/stub_spur.91",
+                    From: "Redcrag",
+                    Id: [I; -409037358, 945049095, -1737928872, 967316662],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.108/horn_ring.104/slim_bone.108/no_spur.102",
+                    From: "Redcrag",
+                    Id: [I; -2104046777, -365083357, -1303041663, 1478761292],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "hooked_rake.94/plain_cuff.101/short_bone.107/no_spur.108",
+                    From: "Redcrag",
+                    Id: [I; -1936274041, 1765425487, -1260829539, -1919845792],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.110/horn_ring.110/slim_bone.106/disc_spur.105",
+                    From: "Redcrag",
+                    Id: [I; 146837062, -1126019877, -2047899453, -969726403],
+                    Quality: "inferior",
+                    Won: 1b
+                }
+            ]
+        },
+        3d327377-757b-4c30-8071-2179ed9d7bff: {
+            Designs: [],
+            Points: {},
+            Skill: 20.0d,
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fang_spike.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -585141107, -411940949, -1313382132, 1434828215],
+                    Quality: "plain",
+                    Wearer: [I; 1026716535, 1971014704, -2140069511, -308446209],
+                    Won: 1b
+                }
+            ]
+        },
+        6fb43a7c-67f8-4948-8f49-3e3764bfdbfc: {
             Designs: [],
             Points: {},
             Skill: 20.0d,
@@ -10,44 +62,9 @@
                 {
                     Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
                     From: "test",
-                    Id: [I; -1458190164, -2112927218, -2140148600, 82406329],
+                    Id: [I; -1572663543, -482391773, -2094915198, 734793923],
                     Quality: "plain",
-                    Won: 1b
-                }
-            ]
-        },
-        b9b6aa60-beb7-4513-887b-309995d7fd24: {
-            Designs: [],
-            Points: {},
-            Skill: 20.0d,
-            Stamina: 130.0d,
-            Weapons: [
-                {
-                    Design: "knob.92/wrapped_cuff.94/forearm.105/stub_spur.100",
-                    From: "Redcrag",
-                    Id: [I; -51009309, 1539656271, -1632971823, -1450956597],
-                    Quality: "plain",
-                    Won: 1b
-                },
-                {
-                    Design: "long_hook.100/ridge_cuff.98/stout_bone.106/thorn_spur.106",
-                    From: "Redcrag",
-                    Id: [I; 1447819531, 1659258562, -1663404745, 1252026580],
-                    Quality: "fine",
-                    Won: 1b
-                },
-                {
-                    Design: "knob.99/wrapped_cuff.94/forearm.96/no_spur.109",
-                    From: "Redcrag",
-                    Id: [I; 696033579, 1653949245, -2069367429, -48684882],
-                    Quality: "inferior",
-                    Won: 1b
-                },
-                {
-                    Design: "long_hook.103/plain_cuff.105/stout_bone.101/thorn_spur.107",
-                    From: "Redcrag",
-                    Id: [I; -1003789844, -212252706, -2022184165, -1918327536],
-                    Quality: "plain",
+                    Wearer: [I; 1874082428, 1744324936, -1891025353, 1690295292],
                     Won: 1b
                 }
             ]

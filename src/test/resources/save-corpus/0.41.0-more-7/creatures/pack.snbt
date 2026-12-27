@@ -18,9 +18,9 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '{"text":"Raider raid leader","color":"gold"}',
     DeathTime: 0s,
-    FallDistance: 0.0784f,
+    FallDistance: 0.0f,
     FallFlying: 0b,
     Fire: -1s,
     ForcedAge: 0,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 51.48f,
+    Health: 39.6f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -40,30 +40,30 @@
     LeftHanded: 0b,
     Motion: [
         0.0d,
-        -0.1552320045166016d,
+        -0.0784000015258789d,
         0.0d
     ],
     NeoForgeData: {},
-    OnGround: 0b,
-    Owner: [I; -1179211168, -1095285485, -2005192551, -1781007068],
-    PersistenceRequired: 0b,
+    OnGround: 1b,
+    Owner: [I; 1880701003, 1331842797, -2036621582, -621510054],
+    PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697444.5d,
-        -60.07840000152588d,
-        7764995.5d
+        -7697449.5d,
+        -60.0d,
+        7758874.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 41286L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 37161L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "b9b6aa60-beb7-4513-887b-309995d7fd24",
+            author: "5e5cb862-803f-4e05-befe-59a1c0664b04",
             format: 1,
-            id: "ad775bbc-ee6c-47de-a278-94af0318dbc7",
+            id: "9738cf58-3052-4766-b948-2ffbff81471c",
             name: "Starter",
             parts: [
                 {
@@ -87,12 +87,6 @@
                     mirror: 1b,
                     part: "primordia:eyes_basic",
                     seg: 0.95d
-                },
-                {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:arm_grasper",
-                    seg: 0.8d
                 }
             ],
             spine: {
@@ -115,26 +109,59 @@
                 ]
             }
         },
-        kept_at: -2115857263733235772L,
-        nest: {
-            role: "hauler"
-        },
-        order: "nest",
-        work: {
-            job: "hauler",
-            post: [I; -7697444, -60, 7764993]
-        }
+        order: "follow"
     },
     Rotation: [
-        0.0f,
+        301.99088f,
         0.0f
     ],
     Sitting: 0b,
-    Tags: [
-        "primordia_test"
+    UUID: [I; 518539523, -1719711202, -1282474872, 755919296],
+    active_effects: [
+        {
+            duration: 3792,
+            id: "minecraft:glowing",
+            "neoforge:cures": [
+                "milk",
+                "protected_by_totem"
+            ],
+            show_icon: 0b,
+            show_particles: 0b
+        }
     ],
-    UUID: [I; -770100485, -504478834, -1281100228, -1063647781],
     attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
@@ -142,52 +169,6 @@
         {
             base: 1.0d,
             id: "minecraft:generic.scale"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.attack_damage",
-            modifiers: [
-                {
-                    amount: 0.3d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 39.6d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.3d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
         }
     ],
     id: "primordia:creature"

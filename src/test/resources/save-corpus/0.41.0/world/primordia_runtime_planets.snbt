@@ -15,7 +15,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/gametest-kindle14745/0",
+            id: "primordia:galaxy/gametest-kindle18074/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",
@@ -130,7 +130,7 @@
             hazards: [
                 "no_air"
             ],
-            id: "primordia:galaxy/gametest-kindle214745/0",
+            id: "primordia:galaxy/gametest-kindle218074/0",
             name: "Test Moon",
             palette: {
                 rock: "minecraft:andesite",

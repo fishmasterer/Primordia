@@ -3,9 +3,9 @@
         data_version: 1,
         dim: "minecraft:overworld",
         turn: 30.0f,
-        x: -7697483.5d,
+        x: -7697519.5d,
         y: -58.0d,
-        z: 7759007.5d
+        z: 7759033.5d
     },
     "primordia:captain_gear": {
         data_version: 1,
@@ -30,9 +30,9 @@
         stages: {
             completed: [
                 "tribe",
-                "creature",
+                "civilization",
                 "voyage",
-                "civilization"
+                "creature"
             ],
             creature: {
                 goals: {
@@ -47,9 +47,9 @@
                 },
                 {
                     body: {
-                        author: "b66687a5-38d2-42b3-8733-b249e320d462",
+                        author: "6dad3e54-358f-4692-9e48-0b970a8f6038",
                         format: 1,
-                        id: "afc628a1-bba9-452e-b373-c9d8d731739d",
+                        id: "827defa9-cea7-4970-8812-eb60062b26f3",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -101,9 +101,9 @@
                 },
                 {
                     body: {
-                        author: "b66687a5-38d2-42b3-8733-b249e320d462",
+                        author: "6dad3e54-358f-4692-9e48-0b970a8f6038",
                         format: 1,
-                        id: "afc628a1-bba9-452e-b373-c9d8d731739d",
+                        id: "827defa9-cea7-4970-8812-eb60062b26f3",
                         name: "test-mock-player",
                         parts: [
                             {
@@ -156,20 +156,20 @@
             ]
         },
         unlocked: [
-            "primordia:ears_pointed",
-            "primordia:eyes_basic",
-            "primordia:ears_long",
-            "primordia:ears_round",
             "primordia:leg_stout",
+            "primordia:ears_round",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_pointed",
             "primordia:mouth_basic"
         ]
     },
     "primordia:form": {
         data_version: 2,
         founder: {
-            author: "d35f6ab2-a9f1-4586-b2e4-7c20a0b0c433",
+            author: "ed6c2ab0-8c7d-419a-b95f-a4fce692a246",
             format: 1,
-            id: "2939fa1f-41a5-4afd-a5d7-93a43222a61d",
+            id: "7a5ab6c8-08ee-4e5e-9f90-83d82b3256b0",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -254,9 +254,9 @@
             }
         },
         genome: {
-            author: "d35f6ab2-a9f1-4586-b2e4-7c20a0b0c433",
+            author: "ed6c2ab0-8c7d-419a-b95f-a4fce692a246",
             format: 1,
-            id: "2939fa1f-41a5-4afd-a5d7-93a43222a61d",
+            id: "7a5ab6c8-08ee-4e5e-9f90-83d82b3256b0",
             name: "Skitter",
             paint: {
                 accent: "#A040C0",
@@ -340,22 +340,22 @@
                 ]
             }
         },
-        species: "2939fa1f-41a5-4afd-a5d7-93a43222a61d",
+        species: "7a5ab6c8-08ee-4e5e-9f90-83d82b3256b0",
         stage: "creature"
     },
     "primordia:home": [
         {
             dimension: "minecraft:overworld",
-            pos: [I; -7697434, -59, 7758839]
+            pos: [I; -7697458, -59, 7758722]
         }
     ],
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "7a3e983d-fda7-47f5-9e43-a95ec8fe14d6",
+                    author: "8d4b1ff1-b9d3-4032-bf62-0b8305ff079a",
                     format: 1,
-                    id: "e26710dc-e6f0-4557-b285-bd8be6f6c112",
+                    id: "e17a8b37-9b4e-40b5-b336-152a1f4582a2",
                     name: "test-mock-player",
                     parts: [
                         {
@@ -408,22 +408,7 @@
             {
                 detail: "sample",
                 kind: "part",
-                subject: "primordia:arm_breaker"
-            },
-            {
-                detail: "sample",
-                kind: "part",
                 subject: "primordia:shock_horn"
-            },
-            {
-                detail: "sample",
-                kind: "part",
-                subject: "primordia:stun_gland"
-            },
-            {
-                detail: "sample",
-                kind: "part",
-                subject: "primordia:arm_edge"
             },
             {
                 detail: "sample",
@@ -433,12 +418,12 @@
             {
                 detail: "sample",
                 kind: "part",
-                subject: "primordia:arm_shock"
+                subject: "primordia:beam_organ"
             },
             {
                 detail: "sample",
                 kind: "part",
-                subject: "primordia:beam_organ"
+                subject: "primordia:stun_gland"
             },
             {
                 detail: "sample",
@@ -446,64 +431,24 @@
                 subject: "primordia:rail_spine"
             },
             {
-                detail: "refined",
+                detail: "sample",
                 kind: "part",
-                subject: "primordia:arm_breaker_2"
+                subject: "primordia:arm_edge"
             },
             {
-                detail: "refined",
+                detail: "sample",
                 kind: "part",
-                subject: "primordia:shock_horn_2"
+                subject: "primordia:arm_shock"
+            },
+            {
+                detail: "sample",
+                kind: "part",
+                subject: "primordia:arm_breaker"
             },
             {
                 detail: "refined",
                 kind: "part",
                 subject: "primordia:stun_gland_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_shock_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_edge_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:shock_fan_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:shock_fan_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:beam_organ_2"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_edge_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:arm_shock_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:shock_horn_3"
-            },
-            {
-                detail: "refined",
-                kind: "part",
-                subject: "primordia:stun_gland_3"
             },
             {
                 detail: "refined",
@@ -518,42 +463,97 @@
             {
                 detail: "refined",
                 kind: "part",
-                subject: "primordia:arm_breaker_3"
+                subject: "primordia:arm_breaker_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:stun_gland_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_edge_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:shock_fan_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_edge_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:shock_horn_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:shock_horn_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:beam_organ_2"
             },
             {
                 detail: "refined",
                 kind: "part",
                 subject: "primordia:beam_organ_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_breaker_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_shock_2"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:shock_fan_3"
+            },
+            {
+                detail: "refined",
+                kind: "part",
+                subject: "primordia:arm_shock_3"
             }
         ],
         data_version: 3,
         extras: {
             unread: [
                 "part:primordia:shock_horn",
-                "part:primordia:beam_organ",
-                "part:primordia:stun_gland_2",
-                "part:primordia:stun_gland_3",
-                "part:primordia:rail_spine",
-                "part:primordia:arm_shock_2",
-                "part:primordia:arm_shock_3",
-                "part:primordia:shock_fan",
-                "part:primordia:stun_gland",
-                "part:primordia:beam_organ_2",
-                "part:primordia:shock_horn_2",
-                "part:primordia:arm_edge",
-                "part:primordia:shock_horn_3",
-                "part:primordia:arm_shock",
-                "part:primordia:beam_organ_3",
-                "part:primordia:arm_breaker_2",
-                "part:primordia:arm_breaker_3",
-                "chronicle",
-                "part:primordia:shock_fan_2",
-                "part:primordia:shock_fan_3",
-                "part:primordia:arm_breaker",
-                "part:primordia:arm_edge_2",
-                "part:primordia:arm_edge_3",
+                "part:primordia:rail_spine_3",
                 "part:primordia:rail_spine_2",
-                "part:primordia:rail_spine_3"
+                "part:primordia:arm_edge_3",
+                "part:primordia:arm_edge_2",
+                "part:primordia:arm_breaker",
+                "part:primordia:shock_fan_3",
+                "part:primordia:shock_fan_2",
+                "chronicle",
+                "part:primordia:arm_breaker_3",
+                "part:primordia:arm_breaker_2",
+                "part:primordia:beam_organ_3",
+                "part:primordia:arm_shock",
+                "part:primordia:shock_horn_3",
+                "part:primordia:arm_edge",
+                "part:primordia:shock_horn_2",
+                "part:primordia:beam_organ_2",
+                "part:primordia:stun_gland",
+                "part:primordia:shock_fan",
+                "part:primordia:arm_shock_3",
+                "part:primordia:arm_shock_2",
+                "part:primordia:rail_spine",
+                "part:primordia:stun_gland_3",
+                "part:primordia:stun_gland_2",
+                "part:primordia:beam_organ"
             ]
         },
         parts: {
@@ -598,20 +598,20 @@
     },
     "primordia:nest_progress": {
         data_version: 1,
-        issued_at: 5075L,
+        issued_at: 9002L,
         required_pack: 1,
         scent_level: 2,
         scents_up_to: 2,
         site_dim: "minecraft:overworld",
-        site_x: -7697736,
-        site_z: 7759004
+        site_x: -7697516,
+        site_z: 7759494
     },
     "primordia:tide_pool": {
         data_version: 1,
         parent: {
-            author: "675f3a60-01ed-4f49-8587-c6e911a3e3d1",
+            author: "021cbb7e-3c91-4027-b4dc-d9f3986d652d",
             format: 1,
-            id: "83477e9c-a579-4461-92f9-135d260b1c7b",
+            id: "8bc3d002-46c4-45df-96e5-36f6554c23f3",
             name: "test-mock-player",
             parts: [
                 {
@@ -659,7 +659,7 @@
         },
         pool: {
             dimension: "minecraft:overworld",
-            pos: [I; -7697447, -59, 7758747]
+            pos: [I; -7697435, -59, 7758747]
         }
     }
 }

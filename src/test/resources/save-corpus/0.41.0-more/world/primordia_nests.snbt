@@ -4,15 +4,15 @@
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 89,
+            Food: 6,
             Form: "nest",
-            Level: 5,
+            Level: 2,
             Living: [
                 {
                     Body: {
-                        author: "bbcb0465-3f57-475c-80c8-ab7ce8278a86",
+                        author: "0c7688be-4992-4c62-ad88-c8483c7d7b7a",
                         format: 1,
-                        id: "7a55892e-102c-45c1-8a96-11381f2694c0",
+                        id: "47755f12-685a-4eb9-9765-c6d228fd1c7b",
                         name: "Starter",
                         parts: [
                             {
@@ -64,19 +64,16 @@
                             ]
                         }
                     },
-                    Days: {
-                        healer: 1
-                    },
-                    Id: [I; -359404296, -437500488, -1950596406, -1578214374],
-                    Name: "Piaban",
+                    Id: [I; 2117551219, 988889720, -1747888136, -95459608],
+                    Name: "Dreebroup",
                     Pinned: 1b,
-                    Role: "healer",
-                    Working: "healer"
+                    Role: "gatherer",
+                    Working: "gatherer"
                 }
             ],
-            Owner: [I; -1144322971, 1062684508, -2134332548, -400061818],
-            Pos: -2115877604724088891L,
-            ResidentCap: 6,
+            Owner: [I; 209094846, 1234324578, -1383544760, 1014856570],
+            Pos: -2115857813514522683L,
+            ResidentCap: 3,
             Yard: {
                 Deeds: {
                     Beds: 0,
@@ -87,22 +84,34 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                MealDay: -1L,
-                Watched: 400
+                Land: {
+                    gatherer: {
+                        "minecraft:wheat": 3
+                    }
+                },
+                MealDay: 0L,
+                Morning: {
+                    food: 12
+                },
+                Served: {
+                    7e374473-3af1-4278-97d1-57f8fa4f66e8: {
+                        gatherer: 1
+                    }
+                }
             }
         },
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 38,
+            Food: 88,
             Form: "nest",
-            Level: 3,
+            Level: 4,
             Living: [
                 {
                     Body: {
-                        author: "f5e5b1b0-124d-43a4-be62-61ed33477cb7",
+                        author: "eacbce2b-9386-4994-aa0f-b1f4c55f43d7",
                         format: 1,
-                        id: "cb0ee3bc-c6d9-416f-8ac3-0c055bf56632",
+                        id: "081c5ad9-0155-4630-9c4e-3305bb5f076b",
                         name: "Starter",
                         parts: [
                             {
@@ -154,148 +163,36 @@
                             ]
                         }
                     },
-                    Days: {
-                        builder: 2
-                    },
-                    Id: [I; -1992324085, -1529393673, -1375248799, -1053274029],
+                    Id: [I; -1770975868, -2669068, -1594532495, 1594915473],
                     Name: "Starter",
                     Pinned: 1b,
-                    Role: "builder",
-                    Working: "builder"
+                    Role: "scout",
+                    Working: "scout"
                 }
             ],
-            Owner: [I; -1507100318, -2073015573, -1571407519, -1645706579],
-            Pos: -2115867709119172667L,
-            ResidentCap: 4,
+            Owner: [I; -355742165, -1819915884, -1441811980, -983612457],
+            Pos: -2115861112049299515L,
+            ResidentCap: 5,
             Yard: {
                 Deeds: {
-                    Beds: 1,
+                    Beds: 0,
                     Built: 0,
                     GuardNights: 0,
                     Hatched: 0,
-                    Leads: 0,
+                    Leads: 1,
                     RaidsHeld: 0,
-                    Thrived: 1
+                    Thrived: 0
                 },
-                MealDay: -1L,
-                Morning: {
-                    "minecraft:spider_eye": 1
-                },
-                Moulted: [
-                    [I; -1992324085, -1529393673, -1375248799, -1053274029]
-                ],
-                Store: [
-                    {
-                        Item: {
-                            count: 1,
-                            id: "minecraft:spider_eye"
-                        },
-                        Slot: 0b
+                Followed: 1b,
+                MealDay: 0L,
+                Served: {
+                    96710d84-ffd7-45f4-a0f5-5d715f107a91: {
+                        scout: 2
                     }
-                ],
-                Thriving: 1b,
-                Watched: 1880
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; -1507100318, -2073015573, -1571407519, -1645706579],
-            Pos: -2115874855944704059L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
                 },
-                Forage: "minecraft:cod",
-                MealDay: -1L,
-                Watched: 1720
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; -1507100318, -2073015573, -1571407519, -1645706579],
-            Pos: -2115878429357498427L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                Forage: "minecraft:cod",
-                MealDay: -1L,
-                Watched: 1400
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; -1507100318, -2073015573, -1571407519, -1645706579],
-            Pos: -2115871832287944763L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                MealDay: -1L,
-                Watched: 720
-            }
-        },
-        {
-            Biome: "minecraft:plains",
-            Dim: "minecraft:overworld",
-            Food: 0,
-            Form: "nest",
-            Level: 1,
-            Living: [],
-            Owner: [I; -1704151085, -111197869, -1429329848, 390617428],
-            Pos: -2115874581066526779L,
-            ResidentCap: 2,
-            Yard: {
-                Deeds: {
-                    Beds: 0,
-                    Built: 0,
-                    GuardNights: 0,
-                    Hatched: 0,
-                    Leads: 0,
-                    RaidsHeld: 0,
-                    Thrived: 0
-                },
-                MealDay: -1L,
-                Visitors: [
-                    [I; -991569779, -265009315, -1421546540, -1931507201]
-                ],
-                Watched: 40
+                Told: [
+                    "FOSSIL|-7697418|-59|7758800|"
+                ]
             }
         }
     ]

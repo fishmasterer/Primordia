@@ -3,9 +3,9 @@
         bodies: [
             {
                 body: {
-                    author: "02fee3a6-d609-4589-bdec-c1446b529973",
+                    author: "94e4b4a2-f327-4342-9b64-31ac50f8b666",
                     format: 1,
-                    id: "919bb4eb-dbc2-42a9-9eb4-2308a54b2971",
+                    id: "79dc219b-fae5-423e-802e-d600f8ac78b0",
                     name: "test-mock-player",
                     parts: [
                         {

@@ -23,7 +23,7 @@
                     memories: {}
                 },
                 CanPickUpLoot: 0b,
-                CustomName: '"Liabrag"',
+                CustomName: '"Dreebeeth"',
                 DeathTime: 0s,
                 FallDistance: 0.0f,
                 FallFlying: 0b,
@@ -46,17 +46,17 @@
                 Motion: [
                     0.0d,
                     -0.0784000015258789d,
-                    0.0032462075213094068d
+                    0.0d
                 ],
                 NeoForgeData: {},
                 OnGround: 1b,
-                Owner: [I; -1411748447, -578993794, -1366329696, 618893072],
+                Owner: [I; -577047355, 994591365, -1374630403, 944748579],
                 PersistenceRequired: 1b,
                 PortalCooldown: 0,
                 Pos: [
-                    -7697517.5d,
+                    -7697481.5d,
                     -60.0d,
-                    7758747.378559088d
+                    7758734.083045044d
                 ],
                 PrimordiaCreature: {
                     bond: {
@@ -65,9 +65,9 @@
                     colour_variant: -1,
                     data_version: 2,
                     genome: {
-                        author: "abda6da1-dd7d-417e-ae8f-76a024e38f10",
+                        author: "dd9af4c5-3b48-4285-ae10-cdfd384fb823",
                         format: 1,
-                        id: "20edbc8d-ba4e-433c-9ff6-f4dd6a6a282d",
+                        id: "2abb4e46-7328-4a07-bba6-4d83f4eea75b",
                         name: "Starter",
                         parts: [
                             {
@@ -115,59 +115,59 @@
                     },
                     order: "follow"
                 },
-                PrimordiaGivenName: "Liabrag",
+                PrimordiaGivenName: "Dreebeeth",
                 Rotation: [
-                    6.18824f,
+                    3.3029609f,
                     0.0f
                 ],
                 Sitting: 0b,
-                UUID: [I; 286546063, -621066552, -1826993357, -1985250947],
+                UUID: [I; 915955761, -107853872, -1615308830, 107170717],
                 attributes: [
                     {
-                        base: 0.24d,
-                        id: "minecraft:generic.movement_speed"
-                    },
-                    {
-                        base: 1.0d,
-                        id: "minecraft:generic.scale"
-                    },
-                    {
-                        base: 0.08d,
-                        id: "minecraft:generic.gravity"
-                    },
-                    {
-                        base: 2.0d,
-                        id: "minecraft:generic.attack_damage"
+                        base: 4.0d,
+                        id: "minecraft:generic.armor"
                     },
                     {
                         base: 0.49999999999999994d,
                         id: "minecraft:generic.jump_strength"
                     },
                     {
-                        base: 12.0d,
-                        id: "minecraft:generic.follow_range"
+                        base: 2.0d,
+                        id: "minecraft:generic.attack_damage"
                     },
                     {
-                        base: 4.0d,
-                        id: "minecraft:generic.armor"
-                    },
-                    {
-                        base: 0.0d,
-                        id: "minecraft:generic.oxygen_bonus"
+                        base: 0.08d,
+                        id: "minecraft:generic.gravity"
                     },
                     {
                         base: 1.0d,
                         id: "minecraft:generic.fall_damage_multiplier"
                     },
                     {
+                        base: 1.0d,
+                        id: "minecraft:generic.scale"
+                    },
+                    {
                         base: 39.6d,
                         id: "minecraft:generic.max_health"
+                    },
+                    {
+                        base: 0.24d,
+                        id: "minecraft:generic.movement_speed"
+                    },
+                    {
+                        base: 0.0d,
+                        id: "minecraft:generic.oxygen_bonus"
+                    },
+                    {
+                        base: 12.0d,
+                        id: "minecraft:generic.follow_range"
                     }
                 ]
             },
             Eaten: 0,
             Left: 48000,
-            Owner: [I; -1411748447, -578993794, -1366329696, 618893072],
+            Owner: [I; -577047355, 994591365, -1374630403, 944748579],
             Resident: 0b,
             Well: 0b
         }

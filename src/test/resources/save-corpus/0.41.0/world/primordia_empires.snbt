@@ -208,21 +208,21 @@
         },
         {
             A: "primordia:vashti",
-            B: "town:e20d0858-ab5f-4ef1-8464-315c4294ce42",
+            B: "town:798d0f9f-451f-4f1a-937e-e080a26a041a",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#17"
         },
         {
             A: "primordia:realm_1",
-            B: "town:6ef61242-7872-43ad-baac-335a1a32b206",
+            B: "town:aaf8ac25-9360-4c57-9c7d-37e6fce46710",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#264"
         },
         {
             A: "primordia:realm_2",
-            B: "town:c7fa1ac7-7a0a-4290-9a44-7052d872711d",
+            B: "town:30213755-521f-4881-a238-f2c746034454",
             Day: 0L,
             Kind: "STAR_GIVEN",
             Planet: "#35"
@@ -240,8 +240,9 @@
     Sites: {},
     Stock: {},
     Stores: {
-        "08daf94a-499d-4ebc-a56f-41fc04f589d6|primordia:galaxy/gametest-uber/0": [L; 0L, -100L],
-        "1d26d381-7898-4d23-a11e-9345d75dd70f|primordia:fallow": [L; 0L, 0L],
-        "e2d307b5-5ef0-4a4c-bf8e-a2b3a3ccce73|primordia:fallow": [L; 0L, 0L]
+        "27582251-ae0a-4be3-bfc3-6f1be52eff56|primordia:galaxy/gametest-tint15189/0": [L; 0L, 0L],
+        "87f9840b-1892-4e58-a243-92d0a2d8b36a|primordia:galaxy/gametest-uber/0": [L; 0L, -100L],
+        "94044258-7ce5-4c8e-847f-5f467a823375|primordia:fallow": [L; 0L, 0L],
+        "a81c9870-a3f8-4133-9611-87ea8cb804db|primordia:fallow": [L; 0L, 0L]
     }
 }

@@ -3,9 +3,9 @@
     Species: [
         {
             body: {
-                author: "9d061e64-c483-4f30-8bc1-e8dfb3328bc0",
+                author: "c747360a-ffdc-4b51-a2ff-3d4abc05a1a8",
                 format: 1,
-                id: "6fcf0577-b4b1-4a38-a92a-b945afb441c7",
+                id: "539a0f10-7e66-42e9-aca9-1950a8a3bd15",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -51,11 +51,11 @@
                     ]
                 }
             },
-            founder: "9d061e64-c483-4f30-8bc1-e8dfb3328bc0",
+            founder: "c747360a-ffdc-4b51-a2ff-3d4abc05a1a8",
             founder_body: {
-                author: "9d061e64-c483-4f30-8bc1-e8dfb3328bc0",
+                author: "c747360a-ffdc-4b51-a2ff-3d4abc05a1a8",
                 format: 1,
-                id: "6fcf0577-b4b1-4a38-a92a-b945afb441c7",
+                id: "539a0f10-7e66-42e9-aca9-1950a8a3bd15",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -101,18 +101,18 @@
                     ]
                 }
             },
-            id: "6fcf0577-b4b1-4a38-a92a-b945afb441c7",
+            id: "539a0f10-7e66-42e9-aca9-1950a8a3bd15",
             name: "test-mock-player",
             owners: [
-                "9d061e64-c483-4f30-8bc1-e8dfb3328bc0"
+                "c747360a-ffdc-4b51-a2ff-3d4abc05a1a8"
             ],
             stage: "civilization"
         },
         {
             body: {
-                author: "6b7066d1-63ba-4ccf-a105-01f981370b7b",
+                author: "dd452620-c3a2-4344-ba8e-649f9e2abaf6",
                 format: 1,
-                id: "b6ffd761-5b69-46be-bd94-b5bbfda2ed3c",
+                id: "60ed235c-5d36-4e60-b53d-fe46cd6270f4",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -158,11 +158,11 @@
                     ]
                 }
             },
-            founder: "6b7066d1-63ba-4ccf-a105-01f981370b7b",
+            founder: "dd452620-c3a2-4344-ba8e-649f9e2abaf6",
             founder_body: {
-                author: "6b7066d1-63ba-4ccf-a105-01f981370b7b",
+                author: "dd452620-c3a2-4344-ba8e-649f9e2abaf6",
                 format: 1,
-                id: "b6ffd761-5b69-46be-bd94-b5bbfda2ed3c",
+                id: "60ed235c-5d36-4e60-b53d-fe46cd6270f4",
                 name: "test-mock-player",
                 parts: [
                     {
@@ -208,10 +208,10 @@
                     ]
                 }
             },
-            id: "b6ffd761-5b69-46be-bd94-b5bbfda2ed3c",
+            id: "60ed235c-5d36-4e60-b53d-fe46cd6270f4",
             name: "test-mock-player",
             owners: [
-                "6b7066d1-63ba-4ccf-a105-01f981370b7b"
+                "dd452620-c3a2-4344-ba8e-649f9e2abaf6"
             ],
             stage: "civilization"
         }

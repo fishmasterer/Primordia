@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Jeen"',
+    CustomName: '"Boupap"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -45,7 +45,7 @@
     ],
     NeoForgeData: {
         PrimordiaPractice: {
-            builder: 83L
+            builder: 409L
         },
         PrimordiaPracticeAt: 11400L,
         PrimordiaServedDay: 0L
@@ -54,21 +54,21 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697490.757847867d,
+        -7697513.7902438305d,
         -19.0d,
-        7758906.5d
+        7758907.269225993d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:mutton",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 33206L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 40730L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "2efcbacd-ba6c-41cc-ad10-51b554941918",
+            author: "a2160402-8942-4033-8216-3cdf5c015a8b",
             format: 1,
-            id: "0b22c45f-db7d-471a-a509-109dd570bb7a",
+            id: "01f11188-3c43-4009-99f3-083b59bc413e",
             name: "Starter",
             parts: [
                 {
@@ -114,25 +114,29 @@
                 ]
             }
         },
-        group_owner: "settlement:e889c0e6-92ab-4a88-97fe-8bbd2ebb3f64",
+        group_owner: "settlement:af01942a-4d8e-44fb-85fa-04143da2b2e4",
         order: "follow",
         tribe_tool: "tribe_mallet",
         work: {
             job: "builder",
-            post: [I; -7697493, -19, 7758906]
+            post: [I; -7697517, -19, 7758906]
         }
     },
-    PrimordiaGivenName: "Jeen",
+    PrimordiaGivenName: "Boupap",
     Rotation: [
-        270.0f,
-        -15.002879f
+        308.48685f,
+        -15.68018f
     ],
     Sitting: 0b,
-    UUID: [I; -1613085590, 732841801, -1113653681, 1564135071],
+    UUID: [I; 87920291, 424690299, -1409486965, -1644936375],
     attributes: [
         {
             base: 0.24d,
             id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
             base: 0.0d,
@@ -147,28 +151,24 @@
             id: "minecraft:generic.scale"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 18.0d,
-            id: "minecraft:generic.max_health"
         },
         {
             base: 0.49999999999999994d,
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 4.0d,
             id: "minecraft:generic.armor"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
         }
     ],
     id: "primordia:creature"

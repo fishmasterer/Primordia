@@ -2,18 +2,12 @@
     DataVersion: 9,
     Boards: {},
     Contacts: {
-        "5dc9e24e-b14f-4b9e-a93b-ef14c6f89637|primordia:korrund": {
-            Day: 0L,
-            Player: "test-mock-player"
-        },
-        "primordia:korrund": {
+        "primordia:vashti": {
             Day: 0L,
             Player: "test-mock-player"
         }
     },
-    Dealt: {
-        "5dc9e24e-b14f-4b9e-a93b-ef14c6f89637|primordia:korrund": 0L
-    },
+    Dealt: {},
     Demands: {},
     Embassies: [],
     Land: {
@@ -86,132 +80,132 @@
         }
     },
     Memories: {
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:gloam": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:gloam": {
             Fit: 0,
             Rows: [],
             Synced: -100
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:korrund": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:korrund": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:lumen": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:lumen": {
             Fit: -5,
             Rows: [],
             Synced: -5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_1": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_1": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_10": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_10": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_11": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_11": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_12": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_12": {
             Fit: 10,
             Rows: [],
             Synced: 20
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_13": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_13": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_14": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_14": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_15": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_15": {
             Fit: 10,
             Rows: [],
             Synced: 15
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_16": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_16": {
             Fit: -5,
             Rows: [],
             Synced: -5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_17": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_17": {
             Fit: 10,
             Rows: [],
             Synced: 20
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_18": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_18": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_19": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_19": {
             Fit: -5,
             Rows: [],
             Synced: -5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_2": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_2": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_20": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_20": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_21": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_21": {
             Fit: 0,
             Rows: [],
             Synced: 5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_3": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_3": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_4": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_4": {
             Fit: 10,
             Rows: [],
             Synced: 20
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_5": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_5": {
             Fit: -5,
             Rows: [],
             Synced: -5
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_6": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_6": {
             Fit: 0,
             Rows: [],
             Synced: -10
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_7": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_7": {
             Fit: 10,
             Rows: [],
             Synced: 15
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_8": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_8": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:realm_9": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:realm_9": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:tessellate": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:tessellate": {
             Fit: 0,
             Rows: [],
             Synced: 0
         },
-        "354bcb1c-8ad2-4b61-97e3-47cbe95cc90f|primordia:vashti": {
+        "7dc4a135-d3f1-42b1-b724-77e3ccf92375|primordia:vashti": {
             Fit: 10,
             Rows: [],
             Synced: 20
@@ -222,5 +216,7 @@
     Raided: {},
     ShipLost: {},
     StarGifts: [],
-    Wins: {}
+    Wins: {
+        f54a93e1-85e7-47c7-9c28-b329403b8152: 1
+    }
 }

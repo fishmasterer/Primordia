@@ -1,34 +1,102 @@
 {
     "primordia:evolution": {
         data_version: 2,
-        dna: 300,
-        lifetime_dna: 200,
+        dna: 5050,
+        growth: [
+            "city:06f0fe5e-5708-a16e-90c4-8c936767661f"
+        ],
+        lifetime_dna: 4950,
         stages: {
+            completed: [
+                "creature",
+                "tribe"
+            ],
             creature: {
                 goals: {
-                    nether_lair: {
-                        dealt: 1b
-                    }
+                    apex_dealt: 1b
                 }
-            }
+            },
+            lineage: [
+                {
+                    day: 3L,
+                    detail: "Hatched on land",
+                    mark: "LANDBORN",
+                    stage: "tide_pool"
+                },
+                {
+                    body: {
+                        author: "1010509b-5c10-4766-a50c-069d802fd446",
+                        format: 1,
+                        id: "1aa21430-53f3-4a1b-80de-6d7179391f6d",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    day: 3L,
+                    detail: "0 friendly acts, 0 hunts",
+                    mark: "ADAPTIVE",
+                    stage: "creature"
+                }
+            ]
         },
         unlocked: [
-            "primordia:ears_round",
-            "primordia:eyes_basic",
-            "primordia:ears_long",
-            "primordia:soul_howl",
             "primordia:leg_stout",
-            "primordia:ears_pointed",
-            "primordia:mouth_basic"
+            "primordia:leg_stout_4",
+            "primordia:ears_long",
+            "primordia:eyes_basic",
+            "primordia:ears_round",
+            "primordia:mouth_basic",
+            "primordia:ears_pointed"
         ]
     },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "c0534720-9f24-4228-b0b9-a102714631ad",
+                    author: "6068fda1-5bba-40fc-8b71-1c1ba7757913",
                     format: 1,
-                    id: "c923c082-c178-4414-b1d7-a657c24db783",
+                    id: "4e907ba6-13e3-45a5-8f2d-02e66861ecab",
                     name: "Starter",
                     parts: [
                         {
@@ -79,12 +147,12 @@
         book_given: 1b,
         chronicle: [
             {
-                detail: "ebdd55ec-0065-424f-8a3f-82b49f230da2",
+                detail: "40f05f60-9e19-42f7-8648-91f58e23a99b",
                 kind: "met",
                 subject: "Skitter"
             },
             {
-                detail: "ebdd55ec-0065-424f-8a3f-82b49f230da2",
+                detail: "40f05f60-9e19-42f7-8648-91f58e23a99b",
                 kind: "befriended",
                 subject: "Skitter"
             },
@@ -94,7 +162,7 @@
                 subject: "Friend of the Wild"
             },
             {
-                detail: "ebdd55ec-0065-424f-8a3f-82b49f230da2",
+                detail: "40f05f60-9e19-42f7-8648-91f58e23a99b",
                 kind: "allied",
                 subject: "Skitter"
             },
@@ -104,7 +172,7 @@
                 subject: "primordia:mouth_crusher"
             },
             {
-                detail: "ebdd55ec-0065-424f-8a3f-82b49f230da2",
+                detail: "40f05f60-9e19-42f7-8648-91f58e23a99b",
                 kind: "hunted",
                 subject: "Skitter"
             }
@@ -113,31 +181,32 @@
         dna_by_source: {
             impressing: 57,
             new_species: 5,
-            other: 40
+            other: 70
         },
         extras: {
             tallies: {
                 born_friends: 3
             },
             unread: [
-                "part:primordia:mouth_crusher",
                 "chronicle",
-                "species:ebdd55ec-0065-424f-8a3f-82b49f230da2"
+                "part:primordia:mouth_crusher",
+                "species:40f05f60-9e19-42f7-8648-91f58e23a99b"
             ]
         },
         parts: {
             "primordia:mouth_crusher": "sample"
         },
         species: {
-            ebdd55ec-0065-424f-8a3f-82b49f230da2: {
+            40f05f60-9e19-42f7-8648-91f58e23a99b: {
                 befriended: 3,
                 bond: "ALLIED",
                 hunted: 5,
                 name: "Skitter",
                 pieces: {
+                    "primordia:leg_stout": "given",
                     "primordia:mouth_crusher": "given"
                 },
-                study: 15
+                study: 47
             }
         }
     }

@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Jiam"',
+    CustomName: '"Starter"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -47,25 +47,25 @@
     NoAI: 1b,
     NoGravity: 1b,
     OnGround: 0b,
-    Owner: [I; -1860142045, 704595941, -1611008603, -236844636],
+    Owner: [I; 1859193892, -55361303, -2057610278, 1327489539],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697488.5d,
-        29.0d,
-        7758720.5d
+        -7697496.5d,
+        40.0d,
+        7758993.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:chicken",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 25487L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:glow_berries",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 107095L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "91207c23-29ff-47e5-9ff9-f5a5f1e209a4",
+            author: "6ed10c24-fcb3-40e9-855b-5bda4f1fe203",
             format: 1,
-            id: "81fd4732-d4db-44e1-ae2e-639ee9577b17",
+            id: "ea5d5256-2b8c-46b4-8dd5-861ce1494663",
             name: "Starter",
             parts: [
                 {
@@ -111,36 +111,18 @@
                 ]
             }
         },
-        moult_day: 0L,
         order: "follow"
     },
-    PrimordiaGivenName: "Jiam",
     Rotation: [
-        4.2583313f,
+        2.3519783f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 1883425983, 1324171851, -1992963666, -1435185462],
+    UUID: [I; -978077955, 127746369, -2128851323, -682038132],
     attributes: [
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 1000.0d,
-            id: "minecraft:generic.max_health"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 0.0d,
@@ -148,23 +130,39 @@
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            id: "minecraft:generic.scale"
         },
         {
             base: 0.49999999999999994d,
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.knockback_resistance"
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
+            base: 1000.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
             base: 0.24d,

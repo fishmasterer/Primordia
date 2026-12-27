@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Labreep"',
+    CustomName: '"Dreejoun"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -33,8 +33,8 @@
         {}
     ],
     Health: 995.62305f,
-    HurtByTimestamp: 34,
-    HurtTime: 1s,
+    HurtByTimestamp: 33,
+    HurtTime: 7s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
@@ -46,25 +46,25 @@
     NeoForgeData: {},
     NoAI: 1b,
     OnGround: 1b,
-    Owner: [I; -206948990, 1690782830, -2102913798, -464726601],
+    Owner: [I; 708970767, 688604873, -1921906987, -2147190307],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
         -7697496.5d,
         20.0d,
-        7759023.5d
+        7759062.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:carrot",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 71024L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:chicken",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 51135L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "f3aa3582-64c7-4c6e-82a8-14fae44cd5b7",
+            author: "2a42090f-290b-46c9-8d72-06d5800479dd",
             format: 1,
-            id: "c423d103-b56e-4bc2-8239-4713d7ece39f",
+            id: "9a28248f-bf54-42b3-a4d8-112fea9133a0",
             name: "Starter",
             parts: [
                 {
@@ -110,21 +110,20 @@
                 ]
             }
         },
-        moult_day: 1L,
         order: "follow"
     },
-    PrimordiaGivenName: "Labreep",
+    PrimordiaGivenName: "Dreejoun",
     Rotation: [
-        5.0304236f,
+        6.1814675f,
         0.0f
     ],
     Sitting: 0b,
-    TicksFrozen: 47,
-    UUID: [I; -391466688, 1279216993, -1135688206, -559968001],
+    TicksFrozen: 34,
+    UUID: [I; -1679927949, 938099958, -1106907981, -555155142],
     active_effects: [
         {
-            amplifier: 2b,
-            duration: 36,
+            amplifier: 1b,
+            duration: 37,
             id: "minecraft:slowness",
             "neoforge:cures": [
                 "protected_by_totem",
@@ -135,19 +134,20 @@
     ],
     attributes: [
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed",
-            modifiers: [
-                {
-                    amount: -0.45000001788139343d,
-                    id: "minecraft:effect.slowness",
-                    operation: "add_multiplied_total"
-                }
-            ]
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.scale"
+            id: "minecraft:generic.knockback_resistance"
         },
         {
             base: 0.08d,
@@ -155,39 +155,38 @@
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.knockback_resistance"
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
+            base: 1.0d,
+            id: "minecraft:generic.scale"
         },
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
+            base: 1000.0d,
+            id: "minecraft:generic.max_health"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed",
+            modifiers: [
+                {
+                    amount: -0.30000001192092896d,
+                    id: "minecraft:effect.slowness",
+                    operation: "add_multiplied_total"
+                }
+            ]
         },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 0.0d,
+            id: "primordia:prowess"
         },
         {
-            base: 1000.0d,
-            id: "minecraft:generic.max_health"
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         }
     ],
     id: "primordia:creature"

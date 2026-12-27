@@ -22,7 +22,7 @@
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
-    Fire: 0s,
+    Fire: -1s,
     ForcedAge: 0,
     HandDropChances: [
         0.085f,
@@ -39,28 +39,28 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.0d,
-        0.0d,
-        0.0d
+        0.09299466896221455d,
+        0.1752591668676135d,
+        0.09299466896221455d
     ],
     NeoForgeData: {},
-    NoAI: 1b,
+    NoGravity: 1b,
     OnGround: 0b,
-    PersistenceRequired: 0b,
+    PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697471.5d,
-        -58.0d,
-        7759218.5d
+        -7697519.329680113d,
+        -57.82116411892185d,
+        7759046.670319887d
     ],
     PrimordiaCreature: {
         colour_variant: -1,
         data_version: 2,
-        dwelling: "water",
+        dwelling: "air",
         genome: {
-            author: "0e7ff61c-63b6-489f-b3a9-4fcb36c3e052",
+            author: "00bc2063-b018-4119-bf8f-84e03e12d505",
             format: 1,
-            id: "c2388a31-2367-4a1c-8f4b-0e12c1127293",
+            id: "aac59761-ff54-43fc-8848-a3ac6773edd2",
             name: "Starter",
             parts: [
                 {
@@ -84,6 +84,13 @@
                     mirror: 1b,
                     part: "primordia:eyes_basic",
                     seg: 0.95d
+                },
+                {
+                    angle: 75.0d,
+                    mirror: 1b,
+                    part: "primordia:wing_membrane",
+                    scale: 0.8d,
+                    seg: 0.6d
                 }
             ],
             spine: {
@@ -109,28 +116,52 @@
         order: "follow",
         wild: {
             mark: {
-                Context: "water",
-                Herd: 9302L,
-                Niche: "test_school",
+                Context: "air",
+                Herd: 9494L,
+                Niche: "test_gliders",
                 Rhythm: "diurnal",
-                SpawnedAt: 84950L
+                SpawnedAt: 17306L
             }
         }
     },
     Rotation: [
-        2.3898473f,
+        -45.0f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -771561614, -2063708182, -1228077677, 1981365989],
+    UUID: [I; -1661495293, 568020044, -1149574406, 2004912027],
     attributes: [
+        {
+            base: 0.27999999999999997d,
+            id: "minecraft:generic.movement_speed"
+        },
         {
             base: 2.0d,
             id: "minecraft:generic.attack_damage"
         },
         {
-            base: 12.0d,
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 16.0d,
             id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 0.7d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
             base: 4.0d,
@@ -139,34 +170,6 @@
         {
             base: 39.6d,
             id: "minecraft:generic.max_health"
-        },
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.step_height"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
-        },
-        {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
         }
     ],
     id: "primordia:creature"

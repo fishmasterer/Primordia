@@ -1,37 +1,16 @@
 {
     DataVersion: 1,
     Books: {
-        84cc5b0c-2ce9-4a86-a2c6-475a5dbcd2ae: {
-            Designs: [],
-            Points: {},
-            Skill: 20.0d,
-            Stamina: 130.0d,
-            Weapons: [
-                {
-                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
-                    From: "test",
-                    Id: [I; -1472479659, 129322648, -1443438555, 157126482],
-                    Quality: "plain",
-                    Wearer: [I; -2066982132, 753486470, -1564063910, 1572655790],
-                    Won: 1b
-                }
-            ]
-        },
-        d08fb2ca-684d-47f1-a500-24115b39dd70: {
-            Designs: [],
-            Points: {},
-            Skill: 20.0d,
-            Stamina: 130.0d,
-            Weapons: [
-                {
-                    Design: "fang_spike.100/plain_cuff.100/forearm.100/no_spur.100",
-                    From: "test",
-                    Id: [I; -988992818, -681687478, -1707073613, 1007759192],
-                    Quality: "plain",
-                    Wearer: [I; -795888950, 1749895153, -1526717423, 1530518896],
-                    Won: 1b
-                }
-            ]
+        709b8a3b-f782-4992-89b8-90022dda833c: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                slim_bone: 6.2d
+            },
+            Skill: 21.232343678801556d,
+            Stamina: 110.0d,
+            Weapons: []
         }
     },
     Chiefs: []

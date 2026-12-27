@@ -7,8 +7,8 @@
     },
     "primordia:evolution": {
         data_version: 2,
-        dna: 160,
-        lifetime_dna: 60,
+        dna: 310,
+        lifetime_dna: 210,
         stages: {
             completed: [
                 "tide_pool"
@@ -16,36 +16,36 @@
             lineage: [
                 {
                     body: {
-                        author: "d90184ca-3709-4d5b-b07e-13a5c0dce96b",
+                        author: "be09d000-0ad9-4073-a924-c0e35f7887ae",
                         evolution: {
                             generation: 2
                         },
                         format: 1,
-                        id: "e530ab53-5007-4e18-85f4-8047ea1424aa",
+                        id: "366c41ff-f3ab-4a21-8b7a-d61460f23fb6",
                         name: "test-mock-player",
                         paint: {
-                            accent: "#E8AD87",
-                            base: "#AC4586",
-                            detail: "#1E1219",
+                            accent: "#A5EB80",
+                            base: "#99C937",
+                            detail: "#1D2214",
                             pattern: "stripes"
                         },
                         parts: [
                             {
                                 part: "primordia:fin_tail",
-                                scale: 1.148504093682833d,
+                                scale: 1.0829941356813246d,
                                 seg: 0.0d
                             },
                             {
-                                part: "primordia:mouth_basic",
-                                scale: 0.9506670310734638d,
+                                part: "primordia:mouth_fangs",
+                                scale: 1.0902816428307833d,
                                 seg: 1.0d
                             },
                             {
-                                angle: 26.160462355328296d,
+                                angle: 28.930070277821855d,
                                 mirror: 1b,
                                 part: "primordia:eyes_basic",
-                                scale: 0.975647589798045d,
-                                seg: 0.937837617980521d
+                                scale: 0.9515123369068452d,
+                                seg: 0.9227365558235837d
                             },
                             {
                                 angle: 90.0d,
@@ -63,126 +63,128 @@
                             }
                         ],
                         spine: {
-                            length: 0.7938074831308815d,
+                            length: 0.8428245101314139d,
                             segments: [
                                 {
-                                    radius: 0.114d,
+                                    radius: 0.098d,
                                     t: 0.0d
                                 },
                                 {
-                                    radius: 0.191d,
+                                    radius: 0.235d,
                                     t: 0.5d
                                 },
                                 {
-                                    radius: 0.26d,
+                                    radius: 0.131d,
                                     t: 1.0d
                                 }
                             ]
                         }
                     },
-                    detail: "0 plants, 0 meat",
+                    detail: "0 plants, 188 meat",
                     generation: 2,
-                    mark: "FORAGER",
+                    mark: "STALKER",
                     stage: "tide_pool"
                 }
             ]
         },
         unlocked: [
-            "primordia:mouth_basic",
+            "primordia:mouth_fangs",
+            "primordia:mouth_filter",
+            "primordia:ears_long",
+            "primordia:eyes_stalk",
             "primordia:ears_pointed",
             "primordia:leg_stout",
-            "primordia:ears_long",
-            "primordia:eyes_basic",
             "primordia:fin_tail",
-            "primordia:ears_round"
+            "primordia:mouth_basic",
+            "primordia:fin_dorsal",
+            "primordia:eyes_compound",
+            "primordia:ears_round",
+            "primordia:fin_side",
+            "primordia:eyes_basic"
         ]
     },
     "primordia:form": {
         data_version: 2,
         founder: {
-            author: "732b996b-4ce9-4c38-82db-57cdf2aa8f56",
+            author: "1e1650a4-a65f-4f0d-b6e9-5072b29bd233",
             format: 1,
-            id: "f32ecb59-fef0-4b68-9c3a-de5dac8e56b2",
+            id: "0165dc5c-1c5a-4bda-82b6-40c2236a3d33",
             name: "test-mock-player",
             paint: {
-                accent: "#74E499",
-                base: "#5FA637",
-                detail: "#24301D",
+                accent: "#7A94EE",
+                base: "#3DB788",
+                detail: "#1C2F27",
                 pattern: "spots"
             },
             parts: [
                 {
                     part: "primordia:fin_tail",
-                    scale: 0.9203760168145771d,
+                    scale: 1.2155653391608556d,
                     seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 0.923880109269565d,
+                    scale: 1.121263734753148d,
                     seg: 1.0d
                 },
                 {
-                    angle: 55.85331136643259d,
+                    angle: 44.43241670278848d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 0.996689273595325d,
-                    seg: 0.8881194422420855d
+                    scale: 1.082236271362286d,
+                    seg: 0.8533077497025537d
                 }
             ],
             spine: {
-                length: 1.1559801278220392d,
+                length: 0.6257798060522831d,
                 segments: [
                     {
-                        radius: 0.11d,
+                        radius: 0.142d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.163d,
-                        t: 0.3333333333333333d
+                        radius: 0.275d,
+                        t: 0.5d
                     },
                     {
-                        radius: 0.165d,
-                        t: 0.6666666666666666d
-                    },
-                    {
-                        radius: 0.151d,
+                        radius: 0.216d,
                         t: 1.0d
                     }
                 ]
             }
         },
         genome: {
-            author: "732b996b-4ce9-4c38-82db-57cdf2aa8f56",
+            author: "1e1650a4-a65f-4f0d-b6e9-5072b29bd233",
             evolution: {
                 dnaSpent: 90,
                 generation: 2
             },
             format: 1,
-            id: "f32ecb59-fef0-4b68-9c3a-de5dac8e56b2",
+            id: "0165dc5c-1c5a-4bda-82b6-40c2236a3d33",
             name: "test-mock-player",
             paint: {
-                accent: "#74E499",
-                base: "#5FA637",
-                detail: "#24301D",
+                accent: "#7A94EE",
+                base: "#3DB788",
+                detail: "#1C2F27",
                 pattern: "spots"
             },
             parts: [
                 {
                     part: "primordia:fin_tail",
-                    scale: 0.9203760168145771d,
+                    scale: 1.2155653391608556d,
                     seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 0.923880109269565d,
+                    scale: 1.121263734753148d,
                     seg: 1.0d
                 },
                 {
-                    angle: 55.85331136643259d,
+                    angle: 44.43241670278848d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    scale: 0.996689273595325d,
-                    seg: 0.8881194422420855d
+                    scale: 1.082236271362286d,
+                    seg: 0.8533077497025537d
                 },
                 {
                     angle: 90.0d,
@@ -192,28 +194,24 @@
                 }
             ],
             spine: {
-                length: 1.1559801278220392d,
+                length: 0.6257798060522831d,
                 segments: [
                     {
-                        radius: 0.11d,
+                        radius: 0.142d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.163d,
-                        t: 0.3333333333333333d
+                        radius: 0.275d,
+                        t: 0.5d
                     },
                     {
-                        radius: 0.165d,
-                        t: 0.6666666666666666d
-                    },
-                    {
-                        radius: 0.151d,
+                        radius: 0.216d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        species: "f32ecb59-fef0-4b68-9c3a-de5dac8e56b2",
+        species: "0165dc5c-1c5a-4bda-82b6-40c2236a3d33",
         stage: "tide_pool"
     },
     "primordia:journal": {
@@ -274,7 +272,7 @@
         growth: 60,
         pool: {
             dimension: "minecraft:overworld",
-            pos: [I; -7697447, -59, 7758734]
+            pos: [I; -7697435, -59, 7758734]
         }
     }
 }

@@ -1,48 +1,11 @@
 {
     DataVersion: 13,
     Beacons: [],
-    Climates: [
-        {
-            Day: 0L,
-            Devices: [
-                {
-                    Kind: "water_pump",
-                    Pos: 1000L,
-                    Town: [I; 0, 0, 0, 0]
-                }
-            ],
-            Gauges: [I; 50, 50, 32, 3, 31, 19],
-            Granted: 3,
-            Lands: [],
-            Level: 3,
-            Marked: [I; 0, 0, 0],
-            Marks: [],
-            Owed: [
-                0.0d,
-                0.0d,
-                0.0d
-            ],
-            Planet: "primordia:galaxy/gametest-water12882/0",
-            Pushes: [
-                {
-                    Day: 0L,
-                    Gauge: "water",
-                    Team: [I; 1072583555, 1780370076, -1257087200, 82938334]
-                }
-            ],
-            Resting: 0,
-            Rooted: 0,
-            Round: 1b,
-            Tint: [I; 210, 220, 0],
-            TintDay: -1L,
-            Unfilled: 0,
-            Wet: 1b
-        }
-    ],
+    Climates: [],
     Depots: {},
     Drives: {
-        1aca1773-f867-481c-865a-b862069f1510: [
-            "tool:cloud_seeder"
+        d6fe9383-940a-4c8a-9a0e-2de1927314f9: [
+            "ring2"
         ]
     },
     FindsLit: [],
@@ -51,115 +14,282 @@
             Firsts: [
                 "landed"
             ],
-            Planet: "primordia:galaxy/gametest-adventure-beast/0",
-            Player: [I; 879730160, 2019315409, -2133490263, -1460156885]
-        },
-        {
-            Firsts: [
-                "landed"
-            ],
-            Planet: "primordia:galaxy/gametest-sick-fails9225/0",
-            Player: [I; 353317060, -2041691007, -2097536088, 1695137508]
+            Planet: "primordia:galaxy/gametest-species-tools11552/0",
+            Player: [I; -695445727, -1831713917, -1928107612, -1072270037]
         }
     ],
     GiantsFell: {},
     Kiln: {
-        LitBy: "Emberwick",
-        LitDay: 0L,
-        Players: {
-            b66687a5-38d2-42b3-8733-b249e320d462: "8de95131-bd59-473e-bf98-a132bf48b0ab"
-        },
-        Towns: {
-            e4f6ccc1-164d-47ce-b8a8-3c1a9347834e: "8de95131-bd59-473e-bf98-a132bf48b0ab"
-        },
-        Used: {
-            8de95131-bd59-473e-bf98-a132bf48b0ab: 0
-        }
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
     },
-    LastPlot: 4,
-    Learnt: {},
+    LastPlot: 1,
+    Learnt: {
+        d6fe9383-940a-4c8a-9a0e-2de1927314f9: [
+            "new:bridge",
+            "new:vigil_drive",
+            "seen:afterburner",
+            "seen:barrow_hold_1",
+            "seen:barrow_vault",
+            "seen:bay_door",
+            "seen:bellows_drive_1",
+            "seen:brightseed_reactor_1",
+            "seen:bunk_room",
+            "seen:burr_cannon_1",
+            "seen:burr_repeater_1",
+            "seen:cabin",
+            "seen:cargo_magnet",
+            "seen:cat_paw_gear",
+            "seen:cistern_cell_1",
+            "seen:cockpit",
+            "seen:coffer_hold_1",
+            "seen:coffer_vault_1",
+            "seen:creel_hold_1",
+            "seen:creel_vault_1",
+            "seen:curlew_cockpit_1",
+            "seen:dayfly_engine_1",
+            "seen:deep_hold",
+            "seen:docking_collar",
+            "seen:dome_armoury",
+            "seen:dome_brace",
+            "seen:dome_bunk_room",
+            "seen:dome_cargo_hall",
+            "seen:dome_fins",
+            "seen:dome_galley",
+            "seen:dome_great_nose",
+            "seen:dome_helm_room",
+            "seen:dome_high_cowl",
+            "seen:dome_high_end",
+            "seen:dome_high_run",
+            "seen:dome_high_side_cowl",
+            "seen:dome_high_side_end",
+            "seen:dome_high_side_run",
+            "seen:dome_jets",
+            "seen:dome_low_cowl",
+            "seen:dome_low_side_cowl",
+            "seen:dome_low_side_end",
+            "seen:dome_low_side_run",
+            "seen:dome_nose_cone",
+            "seen:dome_pen",
+            "seen:dome_retro",
+            "seen:dome_side_fins",
+            "seen:dome_stair",
+            "seen:dome_store",
+            "seen:dome_struts",
+            "seen:dome_top_fins",
+            "seen:dome_window",
+            "seen:dome_wing",
+            "seen:drawbridge_bay_door",
+            "seen:ember_engine",
+            "seen:engine_station",
+            "seen:far_drive",
+            "seen:farstep_drive_1",
+            "seen:fin",
+            "seen:finch_cockpit_1",
+            "seen:flask_cell_1",
+            "seen:floodlight",
+            "seen:fuel_scoop",
+            "seen:galley",
+            "seen:gourd_cell_1",
+            "seen:great_gourd_cell_1",
+            "seen:hammerfall_cannon_1",
+            "seen:hammerfall_repeater_1",
+            "seen:handclasp_collar",
+            "seen:handclasp_slim_collar",
+            "seen:hardpoint",
+            "seen:hold",
+            "seen:iron_armoury",
+            "seen:iron_belly",
+            "seen:iron_belly_end",
+            "seen:iron_brace",
+            "seen:iron_bumper",
+            "seen:iron_bumper_end",
+            "seen:iron_bumper_run",
+            "seen:iron_bunk_room",
+            "seen:iron_cargo_hall",
+            "seen:iron_cowl",
+            "seen:iron_fins",
+            "seen:iron_galley",
+            "seen:iron_helm_room",
+            "seen:iron_keel",
+            "seen:iron_pen",
+            "seen:iron_retro",
+            "seen:iron_skid",
+            "seen:iron_slab",
+            "seen:iron_spine_1",
+            "seen:iron_spine_2",
+            "seen:iron_spine_3",
+            "seen:iron_spine_4",
+            "seen:iron_spine_5",
+            "seen:iron_spine_6",
+            "seen:iron_spine_7",
+            "seen:iron_stair",
+            "seen:iron_store",
+            "seen:iron_tail",
+            "seen:iron_wing_1",
+            "seen:iron_wing_1_end",
+            "seen:iron_wing_2",
+            "seen:iron_wing_3",
+            "seen:iron_wing_4",
+            "seen:iron_wing_4_end",
+            "seen:iron_wing_5",
+            "seen:iron_wing_5_end",
+            "seen:kestrel_cockpit_1",
+            "seen:knot_reactor_1",
+            "seen:landing_gear",
+            "seen:lantern_armoury",
+            "seen:lantern_bunk_room",
+            "seen:lantern_cargo_hall",
+            "seen:lantern_cowl",
+            "seen:lantern_cowl_end",
+            "seen:lantern_end_cap",
+            "seen:lantern_feelers",
+            "seen:lantern_galley",
+            "seen:lantern_helm_room",
+            "seen:lantern_mid_cap_1",
+            "seen:lantern_mid_cap_2",
+            "seen:lantern_pen",
+            "seen:lantern_retro",
+            "seen:lantern_service_plate",
+            "seen:lantern_side_cap_1",
+            "seen:lantern_side_cap_2",
+            "seen:lantern_side_retro",
+            "seen:lantern_slope",
+            "seen:lantern_spine_1",
+            "seen:lantern_spine_2",
+            "seen:lantern_stair",
+            "seen:lantern_store",
+            "seen:lantern_tail_cap",
+            "seen:lanternwell_reactor_1",
+            "seen:light_tank",
+            "seen:long_tank",
+            "seen:long_tongue_bay_door",
+            "seen:longthorn_cannon_1",
+            "seen:longthorn_repeater_1",
+            "seen:mantis_cockpit_1",
+            "seen:marlin_engine_1",
+            "seen:marlin_engine_16",
+            "seen:nose",
+            "seen:outrigger_mount_1",
+            "seen:pannier_hold_1",
+            "seen:pannier_vault_1",
+            "seen:parlour_armoury",
+            "seen:parlour_bunk_room",
+            "seen:parlour_cap_aft",
+            "seen:parlour_cap_fore",
+            "seen:parlour_cargo_hall",
+            "seen:parlour_cowl_1",
+            "seen:parlour_cowl_2",
+            "seen:parlour_cowl_3",
+            "seen:parlour_engine_brace_1",
+            "seen:parlour_engine_brace_2",
+            "seen:parlour_engine_mount",
+            "seen:parlour_galley",
+            "seen:parlour_helm_room",
+            "seen:parlour_nose_1",
+            "seen:parlour_nose_2",
+            "seen:parlour_nose_3",
+            "seen:parlour_nose_4",
+            "seen:parlour_nose_5",
+            "seen:parlour_pen",
+            "seen:parlour_retro",
+            "seen:parlour_side_cap",
+            "seen:parlour_stair",
+            "seen:parlour_store",
+            "seen:parlour_tail_cap",
+            "seen:pearl_engine_1",
+            "seen:pearl_engine_2",
+            "seen:pen",
+            "seen:pin_gear_1",
+            "seen:plate",
+            "seen:plating",
+            "seen:puffin_cockpit_1",
+            "seen:pulseheart_reactor_1",
+            "seen:reactor",
+            "seen:sandpiper_gear_1",
+            "seen:scale_armour_1",
+            "seen:scale_armour_2",
+            "seen:scale_cowl_1",
+            "seen:scale_cowl_2",
+            "seen:scale_mast",
+            "seen:skimmer_engine_1",
+            "seen:slipstone_drive_1",
+            "seen:sprint_drive",
+            "seen:star_drive",
+            "seen:tank",
+            "seen:thimble_drive_1",
+            "seen:tool_mount",
+            "seen:truss",
+            "seen:twin_ember",
+            "seen:waterskin_cell_1",
+            "seen:wing",
+            "seen:works_armoury",
+            "seen:works_bumper",
+            "seen:works_bunk_room",
+            "seen:works_cap",
+            "seen:works_cap_aft",
+            "seen:works_cap_fore",
+            "seen:works_cap_mid",
+            "seen:works_cargo_hall",
+            "seen:works_cross_brace",
+            "seen:works_fins",
+            "seen:works_galley",
+            "seen:works_helm_room",
+            "seen:works_lamp_mast",
+            "seen:works_nose_1",
+            "seen:works_nose_2",
+            "seen:works_pen",
+            "seen:works_pipes_1",
+            "seen:works_pipes_2",
+            "seen:works_pipes_fore",
+            "seen:works_riser_1",
+            "seen:works_riser_2",
+            "seen:works_spine",
+            "seen:works_stair",
+            "seen:works_store"
+        ]
+    },
     Outposts: [],
     Pads: {},
-    Plates: {
-        ca790ac2-ad0b-4a9b-af00-b3fc3a9efe9a: 48,
-        d5f7f162-c68f-419a-bcdb-b727b6b3d348: 48
-    },
+    Plates: {},
     Plots: [
         {
             Dim: "minecraft:overworld",
-            Owner: [I; -229139370, 1585073581, -1365935825, -1699810862],
+            Owner: [I; 799265433, 262098193, -1164516197, -36678901],
             Plot: 1,
-            Pos: -2115864410584285242L,
-            Shape: "m1|Mercy|-,-||sick_bay=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; 220604727, -265993623, -1130881854, -788907295],
-            Plot: 2,
-            Pos: -2115867709119062074L,
-            Shape: "m1|Wayfarer|-,-|lift_beam|landing_gear=101,201,203;tool_mount=202;ember_engine=111,311,221;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;cabin=222;tank=223"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; -379718413, -605273792, -2142429543, 1663352649],
-            Plot: 3,
-            Pos: -2115871007653679162L,
-            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
-        },
-        {
-            Dim: "minecraft:overworld",
-            Owner: [I; -166853507, -1539094675, -1775102364, 1385205802],
-            Plot: 4,
-            Pos: -2115871007652933690L,
+            Pos: -2115854514979901498L,
             Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
         }
     ],
     Relics: {
-        Found: {
-            0f0acdf1-c4bd-491f-a0e9-863bb75120bc: {
-                kiln_ash.1: "Hush"
-            },
-            55bd242d-b850-412a-8edc-7de037552b6e: {
-                dead_empires.1: "Fallow"
-            },
-            7c980573-0aab-4be7-955b-42e0f97f7afe: {
-                bone_flutes.2: "Glow woods",
-                drift_glass.2: "Glow woods"
-            },
-            a61e683f-0d49-40be-ab51-dc61b6beaadc: {
-                dead_empires.1: "Fallow"
-            },
-            e493bcb5-7778-4c36-9e3c-26af00b6abef: {
-                kiln_ash.1: "Hush"
-            }
-        },
+        Found: {},
         Paid: {},
-        Spots: {
-            0f0acdf1-c4bd-491f-a0e9-863bb75120bc: [
-                "primordia:hush|waymark:0"
-            ],
-            55bd242d-b850-412a-8edc-7de037552b6e: [
-                "primordia:fallow|waymark:0"
-            ],
-            7c980573-0aab-4be7-955b-42e0f97f7afe: [
-                "primordia:galaxy/gametest-sites/0|site:0",
-                "primordia:galaxy/gametest-sites/0|site:1"
-            ],
-            a61e683f-0d49-40be-ab51-dc61b6beaadc: [
-                "primordia:fallow|waymark:0"
-            ],
-            e493bcb5-7778-4c36-9e3c-26af00b6abef: [
-                "primordia:hush|waymark:0"
-            ]
-        }
+        Spots: {}
     },
     Returns: [],
-    Rooms: [],
-    SetDown: {
-        "primordia:galaxy/gametest-sick-fails9225/0|01f375d4-9391-ade2-738f-cb7d01fc36a5": [
-            [I; 428141941, 681460435, -1296919512, -349703338]
-        ]
-    },
+    Rooms: [
+        {
+            Journey: [],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 3745L,
+                    Who: [I; 799265433, 262098193, -1164516197, -36678901]
+                }
+            ],
+            Plot: 1,
+            Since: -1
+        }
+    ],
     Ships: [],
     SmallTaken: [],
     TeamFinds: [],

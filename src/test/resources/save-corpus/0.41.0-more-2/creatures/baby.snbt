@@ -1,6 +1,6 @@
 {
     AbsorptionAmount: 0.0f,
-    Age: -23995,
+    Age: -1180,
     Air: 300s,
     ArmorDropChances: [
         0.085f,
@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Starter"',
+    CustomName: '"Chiapiak"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,7 +32,7 @@
         {},
         {}
     ],
-    Health: 19.8f,
+    Health: 6.75f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
@@ -48,119 +48,139 @@
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697505.5d,
-        -58.0d,
-        7758879.5d
+        -7697496.650325132d,
+        -60.0d,
+        7764981.446847896d
     ],
     PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:salmon",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 67532L, 0L, 0L, -9223372036854775808L, 0L]
+        },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "c601f978-2b98-4760-ac46-23f94009e8ce",
+            author: "2277dd6f-8547-40a3-9da7-cf583f471f24",
+            evolution: {
+                generation: 2
+            },
             format: 1,
-            id: "6eaede55-5823-4b07-b07d-d9284d96757e",
-            name: "Starter",
+            id: "6bf10edb-180e-4d42-9c98-4241cc09a113",
+            name: "test-mock-player",
+            paint: {
+                accent: "#92DD84",
+                base: "#9EBC61",
+                detail: "#1B1F12",
+                pattern: "gradient"
+            },
             parts: [
                 {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.25d
-                },
-                {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.75d
+                    part: "primordia:fin_tail",
+                    scale: 1.0665118130294162d,
+                    seg: 0.0d
                 },
                 {
                     part: "primordia:mouth_basic",
+                    scale: 1.1269018647980273d,
                     seg: 1.0d
                 },
                 {
-                    angle: 30.0d,
+                    angle: 43.467527413143245d,
                     mirror: 1b,
                     part: "primordia:eyes_basic",
-                    seg: 0.95d
+                    scale: 0.9442408218281333d,
+                    seg: 0.8597025436237986d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 0.5533920595629161d,
                 segments: [
                     {
-                        radius: 0.25d,
+                        radius: 0.135d,
                         t: 0.0d
                     },
                     {
-                        pitch: -5.0d,
-                        radius: 0.4d,
+                        radius: 0.273d,
                         t: 0.5d
                     },
                     {
-                        pitch: 10.0d,
-                        radius: 0.25d,
+                        radius: 0.223d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        order: "follow",
-        wild: {
-            mark: {
-                Context: "land",
-                Herd: 6301L,
-                Niche: "test",
-                Rhythm: "diurnal",
-                SpawnedAt: 18105L
-            }
-        }
+        group_owner: "settlement:1d824d80-cb5d-4d1a-9039-36a3ef8a52b3",
+        grow_ticks: 1200,
+        order: "follow"
     },
+    PrimordiaGivenName: "Chiapiak",
     Rotation: [
-        3.391938f,
+        239.8626f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; -1277640676, -1166065636, -1446045923, 2039792542],
+    UUID: [I; -960021360, 669402963, -1680481249, -682822873],
     attributes: [
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 19.8d,
+            base: 9.0d,
             id: "minecraft:generic.max_health"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
         },
         {
             base: 12.0d,
             id: "minecraft:generic.follow_range"
         },
         {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 4.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.scale"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage"
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         }
     ],
     id: "primordia:creature"

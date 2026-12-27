@@ -189,20 +189,13 @@
                         garrison: 12,
                         index: 0,
                         memories: {
-                            "player:3ee695e0-0add-4b20-9ba3-f1e4006af571": [
+                            "player:65203c52-a691-4fc0-b7f9-3252a6014638": [
                                 {
                                     by: "",
                                     day: 0L,
-                                    kind: "destroyed",
+                                    kind: "harmed",
                                     times: 1,
-                                    value: -15.0d
-                                },
-                                {
-                                    by: "",
-                                    day: 0L,
-                                    kind: "panicked",
-                                    times: 1,
-                                    value: -10.0d
+                                    value: -20.0d
                                 },
                                 {
                                     by: "",
@@ -214,9 +207,16 @@
                                 {
                                     by: "",
                                     day: 0L,
-                                    kind: "harmed",
+                                    kind: "panicked",
                                     times: 1,
-                                    value: -20.0d
+                                    value: -10.0d
+                                },
+                                {
+                                    by: "",
+                                    day: 0L,
+                                    kind: "destroyed",
+                                    times: 1,
+                                    value: -15.0d
                                 }
                             ]
                         },
@@ -224,7 +224,7 @@
                         nation: 0,
                         rows: -1,
                         seen: [
-                            "player:3ee695e0-0add-4b20-9ba3-f1e4006af571"
+                            "player:65203c52-a691-4fc0-b7f9-3252a6014638"
                         ],
                         size: "CITY",
                         wall: 100,

@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Skitter"',
+    CustomName: '"Driadrag"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -32,71 +32,61 @@
         {},
         {}
     ],
-    Health: 77.44f,
+    Health: 63.36f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -5.393686933515271E-5d,
-        0.03297518624410683d,
-        -0.016107954822214016d
+        -0.012165800603165054d,
+        0.08477032237997534d,
+        -0.0028088493471024934d
     ],
     NeoForgeData: {},
     OnGround: 0b,
-    Owner: [I; -1179211168, -1095285485, -2005192551, -1781007068],
+    Owner: [I; 578280815, -2058927965, -1649946792, 1061625636],
     PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697443.487941952d,
-        -60.75114483502575d,
-        7764995.402191489d
+        -7697492.657094715d,
+        -60.53512051624008d,
+        7764982.45908972d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 20L, 0L, 49627L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:melon_slice",
+            times: [L; 0L, -4611686018427387904L, 20L, 0L, 53329L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "b9b6aa60-beb7-4513-887b-309995d7fd24",
+            author: "2277dd6f-8547-40a3-9da7-cf583f471f24",
             format: 1,
-            id: "da706b1c-231e-484d-916c-99d3e16eb551",
-            name: "Skitter",
-            paint: {
-                accent: "#A040C0",
-                base: "#2E2A44",
-                detail: "#101018",
-                pattern: "spots"
-            },
+            id: "084a3e75-a1f5-4f08-995a-266692044668",
+            name: "Starter",
             parts: [
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.15d
+                    seg: 0.25d
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.5d
+                    seg: 0.75d
                 },
                 {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.85d
-                },
-                {
-                    part: "primordia:mouth_crusher",
-                    scale: 0.9d,
+                    part: "primordia:mouth_basic",
                     seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
                 },
                 {
                     angle: 90.0d,
@@ -106,7 +96,7 @@
                 }
             ],
             spine: {
-                length: 1.8d,
+                length: 1.2d,
                 segments: [
                     {
                         radius: 0.25d,
@@ -125,36 +115,56 @@
                 ]
             }
         },
-        kept_at: -2115857263733235772L,
+        kept_at: -2115870457872822332L,
         nest: {
-            role: "hunter"
+            role: "hauler"
         },
-        order: "nest"
+        order: "nest",
+        work: {
+            job: "hauler",
+            post: [I; -7697492, -60, 7764980]
+        }
     },
+    PrimordiaGivenName: "Driadrag",
     Rotation: [
-        179.2468f,
+        138.2847f,
         0.0f
     ],
     Sitting: 0b,
     Tags: [
         "primordia_test"
     ],
-    UUID: [I; 73443593, 308692191, -1114437912, 541413281],
+    UUID: [I; 932558318, 1245135864, -1767036555, -732454673],
     attributes: [
         {
-            base: 0.26d,
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.6d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.24d,
             id: "minecraft:generic.movement_speed"
         },
         {
             base: 1.0d,
-            id: "minecraft:generic.scale"
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
-        {
-            base: 7.0d,
+            base: 4.0d,
             id: "minecraft:generic.attack_damage",
             modifiers: [
                 {
@@ -165,35 +175,20 @@
             ]
         },
         {
-            base: 0.5399999999999999d,
-            id: "minecraft:generic.jump_strength"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
         },
         {
-            base: 9.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 6.0d,
+            base: 4.0d,
             id: "minecraft:generic.armor"
         },
         {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
-        },
-        {
             base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            id: "minecraft:generic.scale"
         },
         {
-            base: 48.400000000000006d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.6d,
-                    id: "primordia:owner_level",
-                    operation: "add_multiplied_base"
-                }
-            ]
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
         }
     ],
     id: "primordia:creature"

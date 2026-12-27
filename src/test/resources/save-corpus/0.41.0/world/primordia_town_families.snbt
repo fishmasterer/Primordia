@@ -1,7 +1,7 @@
 {
     DataVersion: 2,
     Towns: {
-        250ce08f-9c98-40e7-9781-75b1d02b1b9d: {
+        10aa805b-c564-4a90-ba5c-aa35af247dc6: {
             Kept: [],
             Lived: {},
             Names: {},
@@ -9,7 +9,15 @@
             Size: "VILLAGE",
             Waiting: []
         },
-        4c6acfd6-a2e0-4c4f-8dc9-7af154afbf12: {
+        1d824d80-cb5d-4d1a-9039-36a3ef8a52b3: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "TOWN",
+            Waiting: []
+        },
+        2a2d89b8-43aa-40d9-9a9e-5d7e0966ad51: {
             Kept: [],
             Lived: {},
             Names: {},
@@ -17,7 +25,7 @@
             Size: "VILLAGE",
             Waiting: []
         },
-        637af149-3143-4c8f-b092-758a0a974fe5: {
+        3ff2a959-3a89-4ab8-b375-3eae4e4d22c1: {
             Kept: [],
             Lived: {},
             Names: {},
@@ -25,150 +33,129 @@
             Size: "VILLAGE",
             Waiting: []
         },
-        6e82665d-4940-446e-b594-8a00e5450fce: {
-            Kept: [],
-            Lived: {},
-            Names: {},
-            People: {},
-            Size: "VILLAGE",
-            Waiting: []
-        },
-        813b3b2b-b3e1-4cf1-8197-c9ffc231c047: {
+        429ab9a0-8818-4f53-bada-2a53b3b4f9cc: {
             Kept: [],
             Lived: {},
             Names: {},
             People: {
-                14b23a0b-48ed-443f-9687-c423cdefe6fe: {
-                    Days: 1,
-                    Good: "",
-                    Job: "scout"
-                },
-                2641cbaa-a1fe-4ebd-9220-c6038ed72412: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hauler"
-                },
-                31e8c2c7-1f97-4c51-89ea-938645c985b8: {
-                    Days: 1,
-                    Good: "",
-                    Job: "builder"
-                },
-                33403cc8-07cd-421d-9500-0400adacab93: {
-                    Days: 1,
-                    Good: "",
-                    Job: "builder"
-                },
-                46e4ffd0-2bbe-4c91-9211-fa6e172429bb: {
-                    Days: 1,
-                    Good: "",
-                    Job: "miner"
-                },
-                56a64130-2c55-4e2c-9fa9-21e00c4ce6c0: {
-                    Days: 1,
-                    Good: "",
+                2394728a-cc06-4a74-ab9b-d702c1e94505: {
+                    Days: 5,
+                    Good: "gatherer",
                     Job: "gatherer"
-                },
-                59964ac4-2133-4789-bb99-f5d9f0ae4cff: {
-                    City: "80d29777-4627-c56e-b7c8-c54e82655a1f",
+                }
+            },
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        4c46a457-28b7-4ca8-a0b6-65d6a3a719e0: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        6472c9a0-b596-4755-8b0a-df73c9505c68: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        7118d15f-8bed-4020-a82c-449570295081: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        723de93c-5d2d-41b5-b7b5-dd41a9356be5: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Waiting: [
+                {
+                    City: "d57f3e4f-487a-f4eb-07c5-6d16bb5acb60",
+                    Count: 3
+                }
+            ]
+        },
+        7f3aca3b-7b5e-4f6f-aa38-ec3565589a4c: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        968bbd1b-d05a-4bed-8fa1-455d88f40e5f: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        b6ead3a6-d00a-45fb-9b6f-237ad37c718e: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        bd797b8b-7302-4d4e-b3a9-9a3ec540a50a: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        c779ad2a-9621-4179-b764-310abdb69244: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {},
+            Size: "VILLAGE",
+            Waiting: []
+        },
+        c99b009b-e94d-4d9c-957c-83ddda62310b: {
+            Kept: [],
+            Lived: {},
+            Names: {},
+            People: {
+                0b25b1b4-3005-4123-9920-f985dd10037f: {
+                    City: "69c512e1-405c-65e4-8470-6448728babcd",
                     Days: 0,
                     Good: "",
                     Job: ""
                 },
-                6306f165-fcae-4acc-b9b2-a65c798e2502: {
-                    Days: 1,
+                6d56f93c-1037-4cdf-9118-317fa83e3ef4: {
+                    City: "69c512e1-405c-65e4-8470-6448728babcd",
+                    Days: 0,
                     Good: "",
-                    Job: "builder"
+                    Job: ""
                 },
-                688bc8a8-aefd-4404-8064-01d8b37ade42: {
-                    Days: 1,
+                e129152e-66ce-4f3c-9245-90a763b6b7a1: {
+                    City: "69c512e1-405c-65e4-8470-6448728babcd",
+                    Days: 0,
                     Good: "",
-                    Job: "hauler"
-                },
-                724107e1-de7a-48f7-a66e-c79bd37abc47: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hauler"
-                },
-                7f2538f0-a66e-4c0e-8c59-82dd7b98ef6c: {
-                    Days: 1,
-                    Good: "",
-                    Job: "crier"
-                },
-                83570277-79e6-48b8-82f6-1be153365519: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hunter"
-                },
-                8a3d1599-bc5b-4c7d-b65c-58c1e70650ad: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hunter"
-                },
-                93deae66-032e-4c6d-8235-5827db4e3095: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hunter"
-                },
-                9dec75f3-f02d-4592-94d8-17292223db81: {
-                    Days: 1,
-                    Good: "",
-                    Job: "miner"
-                },
-                a6226cbb-649f-42b3-a00f-df34f9099c64: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hunter"
-                },
-                b0132b5b-b89e-43e6-9040-df304479955b: {
-                    Days: 1,
-                    Good: "",
-                    Job: "miner"
-                },
-                b99c868e-201c-45b9-b34c-e0c9ccc8a7ce: {
-                    Days: 1,
-                    Good: "",
-                    Job: "builder"
-                },
-                c49d6851-b6c6-493e-a26f-f837179b1b7b: {
-                    Days: 1,
-                    Good: "",
-                    Job: "gatherer"
-                },
-                ce8214d6-9e6f-482f-8638-93049d288964: {
-                    Days: 1,
-                    Good: "",
-                    Job: "gatherer"
-                },
-                d1c56c6f-926f-497f-86dc-fdf094c1676b: {
-                    Days: 1,
-                    Good: "",
-                    Job: "hunter"
-                },
-                f026b6cd-6436-49fc-a16c-e61105440337: {
-                    Days: 1,
-                    Good: "",
-                    Job: "gatherer"
-                },
-                f2682e61-6927-47ad-a41a-8997271663c3: {
-                    Days: 1,
-                    Good: "",
-                    Job: "gatherer"
-                },
-                f66772e4-0423-400a-850f-02e5eaef481c: {
-                    Days: 1,
-                    Good: "",
-                    Job: "builder"
-                },
-                fbfbd2ed-4092-4cdc-8752-d75f9494492a: {
-                    Days: 1,
-                    Good: "",
-                    Job: "gatherer"
+                    Job: ""
                 }
             },
-            Size: "GREAT_CITY",
-            Waiting: []
+            Size: "VILLAGE",
+            Waiting: [
+                {
+                    City: "69c512e1-405c-65e4-8470-6448728babcd",
+                    Count: 6
+                }
+            ]
         },
-        8d7ccfaa-196f-4e0a-86be-822ddb600f73: {
+        cf9afe8e-fde1-4109-bc5b-3f7fc5f9901f: {
             Kept: [],
             Lived: {},
             Names: {},
@@ -176,7 +163,7 @@
             Size: "VILLAGE",
             Waiting: []
         },
-        96818b1a-db95-4032-8b72-25ab5a52b5c8: {
+        d5b3a895-bebf-46f8-a46c-494a19f1b7cf: {
             Kept: [],
             Lived: {},
             Names: {},
@@ -184,7 +171,7 @@
             Size: "VILLAGE",
             Waiting: []
         },
-        ac6dfb40-49b6-4612-abbe-1aa4d43c8303: {
+        d683ca42-e5a3-4996-8d8c-fa45890bf3b2: {
             Kept: [],
             Lived: {},
             Names: {},
@@ -192,23 +179,48 @@
             Size: "VILLAGE",
             Waiting: []
         },
-        b4836091-65b4-44b0-b039-de73fe1c991c: {
+        e218c3c3-5be8-4408-9342-58a26712c269: {
             Kept: [],
             Lived: {},
             Names: {},
             People: {},
-            Size: "VILLAGE",
-            Waiting: []
+            Waiting: [
+                {
+                    Count: 1
+                },
+                {
+                    Count: 1
+                }
+            ]
         },
-        bfb0716d-77ec-4419-a869-cc33a5b33bef: {
-            Kept: [],
+        e7f5717a-3a2b-4888-8684-db83f073387e: {
+            Kept: [
+                "dig"
+            ],
             Lived: {},
-            Names: {},
-            People: {},
+            Names: {
+                "NORTH_EAST:0:2": {
+                    Nth: 2,
+                    Word: "clay"
+                }
+            },
+            People: {
+                96eeeb07-cc65-4a1b-af86-083db92f870d: {
+                    City: "16b8bdcd-0b3d-c878-c74a-45e72d9071f1",
+                    Days: 0,
+                    Good: "miner",
+                    Job: ""
+                }
+            },
             Size: "VILLAGE",
-            Waiting: []
+            Waiting: [
+                {
+                    City: "16b8bdcd-0b3d-c878-c74a-45e72d9071f1",
+                    Count: 4
+                }
+            ]
         },
-        fe7e91bb-d754-47e0-a3c1-788ebcd7238b: {
+        ecf08bca-52db-411a-844f-a2ab888fb9de: {
             Kept: [],
             Lived: {},
             Names: {},

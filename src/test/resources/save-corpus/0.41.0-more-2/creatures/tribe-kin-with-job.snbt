@@ -18,7 +18,7 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Dreedroup"',
+    CustomName: '"Liadriap"',
     DeathTime: 0s,
     FallDistance: 0.0f,
     FallFlying: 0b,
@@ -39,34 +39,34 @@
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.0d,
+        0.008344134369382295d,
         -0.0784000015258789d,
-        0.0d
+        0.03786358898551321d
     ],
     NeoForgeData: {
-        PrimordiaPracticeAt: 1494L,
-        PrimordiaServedDay: 0L
+        PrimordiaPracticeAt: 50419L,
+        PrimordiaServedDay: 1L
     },
     OnGround: 1b,
-    Owner: [I; -345331572, 1745044612, -1274961745, 405258243],
+    Owner: [I; 578280815, -2058927965, -1649946792, 1061625636],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697494.5d,
+        -7697490.486954004d,
         -60.0d,
-        7758786.5d
+        7764984.804205275d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:apple",
-            times: [L; 0L, -4611686018427387904L, 40L, 0L, 20018L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:mutton",
+            times: [L; 0L, -4611686018427387904L, 160L, 0L, 65900L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "eb6aa88c-6803-4484-b401-a0af1827c003",
+            author: "2277dd6f-8547-40a3-9da7-cf583f471f24",
             format: 1,
-            id: "a16b9290-5f74-4a52-af83-b24213fb6b51",
+            id: "18a3fecc-2b68-4b67-885d-ed16ff3c82e4",
             name: "Starter",
             parts: [
                 {
@@ -90,6 +90,12 @@
                     mirror: 1b,
                     part: "primordia:eyes_basic",
                     seg: 0.95d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    seg: 0.8d
                 }
             ],
             spine: {
@@ -112,66 +118,41 @@
                 ]
             }
         },
-        group_owner: "settlement:7ee39d7f-f70c-4a24-bdd4-a1f369029c74",
+        group_owner: "settlement:1d824d80-cb5d-4d1a-9039-36a3ef8a52b3",
+        moult_day: 1L,
         order: "follow",
         work: {
-            job: "guard",
-            post: [I; -7697493, -59, 7758789]
+            job: "builder",
+            post: [I; -7697497, -60, 7764980]
         }
     },
-    PrimordiaGivenName: "Dreedroup",
+    PrimordiaGivenName: "Liadriap",
     Rotation: [
-        3.6464272f,
+        256.81168f,
         0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 1868316337, -1119467735, -1917021389, -401187597],
+    UUID: [I; 1372236941, 582566377, -1876034737, -1203980894],
     attributes: [
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 2.0d,
-            id: "minecraft:generic.attack_damage",
-            modifiers: [
-                {
-                    amount: 0.04570550347600255d,
-                    id: "primordia:guard_kit_damage",
-                    operation: "add_multiplied_base"
-                }
-            ]
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
         },
         {
             base: 0.0d,
             id: "primordia:gathering"
         },
         {
-            base: 18.0d,
-            id: "minecraft:generic.max_health",
-            modifiers: [
-                {
-                    amount: 0.04570550347600255d,
-                    id: "primordia:guard_kit_health",
-                    operation: "add_multiplied_base"
-                }
-            ]
-        },
-        {
-            base: 0.0d,
-            id: "primordia:prowess"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
-        },
-        {
-            base: 0.0d,
-            id: "primordia:hardiness"
-        },
-        {
-            base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 0.0d,
@@ -182,20 +163,28 @@
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
-        },
-        {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 4.0d,
+            id: "minecraft:generic.attack_damage"
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
         }
     ],
     id: "primordia:creature"

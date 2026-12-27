@@ -6,21 +6,27 @@
         0.085f,
         0.085f,
         0.085f,
-        0.085f
+        1.0f
     ],
     ArmorItems: [
         {},
         {},
         {},
-        {}
+        {
+            components: {
+                "minecraft:damage": 3
+            },
+            count: 1,
+            id: "minecraft:iron_helmet"
+        }
     ],
     Brain: {
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Chekren"',
+    CustomName: '"Nybo"',
     DeathTime: 0s,
-    FallDistance: 0.0f,
+    FallDistance: 0.7684762f,
     FallFlying: 0b,
     Fire: -1s,
     ForcedAge: 0,
@@ -34,156 +40,212 @@
     ],
     Health: 1.0f,
     HurtByTimestamp: 0,
-    HurtTime: 8s,
+    HurtTime: 5s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
         0.0d,
-        -0.0784000015258789d,
+        -0.37663049823865513d,
         0.0d
     ],
-    NeoForgeData: {},
-    OnGround: 1b,
+    NeoForgeData: {
+        PrimordiaBattle: 1,
+        PrimordiaBattleHealer: 0b,
+        PrimordiaBattleMade: 1b,
+        PrimordiaOut: 1200
+    },
+    OnGround: 0b,
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697447.5d,
-        -60.0625d,
-        7765036.5d
+        -7697493.5d,
+        -59.768476202412984d,
+        7758960.612524122d
     ],
     PrimordiaCreature: {
-        bond: {
-            favourite: "minecraft:mutton",
-            times: [L; 0L, -4611686018427387904L, 0L, 0L, 56802L, 0L, 0L, -9223372036854775808L, 0L]
-        },
-        colour_variant: -1,
-        combat: {
-            downed_ticks: 1197
-        },
+        colour_variant: 1172,
         data_version: 2,
         genome: {
-            author: "b9b6aa60-beb7-4513-887b-309995d7fd24",
-            evolution: {
-                generation: 2
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8096650395526916d,
+                head_tall: 0.875433492229996d,
+                head_wide: 1.0532968461412717d
             },
             format: 1,
-            id: "740167e9-336b-42dd-b616-a7486c0eb474",
-            name: "test-mock-player",
+            id: "b57c402d-1195-559d-feaf-aed6728ebee9",
+            name: "Nybo",
             paint: {
-                accent: "#DAA7C2",
-                base: "#8A3A90",
-                detail: "#2F1D31",
-                pattern: "spots"
+                accent: "#F3E7C8",
+                base: "#B98A52",
+                detail: "#5E3A1E",
+                pattern: "calm"
             },
             parts: [
                 {
-                    part: "primordia:fin_tail",
-                    scale: 1.0817833908327454d,
-                    seg: 0.0d
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.834286690007084d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.1147247236943254d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.7495996126281776d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.2406623273714337d
+                    }
                 },
                 {
                     part: "primordia:mouth_basic",
-                    scale: 1.1260227855526876d,
-                    seg: 1.0d
+                    scale: 0.6871229372714683d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 0.845086006932745d,
+                        width: 0.9913568047068906d
+                    }
                 },
                 {
-                    angle: 53.89683302341365d,
+                    angle: 330.60303252141716d,
                     mirror: 1b,
-                    part: "primordia:eyes_basic",
-                    scale: 1.092737086740682d,
-                    seg: 0.8258093192926995d
+                    part: "primordia:eyes_slit",
+                    scale: 0.5789933424123523d,
+                    seg: 0.95d
                 },
                 {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.3d
-                },
-                {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    scale: 0.8d,
-                    seg: 0.7d
-                },
-                {
-                    angle: 100.0d,
-                    mirror: 1b,
-                    part: "primordia:arm_claw",
-                    seg: 0.75d
+                    part: "primordia:kit_home_sabrecat",
+                    scale: 0.7555399553515625d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 1.0477092752765247d
+                    }
                 }
             ],
             spine: {
-                length: 0.8818727494812874d,
+                length: 1.5488569084707031d,
                 segments: [
                     {
-                        radius: 0.089d,
+                        pitch: 9.82640745840817d,
+                        radius: 0.03764098814175655d,
                         t: 0.0d
                     },
                     {
-                        radius: 0.206d,
-                        t: 0.5d
+                        pitch: 3.5210421631672135d,
+                        radius: 0.08679728847720641d,
+                        t: 0.2d
                     },
                     {
-                        radius: 0.13d,
+                        pitch: -1.5985694247642916d,
+                        radius: 0.15157920923508322d,
+                        t: 0.4d
+                    },
+                    {
+                        pitch: -5.021981331844048d,
+                        radius: 0.23747586571915297d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: 1.233562032695942d,
+                        radius: 0.2195837725742954d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: 7.464308633016303d,
+                        radius: 0.19083016978086678d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 7.464308633016303d,
+                        radius: 0.20004617315970272d,
                         t: 1.0d
                     }
                 ]
             }
         },
-        group_owner: "settlement:813b3b2b-b3e1-4cf1-8197-c9ffc231c047",
-        order: "follow"
+        order: "follow",
+        wild: {
+            memory: {
+                1e02029b-ff56-4805-9b5e-5b9ae172d083: -30
+            }
+        }
     },
-    PrimordiaGivenName: "Chekren",
     Rotation: [
-        297.24078f,
-        -30.0f
+        6.089496f,
+        0.0f
     ],
     Sitting: 0b,
-    UUID: [I; 1540948740, -350992296, -1941883104, -118380546],
+    UUID: [I; 719102509, 1813791367, -2143826830, 127015176],
     attributes: [
         {
-            base: 0.27d,
-            id: "minecraft:generic.movement_speed"
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
+            base: 4.0d,
+            id: "minecraft:generic.armor",
+            modifiers: [
+                {
+                    amount: -1.0d,
+                    id: "primordia:guard_gear_armour",
+                    operation: "add_value"
+                }
+            ]
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.armor_toughness"
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 8.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
             base: 0.49999999999999994d,
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 0.0d,
+            id: "minecraft:generic.knockback_resistance"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 39.6d,
+            id: "minecraft:generic.max_health"
         },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.fall_damage_multiplier"
+            base: 14.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: 0.03902379265991059d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
         },
         {
-            base: 16.0d,
-            id: "minecraft:generic.max_health"
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
         }
     ],
-    id: "primordia:creature"
+    id: "primordia:creature",
+    "neoforge:spawn_type": "NATURAL"
 }

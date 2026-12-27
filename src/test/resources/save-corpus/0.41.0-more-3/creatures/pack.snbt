@@ -18,9 +18,9 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Bran"',
+    CustomName: '"Lol"',
     DeathTime: 0s,
-    FallDistance: 0.0f,
+    FallDistance: 0.0184464f,
     FallFlying: 0b,
     Fire: -1s,
     ForcedAge: 0,
@@ -32,65 +32,77 @@
         {},
         {}
     ],
-    Health: 1.0f,
+    Health: 77.44f,
     HurtByTimestamp: 0,
-    HurtTime: 2s,
+    HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        0.0d,
-        0.0d,
-        0.0d
+        -0.002441767817927442d,
+        -0.019757120630741136d,
+        -3.168028350663574E-4d
     ],
-    NeoForgeData: {},
-    NoAI: 1b,
+    NeoForgeData: {
+        PrimordiaPracticeAt: 50419L,
+        PrimordiaServedDay: 1L
+    },
     OnGround: 0b,
-    Owner: [I; -1144322971, 1062684508, -2134332548, -400061818],
+    Owner: [I; 578280815, -2058927965, -1649946792, 1061625636],
     PersistenceRequired: 1b,
     PortalCooldown: 0,
     Pos: [
-        -7697516.5d,
-        -59.0d,
-        7758711.5d
+        -7697491.262380141d,
+        -60.24609237690492d,
+        7764981.967961471d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:salmon",
-            times: [L; 0L, -4611686018427387904L, 100L, 0L, 24932L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:cod",
+            times: [L; 0L, -4611686018427387904L, 140L, 0L, 66659L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
-        combat: {
-            downed_ticks: 100000
-        },
         data_version: 2,
+        elements: {
+            clock: 0.03333333333333333d
+        },
         genome: {
-            author: "bbcb0465-3f57-475c-80c8-ab7ce8278a86",
+            author: "2277dd6f-8547-40a3-9da7-cf583f471f24",
             format: 1,
-            id: "935450e9-919e-4dfb-80ad-55352eb79feb",
-            name: "Starter",
+            id: "3e8c3565-03af-4832-9d65-6d883aec5c70",
+            name: "Skitter",
+            paint: {
+                accent: "#A040C0",
+                base: "#2E2A44",
+                detail: "#101018",
+                pattern: "spots"
+            },
             parts: [
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    seg: 0.25d
+                    scale: 0.8d,
+                    seg: 0.15d
                 },
                 {
                     angle: 90.0d,
                     mirror: 1b,
                     part: "primordia:leg_stout",
-                    seg: 0.75d
+                    scale: 0.8d,
+                    seg: 0.5d
                 },
                 {
-                    part: "primordia:mouth_basic",
-                    seg: 1.0d
-                },
-                {
-                    angle: 30.0d,
+                    angle: 90.0d,
                     mirror: 1b,
-                    part: "primordia:eyes_basic",
-                    seg: 0.95d
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.85d
+                },
+                {
+                    part: "primordia:mouth_crusher",
+                    scale: 0.9d,
+                    seg: 1.0d
                 },
                 {
                     angle: 90.0d,
@@ -100,7 +112,7 @@
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 1.8d,
                 segments: [
                     {
                         radius: 0.25d,
@@ -119,55 +131,86 @@
                 ]
             }
         },
-        order: "follow"
+        moult_day: 1L,
+        order: "follow",
+        work: {
+            job: "builder",
+            post: [I; -7697497, -60, 7764980]
+        }
     },
-    PrimordiaGivenName: "Bran",
+    PrimordiaGivenName: "Lol",
     Rotation: [
-        4.9178543f,
-        0.0f
+        304.99774f,
+        -31.355999f
     ],
     Sitting: 0b,
-    UUID: [I; -1061839120, -114277556, -1483193798, -674556457],
+    UUID: [I; 1206559352, 78463269, -1888829613, -1147482179],
     attributes: [
         {
-            base: 0.24d,
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 48.400000000000006d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.6d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 9.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:gathering"
+        },
+        {
+            base: 0.26d,
             id: "minecraft:generic.movement_speed"
         },
         {
             base: 0.0d,
-            id: "minecraft:generic.oxygen_bonus"
+            id: "primordia:charisma"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 1.0d,
-            id: "minecraft:generic.scale"
-        },
-        {
-            base: 12.0d,
-            id: "minecraft:generic.follow_range"
+            base: 7.0d,
+            id: "minecraft:generic.attack_damage",
+            modifiers: [
+                {
+                    amount: 0.6d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
         },
         {
             base: 0.08d,
             id: "minecraft:generic.gravity"
         },
         {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
+            base: 6.0d,
+            id: "minecraft:generic.armor"
         },
         {
-            base: 0.49999999999999994d,
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.5399999999999999d,
             id: "minecraft:generic.jump_strength"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.attack_damage"
-        },
-        {
-            base: 4.0d,
-            id: "minecraft:generic.armor"
+            base: 0.0d,
+            id: "primordia:prowess"
         }
     ],
     id: "primordia:creature"

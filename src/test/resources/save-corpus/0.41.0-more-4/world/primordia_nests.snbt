@@ -8,8 +8,8 @@
             Form: "nest",
             Level: 1,
             Living: [],
-            Owner: [I; -2133515743, -1201189909, -1286141147, -1390834690],
-            Pos: -2115874581066846267L,
+            Owner: [I; -198751831, -1286780289, -1098625001, -7253907],
+            Pos: -2115861112049619003L,
             ResidentCap: 2,
             Yard: {
                 Deeds: {
@@ -21,22 +21,132 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 30
+                    }
+                },
                 MealDay: -1L,
-                Watched: 160
+                Watched: 600
             }
         },
         {
             Biome: "minecraft:plains",
             Dim: "minecraft:overworld",
-            Food: 6,
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; 1557463477, -1754905551, -1262027669, 63935252],
+            Pos: -2115858638148464699L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 24
+                    }
+                },
+                MealDay: -1L,
+                Watched: 600
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; 1418022635, -590790548, -1535098051, 578961189],
+            Pos: -2115865235218178107L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                MealDay: -1L,
+                Watched: 600
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; -311582410, 1883587219, -1120224050, -148571584],
+            Pos: -2115865235218124859L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                MealDay: -1L,
+                Watched: 600
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; 35437438, 1016152103, -1260594701, -1737661139],
+            Pos: -2115855339613474875L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                MealDay: -1L,
+                Watched: 600
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
             Form: "nest",
             Level: 2,
             Living: [
                 {
                     Body: {
-                        author: "2fc6ff72-a238-44c1-bf7c-0e9577c13403",
+                        author: "9ac3518c-1d20-436d-970d-ffe1912d8d0d",
                         format: 1,
-                        id: "c5304ac2-5b6e-47b6-9751-f1f373e425e9",
+                        id: "9d3bde3a-e41c-488c-a577-ce84a1050239",
                         name: "Starter",
                         parts: [
                             {
@@ -88,20 +198,16 @@
                             ]
                         }
                     },
-                    Id: [I; 940881542, -2128854127, -1652756707, -376357774],
-                    Name: "Jajag",
-                    Pinned: 1b,
+                    Id: [I; 620672694, -363314644, -1649117060, 2029172246],
+                    Name: "Starter",
                     Role: "gatherer",
                     Working: "gatherer"
                 }
             ],
-            Owner: [I; 801570674, -1573370687, -1082388843, 2009150467],
-            Pos: -2115871007654055995L,
+            Owner: [I; -1698475636, 488653677, -1760690207, -1859285747],
+            Pos: -2115877604723716155L,
             ResidentCap: 3,
             Yard: {
-                Brought: {
-                    food: 6
-                },
                 Deeds: {
                     Beds: 0,
                     Built: 0,
@@ -111,13 +217,8 @@
                     RaidsHeld: 0,
                     Thrived: 0
                 },
-                Land: {
-                    gatherer: {
-                        "minecraft:wheat": 3
-                    }
-                },
-                MealDay: -1L,
-                Watched: 80
+                Forage: "minecraft:cod",
+                MealDay: -1L
             }
         }
     ]

@@ -18,9 +18,9 @@
         memories: {}
     },
     CanPickUpLoot: 0b,
-    CustomName: '"Leebrag"',
+    CustomName: '"Strider"',
     DeathTime: 0s,
-    FallDistance: 0.0f,
+    FallDistance: 0.09023002f,
     FallFlying: 0b,
     Fire: -1s,
     ForcedAge: 0,
@@ -32,61 +32,56 @@
         {},
         {}
     ],
-    Health: 39.6f,
+    Health: 28.6f,
     HurtByTimestamp: 0,
     HurtTime: 0s,
     InLove: 0,
     Invulnerable: 0b,
     LeftHanded: 0b,
     Motion: [
-        -0.052057582534840975d,
-        -0.0784000015258789d,
-        0.043062021017604896d
+        0.0d,
+        -0.07718401644269136d,
+        0.0d
     ],
     NeoForgeData: {},
-    OnGround: 1b,
-    Owner: [I; -308809322, -1504031019, -1351780170, -271674423],
-    PersistenceRequired: 1b,
+    OnGround: 0b,
+    Owner: [I; 578280815, -2058927965, -1649946792, 1061625636],
+    PersistenceRequired: 0b,
     PortalCooldown: 0,
     Pos: [
-        -7697458.768822363d,
-        -60.0d,
-        7758710.86398903d
+        -7697490.5d,
+        -60.90034881260361d,
+        7764982.5d
     ],
     PrimordiaCreature: {
         bond: {
-            favourite: "minecraft:sweet_berries",
-            times: [L; 0L, -4611686018427387904L, 320L, 0L, 19357L, 0L, 0L, -9223372036854775808L, 0L]
+            favourite: "minecraft:mutton",
+            times: [L; 0L, -4611686018427387904L, 20L, 0L, 40481L, 0L, 0L, -9223372036854775808L, 0L]
         },
         colour_variant: -1,
         data_version: 2,
         genome: {
-            author: "ed97f196-a65a-4ed5-af6d-78b6efce93c9",
+            author: "2277dd6f-8547-40a3-9da7-cf583f471f24",
             format: 1,
-            id: "38ffdc0e-2c5d-419d-a249-2c655df15315",
-            name: "Starter",
+            id: "5d58c025-0e93-4749-a75b-56780fbfdd28",
+            name: "Strider",
+            paint: {
+                accent: "#E0E0C0",
+                base: "#3E6B5A",
+                detail: "#1E2A24",
+                pattern: "belly"
+            },
             parts: [
                 {
                     angle: 90.0d,
                     mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.25d
-                },
-                {
-                    angle: 90.0d,
-                    mirror: 1b,
-                    part: "primordia:leg_stout",
-                    seg: 0.75d
+                    part: "primordia:leg_fast",
+                    scale: 1.2d,
+                    seg: 0.5d
                 },
                 {
                     part: "primordia:mouth_basic",
                     seg: 1.0d
-                },
-                {
-                    angle: 30.0d,
-                    mirror: 1b,
-                    part: "primordia:eyes_basic",
-                    seg: 0.95d
                 },
                 {
                     angle: 90.0d,
@@ -96,7 +91,7 @@
                 }
             ],
             spine: {
-                length: 1.2d,
+                length: 1.0d,
                 segments: [
                     {
                         radius: 0.25d,
@@ -115,71 +110,75 @@
                 ]
             }
         },
-        kept_at: -2115861112049672251L,
-        moult_day: 0L,
+        kept_at: -2115870457872822332L,
         nest: {
-            pin: "hauler",
-            role: "hauler"
+            role: "gatherer"
         },
-        order: "nest",
-        work: {
-            carried: [
-                {
-                    count: 1,
-                    id: "minecraft:oak_log"
-                }
-            ],
-            job: "hauler",
-            post: [I; -7697458, -59, 7758709]
-        }
+        order: "nest"
     },
-    PrimordiaGivenName: "Leebrag",
     Rotation: [
-        49.14264f,
-        0.0f
+        0.0f,
+        40.0f
     ],
     Sitting: 0b,
-    UUID: [I; -330557948, -1026339185, -1497449282, -983342058],
+    Tags: [
+        "primordia_test"
+    ],
+    UUID: [I; 586178576, -1057665516, -1764686034, 965257037],
     attributes: [
-        {
-            base: 0.08d,
-            id: "minecraft:generic.gravity"
-        },
         {
             base: 0.0d,
             id: "minecraft:generic.oxygen_bonus"
         },
         {
-            base: 12.0d,
+            base: 22.0d,
+            id: "minecraft:generic.max_health",
+            modifiers: [
+                {
+                    amount: 0.3d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 8.0d,
             id: "minecraft:generic.follow_range"
         },
         {
-            base: 4.0d,
-            id: "minecraft:generic.attack_damage"
+            base: 0.28d,
+            id: "minecraft:generic.movement_speed"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.fall_damage_multiplier"
         },
         {
-            base: 0.49999999999999994d,
-            id: "minecraft:generic.jump_strength"
-        },
-        {
             base: 4.0d,
-            id: "minecraft:generic.armor"
+            id: "minecraft:generic.attack_damage",
+            modifiers: [
+                {
+                    amount: 0.3d,
+                    id: "primordia:owner_level",
+                    operation: "add_multiplied_base"
+                }
+            ]
         },
         {
-            base: 39.6d,
-            id: "minecraft:generic.max_health"
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.armor"
         },
         {
             base: 1.0d,
             id: "minecraft:generic.scale"
         },
         {
-            base: 0.24d,
-            id: "minecraft:generic.movement_speed"
+            base: 0.52d,
+            id: "minecraft:generic.jump_strength"
         }
     ],
     id: "primordia:creature"

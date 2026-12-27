@@ -1,34 +1,11 @@
 {
-    "primordia:evolution": {
-        data_version: 2,
-        dna: 145,
-        lifetime_dna: 45,
-        stages: {
-            creature: {
-                goals: {
-                    alpha_species: [
-                        "b57c402d-1195-559d-feaf-aed6728ebee9"
-                    ]
-                }
-            }
-        },
-        unlocked: [
-            "primordia:acid_sac",
-            "primordia:ears_long",
-            "primordia:eyes_basic",
-            "primordia:ears_round",
-            "primordia:mouth_basic",
-            "primordia:ears_pointed",
-            "primordia:leg_stout"
-        ]
-    },
     "primordia:journal": {
         bodies: [
             {
                 body: {
-                    author: "a0080012-d4db-49f1-88f9-7e4e847f9739",
+                    author: "c7339da2-02af-4a0a-84a1-d44cb429af43",
                     format: 1,
-                    id: "0cd5fc10-9ead-4411-8d56-44cd85ba3585",
+                    id: "c723dfb8-fad1-4381-80bb-0c7a27a70784",
                     name: "Starter",
                     parts: [
                         {
