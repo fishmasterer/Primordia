@@ -157,6 +157,11 @@ look, up to 64 blocks, and a drag draws the line they stand in; right click send
 wheel changes shape; Q follow, E charge, R hold, F fall back (held a second: leave the field), C shots, G back to their captain. A tap calls everyone
 to you. Marks on the ground show each one's place before the button is let go, red where nobody can stand.
 
+While the key is held the screen shows, without a panel (`docs/ui-kit.md`, "The thin style"): the letters down the left, what each mouse button would do now
+under the crosshair (Attack only when an enemy is looked at), a small map top right, and along the bottom each sort of troop with its number, pennant,
+how many stand and what it is doing. In a narrow window with many sorts only the one picked says what it is doing. `./gradlew runClient -Pshots=orders`
+takes pictures of it and of the map at three sizes, also with all seven sorts.
+
 Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
 orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
 are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
