@@ -2168,7 +2168,7 @@
  "primordia.ui.journal.guide.abilities.4": "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.",
  "primordia.ui.journal.guide.social.title": "Social stance",
  "primordia.ui.journal.guide.social.0": "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
- "primordia.ui.journal.guide.social.1": "Get close to a wild creature and stand still until it has made up its mind. Then its body shows its mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call in the pause, a swelling light for a Glow, and sniffing for its favourite food. A shy one wants you low and still. Each right answer brings it a step closer.",
+ "primordia.ui.journal.guide.social.1": "Stand still near a wild creature until its body shows its mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If it's shy, crouch and keep still. Right answers bring it closer.",
  "primordia.ui.journal.guide.social.2": "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
  "primordia.ui.journal.guide.social.3": "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
  "primordia.ui.journal.guide.pack.title": "Your pack",

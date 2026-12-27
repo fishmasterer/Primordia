@@ -161,7 +161,7 @@ public final class JournalGuide {
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
-                    "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
+                    "Stand still near a wild creature until its body shows its mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If it's shy, crouch and keep still. Right answers bring it closer.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
                     "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. Your Journal shows where you stand, under Species.")),
