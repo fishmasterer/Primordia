@@ -11,13 +11,14 @@ Sizes are left to the game: tier horns, spikes and tail clubs are drawn bigger a
 legs, arms, mouths and bodies never grow. The added pieces use a new strip of the texture below the old one.
 Mouths keep their muzzle size and get no sabres; mouth_fangs in particular wants a hand pass over these.
 
-Run from the repo root: python3 tools/art/make_tiers.py
+Run from the repo root: python3 tools/art/make_tiers.py [part ...]
 """
 import copy
 import json
 import os
 import re
 import shutil
+import sys
 
 from PIL import Image
 
@@ -317,12 +318,13 @@ FAMILY = {"leg": add_leg, "arm": add_arm, "mouth": add_mouth, "wing": add_wing}
 
 
 def main():
+    wanted = sys.argv[1:]  # only these parts, or every one
     made = []
     for f in sorted(os.listdir(DATA)):
         text = open(os.path.join(DATA, f)).read()
         m = re.search(r'"tiers"\s*:\s*(\d)', text)
         part = f[:-5]
-        if not m or part in HAND_TIERS or not os.path.isdir(os.path.join(ART, part)):
+        if not m or wanted and part not in wanted or part in HAND_TIERS or not os.path.isdir(os.path.join(ART, part)):
             continue
         slot = re.search(r'"slot"\s*:\s*"([^"]+)"', text).group(1)
         geo = json.load(open(os.path.join(ART, part, "geo.json")))

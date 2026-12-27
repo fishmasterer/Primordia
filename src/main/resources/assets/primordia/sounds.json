@@ -3252,6 +3252,410 @@
       }
     ]
   },
+  "battle.horn_ours": {
+    "subtitle": "subtitles.primordia.battle.horn_ours",
+    "sounds": [
+      {
+        "name": "primordia:battle/horn_ours1",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_ours2",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_ours3",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_ours4",
+        "weight": 12,
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "battle.horn_theirs": {
+    "subtitle": "subtitles.primordia.battle.horn_theirs",
+    "sounds": [
+      {
+        "name": "primordia:battle/horn_theirs1",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_theirs2",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_theirs3",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_theirs4",
+        "weight": 12,
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "battle.horn_broken": {
+    "subtitle": "subtitles.primordia.battle.horn_broken",
+    "sounds": [
+      {
+        "name": "primordia:battle/horn_broken1",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_broken2",
+        "weight": 12,
+        "attenuation_distance": 160
+      },
+      {
+        "name": "primordia:battle/horn_broken3",
+        "weight": 12,
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "battle.call_go": {
+    "subtitle": "subtitles.primordia.battle.call_go",
+    "sounds": [
+      {
+        "name": "primordia:battle/call_go1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go1",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go2",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go3",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_go3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "battle.call_hold": {
+    "subtitle": "subtitles.primordia.battle.call_go",
+    "sounds": [
+      {
+        "name": "primordia:battle/call_hold1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold1",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold2",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold3",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_hold3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "battle.call_back": {
+    "subtitle": "subtitles.primordia.battle.call_go",
+    "sounds": [
+      {
+        "name": "primordia:battle/call_back1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back1",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back2",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back3",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/call_back3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "battle.roar": {
+    "subtitle": "subtitles.primordia.battle.roar",
+    "sounds": [
+      {
+        "name": "primordia:battle/roar1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar1",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar2",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar3",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar4",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar4",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/roar4",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "battle.cheer": {
+    "subtitle": "subtitles.primordia.battle.cheer",
+    "sounds": [
+      {
+        "name": "primordia:battle/cheer1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer1",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer2",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer3",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer4",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer4",
+        "weight": 4,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "primordia:battle/cheer4",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "battle.din": {
+    "subtitle": "subtitles.primordia.battle.din",
+    "sounds": [
+      {
+        "name": "primordia:battle/din1",
+        "weight": 12,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/din2",
+        "weight": 12,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:battle/din3",
+        "weight": 12,
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "vehicle.design": {
     "subtitle": "subtitles.primordia.vehicle.design",
     "sounds": [

@@ -290,11 +290,54 @@ public final class WildDesigns {
             extras++;
         }
         // And a coat picked for a sculpted hide, the species' own for good, which its climate then pales or sands.
+        dressed = fitted(dressed, kindOf(kit.id()), lookup);
         List<Paint> coats = Coats.HOME.get(kindOf(kit.id()));
         Paint coat = climate.coat(coats.get(Math.floorMod(g.id().hashCode(), coats.size())));
         return new Genome(dressed.format(), dressed.id(), dressed.name(), dressed.author(), dressed.segments(), dressed.spineLength(), dressed.parts(), coat,
                 dressed.generation(), dressed.dnaSpent(), dressed.build());
     }
+
+    /** A body thinner than this is a small animal's, and one thicker than {@link #HEAVY_GIRTH} is a heavy one's. */
+    private static final double SMALL_GIRTH = 0.24, HEAVY_GIRTH = 0.5;
+    /** The shortest spine that is not a small animal's, whatever its girth: a long thin body is an eel's or a hunter's. */
+    private static final double SMALL_LENGTH = 1.6;
+
+    /**
+     * The species with its muzzle, legs and tail end sized to its body, each a little its own by the species' id: a mammal's
+     * muzzle is short, a reptile's long, a small body has thin legs and a heavy one short ones. A cowl of
+     * hair sits on the head and not along the back. Only looks change: if the new legs would give the body other
+     * traits (BodyTraits) or break a limit, the old ones stay.
+     */
+    public static Genome fitted(Genome g, String kind, PartLookup lookup) {
+        long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
+        boolean small = g.spineLength() < SMALL_LENGTH && g.maxRadius() < SMALL_GIRTH, heavy = g.maxRadius() > HEAVY_GIRTH;
+        double wide = small ? 0.8 : switch (kind) { case "amphibian" -> 1.14; case "reptile" -> 1.0; case "bird" -> 0.8; default -> 0.92; };
+        double far = small ? 0.72 : switch (kind) { case "amphibian" -> 0.8; case "reptile", "bird" -> 1.2; default -> 0.95; };
+        wide *= 0.92 + 0.16 * own(seed, 1);
+        far *= 0.88 + 0.24 * own(seed, 2);
+        double tail = Math.max(PartShape.MIN_LENGTH, Math.min(1, g.spineLength() / 3.2)) * (small ? 0.8 : 1);
+        double legLong = small ? 0.9 : heavy ? 0.85 : 1.35 + 0.25 * own(seed, 3), legWide = small ? 0.62 : heavy ? 0.85 : 1;
+        List<PartPlacement> faces = new ArrayList<>(), all = new ArrayList<>();
+        for (PartPlacement p : g.parts()) {
+            PartDefinition d = lookup.get(p.partId()).orElse(null);
+            PartPlacement q = p;
+            if (d != null && d.slot().is(PartSlot.MOUTH)) q = p.withShape(p.shape().withLength(far).withWidth(wide));
+            else if (p.partId().contains(":tail_")) q = p.withShape(p.shape().withLength(Math.max(PartShape.MIN_LENGTH, tail)));
+            else if (p.partId().endsWith(":head_cowl")) q = GenomeEdits.withSeg(p, 0.94);
+            faces.add(q);
+            // Never so long that the body counts as long-legged, which is a trait.
+            all.add(d == null || !d.slot().is(PartSlot.LEG) || heavy && g.spineLength() < SMALL_LENGTH ? q : p.withShape(p.shape().withWidth(legWide)
+                    .withLength(Math.min(legLong, (dev.primordia.core.part.BodyTraits.LONG_LEGS - 0.01) / p.scale()))));
+        }
+        for (List<PartPlacement> parts : List.of(all, faces)) {
+            Genome sized = g.withParts(parts);
+            if (valid(sized, lookup) && dev.primordia.core.part.BodyTraits.of(sized, lookup).equals(dev.primordia.core.part.BodyTraits.of(g, lookup))) return sized;
+        }
+        return g;
+    }
+
+    /** A species' own number from 0 to 1, always the same. */
+    private static double own(long seed, int k) { return new SplittableRandom(seed * 31 + k).nextDouble(); }
 
     private static Genome shrunk(Genome g) {
         return sized(g, 0.9, 0.85, 0.8);

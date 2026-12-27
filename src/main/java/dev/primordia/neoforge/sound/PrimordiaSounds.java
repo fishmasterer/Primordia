@@ -251,6 +251,24 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GUARD_POST = register("guard.post");
     /** Guard shoots. */
     public static final DeferredHolder<SoundEvent, SoundEvent> GUARD_SHOOT = register("guard.shoot");
+    /** Your horn sounds. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_HORN_OURS = register("battle.horn_ours");
+    /** Enemy horn sounds. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_HORN_THEIRS = register("battle.horn_theirs");
+    /** Army breaks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_HORN_BROKEN = register("battle.horn_broken");
+    /** Captain answers. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_CALL_GO = register("battle.call_go");
+    /** Captain answers. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_CALL_HOLD = register("battle.call_hold");
+    /** Captain answers. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_CALL_BACK = register("battle.call_back");
+    /** Troops roar. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_ROAR = register("battle.roar");
+    /** Troops cheer. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_CHEER = register("battle.cheer");
+    /** Armies clash. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_DIN = register("battle.din");
     /** Vehicle design saved. */
     public static final DeferredHolder<SoundEvent, SoundEvent> WORKSHOP_DESIGN = register("vehicle.design");
     /** Vehicle built. */
