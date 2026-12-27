@@ -64,7 +64,8 @@ place's sheet, click how it is held and pick a name.
 ## Lords and castles
 
 In a war lords besiege castles as they besiege cities (`docs/sieges.md`, "Lords who besiege"), alone or with an army (`docs/lord-armies.md`), raid the tribes of castles, come to defend their own, and leave
-troops in one that has few. A castle is never a side's last place, and taking it makes no side bigger, so neither of those rules holds a lord back.
+troops in one that has few. In peace they also ride to and from the castles they hold, as they walk the roads of their city.
+No robbers lie in wait within 300 blocks of a castle that has guards, whoever holds it; that number is ours. A castle is never a side's last place, and taking it makes no side bigger, so neither of those rules holds a lord back.
 One that a player's town holds is left alone, as its cities are.
 
 ## Buying and selling one
@@ -98,7 +99,7 @@ the bell before the keep.
 
 ## Not built yet
 
-- Lords' patrols round their castle.
+- Keeping enemy caravans off the land round a castle.
 - A say for the member who holds a place in how it is run.
 - Resting, feeding and leaving captives there.
 - Its gate on another side than south.

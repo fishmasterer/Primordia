@@ -199,6 +199,12 @@ public final class Castles {
         }
     }
 
+    /** Whether a castle's guards keep robbers from a spot, whoever holds it. */
+    public static boolean watched(MinecraftServer server, String dim, double x, double z) {
+        long today = WorldClock.day(server);
+        return RivalCityData.get(server).castles().stream().anyMatch(c -> c.placed() && c.dim().equals(dim) && Math.hypot(c.x() - x, c.z() - z) <= RivalCityRules.CASTLE_WATCH && c.guards(today) > 0);
+    }
+
     // ---- who watches ------------------------------------------------------------------------------------------------
 
     /** The role of a guard shown on its walls. */

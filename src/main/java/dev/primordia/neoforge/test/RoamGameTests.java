@@ -612,6 +612,12 @@ public final class RoamGameTests {
         Set<UUID> all = Set.of(at.a.id(), at.b.id(), id);
         try {
             RealmWars.forTestsWar(server, at.a.id(), at.b.id());
+            Roamer theirs = Roamers.forTestsLord(server, at.b.id(), at.b.x() + 10, at.b.z());
+            helper.assertTrue(Roamers.forTestsWants(server, at.b.id()).stream().anyMatch(x -> x.same(Goal.PATROL, id)), "Its lord rides out to it");
+            Roamers.forTestsForget(server, Set.of(at.b.id()));
+            String dim = castle.dim();
+            helper.assertTrue(theirs.lord() && dev.primordia.neoforge.civ.rival.Castles.watched(server, dim, castle.x() + 200, castle.z()) && !dev.primordia.neoforge.civ.rival.Castles.watched(server, dim, castle.x() + 5000, castle.z()),
+                    "and robbers keep away from its walls");
             helper.assertTrue(RealmWars.atWar(server, at.a.id(), id) && !data.all().contains(castle), "It is in its lord's war, and no city");
             Roamer lord = Roamers.forTestsLord(server, at.a.id(), castle.x() - 80, castle.z());
             var home = lord.roster().stacks().get(0).home();

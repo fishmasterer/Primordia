@@ -41,6 +41,9 @@ public final class RivalCityRules {
         return q;
     }
 
+    /** How far round a castle no robbers lie in wait, while anybody guards it. */
+    public static final int CASTLE_WATCH = 300;
+
     /** A castle stands no further than this from the city whose lord holds it. */
     public static final int CASTLE_REACH = 560;
 

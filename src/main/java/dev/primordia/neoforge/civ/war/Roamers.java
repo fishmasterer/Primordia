@@ -640,8 +640,10 @@ public final class Roamers {
         }
         // One in an army is not called away: its leader goes on weighing the siege, and an army defends nothing smaller than a city.
         if (called && LordArmies.of(server, r.city()).isEmpty()) return out; // nobody keeps to a quiet road while a tribe they could save is raided
-        // And the roads of their own city, walked from whichever end they are nearer to the other.
-        for (RivalCity n : neighbours(server, home)) {
+        // And the roads of their own city, walked from whichever end they are nearer to the other, with the ways to the castles they hold.
+        List<RivalCity> ways = new ArrayList<>(neighbours(server, home));
+        dev.primordia.neoforge.civ.rival.Castles.of(server, home.id()).stream().filter(c -> reaches(server, home, c)).forEach(ways::add);
+        for (RivalCity n : ways) {
             double toHome = r.from(home.x(), home.z()), toThere = r.from(n.x(), n.z());
             // A road is walked to its end: one who is on it keeps the end they are making for, however far along they think again.
             boolean there = r.purpose().same(Goal.PATROL, n.id()) && !at(r, n), back = r.purpose().same(Goal.PATROL, home.id()) && !at(r, home);
@@ -983,6 +985,7 @@ public final class Roamers {
             if (to == null || !stands(server, c) || !answers(server, to.id()) || !to.placed() || !to.dim().equals(c.dim()) || w.walked.getOrDefault(road(c.id(), to.id()), -1L) == w.day) continue;
             if (w.out.values().stream().anyMatch(r -> r.band() && r.city().equals(c.id()) || r.lord() && (r.purpose().same(Goal.PATROL, to.id()) || r.purpose().same(Goal.ESCORT, c.id())))) continue;
             double[] hide = RoamRules.hideout(line(server, c, to), server.overworld().getRandom().nextDouble());
+            if (dev.primordia.neoforge.civ.rival.Castles.watched(server, c.dim(), hide[0], hide[1])) continue; // nobody robs under a castle's walls
             band(server, c, to, hide[0], hide[1], w.now).ifPresent(r -> w.out.put(r.id(), r));
             return;
         }
