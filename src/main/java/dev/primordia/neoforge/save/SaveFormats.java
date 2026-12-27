@@ -1104,12 +1104,14 @@ public final class SaveFormats {
      * From v3 it says which vehicles harvest and what is being built, for the limit on a town's vehicles.
      * From v4 a design is an entry with an id and who saved it, players have garages of their own, a vehicle knows the
      * design it was built from, and lost vehicles are remembered.
+     * From v5 a wreck holds its cargo here ({@code Wrecks}) in place of things on the ground, and a lost vehicle's plate counts more.
      */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
             .step(1, t -> t)
             .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
             .step(3, SaveFormats::bookToShelf)
+            .step(4, t -> t) // nothing lay about before
             .build();
 
     /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name until it loads and shows its own. */
@@ -1385,7 +1387,25 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalTradePoints)
             .step(2, tag -> tag)
+            .step(3, SaveFormats::rivalMeetings)
             .build();
+
+    /**
+     * v4 (Tribe plan, step 7): a rival is won on its relation meter, not by counting three performances or twelve route
+     * points. What an unwon rival had come to is written down as meter it is owed, which it gets when its tribe next
+     * looks at it ({@code Rivals.check}); the counts themselves stay.
+     */
+    static CompoundTag rivalMeetings(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || c.contains("WonBy") || c.contains("Meeting")) continue;
+            int owed = dev.primordia.core.tribe.RivalWants.cameTo(c.getInt("TrialsPassed"), c.getCompound("Trade").getInt("Deliveries"));
+            if (owed == 0) continue;
+            CompoundTag m = new CompoundTag();
+            m.putInt("Owed", owed);
+            c.put("Meeting", m);
+        }
+        return in;
+    }
 
     /**
      * v2 (Dec 2026, trade deals and the pact, {@code docs/trade-deals.md}): a trade route's "Deliveries" counted
@@ -1397,7 +1417,7 @@ public final class SaveFormats {
             if (!(t instanceof CompoundTag c) || !c.contains("Trade")) continue;
             CompoundTag tr = c.getCompound("Trade");
             if (tr.contains("Deal")) continue;
-            tr.putInt("Deliveries", Math.min(dev.primordia.core.tribe.RivalRules.TRADE_GOAL, tr.getInt("Deliveries") * 2));
+            tr.putInt("Deliveries", Math.min(12, tr.getInt("Deliveries") * 2));
             tr.putInt("Deal", 0);
             tr.putLong("DealDay", -1);
         }

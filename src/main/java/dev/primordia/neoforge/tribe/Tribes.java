@@ -313,6 +313,7 @@ public final class Tribes {
         Firepit.first(level, tribe, p.getZ() < pos.getZ() + 0.5 ? Direction.NORTH : Direction.SOUTH);
         TribeView.sync(p); // the Totem bears its name at once
         Stages.enter(p, Stage.TRIBE);
+        dev.primordia.neoforge.nest.Migrations.check(p); // "Migration turns off": one still open ends here
         members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
         level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);

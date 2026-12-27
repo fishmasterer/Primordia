@@ -201,11 +201,11 @@ public final class JournalScenes {
                     step("Turn a room into a hut.", "A bed makes it a Den.", you(Spot.LEFT), item("minecraft:red_bed", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("rivals", List.of(
                     step("Rival tribes live nearby.", "They settle the day you found your tribe.", kin(Spot.LEFT), wild(Spot.RIGHT)),
-                    step("Win each your own way.", "Befriend it with music, or conquer it.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:hide_drum", Spot.ABOVE_MID)),
+                    step("Win each your own way.", "Warm it until it joins, or conquer it.", you(Spot.LEFT), wild(Spot.RIGHT), item("primordia:hide_drum", Spot.ABOVE_MID)),
                     step("All won and 14 members?", "You are ready to found a town.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Craft a Town Hall.", "Iron, a bell and a banner.", item("minecraft:iron_ingot", Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
             new Scene("rival_music", List.of(
-                    step("Feed them first.", "Unless they are friendly already.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
+                    step("Feed a hostile one first.", "The others listen at once.", you(Spot.LEFT), item("minecraft:bread", Spot.ABOVE_MID), item("primordia:totem", Spot.RIGHT)),
                     step("Listen to the chief.", "Then play the beat back.", wild(Spot.RIGHT), item("primordia:hide_drum", Spot.MID), you(Spot.LEFT)),
                     step("Drum, flute and horn.", "Press as the note lands on the ring.", key("ability1", Spot.LEFT), key("ability2", Spot.MID), key("ability3", Spot.RIGHT)),
                     step("Practise at home.", "Use an instrument on your own Totem.", you(Spot.LEFT), item("primordia:totem", Spot.MID), kin(Spot.RIGHT)))),
@@ -213,7 +213,7 @@ public final class JournalScenes {
                     step("Send a Trader.", "You need a Larder. It goes halfway.", kin(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)),
                     step("Fill their deals.", "Bring the goods before the deadline.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("primordia:totem", Spot.RIGHT)),
                     step("Haggle with the chief.", "Three tries a day.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
-                    step("Pay the price.", "The pact wins the rival.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)))),
+                    step("Pay the price.", "A pact warms them more than any deal.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("town", List.of(
                     step("Win every rival, reach 14.", "Then craft a Town Hall.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
                     step("Place it on your land.", "Iron, a bell and a banner.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),

@@ -1028,7 +1028,7 @@ public class CampScreen extends Screen implements CampView.Shown {
             facts(f, tabs().rivals().isEmpty() ? Tidepool.tr("tribe.no_rivals") : tr("all_won"), WHITE, "", SOFT);
             return;
         }
-        String way = r.route().isEmpty() || r.target() <= 0 || r.won() ? "" : ". " + tr("way", Tidepool.tr("tribe.route." + r.route()), r.progress(), r.target());
+        String way = r.route().isEmpty() || r.target() <= 0 || r.won() ? "" : ". " + (!r.route().equals("raid") && r.progress() >= r.target() ? tr("offers") : tr("way", Tidepool.tr("tribe.route." + r.route()), r.progress(), r.target()));
         String prize = r.prize().isEmpty() ? "" : ". " + Tidepool.tr("tribe.rival_prize", r.prize());
         String who = Tidepool.tr("tribe.rival_line", r.members(), r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden())) + (r.bonds().isEmpty() ? "" : ". " + r.bonds());
         facts(f, r.name() + ": " + mood(r) + way + prize, GOLD, (r.where().isEmpty() ? "" : r.where() + ". ") + who, SOFT);

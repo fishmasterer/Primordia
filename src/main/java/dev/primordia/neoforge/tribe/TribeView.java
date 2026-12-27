@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
 import dev.primordia.core.genome.Paint;
+import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.network.TribeViewPayload;
@@ -27,6 +28,9 @@ public final class TribeView {
     /** Plain tanned hide, for a tribe with no colours. Matches the client's default. */
     static final int HIDE = 0xC9A27A, HIDE_ACCENT = 0x8A5A3B;
 
+    /** How near a rival's camp a player's client is told its colours, in blocks: past the furthest it can be drawn. */
+    private static final int CAMP_SEEN = 640;
+
     public static void register() {
         WorldClock.everyPlayer(40, TribeView::sync);
     }
@@ -43,7 +47,7 @@ public final class TribeView {
     static List<Integer> trophies(net.minecraft.server.MinecraftServer server, Tribe t) {
         List<Integer> out = new ArrayList<>();
         for (dev.primordia.core.tribe.RivalTribe r : Rivals.of(server, t.id()))
-            if (r.won() && out.size() < TribeViewPayload.MAX_TROPHIES) out.add(r.colour());
+            if (r.won() && out.size() < TribeViewPayload.MAX_TROPHIES) out.add(CampPlan.paint(r.index()));
         return out;
     }
 
@@ -51,6 +55,12 @@ public final class TribeView {
     public static int colour(Tribe t) {
         Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
         return paint == null ? HIDE : paint.base() & 0xFFFFFF;
+    }
+
+    /** Its second colour. */
+    static int accent(Tribe t) {
+        Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
+        return paint == null ? HIDE_ACCENT : paint.accent() & 0xFFFFFF;
     }
 
     public static TribeViewPayload build(ServerPlayer p) {
@@ -62,6 +72,12 @@ public final class TribeView {
             Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
             looks.add(new TribeViewPayload.Look(t.id(), Tribes.totemPos(t), (t.claimRadius() + 1) * 16,
                     paint == null ? HIDE : paint.base(), paint == null ? HIDE_ACCENT : paint.accent(), trophies(p.server, t), t.name()));
+        }
+        // Rivals' camps are painted the same way, each in its own colours.
+        for (dev.primordia.core.tribe.RivalTribe r : RivalSavedData.get(p.server).all()) {
+            if (looks.size() >= TribeViewPayload.MAX) break;
+            if (!r.placed() || !r.camp().dim().equals(dim) || Math.abs(r.camp().x() - p.getBlockX()) > CAMP_SEEN || Math.abs(r.camp().z() - p.getBlockZ()) > CAMP_SEEN) continue;
+            looks.add(new TribeViewPayload.Look(r.id(), RivalCamps.campPos(r), CampPlan.REACH + 6, CampPlan.paint(r.index()), CampPlan.accent(r.index()), List.of(), "")); // no name: only a tribe of players has it on its Totem
         }
         List<TribeViewPayload.Site> sites = new ArrayList<>();
         Optional<Tribe> own = Tribes.ledBy(p);

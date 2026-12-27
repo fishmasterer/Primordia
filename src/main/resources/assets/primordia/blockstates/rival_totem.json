@@ -1,10 +1,157 @@
 {
-  "variants": {
-    "half=lower": {
-      "model": "primordia:block/rival_totem_lower"
-    },
-    "half=upper": {
-      "model": "primordia:block/rival_totem_upper"
-    }
+ "multipart": [
+  {
+   "when": {
+    "carving": "0",
+    "half": "lower"
+   },
+   "apply": {
+    "model": "primordia:block/rival_totem_lower"
+   }
+  },
+  {
+   "when": {
+    "carving": "0",
+    "half": "upper"
+   },
+   "apply": {
+    "model": "primordia:block/rival_totem_upper"
+   }
+  },
+  {
+   "when": {
+    "carving": "1|2|3|4|5",
+    "half": "lower",
+    "axis": "z"
+   },
+   "apply": {
+    "model": "primordia:block/camp/rival_totem_pole"
+   }
+  },
+  {
+   "when": {
+    "carving": "1",
+    "half": "upper",
+    "axis": "z"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_hungry"
+   }
+  },
+  {
+   "when": {
+    "carving": "2",
+    "half": "upper",
+    "axis": "z"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_proud"
+   }
+  },
+  {
+   "when": {
+    "carving": "3",
+    "half": "upper",
+    "axis": "z"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_musical"
+   }
+  },
+  {
+   "when": {
+    "carving": "4",
+    "half": "upper",
+    "axis": "z"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_frightened"
+   }
+  },
+  {
+   "when": {
+    "carving": "5",
+    "half": "upper",
+    "axis": "z"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_warlike"
+   }
+  },
+  {
+   "when": {
+    "carving": "1|2|3|4|5",
+    "half": "lower",
+    "axis": "x"
+   },
+   "apply": {
+    "model": "primordia:block/camp/rival_totem_pole",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "carving": "1",
+    "half": "upper",
+    "axis": "x"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_hungry",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "carving": "2",
+    "half": "upper",
+    "axis": "x"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_proud",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "carving": "3",
+    "half": "upper",
+    "axis": "x"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_musical",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "carving": "4",
+    "half": "upper",
+    "axis": "x"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_frightened",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "carving": "5",
+    "half": "upper",
+    "axis": "x"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_head_warlike",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "carving": "1|2|3|4|5",
+    "half": "upper"
+   },
+   "apply": {
+    "model": "primordia:block/camp/totem_crest"
+   }
   }
+ ]
 }

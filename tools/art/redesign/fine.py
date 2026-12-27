@@ -6,7 +6,9 @@ Same ids, sockets and animated bones as the parts they replaced; only the drawin
 - A body has an outline (a deep chest, a waist, a raised shoulder), and its back, flank, belly and markings run its whole length.
 - Crests, manes, brushes and gills are quills drawn on planes: two faces each instead of six.
 
-Usage: python3 tools/art/redesign/fine.py [part ...]   (from the repository root), then python3 tools/art/make_tiers.py
+The rest of them are in the fine_ files beside this one, and are written from here too.
+
+Usage: python3 tools/art/redesign/fine.py [part ...]   (from the repository root), then python3 tools/art/make_tiers.py [part ...]
 """
 import json
 import math
@@ -667,7 +669,8 @@ ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded,
        tail_blade, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
+    import fine_mouths, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect  # noqa: E401
     wanted = sys.argv[1:]
-    for part in ALL:
+    for part in ALL + [p for m in (fine_mouths, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect) for p in m.ALL]:
         if not wanted or part.__name__ in wanted:
             part()

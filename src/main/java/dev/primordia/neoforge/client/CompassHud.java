@@ -74,7 +74,7 @@ public final class CompassHud {
         Drawn named = null;
         for (Mark kind : Mark.values()) for (PlanetCompass.Entry e : entries) if (e.mark() == kind.ordinal()) {
             // The ship is always on the strip, at its end when it is behind you: the way back is never lost.
-            Drawn d = put(g, mid, y, "compass_" + kind.id, kind == Mark.FIND ? net.minecraft.client.resources.language.I18n.get("primordia.msg.voyage.life.site." + e.name()) : Tidepool.tr("compass." + kind.id),
+            Drawn d = put(g, mid, y, "compass_" + kind.id, kind == Mark.WRECK ? Tidepool.tr("compass.wreck", e.name()) : kind == Mark.FIND ? net.minecraft.client.resources.language.I18n.get("primordia.msg.voyage.life.site." + e.name()) : Tidepool.tr("compass." + kind.id),
                     e.x() + 0.5 - px, e.z() + 0.5 - pz, yaw, kind == Mark.SHIP);
             named = nearer(named, d);
         }

@@ -20,7 +20,7 @@ public final class SwimDefence {
     private SwimDefence() {}
 
     /** Damage back to a biter, in half-hearts, per pair of back spikes, and the most it can be. */
-    public static final float THORNS_PER_PART = 1.5f, THORNS_MAX = 4f;
+    public static final float THORNS_PER_PART = 3f, THORNS_MAX = 6f;
     /** Poison per second to a hunter within {@link #POISON_RANGE} blocks, per set of quills, and the most. */
     public static final float POISON_PER_PART = 1f, POISON_MAX = 3f;
     public static final double POISON_RANGE = 0.8;

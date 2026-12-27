@@ -48,10 +48,19 @@ public final class WorkshopPayloads {
         }
     }
 
-    /** A vehicle the town lost, to be built again: its design's line, the day and where in words, and what it carried, or "". */
-    public record Lost(UUID id, String name, String code, long day, String where, String carried) {
-        private static final StreamCodec<ByteBuf, List<Lost>> LIST = StreamCodec.<ByteBuf, Lost, UUID, String, String, Long, String, String>composite(net.minecraft.core.UUIDUtil.STREAM_CODEC, Lost::id, ByteBufCodecs.STRING_UTF8, Lost::name,
-                ByteBufCodecs.STRING_UTF8, Lost::code, ByteBufCodecs.VAR_LONG, Lost::day, ByteBufCodecs.STRING_UTF8, Lost::where, ByteBufCodecs.STRING_UTF8, Lost::carried, Lost::new).apply(ByteBufCodecs.list(LostVehicle.MOST));
+    /**
+     * A vehicle the town lost, to be built again: its design's line, the day and where in words, what it carried, what is on its
+     * plate, each perhaps "", and how many days its wreck stays, 0 where that is gone.
+     */
+    public record Lost(UUID id, String name, String code, long day, String where, String carried, String plate, int wreck) {
+        private static final StreamCodec<ByteBuf, List<Lost>> LIST = StreamCodec.<ByteBuf, Lost>of((buf, l) -> {
+            net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(buf, l.id());
+            for (String s : List.of(l.name(), l.code())) ByteBufCodecs.STRING_UTF8.encode(buf, s);
+            ByteBufCodecs.VAR_LONG.encode(buf, l.day());
+            for (String s : List.of(l.where(), l.carried(), l.plate())) ByteBufCodecs.STRING_UTF8.encode(buf, s);
+            ByteBufCodecs.VAR_INT.encode(buf, l.wreck());
+        }, buf -> new Lost(net.minecraft.core.UUIDUtil.STREAM_CODEC.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+                ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_INT.decode(buf))).apply(ByteBufCodecs.list(LostVehicle.MOST));
     }
 
     /**
@@ -102,12 +111,12 @@ public final class WorkshopPayloads {
     /** Whether a vehicle the town has can be changed at the Workshop now, or what keeps it from that. */
     public enum Can { CHANGE, ABOARD, IN_WORK, KNOCKED_OUT, FLYING, /** Not on the pad. */ AWAY, /** On its way home. */ TOWED }
 
-    /** One of the town's vehicles: its design as a line, or "" for one too far off to look at, and the day it was built, 0 where that isn't known. */
-    public record Mine(UUID id, String name, String design, Can can, long built) {
+    /** One of the town's vehicles: its design as a line, or "" for one too far off to look at, the day it was built, 0 where that isn't known, and what else is on its plate, or "". */
+    public record Mine(UUID id, String name, String design, Can can, long built, String plate) {
         /** The most that are told of: more than any town may have by the rules. */
         static final int MOST = 128;
         private static final StreamCodec<ByteBuf, Mine> STREAM_CODEC = StreamCodec.composite(net.minecraft.core.UUIDUtil.STREAM_CODEC, Mine::id, ByteBufCodecs.STRING_UTF8, Mine::name,
-                ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE), Mine::design, ByteBufCodecs.idMapper(i -> Can.values()[Math.floorMod(i, Can.values().length)], Can::ordinal), Mine::can, ByteBufCodecs.VAR_LONG, Mine::built, Mine::new);
+                ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE), Mine::design, ByteBufCodecs.idMapper(i -> Can.values()[Math.floorMod(i, Can.values().length)], Can::ordinal), Mine::can, ByteBufCodecs.VAR_LONG, Mine::built, ByteBufCodecs.STRING_UTF8, Mine::plate, Mine::new);
         static final StreamCodec<ByteBuf, List<Mine>> LIST = STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
     }
 
