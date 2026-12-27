@@ -164,6 +164,21 @@ public final class HazardHud {
     private static void row(GuiGraphics g, DeltaTracker delta) {
         row(g, PLANET);
         row(g, DRY);
+        moisture(g);
+    }
+
+    /** How wet a Spawnling still is, in the place of the air it never runs out of: only while it isn't full, and shivering when low. */
+    private static void moisture(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (hidden(mc) || !dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) return;
+        int wet = ClientState.spawnling.moisture(), most = dev.primordia.core.tidepool.TidePoolRules.MOISTURE_MAX;
+        double gone = HudAnim.of("pool:moisture", 1 - (double) wet / most).shown();
+        if (wet >= most && gone < 0.01) return;
+        int end = g.guiWidth() / 2 + 91, y = g.guiHeight() - mc.gui.rightHeight;
+        boolean low = wet < dev.primordia.core.tidepool.TidePoolRules.MOISTURE_LOW;
+        for (int i = 0; i < HazardSense.MARKS; i++)
+            Tidepool.icon(g, "moisture" + HazardSense.mark(gone, i).suffix, end - 9 - i * 8, y + (low && (mc.player.tickCount / 3 + i * 7) % 5 == 0 ? -1 : 0));
+        mc.gui.rightHeight += 10;
     }
 
     private static void row(GuiGraphics g, Meter of) {

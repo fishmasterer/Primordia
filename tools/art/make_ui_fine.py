@@ -364,6 +364,24 @@ def curve(step, turn):
     return f.edge()
 
 
+# A drop of water, 9 by 9 GUI pixels as Minecraft's air bubble is: a Spawnling's moisture (client/HazardHud).
+DROP = ["....X....", "....X....", "...XXX...", "...XXX...", "..XXXXX..", "..XXXXX..", "..XXXXX..", "...XXX...", "........."]
+
+
+def drop(full):
+    """full: 2 whole, 1 its lower half, 0 dried out."""
+    im = Image.new("RGBA", (9, 9))
+    on = {(x, y) for y, row in enumerate(DROP) for x, c in enumerate(row) if c == "X"}
+    for x, y in {(x + dx, y + dy) for x, y in on for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - on:
+        if 0 <= x < 9 and 0 <= y < 9:
+            im.putpixel((x, y), (20, 26, 40, 255))
+    for x, y in on:
+        wet = full == 2 or full == 1 and y > 4
+        shine = (x, y) in ((3, 4), (3, 5), (3, 6), (4, 2))
+        im.putpixel((x, y), (58, 74, 84, 255) if not wet else (190, 236, 255, 255) if shine else (38, 116, 184, 255) if y == 7 else (70, 170, 226, 255))
+    return im
+
+
 def run():
     for kind in ("us", "them", "you", "gold", "off"):
         for h in (3, 4, 6, 9):
@@ -396,6 +414,8 @@ def run():
         s = strand(kind).im
         s.save(OUT / f"strand_{kind}.png")
         assert s.size == (60, 15), s.size
+    for full, end in ((2, ""), (1, "_going"), (0, "_spent")):
+        drop(full).save(OUT.parent / f"icon_moisture{end}.png")
     feather(True).save("feather")
     feather(False).save("feather_off")
     for turn in range(8):

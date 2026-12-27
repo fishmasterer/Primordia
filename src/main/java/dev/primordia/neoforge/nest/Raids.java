@@ -199,9 +199,9 @@ public final class Raids {
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
         if (seen) r.side = level.getRandom().nextDouble() * Math.PI * 2;
         active.get().put(owner.getUUID(), r);
-        Notify.alert(owner, Notify.text("nest.raids.raiders_are_coming_for", name, dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ())).withStyle(ChatFormatting.RED)
-                .append(Notify.text("nest.raids.drive_them_off_or", warningTicks / 20)
-                        .withStyle(ChatFormatting.GRAY)));
+        Notify.Toast.of("alert.raid").title("nest.raids.raiders_are_coming_for", name)
+                .detail(Notify.text("nest.raids.drive_them_off_or", dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ())))
+                .icon(dev.primordia.neoforge.Primordia.NEST_ITEM.get()).about(java.util.Collections.nCopies(Math.min(3, r.count), genome)).arrives(warningTicks).alert().send(owner);
         if (seen) Notify.event(owner, "pack", "nest.scout.raid", dev.primordia.neoforge.util.Where.compass(Math.cos(r.side), Math.sin(r.side)));
         owner.serverLevel().playSound(null, owner.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.3f);
         return r;
@@ -242,7 +242,7 @@ public final class Raids {
         // The leader fell (plan C2): the rest break and run, and the Nest is safe.
         if (r.routedAt < 0 && leader != null && !leader.isAlive()) {
             r.routedAt = now;
-            Notify.event(owner, "pack", "nest.raids.raid_leader_down_rest", r.name);
+            Notify.event(owner, "pack", Optional.ofNullable(r.genome), "nest.raids.raid_leader_down_rest", r.name);
         }
         if (r.routedAt >= 0) {
             if (now - r.routedAt >= RaidRoles.ROUT_TICKS) { end(server, r, Outcome.DEFENDED, nest); return; }
@@ -413,7 +413,7 @@ public final class Raids {
                     if (!c.isTame()) c.getNavigation().stop();
                 }
                 if (owner != null) {
-                    Notify.event(owner, "pack", "nest.raids.impressed_raid_leader_call", r.name);
+                    Notify.event(owner, "pack", Optional.ofNullable(r.genome), "nest.raids.impressed_raid_leader_call", r.name);
                     Progression.giveDna(owner, RaidRules.CALMED_DNA, "calmed a raid");
                 }
                 return;

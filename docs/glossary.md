@@ -484,7 +484,7 @@ sentence. Pick the channel by the kind of news:
 | Action bar (`Notify.bar`) | What just happened to you, gone in a moment | A hit landed, a cooldown, a refusal ("Only the chief can") |
 | News (`Notify.news`) | The action bar too, but kept on the Journal's News page | A festival step, a hint, a sale at the fair |
 | Toast (`Notify.Toast`) | Something you earned or unlocked, grouped so repeats merge | A DNA first, a part, a level, a milestone |
-| Alert (`Notify.alert`) | Danger that needs you now: a red toast that stays longer | Raiders coming, a siege declared, war |
+| Alert (`Notify.alert`) | Danger that needs you now: a toast at the top of the screen that stays longer | Raiders coming, a siege declared, war |
 | Title | Stage changes only | "Tribe" |
 | Chat (`Notify.chat`) | Only other players' words and offers, server-wide news, and messages kept while you were away | A team invite with a click-to-accept button, "X founded a town" |
 

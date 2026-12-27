@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.util;
 
+import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.NotifyNewsPayload;
 import dev.primordia.neoforge.network.NotifyToastPayload;
@@ -12,6 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -21,7 +23,7 @@ import java.util.UUID;
  *   <li>{@link #bar}: what just happened to you, gone in a moment (a hit landed, a cooldown, a refusal);</li>
  *   <li>{@link #news}: the action bar too, but kept on the Journal's News page (a step of a festival, a hint);</li>
  *   <li>{@link #toast}: something you earned or unlocked (a DNA first, a part, a level, a milestone);</li>
- *   <li>{@link #alert}: danger that needs you now (a raid, a siege, war): a red toast that stays longer;</li>
+ *   <li>{@link #alert}: danger that needs you now (a raid, a siege, war): on a scorched ledge at the top, and it stays longer;</li>
  *   <li>{@link #title}: stage changes only;</li>
  *   <li>{@link #chat}: only other players' words and offers (with click-to-accept buttons), server-wide news, and
  *   messages kept for you while you were away. Not your own game events: those go above and stay on the News page.</li>
@@ -97,7 +99,7 @@ public final class Notify {
     }
 
     /**
-     * Danger that needs you now: a red toast in the {@code alert} group that stays on screen longer, titled by
+     * Danger that needs you now: a toast in the {@code alert} group, at the top of the screen, that stays longer, titled by
      * {@code key} with the message as its detail. A client without the mod gets it in chat.
      */
     public static void alert(ServerPlayer p, String key, Object... args) {
@@ -109,6 +111,11 @@ public final class Notify {
         Toast.of("alert").title(text("alert.title")).detail(detail).alert().send(p);
     }
 
+    /** {@link #alert} about bodies: who comes, or who it happened to, stands on it. */
+    public static void alert(ServerPlayer p, java.util.List<Genome> who, String key, Object... args) {
+        Toast.of("alert").title(text("alert.title")).detail(text(Tone.DANGER, key, args)).about(who).alert().send(p);
+    }
+
     /** {@link #alert} to every online member of a team, tribe or town. */
     public static void alertAll(MinecraftServer server, Iterable<UUID> members, String key, Object... args) {
         for (UUID id : members) alert(server.getPlayerList().getPlayer(id), key, args);
@@ -116,8 +123,8 @@ public final class Notify {
 
     /**
      * Something that happened to your creature, pack, tribe or town that you'll want to notice: a toast in
-     * {@code group} ("creature", "pack", "tidepool", "tribe" or "town"), titled for the group, with the message under
-     * it. Toasts of one group that come close together merge, so a busy moment is one toast with a count.
+     * {@code group} ("creature", "pack", "tidepool", "tribe" or "town"), which shows the message alone; the group's own
+     * name is its title in the Journal and in chat. The same message again while it shows is one with a count.
      */
     public static void event(ServerPlayer p, String group, String key, Object... args) {
         Toast.of(group).title(text("toast.group." + group)).detail(text(key, args)).send(p);
@@ -126,6 +133,15 @@ public final class Notify {
     /** {@link #event} with the message already built. */
     public static void event(ServerPlayer p, String group, Component detail) {
         Toast.of(group).title(text("toast.group." + group)).detail(detail).send(p);
+    }
+
+    /** {@link #event} about a creature, which stands on it. */
+    public static void event(ServerPlayer p, String group, Optional<Genome> who, String key, Object... args) {
+        event(p, group, who, text(key, args));
+    }
+
+    public static void event(ServerPlayer p, String group, Optional<Genome> who, Component detail) {
+        Toast.of(group).title(text("toast.group." + group)).detail(detail).about(who.stream().toList()).send(p);
     }
 
     /** {@link #bar} with the message already built. */
@@ -175,6 +191,9 @@ public final class Notify {
         private Component title, detail = Component.empty();
         private ItemStack icon = ItemStack.EMPTY;
         private boolean alert;
+        private java.util.List<Genome> who = java.util.List.of();
+        private String part = "";
+        private int seconds;
 
         private Toast(String group) {
             this.group = group;
@@ -216,10 +235,28 @@ public final class Notify {
             return this;
         }
 
+        /** Whose bodies stand on it, up to {@link NotifyToastPayload.Scene#MOST}. With none of these it is the icon, or whoever reads it. */
+        public Toast about(java.util.List<Genome> bodies) {
+            this.who = java.util.List.copyOf(bodies.subList(0, Math.min(bodies.size(), NotifyToastPayload.Scene.MOST)));
+            return this;
+        }
+
+        /** The part of a body it is about, which stands on it. */
+        public Toast part(String id) {
+            this.part = id;
+            return this;
+        }
+
+        /** For a danger on its way: how long until it is here. It counts down, and its bodies walk towards the icon. */
+        public Toast arrives(int ticks) {
+            this.seconds = Math.max(0, ticks / 20);
+            return this;
+        }
+
         public void send(ServerPlayer p) {
             if (p == null) return;
             Component t = title != null ? title : text(group);
-            if (Net.send(p, new NotifyToastPayload(group, t, detail, icon, alert))) return;
+            if (Net.send(p, new NotifyToastPayload(group, t, detail, icon, alert, new NotifyToastPayload.Scene(who, part, seconds)))) return;
             MutableComponent fallback = t.copy().withStyle((alert ? Tone.DANGER : Tone.NEWS).colour);
             if (!detail.getString().isEmpty()) fallback.append(" ").append(detail.copy().withStyle(Tone.NOTE.colour));
             p.sendSystemMessage(fallback);

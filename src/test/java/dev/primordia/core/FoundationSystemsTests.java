@@ -25,6 +25,8 @@ import dev.primordia.core.text.Narration;
 import dev.primordia.core.companion.StatusBoard;
 import dev.primordia.core.companion.StatusBoard.Reason;
 import dev.primordia.core.sim.Cadence;
+import dev.primordia.core.text.Notice;
+import dev.primordia.core.text.PopUps;
 import dev.primordia.core.text.Wrap;
 import dev.primordia.core.voice.Crowd;
 
@@ -57,6 +59,8 @@ public final class FoundationSystemsTests {
         lookFocusDwellsAndLingers();
         wrapBreaksAtSpaces();
         toastsStayLongEnoughToRead();
+        aMessageHasAHeadline();
+        popUpsNeverCrowdTheScreen();
         easedGlidesThroughASteadyRun();
         easedLoneGainStillEases();
         pulseRisesHoldsAndRests();
@@ -667,14 +671,40 @@ public final class FoundationSystemsTests {
     }
 
     static void toastsStayLongEnoughToRead() {
-        check("a short toast stays the minimum", dev.primordia.core.text.Notice.showMs(10, false) == dev.primordia.core.text.Notice.MIN_MS);
-        check("a long toast stays longer", dev.primordia.core.text.Notice.showMs(150, false) > dev.primordia.core.text.Notice.MIN_MS + 4000);
-        check("no toast stays forever", dev.primordia.core.text.Notice.showMs(5000, false) == dev.primordia.core.text.Notice.MAX_MS);
-        check("danger stays longer", dev.primordia.core.text.Notice.showMs(10, true) > dev.primordia.core.text.Notice.showMs(10, false));
-        check("kinds from groups", dev.primordia.core.text.Notice.kind("civ.toast.city_won", false) == dev.primordia.core.text.Notice.Kind.CIV
-                && dev.primordia.core.text.Notice.kind("part_found", false) == dev.primordia.core.text.Notice.Kind.BODY
-                && dev.primordia.core.text.Notice.kind("voyage.toast.drive", false) == dev.primordia.core.text.Notice.Kind.VOYAGE
-                && dev.primordia.core.text.Notice.kind("part_found", true) == dev.primordia.core.text.Notice.Kind.ALERT);
+        check("a short find stays the minimum", Notice.showMs(10, Notice.Rank.FIND) == Notice.MIN_MS);
+        check("a line of news is quicker", Notice.showMs(17, Notice.Rank.NEWS) == Notice.NEWS_MS);
+        check("a long toast stays longer", Notice.showMs(150, Notice.Rank.FIND) > Notice.MIN_MS + 4000);
+        check("no toast stays forever", Notice.showMs(5000, Notice.Rank.FIND) == Notice.MAX_MS);
+        check("danger stays longer", Notice.showMs(10, Notice.Rank.DANGER) > Notice.showMs(10, Notice.Rank.FIND));
+        check("kinds from groups", Notice.kind("civ.toast.city_won", false) == Notice.Kind.CIV && Notice.kind("part_found", false) == Notice.Kind.BODY
+                && Notice.kind("voyage.toast.drive", false) == Notice.Kind.VOYAGE && Notice.kind("part_found", true) == Notice.Kind.ALERT);
+        check("a town's news stands on paving", Notice.kind("town", false) == Notice.Kind.CIV && Notice.rank("town", false) == Notice.Rank.NEWS);
+        check("a level has its own place", Notice.rank("evolution_level", false) == Notice.Rank.LEVEL && Notice.rank("alert.raid", true) == Notice.Rank.DANGER);
+    }
+
+    static void aMessageHasAHeadline() {
+        check("its first sentence", java.util.Arrays.equals(Notice.headline("Raiders burn a hut. Drive them off!"), new String[]{"Raiders burn a hut", "Drive them off!"}));
+        check("a short one is all headline", java.util.Arrays.equals(Notice.headline("Something huge stirs in the lair..."), new String[]{"Something huge stirs in the lair...", ""}));
+        check("a long one has none", Notice.headline("x".repeat(80)).length == 2 && Notice.headline("x".repeat(80))[0].isEmpty());
+    }
+
+    static void popUpsNeverCrowdTheScreen() {
+        PopUps<String> ups = new PopUps<>();
+        for (int i = 0; i < 5; i++) ups.add("news" + i, Notice.Rank.NEWS, "n" + i, 4000);
+        check("three show and two are counted", ups.side().size() == 3 && ups.more() == 2);
+        ups.add("part", Notice.Rank.FIND, "club", 6000);
+        check("a find takes the place of news", ups.side().stream().filter(PopUps.Item::stays).count() == 3 && ups.side().stream().anyMatch(i -> i.what.equals("club")) && ups.more() == 3);
+        check("one of a kind takes its place", !ups.add("part", Notice.Rank.FIND, "horn", 6000) && ups.side().stream().anyMatch(i -> i.what.equals("horn") && i.count == 2));
+        for (int t = 0; t < 100; t++) ups.pass(100, true, true);
+        check("what is covered waits", ups.side().stream().filter(PopUps.Item::stays).count() == 3);
+        for (int t = 0; t < 60; t++) ups.pass(100, false, false);
+        check("news goes before the find", ups.side().size() == 1);
+        for (int t = 0; t < 30; t++) ups.pass(100, false, false);
+        check("then all of them", ups.side().isEmpty() && ups.more() == 0);
+        ups.add("a", Notice.Rank.DANGER, "first", 9000);
+        ups.add("b", Notice.Rank.DANGER, "second", 9000);
+        for (int t = 0; t < 57; t++) ups.pass(100, true, false);
+        check("a second danger has its turn soon, and over anything", ups.danger().what.equals("second"));
     }
 
     // ---- round 2: runs, pulse, settle, narration ------------------------------------------------------------

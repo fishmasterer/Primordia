@@ -67,7 +67,7 @@ public final class DebugOverlay {
         List<String> action = TestMenuScreen.lines(font, done ? broken == 0 ? "All of it works." : broken + " of " + all + " steps broken." : q.steps().get(now).action(), w);
         List<String> expect = done ? List.of() : TestMenuScreen.lines(font, q.steps().get(now).expect(), w);
         String count = done ? "done" : now + 1 + " of " + all, key = PlayerFormClient.TEST_MENU.getTranslatedKeyMessage().getString();
-        int x = g.guiWidth() - CARD - 8, y = Math.max(6 + 32 * Minecraft.getInstance().getToasts().occupiedSlots.length(), icons()), h = (action.size() + expect.size()) * 10 + 31;
+        int x = g.guiWidth() - CARD - 8, y = Math.max(Math.max(6 + 32 * Minecraft.getInstance().getToasts().occupiedSlots.length(), dev.primordia.neoforge.client.ui.Toasts.sideBottom()), icons()), h = (action.size() + expect.size()) * 10 + 31;
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         g.fill(x, y, x + CARD, y + h, 0x9E100A07);

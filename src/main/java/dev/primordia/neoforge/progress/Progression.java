@@ -161,7 +161,7 @@ public final class Progression {
         Notify.Toast.of("parts_found").title("progress.toast.parts_found")
                 .detail(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked", prettyPart(found))
                         .append(Component.translatable("primordia.part.unlocked.where")))
-                .icon(dev.primordia.neoforge.Primordia.GENETIC_SAMPLE.get())
+                .icon(dev.primordia.neoforge.Primordia.GENETIC_SAMPLE.get()).part(found)
                 .send(player);
         player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
         return true;
