@@ -478,10 +478,10 @@ final class VehicleShots {
             });
         });
         s.step(40, "pad-22-wreck-atlas", () -> server(mc, p -> dev.primordia.neoforge.civ.rival.Atlas.open(p)));
-        s.step(20, null, () -> server(mc, p -> {
-            p.stopRiding();
-            for (int i = 0; i < 5; i++) p.server.overworld().removeBlock(workshop(i), false);
-        }));
+        s.step(20, null, () -> {
+            mc.setScreen(null);
+            server(mc, p -> { for (int i = 0; i < 5; i++) p.server.overworld().removeBlock(workshop(i), false); });
+        });
         return s;
     }
 
