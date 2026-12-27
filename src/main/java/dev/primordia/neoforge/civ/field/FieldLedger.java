@@ -80,7 +80,7 @@ public interface FieldLedger {
 
         @Override
         public int ready(MinecraftServer server, UUID squad) {
-            return Armies.get(server, party.id()).stream().flatMap(p -> p.roster().stacks().stream()).filter(s -> s.id().equals(squad)).mapToInt(SquadRules::raises).sum();
+            return Armies.get(server, of(squad).id()).stream().flatMap(p -> p.roster().stacks().stream()).filter(s -> s.id().equals(squad)).mapToInt(SquadRules::raises).sum();
         }
 
         @Override
@@ -95,7 +95,7 @@ public interface FieldLedger {
 
         @Override
         public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
-            return Armies.captured(server, party, squad, n);
+            return Armies.captured(server, of(squad), squad, n);
         }
 
         @Override

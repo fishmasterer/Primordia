@@ -445,7 +445,7 @@ public final class RivalActs {
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
-            boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty()
+            boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty() && dev.primordia.neoforge.civ.war.LordSieges.on(server, o.id()).isEmpty()
                     && RivalActRules.canAbsorb(c.strength(), o.strength(), distance(c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, distance(c, o)));
         }
@@ -468,7 +468,7 @@ public final class RivalActs {
         data.pendingDue.remove(c.id());
         data.setDirty();
         Optional<RivalCity> target = RivalCityData.get(server).get(targetId);
-        if (target.isEmpty() || !free(server, targetId) || Sieges.on(server, targetId).isPresent()
+        if (target.isEmpty() || !free(server, targetId) || Sieges.on(server, targetId).isPresent() || dev.primordia.neoforge.civ.war.LordSieges.on(server, targetId).isPresent()
                 || !RivalActRules.canAbsorb(c.strength(), target.get().strength(), distance(c, target.get()))) return;
         List<Town> courting = courting(server, targetId);
         data.absorbedBy.put(targetId, c.id());
@@ -478,6 +478,19 @@ public final class RivalActs {
             RivalCities.addRelation(server, c.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
             tell(server, t, Notify.text("civ.rival_acts.now_answers_win_comes", target.get().name(), c.name(), c.name(), target.get().name()).withStyle(ChatFormatting.RED));
         }
+    }
+
+    /** Lords took a city for their own: it answers to them, its old traders stay away, and the towns that courted it hear of it. */
+    public static void takenByLords(MinecraftServer server, RivalCity by, RivalCity c) {
+        Data data = Data.get(server);
+        List<Town> courting = courting(server, c.id());
+        data.partner.values().removeIf(c.id()::equals);
+        data.partner.remove(c.id());
+        data.pendingTarget.remove(c.id());
+        data.pendingDue.remove(c.id());
+        data.setDirty();
+        Civilizations.takenBy(server, c.id(), by.id());
+        for (Town t : courting) RivalCities.addRelation(server, by.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
     }
 
     /** Towns courting a city, or holding it: a bar, or its loyalty, at {@link RivalActRules#COURTING} or more. */
