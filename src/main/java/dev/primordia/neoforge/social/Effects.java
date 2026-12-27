@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.social.Display;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,7 +17,7 @@ final class Effects {
         switch (d) {
             case CALL -> {
                 dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.CALL);
-                level.sendParticles(ParticleTypes.NOTE, x, y + 0.4, z, 3, 0.3, 0.2, 0.3, 1.0);
+                level.sendParticles(Motes.NOTE.type(), x, y + 0.4, z, 3, 0.3, 0.2, 0.3, 1.0);
             }
             case DANCE -> {
                 level.playSound(null, p.blockPosition(), PrimordiaSounds.DISPLAY_DANCE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
