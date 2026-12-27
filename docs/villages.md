@@ -34,7 +34,7 @@ to is kept apart, in `primordia_villages`. Nobody takes them on as one of a new 
 
 ## What they give
 
-A tribe gives while its Totem stands and at least half its people are there.
+A tribe gives while its Totem stands, at least half its people are there, and it has mended from its last raid.
 
 | | How much |
 | --- | --- |
@@ -53,7 +53,25 @@ Bannerlord's land and villages come to about the same shares: 15 a day from the 
 - When a city leaves the record, those that stand are free tribes on their own, and those that were never built are gone.
 - The Atlas shows them in their city's colour once the town has met the city.
 
-Not here yet: raids on them by lords and players, carts that can be seen on the road, and the tribes of castles.
+## Raids
+
+A player whose town isn't the city's friend may raid one (`neoforge/tribe/VillageRaids`), as a lord raids a village in Bannerlord.
+
+- **Starting:** "Raid them" with its chief, or sneak and use its Totem with an empty hand. It takes the town's right to plant a War Banner. The city holds it
+  against the town: 15 off its relation, and any treaty is broken, which needs the right to break the town's word.
+- **Its people fight first.** They turn on every raider there. Nothing is taken while one of them stands.
+- **Then it takes 45 / (square root of the raiders + 5) minutes** beside the Totem (32 blocks): 7.5 alone, 5 for 16, 3.5 for 64. Raiders are the players there and
+  those of their parties who can fight. It waits while nobody is there and is off after a minute. A server that stops ends it too.
+- **What they get:** 2 crates of its good and one of bread, by the Totem.
+- **For 8 days** it gives no food, goods or recruits and can't be raided again; smoke stands over the camp. Its people come back one a dusk, as after any fight.
+  Its city loses 2 security for each of those days, all of it back at the end.
+- **Not allowed:** a tribe of the town's own city; one of a city that paid to be left alone; one of another town's city, unless the two have been at war since
+  yesterday or longer and somebody of that town is online.
+
+**From Bannerlord:** the shape of the sum, the people fighting first, nothing given until it has mended (8 to 17 days there), 2 security a day. **Ours:** how fast it is, as our
+days are 20 minutes; a raid that is broken off starts from nothing again; no war is declared by it, since a town and a city have none.
+
+Not here yet: raids by lords, and lords who come to help; carts that can be seen on the road, and the tribes of castles.
 
 ## Try it
 

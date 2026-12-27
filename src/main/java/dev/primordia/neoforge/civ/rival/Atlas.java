@@ -272,7 +272,7 @@ public final class Atlas {
             if (c == null || !c.dim().equals(dim) || data.existing(id, t.id()).filter(s -> s.met() || s.holds()).isEmpty()) continue;
             for (dev.primordia.core.tribe.RivalTribe r : dev.primordia.neoforge.tribe.Villages.of(server, id)) {
                 if (dev.primordia.neoforge.tribe.Rivals.landless(r)) continue;
-                String gives = dev.primordia.neoforge.tribe.Villages.gives(r) ? dev.primordia.neoforge.tribe.Villages.good(server, r.id()).map(RivalCityWorld::itemName).orElse("").toLowerCase(java.util.Locale.ROOT) : "";
+                String gives = dev.primordia.neoforge.tribe.Villages.gives(server, r) ? dev.primordia.neoforge.tribe.Villages.good(server, r.id()).map(RivalCityWorld::itemName).orElse("").toLowerCase(java.util.Locale.ROOT) : "";
                 out.add(new OpenAtlasPayload.TribeMark(r.name(), r.camp().x(), r.camp().z(), c.colour() & 0xFFFFFF, AtlasView.TRIBE_VILLAGE, AtlasView.villageLine(c.name(), r.members() + 1, gives)));
             }
         }

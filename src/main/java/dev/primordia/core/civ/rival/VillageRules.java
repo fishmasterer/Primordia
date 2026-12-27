@@ -13,10 +13,19 @@ import java.util.UUID;
 public final class VillageRules {
     private VillageRules() {}
 
-    /** A tribe that belongs to a city: the good it makes, and the last day its cart came in. */
-    public record Village(UUID tribe, UUID city, String good, long carted) {
+    /** A tribe that belongs to a city: the good it makes, the last day its cart came in, and the day it was last raided (-1 never). */
+    public record Village(UUID tribe, UUID city, String good, long carted, long raided) {
         public Village cartedOn(long day) {
-            return new Village(tribe, city, good, day);
+            return new Village(tribe, city, good, day, raided);
+        }
+
+        public Village raidedOn(long day) {
+            return new Village(tribe, city, good, carted, day);
+        }
+
+        /** Days until it has mended from its last raid: 0 when it has. */
+        public int mends(long day) {
+            return raided < 0 || day < raided ? 0 : (int) Math.max(0, raided + MENDS - day);
         }
     }
 
@@ -94,6 +103,28 @@ public final class VillageRules {
     private static boolean clear(int x, int z, List<int[]> from, int blocks) {
         for (int[] p : from) if (Math.hypot(p[0] - x, p[1] - z) < blocks) return false;
         return true;
+    }
+
+    // ---- raids ------------------------------------------------------------------------------------------------------
+
+    /** Days a raided tribe gives nothing and can't be raided again. Bannerlord's mend in 8 to 17. */
+    public static final int MENDS = 8;
+    /** Raiders stand this near the Totem, and the raid is off once none has for so many ticks. */
+    public static final int RAID_RANGE = 32, RAID_LEFT = 60 * 20;
+    /** Security its city loses for each day a raided tribe has not mended. */
+    public static final int UNSAFE = 2;
+
+    /**
+     * How much of a raid is done in a tick, of 1: with more men faster, but by less and less, as in Bannerlord. 7.5 minutes alone, 5 for
+     * 16 and 3.5 for 64. Theirs takes most of a day or two, and our days are 20 minutes.
+     */
+    public static double raids(int men) {
+        return men <= 0 ? 0 : (Math.sqrt(men) + 5) / (45 * 1200);
+    }
+
+    /** What a raided tribe takes off its city's security: more each day until it has mended. */
+    public static int unsafe(int mends) {
+        return mends <= 0 ? 0 : UNSAFE * (MENDS + 1 - Math.min(MENDS, mends));
     }
 
     // ---- its people -------------------------------------------------------------------------------------------------

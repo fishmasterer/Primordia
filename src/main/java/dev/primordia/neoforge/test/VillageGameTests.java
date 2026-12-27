@@ -21,6 +21,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
 import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.VillageRaids;
 import dev.primordia.neoforge.tribe.Villages;
 import java.util.List;
 import java.util.Map;
@@ -113,6 +114,35 @@ public final class VillageGameTests {
             helper.assertTrue(Villages.city(server, built.id()).isEmpty() && Villages.onTheirOwn(server).stream().anyMatch(r -> r.id().equals(built.id())), "With the city gone it is on its own");
             helper.assertTrue(RivalSavedData.get(server).get(unbuilt.id()).isEmpty(), "and one that was never built is gone");
             RivalSavedData.get(server).remove(built.id());
+        });
+    }
+
+    /** A raid takes a tribe's goods, and it gives nothing for 8 days. Nobody raids their own, or one that has nothing left. */
+    @GameTest(template = "floor", batch = "village_raid")
+    public static void aTribeIsRaided(GameTestHelper helper) {
+        with(helper, 3, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            var p = TestPlayers.mock(helper);
+            BlockPos here = helper.absolutePos(new BlockPos(4, 1, 4));
+            RivalTribe r = Villages.forTests(helper.getLevel(), c, here).placedAt(here.getY());
+            RivalSavedData.get(server).put(r);
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent(), "A creature without a town raids nobody");
+            TownGameTests.chief(helper, p);
+            Town t = HeroGameTests.town(helper, p, "Hearth");
+            p.teleportTo(here.getX() + 3, here.getY(), here.getZ());
+            CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), 0);
+            RivalCityData.get(server).put(s.won(new CityStanding.Held(HeldKind.PARTNER, 0, true, true), 100));
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent(), "Nor does a town raid its own");
+            RivalCityData.get(server).put(s);
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isEmpty(), "Any other city's it may");
+            double half = VillageRaids.forTestsRaid(p, r, 225);
+            helper.assertTrue(Math.abs(half - 0.5) < 0.01, "Alone it is half done after 3 minutes and 45 seconds: " + half);
+            helper.assertTrue(Villages.gives(server, r) && Villages.unsafe(server, c.id(), 0) == 0, "Until it is done the tribe gives as before");
+            helper.assertTrue(VillageRaids.forTestsRaid(p, r, 226) == 1, "Then it is over");
+            helper.assertTrue(!Villages.gives(server, r) && Villages.mends(server, r.id()) == VillageRules.MENDS && Villages.share(server, c.id()) == 0, "It gives nothing for 8 days");
+            helper.assertTrue(Villages.unsafe(server, c.id(), 0) == VillageRules.UNSAFE && Villages.unsafe(server, c.id(), 1) == 2 * VillageRules.UNSAFE, "Its city is less safe each day");
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent() && Villages.forTestsReadsBack(server), "Nobody raids it again until then, and it is kept");
+            helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(here).inflate(6)).isEmpty(), "Its goods lie by the Totem");
         });
     }
 

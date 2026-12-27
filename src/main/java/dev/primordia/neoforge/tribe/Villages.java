@@ -50,7 +50,8 @@ public final class Villages {
                 WorldCodecs.UUID.fieldOf("Tribe").forGetter(VillageRules.Village::tribe),
                 WorldCodecs.UUID.fieldOf("City").forGetter(VillageRules.Village::city),
                 Codec.STRING.fieldOf("Good").forGetter(VillageRules.Village::good),
-                WorldCodecs.field(Codec.LONG, "Carted", 0L).forGetter(VillageRules.Village::carted)
+                WorldCodecs.field(Codec.LONG, "Carted", 0L).forGetter(VillageRules.Village::carted),
+                WorldCodecs.field(Codec.LONG, "Raided", -1L).forGetter(VillageRules.Village::raided)
         ).apply(i, VillageRules.Village::new));
         static final Codec<VillageRules.State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(VILLAGE, () -> SaveBackups.unreadable(NAME)), "Villages", List.<VillageRules.Village>of()).forGetter(VillageRules.State::villages),
@@ -70,6 +71,7 @@ public final class Villages {
 
     static void register() {
         WorldClock.every(200, Villages::ensure);
+        VillageRaids.register();
     }
 
     public static boolean enabled() {
@@ -100,15 +102,31 @@ public final class Villages {
     }
 
     /** Whether a tribe has food, goods and recruits to give. */
-    public static boolean gives(RivalTribe r) {
-        return VillageRules.gives(r.totemStanding(), r.members(), r.size());
+    public static boolean gives(MinecraftServer server, RivalTribe r) {
+        return VillageRules.gives(r.totemStanding(), r.members(), r.size()) && mends(server, r.id()) == 0;
+    }
+
+    /** Days until a raided tribe has mended: 0 for one that nobody raided lately. */
+    public static int mends(MinecraftServer server, UUID tribe) {
+        return state(server).of(tribe).map(v -> v.mends(WorldClock.day(server))).orElse(0);
+    }
+
+    /** What raids on its tribes take off a city's security, {@code later} days from now. */
+    public static int unsafe(MinecraftServer server, UUID city, int later) {
+        long day = WorldClock.day(server) + later;
+        return enabled() ? state(server).in(city).stream().mapToInt(v -> VillageRules.unsafe(v.mends(day))).sum() : 0;
+    }
+
+    /** Raiders have had it all: it gives nothing until it has mended. */
+    static void raided(MinecraftServer server, UUID tribe) {
+        Data.get(server).update(s -> s.of(tribe).map(v -> s.with(v.raidedOn(WorldClock.day(server)))).orElse(s));
     }
 
     /** How much of what its tribes should bring reaches a city, 0 to 1. */
     public static double share(MinecraftServer server, UUID city) {
         if (!enabled()) return 1;
         List<RivalTribe> all = of(server, city);
-        return VillageRules.share(state(server).places().getOrDefault(city, 0), all.size(), (int) all.stream().filter(Villages::gives).count());
+        return VillageRules.share(state(server).places().getOrDefault(city, 0), all.size(), (int) all.stream().filter(r -> gives(server, r)).count());
     }
 
     /** The same if none of them gave anything: what it makes up for by itself. */
@@ -159,7 +177,7 @@ public final class Villages {
                 RivalCityRules.name(seed) + " Tribe");
         RivalSavedData.get(server).put(r);
         List<String> land = RivalCities.local(level.getUncachedNoiseBiome(at[0] >> 2, level.getSeaLevel() >> 2, at[1] >> 2));
-        return new VillageRules.Village(r.id(), c.id(), VillageRules.good(seed, land), WorldClock.day(server));
+        return new VillageRules.Village(r.id(), c.id(), VillageRules.good(seed, land), WorldClock.day(server), -1);
     }
 
     /** Whether a city's tribe may have its camp here, for all that others have near: {@code self} is one that moves. */
@@ -205,7 +223,7 @@ public final class Villages {
             RivalCity c = RivalCityData.get(server).get(v.city()).orElse(null);
             if (r == null || c == null || !r.isFree() || EarlyCities.asleep(server, c.id())) continue;
             if (VillageRules.grows(r.members(), r.size(), r.seed(), day)) RivalSavedData.get(server).put(r.freeGrown());
-            if (!VillageRules.cartDue(v.carted(), day) || !gives(r) || dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent()) continue;
+            if (!VillageRules.cartDue(v.carted(), day) || !gives(server, r) || dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent()) continue;
             Markets.move(server, c, v.good(), VillageRules.CRATES);
             Data.get(server).update(s -> s.with(v.cartedOn(day)));
         }

@@ -123,10 +123,12 @@ public final class CitySheets {
         }
 
         int guards = c.guards(today), after = c.guards(today + 1), needed = Security.needed(c.citizens());
-        double safe = Security.target(guards, 0, c.citizens());
-        SheetRow security = SheetRules.security(safe, guards, 0, c.citizens());
-        List<Cause> watch = security.causes().stream().map(x -> x.key().equals("security.posted") ? new Cause("city.security.guards", x.n(), x.args()) : x).toList();
-        out.add(new Shown(new SheetRow(Kind.SECURITY, safe, Security.target(after, 0, next.citizens()) - safe, SheetRow.NOWHERE, watch), 100,
+        int raided = dev.primordia.neoforge.tribe.Villages.unsafe(server, c.id(), 0), later = dev.primordia.neoforge.tribe.Villages.unsafe(server, c.id(), 1);
+        double whole = Security.target(guards, 0, c.citizens()), safe = Math.max(0, whole - raided);
+        SheetRow security = SheetRules.security(whole, guards, 0, c.citizens());
+        List<Cause> watch = security.causes().stream().map(x -> x.key().equals("security.posted") ? new Cause("city.security.guards", x.n(), x.args()) : x).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        if (raided > 0) watch.add(Cause.of("city.security.raided", safe - whole));
+        out.add(new Shown(new SheetRow(Kind.SECURITY, safe, Math.max(0, Security.target(after, 0, next.citizens()) - later) - safe, SheetRow.NOWHERE, watch), 100,
                 guards >= needed ? "security.enough" : "security.few", needed - guards, "city.security", 0));
 
         int militia = GuardRules.militia(guards);

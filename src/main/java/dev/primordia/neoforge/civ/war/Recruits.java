@@ -219,7 +219,7 @@ public final class Recruits {
     /** One recruit at most from a tribe of the city's: the least trained who can serve among its people. The first place is left for others. */
     private static List<Troop> give(MinecraftServer server, RivalTribe r, TroopTypes.Fit fit, int want) {
         Genome people = people(server, r.species()).orElse(null);
-        if (people == null || want <= 0 || !Villages.gives(r)) return List.of();
+        if (people == null || want <= 0 || !Villages.gives(server, r)) return List.of();
         String who = TRIBE.getFirst().id();
         Offers now = offers(server, r.id(), people, land(server, r), TRIBE, Offers.TOP);
         int least = -1;

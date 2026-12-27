@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.core.tribe.RivalChiefTalk;
 import dev.primordia.core.tribe.RivalChiefTalk.Reply;
 import dev.primordia.core.tribe.RivalRules;
@@ -34,7 +35,7 @@ public final class RivalChiefScreen {
     /** Every button here starts with this, so {@code CityTalk.act} can hand it on. A trailing "!" closes the screen. */
     static final String PREFIX = "rc:";
     static final String WHO = PREFIX + "who", WANT = PREFIX + "want", GIFT = PREFIX + "gift", PLAY = PREFIX + "play" + CityTalkPayload.CLOSES,
-            DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES, RECRUITS = PREFIX + "recruits";
+            DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES, RECRUITS = PREFIX + "recruits", RAID = PREFIX + "raid" + CityTalkPayload.CLOSES;
 
     /**
      * More choices on a rival chief's screen from elsewhere, such as a trade pact: {@code actions} adds buttons (ids
@@ -128,6 +129,10 @@ public final class RivalChiefScreen {
                 dev.primordia.neoforge.civ.war.Recruits.openTribe(p, r, e);
                 return true;
             }
+            case RAID -> {
+                VillageRaids.start(p, r);
+                return true;
+            }
             case BYE -> {
                 String line = RivalChiefTalk.reply(r.name(), r.personality().fixed(), Reply.BYE, mood);
                 p.displayClientMessage(Component.literal(title(r) + ": \u201C" + line + "\u201D"), true);
@@ -165,8 +170,10 @@ public final class RivalChiefScreen {
         if (won) notes.add(Component.literal("The " + r.name() + " follow your tribe."));
         else if (city != null) {
             notes.add(Notify.text("tribe.villages.answers_to", r.name(), city.name()).withStyle(ChatFormatting.GRAY));
-            notes.add(Villages.gives(r) ? Notify.text("tribe.villages.brings", Villages.good(p.server, r.id()).map(dev.primordia.neoforge.civ.rival.RivalCityWorld::itemName).orElse("")).withStyle(ChatFormatting.GRAY)
+            notes.add(Villages.gives(p.server, r) ? Notify.text("tribe.villages.brings", Villages.good(p.server, r.id()).map(dev.primordia.neoforge.civ.rival.RivalCityWorld::itemName).orElse("")).withStyle(ChatFormatting.GRAY)
                     : Notify.text("tribe.villages.nothing").withStyle(ChatFormatting.GRAY));
+            int mends = Villages.mends(p.server, r.id());
+            if (mends > 0) notes.add(Notify.text("tribe.villages.mends", mends).withStyle(ChatFormatting.GRAY));
         }
         else {
             notes.add(Component.literal("The " + r.name() + " are " + mood.name().toLowerCase(Locale.ROOT) + " towards you.").withStyle(ChatFormatting.GRAY));
@@ -192,6 +199,8 @@ public final class RivalChiefScreen {
             acts.add(act(DEMAND, "Demand tribute", "Food without a fight if your tribe outclasses theirs. They take it badly either way. Once a day.",
                     !deals ? noDeal : !held.is(TribeTools.CHIEF_STAFF.get()) ? "Hold the Chief's Staff out to demand tribute." : null));
         }
+        if (town && city != null) acts.add(act(RAID, Notify.text("tribe.raid.ask").getString(), Notify.text("tribe.raid.ask.tip", city.name(), VillageRules.MENDS).getString(),
+                VillageRaids.refusal(p, r).map(Component::getString).orElse(null)));
         for (Choice c : CHOICES) acts.addAll(c.actions(p, r));
         acts.add(act(BYE, "Leave", "Say goodbye.", null));
 

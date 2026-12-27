@@ -81,8 +81,13 @@ final class VillageTests {
         check("they start with 4 to 8", sizes);
 
         UUID city = new UUID(9, 9), tribe = new UUID(8, 8);
-        VillageRules.State s = VillageRules.State.NONE.settled(city, 2, List.of(new VillageRules.Village(tribe, city, "minecraft:wheat", 1)));
+        VillageRules.State s = VillageRules.State.NONE.settled(city, 2, List.of(new VillageRules.Village(tribe, city, "minecraft:wheat", 1, -1)));
         check("a tribe is found by its city and by itself", s.in(city).size() == 1 && s.of(tribe).orElseThrow().city().equals(city) && s.with(s.of(tribe).get().cartedOn(5)).of(tribe).get().carted() == 5);
+        VillageRules.Village v = s.of(tribe).get();
+        check("a raided tribe mends in 8 days", v.mends(4) == 0 && v.raidedOn(4).mends(4) == 8 && v.raidedOn(4).mends(11) == 1 && v.raidedOn(4).mends(12) == 0 && v.raidedOn(4).cartedOn(6).raided() == 4);
+        check("and makes its city less safe each day until then", VillageRules.unsafe(8) == 2 && VillageRules.unsafe(1) == 16 && VillageRules.unsafe(0) == 0);
+        check("a raid takes 7.5 minutes alone, 5 with 16 and about 3.5 with 64", VillageRules.raids(0) == 0 && Math.round(1 / VillageRules.raids(1)) == 9000 && Math.round(1 / VillageRules.raids(16)) == 6000
+                && Math.abs(1 / VillageRules.raids(64) / 1200 - 3.46) < 0.01);
         check("a city that is gone lets its tribes go", s.without(city).equals(VillageRules.State.NONE));
     }
 }
