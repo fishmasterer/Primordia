@@ -89,7 +89,8 @@ camps' biome groups (`CampPlan.biome`). The plains have none: a town there has i
   before that stays on the ground however it grows. In your own town the streets stay on the ground
   and each building stands 1 up on its own piles, with a stair at its front (`LandShapes.lifted`).
   Taiga: log halls under sod, firs, boulders and berry gardens. Savanna: mud walls under thatch, hipped roofs hanging a block past the
-  walls, flat-topped acacias. Jungle: bamboo on mossy stone, roofs part moss and leaves, giants over the houses, clumps of bamboo and
+  walls, flat-topped acacias. Your own town's houses fill their plots, so their thatch
+  ends at the wall. Jungle: bamboo on mossy stone, roofs part moss and leaves, giants over the houses, clumps of bamboo and
   bridges over the avenues. `LandShapes.cover` lays the sod, thatch and moss last of all, on the blocks the kit marks as roof
   (`CityKit.OPEN`), so steps and wall walks of the same wood stay as they are. Their city walls are
   their own too (`Land.wall`): stakes of bark on mossy stone in the taiga, bamboo between jungle logs in the jungle.

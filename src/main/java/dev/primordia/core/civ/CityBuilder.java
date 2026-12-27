@@ -123,6 +123,7 @@ public final class CityBuilder {
         if (size != CitySize.VILLAGE)
             for (LandShapes.Cloth c : LandShapes.cloths(k, half)) c.plan().forEach((x, y, z, b) -> { if (p.get(x, y, z) == null) p.set(x, y, z, b); });
         posterns(p, size);
+        if (k.land() != null && k.land().growth() == Land.Growth.JUNGLE) LandShapes.giants(p, k, size, seed);
         LandShapes.settle(p, k);
         LandShapes.cover(p, k);
         if (k.land() != null && k.land().growth() == Land.Growth.JUNGLE) LandShapes.bamboo(p, k, size);
@@ -231,7 +232,9 @@ public final class CityBuilder {
             case MERCHANT -> { p.set(x, 1, z, "barrel[facing=up]"); p.set(x, 2, z, k.potted(x + z)); }
             case MARTIAL -> { p.set(x, 1, z, k.fence()); p.set(x, 2, z, k.fence()); p.set(x, 3, z, k.banner()); }
             case BUILDER -> lamp(p, k, x, z);
-            default -> tree(p, k, x, 1, z, 4, seed);
+            default -> {
+                if (k.land() == null || k.land().growth() != Land.Growth.JUNGLE) tree(p, k, x, 1, z, 4, seed); // giants wait for the roofs beside them
+            }
         }
     }
 

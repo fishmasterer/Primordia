@@ -338,9 +338,25 @@ public final class LandShapes {
             }
     }
 
+    /** The verges' giants in the looks that have trees there, planted last: none stands where a roof or an awning reaches over the verge. */
+    static void giants(CityBuilder.Plan p, CityKit k, CitySize size, int seed) {
+        if (size == CitySize.VILLAGE || k.look() == CityKit.Look.MERCHANT || k.look() == CityKit.Look.MARTIAL || k.look() == CityKit.Look.BUILDER) return;
+        for (int[] v : CityBuilder.verges()) {
+            boolean open = CityPlan.partAt(v[0], v[1], CityPlan.MAX_RINGS) == CityPlan.Part.VERGE;
+            for (int y = 1; y <= 4 + GIANT; y++) {
+                String b = p.get(v[0], y, v[1]);
+                open &= b == null || TownWall.isAir(b) || b.startsWith(k.leaf());
+            }
+            if (open) CityBuilder.tree(p, k, v[0], 1, v[1], 4, seed);
+        }
+    }
+
+    /** How much taller than another tree a giant is. */
+    private static final int GIANT = 6;
+
     /** A forest giant, its crown over the roofs. */
     static void giant(CityBuilder.Plan p, int x, int y, int z, int height, String log, String leaf, int reach) {
-        int h = height + 6;
+        int h = height + GIANT;
         for (int dy = 0; dy < h; dy++) p.set(x, y + dy, z, log);
         for (int dy = h - 3; dy <= h + 1; dy++) {
             int r = dy == h + 1 ? 1 : dy == h - 3 ? 2 : reach;

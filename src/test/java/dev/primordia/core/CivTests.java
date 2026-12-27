@@ -3248,7 +3248,7 @@ public final class CivTests {
         }
         check("A House in the marsh has a stair up to a door that opens onto clear floor", steps);
         boolean thatched = true, walks = true, clear = true;
-        int[] over = {0};
+        int[] over = {0}, trees = {0, 0};
         for (var look : CityKit.Look.values()) for (var size : dev.primordia.core.civ.CitySize.values()) {
             int[] straw = new int[2];
             CityBuilder.build(kit(look, "savanna"), size, 7).forEach((x, y, z, b) -> { if (b.startsWith("hay_block")) straw[0]++; if (b.contains("waterlogged=false")) straw[1]++; });
@@ -3265,6 +3265,13 @@ public final class CivTests {
             CityBuilder.Plan jungle = CityBuilder.build(kit(look, "jungle"), size, 7);
             for (int seed = 7; seed < 10; seed++) {
                 CityBuilder.Plan grown = seed == 7 ? jungle : CityBuilder.build(kit(look, "jungle"), size, seed);
+                // A verge's tree goes unbroken from the ground to its crown, not up through a roof.
+                for (int side : new int[] {-3, 3}) for (int far : new int[] {-26, -15, 15, 26}) for (int turn = 0; turn < 2; turn++) {
+                    int x = turn == 0 ? side : far, z = turn == 0 ? far : side;
+                    if (!"jungle_log[axis=y]".equals(grown.get(x, 7, z))) continue;
+                    trees[0]++;
+                    for (int y = 1; y <= 10; y++) if (!"jungle_log[axis=y]".equals(grown.get(x, y, z))) trees[1]++;
+                }
                 grown.forEach((x, y, z, b) -> {
                     if (Math.max(Math.abs(x), Math.abs(z)) <= CityGrid.WALL_STREET || !b.startsWith("jungle_leaves")) return;
                     String under = grown.get(x, y - 1, z);
@@ -3276,6 +3283,7 @@ public final class CivTests {
         }
         check("In the savanna every roof is thatch", thatched);
         check("Nothing grows on a wall's walk", walks);
+        check("The jungle's tall trees stand clear of the roofs beside them: " + trees[0] + ", " + trees[1], trees[0] > 0 && trees[1] == 0);
         check("No tree's crown hangs over the wall: " + over[0], over[0] == 0);
         check("The jungle's bridges leave the avenues open under them", clear);
         check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
