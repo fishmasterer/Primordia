@@ -7,7 +7,7 @@ A town sends its garrison to raid a village or free city, for captives and loot.
   brings and what it costs. The leader, a steward or the Marshal gives the order, and only one stands at a time. It can be called off until the town's next dawn.
 - **Who goes.** Everyone of the garrison at home who can fight. They are back at once, and nobody sees the fight. With raiders at home that dawn they wait for the next one.
 - **Who can be raided.** Any city on the Atlas that you have met, that no town holds, that is not under siege and has not paid you to leave it be.
-- **The odds.** Chance plays no part. As strong as the guards is a win, twice as strong an easy one, weaker is a defeat.
+- **The odds.** Chance plays no part, and only guards who are at home count: a city whose army is on the road is easier to raid. As strong as the guards is a win, twice as strong an easy one, weaker is a defeat.
 
 | | Beaten off | Win | Easy win |
 | --- | --- | --- | --- |

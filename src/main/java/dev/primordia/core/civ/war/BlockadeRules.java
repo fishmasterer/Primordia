@@ -91,6 +91,11 @@ public final class BlockadeRules {
         return theirs >= needs * Math.max(1, besiegers) ? 1 : days <= 1 ? LAST_TRY : 0;
     }
 
+    /** A number from 0 to 1 that is the same all day for a city and unlike the next day's: whether it makes a last try. */
+    public static double tries(long city, long day) {
+        return new java.util.SplittableRandom(city + day * 0x9E3779B97F4A7C15L).nextDouble();
+    }
+
     /** How many of those at home go. */
     public static int goes(int home) {
         return Math.max(0, home - STAY);

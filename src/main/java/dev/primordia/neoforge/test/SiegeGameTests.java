@@ -1204,6 +1204,21 @@ public final class SiegeGameTests {
             RivalCity held = data.get(f.city).orElseThrow();
             helper.assertTrue(held.stock().equals(stock) && RivalCities.relation(f.server, held, f.town) <= relation - 30, "One guard is beaten off, and the city is angry: " + RivalCities.relation(f.server, held, f.town));
 
+            // With most of its army on the road, only those at home count, and only they can fall.
+            RivalCity whole = held;
+            double all = DawnRaids.guards(f.server, whole);
+            Sieges.forTestsDeclared(f.server, f.city, f.town.id(), f.level.dimension().location().toString(), f.banner);
+            UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();
+            Sieges.forTestsForget(f.server, f.city);
+            RivalCity left = data.get(f.city).orElseThrow();
+            int out = RivalArmies.number(f.server, army);
+            helper.assertTrue(DawnRaids.guards(f.server, left) < all, "A city whose army is away is easier to raid: " + DawnRaids.guards(f.server, left) + " of " + all);
+            home.accept(theirs * 8);
+            helper.assertTrue(DawnRaids.order(f.p, left, f.town), "It goes while the army is away");
+            DawnRaids.dawn(f.server, f.town);
+            helper.assertTrue(RivalArmies.number(f.server, army) == out, "Nobody on the road was knocked out at home: " + RivalArmies.number(f.server, army) + " of " + out);
+            data.put(whole);
+
             home.accept(theirs * 8);
             helper.assertTrue(DawnRaids.odds(f.server, held, f.town) == dev.primordia.core.civ.war.DawnRaidRules.Odds.EASILY && DawnRaids.order(f.p, held, f.town), "A large one goes too");
             int guards = held.guards(WorldClock.day(f.server));

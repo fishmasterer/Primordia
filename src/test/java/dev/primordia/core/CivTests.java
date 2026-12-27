@@ -2760,6 +2760,11 @@ public final class CivTests {
                 && dev.primordia.core.civ.war.BlockadeRules.givesUp(1, 0) && !dev.primordia.core.civ.war.BlockadeRules.givesUp(0, 0) && dev.primordia.core.civ.war.BlockadeRules.days(3, 0) == 5 && dev.primordia.core.civ.war.BlockadeRules.days(0, 1) == 1);
         check("a garrison comes out when it is half as strong again as the camp, and never against its equals", dev.primordia.core.civ.war.BlockadeRules.sally(12, 18, 12, 5, RivalTrait.MERCHANT, false) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 17, 12, 5, RivalTrait.MERCHANT, false) == 0
                 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 15, 12, 5, RivalTrait.MARTIAL, false) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(3, 30, 1, 5, RivalTrait.MARTIAL, false) == 0);
+        for (long city : new long[] {1, 77, -5_000_000_000L}) {
+            long yes = java.util.stream.LongStream.range(0, 2000).filter(day -> dev.primordia.core.civ.war.BlockadeRules.tries(city, day) < 0.5).count();
+            long turns = java.util.stream.LongStream.range(0, 2000).filter(day -> dev.primordia.core.civ.war.BlockadeRules.tries(city, day) < 0.5 != dev.primordia.core.civ.war.BlockadeRules.tries(city, day + 1) < 0.5).count();
+            check("a last try is made on half of the days, and not on the same ones in a row: " + yes + ", " + turns, yes > 900 && yes < 1100 && turns > 900 && turns < 1100);
+        }
         check("less is enough while friends fight the camp, and hunger makes it try its luck", dev.primordia.core.civ.war.BlockadeRules.sally(12, 15, 12, 5, RivalTrait.MERCHANT, true) == 1 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 14, 12, 5, RivalTrait.MERCHANT, true) == 0
                 && dev.primordia.core.civ.war.BlockadeRules.sally(12, 12, 120, 1, RivalTrait.MERCHANT, false) == 0.5 && dev.primordia.core.civ.war.BlockadeRules.goes(12) == 10);
         check("the outlook goes from hopeless to easy", dev.primordia.core.civ.war.BlockadeRules.outlook(1, 30) == 0 && dev.primordia.core.civ.war.BlockadeRules.outlook(20, 20) == 2 && dev.primordia.core.civ.war.BlockadeRules.outlook(90, 20) == 4);

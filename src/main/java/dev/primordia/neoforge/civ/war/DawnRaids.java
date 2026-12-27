@@ -6,7 +6,6 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.war.DawnRaidRules;
 import dev.primordia.core.civ.war.Squad;
-import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Dealings;
@@ -43,9 +42,9 @@ public final class DawnRaids {
         return data.atlas(town).stream().filter(id -> RivalCities.progress(server, id, town, ROUTE, ORDERED) > 0).findFirst().flatMap(data::get);
     }
 
-    /** What a city's guards are worth now, in Guards. */
+    /** What a city's guards at home are worth now, in Guards: an army on the road can't help. */
     public static double guards(MinecraftServer server, RivalCity c) {
-        return SquadRules.strength(c.roster().garrison(), WorldClock.day(server));
+        return CityTroops.strength(server, c);
     }
 
     public static DawnRaidRules.Odds odds(MinecraftServer server, RivalCity c, Town t) {
@@ -107,11 +106,10 @@ public final class DawnRaids {
         Notify.eventAll(server, members, "town", "civ.dawn_raid.won", t.name(), c.name(), loot.isEmpty() ? "0" : loot, captives);
     }
 
-    /** So many of a city's guards, whoever it happens to be, are knocked out; one in four of them is dead. Returns those who live, by squad. */
+    /** So many of a city's guards at home, whoever it happens to be, are knocked out; one in four of them is dead. Returns those who live, by squad. */
     private static List<Squad> fell(MinecraftServer server, RivalCity c, int n) {
         long today = WorldClock.day(server);
-        List<Squad> up = new ArrayList<>();
-        for (Squad s : c.roster().garrison()) up.addAll(Collections.nCopies(s.fit(today), s));
+        List<Squad> up = new ArrayList<>(CityTroops.defenders(server, c, Integer.MAX_VALUE));
         Random luck = new Random(server.overworld().getRandom().nextLong());
         Collections.shuffle(up, luck);
         List<Squad> alive = new ArrayList<>();

@@ -131,7 +131,7 @@ final class Blockade {
     /** Whether it comes out as it looks at the camp. A last try is made or not once a day. */
     private static boolean comesOut(ServerLevel level, Sieges.Siege s, RivalCity c) {
         double sure = chance(level, s, c);
-        return sure >= 1 || sure > 0 && new java.util.Random(c.id().getMostSignificantBits() * 31 + WorldClock.day(level.getServer())).nextDouble() < sure;
+        return sure >= 1 || sure > 0 && BlockadeRules.tries(c.id().getLeastSignificantBits(), WorldClock.day(level.getServer())) < sure;
     }
 
     /** All of the garrison but a few sets out for the War Banner. Whoever leads a party there meets it as they meet any army. */
