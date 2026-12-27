@@ -374,7 +374,7 @@ public final class CreatureLook {
     private final boolean alien;
     private final boolean lidless;
 
-    private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow) {
+    private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow, boolean sea) {
         this.genome = genome;
         this.pieces = pieces;
         this.atlas = atlas;
@@ -384,7 +384,7 @@ public final class CreatureLook {
         this.headRaisePx = headRaisePx;
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
-        this.lidless = body != null && LIDLESS.contains(body);
+        this.lidless = sea || body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
 
@@ -449,6 +449,12 @@ public final class CreatureLook {
 
     /** @param troop how much younger or older than the genome's own build it is drawn, for a troop ({@link TroopLook}) */
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup art, TroopBody troop) {
+        return build(g, parts, rig, art, troop, SeaFace.of(g, parts));
+    }
+
+    /** @param sea whether it wears the face of a small swimmer ({@link SeaFace}) */
+    public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup landArt, TroopBody troop, boolean sea) {
+        ArtLookup art = sea ? SeaFace.art(landArt) : landArt;
         double len = g.spineLength();
         // The body build: a deeper torso is taller and narrower for the same girth; the head scales on its own.
         BodyBuild form = g.build();
@@ -594,7 +600,7 @@ public final class CreatureLook {
         }
 
         int pupilRow = diet == Diet.HERBIVORE ? 1 : diet == Diet.CARNIVORE ? 2 : 0;
-        CreatureLook look = new CreatureLook(g, List.copyOf(pieces), atlas, glow, pupilRow, seed, headRaise, anyGlow);
+        CreatureLook look = new CreatureLook(g, List.copyOf(pieces), atlas, glow, pupilRow, seed, headRaise, anyGlow, sea);
         for (var e : used.entrySet()) {
             int[] pos = at.get("part:" + e.getKey());
             atlas.blit(e.getValue().colour(ramps, pattern, seed), pos[0], pos[1]);
