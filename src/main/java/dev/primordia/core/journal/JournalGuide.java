@@ -554,7 +554,7 @@ public final class JournalGuide {
             new Page("hauling", "Hauling", List.of(
                     "Vehicles are quickest on a road: paths, gravel, stone and planks add 2 to their speed. With crates aboard one goes 10 at most on a road and 6 off it, and rough ground slows it further, so a road between two places that trade pays.",
                     "A Loading Post moves goods between the chests that touch it and a vehicle parked within 7 blocks. It empties the hold until you use it with an empty hand, then it fills it. An arrow on it shows which.",
-                    "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it to have it move anything. It serves the vehicles that whoever set it down may use.",
+                    "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it with empty hands to have it move anything. It serves the vehicles that whoever set it down may use.",
                     "A guard crew can run between two posts by itself, 18 blocks apart or more. Use the Bone Whistle on your town's crewed vehicle, pick Run between two loading posts, then where to load and where to unload. It waits at each.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",

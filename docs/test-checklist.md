@@ -458,7 +458,7 @@ Loading posts fill and empty a vehicle, and a crew runs between two of them.
   - **Should happen:** Its arrow points up. The wheat goes into the cart's hold, a stack every half second.
 - [ ] Use the post with an empty hand, then again.
   - **Should happen:** The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does.
-- [ ] Use the post with wheat in your hand, then sneak and use it.
+- [ ] Use the post with wheat in your hand, then sneak and use it with empty hands.
   - **Should happen:** It says that it moves only wheat, then anything.
 - [ ] Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.
   - **Should happen:** The cart drives to the far post.

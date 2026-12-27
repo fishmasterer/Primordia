@@ -65,7 +65,7 @@ public class LoadingPostBlock extends Block {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (stack.isEmpty() || hand != InteractionHand.MAIN_HAND) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (stack.isEmpty() || hand != InteractionHand.MAIN_HAND || stack.is(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (player instanceof ServerPlayer p) LoadingPosts.used(p, pos, stack);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

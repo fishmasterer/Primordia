@@ -63,7 +63,7 @@ final class LateGuides {
                     "A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.",
                     List.of(step("Look at the post beside the cart and wait.", "Its arrow points up. The wheat goes into the cart's hold, a stack every half second."),
                             step("Use the post with an empty hand, then again.", "The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does."),
-                            step("Use the post with wheat in your hand, then sneak and use it.", "It says that it moves only wheat, then anything."),
+                            step("Use the post with wheat in your hand, then sneak and use it with empty hands.", "It says that it moves only wheat, then anything."),
                             step("Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.", "The cart drives to the far post."),
                             step("Follow it, and wait by the far post.", "It empties there and goes back for more.")),
                     List.of(HALL)),
