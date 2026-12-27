@@ -221,7 +221,7 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps, and its land helps you. Badlands pillars stun a charge, trunks stop roots or hide you, ridges stop a stomp, rock stops a digger, and a dry mound in the swamp stops a croak.",
+                    "Its lair is a ring with four gaps, and its land helps you. Pillars stun a charge, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
@@ -516,7 +516,8 @@ public final class JournalGuide {
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
                     "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
                     "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
-                    "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.")),
+                    "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
+                    "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
@@ -601,7 +602,7 @@ public final class JournalGuide {
             new Page("squads", "Your troops", List.of(
                     "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
                     "The troops at home are your garrison: 24 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 20 citizens. Hire others abroad: see Recruiting.",
-                    "Your town's fund pays them each dawn, and each eats one food a day from its store. After 2 days without pay or food, some leave each dawn.",
+                    "Your town's fund pays them each dawn, and each eats one food a day from its store. Unpaid, a garrison loses 5 or more a day. Hungry, some fall ill each day.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
@@ -631,13 +632,13 @@ public final class JournalGuide {
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
-                    "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop: well next day at home, one in five a day on the road.")),
+                    "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop. 15 mend each day at home and 5 on the road.")),
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
-                    "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and one leaves each day. Your companions come along and don't count.",
+                    "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
                     "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
                     "They pack food for 3 days from the town's store as they leave, and each of them eats one a day. Wages still come from the town's fund.",
-                    "Morale goes from 0 to 100. A win raises it. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Point at it to see why it is what it is.",
+                    "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("meeting", "Meeting an army", List.of(
                     "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",
@@ -647,11 +648,11 @@ public final class JournalGuide {
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
             new Page("captives", "Captives", List.of(
-                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
+                    "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its governor with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+                    "Any city or village buys captives. Speak to its governor with them beside you. It pays a quarter of what recruiting them costs. The money goes to your town's fund. A city can only spend so much a day.")),
             new Page("won_field", "A won field", List.of(
                     "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",

@@ -115,7 +115,7 @@ public final class MomentPlayer {
         Minecraft mc = Minecraft.getInstance();
         if (now == null) return;
         if (mc.level == null || mc.player == null || mc.player != who && !now.holds() || !mc.player.isAlive() || !now.alive()
-                || !now.holds() && (mc.player.hurtTime > 0 || mc.screen != null)) {
+                || !now.holds() && (mc.player.hurtTime > 0 || mc.screen != null && !now.goesOnBehind(mc.screen))) {
             stop();
             return;
         }

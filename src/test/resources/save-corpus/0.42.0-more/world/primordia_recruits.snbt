@@ -1,0 +1,88 @@
+{
+    DataVersion: 1,
+    Beaten: [],
+    Called: [
+        {
+            Count: 1,
+            Day: 0L,
+            Id: [I; 1508636708, 1618038162, -1475788495, 2132737277]
+        }
+    ],
+    Places: [
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; -1255178920, -1172158242, -1977903834, 1749557876],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "keeper",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "speaker",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,79 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Climates: [],
+    Depots: {},
+    Drives: {
+        3bdc631b-a5ea-44d2-9e6b-74b3a6e6588e: [
+            "corsair",
+            "ring2",
+            "outpost"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary2164/0",
+            Player: [I; 623441763, -590721641, -1214426980, -2000697021]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        41a528bc-a8db-4369-8fd7-e1dd17dbcff2: {
+            Dim: "minecraft:overworld",
+            Pos: -2115856988880756795L
+        }
+    },
+    Plates: {},
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 727720971, 736840684, -1284054340, -827759372],
+            Plot: 1,
+            Pos: -2115867709119434810L,
+            Shape: "m1|lantern_stair|-,-||bay_door=1102;lantern_stair=111"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; 1154100611, 1422675295, -1537821967, -1169917050],
+                    Charge: 98,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|pulse_cannon|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 845146481, -203930859, -1947616387, 2050845295]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

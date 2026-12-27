@@ -78,17 +78,18 @@ final class FireFx {
         }
     }
 
-    /** A burning rock on its way down to here, which it reaches after so many ticks: where it will strike, and then the rock itself. */
+    /** A burning rock, or of what does not shine a cold one, on its way down to here, which it reaches after so many ticks: where it will strike, and then the rock itself. */
     static void ember(FxPen pen, double x, double y, double z, double r, double ticks, double age, int seed) {
         double u = Math.min(1, age / ticks), left = ticks - age, lean = seed * 2.4, big = r / 1.3;
         BlockFx.target(pen, x, y, z, r, u, age);
         for (int i = 11; i >= 0; i--) { // its tail, and then itself
             double back = left + i * 0.5, h = back * 1.05, off = back * 0.16, px = x + Math.sin(lean) * off, pz = z + Math.cos(lean) * off, s = BlockFx.pixels((0.72 - 0.05 * i) * big);
             if (h > 15) continue;
-            if (i > 0) pen.cube(pen.dye.tone(i / 3), px + 0.16 * Math.sin(i * 2.1 + age), y + h + 0.4, pz + 0.16 * Math.cos(i * 1.7 + age), s, i, i * 0.5 + age * 0.2, i, true);
+            if (i > 0) pen.cube(pen.dye.tone(i / 3), px + 0.16 * Math.sin(i * 2.1 + age), y + h + 0.4, pz + 0.16 * Math.cos(i * 1.7 + age), s, i, i * 0.5 + age * 0.2, i, pen.dye.bright());
             else {
-                BlockFx.ball(pen, "block/magma", px, y + h + 0.35, pz, 0.95 * big, age * 0.2, age * 0.3, true);
-                pen.cube("block/blackstone", px, y + h + 0.35, pz, 0.78 * big, age * 0.2 + 0.6, age * 0.3, 3, false);
+                boolean hot = pen.dye.bright();
+                BlockFx.ball(pen, hot ? "block/magma" : pen.dye.tone(0), px, y + h + 0.35, pz, 0.95 * big, age * 0.2, age * 0.3, hot);
+                pen.cube(hot ? "block/blackstone" : pen.dye.tone(1), px, y + h + 0.35, pz, 0.78 * big, age * 0.2 + 0.6, age * 0.3, 3, false);
             }
         }
     }

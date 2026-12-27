@@ -101,13 +101,19 @@ public final class Giants {
     }
 
     /**
-     * Brings a giant in somewhere 48 to 80 blocks from the player, on dry land or in the open sea, and tells nearby players which way
-     * the ground is shaking. Returns the giant, or null if there was no good spot.
+     * Brings a giant in somewhere 48 to 80 blocks from the player, on dry land or in the open sea, or in a hall of the caves
+     * nearer by if that is where they are. Returns the giant, or null if there was no good spot.
      */
     @Nullable
     public static CreatureEntity spawnNear(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         var random = level.getRandom();
+        if (dev.primordia.neoforge.wild.spawn.SpawnProbe.inCave(level, player.blockPosition())) {
+            BlockPos hall = hall(level, player.blockPosition(), GiantRules.CAVE_MIN, GiantRules.CAVE_MAX);
+            CreatureEntity giant = hall == null ? null : spawnInCave(level, hall);
+            if (giant != null) dev.primordia.neoforge.clock.WorldClock.tryCooldown(player.server, SIGHTING_COOLDOWN, player.getUUID(), GiantRules.PLAYER_COOLDOWN_TICKS);
+            return giant;
+        }
         for (int attempt = 0; attempt < 12; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = GiantRules.SPAWN_MIN + random.nextDouble() * (GiantRules.SPAWN_MAX - GiantRules.SPAWN_MIN);
@@ -151,28 +157,89 @@ public final class Giants {
     /** A Drifting Giant: one of the local drifters, grown huge. */
     @Nullable
     public static CreatureEntity spawnInSea(ServerLevel level, BlockPos pos) {
+        CreatureEntity giant = ofNiche(level, pos, GiantRules.DRIFTERS, net.minecraft.world.level.biome.Biomes.OCEAN);
+        if (giant == null) return null;
+        giant.getPersistentData().putLong(LOOP, pos.asLong());
+        level.addFreshEntity(giant);
+        return giant;
+    }
+
+    /** A Burrowing Giant: one of the diggers of the caves, grown huge. {@code pos} is the first free block over the floor. */
+    @Nullable
+    public static CreatureEntity spawnInCave(ServerLevel level, BlockPos pos) {
+        CreatureEntity giant = ofNiche(level, pos, GiantRules.DIGGERS, net.minecraft.world.level.biome.Biomes.DRIPSTONE_CAVES);
+        if (giant != null) level.addFreshEntity(giant);
+        return giant;
+    }
+
+    /** A giant of the species that has this niche here, or, asked for by hand where nobody has it, in {@code home}. */
+    @Nullable
+    private static CreatureEntity ofNiche(ServerLevel level, BlockPos pos, String wanted, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> home) {
         CreatureEntity giant = Primordia.CREATURE.get().create(level);
         if (giant == null) return null;
         var biome = level.getBiome(pos);
         String id = dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(biome);
-        // Asked for by hand where no drifters live, it is the open ocean's.
         var niches = new java.util.ArrayList<>(dev.primordia.core.wild.spawn.Habitats.resolve(id, dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeTags(biome)).niches());
-        var ocean = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.OCEAN);
-        niches.addAll(dev.primordia.core.wild.spawn.Habitats.resolve("minecraft:ocean", dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeTags(ocean)).niches());
-        var niche = niches.stream().filter(n -> n.id().equals(GiantRules.DRIFTERS)).findFirst().orElse(null);
+        var there = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(home);
+        niches.addAll(dev.primordia.core.wild.spawn.Habitats.resolve(home.location().toString(), dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeTags(there)).niches());
+        var niche = niches.stream().filter(n -> n.id().equals(wanted)).findFirst().orElse(null);
         if (niche == null) return null;
         Genome design = WildSpawns.designForNiche(level, id, biome, niche);
         dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).ensureWild(design, design.name());
         giant.setGenome(design);
         var mark = new dev.primordia.neoforge.wild.spawn.WildMark(level.getRandom().nextLong() | 1, niche.id(), niche.context(), level.getGameTime(), niche.rhythm());
-        mark.amphibious = true;
+        mark.amphibious = dev.primordia.neoforge.wild.spawn.WildMark.amphibious(niche);
         giant.setWildMark(mark);
         giant.setRank(StageGoals.Rank.GIANT);
         giant.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         giant.getPersistentData().putLong(BORN, level.getGameTime());
-        giant.getPersistentData().putLong(LOOP, pos.asLong());
-        level.addFreshEntity(giant);
         return giant;
+    }
+
+    /**
+     * A hall of the caves between {@code least} and {@code most} blocks from here that a giant fits in: the first free block
+     * over its floor, or null. It looks at a few dozen columns, and only at ground nobody has built on.
+     */
+    @Nullable
+    public static BlockPos hall(ServerLevel level, BlockPos from, int least, int most) {
+        var random = level.getRandom();
+        for (int attempt = 0; attempt < 40; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2, dist = least + random.nextDouble() * (most - least);
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(from.getX() + (int) (Math.cos(angle) * dist), 0, from.getZ() + (int) (Math.sin(angle) * dist));
+            if (!level.hasChunkAt(p)) continue;
+            int free = 0;
+            for (int y = from.getY() + GiantRules.CAVE_UP + GiantRules.HALL_HIGH; y >= Math.max(from.getY() - GiantRules.CAVE_UP, level.getMinBuildHeight() + 1); y--) {
+                if (level.getBlockState(p.setY(y)).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty()) {
+                    free++;
+                    continue;
+                }
+                if (free >= GiantRules.HALL_HIGH && fits(level, p.above())) return p.above().immutable();
+                free = 0;
+            }
+        }
+        return null;
+    }
+
+    /** Whether a giant can come up here: a hall high enough, with nearly level ground of the caves' own all round. */
+    static boolean fits(ServerLevel level, BlockPos at) {
+        if (!dev.primordia.neoforge.wild.spawn.SpawnProbe.inCave(level, at)) return false;
+        int r = GiantRules.HALL_ROUND;
+        for (int x = -r; x <= r; x += r) for (int z = -r; z <= r; z += r) {
+            boolean floor = false;
+            for (int y = 1; y >= -1 && !floor; y--) {
+                BlockPos p = at.offset(x, y - 1, z);
+                var ground = level.getBlockState(p);
+                if (ground.getCollisionShape(level, p).isEmpty()) continue;
+                if (!ground.isFaceSturdy(level, p, net.minecraft.core.Direction.UP) || !dev.primordia.neoforge.dwell.Burrowing.natural(ground)) return false;
+                floor = true;
+                for (int up = 1; up < GiantRules.HALL_HIGH - 1; up++) {
+                    BlockPos over = p.above(up);
+                    if (!level.getBlockState(over).getCollisionShape(level, over).isEmpty() || !level.getFluidState(over).isEmpty()) return false;
+                }
+            }
+            if (!floor) return false;
+        }
+        return true;
     }
 
     /** A giant of the local species, at full health, with the time it appeared. */
@@ -223,8 +290,12 @@ public final class Giants {
     static void step(CreatureEntity giant, ServerLevel level) {
         // Volume 3 carries about 48 blocks: you hear it coming before you see it.
         level.playSound(null, giant.blockPosition(), PrimordiaSounds.GIANT_STEP.get(), SoundSource.HOSTILE, 3.0f, 0.45f);
-        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(giant) <= GiantRules.TREMOR_RANGE * GiantRules.TREMOR_RANGE)) {
-            double s = GiantRules.shake(GiantRules.STEP_SHAKE, p.distanceTo(giant), GiantRules.TREMOR_RANGE);
+        shake(level, giant.position());
+    }
+
+    private static void shake(ServerLevel level, Vec3 at) {
+        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(at) <= GiantRules.TREMOR_RANGE * GiantRules.TREMOR_RANGE)) {
+            double s = GiantRules.shake(GiantRules.STEP_SHAKE, Math.sqrt(p.distanceToSqr(at)), GiantRules.TREMOR_RANGE);
             if (s > 0.02) Net.send(p, CombatFeedbackPayload.shake(s));
         }
     }
@@ -272,7 +343,7 @@ public final class Giants {
 
         @Override
         public boolean canUse() {
-            if (!giant.isGiant() || giant.isAquatic() || giant.roams() || giant.isTame() || giant.getTarget() != null || dev.primordia.neoforge.civ.vehicle.GiantSongs.town(giant) != null) return false;
+            if (!giant.isGiant() || giant.isAquatic() || giant.burrows() || giant.roams() || giant.isTame() || giant.getTarget() != null || dev.primordia.neoforge.civ.vehicle.GiantSongs.town(giant) != null) return false;
             if (giant.getRandom().nextInt(40) != 0) return false;
             return pickAndGo();
         }
@@ -302,6 +373,101 @@ public final class Giants {
         @Override
         public void stop() {
             giant.getNavigation().stop();
+        }
+    }
+
+    /**
+     * How the Burrowing Giant gets about when nobody is fighting it: it sinks into the floor, a mound and a rumble run over
+     * to another part of the caves, and it comes up there. It is at the other end from the moment it is out of sight, so
+     * whatever breaks this off leaves it standing on a floor and never in the rock.
+     */
+    public static final class UnderGoal extends Goal {
+        private final CreatureEntity giant;
+        private BlockPos to;
+        private Vec3 from;
+        private int ticks, rises;
+
+        public UnderGoal(CreatureEntity giant) {
+            this.giant = giant;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!giant.burrows() || giant.isTame() || giant.getTarget() != null || !giant.onGround() || giant.isNoAi() || giant.combatPhase() != dev.primordia.core.companion.MoveRules.Phase.NONE) return false;
+            if (giant.getRandom().nextInt(GiantRules.UNDER_EVERY / 2) != 0) return false; // asked every other tick
+            return under();
+        }
+
+        private boolean under() {
+            to = hall((ServerLevel) giant.level(), giant.blockPosition(), GiantRules.UNDER_MIN, GiantRules.UNDER_MAX);
+            return to != null;
+        }
+
+        /** For tests: it goes now. */
+        public boolean now() {
+            if (!under()) return false;
+            start();
+            return true;
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            from = giant.position();
+            rises = GiantRules.UNDER_SINKS + (int) (from.distanceTo(Vec3.atBottomCenterOf(to)) / GiantRules.UNDER_SPEED);
+            giant.getNavigation().stop();
+        }
+
+        @Override
+        public boolean canContinueToUse() { return to != null && ticks < rises + GiantRules.UNDER_RISES && giant.getTarget() == null; }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            if (to == null || !(giant.level() instanceof ServerLevel level)) return;
+            ticks++;
+            giant.setDeltaMovement(0, Math.min(0, giant.getDeltaMovement().y), 0);
+            Vec3 end = Vec3.atBottomCenterOf(to);
+            if (ticks == GiantRules.UNDER_SINKS) {
+                if (!fits(level, to)) { // somebody has built there meanwhile
+                    to = null;
+                    return;
+                }
+                burst(level, from);
+                giant.setInvisible(true);
+                giant.moveTo(end.x, end.y, end.z, giant.getRandom().nextFloat() * 360, 0);
+            }
+            Vec3 at = ticks < GiantRules.UNDER_SINKS ? from : from.lerp(end, Math.min(1, (double) (ticks - GiantRules.UNDER_SINKS) / Math.max(1, rises - GiantRules.UNDER_SINKS)));
+            if (ticks % 5 == 0) {
+                level.playSound(null, at.x, at.y, at.z, PrimordiaSounds.CHARGE_PAW.get(), SoundSource.HOSTILE, 1.6f, 0.4f);
+                dust(level, ticks < rises ? at : end, 12);
+                shake(level, at);
+            }
+            if (ticks == rises) {
+                giant.setInvisible(false);
+                burst(level, end);
+            }
+        }
+
+        private static void dust(ServerLevel level, Vec3 at, int n) {
+            BlockPos floor = BlockPos.containing(at).below();
+            var ground = level.getBlockState(floor);
+            if (!ground.isAir()) level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground), at.x, at.y + 0.1, at.z, n, 0.9, 0.1, 0.9, 0.1);
+        }
+
+        private static void burst(ServerLevel level, Vec3 at) {
+            dust(level, at, 80);
+            level.playSound(null, at.x, at.y, at.z, PrimordiaSounds.STOMP.get(), SoundSource.HOSTILE, 2.0f, 0.6f);
+            shake(level, at);
+        }
+
+        @Override
+        public void stop() {
+            giant.setInvisible(false);
+            to = null;
         }
     }
 

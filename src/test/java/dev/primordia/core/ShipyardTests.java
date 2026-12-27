@@ -15,6 +15,7 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.Moves;
+import dev.primordia.core.voyage.ship.RoomTrim;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewPaths;
@@ -55,6 +56,7 @@ import dev.primordia.core.voyage.ship.WalkRules;
 import dev.primordia.core.voyage.ship.ShipReasons;
 import dev.primordia.core.voyage.ship.ShipStats;
 import dev.primordia.core.voyage.ship.Side;
+import dev.primordia.core.voyage.ship.Zone;
 import dev.primordia.core.voyage.ship.SteerRules;
 import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.core.voyage.ship.Yards;
@@ -2132,6 +2134,7 @@ public final class ShipyardTests {
             looks.addAll(two.looks().values());
         }
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
+        trim();
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
         for (Inside.Detail d : Inside.Detail.values()) if (d != Inside.Detail.BURST) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
@@ -2150,6 +2153,75 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+    }
+
+    /** What dresses the rooms: every wall a room sees by what the room is for, a word over every doorway, and nothing for what isn't a room's. */
+    private static void trim() throws java.io.IOException {
+        var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
+        for (String m : RoomTrim.models()) {
+            var at = assets.resolve("models/block/ship_trim_" + m + ".json");
+            check("there is a model for the trim " + m, java.nio.file.Files.exists(at));
+            var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
+            while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
+        }
+        Set<Zone> seen = java.util.EnumSet.noneOf(Zone.class);
+        Set<String> used = new java.util.HashSet<>();
+        for (Hull h : Hull.values()) {
+            Rooms.Shell shell = Rooms.of(ShipLayout.starter(h));
+            RoomTrim.View v = new RoomTrim.View() {
+                @Override
+                public RoomTrim.What at(int x, int y, int z) {
+                    Rooms.Piece p = shell.at(x, y, z);
+                    return p == null ? RoomTrim.What.AIR : switch (p) {
+                        case FREE -> RoomTrim.What.AIR;
+                        case WALL, WALL_LOW, WALL_HIGH -> RoomTrim.What.WALL;
+                        case DECK, DECK_COCKPIT, DECK_CABIN, DECK_HOLD, DECK_ENGINE, LIGHT -> RoomTrim.What.DECK;
+                        case WINDOW -> RoomTrim.What.WINDOW;
+                        case LADDER -> RoomTrim.What.LADDER;
+                        case DOOR, HATCH -> RoomTrim.What.SHUT;
+                        case HELM, DASH, CONSOLE -> RoomTrim.What.PANEL;
+                        default -> RoomTrim.What.OPEN;
+                    };
+                }
+
+                @Override
+                public Zone zone(int x, int y, int z) {
+                    return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k ? k.zone() : Zone.NONE;
+                }
+
+                @Override
+                public boolean shows(int x, int y, int z, Side side) {
+                    return shell.looks().get(new Rooms.Spot(x, y, z)) instanceof Inside.Look k && k.facing() == side && k.detail().live();
+                }
+            };
+            for (var e : shell.pieces().entrySet()) {
+                Rooms.Spot s = e.getKey();
+                int up = Math.floorMod(s.y(), Rooms.UP);
+                boolean wall = v.at(s.x(), s.y(), s.z()) == RoomTrim.What.WALL;
+                List<RoomTrim.Part> on = wall ? RoomTrim.wall(v, s.x(), s.y(), s.z(), up, side -> true)
+                        : e.getValue() == Rooms.Piece.WINDOW ? RoomTrim.window(v, s.x(), s.y(), s.z(), up) : up == 0 ? java.util.stream.Stream.concat(RoomTrim.under(v, s.x(), s.y(), s.z()).stream(), RoomTrim.over(v, s.x(), s.y(), s.z()).stream()).toList() : List.of();
+                if (on.stream().anyMatch(p -> p.model().equals("plant"))) check(h + "'s plant stands where nothing does", shell.at(s.x(), s.y() + 1, s.z()) == Rooms.Piece.FREE);
+                for (RoomTrim.Part p : on) {
+                    check(h + " uses a part there is: " + p.model(), RoomTrim.models().contains(p.model()));
+                    seen.add(p.zone());
+                    used.add(p.model());
+                }
+                if (wall) for (Side side : new Side[]{Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT})
+                    if (shell.at(s.x() + side.x, s.y(), s.z() + side.z) == Rooms.Piece.FREE)
+                        check(h + "'s wall at " + s + " has a panel to the " + side, on.stream().anyMatch(p -> p.side() == side && p.model().startsWith("panel_")));
+                // A doorway's two halves each say their half of the word, one to each side.
+                for (RoomTrim.Part p : on) if (p.model().startsWith("sign_")) {
+                    boolean left = p.model().endsWith("_left");
+                    Side to = RoomTrim.turned(p.side(), left ? -1 : 1);
+                    String other = p.model().replace(left ? "_left" : "_right", left ? "_right" : "_left");
+                    check(h + "'s word " + p.model() + " goes on beside it", RoomTrim.under(v, s.x() + to.x, s.y(), s.z() + to.z).stream().anyMatch(o -> o.side() == p.side() && o.model().equals(other)));
+                    int from = s.y() - Rooms.UP;
+                    check("and is of the room beyond", v.zone(s.x() - p.side().x, from, s.z() - p.side().z) == p.zone());
+                }
+            }
+        }
+        check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
+        check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
     }
 
     /** A ship's wall screens: each once, two blocks side by side on a wall of the room it is about, with nothing before them; the door's always. */
