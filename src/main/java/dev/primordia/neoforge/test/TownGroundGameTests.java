@@ -114,8 +114,27 @@ public final class TownGroundGameTests {
         plank = plank.atY(TownGroundLayer.forTestsLand(level, plank.getX(), plank.getZ()));
         level.setBlock(plank, Blocks.OAK_PLANKS.defaultBlockState(), 3);
 
+        // Four more dens than the camp's ward has room for with the first, a wall of stone and one of stone bricks from before, and a mound of dirt.
+        for (int[] d : new int[][] {{9, -8}, {-9, 12}, {2, 15}, {17, 3}}) den(at, d[0], d[1]);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> own = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < 4; i++) for (int[] c : new int[][] {{-16 + i, -4, 0}, {-16 + i, -1, 1}}) {
+            BlockPos foot = hall.offset(c[0], 0, c[1]);
+            foot = foot.atY(TownGroundLayer.forTestsLand(level, foot.getX(), foot.getZ()));
+            for (int y = 1; y <= 3; y++) own.put(foot.above(y), (c[2] == 0 ? Blocks.STONE : Blocks.STONE_BRICKS).defaultBlockState());
+        }
+        own.forEach((p, s) -> level.setBlock(p, s, 3));
         Town t = at.town();
         TownGroundLayer.forTestsStart(server, t, true);
+        for (int x = 11; x < 15; x++) for (int z = -5; z < -1; z++) {
+            BlockPos foot = hall.offset(x, 0, z);
+            foot = foot.atY(TownGroundLayer.forTestsLand(level, foot.getX(), foot.getZ()));
+            for (int y = 1; y <= 3; y++) {
+                own.put(foot.above(y), Blocks.DIRT.defaultBlockState());
+                var before = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, foot.above(y));
+                level.setBlock(foot.above(y), Blocks.DIRT.defaultBlockState(), 3);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(before, level.getBlockState(foot), at.leader()));
+            }
+        }
         helper.assertTrue(TownDressLayer.layFor(server, t, 1000) == 0 && TownStreetLayer.layFor(server, t, 100) == 0 && TownWallLayer.layFor(server, t, 100) == 0,
                 "The Hall, streets and wall wait for the ground");
         TownGroundLayer.finish(server, t);
@@ -129,9 +148,16 @@ public final class TownGroundGameTests {
                 if (first.isEmpty()) first = x + " " + z + " is " + (y - to) + " off, " + level.getBlockState(new BlockPos(hall.getX() + x, y, hall.getZ() + z));
             }
         }
-        helper.assertTrue(odd <= 4 + 25, "The village is level: " + odd + " of " + cells + ", " + first);
+        helper.assertTrue(odd <= 4 + 25 + own.size() / 3, "The village is level: " + odd + " of " + cells + ", " + first);
         helper.assertTrue(TownGroundLayer.forTestsLand(level, hall.getX() - 6, hall.getZ() + 6) == hall.getY() - 1, "The trench is filled");
         helper.assertTrue(level.getBlockState(chest).is(Blocks.CHEST) && level.getBlockState(plank).is(Blocks.OAK_PLANKS), "What you built stays");
+        own.forEach((p, s) -> {
+            helper.assertTrue(level.getBlockState(p).is(s.getBlock()), "So does what looks like ground: " + s.getBlock() + " at " + p.subtract(hall) + " is " + level.getBlockState(p).getBlock());
+            helper.assertFalse(TownGroundLayer.forTestsHolds(level, at.town(), p), "Your stone bricks drop when broken");
+        });
+        var huts = TribeWorkData.get(server).of(TribeSavedData.get(server).get(at.tribe().id()).orElseThrow()).huts();
+        helper.assertTrue(huts.size() == 5 && huts.stream().allMatch(HutPlan::done), "All five dens stand");
+        helper.assertTrue(TownGroundLayer.forTestsDone(server, t) >= reach, "and the ground is done: " + TownGroundLayer.forTestsDone(server, t));
         var hut = TribeWorkData.get(server).of(TribeSavedData.get(server).get(at.tribe().id()).orElseThrow()).huts().get(0);
         WorkOrder now = WorkData.get(server).board().get(hut.order()).orElseThrow();
         var plot = CityPlan.plotAt(now.x() - hall.getX(), now.z() - hall.getZ(), CitySize.CITY.rings);
@@ -194,12 +220,25 @@ public final class TownGroundGameTests {
         helper.assertTrue(needs(at).contains("reshape|town.needs.reshape"), "The Hall asks: " + needs(at));
         TownGroundLayer.forTestsAnswer(at.leader(), t, false);
         helper.assertFalse(needs(at).contains("town.needs.reshape"), "and not again after a no");
+        // A second one with something in a barrel.
+        CityPlan.Plot full = new CityPlan.Plot(CityPlan.Quarter.NORTH_EAST, 1, 0);
+        int fx = at.hall().getX() + full.minX(), fz = at.hall().getZ() + full.minZ();
+        for (int dx = 0; dx < 7; dx++) for (int dz = 0; dz < 7; dz++) for (int y = -1; y < 12; y++)
+            level.setBlock(new BlockPos(fx + dx, at.hall().getY() + y, fz + dz), (y < 2 ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2);
+        WorkOrder store = TownBuildings.place(at.leader(), level, TownBuilding.HOUSE, new BlockPos(fx + 3, at.hall().getY() + 2, fz + 3)).orElseThrow();
+        Building.finishNow(level, store);
+        data.replaceBuilding(t.id(), store.id(), new TownBuilding.Placed(TownBuilding.HOUSE, full, store.id(), true));
+        BlockPos barrel = Building.steps(Blueprints.get(store.blueprint()).orElseThrow(), store.turns()).stream().filter(s -> !s.isAir()).map(s -> Building.posOf(store, s)).findFirst().orElseThrow();
+        level.setBlock(barrel, Blocks.BARREL.defaultBlockState(), 3);
+        ((net.minecraft.world.Container) level.getBlockEntity(barrel)).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
         TownGroundLayer.forTestsAnswer(at.leader(), t, true);
         helper.assertTrue(TownGroundLayer.levels(server, t), "A leader may still say yes");
 
         long before = data.ledger(t.id()).amount(Resource.MATERIALS);
         TownGroundLayer.finish(server, t);
-        var house = data.buildings(t.id()).get(0);
+        helper.assertTrue(data.buildings(t.id()).stream().anyMatch(b -> b.order().equals(store.id())) && level.getBlockState(barrel).is(Blocks.BARREL), "A House with something in its barrel stays");
+        var house = data.buildings(t.id()).stream().filter(b -> b.plot().equals(plot)).findFirst().orElseThrow();
+        for (int dx = 0; dx < 7; dx++) for (int dz = 0; dz < 7; dz++) helper.assertTrue(level.getBlockState(new BlockPos(x + dx, at.hall().getY() - 2, z + dz)).blocksMotion(), "The ground under it is level too");
         WorkOrder now = WorkData.get(server).board().get(house.order()).orElseThrow();
         helper.assertTrue(!now.id().equals(was.id()) && now.y() == at.hall().getY() && now.x() == was.x() && now.z() == was.z() && now.blueprint().equals(was.blueprint()),
                 "The house stands again on its own plot, level with the square: " + now.y());

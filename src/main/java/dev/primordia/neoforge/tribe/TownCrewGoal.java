@@ -79,6 +79,7 @@ final class TownCrewGoal extends Goal {
     @Override
     public void tick() {
         Optional<Tribe> t = free();
+        if (job == null) return; // given up since; the goal ends at the next look
         if (t.isEmpty() || --look <= 0 && !find(t.get())) {
             job = null;
             return;

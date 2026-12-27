@@ -106,6 +106,9 @@ public final class TownChanges {
         Optional<WorkOrder> o = WorkData.get(server).board().get(b.order());
         if (o.isEmpty()) return false;
         WorkOrder was = o.get();
+        // What is kept in its barrels stays where it was put.
+        if (Blueprints.get(was.blueprint()).filter(bp -> Building.steps(bp, was.turns()).stream().map(x -> Building.posOf(was, x))
+                .anyMatch(at -> !level.isLoaded(at) || level.getBlockEntity(at) instanceof net.minecraft.world.Container c && !c.isEmpty())).isPresent()) return false;
         int[] low = b.ward() ? b.plot().wardMin() : new int[]{b.plot().minX(), b.plot().minZ()};
         TownBuildings.Site site = new TownBuildings.Site(b.plot(), b.ward(), was.blueprint(), new BlockPos(was.x(), y, was.z()), was.turns(),
                 t.hall().x() + low[0], t.hall().z() + low[1], b.ward() ? dev.primordia.core.civ.CityGrid.WARD : CityPlan.PLOT);
@@ -199,9 +202,10 @@ public final class TownChanges {
         was.retire();
         WorkData.get(server).setDirty();
         BlockPos hall = Towns.hallOf(t);
-        TownSavedData.get(server).replaceBuilding(t.id(), b.order(), new TownBuilding.Placed(b.kind(), site.plot(), o.id(), false, site.ward(), true).atLevel(b.level()));
+        TownBuilding.Placed anew = new TownBuilding.Placed(b.kind(), site.plot(), o.id(), false, site.ward(), true).atLevel(b.level());
+        TownSavedData.get(server).replaceBuilding(t.id(), b.order(), anew);
         if (b.kind() == TownBuilding.HOUSE) Townsfolk.moved(server, t.id(), b.plot().key(), site.plot().key()); // its people move along
-        TownGroundLayer.stake(server, level, t, site.x0() - hall.getX(), site.z0() - hall.getZ(), site.size());
+        TownGroundLayer.stake(server, level, t, site.x0() - hall.getX(), site.z0() - hall.getZ(), site.size(), anew.plots());
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
         return Optional.empty();
     }

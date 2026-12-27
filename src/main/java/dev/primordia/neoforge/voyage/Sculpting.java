@@ -317,6 +317,11 @@ public final class Sculpting {
         }
     }
 
+    /** Whether a block is ground wherever it lies. */
+    public static boolean ground(BlockState s) {
+        return TerraChunks.natural(s);
+    }
+
     /** What grows or lies by itself on the ground, and gives way. */
     private static boolean wild(BlockState s) {
         if (s.isAir() || s.getBlock() instanceof LiquidBlock) return true;

@@ -3487,7 +3487,7 @@
   "primordia.ui.town.needs.reshape": "May the citizens level the town?",
   "primordia.ui.town.reshape": "Level the town",
   "primordia.ui.town.reshape.tip": "Level the town|Citizens fill holes and cut bumps, from the square out to the wall.",
-  "primordia.ui.town.reshape.says": "Citizens fill the holes and cut the bumps, from the square out. Houses at the wrong height and the camp's huts are raised again, one at a time, for free. What you built stays.",
+  "primordia.ui.town.reshape.says": "Citizens fill holes and cut bumps, from the square out. Houses at the wrong height and camp huts are raised again, one at a time, for free. What you built stays, but old heaps of plain dirt or stone may go.",
   "primordia.ui.town.reshape.yes": "Level it",
   "primordia.ui.town.reshape.no": "Not now",
   "primordia.ui.town.needs.hall_rising": "Hall going up north of the square: %s",

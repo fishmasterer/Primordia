@@ -18,6 +18,7 @@ import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.voyage.Sculpt;
 import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -25,6 +26,8 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.tribe.CampBlocks;
+import dev.primordia.neoforge.tribe.TribeHuts;
+import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -75,6 +78,8 @@ public final class TownGroundLayer {
     private static final int ARM = 2;
     /** Looks at a column somebody stands on, 5 seconds apart, before the rest of the town goes on without it. */
     private static final int PATIENCE = 6;
+    /** How far out the land is looked over before the work starts: past the gates of a town and the ground eased beyond them. */
+    private static final int MEASURED = 48;
     /** Columns looked out at a time for the citizens to spread over. */
     private static final int AT_ONCE = 120;
     /** How long the ground waits for one building or hut to be raised again before the next is left where it stands. */
@@ -83,6 +88,7 @@ public final class TownGroundLayer {
     static void register() {
         WorldClock.every(100, TownGroundLayer::lay);
         WorldClock.every(STROKE, TownGroundLayer::strokes);
+        PlacedGround.register();
     }
 
     static boolean on() {
@@ -123,13 +129,37 @@ public final class TownGroundLayer {
         }
     }
 
-    public static final class Data extends WorldStore<Map<UUID, Plan>> {
+    /** @param placed what players built of dirt, stone and the like, by settlement ({@link PlacedGround}) */
+    record Saved(Map<UUID, Plan> towns, Map<UUID, Set<Long>> placed) {
+        private static final Codec<Set<Long>> POSITIONS = Codec.LONG_STREAM.xmap(s -> s.boxed().collect(java.util.stream.Collectors.toUnmodifiableSet()), s -> s.stream().mapToLong(Long::longValue).sorted());
+        static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Plan.CODEC), "Towns", Map.<UUID, Plan>of()).forGetter(Saved::towns),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, POSITIONS), "Placed", Map.<UUID, Set<Long>>of()).forGetter(Saved::placed)
+        ).apply(i, Saved::new));
+
+        Saved with(UUID town, Plan p) {
+            return new Saved(WorldCodecs.with(towns, town, p), placed);
+        }
+
+        Saved without(UUID town) {
+            return new Saved(WorldCodecs.without(towns, town), placed);
+        }
+
+        Set<Long> placedIn(UUID settlement) {
+            return placed.getOrDefault(settlement, Set.of());
+        }
+
+        Saved withPlaced(UUID settlement, Set<Long> all) {
+            return new Saved(towns, all.isEmpty() ? WorldCodecs.without(placed, settlement) : WorldCodecs.with(placed, settlement, Set.copyOf(all)));
+        }
+    }
+
+    public static final class Data extends WorldStore<Saved> {
         public static final String NAME = "primordia_town_ground";
-        static final Codec<Map<UUID, Plan>> CODEC = WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Plan.CODEC), "Towns", Map.<UUID, Plan>of()).codec();
-        public static final Kind<Map<UUID, Plan>, Data> KIND = WorldStore.kind(NAME, SaveFormats.TOWN_GROUND, CODEC, Map::of, Data::new);
+        public static final Kind<Saved, Data> KIND = WorldStore.kind(NAME, SaveFormats.TOWN_GROUND, Saved.CODEC, () -> new Saved(Map.of(), Map.of()), Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
 
-        private Data(Map<UUID, Plan> m) {
+        private Data(Saved m) {
             super(KIND, m);
         }
 
@@ -144,11 +174,11 @@ public final class TownGroundLayer {
 
     /** What was said about a town's ground, or empty if nobody has been asked yet. */
     private static Optional<Plan> plan(MinecraftServer server, Town t) {
-        return Optional.ofNullable(Data.get(server).get().get(t.id())).filter(p -> p.hall().equals(at(t)));
+        return Optional.ofNullable(Data.get(server).get().towns().get(t.id())).filter(p -> p.hall().equals(at(t)));
     }
 
     private static void put(MinecraftServer server, Town t, Plan p) {
-        Data.get(server).update(m -> WorldCodecs.with(m, t.id(), p));
+        Data.get(server).update(m -> m.with(t.id(), p));
     }
 
     /** The plan of a town whose citizens level it, once the land at its gates is measured. */
@@ -229,9 +259,15 @@ public final class TownGroundLayer {
 
     /** Levels a plot or a ward now, as its builders stake it out. Its corner and size are offsets from the Hall. */
     static void stake(MinecraftServer server, ServerLevel level, Town t, int x0, int z0, int size) {
+        stake(server, level, t, x0, z0, size, Set.of());
+    }
+
+    /** @param mine plots of a building just taken down, which is raised again there */
+    static void stake(MinecraftServer server, ServerLevel level, Town t, int x0, int z0, int size, Collection<CityPlan.Plot> mine) {
         Optional<Plan> p = live(server, t);
         if (p.isEmpty()) return;
         Site site = new Site(server, level, t, p.get(), CityGrid.HALF); // a plot may lie past the town's edge
+        site.taken.removeAll(mine);
         Sculpting.Crew crew = site.crew(x0 + size / 2, z0 + size / 2, size);
         for (int x = x0; x < x0 + size; x++) for (int z = z0; z < z0 + size; z++)
             for (int i = 0; i <= TownGround.DEEPEST && site.dig(crew, x, z) == Dug.MOVED; i++);
@@ -242,7 +278,7 @@ public final class TownGroundLayer {
     static boolean cuts(MinecraftServer server, ServerLevel level, Town t, BlockPos at) {
         int dx = at.getX() - t.hall().x(), dz = at.getZ() - t.hall().z();
         return live(server, t).isPresent() && TownGround.out(dx, dz) <= CityGrid.HALF && TownStreets.natural(TownWallLayer.id(level.getBlockState(at)))
-                && at.getY() >= floor(server, level, t, dx, dz, Integer.MAX_VALUE);
+                && at.getY() >= floor(server, level, t, dx, dz, Integer.MAX_VALUE) && !PlacedGround.is(server, t.id(), at);
     }
 
     /** Whether a block is stone the citizens hold a rise with: breaking it drops nothing, as with the rest of what they lay. */
@@ -250,7 +286,7 @@ public final class TownGroundLayer {
         if (!id.equals(FACE)) return false;
         int dx = pos.getX() - t.hall().x(), dz = pos.getZ() - t.hall().z(), out = TownGround.out(dx, dz);
         Optional<Plan> p = live(server, t).filter(x -> out <= x.done() + 1);
-        return p.isPresent() && pos.getY() < land(level, pos.getX(), pos.getZ()) && out <= edge(server, t) + TownGround.EASE;
+        return p.isPresent() && !PlacedGround.is(server, t.id(), pos) && pos.getY() < land(level, pos.getX(), pos.getZ()) && out <= edge(server, t) + TownGround.EASE;
     }
 
     /** How far out the plan goes: to the wall, or to the street inside one that already stands on the land as it was. */
@@ -259,9 +295,19 @@ public final class TownGroundLayer {
         return TownWallLayer.measured(server, t, size) ? Math.min(TownGround.reach(size), TownWall.ring(size) - 1) : TownGround.reach(size);
     }
 
+    /**
+     * How far out the last round lies: past the edge, where the ground is eased into the land. A wall that stood before the
+     * citizens came to level the ground keeps what it stands on.
+     */
+    private static int end(MinecraftServer server, Town t, Plan p) {
+        CitySize size = Towns.size(server, t);
+        int edge = p.edge();
+        return edge == TownWall.ring(size) - 1 && TownWallLayer.measured(server, t, size) ? edge : edge + TownGround.EASE;
+    }
+
     // ---- the ground itself ---------------------------------------------------------------------------------------------
 
-    private static final String FACE = "minecraft:stone_bricks";
+    static final String FACE = "minecraft:stone_bricks";
 
     /** The y of a column's top block of ground, under what grows on it. */
     static int land(ServerLevel level, int x, int z) {
@@ -292,6 +338,8 @@ public final class TownGroundLayer {
         final Claimant land;
         final BlockPos totem;
         private final Set<CityPlan.Plot> taken = new HashSet<>();
+        /** Columns a player built up with something that looks like ground. */
+        private final Set<Long> built;
         private final boolean hallStands;
         private List<CityKit> looks;
         private Map<Long, String> crops;
@@ -307,6 +355,7 @@ public final class TownGroundLayer {
             totem = TribeSavedData.get(server).get(town.id()).filter(t -> t.totem().dim().equals(town.hall().dim()))
                     .map(t -> new BlockPos(t.totem().x(), t.totem().y(), t.totem().z())).orElse(null);
             for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town.id())) taken.addAll(b.plots());
+            built = PlacedGround.columns(server, level, town.id(), hall);
             hallStands = TownDressLayer.hallBegun(server, level, town);
         }
 
@@ -320,8 +369,12 @@ public final class TownGroundLayer {
             return totem == null ? y : TownGround.byTotem(y, totem.getY() - 1, TownGround.out(hall.getX() + dx - totem.getX(), hall.getZ() + dz - totem.getZ()));
         }
 
-        /** Whether a column is kept for something that stands: a building of the town's, or its Hall. */
+        /** Whether a column is kept for something that stands: a building of the town's, its Hall, or what a player built. */
         private boolean kept(int dx, int dz) {
+            return built.contains(TownWall.key(dx, dz)) || towns(dx, dz);
+        }
+
+        private boolean towns(int dx, int dz) {
             return hallStands && TownDress.onHall(dx, dz) || CityPlan.plotAt(dx, dz, CityPlan.MAX_RINGS).filter(taken::contains).isPresent();
         }
 
@@ -395,7 +448,9 @@ public final class TownGroundLayer {
                 int there = land(level, hall.getX() + nx, hall.getZ() + nz);
                 if (there == Sculpt.NONE || Math.abs(there - here) < 2 || Math.abs(there - here) > TownGround.DEEPEST) continue;
                 BlockPos high = hall.offset(there > here ? nx : dx, 0, there > here ? nz : dz);
-                if (!TownDressLayer.ours(server, level, high, land)) continue;
+                if (kept(nx, nz) || !TownDressLayer.ours(server, level, high, land)) continue;
+                BlockState top = level.getBlockState(high.atY(Math.max(here, there)));
+                if (!TownStreets.natural(TownWallLayer.id(top)) && !laid(there > here ? nx : dx, there > here ? nz : dz, top)) continue; // something built, on whatever it stands
                 for (int y = Math.min(here, there) + 1; y < Math.max(here, there); y++) {
                     BlockPos at = high.atY(y);
                     if (TownStreets.natural(TownWallLayer.id(level.getBlockState(at)))) level.setBlock(at, TownWallLayer.block(FACE), Block.UPDATE_CLIENTS);
@@ -416,6 +471,8 @@ public final class TownGroundLayer {
         /** Columns passed over because somebody stood there. */
         final List<int[]> late = new ArrayList<>();
         final Set<UUID> stays = new HashSet<>();
+        /** Whether what players built before was looked for. */
+        boolean looked;
         /** Where each citizen digs, and when it last said so. */
         final Map<UUID, Hand> hands = new HashMap<>();
         /** When somebody last dug, or the work was first looked at: -1 before. */
@@ -448,9 +505,13 @@ public final class TownGroundLayer {
             pass(server, t, alone ? ALONE_PER_PASS : 0, false);
         }
         Data data = Data.get(server);
-        for (UUID id : data.get().keySet()) if (towns.stream().noneMatch(t -> t.id().equals(id))) {
-            data.update(m -> WorldCodecs.without(m, id));
+        for (UUID id : data.get().towns().keySet()) if (towns.stream().noneMatch(t -> t.id().equals(id))) {
+            data.update(m -> m.without(id));
             WORK.get().remove(id);
+            break;
+        }
+        for (UUID id : data.get().placed().keySet()) if (towns.stream().noneMatch(t -> t.id().equals(id)) && TribeSavedData.get(server).get(id).isEmpty()) {
+            data.update(m -> m.withPlaced(id, Set.of()));
             break;
         }
     }
@@ -461,20 +522,27 @@ public final class TownGroundLayer {
         ServerLevel level = Towns.levelOf(server, t);
         BlockPos hall = Towns.hallOf(t);
         if (said.isEmpty() || level == null || Towns.sizeState(server, t).citizens() == 0) return false;
-        int edge = edge(server, t), end = edge + TownGround.EASE;
+        int edge = edge(server, t);
         Work w = work(t);
         Plan p = said.get().upTo(edge);
+        int end = end(server, t, p);
         if (p.done() >= end && w.late.isEmpty()) return false;
-        if (!TownWallLayer.loaded(level, hall, end)) return false;
+        if (!TownWallLayer.loaded(level, hall, p.gates().isEmpty() ? MEASURED : Math.min(end, p.done() + 1))) return false;
         if (p.gates().isEmpty()) {
+            // Before the first shovel: what the land is like, and what of it was built.
             p = new Plan(p.hall(), true, measure(level, hall), p.done(), p.edge());
             put(server, t, p);
+        }
+        if (p.done() < 0 && !w.looked) {
+            w.looked = true;
+            Site before = new Site(server, level, t, p, edge);
+            PlacedGround.look(server, level, t.id(), hall, MEASURED, TownGround.DEEPEST, before::towns);
         }
         Site site = new Site(server, level, t, p, edge);
         w.late.removeIf(c -> !site.wants(c[0], c[1]));
         w.left.clear();
         int out = p.done() + 1;
-        for (; out <= end; out++) {
+        for (; out <= end && TownWallLayer.loaded(level, hall, out); out++) {
             if (moves(server, level, t, w, out, now)) {
                 w.never.clear(); // what stood there is on its way
                 break;
@@ -612,7 +680,7 @@ public final class TownGroundLayer {
         BlockPos hall = Towns.hallOf(t.get());
         int[] best = null;
         double near = Double.MAX_VALUE;
-        for (List<int[]> of : List.of(w.left, w.late)) for (int[] c : of) {
+        for (int[] c : w.left) { // where somebody stands and stays, the rest goes on without it
             if (w.never.contains(TownWall.key(c[0], c[1])) || w.hands.entrySet().stream().anyMatch(h -> !h.getKey().equals(who)
                     && TownGround.out(c[0] - h.getValue().dx(), c[1] - h.getValue().dz()) <= ARM)) continue;
             // Near, and the middle of the town before what is further out.
@@ -663,11 +731,16 @@ public final class TownGroundLayer {
         }
         Optional<UUID> hut = HallGround.campHut(server, level, t, out, w.stays);
         if (hut.isEmpty()) return false;
-        if (busy) return waits(w, level, hut.get());
+        if (busy || hutGoesUp(server, t)) return waits(w, level, hut.get());
         w.movingSince = -1;
         if (HallGround.toCamp(server, level, t, hut.get())) return true;
         w.stays.add(hut.get());
         return false;
+    }
+
+    /** Whether a hut is under way, or was finished so lately that the tribe hasn't counted it yet. */
+    private static boolean hutGoesUp(MinecraftServer server, Town t) {
+        return TribeSavedData.get(server).get(t.id()).filter(x -> HutRules.building(TribeRoles.work(server, x).huts()).isPresent()).isPresent();
     }
 
     /** Whether to go on waiting for the builders before the next is moved; after long enough that one stays. */
@@ -701,15 +774,19 @@ public final class TownGroundLayer {
     /** Levels all of a town now, with what has to move raised again at once: for the Test menu's towns, and tests. */
     public static void finish(MinecraftServer server, Town t) {
         ServerLevel level = Towns.levelOf(server, t);
-        for (int i = 0; i < 400 && pass(server, t, 0, true); i++)
+        for (int i = 0; i < 400 && pass(server, t, 0, true); i++) {
             for (WorkOrder o : List.copyOf(WorkData.get(server).board().open(Owner.settlement(t.id())))) Building.finishNow(level, o);
+            // The tribe counts a hut it finds finished a little later; nothing waits for that here.
+            TribeSavedData.get(server).get(t.id()).ifPresent(x -> TribeRoles.work(server, x).huts().stream().filter(h -> !h.done()
+                    && WorkData.get(server).board().get(h.order()).filter(o -> !o.status().open()).isPresent()).findFirst().ifPresent(h -> TribeHuts.finish(server, x, h)));
+        }
     }
 
     // ---- tests ---------------------------------------------------------------------------------------------------------
 
     /** Has a town levelled as one founded here would be, or asked about it as an old one. */
     public static void forTestsStart(MinecraftServer server, Town t, boolean levels) {
-        Data.get(server).update(m -> WorldCodecs.without(m, t.id()));
+        Data.get(server).update(m -> m.without(t.id()).withPlaced(t.id(), Set.of()));
         if (levels) begin(server, t);
     }
 
@@ -721,6 +798,11 @@ public final class TownGroundLayer {
 
     public static int forTestsLand(ServerLevel level, int x, int z) {
         return land(level, x, z);
+    }
+
+    /** Whether a block breaks to nothing, as stone the citizens laid. */
+    public static boolean forTestsHolds(ServerLevel level, Town t, BlockPos at) {
+        return holds(level.getServer(), level, t, at, TownWallLayer.id(level.getBlockState(at)));
     }
 
     public static int forTestsDone(MinecraftServer server, Town t) {

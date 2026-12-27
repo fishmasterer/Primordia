@@ -172,10 +172,17 @@ final class HallGround {
         if (tribe.isEmpty() || camp.isEmpty()) return Optional.empty();
         for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
             Optional<WorkOrder> o = WorkData.get(server).board().get(h.order()).filter(x -> x.dimension().equals(town.hall().dim()));
-            if (!h.done() || stay.contains(h.order()) || o.isEmpty() || TownGround.CAMP.stream().anyMatch(q -> in(q, town, o.get()))) continue;
+            if (!h.done() || stay.contains(h.order()) || o.isEmpty() || TownGround.CAMP.stream().anyMatch(q -> in(q, town, o.get())) || onPlot(server, level, town, o.get())) continue;
             if (TribeHuts.hutBlocks(o.get()).stream().anyMatch(p -> TownGround.out(p.getX() - town.hall().x(), p.getZ() - town.hall().z()) <= out)) return Optional.of(h.order());
         }
         return Optional.empty();
+    }
+
+    /** Whether a hut stands square on an outer plot at its height, as {@link #move} sets one the camp's ward has no room for. */
+    private static boolean onPlot(MinecraftServer server, ServerLevel level, Town town, WorkOrder o) {
+        BlockPos hall = Towns.hallOf(town);
+        return CityPlan.plotAt(o.x() - hall.getX(), o.z() - hall.getZ(), CitySize.CITY.rings).filter(p -> p.ring() >= 2 && TownBuildings.origin(hall, p, o.y()).equals(new BlockPos(o.x(), o.y(), o.z()))
+                && TownGroundLayer.floor(server, level, town, p, o.y()) == o.y()).isPresent();
     }
 
     /** Has the builders raise a hut again in the camp's ward, or on the nearest plot that takes it. False if it stays. */

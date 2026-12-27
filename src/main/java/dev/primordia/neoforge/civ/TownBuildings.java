@@ -433,11 +433,14 @@ public final class TownBuildings {
         if (no.isEmpty()) {
             dev.primordia.core.claim.Claimant land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
             List<BlockPos> footprint = TribeHuts.footprint(bp.get(), origin, turns);
-            TownGroundLayer.stake(p.server, level, town, site.get().x0() - hall.getX(), site.get().z0() - hall.getZ(), site.get().size());
             trees = TownClearing.standing(level, town, footprint, origin.getY(), built);
             for (BlockPos c : footprint) {
                 if (Claims.ownerAt(p.server, level.dimension(), c).filter(land::equals).isEmpty()) { no = Optional.of(TownBuilding.Refusal.OUTSIDE_GRID); break; }
-                if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
+                if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c) && !TownGroundLayer.cuts(p.server, level, town, c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
+            }
+            if (no.isEmpty()) {
+                TownGroundLayer.stake(p.server, level, town, site.get().x0() - hall.getX(), site.get().z0() - hall.getZ(), site.get().size());
+                for (BlockPos c : footprint) if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
             }
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
