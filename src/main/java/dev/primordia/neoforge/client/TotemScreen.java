@@ -24,16 +24,8 @@ public class TotemScreen extends Screen {
     /** Opened from one of a Town Hall's tabs: the town's skin and tab row, showing Members and Jobs. */
     private final boolean town;
     private static final int W = 400, H = 226, TAB_H = 16;
-    private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
     /** A town's Army page, which a Totem has no tab for. */
     private static final int ROW_H = 18;
-    /** The tabs after the Totem's own: its stores, and those of the Nest it stands on, in the Nest's order. */
-    private static final String[] DOORS = {"nest", "creatures", "stores", "nests"};
-    private static final int[] DOOR_ACTION = {TotemActionPayload.NEST, TotemActionPayload.CREATURES, TotemActionPayload.STORES, TotemActionPayload.NESTS};
-
-    private int tabName(String key) {
-        return font.width(Tidepool.tr("tribe.tab." + key));
-    }
     /** The Roles, Huts and Rivals data, sent just before the screen opens. */
     public static dev.primordia.neoforge.network.TotemTabsPayload tabs = dev.primordia.neoforge.network.TotemTabsPayload.EMPTY;
 
@@ -82,7 +74,11 @@ public class TotemScreen extends Screen {
             String asked = TownTabs.takeAsked();
             tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
         }
-        else if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
+        else {
+            int asked = NestFrame.takeAsked();
+            if (asked >= 0) tab = asked - NestFrame.TAB_TRIBE;
+            else if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
+        }
     }
 
     /** Opens the screen, or refreshes it in place if it's already open for this Totem. */
@@ -140,7 +136,7 @@ public class TotemScreen extends Screen {
     }
 
     Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, H);
+        return Tidepool.frame(width, height, W, town || !totem.founded() ? H : NestFrame.H); // as tall as its Nest's, so the row stays put
     }
 
     /** Where a tab's content starts: under the Totem's tabs, or under the way back to the town's sheet. */
@@ -152,6 +148,22 @@ public class TotemScreen extends Screen {
     /** The town's page this tab is: People's Citizens or Tribe, or Jobs. */
     private String townPage() {
         return tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : tab == 0 ? dev.primordia.neoforge.civ.HallDoors.TRIBE : dev.primordia.neoforge.civ.HallDoors.JOBS;
+    }
+
+    /** Another tab of the row: one of the Totem's own, or its stores or its Nest's, which are screens of their own. */
+    private void go(int t) {
+        if (t >= NestFrame.TAB_TRIBE) {
+            tab = t - NestFrame.TAB_TRIBE;
+            rebuildWidgets();
+            return;
+        }
+        NestFrame.totem = totem.pos();
+        send(switch (t) {
+            case NestFrame.TAB_CREATURES -> TotemActionPayload.CREATURES;
+            case NestFrame.TAB_STORES -> TotemActionPayload.STORES;
+            case NestFrame.TAB_NESTS -> TotemActionPayload.NESTS;
+            default -> TotemActionPayload.NEST;
+        }, "");
     }
 
     void send(int action, String text) {
@@ -180,21 +192,7 @@ public class TotemScreen extends Screen {
         if (town) {
             addRenderableWidget(TownTabs.back(f.x() + 12, f.y())); // what else the town has is opened from its sheet
         }
-        // Nine tabs: each as wide as its name, sharing what is left of the row.
-        int names = 0, count = TABS.length + DOORS.length;
-        for (String key : TABS) names += tabName(key);
-        for (String key : DOORS) names += tabName(key);
-        int pad = Math.max(2, Math.min(14, (f.w() - 24 - names - (count - 1) * 2) / count));
-        int tx = f.x() + 12;
-        for (int i = 0; i < TABS.length && !town; i++) {
-            int idx = i;
-            var b = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + TABS[i])), x -> {
-                tab = idx;
-                rebuildWidgets();
-            }, tx, f.y() + 22, tabName(TABS[i]) + pad, TAB_H).theme(T));
-            b.active = tab != i;
-            tx += tabName(TABS[i]) + pad + 2;
-        }
+        else for (var b : NestFrame.campButtons(font, f, NestFrame.TAB_TRIBE + tab, this::go)) addRenderableWidget(b);
         if (tab == 0 && totem.chief()) { // in a town, the town is renamed at the Hall and the tribe isn't disbanded
             int bx = f.x() + 12;
             if (totem.card().held()) {
@@ -227,13 +225,6 @@ public class TotemScreen extends Screen {
                     f.right() - 12 - 96, top + 100, 96).theme(T));
             if (ClientContest.open() != null && totem.chief()) addRenderableWidget(TidepoolButton.of(Tidepool.tr("contest.title"), b -> minecraft.setScreen(new ContestScreen(totem.pos(), this)),
                     f.right() - 12 - 96 - 4 - 96, top + 100, 96).theme(T));
-        }
-        // The camp's Nest lives in the Totem now (the Nest grew into its foot): its tabs open from here.
-        for (int i = 0; i < DOORS.length && !town; i++) {
-            int action = DOOR_ACTION[i];
-            addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + DOORS[i])), x -> send(action, ""),
-                    tx, f.y() + 22, tabName(DOORS[i]) + pad, TAB_H).theme(T));
-            tx += tabName(DOORS[i]) + pad + 2;
         }
         if (crewsShown()) crews.init(font);
         else if (tab == 2) jobsWidgets(f);
