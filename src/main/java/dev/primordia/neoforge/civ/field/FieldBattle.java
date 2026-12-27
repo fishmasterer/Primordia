@@ -38,10 +38,12 @@ import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
+import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -259,8 +261,10 @@ final class FieldBattle {
             fallen(f, null, true); // gone some other way
             return;
         }
-        f.x = body.getX() - middle;
-        f.z = body.getZ();
+        double x = body.getX() - middle, z = body.getZ();
+        if (body instanceof ServerPlayer p) battle.moved(f, Math.hypot(x - f.x, z - f.z), p.isSprinting());
+        f.x = x;
+        f.z = z;
         float turn = (body instanceof ServerPlayer ? body.getYRot() : body.yBodyRot) * Mth.DEG_TO_RAD;
         f.faceX = -Mth.sin(turn);
         f.faceZ = Mth.cos(turn);
@@ -337,14 +341,7 @@ final class FieldBattle {
                 hurt(to, by, foe.damage * blow.times());
                 lands = Impact.Kind.HIT;
             }
-            case GUARDED -> {
-                if (to instanceof CreatureEntity c && foe.landsIn(now) < 0) { // it is seen to take the blow
-                    jolted.put(foe, now + BITE);
-                    shown.put(foe, Phase.GUARD);
-                    c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
-                }
-                felt(f, foe, Impact.Kind.GUARDED, f.damage);
-            }
+            case GUARDED -> guarded(f, foe, to instanceof CreatureEntity c ? c : null, now);
             case DODGED -> felt(f, foe, Impact.Kind.MISSED, 0);
             case HIT, BROKEN -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
@@ -659,7 +656,55 @@ final class FieldBattle {
             e.setCanceled(true);
             return;
         }
+        if (by != null && by.played && !to.played && e.getAmount() > 0 && e.getSource().getDirectEntity() == e.getSource().getEntity() && !e.getSource().is(DamageTypes.THORNS)) played(e, by, to);
         if (by != null && !by.leader() && e.getSource().getDirectEntity() instanceof Projectile) e.setAmount(e.getAmount() * (float) Blows.shot(by, to, battle.ground));
+    }
+
+    /** A player's own blow at a troop: it may guard, and theirs does more to one who can't. */
+    private void played(LivingIncomingDamageEvent e, Fighter by, Fighter to) {
+        LivingEntity player = bodies.get(by);
+        if (player == null || !(e.getEntity() instanceof CreatureEntity c)) return;
+        if (!battle.mayStrike(by)) {
+            e.setCanceled(true);
+            return;
+        }
+        c.invulnerableTime = 0; // a troop another has just struck is no safer from a player
+        Battle.Blow blow = battle.played(by, to);
+        int now = battle.now();
+        switch (blow.met()) {
+            case STOPPED -> { // they ran onto the spikes
+                e.setCanceled(true);
+                lands = Impact.Kind.STOPPED;
+                hurt(c, player, to.damage * blow.times());
+                lands = Impact.Kind.HIT;
+            }
+            case GUARDED -> {
+                e.setCanceled(true);
+                guarded(by, to, c, now);
+            }
+            default -> {
+                e.setAmount((float) (e.getAmount() * blow.times()));
+                if (!blow.knocks()) return;
+                down(to, c, now + KNOCKED);
+                beside(by, to);
+            }
+        }
+    }
+
+    /** One is seen and heard to take a blow on its guard. */
+    private void guarded(Fighter by, Fighter to, @Nullable CreatureEntity c, int now) {
+        if (c != null && to.landsIn(now) < 0) {
+            jolted.put(to, now + BITE);
+            shown.put(to, Phase.GUARD);
+            c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
+        }
+        felt(by, to, Impact.Kind.GUARDED, by.damage);
+    }
+
+    /** A player roars, and their own near them take heart. */
+    void roar(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        if (fighting && f != null && battle.roar(f)) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.roar");
     }
 
     /** A player who has fallen: they lead on from behind their line, and fight no more. */
@@ -730,6 +775,15 @@ final class FieldBattle {
     @Nullable
     private Fighter by(@Nullable Entity e) {
         return e == null ? null : fighters.get(e.getUUID());
+    }
+
+    /** Has the battle take a player to stand so far in front of a foe, or behind it. False for anyone else. */
+    boolean forTestsStand(ServerPlayer p, CreatureEntity foe, double ahead) {
+        if (!foes(p, foe).orElse(false)) return false;
+        Fighter f = fighters.get(p.getUUID()), o = fighters.get(foe.getUUID());
+        f.x = o.x + o.faceX * ahead;
+        f.z = o.z + o.faceZ * ahead;
+        return true;
     }
 
     // ---- what it has come to ----------------------------------------------------------------------------------

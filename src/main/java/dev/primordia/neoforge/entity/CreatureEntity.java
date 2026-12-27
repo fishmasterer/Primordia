@@ -3242,6 +3242,13 @@ public class CreatureEntity extends TamableAnimal {
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
     }
 
+    /** The kind of blow a troop makes on a battlefield; null for any other move. */
+    @Nullable
+    public BlowKind combatBlow() {
+        int blow = entityData.get(COMBAT) >> 24;
+        return blow <= 0 || blow > BlowKind.values().length ? null : BlowKind.values()[blow - 1];
+    }
+
     /** Client: the move it makes now, and how far along its warning is. */
     public dev.primordia.core.anim.RigAnimator.Combat combatCue() {
         var phase = combatPhase();
@@ -3249,9 +3256,9 @@ public class CreatureEntity extends TamableAnimal {
             return new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Phase.TELL, 0.5);
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE) return dev.primordia.core.anim.RigAnimator.Combat.NONE;
         var kind = combatKind();
-        int length = entityData.get(COMBAT) >> 12 & 0xFFF, blow = entityData.get(COMBAT) >> 24;
+        int length = entityData.get(COMBAT) >> 12 & 0xFFF;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
-        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, blow <= 0 || blow > BlowKind.values().length ? null : BlowKind.values()[blow - 1]);
+        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, combatBlow());
     }
 
     /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */

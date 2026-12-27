@@ -317,7 +317,7 @@ public final class BattleOrdersClient {
     }
 
     private static BlockHitResult look(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         return mc.level.clip(new ClipContext(eye, eye.add(mc.player.getLookAngle().scale(FieldCommand.REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
     }
 
@@ -346,7 +346,7 @@ public final class BattleOrdersClient {
 
     /** At whoever is looked at, or facing the ground there. Whether they are foes is for the server to say. */
     static void at(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
+        Vec3 eye = BattleView.eye(mc);
         BlockHitResult ground = look(mc);
         Vec3 end = ground.getLocation();
         EntityHitResult who = ProjectileUtil.getEntityHitResult(mc.level, mc.player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof CreatureEntity && e.isAlive(), 0.6f);
