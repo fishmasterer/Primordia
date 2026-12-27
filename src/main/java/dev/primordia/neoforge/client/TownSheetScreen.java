@@ -50,6 +50,7 @@ public final class TownSheetScreen extends Screen {
     private String picked = "";
     @Nullable private final Screen parent;
     @Nullable private EditBox name;
+    @Nullable private FocusCard governor;
 
     private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
 
@@ -118,6 +119,11 @@ public final class TownSheetScreen extends Screen {
         data.hall().ifPresent(h -> PacketDistributor.sendToServer(new TownHallActionPayload(h.pos(), action, text)));
     }
 
+    /** Asks for the same sheet as it is now. */
+    void again() {
+        send(TownHallActionPayload.SHEET, sheet().getString("Id"));
+    }
+
     private void pick(String what) {
         picked = picked.equals(what) && own() ? "" : what;
         rebuildWidgets();
@@ -139,7 +145,7 @@ public final class TownSheetScreen extends Screen {
         return new Tidepool.Rect(l.right() + 6, l.y(), f.right() - 9 - l.right() - 6, l.h());
     }
 
-    /** What the right side has below the causes: the builders of a town, or the governor of a city it holds. */
+    /** What the right side has below the causes: the builders of a town, or what a city it holds works for. */
     private Tidepool.Rect below() {
         Tidepool.Rect r = right();
         int h = sheet().getString("Kind").equals("rival") || picked.equals(TOWN) || picked.equals(RENAME) ? 0 : own() ? 48 : 40;
@@ -152,7 +158,14 @@ public final class TownSheetScreen extends Screen {
     }
 
     private int heroes() {
-        return sheet().contains("Leader") || sheet().contains("Held") ? HERO + 2 : 0;
+        return sheet().contains("Governor") ? HERO + 2 : 0;
+    }
+
+    /** The left or the right half of what is over the numbers. */
+    private Tidepool.Rect half(boolean right) {
+        Tidepool.Rect l = left();
+        int w = (l.w() - 3) / 2;
+        return new Tidepool.Rect(right ? l.right() - w : l.x(), l.y(), w, HERO);
     }
 
     private int rowH() {
@@ -178,10 +191,17 @@ public final class TownSheetScreen extends Screen {
         this.font = Tidepool.font();
         widgetHovers.clear();
         name = null;
+        governor = null;
         Tidepool.Rect f = frame();
         int by = f.bottom() - 22, bw = Math.min(56, f.w() / 6);
         button(Tidepool.tr("sheet.done"), f.right() - 9 - bw, by, bw, 17, this::onClose).primary();
         arrows(f);
+        if (sheet().contains("Governor") && data.hall().isPresent()) {
+            CompoundTag who = sheet().getCompound("Governor");
+            governor = new FocusCard(half(!own()), Component.literal(Tidepool.tr("sheet.hero.governor")), () -> HeroPickScreen.askGovernor(who.getUUID("Place")));
+            governor.active = who.getBoolean("May") && who.getBoolean("Heroes");
+            addRenderableWidget(governor);
+        }
         for (int i = 0; i < rows.size(); i++) {
             Shown s = rows.get(i);
             add(rowAt(i), Tidepool.tr("sheet.row." + s.row().kind().id()), () -> pick(s.row().kind().name()));
@@ -195,7 +215,7 @@ public final class TownSheetScreen extends Screen {
             work();
         } else if (sheet().contains("Focus") && data.hall().isPresent()) {
             Tidepool.Rect b = below();
-            button(Tidepool.tr("sheet.governor.next"), b.right() - 53, b.y() + 3, 50, DOOR, () -> send(TownHallActionPayload.FOCUS, sheet().getString("Id")));
+            button(Tidepool.tr("sheet.focus.next"), b.right() - 53, b.y() + 3, 50, DOOR, () -> send(TownHallActionPayload.FOCUS, sheet().getString("Id")));
         }
         if (picked.isEmpty() && own()) needs();
         else if (picked.equals(TOWN) && own()) town();
@@ -375,7 +395,7 @@ public final class TownSheetScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, plate(), f.cx(), f.y() + 4);
         hovers.clear();
-        heroes(g);
+        heroes(g, mouseX, mouseY);
         for (int i = 0; i < rows.size(); i++) row(g, rowAt(i), rows.get(i), mouseX, mouseY);
         Tidepool.Rect why = why();
         T.card(g, why.x(), why.y(), why.w(), why.h());
@@ -385,7 +405,7 @@ public final class TownSheetScreen extends Screen {
         else if (picked.isEmpty()) needs(g, why, mouseX, mouseY);
         else row().ifPresent(s -> why(g, why, s));
         if (own()) builders(g);
-        else if (below().h() > 0) governor(g);
+        else if (below().h() > 0) focus(g);
         tiles(g, mouseX, mouseY);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         for (Hover h : widgetHovers) if (h.at().contains(mouseX, mouseY)) {
@@ -406,27 +426,48 @@ public final class TownSheetScreen extends Screen {
     }
 
     /** Who runs the place: the town's leader and whoever leads its garrison, or how a city is held. */
-    private void heroes(GuiGraphics g) {
-        Tidepool.Rect l = left();
-        int w = (l.w() - 3) / 2;
-        if (sheet().contains("Leader")) {
-            hero(g, new Tidepool.Rect(l.x(), l.y(), w, HERO), sheet().getCompound("Leader"), "leader");
-            hero(g, new Tidepool.Rect(l.right() - w, l.y(), w, HERO), sheet().getCompound("Marshal"), "marshal");
-        } else if (sheet().contains("Held")) {
-            T.card(g, l.x(), l.y(), l.w(), HERO);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("sheet.held", sheet().getString("Held")), l.w() - 10), l.x() + 5, l.y() + 2, T.head(), false);
-            String note = sheet().getString("Trouble");
-            g.drawString(font, Tidepool.fit(font, note.isEmpty() ? Tidepool.tr("sheet.held.quiet") : note, l.w() - 10), l.x() + 5, l.y() + 11, note.isEmpty() ? T.cardMuted() : BAD, false);
-            if (!note.isEmpty()) hovers.add(new Hover(new Tidepool.Rect(l.x(), l.y(), l.w(), HERO), () -> List.of(note)));
+    private void heroes(GuiGraphics g, int mx, int my) {
+        if (!sheet().contains("Governor")) return;
+        Tidepool.Rect at = half(!own());
+        CompoundTag who = sheet().getCompound("Governor");
+        hero(g, at, who, "governor", () -> governor(who));
+        if (governor != null && governor.lit(mx, my)) g.renderOutline(at.x(), at.y(), at.w(), at.h(), 0xFFFFE7A3);
+        if (own()) {
+            CompoundTag marshal = sheet().getCompound("Marshal");
+            hero(g, half(true), marshal, "marshal", () -> List.of((name(marshal) + "|" + Tidepool.tr("sheet.marshal.tip")).split("\\|")));
+            return;
         }
+        Tidepool.Rect l = half(false);
+        T.card(g, l.x(), l.y(), l.w(), HERO);
+        String held = Tidepool.tr("sheet.held", sheet().getString("Held")), note = sheet().getString("Trouble"), says = note.isEmpty() ? Tidepool.tr("sheet.held.quiet") : note;
+        g.drawString(font, Tidepool.fit(font, held, l.w() - 10), l.x() + 5, l.y() + 2, T.head(), false);
+        g.drawString(font, Tidepool.fit(font, says, l.w() - 10), l.x() + 5, l.y() + 11, note.isEmpty() ? T.cardMuted() : BAD, false);
+        hovers.add(new Hover(l, () -> List.of(held, says)));
     }
 
-    private void hero(GuiGraphics g, Tidepool.Rect r, CompoundTag who, String role) {
-        String called = who.getString("Name").isEmpty() ? Tidepool.tr("sheet.nobody") : who.getString("Name");
+    private static String name(CompoundTag who) {
+        return who.getString("Name").isEmpty() ? Tidepool.tr("sheet.nobody") : who.getString("Name");
+    }
+
+    private void hero(GuiGraphics g, Tidepool.Rect r, CompoundTag who, String role, Supplier<List<String>> tip) {
+        String does = Tidepool.tr("sheet.hero." + role);
         var body = SheetTags.body(who);
-        if (body.isPresent()) PartyKit.hero(g, font, r, called, Tidepool.tr("sheet." + role), body.get(), sheet().getInt("Colour"));
-        else PartyKit.hero(g, font, r, called, Tidepool.tr("sheet." + role));
-        hovers.add(new Hover(r, () -> List.of((called + "|" + Tidepool.tr("sheet." + role + ".tip")).split("\\|"))));
+        if (body.isPresent()) PartyKit.hero(g, font, r, name(who), does, body.get(), sheet().getInt("Colour"));
+        else PartyKit.hero(g, font, r, name(who), does);
+        hovers.add(new Hover(r, tip));
+    }
+
+    /** What the hero who governs gives the place, and what a click does. */
+    private List<String> governor(CompoundTag who) {
+        List<String> out = new ArrayList<>(List.of(name(who), Tidepool.tr(own() ? "sheet.governor.tip" : "sheet.governor.tip.city")));
+        int loyalty = who.getInt("Loyalty"), income = who.getInt("Income");
+        if (loyalty > 0) out.add("+ " + Tidepool.tr(own() ? "sheet.governor.loyalty" : "sheet.governor.loyalty.city", loyalty));
+        if (income > 0) out.add("+ " + Tidepool.tr("sheet.governor.income", income));
+        if (!who.getBoolean("Calm")) out.add("- " + Tidepool.tr("sheet.governor.unrest"));
+        else if (!who.getString("Name").isEmpty() && loyalty == 0 && income == 0) out.add(Tidepool.tr("sheet.governor.nothing"));
+        if (data.hall().isPresent())
+            out.add(!who.getBoolean("May") ? "- " + Tidepool.tr("sheet.governor.rank") : !who.getBoolean("Heroes") ? "- " + Tidepool.tr("sheet.governor.no_heroes") : Tidepool.tr("sheet.governor.pick"));
+        return out;
     }
 
     private static String icon(Kind k) {
@@ -652,14 +693,14 @@ public final class TownSheetScreen extends Screen {
         hovers.add(new Hover(new Tidepool.Rect(b.x(), b.y(), b.w(), 26), () -> List.of(Tidepool.tr("sheet.idle.now"), Tidepool.tr("sheet.idle.tip"))));
     }
 
-    /** What the governor of a city the town holds was told to do. */
-    private void governor(GuiGraphics g) {
+    /** What a city the town holds was told to work for. */
+    private void focus(GuiGraphics g) {
         Tidepool.Rect b = below();
         T.card(g, b.x(), b.y(), b.w(), b.h());
         int x = b.x() + 5, w = b.w() - 10;
         boolean has = sheet().contains("Focus");
-        g.drawString(font, Tidepool.fit(font, has ? Tidepool.tr("sheet.governor", sheet().getString("Focus")) : Tidepool.tr("sheet.governor.none"), w - (has ? 50 : 0)), x, b.y() + 5, T.head(), false);
-        String does = sheet().getString("Does"), says = has && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) + "." : Tidepool.tr("sheet.governor.how");
+        g.drawString(font, Tidepool.fit(font, has ? Tidepool.tr("sheet.focus", sheet().getString("Focus")) : Tidepool.tr("sheet.focus.none"), w - (has ? 50 : 0)), x, b.y() + 5, T.head(), false);
+        String does = sheet().getString("Does"), says = has && !does.isEmpty() ? Character.toUpperCase(does.charAt(0)) + does.substring(1) + "." : Tidepool.tr("sheet.focus.how");
         wrap(g, says, x, b.y() + 18, w, T.cardMuted(), b.bottom() - 2);
         hovers.add(new Hover(b, () -> List.of(says)));
     }

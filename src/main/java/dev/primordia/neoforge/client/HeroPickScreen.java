@@ -80,6 +80,7 @@ public final class HeroPickScreen extends Screen {
         // What is under it shows how things are now.
         if (under instanceof AtlasScreen) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
         else if (under instanceof HeroScreen) HeroScreen.ask(r.hero());
+        else if (under instanceof TownSheetScreen sheet) sheet.again();
     }
 
     // ---- where things are --------------------------------------------------------------------------------------------

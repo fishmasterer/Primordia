@@ -120,7 +120,7 @@ public final class TestGuides {
                     List.of(step("Use the Hall and click each of the five numbers.", "The right side says why it moves, and adds up to the change beside the number."),
                             step("Click Food, then press Coin and Fields in the builders' card.", "The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite."),
                             step("Note Security, close the sheet, press Next dawn and use the Hall again.", "Security moved a fifth of the way to where it was heading."),
-                            step("Press the arrow by the town's name.", "The city you hold, with the same five numbers and its governor."),
+                            step("Press the arrow by the town's name.", "The city you hold, with the same five numbers, its governor and what it works for."),
                             step("Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.", "Words such as Looks well fed, and no numbers.")),
                     List.of(HALL, DAWN, STOCK)),
             new Guide("drafts", "Town drafts", TOWN, NEXT, "Pencil in the town to come, and the builders work through it.",

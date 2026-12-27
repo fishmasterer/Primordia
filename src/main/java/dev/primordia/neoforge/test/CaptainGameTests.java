@@ -242,6 +242,10 @@ public final class CaptainGameTests {
         helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) > 0 && Heroes.income(server, at.town, city.id()) > 0, "It has something of it");
         helper.assertTrue(Heroes.loyalty(server, at.town, town) == 0 && Heroes.income(server, at.town, town) == 0, "and nowhere else");
         helper.assertTrue(at.hero.isRemoved(), "They are away there");
+        var sheet = dev.primordia.neoforge.civ.rival.CitySheets.view(at.p, at.town, city.id()).orElseThrow().getCompound("Governor");
+        helper.assertTrue(sheet.getString("Name").equals(at.now().name()) && sheet.getInt("Loyalty") > 0 && sheet.getInt("Income") > 0 && sheet.getUUID("Place").equals(city.id())
+                && sheet.getBoolean("May") && sheet.getBoolean("Heroes"), "The city's sheet shows them: " + sheet);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownSheets.view(at.p, at.town).getCompound("Governor").getString("Name").isEmpty(), "The town's shows nobody");
 
         CreatureEntity kin = HeroGameTests.member(helper, at.p, TribeMember.Kind.KIN, false);
         helper.assertTrue(Heroes.raise(at.p, kin.getUUID()) && Duties.give(at.p, kin.getUUID(), Duty.of(Duty.Kind.GOVERN, town).asked()), "One who lives in the town governs that");
