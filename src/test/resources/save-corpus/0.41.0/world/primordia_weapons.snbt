@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Books: {
+        6b4b8c9f-17cf-49ac-8295-7b4b12effb88: {
+            Designs: [],
+            Points: {},
+            Skill: 20.0d,
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -1458190164, -2112927218, -2140148600, 82406329],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        b9b6aa60-beb7-4513-887b-309995d7fd24: {
+            Designs: [],
+            Points: {},
+            Skill: 20.0d,
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "knob.92/wrapped_cuff.94/forearm.105/stub_spur.100",
+                    From: "Redcrag",
+                    Id: [I; -51009309, 1539656271, -1632971823, -1450956597],
+                    Quality: "plain",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.100/ridge_cuff.98/stout_bone.106/thorn_spur.106",
+                    From: "Redcrag",
+                    Id: [I; 1447819531, 1659258562, -1663404745, 1252026580],
+                    Quality: "fine",
+                    Won: 1b
+                },
+                {
+                    Design: "knob.99/wrapped_cuff.94/forearm.96/no_spur.109",
+                    From: "Redcrag",
+                    Id: [I; 696033579, 1653949245, -2069367429, -48684882],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "long_hook.103/plain_cuff.105/stout_bone.101/thorn_spur.107",
+                    From: "Redcrag",
+                    Id: [I; -1003789844, -212252706, -2022184165, -1918327536],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}
