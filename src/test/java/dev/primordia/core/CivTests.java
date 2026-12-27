@@ -175,6 +175,7 @@ public final class CivTests {
         CityMissionTests.run();
         HeroTests.run();
         CaravanTests.run();
+        RoamTests.run();
         ownPlans();
         handBuilt();
         roadParties();

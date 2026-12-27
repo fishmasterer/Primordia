@@ -520,6 +520,23 @@ public final class Markets {
         });
     }
 
+    /**
+     * Robbers carried a caravan's load off (docs/roaming-parties.md): nothing lies on the road, the city that waited goes without, and
+     * the towns that know it hear of it. Returns what was taken, or nothing if it carried nothing today.
+     */
+    public static Optional<Load> carriedOff(MinecraftServer server, UUID from, UUID to) {
+        Optional<Load> load = load(server, from, to);
+        if (load.isEmpty()) return load;
+        Load l = load.get();
+        Data.get(server).loads.remove(l);
+        Data.get(server).setDirty();
+        RivalCityData cities = RivalCityData.get(server);
+        String sent = cities.get(from).map(RivalCity::name).orElse("?"), waits = cities.get(to).map(RivalCity::name).orElse("?");
+        for (var t : RivalActs.townsKnowing(server, to))
+            RivalActs.tell(server, t, Notify.text("civ.roam.carried_off", sent, waits, l.crates(), RivalCityWorld.itemName(l.item())).withStyle(ChatFormatting.YELLOW));
+        return load;
+    }
+
     // ---- tests ----------------------------------------------------------------------------------------------------------
 
     public static void forTestsNewDay(MinecraftServer server) {

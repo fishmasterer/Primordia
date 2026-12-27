@@ -995,6 +995,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */
+    public static final Migrations<CompoundTag> ROAMERS = Versioned.nbt("roamers")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
     public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
             .step(0, Versioned.introduced())

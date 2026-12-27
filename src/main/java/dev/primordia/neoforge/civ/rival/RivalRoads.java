@@ -191,6 +191,7 @@ public final class RivalRoads {
     private static void arrive(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
         Town holder = RivalActs.holder(server, o.id()).orElse(null);
         if (!java.util.Objects.equals(holder == null ? null : holder.id(), p.town) || holder != null && !RivalMinds.on(server, holder)) return;
+        if (p.kind == Kind.RAID && dev.primordia.neoforge.civ.war.Roamers.beatsOff(server, c, o)) return; // a lord of its ruler's was waiting for them
         if (p.kind == Kind.RAID) RivalActs.raidCity(server, c, o);
         else RivalMinds.preached(server, c, o, holder);
     }
@@ -213,6 +214,38 @@ public final class RivalRoads {
         }
         if (p.town != null && !p.struckBy.contains(p.town)) TownSavedData.get(server).get(p.town)
                 .ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_roads.never_came." + kind, c.name(), o.name()).withStyle(ChatFormatting.GREEN)));
+    }
+
+    // ---- what others on the road know of them (docs/roaming-parties.md) ------------------------------------------
+
+    /**
+     * One that is out, for those who guard or rob the roads.
+     *
+     * @param at      where it is, or null while it is within a city's walls or hasn't left yet
+     * @param arrives the tick raiders or preachers get there; 0 for a trader, who goes to and fro
+     */
+    public record Out(Kind kind, UUID from, UUID to, @Nullable RoadParties.Spot at, long arrives) {}
+
+    /** Every party that is out, on its way or waiting to leave. */
+    public static List<Out> out(MinecraftServer server) {
+        List<Out> all = new ArrayList<>();
+        long now = WorldClock.now(server);
+        for (Party p : parties.get().values()) {
+            RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
+            if (c == null || o == null || !c.placed() || !o.placed()) continue;
+            RoadParties.Way way = way(c, o);
+            all.add(new Out(p.kind, p.from, p.to, p.kind == Kind.TRADE ? way.shuttle(now - p.leaves) : now < p.leaves ? null : way.at((now - p.leaves) / 20.0 * RoadParties.SPEED),
+                    p.kind == Kind.TRADE ? 0 : p.leaves + way.ticks()));
+        }
+        return all;
+    }
+
+    /** Robbers stopped a city's trader: it is off the road until tomorrow, as when a player stops one, and nobody is blamed. */
+    public static void robbed(MinecraftServer server, UUID from) {
+        String key = Kind.TRADE + "/" + from;
+        if (!parties.get().containsKey(key)) return;
+        stopped.get().put(key, WorldClock.day(server));
+        end(key);
     }
 
     // ---- as real vehicles --------------------------------------------------------------------------------------
