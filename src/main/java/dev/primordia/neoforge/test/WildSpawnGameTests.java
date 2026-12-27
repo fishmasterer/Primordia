@@ -771,7 +771,12 @@ public final class WildSpawnGameTests {
         float wild = c.getBbWidth();
         helper.assertTrue(wild > 1.0f, "Wild, this body is wider than a block: " + wild);
         c.tame(p);
-        helper.assertTrue(c.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f, "Yours, it fits a one-block door: " + c.getBbWidth());
+        helper.assertTrue(c.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f, "Yours, it fits past an open door: " + c.getBbWidth());
+        helper.assertTrue(Math.abs(c.getBbWidth() / 2 + c.getPickRadius() - 0.45f) < 1e-4f, "As wide to aim at as before: " + c.getPickRadius());
+        helper.assertTrue(Math.abs(c.getHitbox().getXsize() - 0.9) < 1e-4, "And as wide to hit: " + c.getHitbox().getXsize());
+        c.setSquadMarks(1);
+        helper.assertTrue(Math.abs(c.getBbWidth() - 0.9f) < 1e-4f && c.getPickRadius() == 0, "A soldier keeps its width: " + c.getBbWidth());
+        c.setSquadMarks(0);
         c.setTame(false, false);
         helper.assertTrue(c.getBbWidth() == wild, "Wild again, it has its real width back: " + c.getBbWidth());
         helper.succeed();
@@ -788,7 +793,7 @@ public final class WildSpawnGameTests {
         }
         rival.getPersistentData().putUUID("PrimordiaRival", java.util.UUID.randomUUID()); // RivalCamps' member tag
         helper.succeedWhen(() -> {
-            helper.assertTrue(rival.isDoorWidth() && rival.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH + 1e-4f,
+            helper.assertTrue(rival.isDoorWidth() && rival.getBbWidth() <= (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH + 1e-4f,
                     "A rival tribe's member fits a one-block door: " + rival.getBbWidth());
             helper.assertTrue(!wild.isDoorWidth() && wild.getBbWidth() > 1.0f, "Wildlife keeps its real width: " + wild.getBbWidth());
         });
@@ -796,7 +801,19 @@ public final class WildSpawnGameTests {
 
     /** A companion walks through a one-block doorway in a wall to the other side. */
     @GameTest(template = "floor", batch = "doors", timeoutTicks = 300)
-    public static void companionWalksThroughADoorway(GameTestHelper helper) {
+    public static void companionWalksThroughADoorway(GameTestHelper helper) { walksThrough(helper, false); }
+
+    /** And past a door that stands open in it. */
+    @GameTest(template = "floor", batch = "doors", timeoutTicks = 300)
+    public static void companionWalksPastAnOpenDoor(GameTestHelper helper) { walksThrough(helper, true); }
+
+    private static void walksThrough(GameTestHelper helper, boolean door) {
+        if (door) {
+            var open = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, net.minecraft.core.Direction.SOUTH)
+                    .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, true);
+            helper.setBlock(new BlockPos(3, 2, 3), open);
+            helper.setBlock(new BlockPos(3, 3, 3), open.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        }
         for (int x = 0; x <= 6; x++)
             for (int y = 2; y <= 3; y++)
                 if (x != 3) helper.setBlock(new BlockPos(x, y, 3), net.minecraft.world.level.block.Blocks.STONE);

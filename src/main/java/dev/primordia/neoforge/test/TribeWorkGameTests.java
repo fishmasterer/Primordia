@@ -303,6 +303,7 @@ public final class TribeWorkGameTests {
     public static void buildersFetchWoodAndReplant(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var level = helper.getLevel();
+        alone(helper); // food an earlier test left near sent the builder out foraging
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, UUID.randomUUID(), Diet.HERBIVORE, 1, kin);
         TribeSavedData.get(server).put(t.storeFood(500).tribe()); // fed, so the food need doesn't take the builder
@@ -317,7 +318,9 @@ public final class TribeWorkGameTests {
         UUID tid = t.id();
         helper.succeedWhen(() -> {
             level.setDayTime(day); // morning: work time
-            helper.assertTrue(helper.getBlockState(trunk.above()).isAir() && helper.getBlockState(trunk.above(2)).isAir(), "The tree is felled");
+            helper.assertTrue(helper.getBlockState(trunk.above()).isAir() && helper.getBlockState(trunk.above(2)).isAir(), "The tree is felled: the builder is "
+                    + (kin.get(0).isAlive() ? "at " + helper.relativePos(kin.get(0).blockPosition()) : "gone") + ", doing " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID())
+                    + ", after " + kin.get(0).getTarget());
             helper.assertTrue(helper.getBlockState(trunk).is(Blocks.OAK_SAPLING), "and replanted: " + helper.getBlockState(trunk));
             level.setDayTime(was);
             cleanUp(helper, TribeSavedData.get(server).get(tid).orElseThrow());

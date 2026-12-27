@@ -14,12 +14,12 @@ import dev.primordia.core.companion.PackPlays.Command;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.part.StatCalculator;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.nest.PackSkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.Party;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -209,7 +209,7 @@ public final class PackFight {
         double lands = PackAnswers.braced(attacker.combat().kind(), build, tooBig(attacker));
         if (lands >= 1) return 1;
         c.playSound(PrimordiaSounds.BRACE.get(), 0.8f, 0.9f);
-        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, c.getX(), c.getY(0.6), c.getZ(), 6, 0.3, 0.2, 0.3, 0.1);
+        ((ServerLevel) c.level()).sendParticles(Motes.HIT.type(), c.getX(), c.getY(0.6), c.getZ(), 6, 0.3, 0.2, 0.3, 0.1);
         return lands;
     }
 

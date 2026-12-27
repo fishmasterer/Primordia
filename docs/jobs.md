@@ -79,8 +79,8 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
   (10 minutes), go home (a day, and guards stay out), work late (one night), back to work. They are not saved. The Jobs
   page's Call crew is gather round.
 - **Name tags:** befriended creatures within 24 blocks wear a heart, their name and their job's medal, the nearest 12 at
-  most (`tribe/TownPeople`, `client/FriendTags`). Families wear none.
-- **Citizens page** (`client/TownPeoplePage`): friends as cards, families in a line for each House, filters, and at the
+  most (`tribe/TownPeople`, `client/FriendTags`). The others wear none.
+- **Citizens page** (`client/TownPeoplePage`): friends as cards, a line for each House, filters, and at the
   foot whoever is picked with Job, Home, Find and Call. A House's name comes from its plot (`core/civ/crew/HouseNames`), so
   nothing is saved. Homes are `civ/Homes`. Find makes them glow for 20 seconds and tells the way.
 - Pictures: `./gradlew runClient -Pshots=people` founds a town and goes through these screens in about a minute.

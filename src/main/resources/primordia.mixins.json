@@ -6,6 +6,7 @@
   "mixins": [
     "PlanetRainMixin",
     "PlanetSeaMixin",
+    "PlayerMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin"
   ],
@@ -15,6 +16,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "HorizonMixin",
     "InventoryPreviewMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",

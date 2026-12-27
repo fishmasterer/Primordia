@@ -129,6 +129,10 @@ public final class Progression {
                     .send(player);
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);
+            for (int i = 0; i < 28; i++) {
+                double a = i * Math.PI / 14;
+                player.serverLevel().sendParticles(dev.primordia.neoforge.Motes.LEVEL.type(), player.getX(), player.getY() + 0.15, player.getZ(), 0, Math.cos(a), 0, Math.sin(a), 0.22);
+            }
             for (int l = before + 1; l <= after; l++)
                 dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.LEVEL, String.valueOf(l), "");
         }

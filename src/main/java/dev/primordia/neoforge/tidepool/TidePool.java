@@ -229,13 +229,18 @@ public final class TidePool {
         return Optional.ofNullable(best);
     }
 
-    /** Hatches the player as a Spawnling in the water by the Nest at {@code nest}. False if there is no water. */
-    public static boolean startInSea(ServerPlayer p, BlockPos nest) {
-        Optional<BlockPos> pool = findPool(p.serverLevel(), nest);
+    /** Where this player's sea start at the Nest would put them, if there is water. */
+    public static Optional<BlockPos> seaSpot(ServerPlayer p, BlockPos nest) {
         // A teammate already in the sea near this Nest: hatch into their pool, so friends start (and respawn) together.
         Optional<GlobalPos> team = teamPool(p);
         if (team.isPresent() && team.get().dimension() == p.serverLevel().dimension()
-                && team.get().pos().closerThan(nest, TidePoolRules.TEAM_POOL_RANGE)) pool = Optional.of(team.get().pos());
+                && team.get().pos().closerThan(nest, TidePoolRules.TEAM_POOL_RANGE)) return Optional.of(team.get().pos());
+        return findPool(p.serverLevel(), nest);
+    }
+
+    /** Hatches the player as a Spawnling in the water by the Nest at {@code nest}. False if there is no water. */
+    public static boolean startInSea(ServerPlayer p, BlockPos nest) {
+        Optional<BlockPos> pool = seaSpot(p, nest);
         if (pool.isEmpty()) return false;
         Genome g = SwimParts.starter(p.getUUID(), p.getName().getString());
         p.setData(Primordia.FORM, new PlayerForm(Optional.of(g), Stage.TIDE_POOL, Optional.of(g.id()), Optional.of(g), dev.primordia.core.dwell.Dwelling.LAND));
@@ -250,10 +255,15 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
+        if (!dev.primordia.neoforge.moment.Openings.taken(p)) firstWords(p); // the ship's opening says them at its end
+        return true;
+    }
+
+    /** What a new Spawnling is told. */
+    public static void firstWords(ServerPlayer p) {
         dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.tide_pool.hatched_as_spawnling_eat")
                 .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
-        return true;
     }
 
     // ---- a new generation ----------------------------------------------------------------------------------------

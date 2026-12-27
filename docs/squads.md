@@ -131,6 +131,7 @@ tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, 
 `client/PartyScreen`, opened by its key, the action wheel or a troop of the column; `PartyPayload`, `PartyActionPayload`, `PartyOrders`.
 
 - The garrison is on the left while the player and the party are within 96 blocks of the Hall. Away from it the left side is the party's orders.
+- It is no page of the Hall's menu. The lines under "Needs you" that are about troops open it.
 - What the player changes is a `PartyDraft`: a list of steps, each a move, a raise or a dismissal. Done sends the steps, and the server
   does them again from what is true there. Nothing is trusted but the steps, and either all of them count or none.
 - Leaders and stewards may move the garrison (`WAR_BANNER`) and spend the fund (`FUND`).

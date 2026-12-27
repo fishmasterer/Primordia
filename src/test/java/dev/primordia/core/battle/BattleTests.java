@@ -24,6 +24,7 @@ public final class BattleTests {
         fallen();
         nerve();
         blows();
+        impacts();
         ranks();
         fear();
         fog();
@@ -336,6 +337,20 @@ public final class BattleTests {
         check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);
+    }
+
+    /** What is seen and heard of a blow says how hard it was. */
+    private static void impacts() {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, 1);
+        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
+        Troop t = Troop.byId("longhorns").orElseThrow();
+        Fighter small = b.group(a, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 0.7), false).members().getFirst(), big = b.group(e, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 1.8), false).members().getFirst();
+        double hit = small.whole * 0.1;
+        Impact up = Impact.of(small, big, Impact.Kind.HIT, hit), down = Impact.of(big, small, Impact.Kind.HIT, hit), hard = Impact.of(big, small, Impact.Kind.HIT, hit * 4);
+        check("a small striker moves a big one less than the other way round", up.shove() < down.shove() * 0.6);
+        check("a hard blow throws further, up to half a block, and holds longer", hard.shove() > down.shove() && hard.shove() <= 0.5 && hard.hold() == 3 && down.hold() == 2 && hard.heavy() && !down.heavy());
+        check("a guard is pushed back half as far", Math.abs(Impact.of(big, small, Impact.Kind.GUARDED, hit).shove() * 2 - down.shove()) < 1e-9);
+        check("a charge throws hardest, and those beside it are pushed", Impact.of(small, big, Impact.Kind.CHARGED, hit).shove() == 0.5 && Impact.of(small, big, Impact.Kind.PUSHED, 0).shove() < 0.3);
     }
 
     /** Neither the best troops nor the cheapest are the better buy: as many of each as the same wages keep win about as often. */

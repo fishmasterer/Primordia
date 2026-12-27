@@ -54,10 +54,9 @@ it first has something to act on:
 | `city_sheet` | the first rival city is met |
 | `civilizations` | a second rival city is met |
 | `city_prices` | a trade route is open |
-| `families` | a House stands empty and a city is met |
+| `townsfolk` | a House stands empty |
 | `town_planner` (map and draft) | three buildings stand |
 | `crew_goals` | a crew has a leader, or town level 2 |
-| `family_favours` | a family asks for something |
 | `squads` | a Barracks stands |
 | `march` | a Barracks stands, after `squads` |
 | `meeting` | a raid is on its way and a Barracks stands |

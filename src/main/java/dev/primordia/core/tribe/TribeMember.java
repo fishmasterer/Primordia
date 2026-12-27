@@ -11,9 +11,9 @@ import java.util.UUID;
  * @param role   role id ({@code dev.primordia.core.sim.Roles}); "idle" until roles ship
  * @param joined order of joining, so "the newest kin" is well defined
  * @param home   the plot of the town's House it lives in ({@code CityPlan.Plot#key}), or "" with none of its own
- * @param family whether it came with a family that moved into a House by itself, not hatched by the chief or befriended
+ * @param newcomer whether it came to live in the town by itself, and was neither hatched by the chief nor befriended
  */
-public record TribeMember(UUID id, Kind kind, String role, long joined, String home, boolean family) {
+public record TribeMember(UUID id, Kind kind, String role, long joined, String home, boolean newcomer) {
     public enum Kind { KIN, COMPANION }
 
     public TribeMember {
@@ -26,7 +26,7 @@ public record TribeMember(UUID id, Kind kind, String role, long joined, String h
     }
 
     public TribeMember withHome(String plot) {
-        return new TribeMember(id, kind, role, joined, plot, family);
+        return new TribeMember(id, kind, role, joined, plot, newcomer);
     }
 
     public boolean kin() {
@@ -34,6 +34,6 @@ public record TribeMember(UUID id, Kind kind, String role, long joined, String h
     }
 
     public TribeMember withRole(String r) {
-        return new TribeMember(id, kind, r, joined, home, family);
+        return new TribeMember(id, kind, r, joined, home, newcomer);
     }
 }

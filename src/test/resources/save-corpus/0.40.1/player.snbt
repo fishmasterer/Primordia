@@ -587,6 +587,15 @@
             "primordia:stun_gland_3": "refined"
         }
     },
+    "primordia:left_things": {
+        data_version: 1,
+        stacks: [
+            {
+                count: 7,
+                id: "minecraft:oak_log"
+            }
+        ]
+    },
     "primordia:nest_progress": {
         data_version: 1,
         issued_at: 62594L,

@@ -1,21 +1,16 @@
 {
- "name": "The Keeper",
- "length": 2.7,
- "paint": {
-  "base": "1C1A22",
-  "accent": "D8D2C0",
-  "detail": "FFC24A",
-  "pattern": "stripes"
- },
- "parts": [
-  "primordia:lithic_stilts",
-  "primordia:mammoth_pillars",
-  "primordia:scoria_grinder",
-  "primordia:eyes_glow",
-  "primordia:abyssal_hide",
-  "primordia:lithic_lantern",
-  "primordia:abyssal_ribbons",
-  "primordia:scoria_vents",
-  "primordia:mammoth_horn"
- ]
+  "name": "The Keeper",
+  "body": "keeper",
+  "size": 0.72,
+  "length": 2.6,
+  "spine": [[0, 0.04, 0], [0.12, 0.36, 0], [0.35, 0.44, 6], [0.6, 0.56, 6], [0.8, 0.42, 0], [0.9, 0.36, -6], [1, 0.34, -6]],
+  "build": [0.9, 0.95, 1.0],
+  "legs": {"at": [0.18], "scale": 1.3, "length": 1.2},
+  "arms": {"at": [0.68], "angle": 95.0, "scale": 1.3, "length": 0.95, "bend": -1.0},
+  "paint": {"base": "3A3844", "accent": "D8C8A0", "detail": "FFC24A", "pattern": "plain"},
+  "parts": [
+    "primordia:mammoth_pillars", "primordia:scoria_grinder", "primordia:eyes_glow",
+    "primordia:abyssal_hide", "primordia:lithic_lantern", "primordia:abyssal_ribbons",
+    "primordia:scoria_vents", "primordia:mammoth_horn", "primordia:arm_claw"
+  ]
 }

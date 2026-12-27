@@ -106,7 +106,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.FreeCities.Data.NAME, SaveFormats.FREE_CITIES, dev.primordia.neoforge.civ.rival.FreeCities.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Crews.Data.NAME, SaveFormats.TOWN_CREWS, dev.primordia.neoforge.civ.Crews.Data.FACTORY);
-        world(dev.primordia.neoforge.civ.Households.Data.NAME, SaveFormats.TOWN_FAMILIES, dev.primordia.neoforge.civ.Households.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.Townsfolk.Data.NAME, SaveFormats.TOWN_FAMILIES, dev.primordia.neoforge.civ.Townsfolk.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Anthems.Data.NAME, SaveFormats.ANTHEMS, dev.primordia.neoforge.civ.Anthems.Data.FACTORY);
         world(dev.primordia.neoforge.civ.SceneStands.Data.NAME, SaveFormats.SCENES, dev.primordia.neoforge.civ.SceneStands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityAsks.Data.NAME, SaveFormats.MISSIONS, dev.primordia.neoforge.civ.rival.CityAsks.Data.FACTORY);
@@ -146,6 +146,7 @@ public final class SaveFiles {
         player("journal", SaveFormats.JOURNAL, dev.primordia.neoforge.data.JournalCodecs.JOURNAL);
         player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
+        player("left_things", SaveFormats.LEFT_THINGS, dev.primordia.neoforge.moment.LeftThings.CODEC);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);
         player("elements", SaveFormats.ELEMENTS, dev.primordia.neoforge.dwell.ElementsData.CODEC);
         player("battle_trip", SaveFormats.BATTLE_TRIP, dev.primordia.neoforge.civ.field.FieldTrip.CODEC);

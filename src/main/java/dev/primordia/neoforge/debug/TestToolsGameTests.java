@@ -155,13 +155,12 @@ public final class TestToolsGameTests {
             String said = TestTools.tryOut(p, g.id(), g == TestGuides.ALL.getFirst()); // from scratch, and each goes on from the one before
             ok(helper, g.id() + ": " + said, said);
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
-            // The founding step is the player's: the next setup finds a tribe and goes on from there. Weapons need only a tribe.
-            helper.assertTrue(Towns.ledBy(p).isPresent() != Set.of("claws", "contest", "founding").contains(g.id()), g.id() + " leaves the player with a town, but for these two");
+            // The elements come first and need only a Nest, and weapons and championships only a tribe. The founding step is the player's: the next setup finds a tribe and goes on from there.
+            helper.assertTrue(Towns.ledBy(p).isEmpty() == Set.of("elements", "claws", "contest", "founding").contains(g.id()), g.id() + " leaves the player with a town, but for these four");
             if (g.id().equals("planner")) helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layFor(p.server, Towns.ledBy(p).orElseThrow(), 1) == 0, "The town's wall is finished");
         }).thenIdle(20);
         run.thenExecute(() -> {
             helper.assertTrue(Towns.ledBy(p).orElseThrow().great(), "It grew into a Great City: " + dev.primordia.core.civ.CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, Towns.ledBy(p).orElseThrow())));
-            for (String f : dev.primordia.neoforge.civ.CivTests.favours()) if (!f.equals("crate")) ok(helper, dev.primordia.neoforge.civ.CivTests.favour(p, f));
             ok(helper, dev.primordia.neoforge.civ.CivTests.go(p, "sister"));
             TestTools.reset(p);
             ChunkPos.rangeClosed(mid, 12).forEach(c -> helper.getLevel().setChunkForced(c.x, c.z, false));

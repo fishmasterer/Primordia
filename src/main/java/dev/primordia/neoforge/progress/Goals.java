@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -74,14 +75,14 @@ public final class Goals {
      */
     public static void alphaDealt(ServerPlayer player, CreatureEntity alpha) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
-        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, alpha.getName().getString(), "alpha");
+        dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, alpha.speciesName(), "alpha");
         String species = dev.primordia.neoforge.social.Social.species(alpha);
         String part = alpha.alphaPart();
         EvolutionData d = Evolution.get(player);
         boolean first = !d.goals().alphaSpecies().contains(species);
         if (first) Evolution.set(player, d.withGoals(d.goals().withAlpha(species)));
         dev.primordia.neoforge.stage.Transitions.award(player, "discover/alpha");
-        StudyLadders.reach(player, species, alpha.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(alpha.getName().getString()),
+        StudyLadders.reach(player, species, alpha.speciesName(),
                 dev.primordia.core.progress.StudyLadder.Rung.ALPHA);
         if (part.isEmpty()) return;
         if (first || alpha.getRandom().nextDouble() < StageGoals.ALPHA_REPEAT_SAMPLE_CHANCE) {
@@ -309,7 +310,7 @@ public final class Goals {
             case KINDRED -> {
                 for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> !c.isTame())) c.calm(StageGoals.CALM_TICKS);
                 level.playSound(null, p.blockPosition(), PrimordiaSounds.PATH_KINDRED.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, p.getX(), p.getY() + 1.5, p.getZ(), 12, 2, 0.5, 2, 1);
+                level.sendParticles(Motes.NOTE.type(), p.getX(), p.getY() + 1.5, p.getZ(), 12, 2, 0.5, 2, 1);
             }
             case ADAPTIVE -> {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, StageGoals.RALLY_TICKS, 1));

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -204,7 +205,7 @@ public final class ActiveAbilities {
         ServerLevel level = p.serverLevel();
         level.playSound(null, target.getX(), target.getY(), target.getZ(), PrimordiaSounds.HIT_HEAVY.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.BITE);
-        level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
+        level.sendParticles(Motes.HIT.type(), target.getX(), target.getY(0.6), target.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
         Net.send(p, CombatFeedbackPayload.shake(CombatRules.lungeShake(p.getScale())));
     }
 
@@ -226,7 +227,7 @@ public final class ActiveAbilities {
             m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CombatRules.ROAR_EFFECT_TICKS, 1));
             m.knockback(CombatRules.roarPush(scale, d, radius), p.getX() - m.getX(), p.getZ() - m.getZ());
             if (m instanceof Creeper c) c.setSwellDir(-1); // startled out of exploding
-            level.sendParticles(ParticleTypes.ANGRY_VILLAGER, m.getX(), m.getEyeY() + 0.3, m.getZ(), 1, 0, 0, 0, 0);
+            level.sendParticles(Motes.ANGRY.type(), m.getX(), m.getEyeY() + 0.3, m.getZ(), 1, 0, 0, 0, 0);
         }
         // Soul Howl: the roar also slows everything it reaches, like soul sand, and rallies the pack.
         dev.primordia.neoforge.nether.NetherParts.howl(p, radius);
