@@ -81,7 +81,7 @@ public final class CampLookGameTests {
         long time = level.getDayTime();
         Map<BlockPos, BlockState> was = new LinkedHashMap<>();
         for (BlockPos p : BlockPos.betweenClosed(totem.offset(-R, -1, -R), totem.offset(R, 7, R))) was.put(p.immutable(), level.getBlockState(p));
-        UUID id = new UUID(UUID.randomUUID().getMostSignificantBits(), 7), chief = UUID.randomUUID(); // the ground wears by the second half: the same every time
+        UUID id = UUID.randomUUID(), chief = UUID.randomUUID();
         Tribe t = new Tribe(id, chief, "Look Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
                 new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), 100, List.of(), 0, 1, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
         Claimant land = new Claimant(Claimant.SETTLEMENT, id);
@@ -115,7 +115,7 @@ public final class CampLookGameTests {
         camp(helper, c -> {
             for (int x = -2; x <= 2; x++) for (int z = 5; z <= 7; z++) c.set(x, -1, z, Blocks.OAK_PLANKS);
             c.set(1, 0, 2, Blocks.POPPY);
-            c.set(0, 0, 2, Blocks.SHORT_GRASS);
+            for (int x = -4; x <= 0; x++) for (int z = 1; z <= 4; z++) if (c.at(x, 0, z).isAir()) c.set(x, 0, z, Blocks.SHORT_GRASS);
             c.sweep(1);
             long first = c.worn();
             helper.assertTrue(first > 0 && first <= 12, "It wears a little at a time: " + first);
@@ -123,7 +123,14 @@ public final class CampLookGameTests {
             helper.assertTrue(c.worn() > 60, "In the end the whole ground round the fire is worn: " + c.worn());
             helper.assertTrue(c.at(0, -1, 5).is(Blocks.OAK_PLANKS) && c.at(2, -1, 7).is(Blocks.OAK_PLANKS), "A player's floor is left alone");
             helper.assertTrue(c.at(1, 0, 2).is(Blocks.POPPY), "So is a flower");
-            helper.assertTrue(c.at(0, 0, 2).isAir(), "Grass is trodden flat");
+            // Which ground is worn most differs from camp to camp.
+            int flat = 0;
+            for (int x = -4; x <= 0; x++) for (int z = 1; z <= 4; z++) {
+                if (!c.at(x, -1, z).is(CampBlocks.TRODDEN.get()) || c.at(x, -1, z).getValue(CampBlocks.Trodden.WEAR) < 2) continue;
+                helper.assertFalse(c.at(x, 0, z).is(Blocks.SHORT_GRASS), "Grass is trodden flat at " + x + " " + z);
+                flat++;
+            }
+            helper.assertTrue(flat > 4, "Grass was trodden flat in places: " + flat);
             List<BlockPos> things = c.things();
             helper.assertTrue(things.size() >= 4, "Torches, seats and stores stand about: " + things.size());
             BlockPos gone = things.get(0);
