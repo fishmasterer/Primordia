@@ -30,6 +30,9 @@ public enum Motes {
     /** What a rush or a leap throws up. */ CHARGE(ParticleTypes.CLOUD),
     /** Bits of an egg. */ SHELL(ParticleTypes.POOF),
 
+    /** The way a scent leads. */ SCENT(ParticleTypes.SPORE_BLOSSOM_AIR),
+    /** Light running out along the ground from who reached a new level. */ LEVEL(ParticleTypes.END_ROD),
+
     // Made by each client.
     /** Breath in cold air. */ BREATH,
     /** Off a hunter's jaw. */ DROOL,

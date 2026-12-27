@@ -58,6 +58,8 @@ public final class MoteParticle extends TextureSheetParticle {
             case CLAW -> set(6, 0.75f, 1, 0, 0.6f);
             case CHARGE -> set(16 + (int) (r * 12), 0.2f + r * 0.14f, 0.8f, -0.004f, 0.86f);
             case SHELL -> set(30 + (int) (r * 16), 0.08f + r * 0.05f, 1, 0.6f, 0.96f);
+            case SCENT -> set(50 + (int) (r * 20), 0.11f + r * 0.05f, 0.8f, -0.002f, 0.9f);
+            case LEVEL -> set(20, 0.2f, 1, 0, 0.93f);
             case BREATH -> set(22 + (int) (r * 10), 0.09f + r * 0.04f, 0.5f, -0.01f, 0.9f);
             case DROOL -> set(26, 0.07f, 0.9f, 0.4f, 0.98f);
             case FLY -> set(40 + (int) (r * 20), 0.07f, 1, 0, 0.9f);
@@ -101,7 +103,7 @@ public final class MoteParticle extends TextureSheetParticle {
         alpha = seen * Math.min(1, (1 - t) * (kind == Motes.DUST || kind == Motes.SILT || kind == Motes.CHARGE || kind == Motes.BREATH ? 1.4f : 4));
         switch (kind) {
             case DRIP, DROOL -> { if (onGround) remove(); }
-            case NOTE, SLEEP -> xd += 0.004 * Math.sin(age * 0.35 + lifetime);
+            case NOTE, SLEEP, SCENT -> xd += 0.004 * Math.sin(age * 0.35 + lifetime);
             case FUR, FEATHER -> {
                 roll += onGround ? 0 : 0.08f;
                 xd += 0.003 * Math.sin(age * 0.4 + lifetime);
@@ -129,7 +131,7 @@ public final class MoteParticle extends TextureSheetParticle {
     public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
 
     @Override
-    protected int getLightColor(float partial) { return kind == Motes.HIT || kind == Motes.DNA || kind == Motes.BOND ? LightTexture.FULL_BRIGHT : super.getLightColor(partial); }
+    protected int getLightColor(float partial) { return kind == Motes.HIT || kind == Motes.DNA || kind == Motes.BOND || kind == Motes.LEVEL ? LightTexture.FULL_BRIGHT : super.getLightColor(partial); }
 
     /** Makes one that is only there for the air of a place. The first to go without when there are many. */
     static void ambient(Motes kind, double x, double y, double z, double vx, double vy, double vz, int rgb) {
