@@ -19,7 +19,7 @@ seeds by `core/look`; nothing else of it is saved.
 ## Going down, and dying
 
 After a fight nobody sees between two lords (`docs/wars.md`), each leader may have **gone down**: for certain if their party lost and
-is broken, else with a chance of the share of their own troops who fell.
+is broken, else with a chance of the share of their own troops who fell, squared: 9, 25 and 49 in 100 when 30%, 50% and 70% fell.
 
 - One who went down **dies** with a chance of 1 in 51 x S, where S is 1 plus a tenth for each level of their city: 1.8 in 100 for a
   village's lord, 1.3 for a great city's ruler. In Bannerlord S comes from level, armour, age and the party's surgeon, which ours
@@ -27,6 +27,7 @@ is broken, else with a chance of the share of their own troops who fell.
 - One who went down, lived and **lost** goes into **hiding**: their party is off the roads and their city sends nobody until they
   are back, a chance of 3 in 10 each dawn. In Bannerlord they would be captured for certain; rivals take no captives from each other yet.
 - One who went down and won stays with their party.
+- A beaten leader who is still up goes free with what is left of their party. Bannerlord captures one in four of those.
 - Fights with robbers and raiders don't bring a leader down yet.
 
 ## Who follows

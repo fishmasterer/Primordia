@@ -37,7 +37,7 @@ final class RoamTests {
     private static void leaders() {
         var fallen = new dev.primordia.core.civ.roam.Leader(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Dreeg", 77, 0, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 0, false);
         check("a leader whose party is broken goes down, and one whose party lost nobody doesn't", LeaderRules.down(20, 3, true, 0.99) && !LeaderRules.down(20, 20, false, 0));
-        check("otherwise by the share of their own who fell", LeaderRules.down(20, 10, false, 0.49) && !LeaderRules.down(20, 10, false, 0.5));
+        check("otherwise by the share of their own who fell, squared", LeaderRules.down(20, 10, false, 0.24) && !LeaderRules.down(20, 10, false, 0.25) && LeaderRules.down(10, 3, false, 0.48) && !LeaderRules.down(10, 3, false, 0.5));
         check("one who goes down dies between 1.3 and 1.8 times in 100, the greater the city the seldomer", Math.abs(LeaderRules.dies(5) - 0.0131) < 0.0005 && Math.abs(LeaderRules.dies(1) - 0.0178) < 0.0005);
         check("towns keep seven tenths of what they thought, good and bad", LeaderRules.carried(50) == 35 && LeaderRules.carried(-40) == -28 && LeaderRules.carried(0) == 0);
         var kin = LeaderRules.heir(fallen, java.util.UUID.randomUUID(), "Marn", 5, 12, 0.5, 0.9);

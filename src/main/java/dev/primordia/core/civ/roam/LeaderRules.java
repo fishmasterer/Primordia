@@ -28,10 +28,11 @@ public final class LeaderRules {
 
     /**
      * Whether a leader goes down in a fight nobody sees. One whose party is broken does. Otherwise by the share of their own who
-     * fell: theirs counts health, which ours don't have.
+     * fell, squared (half fell: 1 in 4): theirs counts health lost blow by blow, which ours don't have, so light fights seldom do it.
      */
     public static boolean down(int had, int left, boolean broken, double luck) {
-        return broken || had > 0 && luck < (had - left) / (double) had;
+        double fell = had > 0 ? (had - left) / (double) had : 0;
+        return broken || luck < fell * fell;
     }
 
     /** What keeps a leader who went down alive: 1, and more for a greater city, which stands for their level and armour. */
