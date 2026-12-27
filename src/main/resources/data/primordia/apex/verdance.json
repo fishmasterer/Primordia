@@ -1,19 +1,15 @@
 {
- "name": "Gloamjaw",
- "length": 2.6,
- "paint": {
-  "base": "2E3A26",
-  "accent": "C8BE9A",
-  "detail": "B4F04A",
-  "pattern": "spots"
- },
- "parts": [
-  "primordia:mycel_creepers",
-  "primordia:mycel_creepers",
-  "primordia:mycel_snare",
-  "primordia:eyes_glow",
-  "primordia:mycel_mantle",
-  "primordia:mycel_lures",
-  "primordia:mycel_lures"
- ]
+  "name": "Gloamjaw",
+  "body": "gloam",
+  "size": 0.72,
+  "length": 2.9,
+  "spine": [[0, 0.05, 10], [0.12, 0.24, 0], [0.35, 0.32, 6], [0.6, 0.42, 6], [0.8, 0.32, 0], [0.9, 0.3, -6], [1, 0.28, -6]],
+  "build": [1.1, 0.95, 0.9],
+  "legs": {"at": [0.18, 0.66], "scale": 1.3, "length": 1.07},
+  "paint": {"base": "3E4632", "accent": "D6CCA4", "detail": "B4F04A", "pattern": "plain"},
+  "parts": [
+    "primordia:mycel_creepers", "primordia:mycel_creepers", "primordia:mycel_snare",
+    "primordia:eyes_glow", "primordia:mycel_mantle", "primordia:mycel_lures",
+    "primordia:mycel_lures"
+  ]
 }
