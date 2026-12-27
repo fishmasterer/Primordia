@@ -79,6 +79,12 @@ public final class RivalCities {
      * The players who live in a town: its leader, and their teammates who lead no town of their own, unless an older
      * town of the team has them. Read through {@link Teams#membersWith}, so a server on scoreboard teams gets the same.
      */
+    /** Tells every town that holds a city something about it. */
+    static void tellHolder(MinecraftServer server, RivalCity c, String key, Object... args) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(c.id()))
+            if (s.holds()) TownSavedData.get(server).get(s.town()).ifPresent(t -> Notify.eventAll(server, members(server, t), "town", key, args));
+    }
+
     public static List<UUID> members(MinecraftServer server, Town t) {
         TownSavedData data = TownSavedData.get(server);
         List<UUID> out = new ArrayList<>();
@@ -135,16 +141,18 @@ public final class RivalCities {
      * shortfall is generated. The Atlas only grows (a member leaving never removes a city).
      */
     public static List<UUID> ensureRing(MinecraftServer server, Town town) {
+        BigCities.begin(server);
         RivalCityData data = RivalCityData.get(server);
         Optional<ServerLevel> lvl = level(server, town.hall().dim());
         if (lvl.isEmpty()) return data.atlas(town.id());
         ServerLevel level = lvl.get();
         int want = RivalCityRules.count(TownChests.players(server, town.id()));
         int[] quota = RivalCityRules.quota(want);
+        dev.primordia.core.civ.rival.Rings rings = data.rings();
         int hx = town.hall().x(), hz = town.hall().z();
         long today = WorldClock.day(server);
         for (int b = 0; b < quota.length; b++) {
-            RivalCityRules.Band band = RivalCityRules.BANDS.get(b);
+            RivalCityRules.Band band = rings.bands().get(b);
             List<UUID> mine = data.atlas(town.id());
             int have = 0;
             for (UUID id : mine) {
@@ -156,7 +164,7 @@ public final class RivalCities {
             List<RivalCity> near = new ArrayList<>();
             for (RivalCity c : data.all())
                 if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id()) && !FreeCities.is(server, c.id())
-                        && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
+                        && rings.at(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
             // The early villages first: they come together, so both must find their places free.
             near.sort(java.util.Comparator.<RivalCity, Boolean>comparing(c -> !EarlyCities.is(server, c.id())).thenComparingDouble(c -> c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
@@ -168,22 +176,43 @@ public final class RivalCities {
                 have++;
             }
             // Generate the shortfall.
-            for (int k = 0; have < quota[b] && k < 48; k++) {
+            for (int k = 0, big = BigCities.LOOKS; have < quota[b] && k < (BigCities.on() ? 48 + quota[b] * BigCities.LOOKS : 48); k++) {
+                int at = k;
                 long seed = level.getSeed() ^ town.id().getMostSignificantBits() * 31 + b * 1_000_003L + k * 0x9E3779B97F4A7C15L;
                 Optional<RivalCity> made = data.get(idOf(seed));
                 if (made.isPresent()) { // never made over; one that stands outside the band it was made for still fills its place there
                     if (data.atlas(town.id()).contains(made.get().id()) && EarlyCities.band(server, made.get(), hx, hz).filter(band::equals).isEmpty()) have++;
                     continue;
                 }
-                Optional<int[]> site = site(server, level, town, seed, band, k);
+                Optional<Site> planned = BigCities.on() && big-- > 0 ? bigSite(server, level, town, seed, band, k) : Optional.empty();
+                // While there are looks left a spot that only takes the square city is passed over for the next.
+                if (planned.isEmpty() && BigCities.on() && big > 0) continue;
+                Optional<Site> site = planned.or(() -> site(server, level, town, seed, band, at).map(xz -> new Site(xz, dev.primordia.core.civ.rival.CityGround.SQUARE)));
                 if (site.isEmpty()) continue;
-                RivalCity c = create(level, seed, site.get(), band.level(), today);
+                RivalCity c = create(level, seed, site.get().xz(), band.level(), today).on(site.get().ground());
                 data.put(c);
+                if (BigCities.on() && !c.ground().planned()) data.settle(c.id());
+                big = BigCities.LOOKS;
                 data.addToAtlas(town.id(), c.id());
                 have++;
             }
         }
         return data.atlas(town.id());
+    }
+
+    /** Where a new city goes, and the plan it is laid on there. */
+    record Site(int[] xz, dev.primordia.core.civ.rival.CityGround ground) {}
+
+    /** The first spot near the k-th candidate in a band that there is room round for a city on a plan, and its plan; empty if its land takes none. */
+    private static Optional<Site> bigSite(MinecraftServer server, ServerLevel level, Town town, long seed, RivalCityRules.Band band, int k) {
+        int[] first = RivalCityRules.candidate(seed, band, k, town.hall().x(), town.hall().z());
+        for (int n = 0; n < 8; n++) {
+            int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
+            double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
+            if (RivalCityData.get(server).rings().at(d).filter(band::equals).isEmpty() || !BigCities.roomy(server, level, town.hall().dim(), xz[0], xz[1], null, List.of())) continue;
+            return BigCities.plan(server, level, town.hall().dim(), xz[0], xz[1], seed, null, List.of()).map(g -> new Site(xz, g));
+        }
+        return Optional.empty();
     }
 
     /** A site for the k-th candidate in a band, or a nearby one within the resite range; empty if none fits. */
@@ -193,7 +222,7 @@ public final class RivalCities {
             int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
             // A re-pick stays in its band, so distance keeps meaning difficulty.
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
-            if (RivalCityRules.bandAt(d).filter(band::equals).isEmpty()) continue;
+            if (RivalCityData.get(server).rings().at(d).filter(band::equals).isEmpty()) continue;
             if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(CoastRules.prefers(seed) ? byTheSea(server, level, town, band, xz) : xz);
         }
         return Optional.empty();
@@ -203,9 +232,13 @@ public final class RivalCities {
     private static int[] byTheSea(MinecraftServer server, ServerLevel level, Town town, RivalCityRules.Band band, int[] first) {
         var from = level.getChunkSource();
         return CoastRules.site(first, land(from.getGenerator(), from.randomState(), level), (x, z) ->
-                RivalCityRules.bandAt(Math.hypot(x - town.hall().x(), z - town.hall().z())).filter(band::equals).isPresent()
+                RivalCityData.get(server).rings().at(Math.hypot(x - town.hall().x(), z - town.hall().z())).filter(band::equals).isPresent()
                         && fits(server, level, town.hall().dim(), x, z)).orElse(first);
     }
+
+    /** Blocks between the first looks for the surface, how far it lies over where the noise turns solid, and the density from which the game takes a column for solid ({@code NoiseChunk}). */
+    private static final int ROUGH_STEP = 32, UNDER = 8;
+    private static final double SOLID = 0.390625;
 
     /** The land as the world's noise makes it, before anything is built or loaded. */
     public static CoastRules.Land land(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.levelgen.RandomState random,
@@ -232,6 +265,30 @@ public final class RivalCities {
             public boolean dry(int x, int z) {
                 return gen instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator && random.router().finalDensity().compute(
                         new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, seaLevel() - 1, z)) > 0 || ground(x, z) >= seaLevel();
+            }
+
+            /** Where the noise turns solid before caves and peaks are cut into it, which is what the game itself reckons its water levels by. A whole column takes a hundred times as long. */
+            @Override
+            public int rough(int x, int z) {
+                if (!(gen instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator)) return ground(x, z);
+                var solid = random.router().initialDensityWithoutJaggedness();
+                int high = heights.getMaxBuildHeight() - ROUGH_STEP, low = high;
+                while (low > heights.getMinBuildHeight() && solid.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, low, z)) <= SOLID) {
+                    high = low;
+                    low -= ROUGH_STEP;
+                }
+                while (high - low > 4) {
+                    int mid = (high + low) / 2;
+                    if (solid.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, mid, z)) > SOLID) low = mid; else high = mid;
+                }
+                return high + UNDER;
+            }
+
+            @Override
+            public boolean roughWet(int x, int z) {
+                if (!(gen instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator)) return !dry(x, z);
+                return rough(x, z) <= seaLevel() + UNDER && random.router().finalDensity().compute(
+                        new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, seaLevel() - 1, z)) <= 0;
             }
 
             @Override
@@ -281,28 +338,41 @@ public final class RivalCities {
 
     /** As above for a place {@code half} its width. */
     static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self, int half) {
-        List<int[]> cities = new ArrayList<>(), halls = new ArrayList<>(), camps = new ArrayList<>();
+        if (!apart(server, dim, x, z, self, half, List.of()) || waterBiome(level, x, z)) return false;
+        return unclaimed(server, RivalCityWorld.chunks(dim, x, z, half), self) && dry(level, x, z, half) && !nearVillage(level, x, z, VILLAGE_BUFFER);
+    }
+
+    /** Whether nobody else has a claim on any of these chunks. */
+    static boolean unclaimed(MinecraftServer server, List<dev.primordia.core.claim.ChunkRef> chunks, UUID self) {
+        var claim = Claims.map(server);
+        for (var ch : chunks) if (claim.ownerAt(ch).filter(o -> self == null || !o.equals(RivalCityWorld.claimant(self))).isPresent()) return false;
+        return true;
+    }
+
+    static boolean waterBiome(ServerLevel level, int x, int z) {
+        Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
+        return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER);
+    }
+
+    /** Whether a place {@code half} its width keeps its distance here from every other: cities, Halls, camps, Totems. {@code more} are cities not on record yet, as {x, z, half}. */
+    static boolean apart(MinecraftServer server, String dim, int x, int z, UUID self, int half, List<int[]> more) {
+        List<int[]> cities = new ArrayList<>(more), halls = new ArrayList<>(), camps = new ArrayList<>();
         for (RivalCity c : RivalCityData.get(server).places()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z(), RivalCityData.get(server).half(c)});
         for (Town t : TownSavedData.get(server).all()) if (t.hall().dim().equals(dim)) halls.add(new int[]{t.hall().x(), t.hall().z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) camps.add(new int[]{r.camp().x(), r.camp().z()});
         if (!RivalCityRules.spaced(x, z, half, cities, halls, camps) || dev.primordia.neoforge.tribe.Villages.near(server, dim, x, z)) return false;
         for (var t : dev.primordia.neoforge.tribe.TribeSavedData.get(server).all())
             if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + half) return false;
-        Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
-        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER)) return false;
-        var claim = Claims.map(server);
-        for (var ch : RivalCityWorld.chunks(dim, x, z, half))
-            if (claim.ownerAt(ch).filter(o -> self == null || !o.equals(RivalCityWorld.claimant(self))).isPresent()) return false;
-        return dry(level, x, z, half) && !nearVillage(level, x, z);
+        return true;
     }
 
-    /** Whether a vanilla village starts within {@link #VILLAGE_BUFFER} blocks (by structure placement; no ground is made). */
-    static boolean nearVillage(ServerLevel level, int x, int z) {
-        if (!EarlyCities.villageMayStart(level, x, z)) return false; // most places by far, and the full look takes a tenth of a second
+    /** Whether a vanilla village starts within {@code reach} blocks (by structure placement; no ground is made). */
+    static boolean nearVillage(ServerLevel level, int x, int z, int reach) {
+        if (!EarlyCities.villageMayStart(level, x, z, reach)) return false; // most places by far, and the full look takes a tenth of a second
         BlockPos at = new BlockPos(x, 64, z);
         // The reach is counted in the grid's cells (34 chunks), not chunks: this one and those round it hold any village so near.
         BlockPos v = level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, at, 1, false);
-        return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < VILLAGE_BUFFER;
+        return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < reach;
     }
 
     static UUID idOf(long seed) {
@@ -386,8 +456,7 @@ public final class RivalCities {
         for (UUID id : data.atlas(town.get().id())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty() || !c.get().dim().equals(dim)) continue;
-            double dx = p.getX() - c.get().x(), dz = p.getZ() - c.get().z();
-            if (dx * dx + dz * dz > (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE) continue;
+            if (!c.get().within(p.getX(), p.getZ(), RivalCityRules.MEET_RANGE)) continue;
             if (RivalCityWorld.missing(p.serverLevel(), c.get())) continue; // nobody to meet on bare ground
             CityStanding s = data.standing(id, town.get().id(), online);
             boolean first = !s.met();
@@ -596,7 +665,7 @@ public final class RivalCities {
     public static List<RivalCityRules.Modifier> standing(MinecraftServer server, RivalCity c, Town t) {
         boolean near = false;
         for (var post : TownSavedData.get(server).posts(t.id()))
-            if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
+            if (post.dim().equals(c.dim()) && c.within(post.x(), post.z(), RivalCityRules.CLAIM_NEAR)) near = true;
         List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near);
         int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = RivalMinds.resentment(server, t);
         if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))

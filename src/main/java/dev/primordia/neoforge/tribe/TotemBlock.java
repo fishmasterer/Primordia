@@ -189,7 +189,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 Optional<Founding.Refusal> r = Founding.placeRefusal(Tribes.site(p, server, pos),
                         server.dimension().location().toString(), pos.getX(), pos.getZ());
                 if (r.isPresent()) {
-                    dev.primordia.neoforge.util.Notify.bar(p, Tribes.refusal(r.get()));
+                    dev.primordia.neoforge.util.Notify.bar(p, Tribes.refusal(r.get(), dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)));
                     return null;
                 }
             }

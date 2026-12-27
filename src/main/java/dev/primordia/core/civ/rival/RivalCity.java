@@ -189,6 +189,19 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return ground.beyond(px - x, pz - z, size());
     }
 
+    /** How much further its edge lies from its bell stone than a square city's does. */
+    public int wider() {
+        return castle || ground.planned() ? Math.max(0, reach() - RivalCityLayout.USUAL_HALF) : 0;
+    }
+
+    /**
+     * Whether a spot is within a distance that the rules reckon from the middle of a square city: of a city on a plan it is
+     * reckoned from the edge, so that nobody walks through the gate before they are near.
+     */
+    public boolean within(double px, double pz, double blocks) {
+        return ground.planned() ? beyond(px, pz) <= blocks - RivalCityLayout.USUAL_HALF : Math.hypot(px - x, pz - z) <= blocks;
+    }
+
     /** The farthest the city reaches along an axis from its bell stone. */
     public int reach() {
         return ground.reach(size());
