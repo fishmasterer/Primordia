@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.debug;
 
-import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.nest.NestNeeds;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
@@ -69,33 +68,9 @@ final class TestOverlay {
 
     // ---- guide --------------------------------------------------------------------------------------------------
 
-    /** Letters to a line: the overlay doesn't wrap. */
-    private static final int WRAP = 52;
-
-    /** The steps of the system being tried, with what should happen after each. */
+    /** Which system is being tried. The player's game writes the step to do now: it keeps the marks (client.DebugOverlay). */
     static List<String> guide(ServerPlayer p) {
-        Optional<TestGuides.Guide> g = TestTools.trying(p);
-        if (g.isEmpty()) return List.of("# Try it", "Press U and pick a system to try");
-        List<String> out = new ArrayList<>(List.of("# Try it: " + g.get().title()));
-        int n = 1;
-        for (TestGuides.Step s : g.get().steps()) {
-            wrap(out, n++ + ". ", s.action());
-            wrap(out, "    > ", s.expect());
-        }
-        return out;
-    }
-
-    private static void wrap(List<String> out, String before, String text) {
-        StringBuilder line = new StringBuilder(before);
-        String indent = " ".repeat(before.length());
-        for (String word : text.split(" ")) {
-            if (line.length() > before.length() && line.length() + word.length() > WRAP) {
-                out.add(line.toString().stripTrailing());
-                line = new StringBuilder(indent);
-            }
-            line.append(word).append(' ');
-        }
-        out.add(line.toString().stripTrailing());
+        return TestTools.trying(p).map(g -> List.of("@guide " + g.id())).orElse(List.of("# Test menu", "Press U and start a test"));
     }
 
     // ---- boss ---------------------------------------------------------------------------------------------------

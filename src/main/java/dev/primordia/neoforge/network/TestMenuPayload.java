@@ -12,10 +12,10 @@ import java.util.List;
 /**
  * Server → client: the op Test menu ({@code /primordia test}), built in {@code debug.TestMenu}. Every button only runs
  * its command as the player, so the server's permission check on commands is the one gate. {@code refresh} updates a
- * menu that is still open and never opens one. {@code guides} fill the first page, and {@code current} is the id of the
- * one set up last, or "".
+ * menu that is still open and never opens one. {@code guides} are what can be tested, and {@code current} is the id of the
+ * one set up last, or "". {@code tabs} are the tools under them, and {@code always} the buttons along the bottom.
  */
-public record TestMenuPayload(boolean refresh, String current, List<Guide> guides, List<Tab> tabs) implements CustomPacketPayload {
+public record TestMenuPayload(boolean refresh, String current, List<Guide> guides, List<Tab> tabs, List<Button> always) implements CustomPacketPayload {
     /** How a button behaves: it closes the menu, keeps it open, asks twice, or only types its command into the chat box. */
     public enum Kind { CLOSE, STAY, CONFIRM, TYPE }
 
@@ -54,7 +54,7 @@ public record TestMenuPayload(boolean refresh, String current, List<Guide> guide
     public static final Type<TestMenuPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "test_menu"));
     public static final StreamCodec<RegistryFriendlyByteBuf, TestMenuPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, TestMenuPayload::refresh, ByteBufCodecs.STRING_UTF8, TestMenuPayload::current,
-            Guide.CODEC.apply(ByteBufCodecs.list(64)), TestMenuPayload::guides, Tab.CODEC.apply(ByteBufCodecs.list(16)), TestMenuPayload::tabs, TestMenuPayload::new);
+            Guide.CODEC.apply(ByteBufCodecs.list(128)), TestMenuPayload::guides, Tab.CODEC.apply(ByteBufCodecs.list(16)), TestMenuPayload::tabs, Button.CODEC.apply(ByteBufCodecs.list(8)), TestMenuPayload::always, TestMenuPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

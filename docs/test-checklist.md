@@ -1,11 +1,395 @@
 # Test checklist
 
-What to try in each release, and what should happen. The same steps are in the game: press U, then **Try it**. Pick a
-system, press **Set it up**, and its steps stay on screen while you play. Needs a world with cheats on.
+What to try in each release, and what should happen. The same steps are in the game: press U and pick
+what to test, then press **Start this test**. The step you are at stays on screen while you play. Needs a world with cheats on.
 
-If something else happens, press U, then Show, then Bug report, and say which step it was.
+If something else happens, press U, then **Broken** beside the step, then **Write bug report**.
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
+
+## 0.42.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Hatching
+
+The first minute of a new game: place a Nest and become a creature.
+
+**Set it up:** A new player's body, a Nest to place and some food. Only before you have a tribe.
+
+- [ ] Place the Nest and use it.
+  - **Should happen:** You hatch as a small creature. The Nest is your home from then on.
+- [ ] Eat the bread, then the raw meat.
+  - **Should happen:** What suits your mouth fills you up. The wrong food barely does, and makes you sick.
+- [ ] Use the Nest with food in your hand.
+  - **Should happen:** The food goes into its store.
+- [ ] Look at the line at the top of the screen.
+  - **Should happen:** It says your next goal, in words a new player understands.
+
+### Tide Pool
+
+The start in the sea, as a tiny swimmer.
+
+**Set it up:** A Spawnling in a pool, with DNA for swim parts. Only before you have a tribe.
+
+- [ ] Swim to the bits of food in the water and eat them.
+  - **Should happen:** You grow, and each growth step pays DNA and opens new swim parts.
+- [ ] Press the social stance key to call a mate, then swim to it.
+  - **Should happen:** The Swim Editor opens. You can put a new part on.
+- [ ] Climb out of the water while you are still small.
+  - **Should happen:** You dry out, and are washed back to the pool.
+- [ ] At full size, climb onto dry ground and hold sneak. Or press Crawl ashore.
+  - **Should happen:** You come ashore as a creature with legs and the mouth your meals chose.
+
+### Body editor
+
+Shape your body, add parts, paint it and try it out.
+
+**Set it up:** A Nest beside you, every part unlocked and 1,000 DNA.
+
+- [ ] Use the Nest and open the editor. Hold the mouse over a part, then add it.
+  - **Should happen:** The stat bars show what it would change, then the part sits on the body.
+- [ ] Drag the part along the body, and scroll to resize it.
+  - **Should happen:** It follows the mouse and stays joined to the body.
+- [ ] Open Paint and hold the mouse over a colour scheme.
+  - **Should happen:** Your creature wears it until you move away. A click keeps it.
+- [ ] Open Test and walk about.
+  - **Should happen:** The new body walks, and its moves work. No DNA is spent yet.
+- [ ] Save, and look at yourself in third person.
+  - **Should happen:** The DNA for each new part is gone, and you look as you did in the editor.
+
+### Making friends
+
+Win a wild creature over with displays and food.
+
+**Set it up:** Three wild creatures of one kind beside you.
+
+- [ ] Sneak up to one and press the social stance key.
+  - **Should happen:** Your ability keys become displays, and it shows what it wants.
+- [ ] Answer with the display or food it asks for.
+  - **Should happen:** Its rapport fills. A wrong answer doesn't fill it.
+- [ ] Keep answering until the rapport is full.
+  - **Should happen:** It is your friend: it follows you, and stands on the left of your screen.
+- [ ] Hit one of the others.
+  - **Should happen:** Their kind likes you less, and the herd turns on you or runs.
+
+### Fighting
+
+Dodge, brace, parry and stagger.
+
+**Set it up:** You at evolution level 3 beside your Nest, and an alpha in front of you.
+
+- [ ] Wait for its head to glint, then tap the evade key.
+  - **Should happen:** You sidestep, and its blow goes through you.
+- [ ] Hold the evade key just as a white glint strikes.
+  - **Should happen:** You parry: no damage, and it is wide open for a moment.
+- [ ] Hit it until its stagger bar is full.
+  - **Should happen:** It falls over, stunned, and takes more from your hits.
+- [ ] Bring it to half health.
+  - **Should happen:** It calls its herd to help.
+
+### The apex
+
+The boss at the end of the Creature stage.
+
+**Set it up:** You at evolution level 5 with three companions, and the badlands apex in front of you.
+
+- [ ] Look at it.
+  - **Should happen:** It has a health bar and a stagger bar, and you see how you and your pack compare.
+- [ ] Dodge a big move, then hit it while it pants.
+  - **Should happen:** Its hide stops most of a hit, but not while it pants with its head down.
+- [ ] Fight on until it roars.
+  - **Should happen:** Everyone is thrown back, the stagger bar empties, and it fights differently from then on.
+- [ ] Beat it.
+  - **Should happen:** You get DNA and two part samples, and a message says the Creature stage is done.
+
+### Giants
+
+A huge creature that wanders in and roams for days.
+
+**Set it up:** A giant near you, and three companions.
+
+- [ ] Stand still near it, then sneak past it.
+  - **Should happen:** The ground shakes as it walks. It doesn't notice you while you sneak.
+- [ ] Hit it, and shoot at it or run far off.
+  - **Should happen:** It comes after you, and throws earth at whoever stays far away.
+- [ ] Fill its stagger bar, and bring it to half health.
+  - **Should happen:** It falls over. After that it roars, and its stomp lands twice.
+- [ ] Beat it.
+  - **Should happen:** It leaves DNA, a part sample and bones.
+
+### Wild events
+
+The shows the wild puts on: hunters, falling stars, a ship that takes a creature.
+
+**Set it up:** Night, and wild creatures beside you. Each shortcut starts an event, if the land suits it.
+
+- [ ] Press Night Lurker, away from any Nest.
+  - **Should happen:** A warning first. Then eyes in the dark, a growl and a big hunter. Torchlight holds it off.
+- [ ] Press Falling stars.
+  - **Should happen:** Rings on the ground show where they land. Each leaves a shard to break for DNA.
+- [ ] Press Ship.
+  - **Should happen:** A ship lifts one creature of the herd. Hit the ship and it lets go.
+- [ ] Press Hunters.
+  - **Should happen:** Howls from two sides, then hunters from both.
+
+### The Nest
+
+Your home: food, beds, jobs and its next level.
+
+**Set it up:** A level 3 Nest full of food, with a bed for each of the creatures that live in it.
+
+- [ ] Use the Nest.
+  - **Should happen:** You see who lives there, how much food there is and what the next level needs.
+- [ ] Open Work and give one creature another job.
+  - **Should happen:** It goes off to do that job.
+- [ ] Press Next dawn.
+  - **Should happen:** Each worker has eaten, and the store has less food and more of what they gathered.
+- [ ] Press Empty its food, then Next dawn.
+  - **Should happen:** The Nest says that they went hungry, and work slows down.
+
+### Pack and orders
+
+Creatures that follow you, and the whistle that tells them what to do.
+
+**Set it up:** Three companions, a Bone Whistle, and an alpha to call when you are ready.
+
+- [ ] Hold the Bone Whistle and use it, then use it again.
+  - **Should happen:** Each use gives the next order, and the word on each companion's card changes.
+- [ ] Order them to stay, then walk 30 blocks away and back.
+  - **Should happen:** They wait where you left them.
+- [ ] Press Alpha. In the fight hold the order wheel's key and pick Focus.
+  - **Should happen:** They all go for the one you look at.
+- [ ] Hold the key again and pick Fall back.
+  - **Should happen:** They leave the fight and come to you.
+
+### Eggs and young
+
+Two companions of a kind lay an egg, and their young takes after both.
+
+**Set it up:** Four grown companions of one kind, and food they eat.
+
+- [ ] Crouch and feed one companion, then another.
+  - **Should happen:** Hearts show over both. They walk to each other.
+- [ ] Wait a few seconds.
+  - **Should happen:** They lay an egg, sometimes two or three.
+- [ ] Look at the egg, then press Next dawn until it hatches.
+  - **Should happen:** It says how long is left. A small creature comes out that looks like its parents.
+
+### Nest raids
+
+Wild creatures come for your Nest's food.
+
+**Set it up:** A level 3 Nest with creatures living in it, and a raid that comes in a few seconds.
+
+- [ ] Stay by the Nest.
+  - **Should happen:** A warning says who is coming, and they come from outside for the food.
+- [ ] Watch the creatures that live there.
+  - **Should happen:** The guards among them fight the raiders.
+- [ ] Beat the raiders.
+  - **Should happen:** A message says the raid is over and what was lost.
+
+### Founding a tribe
+
+The step from one creature to a people.
+
+**Set it up:** The Creature stage done, DNA to found with, a Nest and a Totem to place. Only without a tribe.
+
+- [ ] Place the Nest, if you have none here, then the Totem on top of it.
+  - **Should happen:** The Nest becomes the foot of the Totem.
+- [ ] Use the Totem, name your tribe and found it.
+  - **Should happen:** 300 DNA are gone, and a message welcomes the tribe.
+- [ ] Wait a few seconds by the Totem.
+  - **Should happen:** Your first kin come out, with your own body.
+
+### Kin, jobs and huts
+
+Your kin work, eat, sleep and build.
+
+**Set it up:** A tribe with food, wood and stone in reach. You stand at its Totem.
+
+- [ ] Use the Totem and open Jobs. Press + beside a job.
+  - **Should happen:** One more of your kin takes that job, and goes off to do it.
+- [ ] Plan a hut on the Totem's screen, then place its stake on your land.
+  - **Should happen:** Builders raise it block by block. Press Finish builds to skip the wait.
+- [ ] Press Night.
+  - **Should happen:** They gather at the fire at dusk, then go to sleep. Guards keep watch.
+- [ ] Press Next dawn.
+  - **Should happen:** Everybody has eaten, and the store has less food.
+
+### Rival tribes
+
+Win five tribes by music, trade or force.
+
+**Set it up:** All five rivals settled, and you near the camp of the closest with instruments and food. It takes a moment to build.
+
+- [ ] Walk into the camp and use the chief with an empty hand.
+  - **Should happen:** A talk opens. You can ask who they are and what they want.
+- [ ] Use their Totem with the food in your hand.
+  - **Should happen:** They like you more. The number changes on the Totem's screen.
+- [ ] Use their Totem with the Hide Drum.
+  - **Should happen:** The chief plays a beat and you play it back. The first song begins with three slow lessons.
+- [ ] Hit the chief.
+  - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
+
+### Field battles
+
+Two armies on a field of their own, with you in the middle.
+
+**Set it up:** A battle of 24 against 24. You are taken to the field.
+
+- [ ] Look about behind the gold line until the horn sounds.
+  - **Should happen:** Your army forms up by kinds. Nobody crosses the line before the horn.
+- [ ] Hold the order wheel's key, press a number and left click a spot.
+  - **Should happen:** That kind of troop goes there, and the others stay.
+- [ ] Still holding it, press E.
+  - **Should happen:** They charge. The fight looks and sounds heavy, with no stutter.
+- [ ] Send a group round the side of a group that is fighting.
+  - **Should happen:** The one that is struck from the side loses heart and may run.
+- [ ] Win, lose or press Leave.
+  - **Should happen:** The battle says how it ended. You are back where you were, with all your items.
+
+### Vehicles
+
+Build a vehicle from parts and drive it.
+
+**Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
+
+- [ ] Place the Vehicle Workshop on your town's land and use it.
+  - **Should happen:** The builder opens with ready vehicles to start from.
+- [ ] Pick the Cart, change one part and build it.
+  - **Should happen:** What it costs leaves your bags, and the cart stands by the Workshop.
+- [ ] Get in and drive it over a road, then over grass.
+  - **Should happen:** It steers well, and is faster on the road.
+- [ ] Get out, and use the Bone Whistle on it.
+  - **Should happen:** One of your town's guards climbs aboard.
+
+### First flights
+
+Take off, and learn to fly over your own town.
+
+**Set it up:** A town with a Launch Pad, and a Dart on it with a full tank. You stand beside it.
+
+- [ ] Step into the ship and hold jump.
+  - **Should happen:** It lifts off, and the line at the top shows the first step of flight school.
+- [ ] Fly through the marks of light.
+  - **Should happen:** Each goes out as you pass, and the line counts them.
+- [ ] Do the next steps that the line gives you.
+  - **Should happen:** Each tool you need is on your ship already, and the line says what to do with it.
+- [ ] Land beside the pad and get out.
+  - **Should happen:** The ship slows down by itself and stands level.
+
+### Inside your ship
+
+Rooms you can walk about in, even in flight.
+
+**Set it up:** Your ship on its pad, and you beside it with a chest and a torch.
+
+- [ ] Use the ship's bay door.
+  - **Should happen:** You stand inside, in rooms that follow the ship's design.
+- [ ] Put the chest and the torch down, then try to break a wall.
+  - **Should happen:** Your blocks stay. The wall doesn't break.
+- [ ] Use the helm in the cockpit and take off.
+  - **Should happen:** You fly the ship.
+- [ ] High up, press the key to get up from your seat.
+  - **Should happen:** You are inside again while the ship is in the air, and your blocks are where you put them.
+
+### Shipyard
+
+Build your own ship from modules.
+
+**Set it up:** Your ship on its pad, and you beside it.
+
+- [ ] Use the Launch Pad and open the Shipyard.
+  - **Should happen:** Your ship stands there, with a list of modules and its numbers.
+- [ ] Press a module, then click a gold face.
+  - **Should happen:** It joins the ship, and the numbers that change are shown before and after.
+- [ ] Take the landing gear off.
+  - **Should happen:** A red line in the flight check says what is wrong, and you can't build.
+- [ ] Press Fix or put it back, then close without building.
+  - **Should happen:** The red line is gone, and your ship is as it was.
+
+### Space and warps
+
+Leave the sky, cross space and warp to another star.
+
+**Set it up:** Your ship on its pad with a full tank, every drive and the stars around you charted.
+
+- [ ] Fly straight up past the clouds.
+  - **Should happen:** At a height of 320 you are in space, with your planet below you.
+- [ ] In the pilot's seat, press the galaxy map key.
+  - **Should happen:** The map opens on your star and its planets.
+- [ ] Press Galaxy, pick a star inside the circle and warp there.
+  - **Should happen:** It takes ten seconds, then you are at that star.
+- [ ] Fly into the air of a planet there.
+  - **Should happen:** You come down over its land. A mark shows where you will land.
+
+### Exploring a planet
+
+What is on another world, and what its air does to you.
+
+**Set it up:** You on Hush, on foot, with a Survey Lens and a Turtle Shell to wear against the thin air.
+
+- [ ] Walk about with the Turtle Shell on, then take it off.
+  - **Should happen:** Without it a mark over your hunger bar fills up. When it is full it hurts.
+- [ ] Look at a wild creature and use the Survey Lens.
+  - **Should happen:** Its kind is written into the journal's Planets page, and the first pays DNA.
+- [ ] Use the lens on nothing.
+  - **Should happen:** It points to the planet's Waymark, and says how far.
+- [ ] Jump, and drop from a high place.
+  - **Should happen:** You jump higher and fall more slowly than at home.
+
+### Colonies
+
+A second home for your town, and a planet you make green.
+
+**Set it up:** You on Hush with an Outpost Kit and a Turtle Shell, and a ship at home.
+
+- [ ] Use the Outpost Kit on level ground.
+  - **Should happen:** An Outpost block stands there, with plots round it. A message says your colony is founded.
+- [ ] Use the Outpost block.
+  - **Should happen:** It shows the colony's plots, goods, cargo and the planet's level.
+- [ ] Press Living planet, then look about.
+  - **Should happen:** The ground turns green round the colony, and the air no longer hurts you.
+- [ ] Press Colony raid and stay close.
+  - **Should happen:** Raiders come down and shoot at the buildings, and a message says how it ended.
+
+### Empires
+
+Talk, trade and make friends or enemies among the stars.
+
+**Set it up:** A town with a ship. An empire is on the line as soon as you start.
+
+- [ ] Greet them: friendly, proud or plain.
+  - **Should happen:** They answer in their own way, and their mood shows in how they stand.
+- [ ] Open Ask, and ask about their people.
+  - **Should happen:** They tell you what they honour and what they won't forgive.
+- [ ] Hold the mouse over the meter under them.
+  - **Should happen:** It shows how you stand, and why.
+- [ ] Open Trade and Diplomacy.
+  - **Should happen:** What you can't do from here is dim, and says that it takes a visit.
+
+### Corsairs
+
+A fight between ships.
+
+**Set it up:** Your ship on its pad with a full tank. Get in and climb before you press Two Corsairs.
+
+- [ ] Take off, then press Two Corsairs.
+  - **Should happen:** Two ships come at you, and a warning says so.
+- [ ] Pick a weapon on the tool belt and hold attack at one.
+  - **Should happen:** A panel shows its shield, then its hull. The white cross is where your shots land.
+- [ ] Destroy one.
+  - **Should happen:** It breaks up, and sometimes leaves loot.
+- [ ] Let them hit you until your hull is gone.
+  - **Should happen:** Your ship is crippled and never destroyed. You are offered a tow home.
 
 ## 0.41.0
 
@@ -64,7 +448,7 @@ Fight three bouts at your Totem for a weapon that is on show.
   - **Should happen:** The rival yields and isn't killed. Your health is full again for the next bout.
 - [ ] Win the last bout.
   - **Should happen:** The prize you saw is under Yours in the Shape view.
-- [ ] Use From scratch, open one again and walk out of the ring of fire.
+- [ ] Press Start this test again, press Enter and walk out of the ring of fire.
   - **Should happen:** You have lost, and a message says who won and when the next is.
 
 ### Town sheet
@@ -133,7 +517,7 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
 
 The ground is checked before a Town Hall goes down.
 
-**Set it up:** A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.
+**Set it up:** A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use Start as a new player.
 
 - [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
   - **Should happen:** You can name your town and found it. No warning.
@@ -244,7 +628,7 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
   - **Should happen:** With Auto on, its head count goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
   - **Should happen:** Your friends who can build are listed. The crew works better with one.
-- [ ] Under Goal, make it today's goal. Then press Finish buildings.
+- [ ] Under Goal, make it today's goal. Then press Finish builds.
   - **Should happen:** Goal met: 1 Cheer, and the crew can pick a speciality.
 - [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
   - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.
@@ -272,7 +656,7 @@ Rival cities show up to 80 people living their day.
   - **Should happen:** People all over the city: working, shopping, strolling and talking. About one in six is on the square.
 - [ ] Use three different citizens with an empty hand.
   - **Should happen:** Each says something true about the city. After the third you know its numbers on the Atlas.
-- [ ] Press Nightfall and wait.
+- [ ] Press Night and wait.
   - **Should happen:** They go home through their doors. Only the watch stays out, with spears.
 - [ ] Watch the game's speed on the square.
   - **Should happen:** No stutter with everybody out.
