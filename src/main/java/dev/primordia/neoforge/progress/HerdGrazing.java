@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -9,7 +10,6 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.social.Social;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -85,13 +85,13 @@ public final class HerdGrazing {
         if (!Grazing.accepted(st.seconds)) {
             Notify.bar(p, Notify.Tone.NEWS, "progress.herd_grazing.grazing_with_herd", name, (100 * st.seconds / Grazing.SECONDS));
             for (CreatureEntity c : herd) if (p.getRandom().nextInt(3) == 0)
-                p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 2, 0.3, 0.2, 0.3, 0);
+                p.serverLevel().sendParticles(Motes.KIN.type(), c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 2, 0.3, 0.2, 0.3, 0);
             return;
         }
         states.get().remove(p.getUUID());
         takenIn.get().computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put(species, day);
         for (CreatureEntity c : herd)
-            p.serverLevel().sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 3, 0.3, 0.2, 0.3, 0);
+            p.serverLevel().sendParticles(Motes.BOND.type(), c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 3, 0.3, 0.2, 0.3, 0);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.HERD_CALL.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         Notify.news(p, Notify.Tone.NEWS, "progress.herd_grazing.herd_takes_in", name);
         Social.grazed(p, lead);

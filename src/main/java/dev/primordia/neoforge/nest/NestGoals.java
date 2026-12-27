@@ -12,6 +12,7 @@ import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.TribeWorkRules;
 import dev.primordia.core.work.JobRules;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.job.Activities;
@@ -695,7 +696,7 @@ public final class NestGoals {
                 dev.primordia.neoforge.entity.BossThreat.healed(c, patient, mend);
                 patient.heal(mend);
             }
-            level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, patient.getX(), patient.getEyeY(), patient.getZ(), 2, 0.3, 0.2, 0.3, 0);
+            level().sendParticles(Motes.BOND.type(), patient.getX(), patient.getEyeY(), patient.getZ(), 2, 0.3, 0.2, 0.3, 0);
         }
     }
 

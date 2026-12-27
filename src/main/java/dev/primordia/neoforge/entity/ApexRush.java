@@ -6,6 +6,7 @@ import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.WaterAndAir;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.voice.Voice;
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
@@ -221,7 +222,7 @@ final class ApexRush {
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * StageGoals.CHARGE_DAMAGE);
         boss.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.4f, 0.6f);
         if (boss.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.CLOUD, boss.getX(), boss.getY() + 0.2, boss.getZ(), 30, r * 0.5, 0.1, r * 0.5, 0.1);
+            level.sendParticles(Motes.CHARGE.type(), boss.getX(), boss.getY() + 0.2, boss.getZ(), 30, r * 0.5, 0.1, r * 0.5, 0.1);
         // Whoever it was after is under the roof it hit.
         if (!perched) for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(WaterAndAir.DIVE_REACH, 1, WaterAndAir.DIVE_REACH),
                 e -> boss.partMoves().isFoe(e) && Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) <= r + e.getBbWidth() / 2)) {
@@ -261,7 +262,7 @@ final class ApexRush {
         double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.PULL).reach();
         for (int i = 0; i < 8; i++) {
             double a = boss.tickCount * 0.2 + i * Math.PI / 4, r = reach * (1 - (boss.tickCount + i * 5) % 20 / 25.0);
-            level.sendParticles(boss.isInWater() ? ParticleTypes.BUBBLE : ParticleTypes.CLOUD, boss.getX() + Math.cos(a) * r, boss.getY() + 0.3,
+            level.sendParticles(boss.isInWater() ? ParticleTypes.BUBBLE : Motes.CHARGE.type(), boss.getX() + Math.cos(a) * r, boss.getY() + 0.3,
                     boss.getZ() + Math.sin(a) * r, 1, 0.1, 0.1, 0.1, 0);
         }
     }

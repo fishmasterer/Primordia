@@ -20,6 +20,12 @@ creature stage graphics too? Not just the creature editor".
 - **Grass and flowers that bend** out of a body's way and swing back.
 - **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
 
+- **Effects of the mod's own** in place of the game's hearts, stars and puffs: bonds, notes in the singer's colour, threats, claw arcs,
+  and blows that knock off fur, feathers, scales or shell in the body's colours. Breath shows in the cold, sleepers blow bubbles,
+  hunters drool, flies circle the badly hurt, eggs leave shell, and DNA that is won flies to the player.
+- **Marks on the ground before a heavy blow**, filling up until it lands: pale when it can be blocked, red when it can't. Only for
+  creatures that aren't yours, and not on battlefields.
+
 The setting is `creatureGraphics` in the client's settings: RICH (the default) or PLAIN, which has the game's round shadows and none
 of this. It changes at once. The game's own settings hold too: Entity Shadows turns the shadows off, and
 Particles thins out or stops the specks. Under an Iris shader pack the pack's own shadows are used.
@@ -39,7 +45,7 @@ after all entities. What needs no Minecraft is in `core/ground` and is tested by
 | On the hide | `BodyMarks`, `Coat` | The faces that look at the camera are drawn once more over the body, at the same depth |
 | Shade, eyes | `core/look/LivingSkin` | Painted into a design's atlas once, from how it stands at rest (3 to 5 ms for each new design). The highlight is one pixel drawn where the light is |
 | Plants | `PlantLean`, `LivePlants` | Plants near a body are left out of the land's mesh and drawn by themselves until they stand still |
-| Specks | `Motes`, `MoteParticle` | The mod's own particles, 400 at most. `tools/art/make_motes.py` draws them |
+| Specks | `Motes`, `MoteParticle` | The server sends a `Motes` kind as it would one of the game's; a client at PLAIN shows the game's own instead (`Motes.plain`). What bodies give off and the marks are in `BodyEffects`. The mod's own particles, 400 at most. `tools/art/make_motes.py` draws them |
 
 ## What it may cost
 

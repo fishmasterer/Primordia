@@ -115,9 +115,14 @@ public final class SpeciesRegistry extends SavedData {
         SpeciesRegistry r = new SpeciesRegistry();
         for (Tag e : t.getList("Species", Tag.TAG_COMPOUND)) {
             SPECIES_CODEC.parse(NbtOps.INSTANCE, e).resultOrPartial(err -> LOG.warn("Skipping a saved species: {}", err))
-                    .ifPresent(r.book::restore);
+                    .ifPresent(s -> r.book.restore(plainName(s)));
         }
         return r;
+    }
+
+    /** Worlds up to 0.40.1 could write a wild species down under its alpha's name ("Alpha Hobkin"): it gets its own. */
+    public static Species plainName(Species s) {
+        return s.wild() && dev.primordia.core.progress.StageGoals.Rank.titled(s.name(), s.body().name()) ? s.withName(s.body().name()) : s;
     }
 
     @Override
