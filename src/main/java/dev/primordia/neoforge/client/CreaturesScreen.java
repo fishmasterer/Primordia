@@ -469,6 +469,7 @@ public class CreaturesScreen extends Screen {
         Row r = picked();
         if (r != null && r.genome().isPresent()) onStage(g, r.genome().get());
         else Tidepool.scrim(g, width, height);
+        g.fillGradient(0, 0, width, (int) (height * 0.45), 0x5A120B08, 0x00120B08); // so that the words read over flowers and leaves
         g.fillGradient(0, (int) (height - (h - listsY() + 24) * width / w), width, height, 0x00120B08, 0xC8120B08);
         List<String> tip = List.of();
         double x = Fine.from(mouseX), y = Fine.from(mouseY);
@@ -591,13 +592,18 @@ public class CreaturesScreen extends Screen {
             if (r.genome().isPresent()) f.framed(FaceStills.Who.of(r.genome().get()), on ? "on" : i == hot ? "hot" : "", x, y);
             else f.frame(on ? "on" : i == hot ? "hot" : "", x, y);
             f.alpha(1);
-            if (r.recovers()) f.say(Component.literal(clock(r)), x + Fine.FRAME / 2.0, y + 13, Fine.THEM_TEXT, 0.5);
+            if (r.recovers() && i != hot) f.say(Component.literal(clock(r)), x + Fine.FRAME / 2.0, y + 13, Fine.THEM_TEXT, 0.5);
             else if (r.health() >= 0 && r.health() < 0.99) f.bar(4, x + 0.5, y + Fine.FRAME + 1, Fine.FRAME - 2, r.health() < 0.5 ? Fine.THEM : Fine.YOU, r.health());
             if (!r.role().isEmpty()) f.icon("role_" + r.role(), x + Fine.FRAME - 6, y - 2);
         }
         if (maxScroll() > 0) f.say(Component.literal(Tidepool.tr("creatures.rows", scroll + 1, maxScroll() + 1)), w - EDGE, listsY(), SOFT, 1);
         if (hot < 0) return List.of();
-        if (hot < rows.size()) return tip(rows.get(hot));
+        if (hot < rows.size()) { // only its name: the rest shows when it is picked
+            Component name = Component.literal(rows.get(hot).name());
+            double half = Tidepool.font().width(name) / 2.0;
+            f.say(name, Math.clamp(faceX(hot) + Fine.FRAME / 2.0, EDGE + half, Math.max(EDGE + half, w - EDGE - half)), faceY(hot) + 13, 0xFFFFFAEA, 0.5);
+            return List.of();
+        }
         return List.of(place == NEST && hot >= view.nestCapacity() ? Tidepool.tr("creatures.locked", levelOpening(hot)) : Tidepool.tr("creatures.free_place"));
     }
 
@@ -605,33 +611,6 @@ public class CreaturesScreen extends Screen {
     private static String clock(Row r) {
         int s = Math.abs(r.clock());
         return s >= 60 ? Tidepool.tr("creatures.minutes", (s + 59) / 60) : Tidepool.tr("seconds", s);
-    }
-
-    /** "Might 12 · Runner"; "" when its body isn't known. */
-    private static String mightLine(Row r) {
-        if (r.might() <= 0 || r.genome().isEmpty()) return "";
-        var word = dev.primordia.core.companion.Might.word(dev.primordia.core.part.StatCalculator.profile(r.genome().get(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
-        return Component.translatable("primordia.look.might", r.might(), Component.translatable("primordia.look.fights." + word.id())).getString();
-    }
-
-    /** A creature's hover: its name and its species, and in the tribe stage its stats. */
-    private List<String> tip(Row r) {
-        List<String> out = new ArrayList<>();
-        out.add(r.name());
-        if (r.recovers()) out.add(Tidepool.tr(r.clock() < 0 ? "creatures.recovers_hungry" : "creatures.recovers", clock(r)));
-        r.genome().ifPresent(g -> {
-            out.add(Tidepool.tr("creatures.species", g.name()));
-            if (r.might() > 0) out.add(mightLine(r));
-            String work = WorkPips.words(NestRoles.shown(ratings(r)));
-            if (!work.isEmpty()) out.add(Tidepool.tr("creatures.good_at", work));
-            if (!view.shell().tribe()) return;
-            var st = dev.primordia.core.part.StatCalculator.profile(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).stats();
-            String[] v = JournalScreen.statValues(st);
-            for (int i = 0; i < 6; i += 2)
-                out.add(Tidepool.tr("stat." + JournalScreen.STAT_ICON[i]) + " " + v[i] + "    " + Tidepool.tr("stat." + JournalScreen.STAT_ICON[i + 1]) + " " + v[i + 1]);
-        });
-        if (isKin(r)) out.add(Tidepool.tr("creatures.kin"));
-        return out;
     }
 
     /** The Nest level that opens resident place {@code k} (0-based). */
