@@ -198,6 +198,13 @@ public final class ChoreGameTests {
             drop.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(top)));
             helper.getLevel().addFreshEntity(drop);
         }
+        // Grass grows for ever and a furnace is soon loaded, so grass right beside it doesn't come first.
+        BlockPos grass = new BlockPos(3, 1, 5);
+        helper.setBlock(grass.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(grass, Blocks.SHORT_GRASS);
+        helper.onEachTick(() -> {
+            if (totem.countItem(Items.RAW_IRON) == 3 && f.getItem(0).isEmpty() && dev.primordia.core.job.Tasks.FORAGE.equals(Activities.of(c.getUUID()).task())) helper.fail("It forages while the furnace stands empty");
+        });
         helper.succeedWhen(() -> {
             boolean loaded = f.getItem(0).is(Items.RAW_IRON) || f.getItem(2).is(Items.IRON_INGOT);
             helper.assertTrue(loaded, "The furnace was loaded: " + f.getItem(0) + " / " + f.getItem(2) + ", doing " + Activities.of(c.getUUID()));
