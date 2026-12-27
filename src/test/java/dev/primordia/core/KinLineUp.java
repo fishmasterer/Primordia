@@ -58,17 +58,17 @@ public final class KinLineUp {
                     r.quad(c, new Vec3[]{new Vec3(x, 0, z), new Vec3(x + 1, 0, z), new Vec3(x + 1, 0, z + 1), new Vec3(x, 0, z + 1)}, null, null, (x + z & 1) == 0 ? 0x9DB06A : 0x95A862, 1, false);
                 for (OrientedBox b : boxes) r.box(c, b, skin, 0x888888, false);
                 String tool = d.on() ? KinWear.tool(d.job()) : "";
-                if (!tool.isEmpty()) hold(r, c, tool, BodyMesher.holdPoint(of.genome(), PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), KinWear.toolSize(g.maxRadius()));
+                if (!tool.isEmpty()) hold(r, c, tool, BodyMesher.holdPoint(of.genome(), PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), KinWear.toolSize(g.maxRadius()), still);
             }
         }
         r.save(a[0]);
     }
 
     /** Draws an item's model where CreatureRenderer holds it. */
-    private static void hold(LookPreview r, LookPreview.Cam c, String tool, BodyMesher.Hold at, double size) throws java.io.IOException {
+    static void hold(LookPreview r, LookPreview.Cam c, String tool, BodyMesher.Hold at, double size, CreatureRig.Motion motion) throws java.io.IOException {
         var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/models/item/" + tool + ".json"))).getAsJsonObject().getAsJsonObject("base");
         Img sheet = LookPreview.png("/assets/primordia/textures/item/tribe_tools.png");
-        Vec3[] lie = KinWear.grip(at.forward());
+        Vec3[] lie = KinWear.grip(at, motion);
         for (var e : json.getAsJsonArray("elements")) {
             var o = e.getAsJsonObject();
             double[] lo = three(o, "from"), hi = three(o, "to");

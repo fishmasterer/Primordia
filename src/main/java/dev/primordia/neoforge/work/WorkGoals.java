@@ -261,8 +261,8 @@ public final class WorkGoals {
             // last layer, wall itself in and stall on the next).
             boolean inside = c.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(target));
             boolean inReach = (!inside || stuck > JobRules.STUCK_TICKS) && (d <= JobRules.REACH || stuck > JobRules.STUCK_TICKS && d <= JobRules.FAR_REACH);
-            // At the block it chops and pecks away in rhythm; walking between blocks it moves freely.
-            c.setActivity(inReach ? dev.primordia.core.anim.Activity.WORK : dev.primordia.core.anim.Activity.NONE);
+            // At the block it hammers away; walking between blocks it moves freely.
+            if (!inReach) c.setActivity(dev.primordia.core.anim.Activity.NONE);
             if (!inReach) {
                 walkTo(c, stand != null ? stand : target, JobRules.REACH);
                 if (++stuck > JobRules.STUCK_TICKS * 2) {
@@ -277,6 +277,7 @@ public final class WorkGoals {
                 return;
             }
             c.getNavigation().stop();
+            c.workAt(Vec3.atCenterOf(target), dev.primordia.core.anim.Activity.HAMMER);
             if (--cooldown > 0) return;
             cooldown = ticksPerBlock;
             Building.StepResult r = Building.step(level, order, index, steps.get(index), Building.storeFor(level, order), c);

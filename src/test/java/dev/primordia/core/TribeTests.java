@@ -751,6 +751,16 @@ public final class TribeTests {
         double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
         check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
         check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
+        // A town: people in the street with the House behind them, and the crews from above.
+        for (double size : new double[]{0.5, 1.5, 3}) {
+            var street = dev.primordia.core.tribe.CampShots.street(fire, dir, size);
+            check("town view: everybody in the street stands before the viewer", dev.primordia.core.tribe.CampShots.rows(fire, dir, 12, size).stream().allMatch(q -> q[2] < street.eye()[2] - 4));
+            check("town view: it looks at the House's front, a little down", street.at()[2] < fire[2] && street.eye()[1] > street.at()[1]);
+        }
+        var near = dev.primordia.core.tribe.CampShots.over(totem, dir, 12);
+        var wide = dev.primordia.core.tribe.CampShots.over(totem, dir, 25);
+        check("town view: the further its Houses lie, the higher the view", wide.eye()[1] > near.eye()[1] && near.eye()[1] > totem[1] + 10);
+        check("town view: a huge town isn't looked at from the clouds", dev.primordia.core.tribe.CampShots.over(totem, dir, 200).eye()[1] < totem[1] + 32);
         // Founding: everybody in the picture, nobody in another or in the Totem, and the name's beam over it all.
         for (boolean after : new boolean[]{false, true}) {
             var view = dev.primordia.core.tribe.CampShots.found(totem, dir, after);

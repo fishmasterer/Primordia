@@ -1,5 +1,8 @@
 package dev.primordia.core.look;
 
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
@@ -86,6 +89,29 @@ public final class KinWear {
         Vec3 up = d.cross(right).normalize(), y = up.scale(0.85).add(d.scale(0.4)).add(right.scale(0.3)).normalize();
         Vec3 x = d.sub(y.scale(d.dot(y))).normalize().scale(-1); // a tool's edge is on its -x
         return new Vec3[]{x, y, x.cross(y).normalize()};
+    }
+
+    /**
+     * The same for a body on the move: work tips the tool over ahead ({@code FightPose.Ch.TOOL}). A forearm points every way as it
+     * swings, so a tool in a hand is then aimed the way the body faces ({@code AIM}).
+     */
+    public static Vec3[] grip(BodyMesher.Hold hold, CreatureRig.Motion motion) {
+        double tipped = motion == null ? 0 : motion.life().fight(FightPose.Ch.TOOL), aim = motion == null || hold.inMouth() ? 0 : motion.life().fight(FightPose.Ch.AIM);
+        Vec3 along = hold.forward();
+        if (aim > 0) {
+            Vec3 mixed = along.normalize().scale(1 - aim).add(new Vec3(0, 0, aim));
+            along = mixed.length() < 1e-3 ? new Vec3(0, 0, 1) : mixed;
+        }
+        Vec3[] lie = grip(along);
+        if (tipped == 0) return lie;
+        Vec3 flat = new Vec3(along.x(), 0, along.z()), right = flat.length() < 1e-3 ? new Vec3(1, 0, 0) : Vec3.UP.cross(flat).normalize();
+        for (int i = 0; i < 3; i++) lie[i] = BodyMesher.rotate(lie[i], right, tipped);
+        return lie;
+    }
+
+    /** A little past the far end of a tool, held so and made this big: where a fish on the spear is seen. */
+    public static Vec3 tip(Vec3 at, Vec3[] lie, double size) {
+        return at.add(lie[1].scale((19 - GRIP.y()) / 16 * size));
     }
 
     /** The point of a tool that is in the grip, in its model's sixteenths. */

@@ -13,9 +13,10 @@ import java.util.Map;
  * @param perLevel    what a level counts for
  * @param perSkill    what a point of the healer's skill counts for
  * @param healerSkill the skill of a healer in the party
+ * @param unseenBlunt the share of the blows that only knock out in a fight nobody sees, where no part is asked what it does
  */
-public record WoundTuning(double firstLevel, double levelStep, double perLevel, double perSkill, double healerSkill) {
-    public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100);
+public record WoundTuning(double firstLevel, double levelStep, double perLevel, double perSkill, double healerSkill, double unseenBlunt) {
+    public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100, 0.1);
     private static volatile WoundTuning now = USUAL;
 
     /**
@@ -25,8 +26,25 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
      * @param healer whether its party has a healer
      */
     public double dies(int rank, boolean healer) {
+        return dies(rank, healer ? healerSkill : 0);
+    }
+
+    private double dies(int rank, double skill) {
         double level = firstLevel + levelStep * (Math.max(1, rank) - 1);
-        return 1 / (1 + perLevel * level + (healer ? perSkill * healerSkill : 0));
+        return 1 / (1 + perLevel * level + perSkill * skill);
+    }
+
+    /** What a healer's skill counts for where their player isn't. */
+    public static final double HEALER_UNSEEN = 0.25;
+
+    /** The same in a fight nobody sees. */
+    public double diesUnseen(int rank, boolean healer) {
+        return dies(rank, healer ? healerSkill * HEALER_UNSEEN : 0) * (1 - unseenBlunt);
+    }
+
+    /** The same for one of a garrison or a city's own, who have no healer with them, win or lose. {@code seen} is whether anybody was there to see the fight. */
+    public double diesAtHome(int rank, boolean seen) {
+        return seen ? dies(rank, false) : diesUnseen(rank, false);
     }
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -37,7 +55,8 @@ public record WoundTuning(double firstLevel, double levelStep, double perLevel, 
                 of(left, "level_step", u.levelStep, 1000),
                 of(left, "per_level", u.perLevel, 10),
                 of(left, "per_skill", u.perSkill, 10),
-                of(left, "healer_skill", u.healerSkill, 1000));
+                of(left, "healer_skill", u.healerSkill, 1000),
+                of(left, "unseen_blunt", u.unseenBlunt, 1));
         for (String id : left.keySet()) problems.add("unknown wounds number " + id);
         return t;
     }
