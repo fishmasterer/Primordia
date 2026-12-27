@@ -67,6 +67,21 @@ Vehicles that reap and sow, fell trees and carry animals.
 - [ ] Board the logging wagon, tap jump and drive at the oak.
   - **Should happen:** It saws, the tree falls and the logs are in its hold.
 
+### Roads and comfort
+
+Vehicles that lay roads, and ones to live in on the way.
+
+**Set it up:** Two wagons of your own at dusk: a caravan, and a road wagon before a ditch 6 blocks wide.
+
+- [ ] Board the caravan, hold the power key (N) and pick Sleep aboard.
+  - **Should happen:** You lie in the bunk, still aboard, and wake there in the morning.
+- [ ] Hold the power key and pick Cook.
+  - **Should happen:** Raw iron cooks over coal, and goes on while you drive.
+- [ ] Hold the power key and pick Craft.
+  - **Should happen:** A crafting table opens.
+- [ ] Board the road wagon, tap jump and drive at the ditch.
+  - **Should happen:** Stone bricks lie 3 wide behind it. Planks lie over the ditch before its wheels.
+
 ## 0.42.0
 
 ### Every time
@@ -388,6 +403,21 @@ A town lets you learn and make tier III weapons.
   - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
+
+### Weapons a city orders
+
+A city asks for a certain weapon every 3 days, and pays six times what its market does.
+
+**Set it up:** You in a friendly city, with three won weapons. One of them fits an order.
+
+- [ ] Use the market keeper with an empty hand. Press Open the market, then click Orders.
+  - **Should happen:** Up to three weapons, with what each pays. The price is green where you have one that fits.
+- [ ] Click each order.
+  - **Should happen:** It says how long it stays open, and whether you have one, can make one, or haven't learned to.
+- [ ] Press the arrow of the green one, then Trade.
+  - **Should happen:** You were paid what it said, and the order is gone. The keeper still has as much to spend.
+- [ ] Press Next dawn three times, then open the market again.
+  - **Should happen:** There is a new order.
 
 ### Workshops in other cities
 
@@ -1019,7 +1049,7 @@ Rival cities show up to 80 people living their day.
 
 A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.
 
-**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, two won weapons and money to spend.
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
@@ -1075,7 +1105,7 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
-  - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
+  - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
 - [ ] Fight your way to the square.
   - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
 - [ ] Beat the governor, then hold the bell rope for 5 seconds.

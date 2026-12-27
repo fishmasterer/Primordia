@@ -168,6 +168,9 @@ public final class Vehicles {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && e.getEntity().getVehicle() instanceof VehicleEntity v && v.railed()) e.setCanceled(true);
         });
+        // Mobs strike a closed cabin and not who sits in it.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, Aboard::struck);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent.class, Aboard::sleepsOn);
         // Riders sit behind the plating too.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity().getVehicle() instanceof VehicleEntity v && !(e.getSource().getEntity() != null && v.hasPassenger(e.getSource().getEntity())))
@@ -181,6 +184,7 @@ public final class Vehicles {
                 (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.open(msg));
         r.playToClient(WorkshopPayloads.Bench.TYPE, WorkshopPayloads.Bench.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.bench(msg));
+        r.playToServer(Aboard.Asked.TYPE, Aboard.Asked.STREAM_CODEC, Aboard.Asked::handle);
         r.playToServer(WorkshopPayloads.Action.TYPE, WorkshopPayloads.Action.STREAM_CODEC, WorkshopPayloads.Action::handle);
     }
 
@@ -418,6 +422,7 @@ public final class Vehicles {
             ItemStack s = v.hold().removeItemNoUpdate(i);
             if (!s.isEmpty()) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(p, s);
         }
+        for (ItemStack s : v.galley().empty()) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(p, s);
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         p.level().playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.NEUTRAL, 1f, 0.7f);
         v.discard();

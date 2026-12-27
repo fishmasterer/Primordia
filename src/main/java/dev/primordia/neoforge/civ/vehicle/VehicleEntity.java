@@ -112,7 +112,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
     double workedX, workedZ, trawled;
     /** Server: who stands in its pen, as the game saves them ({@link Pens}). */
     private net.minecraft.nbt.ListTag penned = new net.minecraft.nbt.ListTag();
-    /** Where each of them stands, in blocks from its foot. */
+    /** What it does for its riders ({@link Aboard}), where the sleepers lie, and the furnace in its galley. */
+    private java.util.Set<dev.primordia.core.civ.vehicle.Comfort> comforts = java.util.Set.of();
+    private List<double[]> bunks = List.of();
+    private final Galley galley = new Galley();
+    /** Where each of those in its pen stands, in blocks from its foot. */
     private List<double[]> stalls = List.of();
     /** Server: the ride of the load aboard, from its wellspring so far, and how far it went in the last second. */
     @Nullable WellspringHaul.Ride ride;
@@ -369,6 +373,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         railCar = design.frame() != null && design.frame().stats().rail();
         bores = design.frame() != null && design.frame().stats().bore();
         works = design.frame() == null ? java.util.Set.of() : dev.primordia.core.civ.vehicle.Work.of(design.frame().layout());
+        comforts = design.frame() == null ? java.util.Set.of() : dev.primordia.core.civ.vehicle.Comfort.of(design.frame().layout());
+        bunks = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.bunks(design.frame().layout());
         stalls = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.stalls(design.frame().layout());
         length = design.frame() == null ? new double[]{-size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
@@ -428,6 +434,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (workOn) tag.putBoolean("Working", true);
         if (trawled > 0) tag.putDouble("Trawled", trawled);
         if (!penned.isEmpty()) tag.put("Penned", penned.copy());
+        if (!galley.idle()) tag.put("Galley", galley.save(registryAccess()));
         if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);
         if (owner != null) tag.putUUID("Owner", owner);
@@ -487,6 +494,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         trawled = tag.getDouble("Trawled");
         penned = tag.getList("Penned", net.minecraft.nbt.Tag.TAG_COMPOUND).copy();
         Pens.show(this);
+        galley.load(tag.getCompound("Galley"), registryAccess());
         int[] cut = tag.getIntArray("Slice");
         slice = cut.length != 5 ? null : new dev.primordia.core.civ.vehicle.BoreRules.Slice(cut[0], cut[1], dev.primordia.core.civ.vehicle.BoreRules.Way.values()[Math.floorMod(cut[2], 4)], cut[3], cut[4]);
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
@@ -604,6 +612,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
             Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
         else if (getFirstPassenger() == player && sails())
             Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", jump);
+        else if (!comforts.isEmpty() && !(getFirstPassenger() == player && Works.how(this) != null) && (comforts.size() > 1 || !comforts.contains(dev.primordia.core.civ.vehicle.Comfort.CABIN)))
+            Notify.bar(sp, Notify.Tone.NOTE, comforts.contains(dev.primordia.core.civ.vehicle.Comfort.BUNK) ? comforts.contains(dev.primordia.core.civ.vehicle.Comfort.GALLEY) ? "civ.aboard.how.both" : "civ.aboard.how.bunk"
+                    : "civ.aboard.how.galley", net.minecraft.network.chat.Component.keybind("key.primordia.ship_power"));
         else if (getFirstPassenger() == player && Works.how(this) != null)
             Notify.bar(sp, Notify.Tone.NOTE, Works.how(this), jump);
         return InteractionResult.CONSUME;
@@ -664,7 +675,31 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
         var at = place(passenger);
+        double[] berth = passenger instanceof LivingEntity l && l.isSleeping() ? berth(passenger) : null;
+        if (berth != null) return seat(berth[0], berth[1], berth[2]);
         return at == null ? super.getPassengerAttachmentPoint(passenger, dims, scale) : seat(at.x(), at.y(), at.z());
+    }
+
+    /** The place in a bunk this rider has, or would have if they lay down now; null when all are taken. */
+    @Nullable
+    double[] berth(Entity who) {
+        int before = 0;
+        for (Entity e : getPassengers()) {
+            if (e == who) {
+                if (who instanceof LivingEntity l && l.isSleeping()) break;
+                continue;
+            }
+            if (e instanceof LivingEntity l && l.isSleeping()) before++;
+        }
+        return before < bunks.size() ? bunks.get(before) : null;
+    }
+
+    public java.util.Set<dev.primordia.core.civ.vehicle.Comfort> comforts() {
+        return comforts;
+    }
+
+    public Galley galley() {
+        return galley;
     }
 
     /** The place this rider has aboard, or null on one with none. */
@@ -1156,6 +1191,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (!works.isEmpty()) Works.tick((ServerLevel) level(), this);
         else if (entityData.get(DATA_WORKS)) shows(false);
         if (!penned.isEmpty() && stalls.isEmpty()) Pens.spill((ServerLevel) level(), this);
+        if (!galley.idle()) {
+            if (comforts.contains(dev.primordia.core.civ.vehicle.Comfort.GALLEY)) galley.tick((ServerLevel) level(), this);
+            else galley.empty().forEach(this::spawnAtLocation); // a refit took it off
+        }
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if (stats.ram() && dev.primordia.neoforge.util.Ticks.every(this, 5)) Vehicles.ramChampion((ServerLevel) level(), this);
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) {
