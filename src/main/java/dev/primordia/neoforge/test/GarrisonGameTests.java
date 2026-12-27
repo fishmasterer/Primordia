@@ -910,6 +910,27 @@ public final class GarrisonGameTests {
         List<CreatureEntity> column = Armies.forTestsColumn(army.id());
         helper.assertTrue(column.size() == 2 && column.stream().allMatch(c -> !c.shouldBeSaved() && c.isAlive()) && dev.primordia.core.anim.SquadMarks.troop(column.getFirst().squadMarks()).orElse(null) == better, "One of each stack walks behind it, the best first: " + column.size());
 
+        // Nobody befriends a soldier (0.42.0 playtest: "why can i befriend my party flag holder?"): the leader's click opens the party.
+        at.p.teleportTo(level, bearer.getX() + 2, bearer.getY(), bearer.getZ(), 0, 0);
+        at.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        dev.primordia.neoforge.social.Social.setStance(at.p, true);
+        for (CreatureEntity c : List.of(bearer, column.getFirst())) {
+            helper.assertTrue(dev.primordia.neoforge.social.Belongs.toSomebody(c), "It is somebody's");
+            for (int i = 0; i < 10; i++) {
+                c.tickCount = i;
+                c.impress().tick(c);
+            }
+            helper.assertFalse(c.impress().active() || dev.primordia.neoforge.social.Social.greet(at.p, c) || c.impress().active(), "It takes no interest in the player, asked or not");
+            c.befriendBy(at.p);
+            helper.assertFalse(c.isTame(), "Nor is it won over");
+            var click = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(at.p, net.minecraft.world.InteractionHand.MAIN_HAND, c);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(click);
+            helper.assertTrue(click.isCanceled(), "A click opens the party instead");
+            helper.assertTrue(dev.primordia.neoforge.network.LookQueryPayload.answer(at.p, c.getId()).orElseThrow().rival().equals("troops_yours"), "And the card says whose it is");
+        }
+        dev.primordia.neoforge.social.Social.setStance(at.p, false);
+        at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+
         UUID stack = army.roster().stacks().stream().filter(x -> x.troop().orElseThrow() == FOOT).findFirst().orElseThrow().id();
         CreatureEntity f = Armies.fighter(level, army, stack).orElseThrow();
         helper.assertTrue(dev.primordia.core.anim.SquadMarks.troop(f.squadMarks()).orElse(null) == FOOT && f.getHealth() == f.getMaxHealth() && !f.shouldBeSaved(), "A battle gets a fresh one");

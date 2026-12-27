@@ -19,6 +19,7 @@ import dev.primordia.neoforge.voyage.Berths;
 import dev.primordia.neoforge.voyage.Galleys;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
+import dev.primordia.neoforge.voyage.Rested;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.SickBays;
@@ -354,11 +355,8 @@ public class ShipmateGameTests {
         helper.succeed();
     }
 
-    /**
-     * A meal at the stove comes out of the hold, whole or not at all, and the last one eaten is the one that counts. Its
-     * own batch, as every test with a yard: the yard takes away the chests around it, a neighbour's too.
-     */
-    @GameTest(template = "floor", batch = "shipmates_meal", timeoutTicks = 200)
+    /** A meal at the stove comes out of the hold, whole or not at all, and the last one eaten is the one that counts. */
+    @GameTest(template = "floor", batch = "ship_meals", timeoutTicks = 200) // alone: a yard takes away the chests round it, other tests' too
     public static void aMealIsCookedFromTheHold(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p;
@@ -376,20 +374,77 @@ public class ShipmateGameTests {
             helper.assertTrue(Galleys.eaten(p).isEmpty() && bay.getItem(0).getCount() == 1 && bay.getItem(1).getCount() == 5, "With too little meat nothing is spent");
             bay.setItem(2, new ItemStack(Items.COOKED_CHICKEN, 3));
             Galleys.forTestsCook(p, Meal.STEW);
-            helper.assertTrue(Galleys.eaten(p).equals(Optional.of(Meal.STEW)) && bay.getItem(0).isEmpty() && bay.getItem(2).getCount() == 2 && bay.getItem(1).getCount() == 3, "Two kinds of meat make a stew");
+            helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.STEW)) && bay.getItem(0).isEmpty() && bay.getItem(2).getCount() == 2 && bay.getItem(1).getCount() == 3, "Two kinds of meat make a stew");
             Galleys.forTestsCook(p, Meal.STEW);
             helper.assertTrue(bay.getItem(2).getCount() == 2, "The same meal isn't eaten twice");
             bay.setItem(3, new ItemStack(Items.HONEY_BOTTLE, 1));
             bay.setItem(4, new ItemStack(Items.SWEET_BERRIES, 2));
             Galleys.forTestsCook(p, Meal.TEA);
-            helper.assertTrue(Galleys.eaten(p).equals(Optional.of(Meal.TEA)) && bay.getItem(3).is(Items.GLASS_BOTTLE) && bay.getItem(4).isEmpty(), "The tea takes the stew's place, and its bottle is back in the hold");
+            helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.TEA)) && bay.getItem(3).is(Items.GLASS_BOTTLE) && bay.getItem(4).isEmpty(), "The tea takes the stew's place, and its bottle is back in the hold");
             Galleys.forTestsSecond(p);
-            helper.assertTrue(Galleys.eaten(p).isPresent(), "Aboard it waits for the landing");
+            helper.assertTrue(!Galleys.eaten(p).isEmpty(), "Aboard it waits for the landing");
+            // The Galley's add-ons, wherever they stand aboard.
+            ServerLevel rooms = p.serverLevel();
+            List<BlockPos> free = Interiors.forTestsFree(p.server, plot(p)).stream().filter(b -> rooms.getBlockState(b).isAir()).toList();
+            int i = 0;
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values()) rooms.setBlockAndUpdate(free.get(i++), dev.primordia.neoforge.voyage.AddOns.BLOCKS.get(a).get().defaultBlockState());
+            bay.setItem(5, new ItemStack(Items.COOKED_BEEF, 1));
+            int potatoes = bay.getItem(1).getCount(), meat = bay.getItem(2).getCount();
+            Galleys.forTestsCook(p, Meal.STEW);
+            helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.STEW, Meal.TEA)), "With a spice rack both count: " + Galleys.eaten(p));
+            helper.assertTrue(bay.getItem(1).getCount() == potatoes - 1 && bay.getItem(2).getCount() + bay.getItem(5).getCount() == meat, "With a stock pot it takes half");
+            helper.assertTrue(p.getData(Primordia.EATEN).again(), "With a cold box it lasts for two landings");
+            for (int landing = 1; landing <= 2; landing++) {
+                var on = p.getData(Primordia.EATEN);
+                p.setData(Primordia.EATEN, new Galleys.Eaten(on.meal(), true, on.second(), on.again())); // out on a world
+                Galleys.forTestsSecond(p);
+                helper.assertTrue(Galleys.eaten(p).size() == (landing == 1 ? 2 : 0), "After landing " + landing + ": " + Galleys.eaten(p));
+            }
             for (Meal m : Meal.values()) for (Meal.Need n : m.needs)
                 helper.assertTrue(y.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ITEM)
                         .getTag(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "meal/" + n.id())))
                         .filter(t -> t.size() > 0).isPresent(), "Something counts as " + n.id());
         } finally {
+            s.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Each kind of furniture counts once, and sleeping or eating among enough of them leaves one rested. */
+    @GameTest(template = "floor", batch = "ship_comfort", timeoutTicks = 200) // alone: a yard takes away the chests round it, other tests' too
+    public static void aFurnishedShipLeavesYouRested(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        y.ship.discard();
+        ShipEntity s = ShipTools.forTestsShip(p, y.level, y.pad.above(), home().withName("Hearth"));
+        s.setNoGravity(true);
+        try {
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            ServerLevel in = (ServerLevel) p.level();
+            helper.assertTrue(Rested.forTestsKinds(p).isEmpty(), "What a ship comes with isn't furniture: " + Rested.forTestsKinds(p));
+            List<BlockPos> free = Interiors.forTestsFree(p.server, plot(p)).stream().filter(b -> in.getBlockState(b).isAir()).limit(8).toList();
+            var put = List.of(Blocks.LANTERN, Blocks.TORCH, Blocks.OAK_STAIRS, Blocks.BOOKSHELF, Blocks.CHEST, Blocks.JUKEBOX, Blocks.CRAFTING_TABLE);
+            for (int i = 0; i < 3; i++) in.setBlock(free.get(i), put.get(i).defaultBlockState(), 2);
+            helper.assertTrue(Rested.forTestsKinds(p).size() == 2, "Two lamps are one kind: " + Rested.forTestsKinds(p));
+            Rested.forTestsRest(p);
+            helper.assertTrue(Rested.level(p) == 0, "Two kinds are too few");
+            for (int i = 3; i < put.size(); i++) in.setBlock(free.get(i), put.get(i).defaultBlockState(), 2);
+            Rested.forTestsRest(p);
+            helper.assertTrue(Rested.forTestsKinds(p).size() == 6 && Rested.level(p) == 2, "Six kinds, the second level: " + Rested.forTestsKinds(p) + " " + Rested.level(p));
+            p.setHealth(5);
+            p.heal(2);
+            helper.assertTrue(Math.abs(p.getHealth() - 7.4f) < 0.01, "It heals more: " + p.getHealth());
+            var food = p.getFoodData();
+            food.setExhaustion(1);
+            Rested.forTestsHunger(p);
+            food.setExhaustion(2);
+            Rested.forTestsHunger(p);
+            helper.assertTrue(Math.abs(food.getExhaustionLevel() - 1.8f) < 0.01, "And tires less: " + food.getExhaustionLevel());
+            Rested.forTestsHunger(p);
+            helper.assertTrue(Math.abs(food.getExhaustionLevel() - 1.8f) < 0.01, "but nothing is given back for standing still");
+        } finally {
+            p.removeAllEffects();
             s.discard();
             y.cleanUp();
         }

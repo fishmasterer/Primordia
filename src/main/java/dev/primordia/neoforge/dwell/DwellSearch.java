@@ -24,7 +24,7 @@ import java.util.OptionalInt;
 
 /**
  * Looks for places a water or an underground people could build, by the world's noise ({@link DwellSites}); no ground is
- * loaded. Nothing founds such a people yet: {@code /primordia sites} shows what is found.
+ * loaded. A world's first two such tribes are placed by it ({@link dev.primordia.neoforge.tribe.LowTribes}); {@code /primordia sites} shows what is found.
  */
 public final class DwellSearch {
     private DwellSearch() {}

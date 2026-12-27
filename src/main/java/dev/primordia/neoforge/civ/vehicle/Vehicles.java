@@ -817,8 +817,7 @@ public final class Vehicles {
         RivalCityData data = RivalCityData.get(level.getServer());
         for (RivalCity c : data.all()) {
             if (!c.placed() || !c.dim().equals(dim)) continue;
-            int reach = RivalCityLayout.footprint(c.size()) + margin;
-            if (Math.abs(x - c.x()) > reach || Math.abs(z - c.z()) > reach) continue;
+            if (c.beyond(x, z) > margin) continue;
             if (town != null && data.existing(c.id(), town).map(CityStanding::holds).orElse(false)) continue;
             out.add(c);
         }
@@ -1087,8 +1086,7 @@ public final class Vehicles {
         if (!v.stats().bannerMast() || !bannerParked(v)) return 0;
         int added = 0;
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
-            double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
-            if (edge > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
+            if (c.beyond(v.getX(), v.getZ()) > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
             added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST, false);
         }
         return added;

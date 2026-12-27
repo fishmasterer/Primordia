@@ -5,7 +5,11 @@ import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
+import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.AirRules;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -30,6 +34,9 @@ public final class BigCityTests {
             }
         cities.parallelStream().forEach(Runnable::run);
         same();
+        square();
+        ground();
+        roadsAndSkies();
         System.out.println("Big city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -63,6 +70,81 @@ public final class BigCityTests {
                     check(s + " keeps " + r + " off " + o, r.x0() > o.x1() || o.x0() > r.x1() || r.z0() > o.z1() || o.z0() > r.z1());
             }
         }
+    }
+
+    /**
+     * The square city's blocks, for every look on every land at every size. Cities in people's worlds are half built from
+     * them, and go on row by row after an update.
+     */
+    static void square() {
+        int sum = java.util.stream.IntStream.range(0, LANDS.size() * CityKit.Look.values().length).parallel().map(i -> {
+            CityKit k = kit(CityKit.Look.values()[i % CityKit.Look.values().length], LANDS.get(i / CityKit.Look.values().length));
+            int h = 0;
+            for (CitySize size : List.of(CitySize.VILLAGE, CitySize.TOWN, CitySize.CITY)) h = 31 * h + String.join("\n", blocks(CityBuilder.build(k, size, 7))).hashCode();
+            return h * (2 * i + 1);
+        }).sum();
+        check("the square city's blocks have changed (" + sum + "): if that is meant, raise RivalCityLayout.PLAN_VERSION, so that cities being built start over, and put the new sum here", sum == SQUARE_SUM);
+    }
+
+    private static final int SQUARE_SUM = -1123483556;
+
+    /** What a city covers, at each size and turn. */
+    static void ground() {
+        for (CitySize size : CitySize.values()) {
+            int half = RivalCityLayout.footprint(size);
+            boolean same = CityGround.SQUARE.reach(size) == half;
+            for (int x = -100; x <= 100; x += 3) for (int z = -100; z <= 100; z += 3)
+                same &= CityGround.SQUARE.beyond(x + 0.5, z, size) == Math.max(Math.abs(x + 0.5), Math.abs(z)) - half && CityGround.SQUARE.wayOut(x, z, size) == half;
+            check("the square city reaches as far as it always has as a " + size, same);
+        }
+        for (CityShape s : CityShape.values())
+            for (int turn = 0; turn < 4; turn++) {
+                CityGround g = CityGround.on(s, turn);
+                String name = s + " turned " + turn;
+                CityShape.Rect b = s.bounds();
+                boolean whole = true, grows = true, edge = true;
+                for (int x = b.x0() - 9; x <= b.x1() + 9; x += 2)
+                    for (int z = b.z0() - 9; z <= b.z1() + 9; z += 2) {
+                        int[] w = CityGround.turned(x, z, turn);
+                        boolean city = g.beyond(w[0], w[1], CitySize.CITY) <= 0, town = g.beyond(w[0], w[1], CitySize.TOWN) <= 0, village = g.beyond(w[0], w[1], CitySize.VILLAGE) <= 0;
+                        whole &= city == s.has(x, z);
+                        grows &= (!town || city) && (!village || town);
+                        if (city) edge &= g.wayOut(w[0], w[1], CitySize.CITY) >= Math.hypot(w[0], w[1]) - 1e-6;
+                    }
+                check(name + " covers its plan", whole);
+                check(name + " only grows, from village to town to city", grows);
+                check(name + ": the way out is past everything on that way", edge);
+                boolean gates = true;
+                for (CitySize size : List.of(CitySize.VILLAGE, CitySize.TOWN, CitySize.CITY))
+                    for (CityGround.Gate a : g.gates(size)) gates &= g.beyond(a.dx(), a.dz(), size) <= 0 && g.beyond(a.dx() + 2 * a.outX(), a.dz() + 2 * a.outZ(), size) > 0;
+                check(name + "'s gates are on its edge and lead out", gates);
+                CityGround.Gate great = g.gates(CitySize.CITY).get(0);
+                check(name + ": the road to the great gate ends there", great.equals(g.gateTowards(great.dx() + 300 * great.outX(), great.dz() + 300 * great.outZ(), CitySize.CITY)));
+            }
+        check("turn 1 has the great gate west", CityGround.on(CityShape.HILL, 1).gates(CitySize.CITY).get(0).outX() == -1);
+        CityGround fort = CityGround.on(CityShape.HARBOUR_FORT, 5);
+        check("turns go round", fort.turn() == 1);
+        check("its open edge is seen once", fort.open() == CityGround.Open.UNSEEN && fort.seen(true).open() == CityGround.Open.KEPT && fort.seen(false).open() == CityGround.Open.WALLED);
+    }
+
+    static void roadsAndSkies() {
+        List<AirRules.Shut> old = AirRules.over(10.5, -4.5, CityGround.SQUARE.covers(CitySize.CITY), AirRules.BY_WALL);
+        check("the sky over the square city is as it was", old.equals(List.of(AirRules.over(10.5, -4.5, RivalCityLayout.footprint(CitySize.CITY), false))));
+        CityGround g = CityGround.on(CityShape.LONG, 1);
+        List<AirRules.Shut> sky = AirRules.over(0, 0, g.covers(CitySize.CITY), 20);
+        boolean same = true, held = true;
+        for (int x = -260; x <= 260; x += 7) for (int z = -260; z <= 260; z += 7) {
+            double off = g.beyond(x, z, CitySize.CITY);
+            same &= AirRules.shut(sky, x, z) == off < 20;
+            if (off < 20) continue;
+            for (double[] by : new double[][] {{9, 0}, {-9, 0}, {0, 9}, {0, -9}, {6, 6}, {-6, 6}}) {
+                double[] to = AirRules.slide(sky, x, z, by[0], by[1]);
+                held &= g.beyond(x + to[0], z + to[1], CitySize.CITY) >= 20 - 1e-2;
+            }
+        }
+        check("the sky over a big city follows its outline", same);
+        check("and nothing slides into it", held);
+        check("the pilot's game hears of it", AirRules.decode(AirRules.encode(sky)).equals(sky));
     }
 
     /** Walks in from the road and looks for what can't be reached. */

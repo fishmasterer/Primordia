@@ -364,8 +364,28 @@ public final class RivalCityGameTests {
             helper.assertFalse(c.isTame(), "Won't leave the road for the player: " + tag);
             c.discard();
         }
+        // Nor whoever a tribe, an empire, pirates or a ship's crew sent, or anyone some group keeps.
+        var sent = new java.util.LinkedHashMap<String, java.util.function.Consumer<net.minecraft.nbt.CompoundTag>>();
+        sent.put("an ally's helper", d -> d.putBoolean("PrimordiaAllyHelper", true));
+        sent.put("a rival's attacker", d -> d.putBoolean("PrimordiaAllyAttacker", true));
+        sent.put("an empire's war party", d -> d.putString("PrimordiaWarParty", "x"));
+        sent.put("an envoy", d -> d.putString("PrimordiaEnvoy", "x"));
+        sent.put("a pirate", d -> d.putString("PrimordiaRaider", "raid"));
+        sent.put("a called raider", d -> d.putBoolean("PrimordiaCalledRaider", true));
+        sent.put("a soldier", d -> d.putBoolean("PrimordiaTroop", true));
+        sent.put("a group's", d -> {});
+        sent.forEach((who, mark) -> {
+            var c = dev.primordia.neoforge.Primordia.CREATURE.get().create(helper.getLevel());
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            mark.accept(c.getPersistentData());
+            if (who.equals("a group's")) c.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(UUID.randomUUID()));
+            helper.assertTrue(dev.primordia.neoforge.social.Belongs.toSomebody(c), "Somebody's: " + who);
+            c.befriendBy(p);
+            helper.assertFalse(c.isTame(), "Never joins the player: " + who);
+        });
         var wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
-        helper.assertFalse(dev.primordia.neoforge.civ.CityFolk.is(wild), "a wild creature is nobody's");
+        wild.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+        helper.assertFalse(dev.primordia.neoforge.social.Belongs.toSomebody(wild), "A wild creature is nobody's, even one that raids a Nest and may be calmed");
         helper.succeed();
     }
 

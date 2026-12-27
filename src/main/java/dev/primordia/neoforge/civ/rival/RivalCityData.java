@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CityRoster;
+import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -395,6 +396,13 @@ public final class RivalCityData extends SavedData {
         t.putString("Trait", c.trait().name());
         if (c.founded() != c.trait()) t.putString("Founded", c.founded().name()); // only a city whose ways were changed
         if (c.dwelling() != dev.primordia.core.dwell.Dwelling.LAND) t.putString("Dwelling", c.dwelling().id());
+        if (c.ground().planned()) { // the square city is what a city without this is
+            CompoundTag g = new CompoundTag();
+            g.putString("Shape", c.ground().shape().get().name());
+            g.putInt("Turn", c.ground().turn());
+            g.putString("Open", c.ground().open().name());
+            t.put("Ground", g);
+        }
         t.putString("Dim", c.dim());
         t.putIntArray("Pos", new int[]{c.x(), c.y(), c.z()});
         t.putInt("RingLevel", c.ringLevel());
@@ -462,6 +470,16 @@ public final class RivalCityData extends SavedData {
                 : Optional.of(new dev.primordia.core.civ.rival.CityArmy(x.getUUID("Id"), x.getUUID("Town"), squads, x.getBoolean("Home"), x.getDouble("X"), x.getDouble("Z")));
     }
 
+    private static CityGround readGround(CompoundTag t) {
+        if (!t.contains("Ground")) return CityGround.SQUARE;
+        CompoundTag g = t.getCompound("Ground");
+        try {
+            return new CityGround(Optional.of(dev.primordia.core.civ.CityShape.valueOf(g.getString("Shape"))), g.getInt("Turn"), CityGround.Open.valueOf(g.getString("Open")));
+        } catch (IllegalArgumentException e) {
+            return CityGround.SQUARE;
+        }
+    }
+
     public static RivalCity readCity(CompoundTag t) {
         if (!t.hasUUID("Id") || !t.hasUUID("Species")) return null;
         int[] p = t.getIntArray("Pos");
@@ -480,7 +498,7 @@ public final class RivalCityData extends SavedData {
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("LastDefeat"),
                 w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null,
-                dev.primordia.core.dwell.Dwelling.byId(t.getString("Dwelling")));
+                dev.primordia.core.dwell.Dwelling.byId(t.getString("Dwelling")), readGround(t));
         // A city saved before it had a garrison or voices keeps those it is given above, the same each time. Its guards who were
         // down are the only ones such a file tells of; since v3 a squad keeps its own.
         if (!t.contains("Garrison")) c = c.withHurt(t.getInt("GuardsDown"), t.getLong("GuardsDownUntil"), Long.MIN_VALUE);

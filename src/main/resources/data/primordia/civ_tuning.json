@@ -325,7 +325,7 @@
   "bargain": {
     "gets": 0.4,
     "gives": 2.1,
-    "purse": 0.25,
+    "purse": 1,
     "rest_days": 3,
     "thanks": 3
   },

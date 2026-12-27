@@ -9,6 +9,7 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tribe.EarlyPeoplesRules;
+import dev.primordia.core.tribe.LowTribeRules;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
@@ -52,7 +53,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The peoples a world starts with (docs/early-peoples.md): three free tribes here, two villages in {@link EarlyCities}. Free tribes are ordinary rival records that face nobody
+ * The peoples a world starts with (docs/early-peoples.md): three free tribes here, two villages in {@link EarlyCities}, a tribe
+ * of the sea and one of the caves in {@link LowTribes}. Free tribes are ordinary rival records that face nobody
  * ({@link RivalTribe#isFree}): placed once when the server starts, built when a player first comes near, and taken on
  * as a rival by a player's tribe that settles near them.
  */
@@ -66,9 +68,10 @@ public final class EarlyPeoples {
      *
      * @param placed whether its early peoples were placed (once, ever)
      * @param cities its early villages, which sleep until they are on a town's Atlas
+     * @param low    whether its tribes of the sea and the caves were placed, or looked for (once, ever): a world from before them gets them too
      */
-    public record Early(boolean placed, List<UUID> cities) {
-        public static final Early NONE = new Early(false, List.of());
+    public record Early(boolean placed, List<UUID> cities, boolean low) {
+        public static final Early NONE = new Early(false, List.of(), false);
 
         public Early {
             cities = List.copyOf(cities);
@@ -80,7 +83,8 @@ public final class EarlyPeoples {
         public static final String NAME = "primordia_early_peoples";
         static final Codec<Early> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.flag("Placed").forGetter(Early::placed),
-                WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Cities", List.<UUID>of()).forGetter(Early::cities)
+                WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Cities", List.<UUID>of()).forGetter(Early::cities),
+                WorldCodecs.flag("Low").forGetter(Early::low)
         ).apply(i, Early::new));
         public static final Kind<Early, Data> KIND = WorldStore.kind(NAME, SaveFormats.EARLY_PEOPLES, CODEC, () -> Early.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -109,16 +113,30 @@ public final class EarlyPeoples {
 
     /** Places the world's early peoples if they never were. While the setting is off nothing is noted, so it can be turned on later. */
     public static void place(MinecraftServer server) {
-        if (!enabled() || Data.get(server).get().placed()) return;
-        ServerLevel level = server.overworld();
+        if (!enabled()) return;
         Made made = new Made(server);
+        if (!Data.get(server).get().placed()) placeLand(server, made);
+        if (!Data.get(server).get().low()) placeLow(server, made);
+    }
+
+    private static void placeLow(MinecraftServer server, Made made) {
+        ServerLevel level = server.overworld();
+        List<int[]> settled = settled(level);
+        int placed = LowTribes.place(level, (x, z) -> EarlyPeoplesRules.clearOf(x, z, settled, LowTribeRules.KEEP_AWAY)
+                && EarlyPeoplesRules.clearOf(x, z, peoples(level), EarlyPeoplesRules.CAMPS_APART) && !made.near(x, z, EarlyPeoplesRules.CLEAR)).size();
+        Data.get(server).update(e -> new Early(e.placed(), e.cities(), true));
+        LOG.info("Early peoples: {} of {} tribes of the sea and the caves placed", placed, LowTribeRules.HOMES.size());
+    }
+
+    private static void placeLand(MinecraftServer server, Made made) {
+        ServerLevel level = server.overworld();
         List<int[]> settled = settled(level);
         List<RivalTribe> tribes = placeTribes(level, made, settled);
         // A village's ground is every block it could ever grow over.
         List<RivalCity> cities = EarlyCities.place(level, (x, z) -> EarlyPeoplesRules.clearOf(x, z, settled, EarlyPeoplesRules.KEEP_AWAY)
                 && EarlyPeoplesRules.clearOf(x, z, peoples(level), EarlyPeoplesRules.CAMPS_APART)
                 && !made.near(x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 16));
-        Data.get(server).update(e -> new Early(true, cities.stream().map(RivalCity::id).toList()));
+        Data.get(server).update(e -> new Early(true, cities.stream().map(RivalCity::id).toList(), e.low()));
         LOG.info("Early peoples: {} of {} tribes and {} of {} villages placed", tribes.size(), EarlyPeoplesRules.TRIBES.count(), cities.size(), EarlyPeoplesRules.CITIES);
     }
 
@@ -157,6 +175,11 @@ public final class EarlyPeoples {
             if (!taken.contains(body.id())) break;
         }
         taken.add(body.id());
+        return of(level, seed, s, size, body, name);
+    }
+
+    /** A free tribe of this species. */
+    static RivalTribe of(ServerLevel level, long seed, RivalRules.Spot s, int size, Genome body, @org.jetbrains.annotations.Nullable String name) {
         SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
         return RivalTribe.free(new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x7A1BE5L), name != null ? name : body.name() + " Tribe", seed, body.id(),
                 Diet.of(body, PartDataLoader.INSTANCE), body.paint().base(),
@@ -265,7 +288,7 @@ public final class EarlyPeoples {
         Data.get(server).update(e -> {
             List<UUID> all = new ArrayList<>(e.cities());
             all.addAll(cities);
-            return new Early(e.placed(), all);
+            return new Early(e.placed(), all, e.low());
         });
     }
 

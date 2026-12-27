@@ -177,6 +177,24 @@ public final class RoamRules {
         return 5 * Math.min(2, own / Math.max(0.01, opposition)) / 2 * near(far);
     }
 
+    /** Bannerlord's lords raid within five gaps between cities, and keep at a raid begun half as much again. */
+    public static final double RAID_GAPS = 5, RAID_KEEPS = 1.5;
+
+    /**
+     * Raiding a tribe of an enemy's city: as a city, but not from far off, and only with food left for the way back.
+     *
+     * @param already whether they are about it: then it counts for {@link #RAID_KEEPS}, in place of the {@link #KEEPS} of {@link #best}
+     */
+    public static double raidTribe(double own, double opposition, double far, int food, boolean already) {
+        if (food < 1 || far > RAID_GAPS * HALVES) return 0;
+        return raid(own, opposition, far) * (already ? RAID_KEEPS / KEEPS : 1);
+    }
+
+    /** Coming to help a tribe an enemy lord raids or is on the way to: for less than a city, as 1.28 to 1.75 in Bannerlord. */
+    public static double defendTribe(double blocks, double far, double pace, long ticksUntilDone, double odds) {
+        return defend(blocks, far, pace, ticksUntilDone, false, odds) * 1.28 / 1.75;
+    }
+
     /** Whether a lord runs from an enemy lord in sight: when that one would dare to fight them. */
     public static boolean runs(double own, double theirs) {
         return dev.primordia.core.civ.war.UnseenFight.dares(theirs, own);

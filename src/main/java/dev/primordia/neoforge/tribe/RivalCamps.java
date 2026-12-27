@@ -220,6 +220,7 @@ public final class RivalCamps {
         for (RivalTribe r : RivalSavedData.get(server).all()) {
             ServerLevel level = Rivals.levelOf(server, r.camp().dim());
             if (level == null || !r.placed()) continue;
+            if (!r.dwelling().buildable()) LowTribes.drums(level, r);
             Vec3 camp = Vec3.atBottomCenterOf(campPos(r));
             boolean active = shown.get().containsKey(r.id());
             boolean near = (!r.won() || dev.primordia.core.tribe.RivalBonds.allyRoute(r)) && playerWithin(level, camp, active ? HIDE_RANGE : SHOW_RANGE) && level.isLoaded(campPos(r));
@@ -307,9 +308,10 @@ public final class RivalCamps {
         RandomSource rng = level.getRandom();
         int x = r.camp().x() + rng.nextInt(11) - 5, z = r.camp().z() + rng.nextInt(11) - 5;
         if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
-        int y = Rivals.standY(level, x, z, r.camp().y());
+        int y = r.dwelling().buildable() ? Rivals.standY(level, x, z, r.camp().y()) : r.camp().y() - 1;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
+        c.setDwelling(r.dwelling());
         c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360f, 0);
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
         c.setGenome(body.get());
@@ -325,6 +327,7 @@ public final class RivalCamps {
             RivalLife.dressChief(r, c); // taller, a headdress in its colour, the staff, its name shown from afar
         } else RivalLife.assign(level, r, c, guards(level.getServer(), r.id())); // a role from its camp's land
         c.restrictTo(campPos(r), 16);
+        if (!r.dwelling().buildable()) LowTribes.stand(level, r, c); // where it has room, now that it has its size
         Rivals.toughen(level.getServer(), r, c);
         Alliances.dressCampMember(level.getServer(), r, c);
         ours.get().add(c.getUUID());

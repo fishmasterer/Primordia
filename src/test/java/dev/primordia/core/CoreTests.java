@@ -3302,7 +3302,7 @@ public final class CoreTests {
         check("stretch is capped", dev.primordia.core.genome.GenomeEdits.stretch(g, 10).spineLength() == dev.primordia.core.genome.GenomeEdits.MAX_LENGTH
                 && dev.primordia.core.genome.GenomeEdits.stretch(g, 0.01).spineLength() == dev.primordia.core.genome.GenomeEdits.MIN_LENGTH);
         // Undo and redo.
-        var h = new dev.primordia.core.genome.EditHistory();
+        var h = new dev.primordia.core.editor.History<Genome>();
         Genome a = g, b = dev.primordia.core.genome.GenomeEdits.stretch(g, 1.2), c = dev.primordia.core.genome.GenomeEdits.stretch(b, 1.2);
         h.record(a);
         h.record(b);

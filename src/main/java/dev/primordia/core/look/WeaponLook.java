@@ -40,15 +40,29 @@ public final class WeaponLook {
 
     static Optional<Design> design(String partId) { return is(partId) ? Design.parse(partId.substring(PREFIX.length() + (partId.startsWith(ON_MOUTH, PREFIX.length()) ? ON_MOUTH.length() : 0))) : Optional.empty(); }
 
-    /** Which of a body's parts a weapon of this family goes on: its first arms, the first part that slams its tail, the first mouth that doesn't shoot, or the part it shoots from, unless that is one of the Space stage's; -1 for a body that has none. */
-    public static int place(Genome g, Family family, PartLookup parts) {
+    /**
+     * Which of a body's parts a weapon of this family can go on: arms, those that slam its tail, mouths that don't shoot, or those it shoots from. None
+     * of the last when its shot is one of the Space stage's.
+     */
+    public static List<Integer> places(Genome g, Family family, PartLookup parts) {
+        List<Integer> out = new ArrayList<>();
         for (int i = 0; i < g.parts().size(); i++) if (parts.get(g.parts().get(i).partId()).filter(d -> switch (family) {
             case CLAW -> d.slot().is(PartSlot.ARM);
             case TAIL -> d.moves().contains(MoveRules.Kind.TAIL_SLAM.id());
             case JAW -> d.slot().is(PartSlot.MOUTH) && !d.abilities().contains(Abilities.SPIT_GLAND);
             case SHOOTER -> Shot.isRanged(d.abilities());
-        }).isPresent()) return family == Family.SHOOTER && Shot.of(parts.get(g.parts().get(i).partId()).orElseThrow().abilities()).filter(Shot::fromSpace).isPresent() ? -1 : i;
-        return -1;
+        }).isPresent()) {
+            boolean space = family == Family.SHOOTER && Shot.of(parts.get(g.parts().get(i).partId()).orElseThrow().abilities()).filter(Shot::fromSpace).isPresent();
+            if (space && out.isEmpty()) return out;
+            if (!space) out.add(i);
+        }
+        return out;
+    }
+
+    /** The one it does go on: the first of them, or -1 for a body that has none. */
+    public static int place(Genome g, Family family, PartLookup parts) {
+        List<Integer> all = places(g, family, parts);
+        return all.isEmpty() ? -1 : all.getFirst();
     }
 
     /** {@code g} as it is drawn with all of these on. Only for drawing. */

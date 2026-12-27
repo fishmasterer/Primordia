@@ -446,6 +446,12 @@ public final class JournalGuide {
                     "A ruler says yes to a land about as rich as its own, with cities near by. It helps if it likes you. If it says no, the button tells you what is missing.",
                     "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",
                     "Only war ends one early. If you attack a partner's city, or set another city against it, its ruler thinks 50 less of you. Rival rulers are slower to go to war with a partner.")),
+            new Page("buy_city", "Buying a city from its ruler", List.of(
+                    "A ruler may sell you a whole city of theirs. It takes trade rank 4, which you earn by buying and selling in cities' markets, and somebody who may deal for the town: the leader, a steward or an Envoy.",
+                    "Press Bargain at the ruler's governor, by the bell of the capital, then Ask for, then A city. The price stands beside each. Make it fair lays down what is missing from your town's fund.",
+                    "A whole city costs hundreds of thousands. Larger ones cost more, and so do those with tribes and those close to the ruler's other cities. How much the ruler likes you makes no difference to the price.",
+                    "The leader can also lay down a city that your town holds: press Add, then A city. The ruler counts it by the same sum, so swapping cities is the cheap way to get one you want.",
+                    "A city you buy keeps its garrison, its tribes and its stores. A ruler doesn't sell during a war with you, nor a city that a town is besieging.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -671,7 +677,7 @@ public final class JournalGuide {
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
                     "Press Choose. First come the captives. Click one for its price in a city. The arrow on its row takes it along or lets it go free. Take all picks the best you can guard.",
                     "Then come the spoils: weapons, food and the goods their city is known for. Each troop who isn't hurt or dead carries one load: a weapon, 8 food or one of a good. The rest is left behind.",
-                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, press Shape weapon, then Yours. A companion can wear it too. Or salvage it there, or sell it at any market.",
+                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, then Made parts. A companion can wear it too. Or salvage it there, or sell it at any market.",
                     "Go home without choosing, and your troops carry the best that fits.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
@@ -829,7 +835,9 @@ public final class JournalGuide {
                     "Use a ship's bay door to go inside. In your seat, press [key:inside] to get up, even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
                     "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
-                    "If the ship is crippled, everyone and everything inside stays where it is. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
+                    "If the ship is crippled, everyone and everything inside stays where it is. A new design takes the furniture along with its room, and a room you remove leaves it in a crate. Clear the rooms before you scrap a ship.",
+                    "At the Galley's stove, cook a meal from the hold: it slows one danger on your next landing. Aboard, a Spice Rack lets two meals count together, a Cold Box makes them last two landings and a Stock Pot halves what they take.",
+                    "Furnish a ship and it gets comfortable: sleep or eat aboard, and you heal faster and get hungry slower for a while. Use a ceiling lamp with an empty hand to set its light. Allies' pennants and plates of beaten ships go up by themselves.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",
                     "At the helm, press [key:dock] to ask. The other pilot presses [key:dock] to agree. Neither ship can move until one of you presses it again to undock.",
@@ -992,7 +1000,9 @@ public final class JournalGuide {
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
                     "A free tribe hunts nobody. Strike it and it defends itself, but it won't chase you far from its camp. When you found your own tribe close by, it may become one of your rivals.",
                     "City folk don't want a wild creature in their streets. They walk up and shove you toward the edge. It never hurts. Once your team has a town, they leave you be.",
-                    "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.")),
+                    "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.",
+                    "Two more live out of sight, if your world has room for them: one on the sea floor, one in the caves. Pass near above and you hear their drums, and which way they are.",
+                    "The sea tribe's camp lies under one great shell, round a vent whose bubbles you can breathe. The cave tribe lives in a hall with a carved face, at the end of a dug way.")),
             new Page("handy", "Handy tools and blocks", List.of(
                     "Use a compass on a sign and it becomes a Way Sign: how far and which way your Nest, Totem and town lie, then rival camps and cities you have met. Use the compass again to bring it up to date.",
                     "Craft a Seam Pick from an iron ingot, a stick and any planet mineral. Tap stone with it to learn where the nearest mineral seam lies within 32 blocks. Hold a map in your other hand to mark it there.",
@@ -1093,7 +1103,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
-                    new Group("chiefs", "dealings", "trade_agreements", "asks", "demands", "favours"),
+                    new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),

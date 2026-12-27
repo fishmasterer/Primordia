@@ -37,6 +37,9 @@ public record BodyReading(int survives, int kills, double runs, double sees, dou
         return of(s.health(), s.defence(), s.attack(), WALK * s.speed() / WALK_SPEED, s.perception(), CompanionRules.creatureJump(s.jump()));
     }
 
+    /** The same body when a blow of it does this much. */
+    public BodyReading withBlow(double damage) { return new BodyReading(survives, CombatRules.hitsToKill(damage, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumps); }
+
     private static BodyReading of(double health, double armour, double attack, double runs, double sees, double jump) {
         return new BodyReading(Math.max(0, CombatRules.hitsToKill(ZOMBIE_DAMAGE, health, armour) - 1),
                 CombatRules.hitsToKill(attack, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumpHeight(jump));
