@@ -24,7 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Draws every weapon piece on an arm to one picture. Run: {@code ./gradlew weaponSheet -Pout=/tmp/weapons.png}. */
+/** Draws every weapon piece on an arm to one picture. Run: {@code ./gradlew weaponSheet -Pout=/tmp/weapons.png}, or only some designs with
+ * {@code -Pdesigns=<code>,<code>}. */
 public final class WeaponSheet {
     static final PartLookup PARTS = WeaponLook.with(RealParts.PARTS);
     static final ArtLookup ART = WeaponLook.artWith(id -> java.util.Optional.ofNullable(RealParts.art(id, id)));
@@ -49,9 +50,13 @@ public final class WeaponSheet {
     }
 
     public static void main(String[] args) throws IOException {
-        int cw = 220, ch = 240, cols = 12, rows = (DESIGNS.size() + cols - 1) / cols;
+        if (args.length > 1) {
+            DESIGNS.clear();
+            for (String code : args[1].split(",")) DESIGNS.add(Design.parse(code).orElseThrow());
+        }
+        int cw = 220, ch = 240, cols = Math.min(12, DESIGNS.size()), rows = (DESIGNS.size() + cols - 1) / cols;
         LookPreview r = new LookPreview(cw * cols, ch * rows);
-        Genome body = body(args.length > 1 ? args[1] : null);
+        Genome body = body(null);
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
         int arms = WeaponLook.arms(body, RealParts.PARTS);
         for (int i = 0; i < DESIGNS.size(); i++) {

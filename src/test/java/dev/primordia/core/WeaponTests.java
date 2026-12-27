@@ -1,6 +1,10 @@
 package dev.primordia.core;
 
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
@@ -40,6 +44,7 @@ public final class WeaponTests {
         making();
         wearing();
         prizes();
+        looks();
         System.out.println("Weapon tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -192,6 +197,28 @@ public final class WeaponTests {
             Design d = CarvingRules.prize(2, known, random);
             check(d.topTier() == 2 && d.spur() == Piece.DISC_SPUR, "a chief's has what is still lacking: " + d.code());
         }
+    }
+
+    /** Every piece can be drawn on an arm, and the picture knows which box is which piece's (the Shape view points at them). */
+    private static void looks() {
+        Genome body = WeaponSheet.body(null);
+        CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
+        List<Design> all = new java.util.ArrayList<>();
+        for (Piece p : Piece.values()) all.add(Design.FIRST.with(p));
+        for (Piece bone : Piece.of(Slot.BONE)) for (Piece spur : Piece.of(Slot.SPUR)) all.add(IRON.with(bone).with(spur));
+        for (Design d : all) {
+            Genome shown = WeaponLook.on(body, d, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(shown, WeaponSheet.PARTS, rig, WeaponSheet.ART);
+            Set<Slot> there = new java.util.HashSet<>(WeaponLook.slots(look, shown, WeaponSheet.mesh(shown, look, rig).boxes(), WeaponSheet.ART));
+            Set<Slot> want = java.util.EnumSet.allOf(Slot.class);
+            if (d.spur() == Piece.NO_SPUR) want.remove(Slot.SPUR);
+            there.remove(null);
+            check(there.equals(want), d.code() + " is drawn with " + there);
+        }
+        Genome shown = WeaponLook.on(body, IRON, RealParts.PARTS);
+        String id = shown.parts().get(WeaponLook.arms(body, RealParts.PARTS)).partId();
+        check(RealParts.PARTS.get(id).isEmpty() && WeaponSheet.PARTS.get(id).isPresent(), "a drawn weapon is no part of a body");
+        check(!body.equals(shown) && WeaponLook.on(body.withParts(List.of()), IRON, RealParts.PARTS).parts().isEmpty(), "and needs arms");
     }
 
     private static void check(boolean ok, String what) {

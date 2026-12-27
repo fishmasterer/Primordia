@@ -46,7 +46,11 @@ final class ShapeShots {
             server.execute(() -> {
                 var p = server.getPlayerList().getPlayer(me);
                 p.serverLevel().setBlockAndUpdate(p.blockPosition().offset(2, 0, 2), Primordia.NEST.get().defaultBlockState());
-                dev.primordia.neoforge.stage.Stages.enter(p, Stage.TRIBE);
+                var life = dev.primordia.neoforge.data.Evolution.get(p);
+                var past = new java.util.HashSet<>(life.stages().completed());
+                past.addAll(List.of(Stage.TIDE_POOL, Stage.CREATURE));
+                dev.primordia.neoforge.data.Evolution.set(p, life.withStages(life.stages().withCompleted(past)));
+                p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.TRIBE));
                 Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
                 p.getInventory().clearContent();
                 p.getInventory().setItem(9, new ItemStack(Items.BONE, 12));

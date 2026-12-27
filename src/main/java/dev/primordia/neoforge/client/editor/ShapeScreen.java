@@ -146,7 +146,7 @@ public final class ShapeScreen extends Screen {
     /** What the target fights with now: the weapon it wears, or its bare hands. */
     private double[] numbersNow() { return numbers(book().wornBy(target.getUUID()).map(Weapon::stats).orElse(null)); }
 
-    private static String num(double v) { return String.format(Locale.ROOT, v < 1 && v > 0 ? "%.2f" : "%.1f", v); }
+    private static String num(double v) { return v == 0 ? "0" : String.format(Locale.ROOT, v < 1 && v > 0 ? "%.2f" : "%.1f", v); }
 
     // ---- layout ---------------------------------------------------------------------------------------------
 
@@ -166,7 +166,7 @@ public final class ShapeScreen extends Screen {
             case YOURS -> yoursWidgets();
             case MAKE -> makeWidgets();
             case MADE -> madeWidgets();
-            case LEARN -> sheetWidgets(teacher() == null ? null : () -> { chosen = teacher().id(); go(Step.APART); });
+            case LEARN -> sheetWidgets(teacher() == null || lesson.tier > ClientWeapons.openTier() ? null : () -> { chosen = teacher().id(); go(Step.APART); });
             case APART -> sheetWidgets(this::salvage);
             case TRY -> tryWidgets();
         }
@@ -223,7 +223,7 @@ public final class ShapeScreen extends Screen {
         tabs();
         int left = EDGE;
         if (slot == Slot.BLADE) {
-            int y = bandY + 3, row = small ? 18 : (feet() - bandY - 4) / 3;
+            int y = bandY + 5, row = small ? 18 : (feet() - bandY - 5) / 3;
             for (Kind k : Kind.values()) {
                 addRenderableWidget(new KindButton(k, EDGE - 2, y, small ? 46 : 70, row - 2));
                 y += row;
@@ -235,7 +235,7 @@ public final class ShapeScreen extends Screen {
         int w = (right - left + gap) / 4 - gap, h = (feet() - bandY - rod - 4 - (rows - 1) * gap) / rows;
         for (int i = 0; i < all.size(); i++) addRenderableWidget(new Pocket(all.get(i), left + i % 4 * (w + gap), bandY + 1 + i / 4 * (h + gap), w, h));
         if (design.at(slot) != Piece.NO_SPUR)
-            addRenderableWidget(new Hide.Slide(left + 2, feet() - rod, Math.min(220, right - left - 4), tr("size"), Design.MIN_SIZE, Design.MAX_SIZE, design.sizeOf(slot),
+            addRenderableWidget(new Hide.Slide(left + 2, feet() - rod, Math.min(220, right - left - 4), small ? tr("size_of", pieceName(design.at(slot))) : tr("size"), Design.MIN_SIZE, Design.MAX_SIZE, design.sizeOf(slot),
                     v -> Math.round(v) + "%", v -> design = design.withSize(slot, (int) Math.round(v))));
         addRenderableWidget(Hide.plaque(tr("make"), () -> go(Step.MAKE)).at(plaqueX(), bandY + 20).wide(small ? 58 : 74).tall(22));
     }
@@ -426,7 +426,7 @@ public final class ShapeScreen extends Screen {
         if (arm == null || !d.equals(armOf)) arm = WeaponDrawing.arm(body, armOf = d);
         int foot = step == Step.LEARN || step == Step.APART ? height - 70 : bandY - 14;
         backdrop(g, 2.4, foot + 6, List.of(), arm.look(), arm.genome(), 210);
-        g.fillGradient(0, 0, width, height, 0x50140B07, 0x90140B07);
+        g.fillGradient(0, 0, width, height, 0x70140B07, 0xA0140B07);
         g.flush();
 
         boolean row = small, full = step == Step.SHAPE || step == Step.YOURS;
@@ -575,7 +575,7 @@ public final class ShapeScreen extends Screen {
         for (var c : cost().entrySet()) {
             boolean enough = minecraft.player.hasInfiniteMaterials() || has(c.getKey()) >= c.getValue();
             g.renderItem(new ItemStack(c.getKey()), x, y);
-            String n = tr("of", c.getValue(), has(c.getKey()));
+            String n = tr("of_your", c.getValue(), has(c.getKey()));
             g.drawString(font, n, x + 18, y + 5, enough ? Hide.CREAM : Hide.BAD, false);
             x += 24 + font.width(n);
         }
@@ -722,7 +722,10 @@ public final class ShapeScreen extends Screen {
 
     /** A hollow with something in it that can be chosen. */
     private abstract class Hollow extends AbstractButton {
-        Hollow(int x, int y, int w, int h, String name) { super(x, y, w, h, Component.literal(name)); }
+        Hollow(int x, int y, int w, int h, String name) { 
+            super(x, y, w, h, Component.literal(name));
+            if (w < 74) setTooltip(net.minecraft.client.gui.components.Tooltip.create(getMessage()));
+        }
 
         abstract boolean lit();
 
@@ -739,11 +742,17 @@ public final class ShapeScreen extends Screen {
         protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
             int x = getX(), y = getY();
             Hide.hollow(g, x, y, width, height, isHoveredOrFocused(), lit());
-            boolean flat = height < 34; // the picture beside the name, where there is no room over it
+            // The picture beside the name where that leaves it bigger, and alone where neither has room: the name is then in its tip.
+            boolean flat = width > height * 2.1;
+            if (width < 74) {
+                picture(g, x + width / 2, y + height / 2, Math.min(width, height) - 4);
+                if (notches() > 0) Hide.notches(g, x + width - 4 - notches() * 3, y + height - 11, notches(), dim() ? Hide.FAINT : Hide.CREAM);
+                return;
+            }
             int px = flat ? height - 2 : Math.min(width - 6, height - 12);
             picture(g, flat ? x + 2 + px / 2 : x + width / 2, flat ? y + height / 2 : y + 2 + px / 2, px);
             int colour = dim() ? Hide.FAINT : lit() ? Hide.CREAM : Hide.DIM, n = notches(), left = flat ? x + px + 5 : x + 5;
-            int room = x + width - 5 - left - (flat ? 0 : n * 3 + 2);
+            int room = x + width - 5 - left - (flat && height >= 34 ? 0 : n * 3 + 2);
             if (flat) {
                 var lines = font.split(getMessage(), room);
                 int ty = y + (height - Math.min(2, lines.size()) * 9) / 2;

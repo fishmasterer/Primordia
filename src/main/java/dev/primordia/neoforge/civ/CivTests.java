@@ -96,6 +96,7 @@ public final class CivTests {
     public static Optional<String> setUp(ServerPlayer p, String id) {
         try {
             return Optional.ofNullable(switch (id) {
+                case "claws" -> claws(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -405,6 +406,20 @@ public final class CivTests {
         if (!Towns.readyToFound(p)) throw new Refused("the Tribe stage could not be finished");
         give(p, Primordia.TOWN_HALL_ITEM.get(), 1);
         return "Your tribe is ready, and you carry a Town Hall";
+    }
+
+    private static String claws(ServerPlayer p) {
+        if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
+        if (dev.primordia.neoforge.weapon.Weapons.openTier(p) == 0) throw new Refused("finish the Creature stage first");
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(() -> new Refused("you need a body first"));
+        if (!dev.primordia.neoforge.weapon.Weapons.hasArms(Optional.of(body)))
+            dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+        if (!dev.primordia.neoforge.entity.NestBlock.nestNear(p.level(), p.blockPosition())) give(p, Primordia.NEST_ITEM.get(), 1);
+        give(p, net.minecraft.world.item.Items.BONE, 16);
+        give(p, net.minecraft.world.item.Items.IRON_INGOT, 8);
+        give(p, net.minecraft.world.item.Items.CHARCOAL, 4);
+        for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), tier, "Redcrag");
+        return "You have two won weapons and what two more take";
     }
 
     private static String greatCity(ServerPlayer p) {

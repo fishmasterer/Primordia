@@ -102,10 +102,10 @@ public final class WeaponGameTests {
         UUID id = book(p).weapons().get(0).id();
         helper.assertTrue(Weapons.act(p, Act.WEAR, id, p.getUUID(), ""), "Worn");
         helper.assertFalse(Weapons.act(p, Act.SALVAGE, id, Util.NIL_UUID, ""), "Not taken apart while worn");
-        p.moveTo(p.getX() + 60, p.getY(), p.getZ());
+        p.moveTo(p.getX(), p.getY() + 100, p.getZ()); // up, since another test's Nest may stand to the side
         helper.assertTrue(Weapons.act(p, Act.TAKE_OFF, id, Util.NIL_UUID, ""), "Off anywhere");
         helper.assertFalse(Weapons.act(p, Act.SALVAGE, id, Util.NIL_UUID, ""), "Taken apart only at a Nest");
-        p.moveTo(p.getX() - 60, p.getY(), p.getZ());
+        p.moveTo(p.getX(), p.getY() - 100, p.getZ());
         int had = p.getInventory().countItem(Items.BONE);
         helper.assertTrue(Weapons.act(p, Act.SALVAGE, id, Util.NIL_UUID, ""), "Taken apart");
         helper.assertFalse(Weapons.act(p, Act.SALVAGE, id, Util.NIL_UUID, ""), "Once");

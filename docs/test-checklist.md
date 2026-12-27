@@ -7,6 +7,34 @@ If something else happens, press U, then Show, then Bug report, and say which st
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.41.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Shaping weapons
+
+Weapons for your arms, made of four pieces in the editor.
+
+**Set it up:** A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.
+
+- [ ] Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.
+  - **Should happen:** The weapon changes as you pick, and each number says what it was.
+- [ ] Press Try it, and put diamond on the post.
+  - **Should happen:** Your creature hits the post. Pierce loses less to armour than Cut.
+- [ ] Press Make, then Make it, then Wear it.
+  - **Should happen:** It says how well it came out. Your arms have the weapon in the world too, and your plain blows hit harder with an empty hand.
+- [ ] Press a dark piece of tier II. Then open Yours and take a weapon apart.
+  - **Should happen:** The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in.
+- [ ] Beat a raid on your tribe, or a rival chief for the first time.
+  - **Should happen:** A message says you won a weapon. It is under Yours.
+
 ## 0.39.0
 
 ### Every time

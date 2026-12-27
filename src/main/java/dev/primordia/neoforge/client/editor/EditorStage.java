@@ -170,7 +170,8 @@ final class EditorStage {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.disableCull();
-        creature(view, boxes, look, genome, StageLight.of(setting, hour), List.of(), new Vec3(1, 0, 0), new Vec3(0, 0, 1));
+        Vec3 right = row(view, 0, 1);
+        creature(view, boxes, look, genome, StageLight.of(setting, hour), List.of(), right, right.cross(Vec3.UP).normalize());
         RenderSystem.enableCull();
     }
 

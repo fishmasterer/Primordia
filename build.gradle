@@ -297,7 +297,7 @@ tasks.register('weaponSheet', JavaExec) {
     description = 'Draws every weapon piece on a body to one PNG (software rasteriser).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.WeaponSheet'
-    args = [project.findProperty('out') ?: "${buildDir}/weapons.png"]
+    args = [project.findProperty('out') ?: "${buildDir}/weapons.png"] + (project.hasProperty('designs') ? [project.property('designs')] : [])
 }
 tasks.register('battleTests', JavaExec) {
     group = 'verification'

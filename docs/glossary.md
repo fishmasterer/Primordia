@@ -105,6 +105,11 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
+| Weapon | What a pair of arms wears in place of its claws, made in the Shape view of four pieces: a Blade, a Knuckle, a Bone and a Spur. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
+| Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
+| Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
+| Carving skill | How well you make weapons, 20 to 100: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Squad | Up to eight guards who train, fight and are paid together, in your town or a rival city | platoon, unit |
