@@ -1147,8 +1147,7 @@ public final class TownGameTests {
         // cities that were built or met. Start from no cities in reach, so this ring is all new ones.
         for (var c : java.util.List.copyOf(data.all()))
             if (c.dim().equals(town.hall().dim()) && c.distanceTo(town.hall().x(), town.hall().z())
-                    < dev.primordia.core.civ.rival.RivalCityRules.BANDS.get(dev.primordia.core.civ.rival.RivalCityRules.BANDS.size() - 1).to()
-                    + dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING)
+                    < data.rings().edge() + dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING)
                 dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, c.id());
 
         java.util.List<UUID> ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
@@ -1158,8 +1157,8 @@ public final class TownGameTests {
         for (UUID id : ring) {
             var c = data.get(id).orElseThrow();
             cities.add(c);
-            var band = dev.primordia.core.civ.rival.RivalCityRules.bandAt(c.distanceTo(town.hall().x(), town.hall().z())).orElseThrow();
-            perBand[dev.primordia.core.civ.rival.RivalCityRules.BANDS.indexOf(band)]++;
+            var band = data.rings().at(c.distanceTo(town.hall().x(), town.hall().z())).orElseThrow();
+            perBand[data.rings().bands().indexOf(band)]++;
             // A city another town's ring made keeps its own level; a new one starts at its band's.
             helper.assertTrue(c.level() >= c.ringLevel(), "A city never starts below its ring level");
             helper.assertTrue(!c.placed() && !c.met() && c.wants().size() == 3, "Not built yet, not met, with a board");
