@@ -38,12 +38,25 @@ public final class Pictures implements AutoCloseable {
     /** What is held for one key: its place in the texture, and what it was drawn with. */
     private record Tile(int slot, Object with) {}
 
-    /** Pixels along the texture and along one picture in it. */
-    private static final int SIDE = 2048, TILE = 128, ROW = SIDE / TILE;
+    /** Pixels along the texture. */
+    private static final int SIDE = 2048;
     /** The share of its tile a picture fills: a model that is turned can reach past its square. */
     private static final float FILL = 0.75f;
     /** Time a frame may spend making pictures, and how long a change has to be over before they are made again. */
     private static final long BUDGET_NANOS = 3_000_000, STILL_MS = 150;
+
+    /** Pixels along one picture in it, and how many lie side by side. */
+    private final int tile, row;
+
+    public Pictures() {
+        this(128);
+    }
+
+    /** With pictures this many pixels large: 128, or a larger power of two for those shown larger. */
+    public Pictures(int tile) {
+        this.tile = tile;
+        row = SIDE / tile;
+    }
 
     /** Oldest use first, so the one not seen for longest makes room. */
     private final Map<Object, Tile> tiles = new LinkedHashMap<>(64, 0.75f, true);
@@ -85,7 +98,7 @@ public final class Pictures implements AutoCloseable {
         Tile t = tiles.get(key);
         if (t == null || !t.with().equals(with)) wanted.put(key, painter);
         if (t == null) return;
-        float half = px / FILL / 2, u = (float) (t.slot() % ROW) / ROW, v = 1 - (float) (t.slot() / ROW) / ROW, d = 1f / ROW;
+        float half = px / FILL / 2, u = (float) (t.slot() % row) / row, v = 1 - (float) (t.slot() / row) / row, d = 1f / row;
         Matrix4f m = g.pose().last().pose();
         RenderSystem.setShaderTexture(0, texture.getColorTextureId());
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
@@ -118,18 +131,18 @@ public final class Pictures implements AutoCloseable {
     private void make(Object key, Painter painter) {
         Tile was = tiles.get(key);
         int slot = was != null ? was.slot() : tiles.size();
-        if (slot >= ROW * ROW) {
+        if (slot >= row * row) {
             var oldest = tiles.entrySet().iterator();
             slot = oldest.next().getValue().slot();
             oldest.remove();
         }
-        int x = slot % ROW * TILE, y = slot / ROW * TILE;
-        RenderSystem.enableScissor(x, SIDE - y - TILE, TILE, TILE);
+        int x = slot % row * tile, y = slot / row * tile;
+        RenderSystem.enableScissor(x, SIDE - y - tile, tile, tile);
         RenderSystem.clearColor(0, 0, 0, 0);
         RenderSystem.clearDepth(1);
         RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         GuiGraphics g = new GuiGraphics(Minecraft.getInstance(), Minecraft.getInstance().renderBuffers().bufferSource());
-        painter.paint(g, x + TILE / 2, y + TILE / 2, (int) (TILE * FILL));
+        painter.paint(g, x + tile / 2, y + tile / 2, (int) (tile * FILL));
         g.flush();
         RenderSystem.disableScissor();
         tiles.put(key, new Tile(slot, with));

@@ -936,6 +936,42 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    /** One player at a time changes a vehicle at a pad, and others are told who it is. */
+    @GameTest(template = "floor", batch = "vehicle_bench")
+    public static void onePlayerAtATimeWorksAtAPad(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), mate = TestPlayers.mock(helper);
+        BlockPos at = helper.absolutePos(YARD);
+        VehicleWorkshopBlockEntity be = yard(helper, p);
+        mate.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+        Town t = town(helper, p, true);
+        try {
+            dev.primordia.neoforge.team.Teams.offer(p, mate);
+            dev.primordia.neoforge.team.Teams.offer(mate, p);
+            String cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS)).encode();
+            Vehicles.action(p, at, WorkshopPayloads.Action.EDIT, cart, null);
+            helper.assertTrue(Vehicles.view(p, at).pad().worker().isEmpty() && Vehicles.view(mate, at).pad().worker().equals(p.getGameProfile().getName()), "The other one is told who works there");
+            Vehicles.action(mate, at, WorkshopPayloads.Action.EDIT, cart, null);
+            Vehicles.action(mate, at, WorkshopPayloads.Action.BUILD, cart, null);
+            helper.assertTrue(be.building().isEmpty() && !Vehicles.view(mate, at).pad().worker().isEmpty(), "Who comes second neither takes the pad nor builds on it");
+            Vehicles.action(mate, at, WorkshopPayloads.Action.LEAVE, "", null);
+            helper.assertTrue(!Vehicles.view(mate, at).pad().worker().isEmpty(), "Nor sends the first one away");
+            Vehicles.action(p, at, WorkshopPayloads.Action.LEAVE, "", null);
+            helper.assertTrue(Vehicles.view(mate, at).pad().worker().isEmpty(), "It is free once the first has left");
+            Vehicles.action(mate, at, WorkshopPayloads.Action.EDIT, cart, null);
+            helper.assertTrue(!Vehicles.view(p, at).pad().worker().isEmpty(), "And then the other's");
+            Vehicles.action(mate, at, WorkshopPayloads.Action.LEAVE, "", null);
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            var bench = new WorkshopPayloads.Bench(at, "Someone", cart);
+            WorkshopPayloads.Bench.STREAM_CODEC.encode(buf, bench);
+            helper.assertTrue(WorkshopPayloads.Bench.STREAM_CODEC.decode(buf).equals(bench), "The message reads back");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(p);
+            noYard(helper);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** A wreck is remembered with its design, and built again from there. */
     @GameTest(template = "floor", batch = "vehicle_lost", timeoutTicks = 200)
     public static void aLostVehicleIsBuiltAgain(GameTestHelper helper) {
@@ -979,6 +1015,8 @@ public final class VehicleGameTests {
             helper.assertTrue(v.design().equals(cart) && v.plate().rebuilt() == 1 && data.lost(t.id()).isEmpty(), "With its name and its record, and no longer lost");
             for (int i = 0; i < 25; i++) data.lose(t.id(), new dev.primordia.neoforge.civ.vehicle.LostVehicle(new UUID(0, i), java.util.Optional.empty(), cart.encode(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), at), "", i, List.of()));
             helper.assertTrue(data.lost(t.id()).size() == 20 && data.lost(t.id()).get(0).day() == 24, "The oldest are forgotten first");
+            Vehicles.action(p, at, WorkshopPayloads.Action.FORGET, "", new UUID(0, 24));
+            helper.assertTrue(data.lost(t.id()).size() == 19 && data.lost(t.id()).get(0).day() == 23, "And one the player is done with");
             v.discard();
             noYard(helper);
             cleanUp(helper, t);
