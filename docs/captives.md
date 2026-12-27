@@ -27,7 +27,8 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 
 - **Take them in:** the gold + on the Party screen makes those who offered into troops of the party or garrison, for nothing.
 - **Sell them** to any city or village: speak to its chief with the party beside you. It pays half the recruit price of their tier
-  (`docs/squads.md`), their own city all of it, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`).
+  (`docs/squads.md`), their own city all of it, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`)
+  and comes out of the city's market purse (`docs/city-prices.md`), which trade spends too: with that empty it buys no more until morning.
 - **Let them go.**
 
 ## On the screen

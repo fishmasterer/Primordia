@@ -7,6 +7,7 @@ import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.civ.Town;
+import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.money.Money;
@@ -20,7 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Selling captives to a city (docs/captives.md): the Party screen with the city on its other side. What it pays goes to the town's fund. */
+/** Selling captives to a city (docs/captives.md): the Party screen with the city on its other side. What it pays comes out of its market keeper's purse and goes to the town's fund. */
 public final class Ransoms {
     private Ransoms() {}
 
@@ -70,6 +71,7 @@ public final class Ransoms {
     static void pay(ServerPlayer p, Town t, RivalCity c, Captives sold) {
         if (sold.isEmpty()) return;
         int n = price(sold, c.id());
+        Markets.pay(p.server, c, -n);
         Money.earnFund(p.server, t.id(), n, MoneyRules.RANSOM);
         Notify.bar(p, Notify.Tone.NEWS, "civ.ransom.sold", sold.size(), Money.text(n));
     }

@@ -403,6 +403,7 @@ public final class PartyScreen extends Screen {
     private String problem() {
         if (draft.party().isEmpty() && !draft.held().isEmpty()) return Tidepool.tr("party.unguarded");
         if (draft.held().size() > Math.max(view.held().size(), CaptiveRules.party(draft.party().size()))) return Tidepool.tr("party.too_few_guards", CaptiveRules.GUARDS);
+        if (sold() > view.numbers().purse()) return Tidepool.tr("party.city_poor", view.buyer());
         int full = draft.jail().size() - Math.max(view.jail().size(), view.numbers().jailMost());
         if (!sells() && full > 0) return Tidepool.tr("party.jail_over", full);
         int over = draft.other().size() - Math.max(view.garrison().size(), view.numbers().garrisonMost());
@@ -499,7 +500,7 @@ public final class PartyScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("party.title"), f.cx(), f.y() + 4);
         head(g, true, Tidepool.tr(captives ? "party.captives.yours" : "party.yours"));
-        if (sells()) T.heading(g, font, Tidepool.fitTitle(font, Tidepool.tr("party.captives.buyer", view.buyer()), column(false).w()), column(false).x(), column(false).y(), column(false).w());
+        if (sells()) buyer(g);
         else if (garrison()) head(g, false, "");
         heroes(g, true, view.heroes());
         if (captives) jail(g);
@@ -519,6 +520,17 @@ public final class PartyScreen extends Screen {
         if (says == null) for (Hover h : hovers) if (h.at().contains(mx, my)) says = h.lines().get();
         if (says == null) for (Row r : rows) if (r.card().lit(mx, my) && (r.card().isMouseOver(mx, my) || getFocused() == r.card())) says = about(r.s(), r.mine());
         if (says != null) T.tooltip(g, font, says.stream().filter(s -> !s.isEmpty()).toList(), mx, my, width, height);
+    }
+
+    /** Who buys, and what they can still spend today. */
+    private void buyer(GuiGraphics g) {
+        Tidepool.Rect c = column(false);
+        int left = view.numbers().purse() - sold();
+        String purse = Tidepool.tr("party.captives.purse", Tidepool.number(left));
+        int w = font.width(purse);
+        T.heading(g, font, Tidepool.fitTitle(font, view.buyer(), c.w() - w - 10), c.x(), c.y(), c.w() - w - 6);
+        Tidepool.right(g, font, purse, c.right(), c.y() + 1, left < 0 ? BAD : T.text(), false);
+        hovers.add(new Hover(new Tidepool.Rect(c.right() - w, c.y(), w, 10), () -> List.of(Tidepool.tr("party.captives.purse.why", view.buyer(), Tidepool.number(left)), Tidepool.tr("party.captives.purse.dawn"))));
     }
 
     /** What there is to know about captives, above those on the left. */

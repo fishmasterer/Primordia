@@ -120,7 +120,7 @@ final class PartyShots {
         List<PartyPayload.Up> ups = new ArrayList<>();
         for (Roster r : List.of(mine, town)) for (Squad s : r.stacks()) for (Troop to : s.troop().orElseThrow().next())
             ups.add(new PartyPayload.Up(s.species(), s.troop().orElseThrow().id(), to.id(), 50 * to.tier(), to == other ? List.of("barracks") : List.of()));
-        var n = new PartyPayload.Numbers(marshal ? 24 : 16, 48, 0, 12, 0, 12, 0, 140, 31, 1240, 5, 0xC4622D, marshal, 2, 0, 0, 16);
+        var n = new PartyPayload.Numbers(marshal ? 24 : 16, 48, 0, 12, 0, 12, 0, 140, 31, 1240, 5, 0xC4622D, marshal, 2, 0, 0, 16, 1200);
         Captives held = new Captives(new Roster(List.of(foes(2, "grass_levy", 4), foes(1, "spitter", 2))), new Roster(List.of(foes(2, "grass_levy", 2)))),
                 jail = new Captives(new Roster(List.of(foes(1, "marsh_levy", 5))), new Roster(List.of(foes(1, "marsh_levy", 1))));
         boolean sells = apart.equals("ransom");

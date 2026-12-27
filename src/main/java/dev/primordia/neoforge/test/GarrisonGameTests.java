@@ -617,8 +617,13 @@ public final class GarrisonGameTests {
         helper.getLevel().addFreshEntity(chief);
         int fund = Money.fund(server, at.town.id());
         dev.primordia.neoforge.civ.war.Ransoms.open(at.p, rivals.get(city.id()).orElseThrow(), chief);
-        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "Two are sold");
         int each = dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.war.CaptiveRules.ransom(one, city.id()));
+        var buyer = rivals.get(city.id()).orElseThrow();
+        dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each - 1);
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "The city can't pay for two today");
+        dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, buyer, 2 * each);
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(captive(PartyDraft.What.HAND_OVER, true, one, 2))), "Two are sold");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.purse(server, buyer) == 0, "and its purse is empty");
         helper.assertTrue(each > 0 && Money.fund(server, at.town.id()) == fund + 2 * each && Armies.of(at.p).orElseThrow().captives().size() == 1 && at.garrison().jail().size() <= 1, "and their own city pays the whole price for each: " + each);
         chief.discard();
 
