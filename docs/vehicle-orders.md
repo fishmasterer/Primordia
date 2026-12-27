@@ -11,7 +11,7 @@ same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do.
 | --- | --- | --- |
 | Follow me; Park and work it; Climb down | any | as before |
 | I'll show you where | any | the next use of the whistle within 64 blocks sends it to that place, or at that foe if it has a bolt thrower |
-| Go home | any | to its Workshop, or for a boat the water it left from; the crew climbs down |
+| Go home | any | to its Workshop's pad, or beside that where it is taken, or for a boat the water it left from; the crew climbs down |
 | Attack a city | Military | one the town besieges; a ram goes to the nearest gate |
 | Defend a city | Military | one the town holds |
 | Preach at a city | Missionary | until the city is won or stops listening, then home (`docs/preaching.md`) |
