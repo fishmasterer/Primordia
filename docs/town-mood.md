@@ -3,13 +3,13 @@
 How the citizens of a player's town feel, 0 to 100, with 50 as neutral. The rules are in `core/civ/mood`
 (`TownMood`: what makes a mood and what it does; `MoodState`: what is kept from day to day). The world side is
 `neoforge/civ/Moods`. Players see it as one of five
-faces on the Town Hall's first page and its **Mood** page; the number is on hover.
+faces, and as **Loyalty** on the town sheet (`docs/town-sheet.md`), which lists what makes it.
 
 Mood is not Cheer. Cheer is money the bell spends; mood is never spent. A festival raises both.
 
 ## What makes it
 
-Every line is on the Mood page, with a tooltip. The target is 50 plus all lines; at each dawn of a day a member was
+Every line is on the sheet under Loyalty, with a tooltip. The target is 50 plus all lines; at each dawn of a day a member was
 on, the mood moves a fifth of the way to it.
 
 | Line | Gives |
@@ -25,6 +25,7 @@ on, the mood moves a fifth of the way to it.
 | Street party | +5 for 2 days |
 | Anthem | +2 for a town with a tune of its own (`docs/anthem.md`) |
 | Governor | +1 to +5 by the hero who governs it (`docs/heroes.md`). The line is there only while one does |
+| Builders' feast | +1 for each idle builder while the town's standing work is Feast, +5 at most |
 
 Links carry money too: a Market by a House, and a Workshop by a Market, earn 50 credits a day each; a Temple by a
 Workshop is one unhappy point. Spore's own are the Works by a House (money: `docs/town-income.md`),
@@ -66,7 +67,7 @@ party or festival it is **doubled** while the mood is over 50. During a riot it 
 - After a whole day Angry, or three Weary or worse, a fifth of the citizens (two at least, never guards) stop work
   from noon to dusk and stand round the Hall with signs. Use one to hear what they want.
 - They go home when it is put right, at a street party or a festival, or when the leader or a steward promises it
-  (sneak-use a protester, or the Mood page). A promise not kept in 2 days costs 10 mood.
+  (sneak-use a protester, or the town sheet). A promise not kept in 2 days costs 10 mood.
 - After three days of protest that a member was near enough to see, the town riots until the second dusk.
 - A street party costs 20 food and 1,500 credits (fund or purse), once every 3 days, not in a riot.
 

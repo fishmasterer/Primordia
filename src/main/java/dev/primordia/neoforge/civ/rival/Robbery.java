@@ -223,7 +223,7 @@ public final class Robbery {
         double roll = forTestsForce ? 0 : rng.nextDouble();
         // A town route has no road grade of its own: robbed as often as a trail.
         TradeRoute.Grade grade = c.town() ? TradeRoute.Grade.TRAIL : TradeRoutes.grade(server, c.id(), town);
-        if (!RobberyRules.robs(grade, roll) || Captains.drivesOff(server, town, c.id())) return;
+        if (!RobberyRules.robs(grade, roll, dev.primordia.neoforge.civ.TownSheets.security(server, town)) || Captains.drivesOff(server, town, c.id())) return;
         Optional<String> item;
         if (c.town()) item = dev.primordia.neoforge.civ.TownTrade.pick(stores, dev.primordia.neoforge.civ.TownTrade.wants(server, c.id()));
         else {

@@ -32,6 +32,8 @@ public final class ApexDesigns {
     /** Hush's, Scald's and Brumal's. */
     public static final ResourceLocation HUSH = ResourceLocation.fromNamespaceAndPath("primordia", "apex/hush.json");
     public static final ResourceLocation SCALD = ResourceLocation.fromNamespaceAndPath("primordia", "apex/scald.json");
+    public static final ResourceLocation VERDANCE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/verdance.json");
+    public static final ResourceLocation KILN = ResourceLocation.fromNamespaceAndPath("primordia", "apex/kiln.json");
     public static final ResourceLocation BRUMAL = ResourceLocation.fromNamespaceAndPath("primordia", "apex/brumal.json");
 
     /** The species id of an apex design: every apex of a kind is the same species. */

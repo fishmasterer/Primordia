@@ -89,12 +89,12 @@ public final class Hud {
 
     static void render(GuiGraphics g, Minecraft mc) {
         if (mc.player == null || mc.player.isSpectator()) return;
+        if (PoolView.breath()) return; // the first look at land is only that
         Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
-            // A Spawnling has no pack, abilities or goals yet: just the growth meter, DNA and diet.
-            TidePoolHud.render(g, font);
-            dna(g, font, mc, w, h);
+            // A Spawnling has no pack, abilities or goals yet: just its growth and DNA, and its diet.
+            TidePoolHud.render(g);
             diet(g, mc, w, h);
             prompt(g, font, mc, w, h);
             return;
@@ -287,18 +287,23 @@ public final class Hud {
         Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), bx + 39, by + 9, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
     }
 
+    /** Whether a screen lies over the HUD: any but the chat, which leaves the top free. */
+    static boolean covered(Minecraft mc) {
+        return mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
+    }
+
     // ---- goal line -----------------------------------------------------------------------------------------
 
     /**
      * Spore's mission line: the next goal as one line of text at the top centre, with a pip per step (or a slim bar
      * for big counts), and no box. It steps aside while a befriending encounter or a ship's key
-     * hints hold the top of the screen. The other goals and the daily instincts are in the journal; a finished instinct
+     * hints hold the top of the screen, for the recap card of a stage change, and behind an open screen. The other goals and the daily instincts are in the journal; a finished instinct
      * shows a short pop-up.
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
-        if (battling()) return;
+        if (battling() || covered(Minecraft.getInstance())) return;
         var list = ClientState.hud.goals();
-        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys()) {
+        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing()) {
             int y = Math.max(6, bossBottom + 4);
             // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
             HudStatePayload.Goal stage = ClientState.hud.stage();

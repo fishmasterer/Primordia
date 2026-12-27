@@ -457,7 +457,9 @@ public final class FightModel {
             case "snowy" -> Signature.WHITEOUT;
             case "soul_sand" -> Signature.DEATH_GLIDE;
             case "selke" -> Signature.PULL_BITE;
-            case "loft" -> Signature.DIVE_RAKE;
+            case "loft" -> Signature.STORMCIRCLE;
+            case "verdance" -> Signature.FALSE_LIGHTS;
+            case "kiln" -> Signature.REFORGED;
             case "hush" -> Signature.LIGHTS_OUT;
             case "scald" -> Signature.ERUPTION;
             case "brumal" -> Signature.HERD_MEMORY;

@@ -48,7 +48,7 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Standing | You and a wild species | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied |
 | Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
-| Loyalty | A city you hold | 0 to 100, its one bar | "loyalty" |
+| Loyalty | Your town, or a city you hold | 0 to 100 | "loyalty". Your town's is its citizens' mood; a held city's is its one bar |
 | Bar (of a city) | Your town and a city it doesn't hold | One bar, 0 to 100, filled in the colour of the way you are furthest along, with the other two as marks on it | "Trade", "Influence", "Force"; never "loyalty" |
 | Pull | Your town and the cities round it | Its own scale, on the Influence line at the Hall | "pull on rival cities"; "renown" is only its name in code |
 
@@ -142,6 +142,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
 | War wagon | The one vehicle a walled city sends out of a side gate, once an assault, against a ram or siege tower | tank, sortie |
 | Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved or refitted | vehicle editor, garage |
+| Pad (of a Workshop) | The 9 by 11 blocks before a Vehicle Workshop where a vehicle is built, changed, mended and scrapped | platform, garage |
+| Tow home (a vehicle) | Calling an idle vehicle back to the Workshop's pad | recall, summon |
+| Trial; Try it | A minute's drive of a design before it is paid for | test drive |
 | Garage | A player's own saved vehicle designs, 60 at most. Not a place | blueprint book, hangar |
 | Town's shelf | The vehicle designs a town's members share, 200 at most. The leader can lock one | blueprint book, town garage |
 | Lost vehicle | One that was wrecked, remembered so that it can be built again | wreck (that is what lies where it stood) |
@@ -211,7 +214,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
-| City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats, security |
+| Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Loyalty, Security and Militia. Security is how well its guards watch a town, 0 to 100. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
+| City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; the chief of that city. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
 | War map; plan | The Atlas's War page, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
@@ -306,7 +310,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Sanctuary | The one Living planet a town keeps for creatures of other worlds; a creature brought there **lives** in it (name is a placeholder) | zoo, reserve, exhibit |
 | Specimen | A creature aboard a ship, taking 3, 6 or 9 bay slots; it is **lifted** and **set down** | cargo, captive |
 | Pilot, gunner, operator | The first three seats of a ship: the owner, who may do everything; a teammate who fires the weapons; a teammate with Voyage's tools who works the rest | captain, co-pilot |
-| Survey Lens | The Voyage tool that writes a planet's species into the Journal's Planets tab, and points to its Waymark | scanner |
+| Survey Lens | The Voyage tool that writes a planet's species into the Journal, under Space, and points to its Waymark | scanner |
 | First | One of a planet's fixed rewards, paid once: landing, each species surveyed, the apex, the Waymark | mission, quest |
 | Part family | A planet's own parts (Hush: Lithic, Selke: Abyssal, Scald: Scoria, Brumal: Mammoth, Verdance: Mycel, Loft: Aerial; Fallow has none), sampled from its apex | set |
 | Spent, open | A creature resting after a big move, or stunned: its guards are off and hits do half as much again. On screen a boss is "spent" | vulnerable, weak phase |
@@ -418,7 +422,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Relic; set | A rare thing found on a planet, one of a set of five; a team finds each spot's once. A finished set pays once (names are placeholders) | artifact, collectible |
 | Adventure; party, site | A small mission on foot; the town or lone player it belongs to; the ruin or ship put out for it | quest, dungeon, instance |
 | Captain's gear; Shield Band, Jump Pack, Glider, Striders, Mender, Pack Caller | What a captain wears on foot beside armour, one piece each in the shield, movement and helper slots, in tiers I to III | equipment, gadget, implant |
-| Catalogue; card | The journal tab with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
+| Catalogue; card | The part of the Journal's Story with a card for everything a player has met or made; one card is one creature, outfit, hut, building, vehicle, ship, planet, star, empire or relic | Sporepedia, encyclopedia, collection |
 | Shared shelf | The Catalogue's list of designs players on this server chose to share | gallery, market |
 | Relic Case | The block that shows one relic | display case |
 | Hidden home | The quiet overworld-like planet every galaxy hides, with an empty camp; finding it gives a badge only | Earth, easter egg |
@@ -428,7 +432,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
 | Chief's power | One of the two powers a tribe's chief has from the order wheel, once a day each, until the tribe is a town: Ripening Rain, Sea's Bounty or Pit Snare by what they ate in the Tide Pool; Sky Blossoms, Wild Kin or Ember Pots by how they played the Creature stage (names are placeholders; `docs/powers.md`) | gift (a gift is given to a rival), spell |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
-| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
+| Deed | One thing done in Voyage that counts toward a badge. Also the Journal's shelf, under Space, for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
@@ -491,7 +495,7 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, and in Civilization any crew of the town: who on the inner ring, the order on the outer one. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
 | (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
-Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had
+Status and the Swim Editor open from the Journal's You page, and the team sits at the end of the companions there; they had
 keys B and K before 0.24.0.
 
 Key ids are saved in players' options files: rename labels, never ids.

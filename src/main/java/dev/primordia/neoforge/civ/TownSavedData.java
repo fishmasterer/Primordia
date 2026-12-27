@@ -13,6 +13,8 @@ import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.mood.MoodState;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.civ.sheet.StandingWork;
+import dev.primordia.core.civ.sheet.TownSheet;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -43,22 +45,23 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
 
     /**
      * Everything saved, immutable: towns, ledgers, buildings and Claim Posts per town, days a member was online, and
-     * each town's look when it isn't the timber look (TownForms), its mood, and the colour it
-     * chose.
+     * each town's look when it isn't the timber look (TownForms), its mood, the colour it
+     * chose, and what its sheet keeps.
      */
     public record Towns(Map<UUID, Town> towns, Map<UUID, TownGoods.Ledger> ledgers, Map<UUID, List<TownBuilding.Placed>> buildings,
                         Map<UUID, List<ClaimNodes.Post>> posts, Map<UUID, Long> onlineDays, Map<UUID, CityKit.Look> looks, Map<UUID, MoodState> moods,
-                        Map<UUID, Dress> dress) {
-        static final Towns EMPTY = new Towns(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+                        Map<UUID, Dress> dress, Map<UUID, TownSheet> sheets) {
+        static final Towns EMPTY = new Towns(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
-        Towns withTowns(Map<UUID, Town> m) { return m == towns ? this : new Towns(m, ledgers, buildings, posts, onlineDays, looks, moods, dress); }
-        Towns withLedgers(Map<UUID, TownGoods.Ledger> m) { return m == ledgers ? this : new Towns(towns, m, buildings, posts, onlineDays, looks, moods, dress); }
-        Towns withBuildings(Map<UUID, List<TownBuilding.Placed>> m) { return m == buildings ? this : new Towns(towns, ledgers, m, posts, onlineDays, looks, moods, dress); }
-        Towns withPosts(Map<UUID, List<ClaimNodes.Post>> m) { return m == posts ? this : new Towns(towns, ledgers, buildings, m, onlineDays, looks, moods, dress); }
-        Towns withOnlineDays(Map<UUID, Long> m) { return m == onlineDays ? this : new Towns(towns, ledgers, buildings, posts, m, looks, moods, dress); }
-        Towns withLooks(Map<UUID, CityKit.Look> m) { return m == looks ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, m, moods, dress); }
-        Towns withMoods(Map<UUID, MoodState> m) { return m == moods ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, looks, m, dress); }
-        Towns withDress(Map<UUID, Dress> m) { return m == dress ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, looks, moods, m); }
+        Towns withTowns(Map<UUID, Town> m) { return m == towns ? this : new Towns(m, ledgers, buildings, posts, onlineDays, looks, moods, dress, sheets); }
+        Towns withLedgers(Map<UUID, TownGoods.Ledger> m) { return m == ledgers ? this : new Towns(towns, m, buildings, posts, onlineDays, looks, moods, dress, sheets); }
+        Towns withBuildings(Map<UUID, List<TownBuilding.Placed>> m) { return m == buildings ? this : new Towns(towns, ledgers, m, posts, onlineDays, looks, moods, dress, sheets); }
+        Towns withPosts(Map<UUID, List<ClaimNodes.Post>> m) { return m == posts ? this : new Towns(towns, ledgers, buildings, m, onlineDays, looks, moods, dress, sheets); }
+        Towns withOnlineDays(Map<UUID, Long> m) { return m == onlineDays ? this : new Towns(towns, ledgers, buildings, posts, m, looks, moods, dress, sheets); }
+        Towns withLooks(Map<UUID, CityKit.Look> m) { return m == looks ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, m, moods, dress, sheets); }
+        Towns withMoods(Map<UUID, MoodState> m) { return m == moods ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, looks, m, dress, sheets); }
+        Towns withDress(Map<UUID, Dress> m) { return m == dress ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, looks, moods, m, sheets); }
+        Towns withSheets(Map<UUID, TownSheet> m) { return m == sheets ? this : new Towns(towns, ledgers, buildings, posts, onlineDays, looks, moods, dress, m); }
     }
 
     /**
@@ -129,6 +132,13 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
     ).apply(i, (town, colour, redress, land) -> Pair.of(town, new Dress(TownForms.COLOURS.contains(colour) ? colour : "", redress,
             land.flatMap(dev.primordia.core.civ.Land::named).map(dev.primordia.core.civ.Land::name).orElse("")))));
 
+    static final Codec<Pair<UUID, TownSheet>> SHEET = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
+            WorldCodecs.field(Codec.DOUBLE, "Security", TownSheet.UNSEEN).forGetter(p -> p.getSecond().security()),
+            WorldCodecs.field(Codec.STRING.xmap(StandingWork::byId, StandingWork::id), "Work", StandingWork.FIELDS).forGetter(p -> p.getSecond().work()),
+            WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Food", Map.of()).forGetter(p -> p.getSecond().food())
+    ).apply(i, (town, security, work, food) -> Pair.of(town, new TownSheet(security, work, food))));
+
     static final Codec<Pair<UUID, ClaimNodes.Post>> POST = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
             WorldCodecs.UUID.fieldOf("Id").forGetter(p -> p.getSecond().id()),
@@ -179,7 +189,7 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
 
     /**
      * {@code Towns}, {@code Ledgers}, flat {@code Buildings} and {@code Posts} lists, {@code OnlineDays}, {@code Looks},
-     * {@code Moods}, {@code Dress}, and {@code Version} 2 (the old field; the format's own version is in {@link SaveFormats#TOWNS}).
+     * {@code Moods}, {@code Dress}, {@code Sheets}, and {@code Version} 2 (the old field; the format's own version is in {@link SaveFormats#TOWNS}).
      */
     static final Codec<Towns> CODEC = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.field(WorldCodecs.list(TOWN), "Towns", List.of()).forGetter(d -> List.copyOf(d.towns().values())),
@@ -190,8 +200,9 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WorldCodecs.byName(CityKit.Look.class)), "Looks", Map.of()).forGetter(Towns::looks),
             WorldCodecs.field(WorldCodecs.list(MOOD), "Moods", List.of()).forGetter(d -> pairs(d.moods())),
             WorldCodecs.optional(WorldCodecs.list(DRESS), "Dress").forGetter(d -> Optional.of(pairs(d.dress())).filter(l -> !l.isEmpty())),
+            WorldCodecs.optional(WorldCodecs.list(SHEET), "Sheets").forGetter(d -> Optional.of(pairs(d.sheets())).filter(l -> !l.isEmpty())),
             WorldCodecs.field(Codec.INT, "Version", 2).forGetter(d -> 2)
-    ).apply(i, (towns, ledgers, buildings, posts, days, looks, moods, dress, version) -> {
+    ).apply(i, (towns, ledgers, buildings, posts, days, looks, moods, dress, sheets, version) -> {
         Map<UUID, Town> byId = new LinkedHashMap<>();
         towns.forEach(t -> byId.put(t.id(), t));
         Map<UUID, TownGoods.Ledger> books = new LinkedHashMap<>();
@@ -200,7 +211,9 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
         moods.forEach(p -> felt.put(p.getFirst(), p.getSecond()));
         Map<UUID, Dress> worn = new LinkedHashMap<>();
         dress.orElse(List.of()).forEach(p -> worn.put(p.getFirst(), p.getSecond()));
-        return new Towns(byId, books, group(buildings), group(posts), days, looks, felt, worn);
+        Map<UUID, TownSheet> kept = new LinkedHashMap<>();
+        sheets.orElse(List.of()).forEach(p -> kept.put(p.getFirst(), p.getSecond()));
+        return new Towns(byId, books, group(buildings), group(posts), days, looks, felt, worn, kept);
     }));
 
     public static final Kind<Towns, TownSavedData> KIND = WorldStore.kind(NAME, SaveFormats.TOWNS, CODEC, () -> Towns.EMPTY, TownSavedData::new);
@@ -292,6 +305,11 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
         return get().moods().getOrDefault(town, MoodState.NEW);
     }
 
+    /** What the town keeps for its sheet; what every town starts with for one that has none yet. */
+    public TownSheet sheet(UUID town) {
+        return get().sheets().getOrDefault(town, TownSheet.NEW);
+    }
+
     // ---- changes -------------------------------------------------------------------------------------------
 
     public void put(Town t) {
@@ -302,7 +320,8 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
         update(d -> d.withTowns(WorldCodecs.without(d.towns(), id)).withLedgers(WorldCodecs.without(d.ledgers(), id))
                 .withBuildings(WorldCodecs.without(d.buildings(), id)).withPosts(WorldCodecs.without(d.posts(), id))
                 .withOnlineDays(WorldCodecs.without(d.onlineDays(), id)).withLooks(WorldCodecs.without(d.looks(), id))
-                .withMoods(WorldCodecs.without(d.moods(), id)).withDress(WorldCodecs.without(d.dress(), id)));
+                .withMoods(WorldCodecs.without(d.moods(), id)).withDress(WorldCodecs.without(d.dress(), id))
+                .withSheets(WorldCodecs.without(d.sheets(), id)));
     }
 
     public void addBuilding(UUID town, TownBuilding.Placed b) {
@@ -354,6 +373,10 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
 
     public void putMood(UUID town, MoodState mood) {
         if (!mood.equals(get().moods().get(town))) update(d -> d.withMoods(WorldCodecs.with(d.moods(), town, mood)));
+    }
+
+    public void putSheet(UUID town, TownSheet sheet) {
+        if (!sheet.equals(sheet(town))) update(d -> d.withSheets(WorldCodecs.with(d.sheets(), town, sheet)));
     }
 
     public void putLedger(UUID town, TownGoods.Ledger ledger) {

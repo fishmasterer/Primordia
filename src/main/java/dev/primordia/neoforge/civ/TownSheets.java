@@ -1,0 +1,300 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownIncome;
+import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.folk.Trade;
+import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.civ.sheet.Security;
+import dev.primordia.core.civ.sheet.SheetRow;
+import dev.primordia.core.civ.sheet.SheetRow.Cause;
+import dev.primordia.core.civ.sheet.SheetRules;
+import dev.primordia.core.civ.sheet.StandingWork;
+import dev.primordia.core.civ.sheet.TownSheet;
+import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.rival.CitySheets;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
+import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.GuardPosts;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.job.JobToday;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.OpenTownHallPayload;
+import dev.primordia.neoforge.tribe.Alliances;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.work.Blueprints;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The sheet of a player's town (docs/town-sheet.md): its people, food, loyalty, security and militia, what each does by the next dawn and why, and
+ * what its builders do with nothing to build. The rules are in {@code core.civ.sheet}; {@link CitySheets} does the same for the cities.
+ */
+public final class TownSheets {
+    private TownSheets() {}
+
+    /** The jobs that bring food. */
+    private static final List<String> FOOD_JOBS = List.of(Roles.GATHERER, Roles.HUNTER, JobCatalogue.FISHER);
+
+    /**
+     * Server to client: open a sheet, or show the open one anew. {@code hall} is what the Hall knows, for the player's own town and the cities they
+     * look at from there; empty for a city looked up elsewhere.
+     */
+    public record Show(Optional<OpenTownHallPayload> hall, CompoundTag sheet) implements CustomPacketPayload {
+        public static final Type<Show> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_sheet"));
+        public static final StreamCodec<FriendlyByteBuf, Show> STREAM_CODEC = StreamCodec.of((b, m) -> {
+            b.writeOptional(m.hall, OpenTownHallPayload.STREAM_CODEC);
+            b.writeNbt(m.sheet);
+        }, b -> new Show(b.readOptional(OpenTownHallPayload.STREAM_CODEC), b.readNbt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public static void payloads(PayloadRegistrar r) {
+        r.playToClient(Show.TYPE, Show.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownSheetScreen.open(msg)));
+    }
+
+    // ---- security ----------------------------------------------------------------------------------------------------
+
+    /** Guards at home with a post on the town's land, and the rest of those at home who can fight. Those out with a party aren't at home. */
+    private record Guards(int posted, int others) {}
+
+    private static Guards guards(MinecraftServer server, Town t) {
+        int all = Garrisons.guards(server, t.id()), posted = Math.min(all, GuardPosts.manned(server, t, new Claimant(Claimant.SETTLEMENT, t.id())));
+        return new Guards(posted, all - posted);
+    }
+
+    private static int citizens(MinecraftServer server, UUID town) {
+        return TribeSavedData.get(server).get(town).map(Tribe::population).orElse(0);
+    }
+
+    private static double target(MinecraftServer server, Town t) {
+        Guards g = guards(server, t);
+        return Security.target(g.posted(), g.others(), citizens(server, t.id()));
+    }
+
+    /** How safe a town is now, 0 to 100. */
+    public static double security(MinecraftServer server, Town t) {
+        return TownSavedData.get(server).sheet(t.id()).security(target(server, t));
+    }
+
+    // ---- what builders do with nothing to build ----------------------------------------------------------------------
+
+    /** A town's builders while nothing is to be built: none as soon as there is. */
+    public static int idle(MinecraftServer server, UUID town) {
+        if (!WorkData.get(server).board().open(Owner.settlement(town)).isEmpty() || TownSavedData.get(server).buildings(town).stream().anyMatch(b -> !b.done())) return 0;
+        return TribeSavedData.get(server).get(town).map(t -> (int) t.members().stream().filter(m -> m.role().equals(Roles.BUILDER)).count()).orElse(0);
+    }
+
+    /** What they add of this work now: nothing when the town picked another. */
+    public static int gives(MinecraftServer server, Town t, StandingWork work) {
+        return TownSavedData.get(server).sheet(t.id()).work() == work ? work.gives(idle(server, t.id())) : 0;
+    }
+
+    /** Picks what they do. Returns whether this player may. */
+    public static boolean pick(ServerPlayer p, Town t, StandingWork work) {
+        if (!dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.BUILD)) return false;
+        TownSavedData data = TownSavedData.get(p.server);
+        data.putSheet(t.id(), data.sheet(t.id()).withWork(work));
+        return true;
+    }
+
+    // ---- the dawn ----------------------------------------------------------------------------------------------------
+
+    /** The dawn of a town's online day, before anybody eats: idle builders' work comes in, and security moves. Public for tests. */
+    public static void dawn(MinecraftServer server, Town t) {
+        TownSavedData data = TownSavedData.get(server);
+        int fields = gives(server, t, StandingWork.FIELDS), coin = gives(server, t, StandingWork.COIN);
+        if (fields > 0) Tribes.storeFood(server, t.id(), fields);
+        if (coin > 0) Money.earnFund(server, t.id(), CivTuning.money(coin), MoneyRules.STANDING);
+        Map<String, Integer> brought = new LinkedHashMap<>();
+        for (String job : FOOD_JOBS) {
+            int n = JobToday.yesterday(server, t.id(), job);
+            if (n > 0) brought.put(job, n);
+        }
+        data.putSheet(t.id(), data.sheet(t.id()).dawn(target(server, t), brought));
+    }
+
+    // ---- the sheet ---------------------------------------------------------------------------------------------------
+
+    /** Opens the sheet of the town whose Hall this is, or of the city {@code place}. */
+    static void open(ServerPlayer p, OpenTownHallPayload hall, Town t, String place) {
+        CompoundTag sheet = place.isEmpty() ? null : city(p, t, place).orElse(null);
+        Net.send(p, new Show(Optional.of(hall), sheet == null ? view(p, t) : sheet));
+    }
+
+    /** Opens the sheet of a city a town has met, from wherever the player reads about it. */
+    public static boolean openCity(ServerPlayer p, Town t, String place) {
+        Optional<CompoundTag> sheet = city(p, t, place);
+        sheet.ifPresent(s -> Net.send(p, new Show(Optional.empty(), s)));
+        return sheet.isPresent();
+    }
+
+    private static Optional<CompoundTag> city(ServerPlayer p, Town t, String place) {
+        try {
+            return CitySheets.view(p, t, UUID.fromString(place));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** The five rows of a town. Public for tests. */
+    public static List<SheetTags.Shown> rows(MinecraftServer server, Town t) {
+        Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
+        if (tribe == null) return List.of();
+        List<SheetTags.Shown> out = new ArrayList<>();
+        int eaters = Math.max(0, tribe.population() - Townsfolk.fed(server, tribe)), troops = Garrisons.of(server, t.id()).roster().size();
+        double loyalty = Moods.of(server, t.id()).mood(), then = Moods.enabled() ? Moods.tomorrow(server, t) : loyalty;
+        TownMood.Band band = Moods.enabled() ? TownMood.band(loyalty) : TownMood.Band.CONTENT;
+
+        boolean hungry = SheetRules.dry(tribe.food(), eaters) && tribe.starvingDays() + 1 >= TribeRules.STARVING_DAYS_TO_LEAVE;
+        int cap = tribe.cap(Tribes.maxMembers(server, t.id()));
+        SheetRow people = SheetRules.people(tribe.population(), Townsfolk.of(server, t.id()).coming(), Arrivals.stop(server, t), Arrivals.places(server, t), band,
+                Arrivals.comfortable(server, t.id()), hungry);
+        out.add(new SheetTags.Shown(people, cap, people.change() > 0 ? "people.come" : people.change() < 0 ? "people.leave" : "people.room",
+                people.change() == 0 ? Math.max(0, cap - tribe.population()) : (int) Math.abs(people.change()), "people", 0));
+
+        SheetRow food = SheetRules.food(tribe.food(), Tribes.foodCap(server, tribe), food(server, t), eaters, troops);
+        int days = (int) Math.min(99, Moods.foodDays(server, t));
+        out.add(new SheetTags.Shown(food, Tribes.foodCap(server, tribe), "food.days", days, "food", TribeRules.STARVING_DAYS_TO_LEAVE));
+
+        if (Moods.enabled()) out.add(new SheetTags.Shown(SheetRules.loyalty(loyalty, then, Moods.rows(server, t)), 100, "loyalty." + band.id(), 0, "loyalty", 0));
+
+        Guards g = guards(server, t);
+        SheetRow security = SheetRules.security(security(server, t), g.posted(), g.others(), tribe.population());
+        int needed = Security.needed(tribe.population());
+        out.add(new SheetTags.Shown(security, 100, g.posted() >= needed ? "security.enough" : "security.few", needed - g.posted(), "security",
+                (int) Math.round(100 * (1 - Security.losses(security.value())))));
+
+        int free = (int) tribe.members().stream().filter(m -> m.kin() && !m.role().equals(Roles.GUARD)).count();
+        SheetRow militia = SheetRules.militia(tribe.population(), Math.max(0, tribe.population() + (int) people.change()), free, loyalty, then, gives(server, t, StandingWork.DRILL));
+        out.add(new SheetTags.Shown(militia, tribe.population(), "militia.arms", 0, "militia", 0));
+        return out;
+    }
+
+    /** What comes into the store on a day like the last one, by where it is from. */
+    private static Map<String, Integer> food(MinecraftServer server, Town t) {
+        Map<String, Integer> last = TownSavedData.get(server).sheet(t.id()).food(), in = new LinkedHashMap<>();
+        // The day before says what a whole day brings. The first day there is only what came so far.
+        for (String job : FOOD_JOBS) in.put(job, last.isEmpty() ? JobToday.of(server, t.id(), job) : last.getOrDefault(job, 0));
+        in.put("fields", gives(server, t, StandingWork.FIELDS));
+        in.put("posts", TownSavedData.get(server).posts(t.id()).isEmpty() ? 0 : ClaimPosts.day(server, t).yields().getOrDefault(Resource.FOOD, 0));
+        int friends = 0;
+        for (RivalTribe r : Rivals.of(server, t.id())) if (r.won()) friends += r.routeFoodPerDay() + (Alliances.isAlly(server, r) ? r.friendGiftFood() : 0);
+        in.put("friends", friends);
+        return in;
+    }
+
+    /** What the next dawn does to the fund, by what it is from. Crates, chests and deals come on top. */
+    private static List<Cause> money(MinecraftServer server, Town t) {
+        TownSavedData data = TownSavedData.get(server);
+        List<TownBuilding.Placed> placed = data.buildings(t.id());
+        int rings = Towns.size(server, t).rings;
+        double pay = Moods.payAtDawn(server, t.id());
+        List<Cause> out = new ArrayList<>();
+        double hero = 1 + dev.primordia.neoforge.civ.hero.Heroes.income(server, t, t.id()); // as at dawn (Moods.dawn)
+        add(out, "works", (int) Math.round(hero * TownIncome.paid(TownIncome.works(placed, rings, citizens(server, t.id()), TownWards.of(server, t.id())), pay)));
+        add(out, "trade", (int) Math.round(hero * TownIncome.paid(TownIncome.trade(placed, rings), pay)) + Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL));
+        add(out, "cities", TownIncome.paid(RivalCities.pay(server, t), Moods.payWithoutParty(server, t)));
+        add(out, "coin", CivTuning.money(gives(server, t, StandingWork.COIN)));
+        double wages = Garrisons.of(server, t.id()).roster().stacks().stream().mapToDouble(s -> CivTuning.money(SquadRules.wage(s))).sum()
+                + Armies.all(server).stream().filter(a -> a.town().equals(t.id())).flatMap(a -> a.roster().stacks().stream()).mapToDouble(s -> CivTuning.money(SquadRules.wage(s))).sum();
+        add(out, "wages", -wages);
+        if (!data.posts(t.id()).isEmpty()) add(out, "posts", -CivTuning.money(ClaimPosts.day(server, t).upkeep()));
+        add(out, "vehicles", -CivTuning.money(VehicleSavedData.get(server).fleet(t.id()).size() * VehicleRules.UPKEEP_MONEY));
+        return out;
+    }
+
+    private static void add(List<Cause> out, String key, double n) {
+        if (n != 0) out.add(Cause.of(key, n));
+    }
+
+    /** Everything the sheet of the player's own town shows. Public for tests. */
+    public static CompoundTag view(ServerPlayer p, Town t) {
+        MinecraftServer server = p.server;
+        TownSavedData data = TownSavedData.get(server);
+        CompoundTag c = new CompoundTag();
+        c.putString("Id", "");
+        c.putString("Name", t.name());
+        c.putString("Kind", "town");
+        c.put("Places", places(server, t));
+        c.put("Rows", SheetTags.rows(rows(server, t)));
+        c.putInt("Fund", Money.fund(server, t.id()));
+        c.put("Money", SheetTags.causes(money(server, t)));
+        c.putBoolean("May", dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD));
+        c.putBoolean("Leads", t.leader().equals(p.getUUID()));
+        c.putInt("Colour", Garrisons.colour(server, t));
+        ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
+        c.put("Leader", SheetTags.person(leader != null ? leader.getGameProfile().getName() : dev.primordia.neoforge.civ.Roles.name(server, t.leader()),
+                leader == null ? Optional.empty() : dev.primordia.neoforge.form.Forms.get(leader).genome()));
+        Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast)
+                .ifPresent(m -> c.put("Marshal", SheetTags.person(m.getName().getString(), m.genome())));
+        c.putString("Work", data.sheet(t.id()).work().id());
+        c.putInt("Idle", idle(server, t.id()));
+        c.putInt("Builders", TribeSavedData.get(server).get(t.id()).map(x -> (int) x.members().stream().filter(m -> m.role().equals(Roles.BUILDER)).count()).orElse(0));
+        List<TownBuilding.Placed> rising = data.buildings(t.id()).stream().filter(b -> !b.done()).toList();
+        c.putInt("Rising", rising.size());
+        c.putInt("Planned", TownDrafts.of(server, t.id()).entries().size());
+        if (!rising.isEmpty()) {
+            TownBuilding.Placed b = rising.get(0);
+            c.putString("Building", b.kind().displayName);
+            c.putString("Effect", b.kind().effect);
+            Optional<WorkOrder> o = WorkData.get(server).board().get(b.order());
+            c.putDouble("Progress", o.flatMap(x -> Blueprints.get(x.blueprint()).map(bp -> x.progress(Building.steps(bp, x.turns()).size()))).orElse(0.0));
+            c.putString("Waits", o.filter(x -> x.status() == WorkOrder.Status.WAITING).map(WorkOrder::waitingFor).orElse(""));
+        }
+        return c;
+    }
+
+    /** The town and the cities it holds, in the order the arrows go. */
+    public static ListTag places(MinecraftServer server, Town t) {
+        ListTag l = new ListTag();
+        CompoundTag own = new CompoundTag();
+        own.putString("Id", "");
+        own.putString("Name", t.name());
+        l.add(own);
+        for (var h : dev.primordia.neoforge.civ.rival.Governors.ledger(server, t)) {
+            CompoundTag c = new CompoundTag();
+            c.putString("Id", h.id());
+            c.putString("Name", h.name());
+            l.add(c);
+        }
+        return l;
+    }
+}

@@ -9,6 +9,7 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.mood.MoodState;
 import dev.primordia.core.civ.mood.MoodValue;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.civ.sheet.StandingWork;
 import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.job.DayRoutine;
 import dev.primordia.core.job.JobCatalogue;
@@ -154,7 +155,7 @@ public final class Moods {
                 foodDays(server, t),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed, TownWards.of(server, t.id()))), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
-                dev.primordia.neoforge.vanilla.TownTies.golems(server, t), dev.primordia.neoforge.civ.hero.Heroes.loyalty(server, t, t.id()));
+                dev.primordia.neoforge.vanilla.TownTies.golems(server, t), TownSheets.gives(server, t, StandingWork.FEAST), dev.primordia.neoforge.civ.hero.Heroes.loyalty(server, t, t.id()));
     }
 
     /** Days the town's food store lasts. */
@@ -241,6 +242,16 @@ public final class Moods {
     private static void tell(MinecraftServer server, Town t, String key, Object... args) {
         Notify.eventAll(server, RivalCities.members(server, t).stream().filter(m -> server.getPlayerList().getPlayer(m) != null).toList(),
                 "town", "civ.mood." + key, args);
+    }
+
+    /** The mood after the next dawn if nothing changes till then. */
+    public static double tomorrow(MinecraftServer server, Town t) {
+        return of(server, t.id()).dawn(needs(server, t), online(server, t.id()) + 1, Arrivals.comfortable(server, t.id())).state().mood();
+    }
+
+    /** What the dawn's money is multiplied by: today's mood pays for today. */
+    static double payAtDawn(MinecraftServer server, UUID town) {
+        return enabled() ? of(server, town).pay(online(server, town), false) : 1;
     }
 
     static Component bandName(TownMood.Band b) {

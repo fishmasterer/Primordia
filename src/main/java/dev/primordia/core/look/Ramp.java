@@ -31,8 +31,8 @@ public final class Ramp {
         out[MID] = rgb(h, s, v);
         out[LIGHT] = rgb(turn(h, WARM, 12), clamp(s - 0.07, 0, 1), clamp(v + 0.12, 0, 1));
         out[HIGHLIGHT] = rgb(turn(h, WARM, 22), clamp(s - 0.15, 0, 1), clamp(v + 0.24, 0, 1));
-        out[SHADOW] = rgb(turn(h, COOL, 18), clamp(s + 0.07, 0, 1), v * 0.78);
-        out[DEEP] = rgb(turn(h, COOL, 34), clamp(s + 0.12, 0, 1), v * 0.58);
+        out[SHADOW] = rgb(turn(h, COOL, h < 70 ? 5 : 16), clamp(s + 0.05, 0, 1), v * 0.76);
+        out[DEEP] = rgb(turn(h, COOL, h < 70 ? 9 : 30), clamp(s + 0.06, 0, 1), v * 0.53);
         return out;
     }
 

@@ -46,5 +46,5 @@ doubles the Works' pay only.
 
 **Days.** Everything daily is paid at dawn of a day a member was on. An offline town earns nothing and loses nothing.
 
-The Hall's page shows what the Works earn, the building ghost shows it before you place one, and the fund's list names each
+Each day on the town sheet shows what the Works earn, the building ghost shows it before you place one, and the fund's list names each
 source.

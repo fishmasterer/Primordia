@@ -17,11 +17,27 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
         this(partId, geo, texture, mask, glow, PartAnim.NONE);
     }
 
-    /** Mask channel per pixel: 0 base, 1 accent, 2 detail, 3 fixed, -1 clear. */
+    /** The colours an iris may have. */
+    private static final int[] IRIS = {0xF2B632, 0xE8622A, 0x8FCB3A, 0x4FB8E0, 0xE9D24A, 0x5FD0A0};
+
+    /** A creature's own eye colour: drawn by its seed from those that stand out against its hide. */
+    public static int iris(int hide, long seed) {
+        int from = (int) Math.floorMod(seed ^ seed >>> 17 ^ seed >>> 41, (long) IRIS.length);
+        double h = Ramp.hsv(hide)[0], s = Ramp.hsv(hide)[1];
+        for (int i = 0; i < IRIS.length; i++) {
+            int c = IRIS[(from + i) % IRIS.length];
+            double d = Math.abs(Ramp.hsv(c)[0] - h);
+            if (s < 0.25 || Math.min(d, 360 - d) > 35) return c;
+        }
+        return IRIS[from];
+    }
+
+    /** Mask channel per pixel: 0 base, 1 accent, 2 detail, 3 fixed, 4 iris (white in the mask), -1 clear. */
     public int channel(int x, int y) {
         int m = mask.get(x, y);
         if (Img.alpha(m) == 0) return -1;
         int r = (m >> 16) & 255, g = (m >> 8) & 255, b = m & 255;
+        if (r > 127 && g > 127 && b > 127) return 4;
         if (r > 127) return 0;
         if (g > 127) return 1;
         if (b > 127) return 2;
@@ -42,7 +58,7 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
         if (lit != null) lit.blit(glow, 0, 0);
         List<GeoModel.Bone> bones = new ArrayList<>(geo.bones());
         for (GeoModel.Bone b : other.geo.bones()) {
-            List<GeoModel.Cube> cubes = b.cubes().stream().map(c -> new GeoModel.Cube(c.origin(), c.size(), c.u(), c.v() + down, c.inflate(), c.pivot(), c.rotation())).toList();
+            List<GeoModel.Cube> cubes = b.cubes().stream().map(c -> new GeoModel.Cube(c.origin(), c.size(), c.u(), c.v() + down, c.inflate(), c.pivot(), c.rotation(), c.px())).toList();
             String parent = b.parent() == null ? "socket" : other.geo.bone(b.parent()).isEmpty() ? b.parent() : prefix + b.parent();
             GeoModel.Bone now = new GeoModel.Bone(prefix + b.name(), parent, b.pivot(), b.rotation(), cubes);
             int at = 0;
@@ -68,6 +84,7 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
      */
     public Img colour(int[][] ramps, String pattern, long seed) {
         boolean carry = !partId.contains("mouth") && !partId.contains("eyes");
+        int[] iris = Ramp.of(iris(ramps[0][Ramp.MID], seed));
         Img out = new Img(texture.w(), texture.h());
         for (int y = 0; y < texture.h(); y++) {
             for (int x = 0; x < texture.w(); x++) {
@@ -75,7 +92,7 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
                 if (Img.alpha(t) < 128) continue;
                 int ch = channel(x, y);
                 if (ch == 0 && carry) ch = carried(pattern, seed, x, y);
-                int rgb = ch < 0 || ch == 3 ? t & 0xFFFFFF : Ramp.tone(ramps[ch], Ramp.toneOf((t >> 16) & 255));
+                int rgb = ch < 0 || ch == 3 ? t & 0xFFFFFF : Ramp.tone(ch == 4 ? iris : ramps[ch], Ramp.toneOf((t >> 16) & 255));
                 out.set(x, y, 0xFF000000 | rgb);
             }
         }
