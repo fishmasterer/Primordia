@@ -233,7 +233,7 @@ public final class SiegeGround {
         Optional<RivalCity> c = at(level, to.x, to.z).or(() -> at(level, from.x, from.z));
         if (c.isEmpty() || !Sieges.Geo.of(level.getServer(), c.get()).walled()) return Optional.empty();
         double x = c.get().x() + 0.5, z = c.get().z() + 0.5;
-        return SiegeLock.foot(from.x - x, from.z - z, to.x - x, to.z - z, RivalCityLayout.wallRing(c.get().size())).map(o -> {
+        return SiegeLock.foot(from.x - x, from.z - z, to.x - x, to.z - z, c.get().size()).map(o -> {
             if (x + o[0] == from.x && z + o[1] == from.z) return from;
             BlockPos at = BlockPos.containing(x + o[0], from.y, z + o[1]);
             level.getChunk(at); // the way there was flown over, so it is loaded or next to it
@@ -274,7 +274,7 @@ public final class SiegeGround {
     private static void landed(LivingFallEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !dropped.get().remove(p.getUUID())) return;
         Optional<RivalCity> c = at(p.level(), p.getX(), p.getZ());
-        if (c.isEmpty() || SiegeLock.side(p.getX() - (c.get().x() + 0.5), p.getZ() - (c.get().z() + 0.5), RivalCityLayout.wallRing(c.get().size())) == SiegeLock.Side.OUTSIDE) e.setCanceled(true);
+        if (c.isEmpty() || SiegeLock.side(p.getX() - (c.get().x() + 0.5), p.getZ() - (c.get().z() + 0.5), c.get().size()) == SiegeLock.Side.OUTSIDE) e.setCanceled(true);
     }
 
     // ---- the Wither ---------------------------------------------------------------------------------------------

@@ -438,7 +438,7 @@ public final class Rivals {
         Optional<int[]> middle = city != null ? Optional.of(new int[]{city.x(), city.z()}) : r.isFree() ? Optional.of(new int[]{level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getZ()})
                 : TribeSavedData.get(server).get(r.tribe()).map(t -> new int[]{t.totem().x(), t.totem().z()});
         if (middle.isEmpty()) return Optional.empty();
-        RivalsConfig ring = city != null ? Villages.RING : r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
+        RivalsConfig ring = city != null ? Villages.ring(server, city) : r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
         int[] unknown = null;
         int n = 0;
         for (RivalRules.Spot spot : RivalRules.round(ring, middle.get()[0], middle.get()[1], r.camp().x(), r.camp().z())) {

@@ -133,6 +133,7 @@ public final class CivTests {
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
+                case "castle" -> castle(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
@@ -878,8 +879,8 @@ public final class CivTests {
         RivalCityData data = RivalCityData.get(server);
         RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
         dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
-        // As rich as the town, which is what a ruler looks at most.
-        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
+        // As rich as the town, which is what a ruler looks at most; and so are the cities the town holds, which count with it.
+        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id()) || RivalCities.holder(server, x.id()).filter(t.id()::equals).isPresent()) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
         relation(server, t, c, 80);
         Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
         if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
@@ -1137,6 +1138,26 @@ public final class CivTests {
         throw new Refused(c.name() + " has water before all its gates");
     }
 
+    /** A castle of the nearest free city's lord, seen from before its gate, where a War Banner may be planted. */
+    private static String castle(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCityData data = RivalCityData.get(server);
+        ServerLevel level = Towns.levelOf(server, t);
+        RivalCity lord = city(server, t, false, CitySize.TOWN);
+        Optional<RivalCity> one = dev.primordia.neoforge.civ.rival.Castles.of(server, lord.id()).stream().findFirst();
+        if (one.isEmpty()) one = dev.primordia.neoforge.civ.rival.Castles.forTestsFound(level, lord);
+        RivalCity c = one.flatMap(x -> RivalCityWorld.buildNow(level, x.id())).orElseThrow(() -> new Refused("no ground near " + lord.name() + " takes a castle. Try Start as a new player"));
+        int out = dev.primordia.core.civ.CastlePlan.RING + CAMP;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(c.x(), 0, c.z() + out));
+        to(p, level, at);
+        p.setYRot(180);
+        friends(p, 3);
+        give(p, Sieges.WAR_BANNER.get().asItem(), 1);
+        return c.name() + " stands before you. Its lord rules " + lord.name();
+    }
+
     private static String dawnRaid(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
@@ -1243,7 +1264,7 @@ public final class CivTests {
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
     public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
-    public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
+    public static final List<String> SIZES = CitySize.TOWNS.stream().map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
         if (!PLACES.contains(where)) return NO + "use one of " + String.join(", ", PLACES);
@@ -1306,7 +1327,7 @@ public final class CivTests {
     public static String size(ServerPlayer p, String size) {
         int i = SIZES.indexOf(size);
         if (i < 0) return NO + "use one of " + String.join(", ", SIZES);
-        CitySize want = CitySize.values()[i];
+        CitySize want = CitySize.TOWNS.get(i);
         try {
             return want == CitySize.GREAT_CITY ? greatCity(p) : hall(p, town(p, want));
         } catch (Refused r) {

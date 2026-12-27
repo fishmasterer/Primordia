@@ -35,7 +35,7 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
     /** By plan, turn and size: these are asked for every tick. */
     @SuppressWarnings("unchecked")
     private static final List<Rect>[][][] PLANNED = new List[CityShape.values().length][4][CitySize.values().length];
-    private static final List<Rect> SQUARE_VILLAGE = square(CitySize.VILLAGE), SQUARE_CITY = square(CitySize.CITY);
+    private static final List<Rect> SQUARE_VILLAGE = square(CitySize.VILLAGE), SQUARE_CITY = square(CitySize.CITY), CASTLE = dev.primordia.core.civ.CastlePlan.covers();
 
     static {
         for (CityShape s : CityShape.values())
@@ -92,6 +92,7 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
 
     /** What the city covers at a size: all the ground in any of these. */
     public List<Rect> covers(CitySize size) {
+        if (size == CitySize.CASTLE) return CASTLE; // every castle stands on the one plan
         if (shape.isEmpty()) return size == CitySize.VILLAGE ? SQUARE_VILLAGE : SQUARE_CITY;
         return PLANNED[shape.get().ordinal()][turn][size.ordinal()];
     }
@@ -132,7 +133,7 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
      */
     public double wayOut(double dx, double dz, CitySize size) {
         double far = Math.hypot(dx, dz);
-        if (shape.isEmpty() || far < 1e-6) return reach(size);
+        if (shape.isEmpty() && size != CitySize.CASTLE || far < 1e-6) return reach(size);
         double out = 0;
         for (Rect r : covers(size)) {
             double[] x = crossing(dx / far, r.x0(), r.x1()), z = crossing(dz / far, r.z0(), r.z1());
@@ -154,6 +155,7 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
 
     /** The great gate first. A planned city has no wall gates before it is a city: its roads end at its edge below them. */
     public List<Gate> gates(CitySize size) {
+        if (size == CitySize.CASTLE) return List.of(new Gate(0, dev.primordia.core.civ.CastlePlan.RING, 0, 1));
         List<Gate> out = new ArrayList<>();
         if (shape.isEmpty()) {
             int r = size == CitySize.VILLAGE ? CityBuilder.VILLAGE_HALF : CityGrid.WALL;

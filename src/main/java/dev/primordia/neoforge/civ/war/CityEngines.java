@@ -135,7 +135,7 @@ public final class CityEngines {
     /** Who an engine may shoot at: the besiegers on foot, and the vehicles that are theirs or carry them. */
     static Predicate<LivingEntity> foe(Sieges.Siege s, Sieges.Geo g, Sieges.Night n) {
         return e -> {
-            if (!e.isAlive() || !EngineRules.outside(e.getX() - g.x() - 0.5, e.getZ() - g.z() - 0.5)) return false;
+            if (!e.isAlive() || g.out(e.getX() - g.x() - 0.5, e.getZ() - g.z() - 0.5) < 0) return false;
             if (e instanceof VehicleEntity v)
                 return !v.knockedOut() && (s.town.equals(v.town()) || v.getPassengers().stream().anyMatch(p -> n.attackers.contains(p.getUUID())));
             return n.attackers.contains(e.getUUID());

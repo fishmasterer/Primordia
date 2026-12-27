@@ -87,14 +87,20 @@ public final class Civilizations {
     }
 
     /** The civilization a city is in. */
-    public static Optional<Civilization> of(MinecraftServer server, UUID city) {
+    public static Optional<Civilization> of(MinecraftServer server, UUID place) {
+        UUID city = lordly(server, place);
         for (Civilization c : all(server)) if (c.has(city)) return Optional.of(c);
         return Optional.empty();
     }
 
+    /** For a castle the city of the lord who holds it, whose side it is on; itself for a city, and for a castle that is nobody's. */
+    public static UUID lordly(MinecraftServer server, UUID place) {
+        return RivalCityData.get(server).lord(place).orElse(place);
+    }
+
     /** The city whose chief settles war, peace, pacts and tribute for this one: its capital, or itself. */
     public static UUID seat(MinecraftServer server, UUID city) {
-        return of(server, city).map(Civilization::capital).orElse(city);
+        return of(server, city).map(Civilization::capital).orElseGet(() -> lordly(server, city));
     }
 
     public static boolean isSeat(MinecraftServer server, UUID city) {
@@ -103,7 +109,7 @@ public final class Civilizations {
 
     /** Whether two cities stand under one ruler. */
     public static boolean together(MinecraftServer server, UUID a, UUID b) {
-        return of(server, a).filter(c -> c.has(b)).isPresent();
+        return of(server, a).filter(c -> c.has(lordly(server, b))).isPresent();
     }
 
     /**

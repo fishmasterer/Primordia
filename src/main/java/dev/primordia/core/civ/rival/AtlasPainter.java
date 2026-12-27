@@ -54,6 +54,7 @@ public final class AtlasPainter {
                     "#wd#wwwww#w#dw#", "#ww#sssssss#ww#", "#wwssssdssssww#", "#ssssssdsssss##", "###############"}),
             Map.entry("hall", new String[]{"......#......", "......#gg....", "......#ggg...", ".....###.....", "....#ggG#....", "...#ggGGG#...", "..#gggGGGG#..", ".###########.",
                     "..#w#wdw#w#..", "..#w#wdw#w#..", ".#wwwwdwwww#.", ".###########."}),
+            Map.entry("castle", new String[]{"....#cc....", "....#cc....", "#.#.#...#.#", "###.###.###", "#s#######s#", "#sssssssss#", "#sss###sss#", "#sss#d#sss#", "###########"}),
             Map.entry("tent", new String[]{"...#...", "..#c#..", "..#c#..", ".#cCC#.", ".#cdC#.", "#ccdCC#", "#######"}),
             Map.entry("spring", new String[]{"...#...", "..#b#..", ".#bBb#.", "#bBBbb#", "#bBbbb#", ".#bbb#.", "..###.."}),
             Map.entry("spring_closed", new String[]{"...#...", "..#b#..", ".#bbb#.", "#bdddb#", "#bdddb#", ".#bbb#.", "..###.."}),

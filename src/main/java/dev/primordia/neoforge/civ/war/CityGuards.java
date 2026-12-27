@@ -116,9 +116,11 @@ final class CityGuards {
         int out = Math.min(guards, GuardRules.AT_ONCE);
         n.reserves.wait(GuardRules.split(guards - out, g.walled()));
         GuardRules.Split split = GuardRules.split(out, g.walled());
-        SiegeRules.Gate[] gates = SiegeRules.Gate.values();
+        List<SiegeRules.Gate> gates = g.gates();
         // Watchers on the wall posts: tower tops first, then the gatehouse roofs, a second round a block over.
         java.util.List<int[]> posts = dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(g.size());
+        // A castle is attacked on one side: that side is manned first.
+        if (g.castle()) posts.sort(java.util.Comparator.comparingInt(p -> (dev.primordia.core.civ.CastlePlan.RING - p[1]) * 2 + Math.abs(p[0])));
         dev.primordia.core.civ.CityKit kit = RivalCityWorld.kit(level, c);
         int[][] shift = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
         // The wall's guards go to the engines first; the rest take the posts no engine stands on.
@@ -127,7 +129,7 @@ final class CityGuards {
         posts = posts.stream().filter(p -> engines.stream().noneMatch(e -> e.place.dx() == p[0] && e.place.dz() == p[1])).toList();
         for (int i = 0; i < split.wall() - onEngines && !posts.isEmpty(); i++) {
             int[] p = posts.get(i % posts.size()), d = shift[(i / posts.size()) % shift.length];
-            SiegeRules.Gate gate = SiegeRules.gateToward(p[0], p[1]);
+            SiegeRules.Gate gate = g.toward(p[0], p[1]);
             int up = dev.primordia.core.civ.CityBuilder.perch(kit, g.size(),
                     dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(p));
             BlockPos top = new BlockPos(g.x() + p[0] + d[0], g.y() + up, g.z() + p[1] + d[1]);
@@ -137,13 +139,13 @@ final class CityGuards {
         for (int i = 0; i < split.gate(); i++) {
             // A breach is held as a gate is, and first of all.
             boolean gap = s.breach != null && i % 5 == 0;
-            SiegeRules.Gate gate = gap ? s.breach.gate() : gates[(s.breach == null ? i : i - 1 - i / 5) % 4];
+            SiegeRules.Gate gate = gap ? s.breach.gate() : gates.get((s.breach == null ? i : i - 1 - i / 5) % gates.size());
             BlockPos at = ground(level, gap ? s.breach.face(-2) : g.face(gate, -2));
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, at);
             n.reserves.placed(GuardRules.Line.GATE, gate, at);
         }
         for (int i = 0; i < split.square(); i++) {
-            SiegeRules.Gate gate = gates[i % 4];
+            SiegeRules.Gate gate = SiegeRules.Gate.values()[i % 4];
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, squareSpot(level, g, gate));
         }
         if (n.reserves.left() == 0) n.pool.clear();
@@ -197,9 +199,9 @@ final class CityGuards {
 
     /** A Martial city sends guards out of its nearest gate for the War Banner. */
     static void sally(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
-        SiegeRules.Gate near = SiegeRules.Gate.NORTH;
+        SiegeRules.Gate near = g.door(SiegeRules.Gate.NORTH);
         double best = Double.MAX_VALUE;
-        for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+        for (SiegeRules.Gate gate : g.gates()) {
             double d = Sieges.flat(g.face(gate, 2), Vec3.atBottomCenterOf(s.banner));
             if (d < best) { best = d; near = gate; }
         }
@@ -609,7 +611,7 @@ final class CityGuards {
             chief.goalSelector.addGoal(0, new DefendGoal(chief, d));
             n.chief = chief.getUUID();
         }
-        for (int i = 1; i <= 2; i++)
+        for (int i = 1; i <= SiegeRules.honourGuards(c.castle()); i++)
             post(level, c, g, n, Sieges.HONOUR, GuardRules.Kit.WARDEN, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, i));
     }
 
@@ -722,7 +724,7 @@ final class CityGuards {
         if (a.getVehicle() != null && !(a.getVehicle() instanceof AbstractMinecart)) return GuardRules.Doing.CREWING_VEHICLE;
         Sieges.Geo g = d.geo;
         if (g.inSquare(a) || a.position().distanceTo(Vec3.atCenterOf(g.bell())) <= SiegeRules.AT_BELL + 2) return GuardRules.Doing.WORKING_OBJECTIVE;
-        if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+        if (g.walled()) for (SiegeRules.Gate gate : g.gates())
             if (Sieges.flat(a.position(), g.face(gate, 2)) <= SiegeRules.AT_GATE || g.atWinch(a, gate, g.ring()))
                 return GuardRules.Doing.WORKING_OBJECTIVE;
         return GuardRules.Doing.FIGHTING;

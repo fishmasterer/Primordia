@@ -76,7 +76,7 @@ public final class Relief {
         if (now < n.reliefAt || !level.isLoaded(g.hall())) return;
         n.reliefDone = true;
         for (Sender r : senders(server, c, t.id())) {
-            SiegeRules.Gate gate = SiegeRules.gateToward(r.city().x() - c.x(), r.city().z() - c.z());
+            SiegeRules.Gate gate = g.door(SiegeRules.gateToward(r.city().x() - c.x(), r.city().z() - c.z()));
             int came = CityGuards.relief(level, c, r.city(), g, n, gate, r.count());
             if (came > 0) Sieges.tell(server, t, Notify.text("civ.relief.relief_from_reach_gate", came, r.city().name(), gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.RED));
         }

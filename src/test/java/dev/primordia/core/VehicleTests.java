@@ -400,7 +400,7 @@ public final class VehicleTests {
         check("the extra ballistae of a city stand on corner towers", all.stream().filter(p -> p.kind() == BALLISTA && !p.onGatehouse()).count() == 2);
         check("ballistae stand on wall posts, catapults inside the wall", all.stream().allMatch(p -> p.kind() == BALLISTA
                 ? RivalCityLayout.wallAt(p.dx(), p.dz(), CitySize.CITY).isPresent()
-                : p.kind() != WALL || !EngineRules.outside(p.dx(), p.dz())));
+                : p.kind() != WALL || !EngineRules.outside(p.dx(), p.dz(), dev.primordia.core.civ.CityGrid.WALL)));
         check("adding the rushed one moves no other", EngineRules.places(CitySize.CITY, plain, true, 9, 80).containsAll(EngineRules.places(CitySize.CITY, plain, false, 9, 80)));
         check("crews are the wall's guards, then citizens, never more than the city has", EngineRules.crews(6, 2, 40, 9) == 6
                 && EngineRules.crews(6, 2, 14, 9) == 3 && EngineRules.crews(6, 2, 5, 9) == 2 && EngineRules.crews(2, 5, 40, 9) == 2);

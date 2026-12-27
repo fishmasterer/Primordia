@@ -21,7 +21,14 @@ public final class CityDress {
     /** Where the wall's piece starts: its towers' roofs hang one block over the wall street. */
     private static final int WALL_FROM = CityGrid.WALL_STREET;
 
-    /** The piece a column belongs to. */
+    /** The piece a column belongs to in a place of this size: a castle has its court's lots, its wall with both its gates, and all the rest in one. */
+    public static int pieceAt(int dx, int dz, CitySize size) {
+        if (size != CitySize.CASTLE) return pieceAt(dx, dz);
+        if (CastlePlan.wallAt(dx, dz)) return WALL;
+        return Math.max(Math.abs(dx), Math.abs(dz)) <= CityGrid.WARDS_OUT - 1 ? pieceAt(dx, dz) : STREETS;
+    }
+
+    /** The piece a column of a city belongs to. */
     public static int pieceAt(int dx, int dz) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) >= WALL_FROM) return WALL;
         if (TownDress.onHall(dx, dz)) return HALL;
@@ -43,13 +50,13 @@ public final class CityDress {
     /** Whether anything stands on a piece at a size, in a look: a village has no wards, and some lots are left as gardens. */
     public static boolean built(CityKit.Look look, CitySize size, int piece) {
         if (piece < WARDS) return !CityBuilder.emptyLots(look, size).contains(CityGrid.LOTS.get(piece).index());
-        if (piece < HALL) return size != CitySize.VILLAGE;
+        if (piece < HALL) return size != CitySize.VILLAGE && size != CitySize.CASTLE;
         return true;
     }
 
     /** Whether a ward's piece holds the city's market. */
     public static boolean market(CityKit.Look look, CitySize size, int piece) {
-        if (piece < WARDS || piece >= HALL || size == CitySize.VILLAGE) return false;
+        if (piece < WARDS || piece >= HALL || size == CitySize.VILLAGE || size == CitySize.CASTLE) return false;
         CityWards.Kind kind = CityWards.kindOf(look, size, CityGrid.WARDS.get(piece - WARDS));
         return kind == CityWards.Kind.MARKET_HALL || kind == CityWards.Kind.MARKET_YARD;
     }
@@ -66,7 +73,7 @@ public final class CityDress {
         if (whole.size() == 1) return whole.values().iterator().next();
         CityBuilder.Plan out = new CityBuilder.Plan(whole.values().iterator().next().half);
         whole.forEach((palette, plan) -> plan.forEach((x, y, z, b) -> {
-            if (pieces.get(pieceAt(x, z)).equals(palette)) out.set(x, y, z, b);
+            if (pieces.get(pieceAt(x, z, size)).equals(palette)) out.set(x, y, z, b);
         }));
         return out;
     }

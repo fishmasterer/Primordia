@@ -165,7 +165,7 @@ public final class TradeAgreements {
             List<Place> own = at.computeIfAbsent(t.id(), k -> new ArrayList<>());
             own.add(new Place(t.id(), t.hall().dim(), t.hall().x(), t.hall().z(), WorkshopRules.prosperity(t.level()), TownSheets.security(server, t)));
             for (UUID id : data.atlas(t.id()))
-                data.get(id).filter(c -> c.placed() && RivalCities.holder(server, id).filter(t.id()::equals).isPresent()).ifPresent(c -> own.add(place(server, t.id(), c)));
+                data.get(id).filter(c -> c.placed() && !c.castle() && RivalCities.holder(server, id).filter(t.id()::equals).isPresent()).ifPresent(c -> own.add(place(server, t.id(), c)));
         }
         List<Land> out = new ArrayList<>();
         at.forEach((id, l) -> out.add(new Land(id, l.size(), l.stream().mapToDouble(Place::wealth).average().orElse(0), l.stream().mapToDouble(Place::safety).average().orElse(0), towns.contains(id))));

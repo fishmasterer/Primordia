@@ -146,7 +146,7 @@ public final class Villages {
         if (!enabled() || SharedTestWorld.is(server)) return; // camps would land on other tests
         VillageRules.State s = state(server);
         RivalCityData cities = RivalCityData.get(server);
-        for (RivalCity c : cities.all())
+        for (RivalCity c : cities.places())
             if (!s.places().containsKey(c.id()) && !cities.isCharter(c.id())) {
                 settle(server, c);
                 return;
@@ -155,14 +155,14 @@ public final class Villages {
 
     private static void settle(MinecraftServer server, RivalCity c) {
         ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
-        int places = VillageRules.count(c.ringLevel());
+        int places = c.castle() ? VillageRules.CASTLE : VillageRules.count(c.ringLevel()), further = further(server, c);
         List<VillageRules.Village> found = new ArrayList<>();
         if (level != null && level == server.overworld()) {
             EarlyPeoples.Made made = new EarlyPeoples.Made(server);
             long seed = c.id().getMostSignificantBits() ^ 0x56494C4C41474553L;
             for (int place = 0; place < places; place++)
                 for (int n = 0; n < VillageRules.TRIES; n++) {
-                    int[] at = VillageRules.spot(seed, place, places, n, c.x(), c.z());
+                    int[] at = VillageRules.spot(seed, place, places, n, c.x(), c.z(), further);
                     if (!mayStand(server, c, null, at[0], at[1]) || made.near(at[0], at[1], CampPlan.REACH + 16) || EarlyCities.villageMayStart(level, at[0], at[1])
                             || !Rivals.dry(level, at[0], at[1])) continue;
                     found.add(settle(server, level, c, seed + 1 + place, at));
@@ -183,17 +183,23 @@ public final class Villages {
     /** Whether a city's tribe may have its camp here, for all that others have near: {@code self} is one that moves. */
     static boolean mayStand(MinecraftServer server, RivalCity c, UUID self, int x, int z) {
         List<int[]> cities = new ArrayList<>(), camps = new ArrayList<>(), halls = new ArrayList<>(), totems = new ArrayList<>();
-        for (RivalCity o : RivalCityData.get(server).all()) if (o.dim().equals(c.dim())) cities.add(new int[]{o.x(), o.z()});
+        for (RivalCity o : RivalCityData.get(server).places()) if (o.dim().equals(c.dim())) cities.add(new int[]{o.x(), o.z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(c.dim()) && !r.id().equals(self)) camps.add(new int[]{r.camp().x(), r.camp().z()});
         for (Town t : TownSavedData.get(server).all()) if (t.hall() != null && t.hall().dim().equals(c.dim())) halls.add(new int[]{t.hall().x(), t.hall().z()});
         for (var nest : NestLedger.all(server)) if (nest.dimension().location().toString().equals(c.dim())) halls.add(new int[]{nest.pos().getX(), nest.pos().getZ()});
         for (Tribe t : TribeSavedData.get(server).all()) if (t.totem().dim().equals(c.dim())) totems.add(new int[]{t.totem().x(), t.totem().z()});
-        return VillageRules.fits(x, z, c.x(), c.z(), cities, camps, halls, totems)
+        return VillageRules.fits(x, z, c.x(), c.z(), further(server, c), cities, camps, halls, totems)
                 && Tribes.reservedBy(server, ChunkRef.ofBlock(c.dim(), x, z)).filter(o -> !o.id().equals(self)).isEmpty();
     }
 
     /** The ring round its city that a tribe's camp stands in, for one that has to move. */
-    static final RivalsConfig RING = new RivalsConfig(1, List.of(VillageRules.MOST), 1, VillageRules.FROM, VillageRules.TO, 1);
+    static RivalsConfig ring(MinecraftServer server, RivalCity c) {
+        return new RivalsConfig(1, List.of(VillageRules.MOST), 1, VillageRules.FROM + further(server, c), VillageRules.TO + further(server, c), 1);
+    }
+
+    private static int further(MinecraftServer server, RivalCity c) {
+        return VillageRules.further(RivalCityData.get(server).half(c));
+    }
 
     /** Whether a city that is looking for a place would stand too near a camp that belongs to another. */
     public static boolean near(MinecraftServer server, String dim, int x, int z) {

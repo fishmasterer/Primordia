@@ -13,6 +13,8 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.rival.Castles;
+import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -143,6 +145,34 @@ public final class VillageGameTests {
             helper.assertTrue(Villages.unsafe(server, c.id(), 0) == VillageRules.UNSAFE && Villages.unsafe(server, c.id(), 1) == 2 * VillageRules.UNSAFE, "Its city is less safe each day");
             helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent() && Villages.forTestsReadsBack(server), "Nobody raids it again until then, and it is kept");
             helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(here).inflate(6)).isEmpty(), "Its goods lie by the Totem");
+        });
+    }
+
+    /** A lord's castle finds its ground near their city, is on their side, has tribes of its own and goes to nobody when they are gone. */
+    @GameTest(template = "floor", batch = "castle_places")
+    public static void aLordHasACastle(GameTestHelper helper) {
+        with(helper, 2, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            RivalCityData data = RivalCityData.get(server);
+            long from = System.nanoTime();
+            RivalCity castle = Castles.forTestsFound(helper.getLevel(), c).orElseThrow();
+            com.mojang.logging.LogUtils.getLogger().info("A castle's ground was found in {} ms", (System.nanoTime() - from) / 1_000_000);
+            try {
+                helper.assertTrue(castle.castle() && !castle.placed() && castle.distanceTo(c.x(), c.z()) >= 220 && castle.distanceTo(c.x(), c.z()) <= RivalCityRules.CASTLE_REACH, "Noted near its lord's city");
+                helper.assertTrue(data.castles().contains(castle) && !data.all().contains(castle) && Castles.of(server, c.id()).equals(java.util.List.of(castle)), "apart from the cities");
+                helper.assertTrue(dev.primordia.neoforge.civ.war.RealmWars.side(server, castle.id()).equals(dev.primordia.neoforge.civ.war.RealmWars.side(server, c.id()))
+                        && Civilizations.seat(server, castle.id()).equals(Civilizations.seat(server, c.id())), "It is on its lord's side");
+                for (RivalTribe r : Villages.forTestsSettle(server, castle)) {
+                    double d = Math.hypot(r.camp().x() - castle.x(), r.camp().z() - castle.z());
+                    helper.assertTrue(d >= data.half(castle) + 70, "Its tribes stand clear of its wall: " + d);
+                }
+                Castles.forTestsDay(server, castle.lastDay() + 1);
+                helper.assertTrue(data.get(castle.id()).orElseThrow().lastDay() == castle.lastDay() + 1 && data.lord(castle.id()).filter(c.id()::equals).isPresent(), "It has its day, and its lord keeps it");
+                data.setLord(castle.id(), null);
+                helper.assertTrue(dev.primordia.neoforge.civ.war.RealmWars.side(server, castle.id()).equals(castle.id()), "Nobody's castle stands alone");
+            } finally {
+                RivalCityWorld.forget(server, castle.id());
+            }
         });
     }
 

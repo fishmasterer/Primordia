@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.war;
 
+import dev.primordia.core.civ.CastlePlan;
+import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 
 import java.util.Optional;
@@ -68,6 +70,13 @@ public final class AssaultRules {
         return new int[]{o[0] + (gate.dx == 0 ? side * BREACH : 0), o[1] + (gate.dz == 0 ? side * BREACH : 0)};
     }
 
+    /** The same at a castle: in the long plain stretch between the tower beside its gatehouse and the one at the corner. */
+    public static final int CASTLE_BREACH = (CastlePlan.GATE_TOWERS + CastlePlan.FRONT) / 2;
+
+    public static int[] breach(CitySize size, SiegeRules.Gate gate, int ring, int side) {
+        return size == CitySize.CASTLE ? new int[]{side * CASTLE_BREACH, CastlePlan.RING} : breach(gate, ring, side);
+    }
+
     /** The ground before the wall that a Martial city digs a ditch in: so far out the heap in a breach is level. */
     private static final int DITCH = 4;
 
@@ -120,6 +129,20 @@ public final class AssaultRules {
         if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
         if (along <= GATEHOUSE) return Optional.of(NoLadder.GATE);
         if (along >= ring - TOWER || stone && Math.abs(along - SiegeHooks.MID_TOWER) <= TOWER) return Optional.of(NoLadder.TOWER);
+        return Optional.empty();
+    }
+
+    /** The same for a place of any size: a castle's wall is no square, and its towers stand where its plan has them. */
+    public static Optional<NoLadder> ladderAt(CitySize size, int dx, int dz, int ring, boolean stone) {
+        if (size != CitySize.CASTLE) return ladderAt(dx, dz, ring, stone);
+        int out = CastlePlan.out(dx, dz);
+        if (out < 1 || out > LADDER_OUT) return Optional.of(NoLadder.NOT_THE_WALL);
+        if (dz > CastlePlan.RING && Math.abs(dx) <= GATEHOUSE) return Optional.of(NoLadder.GATE);
+        SiegeRules.Gate side = CastlePlan.facing(dx, dz);
+        for (int[] t : CastlePlan.towers()) {
+            int x = Math.abs(dx - t[0]), z = Math.abs(dz - t[1]);
+            if ((side.dx == 0 ? x : z) <= TOWER && (side.dx == 0 ? z : x) <= TOWER + LADDER_OUT) return Optional.of(NoLadder.TOWER);
+        }
         return Optional.empty();
     }
 

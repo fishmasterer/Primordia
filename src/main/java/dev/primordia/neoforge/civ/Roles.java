@@ -312,7 +312,7 @@ public final class Roles {
         return server.getProfileCache() == null ? Optional.empty() : server.getProfileCache().get(s).map(GameProfile::getId);
     }
 
-    static String name(MinecraftServer server, UUID id) {
+    public static String name(MinecraftServer server, UUID id) {
         ServerPlayer p = server.getPlayerList().getPlayer(id);
         if (p != null) return p.getGameProfile().getName();
         return server.getProfileCache() == null ? "A member" : server.getProfileCache().get(id).map(GameProfile::getName).orElse("A member");

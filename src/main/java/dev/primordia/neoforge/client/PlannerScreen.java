@@ -580,7 +580,7 @@ public class PlannerScreen extends Screen {
     private int shown() {
         int out = rings();
         if (!drafting) return out;
-        for (dev.primordia.core.civ.CitySize s : dev.primordia.core.civ.CitySize.values()) if (s.rings > rings()) {
+        for (dev.primordia.core.civ.CitySize s : dev.primordia.core.civ.CitySize.TOWNS) if (s.rings > rings()) {
             out = s.rings;
             break;
         }
