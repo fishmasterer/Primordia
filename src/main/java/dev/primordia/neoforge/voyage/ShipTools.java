@@ -122,6 +122,8 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.charted(msg)));
         r.playToClient(VoyagePayloads.Larder.TYPE, VoyagePayloads.Larder.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.larder(msg.shelf())));
+        r.playToClient(VoyagePayloads.Boards.TYPE, VoyagePayloads.Boards.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.boards(msg.boards())));
         r.playToClient(VoyagePayloads.Crew.TYPE, VoyagePayloads.Crew.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideCrew.seen(msg)));
         r.playToServer(VoyagePayloads.SeeOut.TYPE, VoyagePayloads.SeeOut.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {

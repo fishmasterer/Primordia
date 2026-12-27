@@ -14,6 +14,12 @@ public interface PadWheel {
     /** Give what is pointed at (nothing if nothing is) and close. */
     void padConfirm();
 
+    /** The bumpers: the next of whatever else there is to pick, or with -1 the one before. */
+    default void padStep(int by) {}
+
+    /** The top button: the rest of what the wheel holds, where that is more than fits at once. */
+    default void padMore() {}
+
     /** Pointing state shared by the wheels. */
     final class Aim {
         private static final float PUSH = 0.5f;

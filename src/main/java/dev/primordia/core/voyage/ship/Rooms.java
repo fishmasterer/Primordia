@@ -31,6 +31,8 @@ public final class Rooms {
     private static final int IN = 4;
     /** A cell's size with one of each two walls: the next cell begins where this one ends. */
     public static final int ACROSS = 5, UP = 4;
+    /** How many blocks high the bay door is in its wall: a doorway of {@link dev.primordia.core.voyage.ShipDoor#HIGH} with a lintel over it. */
+    public static final int DOOR_HIGH = 3;
     /**
      * The cell a plot's corner is at. Never change these: what players put in their rooms stands where it was put, so a build space
      * that grows goes out before the corner, to {@link #LOW_X} and {@link #LOW_Z}.
@@ -92,9 +94,12 @@ public final class Rooms {
         CHART_TABLE,
         /** One step of a stair between the decks of one module. */
         STEP,
-        /** For looks, in parts fitted out one by one ({@link Fit}): a bank of screens on a wall, and one that hangs from the ceiling. */
+        /** For looks, in parts fitted out one by one ({@link Fit}): a bank of gauges on a wall, and one that hangs from the ceiling. */
         SCREENS, OVERHEAD,
-        /** A post or strut from floor to ceiling, a railing, a low cabinet, a tall one, a lit table and a bench along a wall. */
+        /**
+         * A post or strut from floor to ceiling, a railing, a low cabinet, a tall one, a lit table and a bench along a wall. The
+         * counter and the table hold one thing put down on them, the cabinet opens the hold, and the bench can be sat on.
+         */
         PILLAR, RAIL, COUNTER, CABINET, TABLE, COUCH,
         /** Where players put blocks of their own. */
         FREE;
@@ -139,8 +144,14 @@ public final class Rooms {
      * @param facing which way the dashboards and seats look
      * @param posts where the ship's crew is seen at work
      * @param looks how the shell's blocks look, by the maker of the room they are of
+     * @param kinds what each cell that is a {@link RoomKind} is, by the first corner of the cell
      */
-    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts, Map<Spot, Inside.Look> looks) {
+    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts, Map<Spot, Inside.Look> looks, Map<Spot, RoomKind> kinds) {
+        /** The kind of room a place inside is in, if it is one of those to live aboard. */
+        public java.util.Optional<RoomKind> kind(int dx, int dy, int dz) {
+            return java.util.Optional.ofNullable(kinds.get(new Spot(Math.floorDiv(dx, ACROSS) * ACROSS, Math.floorDiv(dy, UP) * UP, Math.floorDiv(dz, ACROSS) * ACROSS)));
+        }
+
         /** What is at a place, or null outside every room. */
         public Piece at(int dx, int dy, int dz) {
             return pieces.get(new Spot(dx, dy, dz));
@@ -273,13 +284,16 @@ public final class Rooms {
         Entry entry = null;
         for (Cell c : doors) {
             Side s = c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT);
-            Entry in = way(out, c, s, Piece.DOOR);
+            Entry in = way(out, c, s, Piece.DOOR, DOOR_HIGH);
             out.put(c.by(s, 0, 4, 2), Piece.DISPLAY);
             if (entry == null) entry = in;
         }
+        wallFor(out, cells);
+        Map<Spot, RoomKind> kinds = new HashMap<>();
+        for (Cell c : cells.values()) if (c.room != null) kinds.put(c.at(0, 0, 0), c.room);
         Entry hatch = null;
-        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
-        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console), Map.copyOf(looks(cells, out, facing)));
+        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH, 2);
+        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console), Map.copyOf(looks(cells, out, facing)), Map.copyOf(kinds));
     }
 
     /** How each block of the shell looks: as the maker of its room fits rooms out. */
@@ -323,7 +337,52 @@ public final class Rooms {
             }
         }
         looks.keySet().removeIf(s -> !out.containsKey(s) || out.get(s) == Piece.FREE);
+        screen(looks, cells, out, Inside.Detail.OUTSIDE, c -> c.kind == ModuleKind.BAY_DOOR);
+        screen(looks, cells, out, Inside.Detail.CARGO, c -> c.kind == ModuleKind.HOLD);
+        screen(looks, cells, out, Inside.Detail.JOURNEY, c -> c.room == RoomKind.QUARTERS);
         return looks;
+    }
+
+    /**
+     * The Quarters have glass in every wall that nothing is beside, which leaves nowhere for their screen. With two such windows or
+     * more, one that nothing stands before is a wall instead.
+     */
+    private static void wallFor(Map<Spot, Piece> out, Map<Spot, Cell> cells) {
+        List<List<Spot>> glass = new ArrayList<>(), clear = new ArrayList<>();
+        for (Cell c : cells.values()) if (c.room == RoomKind.QUARTERS) for (Side s : FLAT) {
+            Piece at = out.get(c.by(s, 0, 2, 2));
+            boolean free = out.get(c.by(s, 1, 2, 2)) == Piece.FREE && out.get(c.by(s, 1, 3, 2)) == Piece.FREE;
+            if (at == Piece.WALL && out.get(c.by(s, 0, 3, 2)) == Piece.WALL && free) return; // there is one already
+            if (at != Piece.WINDOW) continue;
+            List<Spot> pane = new ArrayList<>();
+            for (int along = 2; along <= 3; along++) for (int up = 1; up < UP; up++) pane.add(c.by(s, 0, along, up));
+            glass.add(pane);
+            if (free) clear.add(pane);
+        }
+        if (glass.size() < 2 || clear.isEmpty()) return;
+        for (Spot s : clear.getFirst()) out.put(s, Math.floorMod(s.y, UP) == 1 ? Piece.WALL_LOW : Math.floorMod(s.y, UP) == UP - 1 ? Piece.WALL_HIGH : Piece.WALL);
+    }
+
+    /**
+     * Puts a wall screen in the first room of its kind that has a bare stretch of wall for it, two blocks wide at eye height with
+     * nothing before it. A ship has each once, so that no two tell the same; one with no such wall goes without.
+     */
+    private static void screen(Map<Spot, Inside.Look> looks, Map<Spot, Cell> cells, Map<Spot, Piece> out, Inside.Detail what, java.util.function.Predicate<Cell> in) {
+        for (Cell c : cells.values()) {
+            if (!in.test(c)) continue;
+            for (Side s : FLAT) for (int from : new int[]{2, 1, 3}) {
+                boolean bare = true;
+                for (int along = from; along < from + 2; along++) {
+                    Spot at = c.by(s, 0, along, 2);
+                    Inside.Look look = looks.get(at);
+                    bare &= out.get(at) == Piece.WALL && out.get(c.by(s, 1, along, 2)) == Piece.FREE && look != null && look.facing() == s.opposite()
+                            && look.detail() != Inside.Detail.RIM_LEFT && look.detail() != Inside.Detail.RIM_RIGHT;
+                }
+                if (!bare) continue;
+                for (int along = from; along < from + 2; along++) looks.computeIfPresent(c.by(s, 0, along, 2), (k, was) -> new Inside.Look(was.style(), was.other(), what, was.facing(), was.pane()));
+                return;
+            }
+        }
     }
 
     /** Whether its file says what stands in it. */
@@ -405,11 +464,12 @@ public final class Rooms {
         if (up == 3) return Inside.Detail.PIPES; // along the top of every wall
         int pick = Math.floorMod(c.x * 7 + c.y * 5 + c.z * 11 + wall.ordinal() * 3 + along * 13, 6);
         boolean ends = along == 1 || along == 4;
+        Inside.Detail kept = wall == Side.LEFT || wall == Side.RIGHT ? Inside.Detail.SHELF : Inside.Detail.PICTURE; // never two alike in a corner
         return switch (c.kind) {
-            case COCKPIT -> up == 2 ? ends && pick < 2 ? Inside.Detail.LOCKER : Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
-            case REACTOR, STATION -> up == 2 && !ends ? Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.PIPES : Inside.Detail.LOCKER;
+            case COCKPIT -> up == 2 ? ends && pick < 2 ? Inside.Detail.LOCKER : pick < 4 ? kept : Inside.Detail.NONE : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+            case REACTOR, STATION -> up == 2 && !ends ? Inside.Detail.PIPES : pick < 4 ? Inside.Detail.PIPES : Inside.Detail.LOCKER;
             case HOLD, BAY_DOOR, COLLAR -> pick == 0 ? Inside.Detail.PIPES : up == 1 && pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
-            default -> up == 2 ? pick == 0 ? Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE : pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+            default -> up == 2 ? pick < 2 ? kept : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE : pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
         };
     }
 
@@ -507,8 +567,8 @@ public final class Rooms {
     }
 
     /** Puts a way out, two wide and two high, in a wall of a room. Returns where someone who comes in by it stands. */
-    private static Entry way(Map<Spot, Piece> out, Cell c, Side s, Piece piece) {
-        for (int along = 2; along <= 3; along++) for (int up = 1; up <= 2; up++) out.put(c.by(s, 0, along, up), piece);
+    private static Entry way(Map<Spot, Piece> out, Cell c, Side s, Piece piece, int high) {
+        for (int along = 2; along <= 3; along++) for (int up = 1; up <= high; up++) out.put(c.by(s, 0, along, up), piece);
         Spot a = c.by(s, 1, 2, 1), b = c.by(s, 1, 3, 1);
         return new Entry((a.x + b.x) / 2.0 + 0.5, a.y, (a.z + b.z) / 2.0 + 0.5, switch (s) {
             case FRONT -> 180;

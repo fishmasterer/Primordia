@@ -144,8 +144,10 @@ public final class Group {
         return false;
     }
 
-    /** Whether its captain stands close enough to steady one. */
+    /** Whether its captain, or the player who leads its side, stands close enough to steady one. */
     boolean captainNear(Fighter f) {
+        Fighter l = army.leader;
+        if (l != null && l.played && l.up() && l.off(f) < 8) return true;
         for (Fighter o : standing) if (o.captain) return o.off(f) < 8;
         return false;
     }

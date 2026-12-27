@@ -67,7 +67,7 @@ are in the merged pull requests.
 Shared across stages: one UI kit with a skin per stage (`docs/ui-kit.md`), one journal, one goal tracker on the HUD,
 DNA as the only currency, lineage marks carried from each stage into the next, land claims and the world clock.
 
-The journal's Catalogue tab (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
+The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
@@ -319,8 +319,8 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 "Sporepedia" equivalent: export/import creature files, server gallery later.
 
 ## Commands (op level 2)
-**The Test menu** (`U`, or `/primordia test`) puts every test command on buttons: `docs/test-tools.md`.
-Its first page has a one-tap setup and steps for each new system (`core/debug/TestGuides`). A pull request that adds a system a player
+**The Test menu** (`U`, or `/primordia test`) is one screen: a list of guided tests from the first creature to Space, each with a one-tap
+setup and one step at a time to mark as working or broken (`core/debug/TestGuides`), and tools for everything else: `docs/test-tools.md`. A pull request that adds a system a player
 can try adds its entry there; `./gradlew testChecklist` writes the release checklist `docs/test-checklist.md` from the same list.
 `/primordia spawn starter|biped|hexapod|crawler`, `/primordia edit`, `/primordia dna add <n>`,
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.

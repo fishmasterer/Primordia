@@ -5,10 +5,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The systems a tester can try from the Test menu's first page: a one-tap setup, what to try and what should happen. One
+ * What a tester can test from the Test menu: a one-tap setup, what to try and what should happen. One
  * list for three readers: the menu, the guide on screen while playing, and the checklist of each release
  * ({@code docs/test-checklist.md}, written by {@code ./gradlew testChecklist}), so they can't disagree. The titles are the
- * Journal's own names. A new system is one entry here and one setup in {@code civ.CivTests}.
+ * Journal's own names. A new system is one entry here and one setup in {@code civ.CivTests},
+ * {@code debug.EarlyTests} or {@code voyage.SpaceTests}. {@link EarlyGuides} has the stages before the town and {@link LateGuides}
+ * battles and space; the rest is here.
  */
 public final class TestGuides {
     private TestGuides() {}
@@ -34,24 +36,27 @@ public final class TestGuides {
         }
     }
 
-    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War", BODY = "Your body";
+    /** The headings of the menu's list. Entries that share one stand together, whatever their constant is called. */
+    static final String TRIBE = "Tribe", TOWN = "Town", PEOPLE = "Town", CITIES = "Other cities", WAR = "War", BODY = "Your creature";
     /** The release being worked on. */
     private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
 
     /** The release after it. */
     private static final String ELEMENTS = "0.41.0";
 
-    private static Step step(String action, String expect) { return new Step(action, expect); }
+    static Step step(String action, String expect) { return new Step(action, expect); }
 
-    private static final Shortcut HALL = new Shortcut("To my Hall", "test go hall", "Takes you to your Town Hall"),
+    static final Shortcut HALL = new Shortcut("To my Hall", "test go hall", "Takes you to your Town Hall"),
             DAWN = new Shortcut("Next dawn", "test dawn", "Moves on to tomorrow morning"),
-            NIGHT = new Shortcut("Nightfall", "test night", "Moves on to tonight"),
-            FINISH = new Shortcut("Finish buildings", "finish", "Everything being built within 64 blocks"),
+            NIGHT = new Shortcut("Night", "test night", "Moves on to tonight"),
+            FINISH = new Shortcut("Finish builds", "finish", "Everything being built within 64 blocks"),
             CITY = new Shortcut("To the city", "test go city", "Takes you to the city this uses"),
             GOD = new Shortcut("God mode", "test god", "Nothing hurts you. Again to stop"),
-            STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
+            STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town"),
+            HEAL = new Shortcut("Heal all", "test heal", "You and your companions"),
+            CLEAR = new Shortcut("Clean up", "test clear", "Removes what this menu brought in and calls off every raid");
 
-    public static final List<Guide> ALL = List.of(
+    private static final List<Guide> TOWNS = List.of(
             new Guide("elements", "Sea, land and deep", BODY, ELEMENTS, "Water, dry land, the dark and the sun are hard on a body that isn't made for them. Parts make it at home.",
                     "A level 3 Nest with creatures, the parts for sea, land and caves, and 1,000 DNA. Stand near deep water for the first steps.",
                     List.of(step("Dive in Survival with no fins or gills, and wait.", "Your bubbles last 30 seconds, then you begin to drown."),
@@ -75,10 +80,10 @@ public final class TestGuides {
                     List.of(step("Use the Totem and press Championship.", "You see the prize, what it teaches, all eight fighters, and whom you meet first."),
                             step("Press Enter and win the first bout.", "The rival yields and isn't killed. Your health is full again for the next bout."),
                             step("Win the last bout.", "The prize you saw is under Yours in the Shape view."),
-                            step("Use From scratch, open one again and walk out of the ring of fire.", "You have lost, and a message says who won and when the next is.")),
+                            step("Press Start this test again, press Enter and walk out of the ring of fire.", "You have lost, and a message says who won and when the next is.")),
                     List.of(GOD, NIGHT)),
             new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
-                    "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.",
+                    "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use Start as a new player.",
                     List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),
                             step("Or try it with a hill or water close by.", "It warns you how many plots are level and dry. Placing it again builds there anyway."),
                             step("Wait a few minutes near the Hall.", "Citizens raise the big Hall north of the square. If something is in the way, a message says what and where.")),
@@ -96,6 +101,14 @@ public final class TestGuides {
                             step("Click a green plot.", "The House is ordered. It stands pale on the map until the builders finish."),
                             step("Click a finished building.", "You can Raise, Move, Turn or Take down. Take down asks once.")),
                     List.of(HALL, STOCK, FINISH)),
+            new Guide("town_sheet", "Town sheet", TOWN, ARMIES, "Five numbers for your town, why each moves, and work for idle builders.",
+                    "A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.",
+                    List.of(step("Use the Hall and click each of the five numbers.", "The right side says why it moves, and adds up to the change beside the number."),
+                            step("Click Food, then press Coin and Fields in the builders' card.", "The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite."),
+                            step("Note Security, close the sheet, press Next dawn and use the Hall again.", "Security moved a fifth of the way to where it was heading."),
+                            step("Press the arrow by the town's name.", "The city you hold, with the same five numbers and its governor."),
+                            step("Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.", "Words such as Looks well fed, and no numbers.")),
+                    List.of(HALL, DAWN, STOCK)),
             new Guide("drafts", "Town drafts", TOWN, NEXT, "Pencil in the town to come, and the builders work through it.",
                     "The same town as the Town planner.",
                     List.of(step("Use the Hall, open Plan, then Draft. Pencil in three buildings.", "Each shows a number, its place in the order. Your stores don't change."),
@@ -134,9 +147,9 @@ public final class TestGuides {
                     List.of(HALL, STOCK)),
             new Guide("crews", "Crews", PEOPLE, NEXT, "Citizens work in crews, with a share of the hands, a leader, a goal and a speciality.",
                     "A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.",
-                    List.of(step("Use the Hall, then open Jobs. Give one crew more blocks.", "With Auto on, its head count goes up and others go down."),
+                    List.of(step("Use the Hall, click People, then Jobs. Give one crew more blocks.", "With Auto on, its head count goes up and others go down."),
                             step("Pick Builders, then Choose a leader.", "Your friends who can build are listed. The crew works better with one."),
-                            step("Under Goal, make it today's goal. Then press Finish buildings.", "Goal met: 1 Cheer, and the crew can pick a speciality."),
+                            step("Under Goal, make it today's goal. Then press Finish builds.", "Goal met: 1 Cheer, and the crew can pick a speciality."),
                             step("Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.", "The outer ring has that crew's orders, and only that crew follows them.")),
                     List.of(HALL, FINISH, DAWN, STOCK)),
             new Guide("city_sheet", "City sheet", CITIES, NEXT, "Every city runs on the same four numbers: Food, Order, Garrison and Militia.",
@@ -149,7 +162,7 @@ public final class TestGuides {
                     "You at the bell of a big city, in the morning. The city takes a while to build the first time.",
                     List.of(step("Walk the streets for a minute.", "People all over the city: working, shopping, strolling and talking. About one in six is on the square."),
                             step("Use three different citizens with an empty hand.", "Each says something true about the city. After the third you know its numbers on the Atlas."),
-                            step("Press Nightfall and wait.", "They go home through their doors. Only the watch stays out, with spears."),
+                            step("Press Night and wait.", "They go home through their doors. Only the watch stays out, with spears."),
                             step("Watch the game's speed on the square.", "No stutter with everybody out."),
                             step("Look for anyone on a roof, a scaffold or stuck in a wall.", "Nobody is.")),
                     List.of(NIGHT, DAWN, CITY, HALL)),
@@ -175,7 +188,7 @@ public final class TestGuides {
                             step("Click a row of the list.", "The map moves to that place."),
                             step("Press !, click the map and write a short plan.", "It is pinned there with your name, and members who are on hear of it."),
                             step("Take the plan down with its cross.", "It is gone from the map and the list."),
-                            step("Close it, use the Hall, then open Realm and War map.", "The same map.")),
+                            step("Close it, use the Hall, press Your town, then War map.", "The same map.")),
                     List.of(new Shortcut("Open the war map", "test town war_map", "Opens the War page of the Atlas"), HALL)),
             new Guide("siege", "Laying siege", WAR, NEXT, "Take a city by force: camp, assault, square, chief.",
                     "Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.",
@@ -194,6 +207,15 @@ public final class TestGuides {
                             step("Walk 100 blocks away and use one of those troops.", "The Party screen opens with orders on the left: follow, camp or go home."),
                             step("Press Next dawn.", "The party has eaten, and wages have left the town's fund.")),
                     List.of(HALL, DAWN, STOCK)),
+            new Guide("heroes", "Heroes", WAR, ARMIES, "Kin and companions with a name learn six skills and are never troops.",
+                    "A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.",
+                    List.of(step("Press the Party key (O) and click the hero's navy card.", "One panel opens over the Party screen, with their skills, task and outfit. There are no tabs."),
+                            step("Click Leading, which is gold, and choose one of the two talents.", "The pop-up closes and Leading shows a gold mark. The other talent is gone for good."),
+                            step("At your Hall open People, pick one of your kin and press Hero, then Raise to hero.", "Their page shows all six skills at 0. They still live in your town."),
+                            step("Press Knock out, then Heal.", "The hero disappears, is shown as hurt on the Party screen, then comes back."),
+                            step("Go to the nearest city, ask the chief for Recruits and press Playhouse.", "Somebody waits there with two skills. Hire takes money from the fund and they join you.")),
+                    List.of(HALL, CITY, new Shortcut("Skill 50", "test hero skill 50", "Every skill of your first hero is at 50"), new Shortcut("Skill 100", "test hero skill 100", "Every skill of your first hero is at 100"),
+                            new Shortcut("Knock out", "test hero down", "Your first hero is hurt for a day"), new Shortcut("Heal", "test hero heal", "Your heroes are well again"))),
             new Guide("recruits", "Recruiting", WAR, ARMIES, "Cities, villages and tribes offer their own troops, as Bannerlord's notables do.",
                     "A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.",
                     List.of(step("Use the city's chief and choose Recruits.", "Four people of the city are on the left, each with three places. Your party is on the right."),
@@ -208,6 +230,15 @@ public final class TestGuides {
                             step("Hold the Bone Whistle, hold the order wheel's key and pick the guards.", "The guards follow the order you give them."),
                             step("Beat the raiders, or press Next dawn.", "A message says how it ended. A beaten raid cheers your town up.")),
                     List.of(HALL, GOD, DAWN, new Shortcut("Another raid", "test raid town", "Night falls and a raid starts"), new Shortcut("Call it off", "test clear", "Ends every raid"))));
+
+    /** Every system, in the order of the game. */
+    public static final List<Guide> ALL = java.util.stream.Stream.of(EarlyGuides.ALL, TOWNS, LateGuides.ALL).flatMap(List::stream)
+            .collect(java.util.stream.Collectors.groupingBy(Guide::group, java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())).values().stream().flatMap(List::stream).toList();
+
+    /** What marks a step as tried: its words, so a step that is changed counts as new. */
+    public static String key(Guide g, Step s) {
+        return g.id() + "/" + Integer.toHexString((s.action() + s.expect()).hashCode());
+    }
 
     public static Optional<Guide> byId(String id) {
         return ALL.stream().filter(g -> g.id().equals(id)).findFirst();
@@ -226,10 +257,10 @@ public final class TestGuides {
         StringBuilder b = new StringBuilder("""
                 # Test checklist
 
-                What to try in each release, and what should happen. The same steps are in the game: press U, then **Try it**. Pick a
-                system, press **Set it up**, and its steps stay on screen while you play. Needs a world with cheats on.
+                What to try in each release, and what should happen. The same steps are in the game: press U and pick
+                what to test, then press **Start this test**. The step you are at stays on screen while you play. Needs a world with cheats on.
 
-                If something else happens, press U, then Show, then Bug report, and say which step it was.
+                If something else happens, press U, then **Broken** beside the step, then **Write bug report**.
 
                 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
                 """);

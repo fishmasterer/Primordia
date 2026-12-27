@@ -142,6 +142,8 @@ public class NestWorkScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        NestFrame.camp = view.shell().camp();
+        for (var b : NestFrame.buttons(font, frame(), NestFrame.TAB_WORK, view.pos())) addRenderableWidget(b);
         Tidepool.Rect c = roleCard();
         for (int i = 0; i < BUTTONS; i++) {
             final int slot = i;

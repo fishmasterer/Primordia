@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.field;
 
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.anim.BodyFit;
+import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightMoves;
 import dev.primordia.core.battle.Army;
 import dev.primordia.core.battle.Battle;
@@ -13,6 +14,7 @@ import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -23,25 +25,33 @@ import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.FieldTally;
 import dev.primordia.core.field.GroupMood;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.BlowPayload;
 import dev.primordia.neoforge.network.FieldBlowPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldMapPayload;
+import dev.primordia.neoforge.network.FieldNewsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
+import dev.primordia.neoforge.network.FieldTallyPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
+import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -129,6 +139,7 @@ final class FieldBattle {
         this.level = level;
         this.plan = plan;
         this.middle = middle;
+        sounds = new FieldSounds(level);
         battle = new Battle(ground, size, luck.nextLong());
         boolean first = true;
         for (FieldSide side : FieldSide.values()) {
@@ -155,10 +166,12 @@ final class FieldBattle {
                 led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
                 f.played = true;
+                Forms.genome(leader).ifPresent(g -> f.bulk = bulk(g));
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
             }
         }
+        for (FieldForce force : forces.values()) for (FieldForce.Unit u : force.units()) readyBefore.put(u, force.ready(level.getServer(), u));
         battle.deploy();
     }
 
@@ -186,6 +199,19 @@ final class FieldBattle {
         double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED) / (has == null ? 1 : has.role().speed());
         return new Battle.Body(c.getMaxHealth() / (has == null ? 1 : has.health()), c.getAttributeValue(Attributes.ATTACK_DAMAGE) / (has == null ? 1 : has.damage()), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
                 Math.max(1.4, wide / 2 + 0.9), wide, Mth.clamp(stands[1], wide, LONGEST));
+    }
+
+    /** Whether everyone stands on the field. */
+    boolean placed() {
+        return placed == troops.size();
+    }
+
+    /** How big a player is as drawn, width times length, as {@link #body} has it for a troop. */
+    private static double bulk(Genome g) {
+        CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
+        double[] stands = BodyFit.stands(g, rig);
+        double k = BodyFit.of(g, rig).scale(), wide = Math.min(WIDEST, stands[0] * k);
+        return wide * Mth.clamp(stands[1] * k, wide, LONGEST);
     }
 
     /** Makes the next few. True once everyone stands on the field. */
@@ -241,6 +267,8 @@ final class FieldBattle {
     void tick() {
         for (var e : bodies.entrySet()) see(e.getKey(), e.getValue());
         battle.tick();
+        sounds.tick();
+        voices();
         for (Fighter f : troops) if (f.away() && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) c.discard(); // it got off the field
         if (battle.now() % WRITTEN == 0) writeDown();
         if (battle.now() % 10 == 0) for (Group g : List.copyOf(charging)) {
@@ -252,6 +280,113 @@ final class FieldBattle {
         for (int i = 0; i < troops.size(); i++) act(troops.get((from + i) % troops.size()));
     }
 
+    // ---- what is heard --------------------------------------------------------------------------------------------
+
+    /** Ticks a broken army's blow is slowed for, and ticks between two roars of one group. */
+    private static final int SLOWED = 21, ROARS = 320;
+    /** Captains who answer one order, and ticks between two answers: the wheel that turns their shape can be quick. */
+    private static final int ANSWERS = 3, ANSWERED = 10;
+    private final FieldSounds sounds;
+    /** What each group was last seen doing, and when it last roared. */
+    private final Map<Group, Order.Kind> doing = new HashMap<>();
+    private final Map<Group, Integer> roared = new HashMap<>();
+    private final Set<Army> brokeUp = new HashSet<>();
+    private long answered;
+
+    /** Sounds a player's own horn and the enemy's. */
+    void horns(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        for (Army a : battle.armies()) if (f != null && a != f.army) sounds.horns(p, middle(a));
+    }
+
+    /** A group sent at the enemy roars, on either side, and an army that breaks is heard and seen to. */
+    private void voices() {
+        if (battle.now() % 5 == 0) for (Army a : battle.armies()) for (Group g : a.groups()) {
+            Order.Kind is = g.count() == 0 || g.broken() || g.order() == null ? null : g.order().kind();
+            if (doing.put(g, is) == is || is != Order.Kind.CHARGE || battle.now() - roared.getOrDefault(g, -ROARS) < ROARS) continue;
+            roared.put(g, battle.now());
+            List<CreatureEntity> up = up(g.members());
+            sounds.roar(at(g.x(), g.z()), g.count(), width(g), some(up, 2 + up.size() / 8));
+        }
+        for (Army a : battle.armies()) if (a.broken() && brokeUp.add(a)) {
+            sounds.broken(middle(a));
+            level.slow(SLOWED);
+            for (Army b : battle.armies()) {
+                if (b.leader() != null && bodies.get(b.leader()) instanceof ServerPlayer p) Net.send(p, new FieldNewsPayload(a == b ? FieldNewsPayload.What.OURS_BREAKS : FieldNewsPayload.What.THEIRS_BREAKS, Troop.Group.LINE, 0));
+                if (a != b && !b.broken()) sounds.in(12, () -> cheer(b, 6, true));
+            }
+        }
+    }
+
+    private Vec3 at(double x, double z) {
+        return new Vec3(middle + x, top(x, z) + 1, z);
+    }
+
+    /** The middle of those of an army still on the field. */
+    private Vec3 middle(Army a) {
+        double x = 0, z = 0;
+        int n = 0;
+        for (Fighter f : a.fighters()) if (f.up()) {
+            x += f.x;
+            z += f.z;
+            n++;
+        }
+        return n == 0 ? at(a.home.x * battle.size.between / 2.0, a.home.z * battle.size.between / 2.0) : at(x / n, z / n);
+    }
+
+    private List<CreatureEntity> up(List<Fighter> who) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (Fighter f : who) if (f.up() && bodies.get(f) instanceof CreatureEntity c && c.isAlive() && !c.isRemoved()) out.add(c);
+        return out;
+    }
+
+    private List<CreatureEntity> some(List<CreatureEntity> of, int most) {
+        List<CreatureEntity> out = new ArrayList<>(of);
+        while (out.size() > most) out.remove(luck.nextInt(out.size()));
+        return out;
+    }
+
+    private void cheer(Army a, int voices, boolean crowd) {
+        List<CreatureEntity> up = up(a.fighters());
+        if (!up.isEmpty()) sounds.cheer(middle(a), up.size(), up.getFirst().getBbWidth(), some(up, voices), crowd);
+    }
+
+    /** The captains of those told answer, so that an order is known to be taken. */
+    private void answer(ServerPlayer p, List<Group> told, FieldCommand.Say say) {
+        if (level.getGameTime() - answered < ANSWERED && answered > 0) return;
+        answered = level.getGameTime();
+        sounds.answer(p, switch (say) {
+            case HOLD, RESERVE, FACE, SHAPE, SHOTS -> FieldSounds.Call.HOLD;
+            case FALL_BACK, RETREAT, FOLLOW -> FieldSounds.Call.BACK;
+            default -> FieldSounds.Call.GO;
+        }, told.stream().sorted(java.util.Comparator.comparingInt(g -> -g.count())).limit(ANSWERS).map(g -> at(g.x(), g.z())).toList());
+    }
+
+    /** Ticks the winners go on cheering, and when they next do. */
+    private static final int CHEERS = 200;
+    private int cheersAt;
+
+    /** A tick once it is decided: whoever won is glad of it, at first all together and then one now and then, and the beaten go on running. */
+    void after(int since) {
+        sounds.tick();
+        Army won = battle.won();
+        for (Fighter f : troops) if (f.up() && f.army.broken() && f.army != won && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) {
+            f.goX = f.lookX = f.army.home.x;
+            f.goZ = f.lookZ = f.army.home.z;
+            f.pushX = f.pushZ = 0;
+            f.pace = 1;
+            if ((c.getX() - middle) * f.goX + c.getZ() * f.goZ > battle.size.half()) c.discard();
+        }
+        if (won == null || since < cheersAt) return;
+        if (since < CHEERS) {
+            cheer(won, 3 + luck.nextInt(5), true);
+            cheersAt = since + 34 + luck.nextInt(40);
+        } else {
+            cheer(won, 1 + luck.nextInt(2), false);
+            cheersAt = since + 120 + luck.nextInt(260);
+        }
+    }
+
     /** Tells the battle how one really stands. */
     private void see(Fighter f, LivingEntity body) {
         if (!f.up()) return;
@@ -259,8 +394,10 @@ final class FieldBattle {
             fallen(f, null, true); // gone some other way
             return;
         }
-        f.x = body.getX() - middle;
-        f.z = body.getZ();
+        double x = body.getX() - middle, z = body.getZ();
+        if (body instanceof ServerPlayer p) battle.moved(f, Math.hypot(x - f.x, z - f.z), p.isSprinting());
+        f.x = x;
+        f.z = z;
         float turn = (body instanceof ServerPlayer ? body.getYRot() : body.yBodyRot) * Mth.DEG_TO_RAD;
         f.faceX = -Mth.sin(turn);
         f.faceZ = Mth.cos(turn);
@@ -337,14 +474,7 @@ final class FieldBattle {
                 hurt(to, by, foe.damage * blow.times());
                 lands = Impact.Kind.HIT;
             }
-            case GUARDED -> {
-                if (to instanceof CreatureEntity c && foe.landsIn(now) < 0) { // it is seen to take the blow
-                    jolted.put(foe, now + BITE);
-                    shown.put(foe, Phase.GUARD);
-                    c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
-                }
-                felt(f, foe, Impact.Kind.GUARDED, f.damage);
-            }
+            case GUARDED -> guarded(f, foe, to instanceof CreatureEntity c ? c : null, now);
             case DODGED -> felt(f, foe, Impact.Kind.MISSED, 0);
             case HIT, BROKEN -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
@@ -406,7 +536,7 @@ final class FieldBattle {
 
         @Override
         public void tick() {
-            boolean goes = fighting && f.up() && !battle.over() && battle.now() >= f.downUntil;
+            boolean goes = fighting && f.up() && (!battle.over() || f.army.broken() && f.army != battle.won()) && battle.now() >= f.downUntil;
             if (goes && (f.lookX != 0 || f.lookZ != 0)) {
                 float turn = Mth.approachDegrees(mob.getYRot(), turn(f.lookX, f.lookZ), 9 + 2 * f.tier);
                 mob.setYRot(turn);
@@ -521,7 +651,11 @@ final class FieldBattle {
                 quiet.remove(g);
                 give(g, Order.of(Order.Kind.YOUR_CALL, null, null));
             });
+            case HORN -> { // Fields sees to it
+                return;
+            }
         }
+        answer(p, to, o.say());
         tell();
     }
 
@@ -659,7 +793,56 @@ final class FieldBattle {
             e.setCanceled(true);
             return;
         }
+        if (by != null && by.played && !to.played && e.getAmount() > 0 && e.getSource().getDirectEntity() == e.getSource().getEntity() && !e.getSource().is(DamageTypes.THORNS)) played(e, by, to);
+        if (to.played && by != null && !by.played) e.setAmount(e.getAmount() * (float) SquadTuning.now().fieldHurtsPlayer());
         if (by != null && !by.leader() && e.getSource().getDirectEntity() instanceof Projectile) e.setAmount(e.getAmount() * (float) Blows.shot(by, to, battle.ground));
+    }
+
+    /** A player's own blow at a troop: it may guard, and theirs does more to one who can't. */
+    private void played(LivingIncomingDamageEvent e, Fighter by, Fighter to) {
+        LivingEntity player = bodies.get(by);
+        if (player == null || !(e.getEntity() instanceof CreatureEntity c)) return;
+        if (!battle.mayStrike(by)) {
+            e.setCanceled(true);
+            return;
+        }
+        c.invulnerableTime = 0; // a troop another has just struck is no safer from a player
+        Battle.Blow blow = battle.played(by, to);
+        int now = battle.now();
+        switch (blow.met()) {
+            case STOPPED -> { // they ran onto the spikes
+                e.setCanceled(true);
+                lands = Impact.Kind.STOPPED;
+                hurt(c, player, to.damage * blow.times());
+                lands = Impact.Kind.HIT;
+            }
+            case GUARDED -> {
+                e.setCanceled(true);
+                guarded(by, to, c, now);
+            }
+            default -> {
+                e.setAmount((float) (e.getAmount() * blow.times() * SquadTuning.now().fieldPlayerHurts()));
+                if (!blow.knocks()) return;
+                down(to, c, now + KNOCKED);
+                beside(by, to);
+            }
+        }
+    }
+
+    /** One is seen and heard to take a blow on its guard. */
+    private void guarded(Fighter by, Fighter to, @Nullable CreatureEntity c, int now) {
+        if (c != null && to.landsIn(now) < 0) {
+            jolted.put(to, now + BITE);
+            shown.put(to, Phase.GUARD);
+            c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
+        }
+        felt(by, to, Impact.Kind.GUARDED, by.damage);
+    }
+
+    /** A player roars, and their own near them take heart. */
+    void roar(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        if (fighting && f != null && battle.roar(f)) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.roar");
     }
 
     /** A player who has fallen: they lead on from behind their line, and fight no more. */
@@ -691,8 +874,43 @@ final class FieldBattle {
         fallen(f, by, !killed);
     }
 
+    /** Those knocked out, who will mend. */
+    private final Set<Fighter> hurt = new HashSet<>();
+    /** How many each player felled, what each army came to, and how many of each unit were ready for the next rank before. */
+    private final Map<Fighter, Integer> felled = new HashMap<>();
+    private final Map<Army, FieldTally.Count> counts = new HashMap<>();
+    private final Map<FieldForce.Unit, Integer> readyBefore = new HashMap<>();
+
+    /** Who has become ready for the next rank here. Asked before a beaten army goes home, and is no longer one to ask. */
+    private void ranks() {
+        for (var e : forces.entrySet()) for (FieldForce.Unit u : e.getValue().units()) {
+            int ready = e.getValue().ready(level.getServer(), u);
+            if (ready > readyBefore.getOrDefault(u, 0)) counts.computeIfAbsent(e.getKey(), a -> new FieldTally.Count()).ready(u.troop().role().group(), ready);
+        }
+    }
+
+    /** Tells whoever leads a side what it came to. */
+    void tally() {
+        for (Army a : battle.armies()) {
+            if (a.leader() == null || !(bodies.get(a.leader()) instanceof ServerPlayer p) || p.level() != level) continue;
+            FieldTally.Count c = counts.computeIfAbsent(a, k -> new FieldTally.Count());
+            for (Group g : a.groups()) for (Fighter f : g.members())
+                c.one(g.type, f.away() ? FieldTally.Fate.RAN : f.up() ? FieldTally.Fate.STANDS : hurt.contains(f) ? FieldTally.Fate.HURT : FieldTally.Fate.DEAD);
+            Net.send(p, new FieldTallyPayload(c.end(battle.won() == null ? FieldTally.End.DRAWN : battle.won() == a ? FieldTally.End.WON : FieldTally.End.LOST, felled.getOrDefault(a.leader(), 0))));
+        }
+    }
+
+    /** Whether somebody leads a side here, and so has the battle's own screen. */
+    boolean leads(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        return f != null && f.leader();
+    }
+
     private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
         battle.fell(f, lives);
+        if (lives) hurt.add(f);
+        if (by != null && by.leader() && by.army != f.army && f.group() != null && bodies.get(by) instanceof ServerPlayer p)
+            Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
         if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
@@ -716,7 +934,7 @@ final class FieldBattle {
         if (settled || !fighting) return;
         settled = true;
         writeDown();
-        for (Fighter f : battle.won() == null ? List.<Fighter>of() : battle.won().fighters()) if (f.up() && bodies.get(f) instanceof CreatureEntity c && c.isAlive()) c.celebrate();
+        ranks();
         for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
     }
 
@@ -730,6 +948,15 @@ final class FieldBattle {
     @Nullable
     private Fighter by(@Nullable Entity e) {
         return e == null ? null : fighters.get(e.getUUID());
+    }
+
+    /** Has the battle take a player to stand so far in front of a foe, or behind it. False for anyone else. */
+    boolean forTestsStand(ServerPlayer p, CreatureEntity foe, double ahead) {
+        if (!foes(p, foe).orElse(false)) return false;
+        Fighter f = fighters.get(p.getUUID()), o = fighters.get(foe.getUUID());
+        f.x = o.x + o.faceX * ahead;
+        f.z = o.z + o.faceZ * ahead;
+        return true;
     }
 
     // ---- what it has come to ----------------------------------------------------------------------------------

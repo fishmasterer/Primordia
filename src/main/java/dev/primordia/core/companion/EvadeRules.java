@@ -179,7 +179,7 @@ public final class EvadeRules {
     /** Whether a hop goes over this move. */
     public static boolean hopClears(Kind k) {
         return switch (k) {
-            case STOMP, QUAKE, GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, WHIRL -> true;
+            case STOMP, QUAKE, GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, WHIRL, SNARE, AVALANCHE, DUST_STEP, SHELL_DROP, HEAVY_STOMP -> true;
             default -> false;
         };
     }

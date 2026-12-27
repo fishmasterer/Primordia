@@ -12,6 +12,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue FIRST_PERSON_LIMB;
     public static final ModConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ModConfigSpec.ConfigValue<String> KEY_NAMES_SHOWN;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOMENTS_SEEN;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
@@ -32,6 +33,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
+    /** See a battle from behind your own body. */
+    public static final ModConfigSpec.BooleanValue BATTLE_FROM_BEHIND;
 
     /** How much is drawn around creatures' bodies. */
     public enum CreatureGraphics { PLAIN, RICH }
@@ -47,6 +50,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue OPENING_SEEN;
     /** The Spawnling's narrow, murky view, which widens as it grows. */
     public static final ModConfigSpec.BooleanValue POOL_VIEW;
+    /** Sunbeams, moving light and a bright surface in the Spawnling's sea. */
+    public static final ModConfigSpec.EnumValue<CreatureGraphics> POOL_GRAPHICS;
     public static final ModConfigSpec.ConfigValue<String> ANTHEMS_MUTED;
 
     static {
@@ -91,6 +96,8 @@ public final class PrimordiaClientConfig {
         PLANET_COMPASS = b.comment("Show the compass strip at the top of the screen while you walk a planet.").define("planetCompass", true);
         POOL_VIEW = b.comment("As a Spawnling, see only a short way through murky water in a narrow view, both widening as you grow, and rise into bright light when you crawl out.",
                 "Off: the game's own water and view.").define("spawnlingView", true);
+        POOL_GRAPHICS = b.comment("RICH: a Spawnling's sea has sunbeams, light moving over the seabed and a bright, rippling surface.",
+                "PLAIN: none of those, for a slow computer. It changes at once.").defineEnum("spawnlingSea", CreatureGraphics.RICH);
         STAGED_MOMENTS = b.comment("Scenes the game stages with a moving view, such as the ship that takes you when you begin in the sea: FULL, SHORT (a few seconds) or OFF.",
                 "Screen Shake and Damage Tilt calm their shaking.").defineEnum("stagedMoments", dev.primordia.core.moment.Opening.Length.FULL);
         OPENING_SEEN = b.comment("Whether you have seen the ship's opening before. The game writes this.").define("openingSeen", false);
@@ -99,12 +106,16 @@ public final class PrimordiaClientConfig {
                 .defineEnum("creatureGraphics", CreatureGraphics.RICH);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
+        MOMENTS_SEEN = b.comment("Which staged moments you have seen in which world, so that each is shown in full once. Clear it to see them again.")
+                .defineListAllowEmpty("momentsSeen", java.util.List.of(), () -> "", o -> o instanceof String);
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",
                         "For a wireless controller or a slow connection. It never applies against other players.")
                 // Not List.of: that throws when a config file from before this setting is asked for it, and the game would not start.
                 .defineInList("timingHelp", 0, java.util.Arrays.asList(0, 2, 4));
         FACE_ATTACKER = b.comment("Turn to face the attacker while you brace: CONTROLLER (only while a controller is in use), ON or OFF.")
                 .defineEnum("faceAttackerWhileBracing", FaceAttacker.CONTROLLER);
+        BATTLE_FROM_BEHIND = b.comment("Look from behind your own body when you come to a battlefield. The view you had comes back when you leave, and the perspective key works as always.")
+                .define("battleFromBehind", true);
         ANTHEM_VOLUME = b.comment("How loud towns' anthems and their vehicles' horns are, 0 to 100. 0: never heard.").defineInRange("anthemVolume", 60, 0, 100);
         ANTHEMS_MUTED = b.comment("Towns and cities whose anthem you turned off, by id. The game writes this; clear it to hear them all again.").define("anthemsMuted", "");
         SPEC = b.build();

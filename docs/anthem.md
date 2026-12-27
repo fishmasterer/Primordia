@@ -6,7 +6,7 @@ A town has one tune of its own: 8 to 16 notes on 16 steps, in the note block's t
 short line of text). With it go a tempo (slow, steady, quick), a lead (the note block's 13 tuned voices), one of four drum
 patterns and one of four beds of ambient sound (wind, water, crowd, bells). Everything is played with the game's own sounds.
 
-- **Written** at the Town Hall (Mood page, then Anthem) or at an **Anthem Stand**. Try it plays it to the writer only.
+- **Written** at the Town Hall (the town sheet, Loyalty, then Anthem) or at an **Anthem Stand**. Try it plays it to the writer only.
 - **Played in**: use a stand, choose Play it in, and strike 8 to 16 note blocks within 8 blocks. The usual time between
   two notes is one step and longer waits are rests. The stand stops 5 seconds after the last note. The first note block's
   voice is the lead; drums and bed stay as they were.
@@ -24,7 +24,7 @@ World data `primordia_anthems` (`neoforge/civ/Anthems`): each town's tune and wr
 home. Server setting `townAnthems`. Client settings `anthemVolume` (0 to 100, 60) and `anthemsMuted` (the button on each
 card of the Hall's Towns page). A tune is sent only to those who hear it.
 
-With `townMoods` off the Hall has no Mood page, so the tune is written at a stand.
+With `townMoods` off the sheet has no Loyalty, so the tune is written at a stand.
 
 From Spore: that a town has a tune of notes, tempo, instrument, rhythm and ambience, and that other cities' are made by
 rule. Ours: note blocks and playing it in, when it plays, the horn, the 5 minutes and the +2.

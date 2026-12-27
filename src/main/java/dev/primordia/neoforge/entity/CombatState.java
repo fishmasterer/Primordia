@@ -175,6 +175,12 @@ final class CombatState {
 
     boolean parried() { return parried > 0; }
 
+    /** Between two blows of one strike: aims the next at {@code at}, turning by {@code most} degrees at most. */
+    void aimAgain(LivingEntity at, double most) {
+        lockedYaw = (float) MoveRules.turnToward(lockedYaw, MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()), most);
+        hold(lockedYaw);
+    }
+
     /** Its head glints at the one it aims at. */
     void glint() {
         if (!ally && takesSlots(aimedAt)) Glints.flash(c, kind, lockedYaw);

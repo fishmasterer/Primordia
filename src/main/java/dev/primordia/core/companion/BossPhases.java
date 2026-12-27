@@ -94,16 +94,26 @@ public final class BossPhases {
     public enum Signature {
         /** Redcrag Ravager: up to three charges. A wall stuns it whichever it is making. */
         CHARGES(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE),
-        /** Vinefang Stalker: a fan of quills, then a pounce. */
-        QUILLS_POUNCE(Shot.QUILLS.range, Kind.QUILL_FAN, Kind.POUNCE),
-        /** Frostmane Colossus: a stomp that lands two rings, then its tusks. */
-        RINGS_SWEEP(0, Kind.STOMP, Kind.GORE_SWEEP),
-        /** Ashen Ribwalker: a howl that slows, then a gliding leap. A hit in the air still brings it down. */
-        HOWL_LEAP(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE),
+        /** Vinefang Stalker: fades into the leaves, goes round you, and pounces twice out of them. */
+        AMBUSH(ApexMoves.AMBUSH_FROM, Kind.FADE, Kind.POUNCE, Kind.POUNCE),
+        /** Frostmane Colossus: calls down a blizzard, and slams twice inside it. */
+        WHITEOUT(ApexMoves.AVALANCHE_REACH, Kind.WHITEOUT, Kind.AVALANCHE, Kind.AVALANCHE),
+        /** Ashen Ribwalker: a howl that slows, then two gliding leaps. A hit in the air still brings it down. */
+        DEATH_GLIDE(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE, Kind.POUNCE),
         /** Undertow: a pull that draws everyone in, then a bite. */
         PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
-        /** Highwing: a dive, then its talons. */
-        DIVE_RAKE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.DOUBLE_SWIPE),
+        /** Highwing: three dives in a row, and then it lies worn out. An arch it hits ends it. */
+        STORMCIRCLE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE),
+        /** Stillwarden: its lantern goes dark, and flashes for each of the legs that come down, twice over. */
+        LIGHTS_OUT(ApexMoves.STILT_RANGE, Kind.BLACKOUT, Kind.STILTS, Kind.STILTS),
+        /** Cinderback: seals its vents and bursts, and lies open afterwards. */
+        ERUPTION(ApexMoves.ERUPT_RINGS[2], Kind.ERUPT),
+        /** Old Rime: its herd runs past in lanes, and then it does. */
+        HERD_MEMORY(StageGoals.CHARGE_MAX, Kind.HERD, Kind.CHARGE),
+        /** Gloamjaw: three lights in the dark, and it strikes from under the one that sways. */
+        FALSE_LIGHTS(ApexMoves.LURE_REACH, Kind.FALSE_LIGHTS, Kind.HOOD),
+        /** The Keeper: what Cinderback, the Stillwarden and Old Rime taught, one after another. */
+        REFORGED(ApexMoves.CAP_RANGE, Kind.REFORGE, Kind.EMBERS, Kind.STILTS, Kind.HEAVY_STOMP),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 

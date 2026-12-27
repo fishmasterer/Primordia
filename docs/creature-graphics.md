@@ -25,6 +25,25 @@ creature stage graphics too? Not just the creature editor".
   hunters drool, flies circle the badly hurt, eggs leave shell, and DNA that is won flies to the player.
 - **Marks on the ground before a heavy blow**, filling up until it lands: pale when it can be blocked, red when it can't. Only for
   creatures that aren't yours, and not on battlefields.
+- **Air that suits the land**: gold savanna mornings, haze over deserts and jungles, and a sky that goes with them.
+- **Small life**: insects by day, fireflies on warm nights, seeds on the wind, flocks of birds overhead and shoals under the water.
+- **Herds on the horizon**, from 100 blocks off, of the species that live in that land. They are a sight only, and can't be reached.
+- **Land that is lived on**: bare earth round a wild nest, a winding path from it to the nearest water within 40 blocks, claw marks on trees at
+  the edge of the herd's ground, and bones for 20 minutes where a creature died.
+
+### Staged moments
+
+| Moment | When | What |
+| --- | --- | --- |
+| A new body | The editor shuts and the body has changed | The view goes round in front while bits in the old colours fall off. The only one that takes the controls; hold Jump to skip |
+| A species | The first look at a wild one, within 24 blocks | The view eases toward it and its name writes itself |
+| An alpha, an apex | The first look, within 24 or 40 blocks | The view sinks, it roars, the grass blows flat and the edges of the screen darken |
+| A new evolution level | As it is reached | Light gathers at the head and the world brightens |
+| Lying downed | All the while | The world goes grey and quiet |
+
+They take 3 to 5 seconds the first time in a world and 1.6 after, without moving the view. None but the apex's begins in a fight or within 5
+seconds of a blow, and a blow ends them. `stagedMoments` in the client's settings makes them all short or turns them off, with the ship's opening.
+In a place too tight for the view, a new body gets the short one.
 
 The setting is `creatureGraphics` in the client's settings: RICH (the default) or PLAIN, which has the game's round shadows and none
 of this. It changes at once. The game's own settings hold too: Entity Shadows turns the shadows off, and
@@ -33,7 +52,7 @@ Particles thins out or stops the specks. Under an Iris shader pack the pack's ow
 ## How it works
 
 Everything is worked out on each client from where a body is now. Nothing is sent, nothing is saved, no block is changed and there
-are no shaders of the mod's own. A body that swims free has no shadow, prints or dust.
+are no shaders of the mod's own. The one exception is where far herds stand, which the server tells. A body that swims free has no shadow, prints or dust.
 
 `CreatureRenderer` hands each body it has drawn to `client/ground/Grounding.body`. The shadows, prints and light are drawn together
 after all entities. What needs no Minecraft is in `core/ground` and is tested by `./gradlew groundTests`, and `core/look/LivingSkin` by `./gradlew livingSkinTests`.
@@ -43,9 +62,39 @@ after all entities. What needs no Minecraft is in `core/ground` and is tested by
 | Shadow | `ShadowMask`, `SunSlant` | The body's boxes are thrown on a grid of pixels along the light; each block's top takes its piece as a few rectangles |
 | Prints, rings | `FootStamp`, `Prints` | One square each from a sheet made at start: 6 kinds of foot, 5 sizes, 16 headings. The newest 700 are kept |
 | On the hide | `BodyMarks`, `Coat` | The faces that look at the camera are drawn once more over the body, at the same depth |
-| Shade, eyes | `core/look/LivingSkin` | Painted into a design's atlas once, from how it stands at rest (3 to 5 ms for each new design). The highlight is one pixel drawn where the light is |
+| Shade, eyes | `core/look/LivingSkin` | Painted into a design's atlas once, from how it stands at rest (about 3 ms for each new design, 10 with very many parts). The highlight is one pixel drawn where the light is |
 | Plants | `PlantLean`, `LivePlants` | Plants near a body are left out of the land's mesh and drawn by themselves until they stand still |
 | Specks | `Motes`, `MoteParticle` | The server sends a `Motes` kind as it would one of the game's; a client at PLAIN shows the game's own instead (`Motes.plain`). What bodies give off and the marks are in `BodyEffects`. The mod's own particles, 400 at most. `tools/art/make_motes.py` draws them |
+
+### The air, small life and far herds
+
+Only in the overworld, and only at RICH. `core/air` and `core/wild/FarHerds` hold what needs no Minecraft (`./gradlew homeAirTests`).
+
+| Part | Where | How |
+| --- | --- | --- |
+| Colour of the air | `HomeAir`, `Air`, `ClientLevelMixin` | Each kind of land tints the sky and haze by the hour |
+| Insects, fireflies, seeds | `SmallLife` | `Motes` round the camera, which are left out first when many are alive |
+| Birds and fish | `Flock`, `Flocks` | Worked out from the time and place, so no entity stands behind them |
+| Far herds | `FarHerds`, `FarHerdSender`, `FarHerdsClient` | See below |
+
+Real wild creatures live only within about 96 blocks of a player. The herds seen from 100 blocks on are figures that show which
+wild species lives in that land: they can't be reached, hunted or counted, and shrink away before anybody gets there. The world's hashed seed
+(the one clients have anyway) and the time say where each herd is, so nothing is saved. Every 2 seconds the server works out the herds near each player, in loaded
+land only, and sends the list (`FarHerdsPayload`: a design's key, a place, a count and a seed for each, 12 herds at most) if it has
+changed. The client works out every member's place and step from that, 60 figures at most. They are drawn 1.6 to 2.6 times life
+size, as they could not be told from the grass otherwise. With mob spawning off there are none.
+
+### Worn land
+
+`WornLand` draws it over the blocks and changes none. Each client finds the wild nests in the chunks it has, and works their paths and marked
+trees out from them (`core/ground/Trail`), again every 20 seconds as more land loads. A mark goes when its block does. A path is one square for each block, cut from a
+picture of worn ground in four steps. Bones are only those of deaths this client saw, and at one nest in three.
+
+### How moments start
+
+`client/moment/StagedMoments` starts each from what this client knows already, so the server sends nothing for them. `core/moment/Staged`
+has their curves (`./gradlew momentTests`), and `MomentPlayer` plays them (`docs/opening.md`). What was seen in which world is in the client's
+own settings (`momentsSeen`), as numbers made from the world's place and the thing. `./gradlew runClient -Pshots=moments` starts each as in play and takes pictures.
 
 ## What it may cost
 
@@ -57,4 +106,20 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
   with more to make, all wait longer, so that each body gets its turn.
 - All coats are drawn in one go after the bodies: changing buffers for each body cost more than the coats.
 - From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
+- A far figure is one ready-made mesh for each pose of its design, with no parts of its own to work out.
 - Plants bend within 16 blocks of the camera, at most 160 at a time.
+
+## Finer parts
+
+Sky, 27 Dec 2026: "why cant our creatures and parts look as good as the apexes?" The first parts of the answer are drawn by
+`tools/art/redesign/fine.py`: three mouths, the round eyes, two legs, horns, brow ridges, the back ridge, the cowl, the tail blade and
+five home bodies (`kit_home_stalker`, `_newt`, `_glypto`, `_critter`, `_tallneck`).
+
+- **Finer**: `"primordia:grain": 1.5` in a part's `geo.json` says its numbers count the sheet's pixels, at one and a half to a pixel of
+  the body. `GeoModel.Cube.size` is the size in the world and `px` the size on the sheet. A part without it is drawn as ever.
+- **Irises**: white in a mask is the iris, coloured by the creature's seed from those that stand out against its hide
+  (`PartArt.iris`). A pupil must stay `1E1B26` and its highlight `F0F0F0`: `LivingSkin` finds them by colour.
+- **Shadows** of reds, oranges and browns go to a deeper brown, not to wine (`Ramp`).
+- **Wild species** have their muzzle, legs and tail end sized to their body (`WildDesigns.fitted`), which changes no stat. Creatures
+  that are already in a world keep the shape they were made with.
+- After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.

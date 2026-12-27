@@ -155,6 +155,17 @@ EVENTS = {
     "GUARD_POST": ("guard.post", "Guard takes post", [("item.armor.equip_generic", 1, 1, 1)], {}),
     "GUARD_SHOOT": ("guard.shoot", "Guard shoots", [("entity.skeleton.shoot", 1, 1, 1)], {"spread": True}),
 
+    # ---- battles between armies ------------------------------------------------------------------------
+    "BATTLE_HORN_OURS": ("battle.horn_ours", "Your horn sounds", [("primordia:battle/horn_ours1", 1, 1, 1), ("primordia:battle/horn_ours2", 1, 1, 1), ("primordia:battle/horn_ours3", 1, 1, 1), ("primordia:battle/horn_ours4", 1, 1, 1)], {"attenuation_distance": 160}),
+    "BATTLE_HORN_THEIRS": ("battle.horn_theirs", "Enemy horn sounds", [("primordia:battle/horn_theirs1", 1, 1, 1), ("primordia:battle/horn_theirs2", 1, 1, 1), ("primordia:battle/horn_theirs3", 1, 1, 1), ("primordia:battle/horn_theirs4", 1, 1, 1)], {"attenuation_distance": 160}),
+    "BATTLE_HORN_BROKEN": ("battle.horn_broken", "Army breaks", [("primordia:battle/horn_broken1", 1, 1, 1), ("primordia:battle/horn_broken2", 1, 1, 1), ("primordia:battle/horn_broken3", 1, 1, 1)], {"attenuation_distance": 160}),
+    "BATTLE_CALL_GO": ("battle.call_go", "Captain answers", [("primordia:battle/call_go1", 1, 1, 1), ("primordia:battle/call_go2", 1, 1, 1), ("primordia:battle/call_go3", 1, 1, 1)], {"spread": True, "attenuation_distance": 64}),
+    "BATTLE_CALL_HOLD": ("battle.call_hold", "Captain answers", [("primordia:battle/call_hold1", 1, 1, 1), ("primordia:battle/call_hold2", 1, 1, 1), ("primordia:battle/call_hold3", 1, 1, 1)], {"spread": True, "attenuation_distance": 64, "subtitle_key": "battle.call_go"}),
+    "BATTLE_CALL_BACK": ("battle.call_back", "Captain answers", [("primordia:battle/call_back1", 1, 1, 1), ("primordia:battle/call_back2", 1, 1, 1), ("primordia:battle/call_back3", 1, 1, 1)], {"spread": True, "attenuation_distance": 64, "subtitle_key": "battle.call_go"}),
+    "BATTLE_ROAR": ("battle.roar", "Troops roar", [("primordia:battle/roar1", 1, 1, 1), ("primordia:battle/roar2", 1, 1, 1), ("primordia:battle/roar3", 1, 1, 1), ("primordia:battle/roar4", 1, 1, 1)], {"spread": True, "attenuation_distance": 96}),
+    "BATTLE_CHEER": ("battle.cheer", "Troops cheer", [("primordia:battle/cheer1", 1, 1, 1), ("primordia:battle/cheer2", 1, 1, 1), ("primordia:battle/cheer3", 1, 1, 1), ("primordia:battle/cheer4", 1, 1, 1)], {"spread": True, "attenuation_distance": 96}),
+    "BATTLE_DIN": ("battle.din", "Armies clash", [("primordia:battle/din1", 1, 1, 1), ("primordia:battle/din2", 1, 1, 1), ("primordia:battle/din3", 1, 1, 1)], {"attenuation_distance": 64}),
+
     # ---- vehicles -------------------------------------------------------------------------------------
     "WORKSHOP_DESIGN": ("vehicle.design", "Vehicle design saved", [("block.smithing_table.use", 1, 1, 1)], {}),
     "VEHICLE_BUILT": ("vehicle.built", "Vehicle built", [("block.anvil.use", 1, 1, 1)], {}),
@@ -251,6 +262,11 @@ for _life, _text in LIVES.items():
 for _name, _text in {"hum": "Something hums in the sky", "note": "Ship drones overhead", "beam": "Beam rises", "door": "Ship door seals", "heartbeat": "Heart beats",
                      "launch": "Ship launches you", "splash": "Water closes over you", "far": "Ship calls far away", "shudder": "Ship shudders"}.items():
     EVENTS[f"OPENING_{_name.upper()}"] = (f"opening_{_name}", _text, [(f"primordia:opening/{_name}", 1, 1, 1)], {})
+
+# The long sleep (tools/sounds/sleep.py).
+for _name, _text in {"crickets": "Crickets sing", "hum": "The ground hums", "roots": "Roots creak", "wind": "Winter wind blows", "step": "Something huge steps by",
+                     "crack": "Shell cracks", "open": "Shell falls open", "dawn": "Birds greet the morning"}.items():
+    EVENTS[f"SLEEP_{_name.upper()}"] = (f"sleep_{_name}", _text, [(f"primordia:sleep/{_name}", 1, 1, 1)], {})
 
 # The creature voice ids in core/voice/Voice.java get an event each, "primordia:voice.<vanilla path>", playing the
 # same vanilla files, so subtitles say what the creature is doing instead of naming a vanilla mob.

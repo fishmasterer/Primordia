@@ -16,6 +16,8 @@ import java.util.UUID;
 public class VehicleWorkshopBlockEntity extends BlockEntity {
     @Nullable private VehicleDesign building;
     @Nullable private UUID town, builder;
+    /** The saved design it is, and the lost vehicle it is to be again. */
+    @Nullable private UUID saved, again;
     private long doneAt;
 
     public VehicleWorkshopBlockEntity(BlockPos pos, BlockState state) {
@@ -36,6 +38,14 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         this.town = town;
         this.builder = builder;
         this.doneAt = doneAt;
+        saved = again = null;
+        setChanged();
+    }
+
+    /** Notes which saved design is being built, and which lost vehicle it is to be again, if it is one. */
+    void of(@Nullable UUID saved, @Nullable UUID again) {
+        this.saved = saved;
+        this.again = again;
         setChanged();
     }
 
@@ -47,11 +57,11 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
     void serverTick(ServerLevel level) {
         if (building == null || level.getGameTime() < doneAt || level.getGameTime() % 10 != 0) return;
         VehicleDesign d = building;
-        UUID t = town, b = builder;
+        UUID t = town, b = builder, s = saved, a = again;
         building = null;
-        town = builder = null;
+        town = builder = saved = again = null;
         setChanged();
-        Vehicles.finish(level, getBlockPos(), d, t, b);
+        Vehicles.finish(level, getBlockPos(), d, t, b, s, a);
     }
 
     @Override
@@ -62,6 +72,8 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         if (town != null) tag.putUUID("Town", town);
         if (builder != null) tag.putUUID("Builder", builder);
         tag.putLong("DoneAt", doneAt);
+        if (saved != null) tag.putUUID("Saved", saved);
+        if (again != null) tag.putUUID("Again", again);
     }
 
     @Override
@@ -71,5 +83,7 @@ public class VehicleWorkshopBlockEntity extends BlockEntity {
         town = tag.hasUUID("Town") ? tag.getUUID("Town") : null;
         builder = tag.hasUUID("Builder") ? tag.getUUID("Builder") : null;
         doneAt = tag.getLong("DoneAt");
+        saved = tag.hasUUID("Saved") ? tag.getUUID("Saved") : null;
+        again = tag.hasUUID("Again") ? tag.getUUID("Again") : null;
     }
 }

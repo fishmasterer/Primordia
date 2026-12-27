@@ -110,14 +110,19 @@ public final class FieldGameTests {
             for (int x = -half; x <= half; x += FieldRules.BANNERS) for (int up = 40; up < 120; up++)
                 if (field.getBlockState(new BlockPos(Fields.forTestsMiddle(p) + x, up, -half)).is(Blocks.BLUE_BANNER)) banners++;
             helper.assertTrue(banners >= 6, "Banners stand along the edge: " + banners);
+            helper.assertTrue(rim(p, FieldSide.NORTH) >= 10 && rim(p, FieldSide.SOUTH) >= 10, "and round both zones: " + rim(p, FieldSide.NORTH) + " " + rim(p, FieldSide.SOUTH));
             // Off to look at the other side.
             p.setPos(Fields.forTestsMiddle(p), p.getY(), 0);
         }).thenExecuteAfter(2, () -> {
             helper.assertTrue(inZone(p, FieldSide.NORTH), "They are kept on their side until the horn");
             Fields.soundHorn(p);
         }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(Fields.phase(p).orElseThrow() == Fields.Phase.FORMING, "One of two leaders can't hurry the other");
+            Fields.order(foe, FieldOrderPayload.of(FieldCommand.Say.HORN, 0));
+        }).thenExecuteAfter(2, () -> {
             FieldLevel field = (FieldLevel) p.level();
             helper.assertTrue(Fields.phase(p).orElseThrow() == Fields.Phase.FOUGHT, "The horn has sounded");
+            helper.assertTrue(rim(p, FieldSide.NORTH) == 0 && rim(p, FieldSide.SOUTH) == 0, "and the banners round the zones are gone");
             p.getInventory().clearContent();
             p.drop(new ItemStack(Items.DIAMOND, 3), false);
             helper.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3, "What is thrown away is back in the pack");
@@ -145,6 +150,14 @@ public final class FieldGameTests {
             helper.assertTrue(server.getLevel(FieldLevel.key(FieldLand.MEADOW)) == null, "and is gone from the server");
             helper.assertTrue(!hasFiles(ground(server, FieldLand.MEADOW)), "with its files");
         }).thenSucceed();
+    }
+
+    /** How many banners stand round a side's zone. */
+    private static int rim(ServerPlayer p, FieldSide side) {
+        int n = 0;
+        for (double[] at : FieldRules.rim(side, FieldSize.SMALL)) for (int up = 40; up < 120; up++)
+            if (p.level().getBlockState(new BlockPos(Fields.forTestsMiddle(p) + (int) at[0], up, (int) at[1])).getBlock() instanceof net.minecraft.world.level.block.BannerBlock) n++;
+        return n;
     }
 
     /** Two armies form up, fight till one is gone, and everyone goes home. */
@@ -182,9 +195,9 @@ public final class FieldGameTests {
         }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
         .thenExecute(() -> helper.assertTrue(wound[0], "A blow can be seen coming"))
         .thenExecute(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")), "and so can a guard and a shot: " + shown))
-        .thenWaitUntil(() -> helper.assertTrue(blows.size() >= 3 || p.level() == helper.getLevel(), "Different kinds of blow are made"))
+        .thenWaitUntil(() -> helper.assertTrue(blows.size() >= 3 || Fields.decided(p), "Different kinds of blow are made"))
         .thenExecute(() -> helper.assertTrue(blows.size() >= 3, "and which kind goes along to be seen: " + blows))
-        .thenWaitUntil(() -> helper.assertTrue(!lie.isEmpty() || p.level() == helper.getLevel(), "Somebody dies"))
+        .thenWaitUntil(() -> helper.assertTrue(!lie.isEmpty() || Fields.decided(p), "Somebody dies"))
         .thenExecute(() -> helper.assertTrue(!lie.isEmpty() && gone.isEmpty(), "The dead lie where they fell: " + lie.size() + " do, " + gone.size() + " are gone"))
         .thenExecute(() -> {
             for (var kind : dev.primordia.core.battle.Impact.Kind.values()) {
@@ -196,9 +209,44 @@ public final class FieldGameTests {
                 helper.assertTrue(heard.to() == says.to() && heard.by() == says.by() && Math.abs(heard.way() - says.way()) < 0.03 && heard.impact().equals(says.impact()) && heard.on() == says.on(), "and arrives as it was: " + heard);
             }
         })
-        .thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "The battle ends and everyone goes home"))
+        .thenWaitUntil(() -> helper.assertTrue(Fields.decided(p), "The battle ends"))
+        .thenExecute(() -> Fields.order(p, FieldOrderPayload.of(FieldCommand.Say.FALL_BACK, FieldCommand.ALL))) // too soon to be meant for that
+        .thenExecuteAfter(400, () -> {
+            helper.assertTrue(p.level() instanceof FieldLevel && Fields.decided(p), "They stay to look round for as long as they like");
+            Fields.order(p, FieldOrderPayload.of(FieldCommand.Say.RETREAT, FieldCommand.ALL));
+            helper.assertTrue(p.level() == helper.getLevel(), "and go home when they ask to");
+        }).thenExecuteAfter(2, () -> {})
         .thenExecute(() -> helper.assertTrue(bodies.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The armies are gone"))
         .thenSucceed();
+    }
+
+    /** A player strikes for themselves: troops may guard, a blow from behind hurts more, a sprint knocks down, and who falls watches the rest. */
+    @GameTest(template = "floor", batch = "battlefields_own", timeoutTicks = PATIENCE)
+    public static void aPlayerFightsInTheBattle(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var foes = new java.util.ArrayList<CreatureEntity>();
+        int[] met = new int[2];
+        helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", 16), army("starter", 16)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> Fields.soundHorn(p)).thenExecuteAfter(5, () -> {
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Fields.forTestsStand(p, c, 1.5)) foes.add(c);
+            helper.assertTrue(foes.size() == 16, "The other side stands there: " + foes.size());
+            for (CreatureEntity c : foes) { // in front of each in turn: it is no tick later, so no guard keeps the next blow from counting
+                Fields.forTestsStand(p, c, 1.5);
+                met[c.hurt(c.damageSources().playerAttack(p), 1) ? 0 : 1]++;
+            }
+            helper.assertTrue(met[0] > 0 && met[1] > 0, "Some blows from the front land and some are turned aside: " + met[0] + " and " + met[1]);
+        }).thenExecuteAfter(20, () -> {
+            CreatureEntity c = foes.stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).findFirst().orElseThrow();
+            float had = c.getHealth();
+            Fields.forTestsStand(p, c, -1.5);
+            helper.assertTrue(c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() < had, "A blow from behind always lands");
+            p.setHealth(1);
+            p.die(p.damageSources().mobAttack(c)); // a mock player is always between two worlds, where nothing hurts
+            helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth(), "Who falls is stood up again");
+            had = c.getHealth();
+            helper.assertTrue(!c.hurt(c.damageSources().playerAttack(p), 1) && c.getHealth() == had, "and strikes nobody any more");
+            helper.assertTrue(Fields.leave(p), "They may leave");
+        }).thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "and go home")).thenSucceed();
     }
 
     /** The one who leads tells their groups where to stand, and they stand there and not where their captain would have them. */
@@ -223,7 +271,7 @@ public final class FieldGameTests {
             helper.assertTrue(Math.hypot(x - spot[0], z - spot[1]) < 4, "They stand where they were sent: " + (x - spot[0]) + " " + (z - spot[1]));
             CreatureEntity foe = null;
             for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && c.isAlive() && Fields.foes(p, c).orElse(false)) foe = c;
-            helper.assertTrue(foe != null && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too");
+            helper.assertTrue(foe != null && Fields.forTestsStand(p, foe, -1.5) && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too"); // from behind, where it can't guard
             p.die(p.damageSources().mobAttack(foe));
             foe.invulnerableTime = 0;
             helper.assertTrue(p.isAlive() && !foe.hurt(foe.damageSources().playerAttack(p), 5), "until they fall");

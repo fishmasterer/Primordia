@@ -231,6 +231,19 @@ public final class OpeningArt {
         }
     }
 
+    /**
+     * Ends a batch of light drawn on the sky, at {@code AFTER_SKY}. The game hasn't turned the scene to the view yet by then,
+     * so points given from the camera, as everywhere else, would stick to the screen.
+     */
+    static void endOnSky(MultiBufferSource.BufferSource buffers, RenderLevelStageEvent e) {
+        var stack = RenderSystem.getModelViewStack();
+        stack.pushMatrix().set(e.getModelViewMatrix());
+        RenderSystem.applyModelViewMatrix();
+        buffers.endBatch(RenderType.dragonRays());
+        stack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+    }
+
     /** A soft point of light that faces the view. */
     static void glint(VertexConsumer v, Camera camera, Vec3 at, float size, float[] rgb, float k) {
         Vector3f l = camera.getLeftVector(), u = camera.getUpVector();
@@ -248,12 +261,12 @@ public final class OpeningArt {
     }
 
     /** Seen from both sides. */
-    private static void quad(VertexConsumer v, float[] c, float ax, float ay, float az, float ka, float bx, float by, float bz, float kb, float cx, float cy, float cz, float kc, float dx, float dy, float dz, float kd) {
+    static void quad(VertexConsumer v, float[] c, float ax, float ay, float az, float ka, float bx, float by, float bz, float kb, float cx, float cy, float cz, float kc, float dx, float dy, float dz, float kd) {
         float[][] p = {{ax, ay, az, ka}, {bx, by, bz, kb}, {cx, cy, cz, kc}, {dx, dy, dz, kd}};
         for (int i : new int[]{0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0}) v.addVertex(p[i][0], p[i][1], p[i][2]).setColor(c[0], c[1], c[2], Mth.clamp(p[i][3], 0, 1));
     }
 
-    private static float random(int a, int b) {
+    static float random(int a, int b) {
         int n = (a + 1) * 374761393 + (b + 7) * 668265263;
         n = (n ^ n >>> 13) * 1274126177;
         return ((n ^ n >>> 16) & 0xFFFFFF) / (float) 0x1000000;
@@ -413,7 +426,7 @@ public final class OpeningArt {
             Matrix4f m = new Matrix4f()
                     .translate((float) (side * (0.34 + 0.05 * soft(2, 6, x))), (float) (-0.39 + 0.10 * soft(0, 2.2, x) + side * 0.02 * Math.sin(t * 1.3)), -0.55f)
                     .rotateY((float) (side * (0.30 + 0.1 * Math.sin(t * 0.9 + side)))).rotateX((float) (1.95 + 0.12 * Math.sin(t * 1.1 + side))).rotateZ(side * 0.22f).scale(size);
-            arm(v, m, skin.model() == PlayerSkin.Model.SLIM ? 3 : 4, side > 0 ? 40 : 32, side > 0 ? 16 : 48, (float) womb.gone(), (float) (0.55 + 0.35 * womb.beat()));
+            arm(v, m, skin.model() == PlayerSkin.Model.SLIM ? 3 : 4, side > 0 ? 40 : 32, side > 0 ? 16 : 48, (float) womb.gone(), (float) (0.55 + 0.35 * womb.beat()), new float[]{0.8f, 1, 0.97f}, new float[]{0.35f, 1, 0.9f});
         }
         if (womb.gone() < 1) {
             var built = v.build();
@@ -424,7 +437,7 @@ public final class OpeningArt {
     }
 
     /** One arm from the shoulder down, a face for every dot of the skin that is still there. The dots about to go shine. */
-    private static void arm(BufferBuilder v, Matrix4f m, int wide, int u, int w, float gone, float light) {
+    static void arm(BufferBuilder v, Matrix4f m, int wide, int u, int w, float gone, float light, float[] tint, float[] shine) {
         int deep = 4, high = 12;
         // Faces in the skin's own order: right side, front, left side, back; then the two ends.
         int[][] faces = {{u, w + deep, deep, high}, {u + deep, w + deep, wide, high}, {u + deep + wide, w + deep, deep, high}, {u + 2 * deep + wide, w + deep, wide, high}, {u + deep + wide, w, wide, deep}};
@@ -433,7 +446,7 @@ public final class OpeningArt {
             float speck = random(faces[f][0] + i, faces[f][1] + j);
             if (speck < gone) continue;
             boolean going = gone > 0 && speck < gone + 0.12f;
-            float shade = light * new float[]{0.75f, 0.9f, 0.75f, 0.9f, 1}[f], r = going ? 0.35f : shade * 0.80f, g = going ? 1 : shade, b = going ? 0.9f : shade * 0.97f;
+            float shade = light * new float[]{0.75f, 0.9f, 0.75f, 0.9f, 1}[f], r = going ? shine[0] : shade * tint[0], g = going ? shine[1] : shade * tint[1], b = going ? shine[2] : shade * tint[2];
             for (int[] c : new int[][]{{0, 0}, {0, 1}, {1, 1}, {1, 0}}) {
                 float a = i + c[0], d = j + c[1];
                 float[] at = switch (f) {

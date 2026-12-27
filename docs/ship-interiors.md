@@ -37,13 +37,17 @@ go from round someone has a line in the table below and a check in `InteriorGame
 
 | Piece | Where | Use it to |
 | --- | --- | --- |
-| Bay Door | bay door | go out |
-| Ship Display | beside the door | read where the ship is. It also says so by itself when the ship lands, lifts off or gets somewhere new |
+| Bay Door | bay door, two blocks wide and three high in its wall | go out |
+| Ship Display | beside the door | read where the ship is, and whether the door stands open or why it is shut (`Interiors.doorState`). It also says so by itself when the ship lands, lifts off or gets somewhere new |
 | Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out. Its screen shows speed, height, heading, hull and energy |
 | Dashboard | beside the helm, where the cockpit has a windscreen | sit down beside the pilot. Its screen is a map of the land and the ships round this one, with its nose up |
 | Engine Console | engine station | sit down as the engineer. Its screen shows thrust, the warp's charge, hull and energy |
 | Ship Seat | before each of these | the same as what it looks at. It is a low cradle, for any body |
-| Ship Hold | each hold | open the ship's own bay, for its owner |
+| Ship Hold | each hold | open the ship's own bay, if you have the Hold right |
+| Lockers and cabinets on the walls | most rooms | open the same hold from there: in the Galley, Workshop, Lab and Sick bay only what belongs in that room (below) |
+| Benches | cabins and the Galley, by the layout | sit down; Sneak gets up |
+| Tables and counters | the same | lay down one thing to show it, and take it up again with an empty hand |
+| Wall screens | bay door, hold, Quarters | read them; the bay door's and the hold's open the hold or say what is outside |
 | Docking Hatch | docking collar | go over to the ship you are docked to |
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
 | Reactor Core, lamps | | look at |
@@ -67,7 +71,7 @@ a ship of one maker is of one piece, and in a mixed one each side of a wall belo
 | Lantern | Mantis | white floors with dark grilles, off-white between dark ribs, lines of light, grey seats edged in red |
 | Works | Finch, Mantis command bridge | near-black, scuffed and striped, amber posts that lean in, amber lamps, orange seats in a cage |
 
-Screens, lockers and pipes on the walls, pipes and lamps under the ceiling and the rims of doorways only stand out by a few
+Screens, lockers, shelves, pictures and pipes on the walls, pipes and lamps under the ceiling and the rims of doorways only stand out by a few
 pixels and nobody bumps into them: they take no room from what players place, so old ships get them with nothing moved.
 `Rooms.looks` picks them by what the room is for, and `tools/art/make_ship_insides.py` draws them all.
 
@@ -112,9 +116,9 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
 | Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
-| Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. Its screen shows your health and the rule |
-| Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen reads the drive's spool, the energy and the hull. It makes no energy and adds no reach |
-| Lab | 1 | rank 4 | Study Bench | surveys a player makes while this is their ship (riding it, inside it, or within 64 blocks) pay 25% more DNA, rounded down and paid with the first, so never twice (`SurveyRules.labMore`). The bench tells, for each creature aboard, how the survey of its world stands. It never surveys for you |
+| Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. Its screen shows the health of everyone aboard and the rule |
+| Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen is a plan of the ship: a system without power is red, and named, and the hull is beside it. It makes no energy and adds no reach |
+| Lab | 1 | rank 4 | Study Bench | surveys a player makes while this is their ship (riding it, inside it, or within 64 blocks) pay 25% more DNA, rounded down and paid with the first, so never twice (`SurveyRules.labMore`). Its screen shows which species of the world outside you have surveyed and how many are left. The bench tells, for each creature aboard, how the survey of its world stands. It never surveys for you |
 | Chart room | 1 | rank 4 | Chart Table | anyone aboard opens the galaxy map at the table to read, with the empires and the town's hunts; only the pilot, at the helm, sets a course |
 
 Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
@@ -128,22 +132,29 @@ Galley, a Bunk room and a Workshop in that order, each put where it can be walke
 
 ### Who may furnish, and storage aboard
 
-The crew screen in the Shipyard (`ShipCrewScreen`) sets four rights for each ship, each Only me, Team or Named. The owner always
-may do all four.
+The crew screen in the Shipyard (`ShipCrewScreen`) sets five rights for each ship, each Only me, Team or Named. The owner always
+may do all five.
 
 | Right | At first | What it lets someone do |
 | --- | --- | --- |
 | Fly | only me | sit at the helm and fly |
 | Rebuild | only me | change the ship in the Shipyard |
-| Furnish | team | place and break in the rooms' free space, open chests placed there, open a Locker, use the Larder |
+| Furnish | team | place and break in the rooms' free space, open chests placed there, open a Locker, use the Larder, lay things on tables |
+| Hold | only me | open the ship's hold, at its block, at a locker on the wall or from outside |
 | Crew | team | berth creatures of their own aboard and set the crew's jobs (comes with the crew, brief R3) |
 
 Ships from before these rights were saved get Team for Furnish and Crew. **Lock furnishing** turns furnishing off for everyone
-but the owner, whatever Furnish says. Someone without the right who tries is told so once for each ship. The last 200 blocks placed
+but the owner, whatever Furnish says. It leaves the Hold right as it is. Someone without the right who tries is told so once for each ship. The last 200 blocks placed
 or broken aboard are kept with the ship (who, what, when) for the ship's tab that comes later.
 
 - **Locker** (crafted from a chest in a ring of iron): every player has 18 slots of their own on each ship, the same in every
   Locker of it, kept with the ship and not in the block. Nobody sees or takes another's. Placed outside a ship it is only furniture.
+- **Lockers on the walls** (`Holds`) keep nothing of their own: each is a door to the ship's hold, so nothing can be in two places
+  or be lost in a refit. A room with a job shows only its own things and takes only those: food in the Galley, ores, ingots and tools
+  in the Workshop, and so on (item tags `primordia:locker/galley`, `workshop`, `lab`, `sick_bay`, which a pack can change). Elsewhere it is the whole hold.
+- **Tables and counters** (`Tops`) keep the one thing laid on them, saved with the ship's rooms. When a refit takes the table away the
+  thing lies by the door, as a player's blocks do.
+- **Benches** (`Perch`) seat one body each. The seat is not saved: whoever logs out on one stands beside it on coming back.
 - **Larder**: the Galley's Larder keeps 9 slots of food for the ship; anything else put in comes back on closing.
 - A ship isn't scrapped while a Locker or the Larder holds anything, as it isn't while blocks are left aboard.
 - When the Furnish right is taken from someone, their locker comes back to their pockets if they are aboard, or else lies at the
@@ -157,6 +168,12 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
   door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
+- **The doorway** (`core/voyage/ShipDoor`): a bay door is 2 blocks wide and 2.6 high, the same on the hull and in the wall, so
+  that a doorway to walk through can stand in it (not built yet: the door
+  still takes you through as above). `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on
+  the ground and landed, at rest, its ramp all the way down, not docked, not crippled, not in space and not in the dry dock's
+  hands. Otherwise it gives the first reason that holds, and the display reads it. It is worked out from the ship each time
+  and never saved, so rooms that were not loaded when the ship took off can't keep a door open.
 
 ## How it feels to be aboard
 
@@ -170,6 +187,15 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   use, the four foods there are most of, and a bar of how full it is. The server tells each player inside a ship what
   that ship's Larder holds (`LarderShown`, packet `ship_larder`): names and counts only (`LarderShelf`), to those inside
   that ship, checked once a second and sent only when it has changed.
+
+- **Wall screens** (`ShipBoards`, drawn by `PanelRenderer`): each live screen is on a ship once, in the room it is about. By the bay
+  door: the world outside, its dangers, and which of them your body or suit keeps off. In the hold: what there is most of and how
+  full it is. In the Quarters: the days aboard and the last worlds the ship was at. The server sends them once a second, only when
+  something has changed, to those inside. The other walls have gauges, shelves and pictures, which show nothing to read.
+
+![A galley table with things on it](ship-room-table.png)
+
+![What is outside, by the bay door](ship-room-outside.png)
 
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 
@@ -202,13 +228,19 @@ page depends on it, and nothing of it is saved.
   the pilot turns. In the Deep that is the Deep's own sky from there, with a warp's streaks; over a planet it is the game's sky in
   that planet's colours, for its time and weather, with its clouds. Away from the
   lamps the rooms are darker when it is night outside, and in the Deep.
-- **The land below** (`Land`, pure, for the numbers; `Outlook` on the server; `RideOutside` on the client): a model of the land,
-  not its blocks: small floating islands and overhangs can be missing from it. Heights and map colours are taken every 4 blocks round the ship, every 16 farther out and every 64 out to
-  the haze, in tiles, each sent once and again when it has changed. Trees and buildings are bumps in it. It lies where the
+- **The land below** (`Land` and `LandShape`, pure; `Outlook` on the server; `FarLand` on the client): a model of the land, not
+  its blocks, made to look like them. Small floating islands and overhangs can be missing from it. The server takes the height of the ground, the
+  water over it, the blocks it is made of and the tree on it every 4 blocks round the ship, every 16 farther out and every 64 out to
+  the haze, in tiles, each sent once and again when it has changed. The client makes steps of that: columns 1, 4 and 32 blocks wide in the
+  three rings, 1, 2 and 4 blocks high, with the blocks' own pictures and their biome's colours (a planet's own where it has some), level water, and trees where there are any. It
+  is lit as open ground out there is, and the haze thickens bit by bit. Soil on the steps gets greener with distance, as the tufts on real grass make it. It lies where the
   real land does, seen from the place on the hull that the window has, so a ship that stands has the ground at its feet.
-  Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, with the
-  colour that biome's ground had where it was seen (`shipFarLand` in the server's settings turns that off, for world generation
+  Where chunks are loaded their surface is read; elsewhere the planet's terrain function is asked, on another thread, and the land gets the
+  blocks and trees that its biome mostly had where it was seen, or likely ones (`shipFarLand` in the server's settings turns that off, for world generation
   that can't be asked from another thread; then there is haze past the loaded land). No chunk is ever loaded for it. It fills in from the ship outwards in a few seconds.
+- **What the land costs to draw**: tiles are laid out on other threads and only those in view are drawn, without the sides that look away. On a machine with
+  no graphics card a frame took about as long as one standing outside with 10 chunks in view, and about twice as long as with the flat land it replaced, at full and at half width.
+- **Real blocks before it**: `FarLand.draw` takes a square to leave out. Draw it from the eye the real blocks are drawn from, clear depth, then draw them.
 - **The player's own ship**, in its paint: whatever of it sticks out past the window, and round the glass a painted frame, with
   a nose ahead of the helm (`ShipMesh.windows`). The frame is drawn only for those inside; nobody sees it from outside.
 

@@ -300,7 +300,8 @@ public class NestBlock extends BaseEntityBlock {
         if (sp.distanceToSqr(pos.getCenter()) > 8 * 8 && !dev.primordia.neoforge.civ.HallDoors.covers(sp, pos)) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
         // Going from Stores to another tab: that one is a container, and is closed first.
-        if (sp.containerMenu instanceof dev.primordia.neoforge.nest.NestStoresMenu) sp.closeContainer();
+        if (sp.containerMenu instanceof dev.primordia.neoforge.nest.NestStoresMenu
+                || sp.containerMenu != sp.inventoryMenu && sp.containerMenu.getClass() == net.minecraft.world.inventory.ChestMenu.class) sp.closeContainer();
         switch (action) {
             case dev.primordia.neoforge.network.NestActionPayload.EVOLVE -> Primordia.openSelfEditor(sp);
             case dev.primordia.neoforge.network.NestActionPayload.CALL_OUT -> {
@@ -409,7 +410,7 @@ public class NestBlock extends BaseEntityBlock {
             if (!dev.primordia.neoforge.tidepool.TidePool.seaBlocked(sp.serverLevel(), pos).isEmpty()) return;
             if (!dev.primordia.neoforge.moment.Openings.begin(sp, pos, opening)) dev.primordia.neoforge.moment.Openings.without(sp, pos);
         } else {
-            hatchOnLand(sp, pos);
+            if (!dev.primordia.neoforge.moment.Sleeps.begin(sp, pos, opening)) hatchOnLand(sp, pos);
         }
     }
 
@@ -423,9 +424,19 @@ public class NestBlock extends BaseEntityBlock {
 
     /** Begin on land: hatch as the starter body at this Nest, as before the Tide Pool existed. */
     public static void hatchOnLand(ServerPlayer sp, BlockPos pos) {
+        landBody(sp, pos);
+        sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+        hatchedOnLand(sp);
+    }
+
+    /** The first half of it: the body, and the Nest as their home. */
+    public static void landBody(ServerPlayer sp, BlockPos pos) {
         sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
         hatch(sp);
-        sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+    }
+
+    /** The second: what it says to them, and the Journal. */
+    public static void hatchedOnLand(ServerPlayer sp) {
         Notify.event(sp, "pack", "entity.nest_block.hatched_as_creature_right");
         giveJournal(sp);
     }

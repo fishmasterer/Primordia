@@ -254,7 +254,9 @@ public final class HelpOut {
     public static boolean scouts(CreatureEntity c) {
         if (TribeGoals.doing(c, dev.primordia.core.job.JobCatalogue.SCOUT)) return true;
         if (!TribeGoals.doing(c, Roles.HUNTER) || TribeGoals.carried(c) > 0) return false;
-        return c.level().getGameTime() - c.getPersistentData().getLong(TribeGoals.NO_PREY) < TribeGoals.NO_PREY_TICKS;
+        // One that hasn't looked yet has no time stored, which would read as 0: "just now" in a world's first moments.
+        return c.getPersistentData().contains(TribeGoals.NO_PREY)
+                && c.level().getGameTime() - c.getPersistentData().getLong(TribeGoals.NO_PREY) < TribeGoals.NO_PREY_TICKS;
     }
 
     /**

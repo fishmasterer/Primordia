@@ -25,6 +25,12 @@ public final class PlantLean {
         wantZ -= dz / d * by;
     }
 
+    /** A wind along ({@code x}, {@code z}), 0 to 1 hard. */
+    public void blow(double x, double z, double hard) {
+        wantX += x * MOST * 0.8 * hard;
+        wantZ += z * MOST * 0.8 * hard;
+    }
+
     /** One tick: goes toward where it was pushed since the last, then forgets the pushes. */
     public void step() {
         ox = x;

@@ -57,8 +57,11 @@ final class OpeningMoment implements Moment {
         if (playing != null) MomentPlayer.seek(playing, seconds);
     }
 
-    private static Spots spots(ClientLevel level, Place p) {
-        return Spots.find(p, new Spots.Ground() {
+    private static Spots spots(ClientLevel level, Place p) { return Spots.find(p, ground(level)); }
+
+    /** The world as {@link Spots} needs to know it. */
+    static Spots.Ground ground(ClientLevel level) {
+        return new Spots.Ground() {
             @Override
             public double top(double x, double z) { return level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)); }
 
@@ -67,7 +70,7 @@ final class OpeningMoment implements Moment {
                 return level.clip(new ClipContext(new Vec3(a[0], a[1], a[2]), new Vec3(b[0], b[1], b[2]), ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
             }
-        });
+        };
     }
 
     /** A sound in the player's own ears. */
@@ -119,15 +122,20 @@ final class OpeningMoment implements Moment {
             draw(g, CRACKS, w, h, wide, high, (float) c[0], (float) c[1], (float) c[2], (float) Math.min(1, shell.cracks() * shell.k()));
             g.setColor(1, 1, 1, 1);
         }
-        double title = Opening.title(t);
-        if (title < 0.02 || show.world.isBlank()) return;
+        title(g, show.world, Opening.title(t));
+    }
+
+    /** The world's name, large and in the middle. */
+    static void title(GuiGraphics g, String world, double shown) {
+        if (shown < 0.02 || world.isBlank()) return;
+        int w = g.guiWidth(), h = g.guiHeight();
         var font = Minecraft.getInstance().font;
-        int wide = font.width(show.world);
+        int wide = font.width(world);
         float k = Math.min(2.5f, (w - 40f) / Math.max(1, wide));
         g.pose().pushPose();
         g.pose().translate(w / 2f, h * 0.42f, 0);
         g.pose().scale(k, k, 1);
-        g.drawString(font, show.world, -wide / 2, -4, Math.max(5, (int) (255 * title)) << 24 | 0xFFFFFF, true);
+        g.drawString(font, world, -wide / 2, -4, Math.max(5, (int) (255 * shown)) << 24 | 0xFFFFFF, true);
         g.pose().popPose();
     }
 
