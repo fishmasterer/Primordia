@@ -747,6 +747,10 @@ public final class JournalScenes {
                     step("Find a free tribe.", "Three live near where you began.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), wild(Spot.RIGHT)),
                     step("Keep the peace, or don't.", "It fights back, but won't chase you far.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("City folk shove you out.", "It never hurts.", wild(Spot.LEFT), item("minecraft:stone_bricks", Spot.ABOVE_LEFT), you(Spot.RIGHT)))),
+            new Scene("meeting_stones", List.of(
+                    step("Find a ring of stones.", "On dry land, near a camp below.", you(Spot.LEFT), item("minecraft:prismarine_bricks", Spot.RIGHT)),
+                    step("Right-click who waits there.", "By day only.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Swap what they can't make.", "Glass for the sea, string for the caves.", item("minecraft:glass", Spot.LEFT), item("primordia:air_sac", Spot.ABOVE_LEFT), item("minecraft:string", Spot.RIGHT), item("primordia:glow_jar", Spot.ABOVE_RIGHT)))),
             new Scene("handy", List.of(
                     step("Compass on a sign.", "It points to your home and more.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), item("minecraft:oak_sign", Spot.RIGHT)),
                     step("Brush a Fossil.", "Slower, but better odds of a part.", you(Spot.LEFT), item("minecraft:brush", Spot.ABOVE_LEFT), item("primordia:fossil", Spot.RIGHT)),

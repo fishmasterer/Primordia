@@ -374,7 +374,7 @@ def upper_model(carved, raid=False):
             name="Eyes, full-bright: the tribe's glow colour, orange in a raid"),
         box([1, 10.5, 1], [15, 12, 15], face("#foot", [1, 4, 15, 5.5]), up=face("#foot", [1, 1, 15, 15]),
             down=face("#foot", [1, 1, 15, 15]), name="Brow ledge"),
-        box([2, 14, 2], [14, 15, 14], face("#post", [2, 0, 14, 1]), up=face("#post_top", [2, 2, 14, 14]), name="Cap"),
+        box([2, 14, 2], [14, 16, 14], face("#post", [2, 0, 14, 2]), up=face("#post_top", [2, 2, 14, 14]), name="Cap"),
         plane([2, 13, 8], [14, 25, 8], ("north", "south"), "#feathers", [2, 4, 14, 16], name="Feather crest"),
         plane([8, 13, 2], [8, 25, 14], ("east", "west"), "#feathers", [2, 4, 14, 16]),
         plane([2, 13, 8], [14, 24, 8], ("north", "south"), "#feathers_painted", [2, 4, 14, 15], tint=0,

@@ -2,7 +2,6 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.rival.RoadParties.Kind;
 import dev.primordia.core.civ.roam.Roamer;
@@ -141,7 +140,7 @@ public final class RivalRoads {
     }
 
     private static RoadParties.Way way(RivalCity c, RivalCity o) {
-        return RoadParties.Way.of(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()) + OUT, o.x() + 0.5, o.z() + 0.5, RivalCityLayout.footprint(o.size()) + OUT);
+        return RoadParties.Way.of(c.x() + 0.5, c.z() + 0.5, c.ground().wayOut(o.x() - c.x(), o.z() - c.z(), c.size()) + OUT, o.x() + 0.5, o.z() + 0.5, o.ground().wayOut(c.x() - o.x(), c.z() - o.z(), o.size()) + OUT);
     }
 
     private static void tick(MinecraftServer server) {

@@ -6,25 +6,20 @@ import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
-import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.FireRule;
-import dev.primordia.core.companion.Shot;
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.WeaponLook;
-import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
-import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.ShooterStats;
-import dev.primordia.core.weapon.TailStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.core.weapon.WeaponStats;
@@ -32,7 +27,6 @@ import dev.primordia.neoforge.client.ClientWeapons;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.network.EditorClosedPayload;
 import dev.primordia.neoforge.network.WeaponActPayload;
 import dev.primordia.neoforge.weapon.Weapons;
@@ -44,8 +38,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -76,6 +68,7 @@ public final class ShapeScreen extends Screen {
     private final EditorScreen parent;
     private final Entity target;
     private final Genome body;
+    private final WeaponNumbers numbers;
     private final WeaponDrawing drawing = new WeaponDrawing();
     private EditorStage stage;
     private boolean back;
@@ -109,17 +102,19 @@ public final class ShapeScreen extends Screen {
     private boolean pad;
     private List<Component> padKeys = List.of();
 
-    ShapeScreen(EditorScreen parent, Entity target, Genome body) {
+    /** {@code first} is the family to begin with, or null for the last one shaped. */
+    ShapeScreen(EditorScreen parent, Entity target, Genome body, Family first) {
         super(Component.translatable("primordia.ui.shape.title"));
         this.parent = parent;
         this.target = target;
         this.body = body;
+        this.numbers = new WeaponNumbers(target, body);
         WeaponBook b = ClientWeapons.book();
         var fits = Weapons.fits(java.util.Optional.of(body));
         families = fits.isEmpty() ? List.of(Family.CLAW) : List.copyOf(fits);
         for (Family f : families) others.put(f, start(b, f));
         List<Design> kept = b.designs().stream().filter(d -> families.contains(d.family())).toList();
-        design = others.get(kept.isEmpty() ? families.getFirst() : kept.getLast().family());
+        design = others.get(first != null && families.contains(first) ? first : kept.isEmpty() ? families.getFirst() : kept.getLast().family());
         kind = design.blade().kind;
     }
 
@@ -148,48 +143,14 @@ public final class ShapeScreen extends Screen {
 
     private double[] shownNumbers() { return numbers(shown(), shownQuality()); }
 
-    private double raw() { return StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1; }
+    private double[] numbers(Design d, Quality q) { return numbers.of(d, q); }
 
-    /** Four numbers to show. Claws' and jaws' are damage a blow, blows a second, reach and seconds before a dodge; a tail's damage a slam, seconds between slams, reach and arc; a shooter's damage a shot, shots before it overheats, reach and degrees off. */
-    private double[] numbers(Design d, Quality q) {
-        return switch (d.family()) {
-            case TAIL -> TailStats.of(d, q).numbers(attack());
-            case SHOOTER -> shots(ShooterStats.of(d, q));
-            case CLAW, JAW -> numbers(WeaponStats.of(d, q));
-        };
-    }
+    /** What the target fights with now: the weapon of this family's way that is on it in the editor, or its own body. */
+    private double[] numbersNow(Family f) { return parent.madeOn(f.way).map(numbers::of).orElseGet(() -> numbers.bare(f)); }
 
-    /** What the target shoots with, or would. */
-    private Shot shot() { return Shot.of(StatCalculator.profile(body, PartDataLoader.INSTANCE).abilities()).filter(s -> !s.fromSpace()).orElse(Shot.QUILLS); }
+    private boolean four() { return numbers.four(shown().family()); }
 
-    /** A shooter's, or the body's own shot's. A creature keeps the pace of the part it shoots from. */
-    private double[] shots(ShooterStats s) {
-        if (forPlayer()) return s == null ? ShooterStats.plain(shot(), attack()) : s.numbers(attack());
-        return s == null ? new double[]{shot().hit(attack()) * shot().count, 0, shot().range, 0} : new double[]{attack() * s.creature(shot()) * s.count(), 0, Math.min(shot().range, s.rule().reach()), 0};
-    }
-
-    /** What a move of the target's body goes by. */
-    private double attack() { return forPlayer() ? Math.max(2, 1 + CombatRules.playerBodyAttack(raw())) : raw() + 1; }
-
-    /** Claws' or jaws', or bare hands'. */
-    private double[] numbers(WeaponStats w) {
-        double raw = raw();
-        if (!(target instanceof Player p)) return new double[]{(raw + 1) * (w == null ? 1 : w.companionDamage()), 0, w == null ? 0 : w.reach(), 0};
-        double worn = book().wornBy(p.getUUID(), Way.BLOW).map(x -> x.stats().reach()).orElse(0.0);
-        double arm = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - (p.getMainHandItem().isEmpty() ? worn : 0);
-        return w == null ? new double[]{1 + CombatRules.playerBodyAttack(raw), 2, arm, 0} : new double[]{w.blow(raw), w.rate(), arm + w.reach(), w.dodgeAfter()};
-    }
-
-    /** What the target fights with now: the weapon of this family it wears, or its own body. */
-    private double[] numbersNow(Family f) {
-        Weapon worn = book().wornBy(target.getUUID(), f.way).orElse(null);
-        return worn != null ? numbers(worn.design(), worn.quality()) : f == Family.TAIL ? TailStats.plain(attack()) : f == Family.SHOOTER ? shots(null) : numbers(null);
-    }
-
-    /** Whether all four numbers mean something: a companion bites at its own pace. */
-    private boolean four() { return forPlayer() || shown().family() == Family.TAIL; }
-
-    private static String num(double v) { return v == 0 ? "0" : v >= 100 ? Integer.toString((int) Math.round(v)) : String.format(Locale.ROOT, v < 1 && v > 0 ? "%.2f" : "%.1f", v); }
+    private static String num(double v) { return WeaponNumbers.text(v); }
 
     // ---- layout ---------------------------------------------------------------------------------------------
 
@@ -330,12 +291,15 @@ public final class ShapeScreen extends Screen {
         Weapon it = weapon();
         if (it == null) return;
         boolean on = it.wearer().filter(target.getUUID()::equals).isPresent(), other = it.wearer().isPresent() && !on;
-        var wear = Hide.plaque(tr(on ? "take_off" : "wear"), () -> { if (on) takeOff(); else wear(); }).at(plaqueX(), bandY + 16).wide(small ? 58 : 74).tall(20);
-        wear.active = on || Weapons.fits(java.util.Optional.of(body), it.family());
-        if (!wear.active) wear.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tr("unfit." + it.family().id()))));
+        var wear = Hide.plaque(tr("wear"), this::putOn).at(plaqueX(), bandY + 16).wide(small ? 58 : 74).tall(20);
+        wear.active = Weapons.fits(java.util.Optional.of(body), it.family());
+        wear.tip(tr(wear.active ? "wear.tip" : "unfit." + it.family().id()));
         addRenderableWidget(wear);
-        if (other) addRenderableWidget(Hide.button(tr("take_off"), this::takeOff).at(plaqueX(), bandY + 42).wide(small ? 58 : 74));
-        else if (!on) addRenderableWidget(Hide.button(tr("apart"), () -> go(Step.APART)).at(plaqueX(), bandY + 42).wide(small ? 58 : 74));
+        // On a companion that may be far off: the editor can't be opened on it from here.
+        var less = other ? Hide.button(tr("take_off"), this::takeOff) : Hide.button(tr("apart"), () -> go(Step.APART));
+        less.active = !on;
+        if (on) less.tip(tr("apart.worn"));
+        addRenderableWidget(less.at(plaqueX(), bandY + 42).wide(small ? 58 : 74));
     }
 
     private void makeWidgets() {
@@ -346,7 +310,7 @@ public final class ShapeScreen extends Screen {
     }
 
     private void madeWidgets() {
-        addRenderableWidget(Hide.plaque(tr("wear"), this::wear).at(width - EDGE - 82, bandY + 10).wide(82).tall(22));
+        addRenderableWidget(Hide.plaque(tr("wear"), this::putOn).at(width - EDGE - 82, bandY + 10).wide(82).tall(22));
         addRenderableWidget(Hide.button(tr("keep"), () -> go(Step.SHAPE)).at(width - EDGE - 82, bandY + 36).wide(82));
     }
 
@@ -398,7 +362,11 @@ public final class ShapeScreen extends Screen {
 
     private void salvage() { ask(WeaponActPayload.weapon(WeaponActPayload.Act.SALVAGE, chosen, Util.NIL_UUID)); }
 
-    private void wear() { ask(WeaponActPayload.weapon(WeaponActPayload.Act.WEAR, chosen, target.getUUID())); }
+    /** Back to the editor with it on the body there: saving that puts it on for good. */
+    private void putOn() {
+        if (weapon() != null) parent.putOn(weapon());
+        toEditor();
+    }
 
     private void takeOff() { ask(WeaponActPayload.weapon(WeaponActPayload.Act.TAKE_OFF, chosen, Util.NIL_UUID)); }
 
@@ -421,7 +389,7 @@ public final class ShapeScreen extends Screen {
             step = Step.SHAPE;
             if (lesson != null && lesson.family == design.family() && book().knows(lesson)) design = design.with(lesson);
             lesson = null;
-        } else if (step == Step.MADE && mine && event.equals("worn")) step = Step.YOURS;
+        }
         if (step == Step.YOURS && weapon() == null) {
             if (book().weapons().isEmpty()) step = Step.SHAPE;
             else chosen = book().weapons().getLast().id();
@@ -561,7 +529,7 @@ public final class ShapeScreen extends Screen {
         return is > was == up ? Hide.GOOD : Hide.BAD;
     }
 
-    private boolean forPlayer() { return target instanceof Player; }
+    private boolean forPlayer() { return numbers.forPlayer(); }
 
     private void number(GuiGraphics g, int x, int y, double is, double was, boolean up, String key) {
         String s = num(is);
@@ -610,7 +578,7 @@ public final class ShapeScreen extends Screen {
         for (int i = 0, k = 0; i < 4; i++) {
             if (!four() && (i & 1) == 1) continue;
             int x = EDGE + 1 + k++ * w;
-            big(g, num(is[i]), x, y, colour(is[i], was[i], i != (tail ? 1 : 3)), 2, w);
+            big(g, num(is[i]), x, y, colour(is[i], was[i], WeaponNumbers.up(shown().family(), i)), 2, w);
             g.drawString(font, tr(keys[i]), x, y + 19, Hide.CREAM, true);
         }
     }
@@ -741,7 +709,7 @@ public final class ShapeScreen extends Screen {
     private double swings() { return tailed() ? .4 : .15; }
 
     /** Seconds from one shot to the next. */
-    private double between() { return forPlayer() ? ShooterStats.of(shown(), shownQuality()).seconds() : shot().cooldownTicks / 20.0; }
+    private double between() { return forPlayer() ? ShooterStats.of(shown(), shownQuality()).seconds() : numbers.shot().cooldownTicks / 20.0; }
 
     /** Blows landed since it began, seconds since the last, and until the next. A player's shooter overheats and cools as it would. */
     private double[] blows() {
@@ -1011,13 +979,15 @@ public final class ShapeScreen extends Screen {
     @Override
     public void onClose() {
         switch (step) {
-            case SHAPE, YOURS -> {
-                back = true;
-                minecraft.setScreen(parent.again());
-            }
+            case SHAPE, YOURS -> toEditor();
             case LEARN, APART -> fromSheet();
             default -> go(Step.SHAPE);
         }
+    }
+
+    private void toEditor() {
+        back = true;
+        minecraft.setScreen(parent.again());
     }
 
     @Override
