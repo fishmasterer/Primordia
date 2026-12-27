@@ -315,7 +315,7 @@ public final class NestWorkGameTests {
         float hurt = c.getHealth();
         helper.getLevel().setDayTime(16_000);
         helper.succeedWhen(() -> {
-            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed");
+            helper.assertTrue(c.position().distanceTo(Vec3.atBottomCenterOf(helper.absolutePos(bed))) < 2.5, "On its bed: it is at " + helper.relativePos(c.blockPosition()) + ", " + c.activity() + ", target " + c.getTarget() + ", hurt by " + c.getLastHurtByMob());
             helper.assertTrue(c.getHealth() > hurt, "Mends asleep");
             helper.getLevel().setDayTime(MORNING);
         });

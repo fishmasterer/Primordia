@@ -168,6 +168,9 @@ public final class NestGoals {
      */
     static final class DayGoal extends RoleGoal {
         private DayRoutine.Doing was = DayRoutine.Doing.WORK;
+        /** Where it is walking to. */
+        @javax.annotation.Nullable
+        private Vec3 spot;
         private boolean ate;
 
         DayGoal(CreatureEntity c) { super(c, ""); }
@@ -193,7 +196,10 @@ public final class NestGoals {
             Optional<NestBlockEntity> at = NestJobs.nestOf(c);
             if (d.isEmpty() || at.isEmpty()) return;
             NestBlockEntity nest = at.get();
-            if (d.get() != was) ate = false;
+            if (d.get() != was) {
+                ate = false;
+                spot = null;
+            }
             was = d.get();
             boolean unfed = nest.isUnfed(c.getUUID());
             if (unfed && was == DayRoutine.Doing.BREAK) Activities.blocked(c, c.work.role(), "", NestJobs.UNFED);
@@ -238,6 +244,11 @@ public final class NestGoals {
 
         /** Walks there; one that can't get closer stays where it got to. */
         private boolean arrive(Vec3 at, double near, double speed) {
+            // Somewhere else to go is a new walk: how near it got to the last place says nothing about whether it is stuck.
+            if (!at.equals(spot)) {
+                spot = at;
+                walk.reset();
+            }
             double left = TribeLife.flat(c, at);
             if (left <= near || c.activity() == Activity.REST && left < near + 1.5 || walk.stuck(left)) {
                 c.getNavigation().stop();
