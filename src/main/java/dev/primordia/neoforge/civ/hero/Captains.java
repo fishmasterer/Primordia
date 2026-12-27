@@ -397,6 +397,7 @@ public final class Captains {
             for (var s : p.roster().stacks()) tiers.put(s.id(), s.rank().tier());
             healer.put(p.id(), Armies.healer(server, p));
         }
+        for (var e : foes) tiers.put(e.getValue().squad().id(), e.getValue().squad().rank().tier());
         WoundTuning wounds = WoundTuning.now();
         Map<UUID, Integer> fell = new HashMap<>();
         for (int i = 0; i < f.own(); i++) {
