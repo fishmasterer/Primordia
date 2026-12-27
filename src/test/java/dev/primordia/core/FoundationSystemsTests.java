@@ -18,6 +18,7 @@ import dev.primordia.core.anim.Ebb;
 import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
+import dev.primordia.core.anim.LabelSpot;
 import dev.primordia.core.anim.LookFocus;
 import dev.primordia.core.anim.Settle;
 import dev.primordia.core.text.Narration;
@@ -644,6 +645,18 @@ public final class FoundationSystemsTests {
         f.update(LookFocus.NOTHING, gone);
         f.update(LookFocus.NOTHING, gone + LookFocus.LINGER_MS + LookFocus.FADE_MS);
         check("gone after linger and fade", f.shown() == LookFocus.NOTHING);
+
+        // Where the label stands: over the head, whole on the screen, and never on the crosshair.
+        double w = 480, h = 270, top = 3;
+        LabelSpot over = LabelSpot.over(200, 100, 80, 32, w, h, top);
+        check("the label ends where the head begins", over.x() == 200 && over.y() == 68);
+        check("a head over the top of the screen leaves it under what hangs there", LabelSpot.over(200, -50, 80, 32, w, h, 20).y() == 20);
+        check("a head at the edge keeps the label whole", LabelSpot.over(-30, 100, 80, 32, w, h, top).x() == 44 && LabelSpot.over(900, 100, 80, 32, w, h, top).x() == 436);
+        check("a small creature underfoot leaves the crosshair free", LabelSpot.over(240, 200, 80, 32, w, h, top).y() + 32 == h / 2 - LabelSpot.CROSSHAIR);
+        LabelSpot behind = LabelSpot.over(Double.NaN, Double.NaN, 80, 32, w, h, top);
+        check("one behind the camera has it at the top middle", behind.x() == w / 2 && behind.y() == top);
+        check("the lines beside it stay on the screen", LabelSpot.beside(300, 100, w) == 300 && LabelSpot.beside(470, 100, w) == 376);
+        check("they start under the label and end over the hotbar", LabelSpot.besideTop(90, 60, h) == 105 && LabelSpot.besideTop(130, 60, h) == 130 && LabelSpot.besideTop(20, 180, h) == 34);
     }
 
     // ---- tooltip wrapping ----------------------------------------------------------------------------------

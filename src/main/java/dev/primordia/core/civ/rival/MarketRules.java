@@ -40,8 +40,8 @@ public final class MarketRules {
         return relation > RivalCityRules.HOSTILE;
     }
 
-    /** What the keeper adds to a price for a town, as a share. */
+    /** The keeper's cut for a town, as a share. The same in a city it holds, but a Partner takes none. */
     public static double markUp(double usual, Optional<HeldKind> held) {
-        return Math.max(0, usual) * (held.isEmpty() ? 1 : held.get() == HeldKind.PARTNER ? 0 : 0.5);
+        return Math.max(0, usual) * (held.filter(h -> h == HeldKind.PARTNER).isPresent() ? 0 : 1);
     }
 }

@@ -20,7 +20,7 @@ public record KinStory(List<Deed> deeds) {
 
     /** Everything worth telling, the least first. {@code greatness} decides which three are kept. */
     public enum Kind {
-        HATCHED(0), JOINED(0), WON_OVER(1), NAMED_WEAPON(2), CAUGHT_THIEF(2), HELD_CAMP(3), MASTER(3), BEAT_RAIDER(3), BEAT_CHIEF(5);
+        HATCHED(0), JOINED(0), WON_OVER(1), NAMED_WEAPON(2), CAUGHT_THIEF(2), HELD_CAMP(3), MASTER(3), BEAT_RAIDER(3), BECAME_HERO(3), WON_BATTLE(4), GOVERNED(4), BEAT_CHIEF(5);
 
         public final int greatness;
 
@@ -39,7 +39,7 @@ public record KinStory(List<Deed> deeds) {
     }
 
     /**
-     * @param about whom or what it was about: a rival tribe's name, a weapon's, or the id of a job; or ""
+     * @param about whom or what it was about: a rival tribe's name, a weapon's or a town's, or the id of a job; or ""
      * @param day   the world's day, counted from 1
      */
     public record Deed(Kind kind, String about, long day) {}
