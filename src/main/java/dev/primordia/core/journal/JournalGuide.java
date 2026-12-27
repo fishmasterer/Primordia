@@ -542,7 +542,7 @@ public final class JournalGuide {
                     "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they win and carry off a fifth of your goods and food, and some money. Last until dawn or beat them all and you win. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
                     "Troops fight for a wage. They aren't citizens, don't work and need no House. They are counted in stacks: 12 Sand Levies are one row. Companions and kin have names and are never troops.",
-                    "The troops at home are your garrison. A Barracks holds 24 for each of its levels. Your own citizens can join: at your Hall press [key:party] and choose Recruit a citizen, which costs no money. Hire others abroad: see Recruiting.",
+                    "The troops at home are your garrison: 24 for each level of a Barracks. At your Hall, press [key:party] and Recruit a citizen to make one a troop for free, one a day for every 20 citizens. Hire others abroad: see Recruiting.",
                     "Your town's fund pays them each dawn, and each eats one food a day from its store. After 2 days without pay or food, some leave each dawn.",
                     "The garrison stands at your Guard Posts and by the Barracks. While somebody is in town you see 8 to 16 of them, and up to 24 during a raid. As one falls, another takes its place. Some citizens take up arms too: your militia.",
                     "A companion who lives in your town can lead the garrison, which makes it learn faster. Click the place above the garrison on the Party screen to choose one.",

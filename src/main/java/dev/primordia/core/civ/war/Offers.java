@@ -50,6 +50,8 @@ public record Offers(Map<String, List<Slot>> by, long day, long forced) {
     static final int RARE = 10;
     /** What taking them by force costs: standing with the place, and with the city it belongs to. */
     public static final int FORCE = 15, FORCE_CITY = 5;
+    /** For how many days after it was beaten a village or tribe lets them be taken. */
+    public static final int FORCE_DAYS = 3;
 
     public static final Offers NONE = new Offers(Map.of(), -1, -1);
 
@@ -118,6 +120,11 @@ public record Offers(Map<String, List<Slot>> by, long day, long forced) {
         slots.set(slot, Slot.EMPTY);
         now.put(who, slots);
         return new Offers(now, day, forced);
+    }
+
+    /** Whether a place beaten on day {@code beaten}, or never if that is -1, still lets its troops be taken on {@code today}. */
+    public static boolean cowed(long beaten, long today) {
+        return beaten >= 0 && today - beaten < FORCE_DAYS;
     }
 
     public Offers forcedOn(long day) {

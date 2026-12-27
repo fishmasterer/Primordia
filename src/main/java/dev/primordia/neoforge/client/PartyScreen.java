@@ -156,7 +156,7 @@ public final class PartyScreen extends Screen {
             FocusCard leader = new FocusCard(new Tidepool.Rect(left.x(), left.y() + HEADS, Math.min(92, left.w() - most - 3), HEROES - 2), Component.translatable("primordia.ui.party.leader.next"), () -> send(Action.LEADER));
             leader.active = view.commands() && !draft.changed();
             addRenderableWidget(leader);
-            var call = addRenderableWidget(TidepoolButton.of(Component.translatable(most < CALL ? "primordia.ui.party.call_up.short" : "primordia.ui.party.call_up"), b -> send(Action.CALL_UP), left.right() - most, left.y() + HEADS + 3, most, 15).theme(T));
+            var call = addRenderableWidget(TidepoolButton.of(Component.translatable(most < CALL ? "primordia.ui.party.call_up.short" : "primordia.ui.party.call_up", view.numbers().able()), b -> send(Action.CALL_UP), left.right() - most, left.y() + HEADS + 3, most, 15).theme(T));
             call.active = view.commands() && !draft.changed() && view.numbers().able() > 0 && view.garrison().size() < view.numbers().garrisonMost();
             hoverButton(call.getX(), call.getY(), most, 15, () -> List.of(Tidepool.tr("party.call_up"), Tidepool.tr("party.call_up.does", view.town()), Tidepool.tr("party.call_up.able", view.numbers().able())));
         }
@@ -180,7 +180,7 @@ public final class PartyScreen extends Screen {
     }
 
     /** How wide the button is that recruits one of the town's own. */
-    private static final int CALL = 92;
+    private static final int CALL = 104;
 
     private int call() {
         return Math.min(CALL, column(false).w() / 2 - 2);

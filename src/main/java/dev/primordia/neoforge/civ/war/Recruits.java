@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.TroopTypes;
@@ -88,7 +89,7 @@ public final class Recruits {
      * @param people   the body of its species
      * @param standing what it thinks of the town
      * @param friend   whether it asks half: it came over to the town in peace
-     * @param beaten   whether the town took it by force, and it is too small to refuse to give its troops
+     * @param beaten   whether the town beat it in the last days, and it is too small to refuse to give its troops
      * @param top      the best tier that waits there
      */
     private record Place(UUID id, boolean tribe, String name, Genome people, String land, int standing, boolean hostile, boolean friend, boolean beaten, int top, List<Speaker> speakers) {
@@ -114,9 +115,10 @@ public final class Recruits {
         Optional<HeldKind> held = s.flatMap(CityStanding::held).map(CityStanding.Held::kind);
         int standing = RivalCities.relation(server, c, t);
         boolean village = c.size() == CitySize.VILLAGE;
+        long taken = s.flatMap(CityStanding::held).filter(h -> h.kind() == HeldKind.OCCUPIED).map(CityStanding.Held::since).orElse(-1L);
         boolean capital = Civilizations.of(server, id).filter(v -> v.capital().equals(id)).isPresent();
         return Optional.of(new Place(id, false, c.name(), people, land(server, c.dim(), c.x(), c.y() == RivalCity.UNPLACED ? 64 : c.y(), c.z()), standing,
-                held.isEmpty() && standing <= RivalCityRules.HOSTILE, held.isPresent() && held.get() != HeldKind.OCCUPIED, village && held.filter(k -> k == HeldKind.OCCUPIED).isPresent(),
+                held.isEmpty() && standing <= RivalCityRules.HOSTILE, held.isPresent() && held.get() != HeldKind.OCCUPIED, village && Offers.cowed(taken, Garrisons.day(server, t.id())),
                 capital ? Offers.TOP_CAPITAL : Offers.TOP, village ? VILLAGE : CITY));
     }
 
@@ -125,9 +127,16 @@ public final class Recruits {
         Genome people = r == null ? null : people(server, r.species()).orElse(null);
         if (people == null) return Optional.empty();
         int standing = Rivals.meter(server, r);
-        boolean beaten = r.wonBy().filter(w -> w == RivalTribe.Route.RAID).isPresent();
+        boolean raided = r.wonBy().filter(w -> w == RivalTribe.Route.RAID).isPresent();
         return Optional.of(new Place(id, true, r.name(), people, land(server, r.camp().dim(), r.camp().x(), r.camp().y() == RivalTribe.UNPLACED ? 64 : r.camp().y(), r.camp().z()), standing,
-                !r.won() && RivalRules.mood(standing) == RivalRules.Mood.HOSTILE, r.won() && !beaten, beaten, Offers.TOP, TRIBE));
+                !r.won() && RivalRules.mood(standing) == RivalRules.Mood.HOSTILE, r.won() && !raided, Offers.cowed(Data.get(server).beaten.getOrDefault(id, -1L), WorldClock.day(server)), Offers.TOP, TRIBE));
+    }
+
+    /** A tribe was beaten in a raid today. */
+    public static void beaten(MinecraftServer server, UUID tribe) {
+        Data d = Data.get(server);
+        d.beaten.put(tribe, WorldClock.day(server));
+        d.setDirty();
     }
 
     private static Optional<Place> place(MinecraftServer server, UUID id, boolean tribe, Town t) {
@@ -302,12 +311,34 @@ public final class Recruits {
         return false;
     }
 
+    // ---- the town's own ------------------------------------------------------------------------------------------------
+
+    /** How many of its citizens a town may still make troops today. */
+    static int callsLeft(MinecraftServer server, UUID town, int citizens) {
+        Called c = Data.get(server).called.get(town);
+        return Math.max(0, RosterRules.calls(citizens) - (c == null || c.day() != Garrisons.day(server, town) ? 0 : c.n()));
+    }
+
+    /** One of its citizens became a troop. */
+    static void called(MinecraftServer server, UUID town) {
+        Data d = Data.get(server);
+        long day = Garrisons.day(server, town);
+        d.called.merge(town, new Called(day, 1), (was, one) -> was.day() == day ? new Called(day, was.n() + 1) : one);
+        d.setDirty();
+    }
+
+    /** How many citizens a town made troops on its online day {@code day}. */
+    private record Called(long day, int n) {}
+
     // ---- saved --------------------------------------------------------------------------------------------------------
 
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         public static final String NAME = "primordia_recruits";
         private final Map<UUID, Offers> places = new LinkedHashMap<>();
+        /** The day each tribe was last beaten, and how many citizens each town last made troops. */
+        private final Map<UUID, Long> beaten = new LinkedHashMap<>();
+        private final Map<UUID, Called> called = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -348,12 +379,30 @@ public final class Recruits {
                 all.add(c);
             });
             tag.put("Places", all);
+            ListTag fell = new ListTag(), own = new ListTag();
+            beaten.forEach((id, day) -> fell.add(day(id, day)));
+            called.forEach((id, c) -> {
+                CompoundTag x = day(id, c.day());
+                x.putInt("Count", c.n());
+                own.add(x);
+            });
+            tag.put("Beaten", fell);
+            tag.put("Called", own);
             return Versioned.stamp(tag, SaveFormats.RECRUITS);
+        }
+
+        private static CompoundTag day(UUID id, long day) {
+            CompoundTag x = new CompoundTag();
+            x.putUUID("Id", id);
+            x.putLong("Day", day);
+            return x;
         }
 
         static Data load(CompoundTag saved, HolderLookup.Provider registries) {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.RECRUITS);
             Data d = new Data();
+            for (Tag x : tag.getList("Beaten", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag c && c.hasUUID("Id")) d.beaten.put(c.getUUID("Id"), c.getLong("Day"));
+            for (Tag x : tag.getList("Called", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag c && c.hasUUID("Id")) d.called.put(c.getUUID("Id"), new Called(c.getLong("Day"), c.getInt("Count")));
             for (Tag x : tag.getList("Places", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) x;
                 if (!c.hasUUID("Place")) continue;
@@ -371,11 +420,17 @@ public final class Recruits {
 
     // ---- for tests ----------------------------------------------------------------------------------------------------
 
+    /** The town's citizens can join again, as on a new day. */
+    public static void forTestsNewDay(MinecraftServer server, UUID town) {
+        Data.get(server).called.remove(town);
+    }
+
     public static Offers forTestsOffers(ServerPlayer p, UUID place, boolean tribe) {
         return offers(p.server, place(p.server, place, tribe, RivalCities.townOf(p.server, p.getUUID()).orElseThrow()).orElseThrow());
     }
 
     public static boolean forTestsReads(MinecraftServer server) {
-        return Data.load(Data.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess()).places.equals(Data.get(server).places);
+        Data now = Data.get(server), read = Data.load(now.save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        return read.places.equals(now.places) && read.beaten.equals(now.beaten) && read.called.equals(now.called);
     }
 }

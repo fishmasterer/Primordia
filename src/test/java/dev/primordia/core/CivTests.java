@@ -2806,6 +2806,8 @@ public final class CivTests {
             check("left alone they learn, up to tier " + top, long_.by().values().stream().allMatch(l -> l.stream().allMatch(x -> x.who().get().tier() <= top && x.who().get().tier() >= 3)) && long_.by().values().stream().anyMatch(l -> l.get(2).who().get().tier() == top));
         }
         check("the better one stands, the more places are open", Offers.needs(0, -40) == 0 && Offers.needs(0, 0) == 0 && Offers.needs(1, 9) == 10 && Offers.needs(1, 10) == 0 && Offers.needs(2, 29) == 30 && Offers.needs(2, 30) == 0);
+        check("one citizen in twenty a day may join, and one at least", dev.primordia.core.civ.war.RosterRules.calls(12) == 1 && dev.primordia.core.civ.war.RosterRules.calls(39) == 1 && dev.primordia.core.civ.war.RosterRules.calls(80) == 4);
+        check("a beaten place is cowed for three days", Offers.cowed(5, 5) && Offers.cowed(5, 7) && !Offers.cowed(5, 8) && !Offers.cowed(-1, 1));
         check("a recruit costs as in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(25, 50, 125, 250, 500, 1000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
 
         var why = RosterRules.reasons(r, 8, 1, 20);

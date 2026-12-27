@@ -68,7 +68,7 @@ public class RecruitGameTests {
         RivalCity city(int citizens, int relation) {
             int x = town.hall().x(), z = town.hall().z();
             RivalCity c = new RivalCity(UUID.randomUUID(), "Dunhollow", species, 0, RivalTrait.BUILDER, town.hall().dim(), x + 40, town.hall().y(), z, 2, 2, citizens,
-                    List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+                    citizens < 24 ? List.of(TownBuilding.HOUSE) : java.util.Arrays.stream(TownBuilding.District.values()).map(d -> java.util.Arrays.stream(TownBuilding.values()).filter(b -> b.district == d).findFirst().orElseThrow()).toList(), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
             var data = RivalCityData.get(p.server);
             data.put(c);
             data.addToAtlas(town.id(), c.id());
@@ -125,6 +125,7 @@ public class RecruitGameTests {
         helper.assertTrue(sent.voices().getFirst().slots().stream().map(RecruitsPayload.Slot::needs).toList().equals(List.of(0, 10, 30)), "One place is open to anyone, and the others are not yet");
 
         int price = sent.voices().getFirst().slots().getFirst().price();
+        Money.charge(at.p.server, at.town.id(), at.fund(), MoneyRules.WAGES);
         at.act(false, pick(o, "chief", 0));
         helper.assertTrue(at.troops() == 0, "Nobody comes for nothing");
         Money.earnFund(at.p.server, at.town.id(), 1_000_000, MoneyRules.WAGES);
@@ -182,7 +183,10 @@ public class RecruitGameTests {
         helper.assertTrue(at.troops() == there && there > 2 && at.fund() == fund, "All " + there + " come for nothing: " + at.troops());
         helper.assertTrue(RivalCities.relation(at.p.server, beaten, at.town) == relation - Offers.FORCE, "and it thinks less of the town");
         helper.assertTrue(!Recruits.view(at.p, beaten.id(), false).force(), "Once a day");
-        done(helper, at, friend.id(), beaten.id());
+        RivalCity big = at.city(45, 40);
+        data.put(data.standing(big.id(), at.town.id(), 0).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true))));
+        helper.assertTrue(!Recruits.view(at.p, big.id(), false).force(), "Never in a city");
+        done(helper, at, friend.id(), beaten.id(), big.id());
     }
 
     /** A tribe's chief offers its warriors to a town that isn't its enemy. */
@@ -199,6 +203,8 @@ public class RecruitGameTests {
         Offers o = Recruits.forTestsOffers(at.p, r.id(), true);
         at.act(false, pick(o, "chief", 0));
         helper.assertTrue(at.troops() == 1 && Troop.byId(o.of("chief").getFirst().troop()).isPresent(), "and one comes along");
+        Recruits.beaten(at.p.server, r.id());
+        helper.assertTrue(Recruits.view(at.p, r.id(), true).force() && Recruits.forTestsReads(at.p.server), "Beaten in a raid, it can be made to give them");
         done(helper, at);
     }
 }

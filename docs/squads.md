@@ -60,7 +60,8 @@ strengths, wages and what weak foes teach are ours. The wages make as many of ea
 `neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`: one `Roster` for each town.
 
 - **Room** is 24 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
-- **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing.
+- **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
+  every 20 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
 - **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
   days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
@@ -116,7 +117,8 @@ strengths, wages and what weak foes teach are ours. The wages make as many of ea
 - **Troops** are of the place's own species, on the tree of the land it stands in, and keep that place as their home.
 - **Price** by tier, before the money scale: 25, 50, 125, 250, 500, 1,000 (`*_price`). Half in a held city that wasn't taken by force, and in a tribe won in peace.
 - **Hiring** is all or nothing. The town's fund pays (`FUND`), the party must have room and be with the player, and each recruit brings food for 3 days.
-- **By force.** A village or tribe the town beat gives everybody it has for nothing, as far as there is room, once a day. That takes 15 from the standing
+- **By force.** For 3 days after the town took a village or conquered a tribe, it gives everybody it has for nothing, as far as there is room, once
+  a day. A city never does. That takes 15 from the standing
   with it, and 5 from that with the city its civilization is ruled from.
 
 ## A troop's page
