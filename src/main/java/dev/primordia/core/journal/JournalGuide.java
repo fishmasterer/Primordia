@@ -418,6 +418,13 @@ public final class JournalGuide {
                     "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
+            new Page("workshops", "Workshops", List.of(
+                    "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
+                    "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",
+                    "It costs a little every day, even when it stands still. That happens when the market has none of what it uses, when its goods are too cheap, or when the keeper has no money left. The keeper tells you which.",
+                    "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for each trade rank.",
+                    "War takes it. If your town besieges its city, or fights the town that holds it, the workshop is gone with all it holds. Sell it first.",
+                    "Try this: look for a city that has plenty of wheat and is short of leather, and buy a tannery there.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -1029,7 +1036,7 @@ public final class JournalGuide {
                     new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
-                    new Group("work", "goods", "wealth", "crews", "crew_goals"),
+                    new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
