@@ -47,8 +47,8 @@ public enum CampWork {
         };
     }
 
-    /** The wood in an engine comes out of the town's stockpile, each at what a Town Chest makes of it. */
-    static final Map<String, Integer> FROM_STOCK = Map.of("#minecraft:logs", 4, "#minecraft:planks", 1);
+    /** The wood in an engine comes out of the town's stockpile. */
+    static final Map<String, Integer> FROM_STOCK = dev.primordia.core.civ.vehicle.VehiclePay.FROM_STOCK;
 
     /** What it takes from the town's stockpile, in materials. */
     public int materials() {

@@ -139,6 +139,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
 | War wagon | The one vehicle a walled city sends out of a side gate, once an assault, against a ram or siege tower | tank, sortie |
 | Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved or refitted | vehicle editor, garage |
+| Pad (of a Workshop) | The 9 by 11 blocks before a Vehicle Workshop where a vehicle is built, changed, mended and scrapped | platform, garage |
+| Tow home (a vehicle) | Calling an idle vehicle back to the Workshop's pad | recall, summon |
+| Trial; Try it | A minute's drive of a design before it is paid for | test drive |
 | Garage | A player's own saved vehicle designs, 60 at most. Not a place | blueprint book, hangar |
 | Town's shelf | The vehicle designs a town's members share, 200 at most. The leader can lock one | blueprint book, town garage |
 | Lost vehicle | One that was wrecked, remembered so that it can be built again | wreck (that is what lies where it stood) |

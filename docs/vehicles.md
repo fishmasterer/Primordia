@@ -16,6 +16,8 @@ land or sea, how fast, how much it carries, and what it is for.
 | A design: its name, code and parts | `VehicleDesign` |
 | What the editor has to start from | `VehicleStarter` |
 | The screen at the Vehicle Workshop | `client/VehicleEditorScreen`, on top of the Shipyard's `ShipEditorScreen` |
+| The pad's shape, a build's stages and who pays | `VehiclePad`, `VehicleStages`, `VehiclePay` |
+| The pad in the world, tows and trials | `civ/vehicle/Pads`, `Tows`, `Trials` |
 | Refits, holds, upkeep and the questions sieges ask | `VehicleRules` |
 | Where each seat is, how high its cushion and how much room is over it | `FrameStats.seats` |
 | How a body sits | `core/anim/Seated` |
@@ -37,7 +39,7 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 - **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and seconds to build. Under the name are what
   it is for and Spore's three bars.
 - **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
-- **Build, Save, Change it.** The Workshop's own messages (`WorkshopPayloads`). The server answers a Save, Share, Delete or Lock with the lists as they are now and a line to show. The player pays from what they carry.
+- **Build, Save, Change it.** The Workshop's own messages (`WorkshopPayloads`). The server answers a Save, Share, Delete or Lock with the lists as they are now and a line to show. Who pays is under "The pad".
 - **Saved designs.** `DesignEntry` is one: an id, its name, its line, who saved it, when, and whether it is locked. Each player has a
   garage (`VehicleRules.GARAGE_SIZE`, 60) and each town a shelf (`SHELF_SIZE`, 200); both keep to `VehicleBook`'s rules. Every build,
   refit, siege engine and Save goes to the player's garage; Share puts one on the shelf. None goes unless it is told to:
@@ -52,8 +54,8 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
   most of. 20 are remembered. Build again is a build at full cost that names the lost one; the new vehicle gets its plate
   (`VehiclePlate`, with how often it was rebuilt) and it is no longer lost. Selling one leaves no record.
 - **Your vehicles.** `WorkshopPayloads.Mine` is one row: every vehicle the town has, and what stops it from being changed, if
-  anything (`Can`: someone aboard, in work, knocked out, flying, or over `VehicleRules.EDIT_RANGE` = 64 blocks away). A click loads
-  it as it is; Change it pays for what is new, by its id. "Build as new" keeps the layout and lets go of the vehicle.
+  anything (`Can`: someone aboard, in work, knocked out, flying, on its way home, or not on the pad). The screen opens with the one on
+  the pad. A click on another shows it and offers to call it home; Change it pays for what is new, by its id. "Build as new" keeps the layout and lets go of the vehicle.
 - **Words.** `word("voyage.editor.x")` says `vehicle.editor.x` where there is one, so a line about ships needs a line of the
   same name for vehicles. `VehicleFrameTests` checks that none of them says "ship".
 
@@ -62,7 +64,28 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 
 A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those are switched off by the same kind of hook.
 `./gradlew runClient -Pshots=vehicle` takes its pictures.
+`-Pshots=pad` takes those of the pad: a vehicle at each stage, the outline, and the screen at two sizes.
 `-Pshots=seats` takes those of bodies aboard new and old vehicles, and of the list of your vehicles.
+
+## The pad
+
+A Vehicle Workshop has a pad before it, on the side it faces: 9 blocks wide, 11 long and 7 high (`VehiclePad`). It is ground, not
+blocks: nothing is placed for it but by a town's builders. Vehicles are built, changed, mended and scrapped there and nowhere else.
+
+- **Placing one.** Holding a Workshop shows the outline, with what is in the way in red (`client/PadPreview`). The pad has to be clear and
+  level, give or take a block. On the town's own land it may be rough: the builders fell trees, dig, fill up to 3 deep and lay
+  dirt path, a few blocks at a time (`Pads.clearNext`). They never touch what somebody built.
+- **Over water** it is a slip: it takes boats and what flies, not what rolls.
+- **Going up.** A build shows on the pad in four stages of a quarter each: frame, what moves it, its job, paint (`VehicleStages`). The
+  server sends the stage; `client/WorkshopRenderer` draws the vehicle so far, the corner posts and the crane arm.
+- **Blocked.** A blocked pad starts no build, and names what is in the way. A build that ends on one waits, paid for, until it is clear.
+  A build from before Workshops had pads ends the way it did then.
+- **Paying.** First the player's pockets, then chests that touch the pad or the Workshop, then, for a player with the Build right, logs and planks from the
+  town's stockpile at 4 and 1 materials each (`VehiclePay`). All of a cost is there or nothing is taken.
+- **Tow home.** A vehicle that is idle and empty is called to the pad: it takes as long as a walk from where it is, 10 seconds at
+  least, and 5 minutes from another world. It is free. While the pad is taken it waits. A tow is saved.
+- **Try it.** Drives a copy of the design for 60 seconds, within 48 blocks of the Workshop (`Trials`). It costs nothing, holds nothing, can't
+  be hurt or used for work, and is never saved. At the end the player is back where they stood and the design is back on the screen.
 
 ## Designs
 
@@ -113,7 +136,7 @@ The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).
 
 A damaged vehicle mends by itself on its town's land, in a city the town holds and by its own Workshop: from nothing to whole in 5 minutes
 (`mend_seconds`), for no cost. It starts 10 seconds after the last hit, and not while a siege or raid is fought there. Spore's vehicles heal in
-their city too; the rate is ours. A knocked-out vehicle still has to be mended at a Workshop, for a quarter of its cost. The server setting
+their city too; the rate is ours. A knocked-out vehicle still has to be mended at a Workshop, for a quarter of its cost: it is towed on to the pad, or beside it where that is taken, and winched on to it to be mended. The server setting
 `vehicleMending` turns it off.
 
 A crew can be sent places on its own: `docs/vehicle-orders.md`.

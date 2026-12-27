@@ -44,7 +44,7 @@ again on HARD, as in Spore ([rivals-act.md](rivals-act.md)).
 
 **Selling a building**: pack it up with the Town Blueprint, then sneak-use the blueprint on the Hall, twice. Its materials
 and money, those of its raised levels too, come back to the town by the share. The iron and diamonds do not.
-**Selling a vehicle**: have it within 64 blocks of a Workshop, choose it under Your vehicles, press Sell it twice. The parts are handed over by
+**Selling a vehicle**: have it on a Workshop's pad, choose it under Your vehicles, press Scrap it twice. The parts are handed over by
 the share, reckoned from the least it can have cost, with everything it carried. The leader or a steward may do either.
 
 Crates sold to a city's market pay money by the trade route's own rules and are not scaled.

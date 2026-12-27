@@ -120,7 +120,7 @@ final class VehicleShots {
             VehicleStarter.TAP_WAGON, VehicleStarter.RAM_WAGON, VehicleStarter.BANNER_CART);
     private static final Map<VehicleStarter, UUID> PARKED = new ConcurrentHashMap<>();
     private static volatile boolean yard;
-    @Nullable private static Scene vehicles, city, seats;
+    @Nullable private static Scene vehicles, city, seats, pad;
 
     static boolean vehicles(Minecraft mc) {
         if (vehicles == null) vehicles = yardScene(mc);
@@ -314,6 +314,90 @@ final class VehicleShots {
         s.step(40, "seats-7-your-vehicles", () -> {
             keys.hideGui = false;
             server(mc, p -> { p.stopRiding(); PacketDistributor.sendToPlayer(p, Vehicles.view(p, YARD)); });
+        });
+        return s;
+    }
+
+    // ---- the Workshop's pad ----------------------------------------------------------------------------------------
+
+    static boolean pad(Minecraft mc) {
+        if (pad == null) pad = padScene(mc);
+        return pad.tick(mc);
+    }
+
+    private static final List<VehicleStarter> GOING_UP = List.of(VehicleStarter.RAM_WAGON, VehicleStarter.RAM_WAGON, VehicleStarter.RAM_WAGON, VehicleStarter.RAM_WAGON);
+
+    /** Four Workshops in a row, facing the camera, each with a vehicle a stage further on; and one apart with a vehicle done. */
+    private static void pads(ServerPlayer p) {
+        ServerLevel level = p.server.overworld();
+        level.setDayTime(5000);
+        for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-45, -1, -30), YARD.offset(45, -1, 30))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        UUID town = Towns.ledBy(p).orElseThrow().id();
+        var looks = Vehicles.speciesLooks(p);
+        for (int i = 0; i < 4; i++) {
+            BlockPos at = workshop(i);
+            workshop(level, at);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putString("Building", VehicleDesign.framed(GOING_UP.get(i).layout(looks)).encode());
+            tag.putUUID("Town", town);
+            tag.putBoolean("Pad", true);
+            tag.putInt("Stage", i + 1);
+            tag.putLong("DoneAt", level.getGameTime() + 400);
+            level.getBlockEntity(at).loadWithComponents(tag, level.registryAccess());
+            level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), Block.UPDATE_CLIENTS);
+        }
+        workshop(level, workshop(4));
+        VehicleDesign wagon = VehicleDesign.framed(VehicleStarter.WAGON_STARTER.layout(looks)).withName("Mud Hopper");
+        VehicleEntity v = Vehicles.spawn(level, workshop(4).south(6), wagon, town, 0);
+        dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(town, v.getUUID(), wagon.name());
+        VehicleEntity away = Vehicles.spawn(level, YARD.offset(20, 0, 24), VehicleDesign.framed(VehicleStarter.CART_STARTER.layout(looks)).withName("Far Cart"), town, 0);
+        dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server).addVehicle(town, away.getUUID(), "Far Cart");
+        level.tickRateManager().setFrozen(true); // each stays at its stage
+        yard = true;
+    }
+
+    private static BlockPos workshop(int i) {
+        return i < 4 ? YARD.offset(-18 + i * 12, 0, -12) : YARD.offset(-32, 0, -12);
+    }
+
+    private static void workshop(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Vehicles.WORKSHOP.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH), Block.UPDATE_ALL);
+    }
+
+    private static Scene padScene(Minecraft mc) {
+        Scene s = new Scene();
+        var keys = mc.options;
+        s.step(100, null, () -> server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "primordia test stage civilization")));
+        s.step(20, null, () -> server(mc, p -> {
+            p.teleportTo(p.server.overworld(), YARD.getX(), YARD.getY() + 6, YARD.getZ() + 14, 180, 20);
+            pads(p);
+        }));
+        s.await(() -> yard && !mc.level.getBlockState(YARD.below()).isAir());
+        s.step(60, "pad-1-stages", () -> { mc.setScreen(null); keys.hideGui = true; server(mc, look(0, 7, 14, 0, 1, -6)); });
+        for (int i = 0; i < 4; i++) {
+            int x = -18 + i * 12;
+            s.step(25, "pad-2-stage-" + (i + 1), () -> server(mc, look(x + 6, 3.5, 3.5, x, 1.2, -7)));
+        }
+        s.step(25, "pad-3-parked", () -> server(mc, look(-26, 3.5, 3.5, -32, 1.2, -7)));
+        s.step(25, "pad-4-preview", () -> {
+            keys.hideGui = false;
+            server(mc, p -> {
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Vehicles.WORKSHOP_ITEM.get()));
+                look(0, 2, 17, 0, 0, 12).accept(p);
+            });
+        });
+        s.step(25, "pad-5-preview-blocked", () -> server(mc, p -> {
+            for (int dy = 0; dy < 2; dy++) p.serverLevel().setBlock(YARD.offset(3, dy, 17), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_ALL);
+            p.serverLevel().setBlock(YARD.offset(-3, 0, 18), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+            p.teleportTo(p.serverLevel(), YARD.getX() + 0.5, YARD.getY() + 3, YARD.getZ() + 9.5, 0, 45);
+        }));
+        s.step(40, "pad-6-screen", () -> server(mc, p -> {
+            look(-32, 1, -14, -32, 1, -12).accept(p);
+            Vehicles.openWorkshop(p, workshop(4));
+        }));
+        s.step(20, "pad-7-screen-small", () -> {
+            mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
+            mc.resizeDisplay();
         });
         return s;
     }
