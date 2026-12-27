@@ -19,7 +19,9 @@ import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
+import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -388,16 +390,27 @@ public final class Captains {
         Random r = new Random(server.overworld().getRandom().nextLong());
         Collections.shuffle(own, r);
         Collections.shuffle(foes, r);
-        int dead = SquadRules.lost(f.own(), f.won()), theirDead = SquadRules.lost(f.foes(), !f.won());
+        Map<UUID, Integer> tiers = new HashMap<>();
+        Map<UUID, Boolean> healer = new HashMap<>();
+        for (Party p : ours) {
+            for (var s : p.roster().stacks()) tiers.put(s.id(), s.rank().tier());
+            healer.put(p.id(), Armies.healer(server, p));
+        }
+        WoundTuning wounds = WoundTuning.now();
         Map<UUID, Integer> fell = new HashMap<>();
         for (int i = 0; i < f.own(); i++) {
-            Armies.fell(server, own.get(i).getKey(), own.get(i).getValue(), i < dead);
-            fell.merge(own.get(i).getKey().id(), 1, Integer::sum);
+            Party p = own.get(i).getKey();
+            UUID stack = own.get(i).getValue();
+            Armies.fell(server, p, stack, r.nextDouble() < wounds.diesUnseen(tiers.get(stack), healer.get(p.id())));
+            fell.merge(p.id(), 1, Integer::sum);
         }
         List<Captured.Lying> lying = new ArrayList<>();
         for (int i = 0; i < f.foes(); i++) {
-            RivalArmies.fell(server, foes.get(i).getKey().id(), foes.get(i).getValue().squad().id(), i < theirDead);
-            lying.add(new Captured.Lying(foes.get(i).getKey().city(), foes.get(i).getValue().squad(), i < theirDead));
+            RivalArmies.Army a = foes.get(i).getKey();
+            Squad s = foes.get(i).getValue().squad();
+            boolean dead = r.nextDouble() < wounds.diesUnseen(s.rank().tier(), false);
+            RivalArmies.fell(server, a.id(), s.id(), dead);
+            lying.add(new Captured.Lying(a.city(), s, dead));
         }
         for (Party p : ours) {
             Hero h = of(server, p).orElseThrow();

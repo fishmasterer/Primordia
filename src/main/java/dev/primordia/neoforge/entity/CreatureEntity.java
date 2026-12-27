@@ -1009,6 +1009,7 @@ public class CreatureEntity extends TamableAnimal {
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = bandFor(p);
         double range = band.attackRange();
+        if (isGiant() && isAquatic()) return false; // a Drifting Giant hunts nobody
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
             return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
@@ -1050,7 +1051,7 @@ public class CreatureEntity extends TamableAnimal {
                 this::shouldFlee));
         // Wild creatures run from a roaming giant (pack creatures stand by you).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
-                e -> e instanceof CreatureEntity c && (c.isGiant() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
+                e -> e instanceof CreatureEntity c && (c.isGiant() && !c.isAquatic() || dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(c))
                         && !isGiant() && !isTame() && !dev.primordia.neoforge.wild.events.WildEventDirector.isEventCreature(this)));
         // Rain sends a herd under cover and its young into a huddle; a lightning strike or falling stars send it running.
         goalSelector.addGoal(4, new dev.primordia.neoforge.wild.events.HerdWeatherGoal(this));
@@ -1093,6 +1094,7 @@ public class CreatureEntity extends TamableAnimal {
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.DriftGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
         // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
@@ -1115,7 +1117,7 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)
+                e -> (!isTame() && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
                         && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
@@ -1231,7 +1233,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT && !isTame()) {
             // A giant's fixed numbers are for the wild one only: one that ended up in a pack (older saves) uses its parts.
             // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
-            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.MAX_HEALTH, isAquatic() ? dev.primordia.core.progress.GiantRules.SEA_HEALTH : dev.primordia.core.progress.GiantRules.HEALTH);
             setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
@@ -1588,6 +1590,23 @@ public class CreatureEntity extends TamableAnimal {
     public void setActivity(dev.primordia.core.anim.Activity a) {
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
+
+    /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
+    public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
+        getLookControl().setLookAt(at);
+        double dx = at.x - getX(), dz = at.z - getZ();
+        if (getNavigation().isDone() && dx * dx + dz * dz > 0.04) {
+            float to = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), to, 12));
+            setYBodyRot(getYRot());
+        }
+        setActivity(a);
+    }
+
+    /** Client: what its work got it this round, to be drawn in its hand, or empty. */
+    public net.minecraft.world.item.ItemStack inHand() { return WorkFx.inHand(animator, plucked); }
+
+    private net.minecraft.world.item.ItemStack plucked = net.minecraft.world.item.ItemStack.EMPTY;
 
     /** Server: plays a short celebration on every watching client (hops, happy eyes, fast tail wag). */
     public void celebrate() { level().broadcastEntityEvent(this, EVENT_CELEBRATE); }
@@ -3432,6 +3451,7 @@ public class CreatureEntity extends TamableAnimal {
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
+        if (animator.struck()) plucked = WorkFx.land(this, animator.toil());
     }
 
     /** The kind of blow a troop makes on a battlefield; null for any other move. */

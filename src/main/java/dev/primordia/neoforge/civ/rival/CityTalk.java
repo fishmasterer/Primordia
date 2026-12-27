@@ -46,7 +46,7 @@ import java.util.UUID;
 public final class CityTalk {
     private CityTalk() {}
 
-    public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", OFFER = "offer:", BACK = "back",
+    public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", WORKSHOP = "workshop", OFFER = "offer:", BACK = "back",
             GIFT = "gift", KIND = "kind", HARD = "hard", BARGAIN = "bargain", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
             DEMANDS = "demands", TRIBUTE = "tribute", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
@@ -593,6 +593,7 @@ public final class CityTalk {
                 acts.add(new CityTalkPayload.Action(PRICE, "Offer to buy " + c.name(), no.map(r -> TradeDeals.words(r, c, t, least).getString())
                         .orElse("Name a price. It joins your town as a Partner if it takes it."), no.isEmpty()));
             }
+            Workshops.way(p, c, t).ifPresent(acts::add);
             if (first != null) said = first;
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
@@ -722,6 +723,10 @@ public final class CityTalk {
                 if (crate != null) TradeRoutes.handOver(p, c, crate);
             }
             default -> {
+                if (action.startsWith(WORKSHOP)) {
+                    if (Workshops.act(p, c, town.get(), e, action)) return;
+                    break;
+                }
                 if (!action.startsWith(OFFER) || action.length() != OFFER.length() + 1) return;
                 Optional<CityPrice.Answer> a = TradeDeals.offer(p, c, town.get(), action.charAt(OFFER.length()) - '0');
                 if (a.isPresent()) { keeper(p, c, e, answer(a.get(), c, town.get())); return; }
@@ -732,6 +737,11 @@ public final class CityTalk {
 
     private static String pick(ServerPlayer p, String a, String b) {
         return (p.getUUID().hashCode() & 1) == 0 ? a : b; // steady from press to press
+    }
+
+    /** A page of the keeper's own, such as the one about workshops. */
+    static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
     }
 
     private static void send(ServerPlayer p, CityTalkPayload talk) {

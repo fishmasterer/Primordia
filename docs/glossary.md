@@ -187,7 +187,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
 | Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
-| Armoury | The tribe's weapon hut: hunters and guards take a club, an axe or a spear from it, as you pick on the Jobs tab. Use it with an empty hand to hang the weapon you wear as a design. A tribe from before may still have a Club, Axe or Spear Rack | weapon hut, forge |
+| Armoury | The tribe's weapon hut: hunters and guards take a club, an axe or a spear from it, as you pick on the Work page. Use it with an empty hand to hang the weapon you wear as a design. A tribe from before may still have a Club, Axe or Spear Rack | weapon hut, forge |
 | Club, axe, spear (of a kin) | A club stuns with every third hit and breaks a rival's Totem twice as fast; an axe hits hardest and hits two; a spear is thrown, and stops a charge | mace, hatchet, javelin |
 | Design (in the Armoury) | The look and half the strength of a weapon you made, for every kin who carries that kind | skin, template |
 | Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
@@ -353,7 +353,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Named enemy | The civilization your town's leader has set the town against for six days | nemesis (that is a rival city's) |
 | Surrender | What the last cities on your Atlas do once you hold three quarters of it: they join by themselves | mop-up |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
-| Surge, beached | Undertow's charge through water; ended on land it lies spent | wave, stranded |
+| Drifting Giant | A giant of the open sea: it swims a slow loop, blows now and then, and fights only when hurt | whale, leviathan |
+| Tidecrown Elder | The apex of the open sea, kin to the Old One of the Tide Pool. Its lair is a **reef** (name is a placeholder) | sea boss, kraken |
+| Surge, beached | Undertow's, the Tidecrown Elder's or a Drifting Giant's charge through water; ended on land it lies spent | wave, stranded |
 | Dive | Highwing's charge, from the air onto a marked spot | swoop, stoop |
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |

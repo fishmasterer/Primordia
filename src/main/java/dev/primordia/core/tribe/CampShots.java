@@ -40,7 +40,7 @@ public final class CampShots {
     }
 
     /** A spot {@code out} towards the viewer and {@code side} to the right as they see it. */
-    static double[] spot(double[] from, double[] dir, double out, double side) {
+    public static double[] spot(double[] from, double[] dir, double out, double side) {
         return new double[]{from[0] + dir[0] * out + dir[1] * side, from[1], from[2] + dir[1] * out - dir[0] * side};
     }
 
@@ -69,6 +69,28 @@ public final class CampShots {
     public static Shot close(double[] feet, double[] dir, double size) {
         double big = Math.clamp(size, 0.7, 4), out = 1.3 + 1.75 * big, side = -0.24 * out;
         return new Shot(up(spot(feet, dir, out, side), 0.35 + 0.65 * big), up(spot(feet, dir, 0, side), 0.42 * big), 45);
+    }
+
+    // ---- a town: its people before one of their Houses, and its crews from above
+
+    /** How far before a House's front the middle of its people is. */
+    public static final double STREET = 2.6;
+
+    /**
+     * The view of people standing in the street with a House behind them.
+     *
+     * @param middle what they stand round, as for {@link #rows}
+     * @param dir    the way the House's front looks
+     */
+    public static Shot street(double[] middle, double[] dir, double size) {
+        double big = Math.clamp(size, 1, 3);
+        return new Shot(up(spot(middle, dir, 5.6 + 3 * big, 0), 1.9 + big), up(spot(middle, dir, -3, 0), 1.1 + 0.3 * big), 50);
+    }
+
+    /** The view of a town from above. {@code reach} is how far from its middle the Houses lie. */
+    public static Shot over(double[] middle, double[] dir, double reach) {
+        double far = Math.clamp(reach, 10, 30);
+        return new Shot(up(spot(middle, dir, far * 0.95, 0), far * 0.95), up(spot(middle, dir, far * 0.1, 0), 0), 55);
     }
 
     // ---- founding a tribe: the bare Totem, you at its left, those who join at its right and the first eggs at its foot. Each spot is {out, side}.
@@ -108,6 +130,9 @@ public final class CampShots {
 
     /** How much higher than meant a view may stand, to look over what is in its way. */
     public static final double[] LIFTS = {0, 1.2, 2.6, 4.2};
+
+    /** The same for a street, which can have a House on its other side too. */
+    public static final double[] STREET_LIFTS = {0, 1.5, 3, 5, 8};
 
     /** The same view from higher up. */
     public static Shot lifted(Shot s, double by) { return by == 0 ? s : new Shot(up(s.eye(), by), s.at(), s.fov()); }

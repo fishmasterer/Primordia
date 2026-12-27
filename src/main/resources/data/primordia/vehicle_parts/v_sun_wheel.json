@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Sun wheel",
-  "description": "Carries 20 weight at up to 6 speed on roads, and 50% of that on rough ground.",
+  "description": "Carries 20 weight. Up to 8 speed on roads and 3 on rough ground.",
   "mass": 2,
   "cost": {"#minecraft:planks": 3},
   "join": ["left"],

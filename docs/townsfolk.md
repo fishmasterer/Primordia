@@ -34,7 +34,7 @@ Server settings: `townNewcomers` turns them off, `townNewcomersMost` (200) is wh
 A House is **comfortable** (`Comfort`) with a finished Garden, Fountain, Market, Playhouse or Temple in its ward or beside it. All those of a
 complete Homes ward are. When more than half are, one more comes each dawn and the mood falls half as fast.
 
-The House's page (`client/TownHousePage`) shows its level, its comfort and who lives there, and changes its people with those of
+The People page (`client/TownLifeScreen`, [the Totem's screen](tribe-screens.md)) goes to each House and shows its level, its comfort and who lives there, and changes its people with those of
 another House. A befriended creature moved into a full House takes the place of its newest newcomer, who finds another. A
 House's name comes from its plot, or is the one its family had.
 

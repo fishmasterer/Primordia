@@ -311,15 +311,15 @@ public final class VehicleTests {
 
     static void stats() {
         var cart = VehicleRules.stats(d(CART, WHEELS));
-        check("a cart runs 6 with cargo 8 and 20 hull", cart.speed() == 6 && cart.cargo() == 8 && cart.hull() == 20);
+        check("a cart runs 8 on a road with cargo 8 and 20 hull", cart.speed() == 8 && cart.cargo() == 8 && cart.hull() == 20);
         var wagon = VehicleRules.stats(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CARGO_CRATE));
-        check("a cargo wagon: 4 speed, 24 + 3 x 8 = 48 cargo", wagon.speed() == 4 && wagon.cargo() == 48);
+        check("a cargo wagon: 6 on a road, 24 + 3 x 8 = 48 cargo", wagon.speed() == 6 && wagon.cargo() == 48);
         check("a skiff with a sail: 8, +2 at sea", VehicleRules.stats(d(SKIFF, SAIL)).seaSpeed() == 10 && VehicleRules.stats(d(SKIFF, SAIL)).speed() == 8);
         check("crates cap a skiff's sea speed at 6", VehicleRules.stats(d(SKIFF, SAIL)).seaSpeed() == 10
                 && VehicleRules.stats(VehicleDesign.of("x", SKIFF, List.of(SAIL, CARGO_CRATE), VehicleLooks.DEFAULT)).seaSpeed() == 6);
-        check("cargo vehicles stay at 6 or under", VehicleRules.stats(d(SKIFF, OARS, CARGO_CRATE)).speed() <= VehicleRules.CARGO_SPEED_CAP);
+        check("cargo boats stay at 6 or under", VehicleRules.stats(d(SKIFF, OARS, CARGO_CRATE)).speed() <= VehicleRules.CARGO_SPEED_CAP);
         var plated = VehicleRules.stats(d(WAGON, WHEELS, RAM, IRON_PLATING, DIAMOND_PLATING));
-        check("plating: +20 and +40 hull, -1 speed each; the ram adds 10", plated.hull() == 40 + 20 + 40 + 10 && plated.speed() == 2);
+        check("plating: +20 and +40 hull, -1 speed each; the ram adds 10", plated.hull() == 40 + 20 + 40 + 10 && plated.speed() == 4);
         check("never slower than 1", VehicleRules.stats(d(WAGON, LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING, IRON_PLATING)
                 .withParts(List.of(LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING))).speed() >= VehicleRules.MIN_SPEED * VehicleRules.LEGS_FACTOR);
         check("legs: three-quarter speed and a 1-block step", VehicleRules.stats(d(CART, LEGS)).speed() == 4.5 && VehicleRules.stats(d(CART, LEGS)).stepHeight() == 1.0
@@ -338,12 +338,14 @@ public final class VehicleTests {
 
     static void ground() {
         var cart = d(CART, WHEELS);
-        check("wheels: full on roads, half off them", VehicleRules.speedOn(cart, Ground.ROAD) == 6 && VehicleRules.speedOn(cart, Ground.ROUGH) == 3);
+        check("wheels: 2 more on roads, half off them", VehicleRules.speedOn(cart, Ground.ROAD) == 8 && VehicleRules.speedOn(cart, Ground.ROUGH) == 3);
         check("legs ignore the ground", VehicleRules.speedOn(d(CART, LEGS), Ground.ROUGH) == VehicleRules.speedOn(d(CART, LEGS), Ground.ROAD));
         check("a sail helps at sea, not in rivers", VehicleRules.speedOn(d(SKIFF, SAIL), Ground.OPEN_SEA) == 10 && VehicleRules.speedOn(d(SKIFF, SAIL), Ground.RIVER) == 8);
         check("oars are steady on any water", VehicleRules.speedOn(d(SKIFF, OARS), Ground.OPEN_SEA) == VehicleRules.speedOn(d(SKIFF, OARS), Ground.RIVER));
         check("a beached boat crawls, a cart wades", VehicleRules.speedOn(d(SKIFF, OARS), Ground.ROUGH) < 1 && VehicleRules.speedOn(cart, Ground.RIVER) == 1.5);
-        check("a cart on a road is slower than a horse and a boat", VehicleRules.speedOn(cart, Ground.ROAD) < 8);
+        check("no vehicle on a road is as fast as a horse", VehicleRules.speedOn(cart, Ground.ROAD) <= VehicleRules.CARGO_ROAD_CAP);
+        var hauler = VehicleDesign.of("x", CART, List.of(WHEELS, CARGO_CRATE), VehicleLooks.DEFAULT);
+        check("crates cost nothing on a road and hold it to half of 6 off one", VehicleRules.speedOn(hauler, Ground.ROAD) == 8 && VehicleRules.speedOn(hauler, Ground.ROUGH) == 3);
     }
 
     static void looksChangeNoStat() {
