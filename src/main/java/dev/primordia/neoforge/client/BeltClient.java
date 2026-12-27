@@ -68,6 +68,12 @@ public final class BeltClient {
     /** When each tool on this ship's belt was last used, and for how long it cools. */
     private static final Map<ShipPart, long[]> COOLING = new HashMap<>();
 
+    /** Puts the belt away, or takes it out again. */
+    static void swap() {
+        release();
+        away = !away;
+    }
+
     /** What to call the button that swaps the belt and the hotbar: the Controlify bridge names a controller's while one is in use. */
     public static Supplier<Optional<Component>> padSwap = Optional::empty;
 
@@ -136,10 +142,7 @@ public final class BeltClient {
         if (now == null) return;
         if (held != null && (!held.isDown() || mc.screen != null)) release();
         if (mc.screen != null) return;
-        while (mc.options.keySwapOffhand.consumeClick()) {
-            release();
-            away = !away;
-        }
+        while (mc.options.keySwapOffhand.consumeClick()) swap();
         if (away) {
             own = -1;
             return;

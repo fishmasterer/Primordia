@@ -1,0 +1,52 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.network.chat.Component;
+
+import java.util.Optional;
+import java.util.function.Function;
+
+/** What keys are called on a controller. The Controlify bridge fills it in; without Controlify every key keeps its own name. */
+public final class PadKeys {
+    private PadKeys() {}
+
+    /** The button a key is on, while a controller is in use; the Controlify bridge sets it. */
+    public static Function<KeyMapping, Optional<String>> names = k -> Optional.empty();
+
+    /** The name of a key's button while a controller is in use. The key settings go on showing keys. */
+    public static Optional<Component> button(KeyMapping k) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.screen instanceof KeyBindsScreen) return Optional.empty();
+        return names.apply(k).map(Component::literal);
+    }
+
+    /** A key's name for the corner of a slot: one or two letters, or a sign for a button with a long name. */
+    static String cap(KeyMapping k) {
+        String s = k.getTranslatedKeyMessage().getString();
+        if (names.apply(k).isPresent()) switch (s) {
+            case "Cross": return "\u2715";
+            case "Circle": return "\u25CB";
+            case "Square": return "\u25A1";
+            case "Triangle": return "\u25B3";
+            default:
+                if (s.startsWith("D-pad ")) return s.substring(s.length() - 1);
+                if (s.length() > 2) return ""; // on the action wheel, or on nothing: no letter to show
+        }
+        return s.length() > 2 ? s.substring(0, 1) : s;
+    }
+
+    /** Whether a press of a key came from a controller: it is down, but not on the keyboard or the mouse. */
+    static boolean pressedOnPad(KeyMapping k) {
+        if (names.apply(k).isEmpty()) return false;
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        var key = k.getKey();
+        return switch (key.getType()) {
+            case MOUSE -> org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) != org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            case KEYSYM -> key.equals(InputConstants.UNKNOWN) || !InputConstants.isKeyDown(window, key.getValue());
+            default -> true;
+        };
+    }
+}

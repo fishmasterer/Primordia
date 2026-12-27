@@ -18,6 +18,19 @@ import dev.primordia.neoforge.client.DeepClient;
 import dev.primordia.neoforge.client.HelmClient;
 import dev.primordia.neoforge.client.ShipPowerClient;
 import dev.primordia.neoforge.client.ActionWheelScreen;
+import dev.primordia.neoforge.client.AnthemScreen;
+import dev.primordia.neoforge.client.CityTalkScreen;
+import dev.primordia.neoforge.client.CreaturesScreen;
+import dev.primordia.neoforge.client.MoneyScreen;
+import dev.primordia.neoforge.client.NestScreen;
+import dev.primordia.neoforge.client.NestWorkScreen;
+import dev.primordia.neoforge.client.NestsScreen;
+import dev.primordia.neoforge.client.PadKeys;
+import dev.primordia.neoforge.client.PlannerScreen;
+import dev.primordia.neoforge.client.SiegeCampScreen;
+import dev.primordia.neoforge.client.TestMenuScreen;
+import dev.primordia.neoforge.client.TownHallScreen;
+import dev.primordia.neoforge.client.WalkListScreen;
 import dev.primordia.neoforge.client.AtlasScreen;
 import dev.primordia.neoforge.client.HailScreen;
 import dev.primordia.neoforge.client.JobWheelScreen;
@@ -39,6 +52,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.Optional;
 
@@ -65,6 +81,11 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
     /** In a crew seat with a tool belt, lying downed, and anywhere else in the game: one button can do a different job in each. */
     private static final BindContext CREW = context("crew", () -> !GiveUpClient.downed() && BeltClient.crewing()),
             AFOOT = context("afoot", () -> !GiveUpClient.downed() && !BeltClient.crewing()), DOWNED = context("downed", GiveUpClient::downed);
+    /** At a ship's helm; sharing out its power, as the pilot and the engineer do; and each one's opposite, for what the same buttons do elsewhere. */
+    private static final BindContext HELM = context("helm", ShipPowerClient::pilot), POWER = context("ship_power", ShipPowerClient::engineer),
+            BELT = context("belt", () -> !GiveUpClient.downed() && BeltClient.crewing() && !ShipPowerClient.engineer()),
+            NOT_ABOARD = context("not_aboard", () -> !GiveUpClient.downed() && !ShipPowerClient.aboard()),
+            NO_POWER = context("no_ship_power", () -> !ShipPowerClient.engineer());
 
     private static BindContext context(String id, java.util.function.BooleanSupplier here) {
         return new BindContext(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, id),
@@ -79,6 +100,11 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         api.registerBindContext(CREW);
         api.registerBindContext(AFOOT);
         api.registerBindContext(DOWNED);
+        api.registerBindContext(HELM);
+        api.registerBindContext(POWER);
+        api.registerBindContext(BELT);
+        api.registerBindContext(NOT_ABOARD);
+        api.registerBindContext(NO_POWER);
 
         icon(api, "ability_lunge");
         icon(api, "ability_roar");
@@ -89,33 +115,33 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         icon(api, "team");
         icon(api, "nest_evolve");
 
-        key(api, category, "ability_1", PlayerFormClient.ABILITY[0], "ability_lunge");
-        key(api, category, "ability_2", PlayerFormClient.ABILITY[1], "ability_roar");
-        key(api, category, "ability_3", PlayerFormClient.ABILITY[2], "ability_dash");
+        bind(api, category, "ability_1", PlayerFormClient.ABILITY[0], iconId("ability_lunge"), NOT_ABOARD);
+        bind(api, category, "ability_2", PlayerFormClient.ABILITY[1], iconId("ability_roar"), NOT_ABOARD);
+        bind(api, category, "ability_3", PlayerFormClient.ABILITY[2], iconId("ability_dash"), NOT_ABOARD);
         key(api, category, "style_ability", PlayerFormClient.STYLE_ABILITY, "ability_style");
         key(api, category, "stance", PlayerFormClient.STANCE, "stance_social");
-        bind(api, category, "glow", PlayerFormClient.GLOW, iconId("display_glow"), AFOOT);
+        bind(api, category, "glow", PlayerFormClient.GLOW, iconId("display_glow"), NOT_ABOARD);
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
         key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");
-        orders = key(api, category, "orders", PlayerFormClient.ORDERS, "team");
+        orders = bind(api, category, "orders", PlayerFormClient.ORDERS, iconId("team"), NO_POWER);
         actions = key(api, category, "actions", PlayerFormClient.ACTIONS, "ability_style");
         keyWithIcon(api, category, "journal", PlayerFormClient.JOURNAL, ResourceLocation.withDefaultNamespace("item/writable_book"));
         keyWithIcon(api, category, "galaxy_map", DeepClient.MAP, ResourceLocation.withDefaultNamespace("item/filled_map"));
         ResourceLocation pip = ResourceLocation.withDefaultNamespace("item/glowstone_dust");
-        keyWithIcon(api, category, "power_left", ShipPowerClient.LEFT, pip);
-        keyWithIcon(api, category, "power_right", ShipPowerClient.RIGHT, pip);
-        keyWithIcon(api, category, "power_more", ShipPowerClient.MORE, pip);
-        keyWithIcon(api, category, "power_less", ShipPowerClient.LESS, pip);
+        bind(api, category, "power_left", ShipPowerClient.LEFT, pip, POWER);
+        bind(api, category, "power_right", ShipPowerClient.RIGHT, pip, POWER);
+        bind(api, category, "power_more", ShipPowerClient.MORE, pip, POWER);
+        bind(api, category, "power_less", ShipPowerClient.LESS, pip, POWER);
         keyWithIcon(api, category, "next_seat", ShipPowerClient.SEAT, ResourceLocation.withDefaultNamespace("item/saddle"));
         keyWithIcon(api, category, "go_inside", ShipPowerClient.INSIDE, ResourceLocation.withDefaultNamespace("item/iron_door"));
-        keyWithIcon(api, category, "look_around", HelmClient.LOOK, ResourceLocation.withDefaultNamespace("item/spyglass"));
-        keyWithIcon(api, category, "cut_throttle", HelmClient.CUT, ResourceLocation.withDefaultNamespace("item/barrier"));
-        keyWithIcon(api, category, "boost", HelmClient.BOOST, ResourceLocation.withDefaultNamespace("item/blaze_powder"));
+        bind(api, category, "look_around", HelmClient.LOOK, ResourceLocation.withDefaultNamespace("item/spyglass"), HELM);
+        bind(api, category, "cut_throttle", HelmClient.CUT, ResourceLocation.withDefaultNamespace("item/barrier"), HELM);
+        bind(api, category, "boost", HelmClient.BOOST, ResourceLocation.withDefaultNamespace("item/blaze_powder"), HELM);
         keyWithIcon(api, category, "dock", ShipPowerClient.DOCK, ResourceLocation.withDefaultNamespace("item/lead"));
 
-        bind(api, category, "mark", ShipPowerClient.MARK, ResourceLocation.withDefaultNamespace("item/spyglass"), CREW);
+        bind(api, category, "mark", ShipPowerClient.MARK, ResourceLocation.withDefaultNamespace("item/spyglass"), HELM);
         bind(api, category, "evade", EvadeClient.EVADE, iconId("ability_dash"), AFOOT);
         giveUp = bind(api, category, "give_up", GiveUpClient.GIVE_UP, iconId("ability_dash"), DOWNED);
         // Evade takes the left bumper from Controlify's "previous slot" on foot; in a crew seat the bumper keeps that job.
@@ -127,7 +153,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         swapBelt = api.registerBinding(b -> b.id(Primordia.MODID, "swap_belt")
                 .name(Component.translatable("primordia.ui.voyage.belt.swap"))
                 .category(category)
-                .allowedContexts(CREW)
+                .allowedContexts(BELT)
                 .keyEmulation(Minecraft.getInstance().options.keySwapOffhand));
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
@@ -152,6 +178,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);
+        for (Class<? extends Screen> c : java.util.List.of(CreaturesScreen.class, NestScreen.class, NestsScreen.class, NestWorkScreen.class, PlannerScreen.class,
+                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
         pointer(ReadoutScreen.class);
         pointer(dev.primordia.neoforge.client.BattleMapScreen.class);
         pointer(GalaxyMapScreen.class);
@@ -164,6 +192,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
 
     @Override
     public void onControlifyInit(InitContext context) {
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ClientTickEvent.Pre.class, e -> SplitPads.tick());
+        PadKeys.names = PadNames::of;
         EvadeClient.onController = () -> ControlifyApi.get().currentInputMode().isController();
         // As Controlify's own bumper does: it moves the hotbar, and the belt follows that.
         ControlifyEvents.ACTIVE_CONTROLLER_TICKED.register(e -> {
@@ -172,7 +202,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
             var inventory = mc.player.getInventory();
             inventory.selected = Math.floorMod(inventory.selected - 1, 9);
         });
-        BeltClient.padSwap = () -> glyph(swapBelt);
+        // The pilot and the engineer have their power on the d-pad, so theirs is on the action wheel.
+        BeltClient.padSwap = () -> glyph(ShipPowerClient.engineer() ? actions : swapBelt);
         GiveUpClient.padButton = () -> glyph(giveUp);
     }
 
