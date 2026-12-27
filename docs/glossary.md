@@ -235,6 +235,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Loyalty, Security and Militia. Security is how well its guards watch a town, 0 to 100. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
+| Tribe of a city | One of the two or three tribes round a rival city that feed it, and go with it when it changes hands (`docs/villages.md`) | village (that is a small city) |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; the chief of that city. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
 | War map; plan | The Atlas's War page, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
 | Voice (of a city) | One of the four people who speak for a rival city: chief, market keeper, captain, speaker | notable, faction |

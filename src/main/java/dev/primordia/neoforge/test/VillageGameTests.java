@@ -98,6 +98,7 @@ public final class VillageGameTests {
         with(helper, 1, c -> {
             MinecraftServer server = helper.getLevel().getServer();
             var p = TestPlayers.mock(helper);
+            TownGameTests.chief(helper, p);
             Town t = HeroGameTests.town(helper, p, "Hearth");
             RivalTribe built = tribe(helper, c, 150).placedAt(c.y()), unbuilt = tribe(helper, c, -150);
             RivalSavedData.get(server).put(built);
