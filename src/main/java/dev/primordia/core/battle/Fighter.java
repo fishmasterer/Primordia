@@ -64,13 +64,16 @@ public final class Fighter {
     int stepAt, stepUntil, bracedUntil, holdUntil;
     /** When a hard blow last broke off its own. */
     int brokenAt = -1;
-    /** Kept by {@link Fear}: whether it runs by itself, and whether it did before. */
-    double nerve = 100;
-    boolean breaking, runs, ran;
+    /** Kept by {@link Fear}: its courage, what it had of it at the start, and whether it has lost it and runs. */
+    double nerve = 100, heart = 100;
+    boolean breaking, runs;
+    /** How far along its group's way for newcomers it is. */
+    int comeAt;
+    /** Who struck or shot it last. */
+    Fighter by;
     /** Where it was when last looked at, and until when and which way it goes round what it is stuck on. */
     double wasX, wasZ, asideX, asideZ;
     int lookedAt = -10_000, asideUntil;
-    int ranAt, saw, sawFrom = -10_000;
     /** When a shot last hit it, and whether that was the last thing that did. */
     int shotAt = -10_000;
     boolean byShot;
@@ -165,7 +168,7 @@ public final class Fighter {
         return now >= stepAt && now < stepUntil;
     }
 
-    /** Whether it lost its nerve while its group still stands. */
+    /** Whether it lost its nerve, and is on its way off the field. */
     public boolean runs() {
         return runs;
     }

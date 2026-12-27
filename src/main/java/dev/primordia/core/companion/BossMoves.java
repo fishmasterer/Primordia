@@ -36,11 +36,11 @@ public final class BossMoves {
     public static final int SLOW_DIVISOR = 2;
 
     /** What it answers a crowd with, best first. */
-    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.LEAF_FALL, Kind.QUENCH, Kind.GALE, Kind.AVALANCHE, Kind.SNARE, Kind.SHELL_DROP, Kind.HEAVY_STOMP, Kind.TAIL_WAVE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
+    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.ANCHOR, Kind.SLATES, Kind.LEAF_FALL, Kind.QUENCH, Kind.GALE, Kind.AVALANCHE, Kind.SNARE, Kind.SHELL_DROP, Kind.HEAVY_STOMP, Kind.TAIL_WAVE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
     private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.GRASP, Kind.AVALANCHE,
             Kind.DUST_STEP, Kind.LANTERN, Kind.EMBERS, Kind.STILTS, Kind.PLOUGH, Kind.LAVA_TRAIL, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.TAIL_WAVE, Kind.PRIDE, Kind.GRASS_FIRE, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+            Kind.SAND_SWIM, Kind.UPHEAVAL, Kind.STING, Kind.ROOT_ROWS, Kind.LEAF_FALL, Kind.FLOP, Kind.TONGUE, Kind.BUBBLES, Kind.HUSK, Kind.TAIL_WAVE, Kind.PRIDE, Kind.GRASS_FIRE, Kind.ROLL_UP, Kind.BROADSIDE, Kind.SLATES, Kind.ANCHOR, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -116,6 +116,8 @@ public final class BossMoves {
             case BUBBLES -> ApexMoves.BUBBLE_RANGE;
             case HUSK -> ApexMoves.HOP_MAX;
             case PRIDE -> ApexMoves.PRIDE_MAX;
+            case BROADSIDE -> ApexMoves.BARREL_RANGE;
+            case ROLL_UP -> ApexMoves.BALL_SPEED * ApexMoves.BALL_TICKS;
             default -> Shot.isShot(k) ? ANSWER_SHOT_MAX : 0;
         };
     }
@@ -161,6 +163,10 @@ public final class BossMoves {
             case HUSK -> d <= ApexMoves.HOP_MAX;
             case PRIDE -> d >= ApexMoves.PRIDE_MIN && d <= ApexMoves.PRIDE_MAX;
             case GRASS_FIRE -> d <= ApexMoves.FIRE_MAX + 4;
+            case ROLL_UP -> d <= ApexMoves.BALL_SPEED * ApexMoves.BALL_TICKS;
+            case BROADSIDE -> d <= ApexMoves.BARREL_RANGE;
+            case SLATES -> d <= ApexMoves.SLATE_REACH;
+            case ANCHOR -> d <= ApexMoves.ANCHOR_REACH;
             case FLOP -> d >= ApexMoves.FLOP_MIN && d <= ApexMoves.FLOP_MAX;
             case BUBBLES -> d <= ApexMoves.BUBBLE_RANGE;
             case HEAVY_STOMP -> d <= ApexMoves.HEAVY_REACH;

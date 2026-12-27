@@ -1,0 +1,236 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.leg_apex_wreck",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ik_upper",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        -8,
+        -3.0
+       ],
+       "size": [
+        5,
+        8,
+        6
+       ],
+       "uv": [
+        0,
+        15
+       ]
+      },
+      {
+       "origin": [
+        -3.5,
+        -5,
+        -4
+       ],
+       "size": [
+        7,
+        7,
+        8
+       ],
+       "uv": [
+        18,
+        0
+       ]
+      },
+      {
+       "origin": [
+        2.2,
+        -6,
+        -3.6
+       ],
+       "size": [
+        2,
+        7,
+        7
+       ],
+       "uv": [
+        22,
+        15
+       ],
+       "pivot": [
+        3,
+        1,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        14
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_lower",
+     "parent": "ik_upper",
+     "pivot": [
+      0,
+      -8,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.0,
+        -18,
+        -2.5
+       ],
+       "size": [
+        4,
+        10,
+        5
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.5,
+        -13,
+        -3.4
+       ],
+       "size": [
+        5,
+        7,
+        4
+       ],
+       "uv": [
+        40,
+        15
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        -9,
+        -5.6
+       ],
+       "size": [
+        2,
+        2,
+        3
+       ],
+       "uv": [
+        54,
+        29
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ik_foot",
+     "parent": "ik_lower",
+     "pivot": [
+      0,
+      -18,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        0,
+        -3
+       ],
+       "size": [
+        5,
+        3,
+        6
+       ],
+       "uv": [
+        0,
+        29
+       ]
+      },
+      {
+       "origin": [
+        -2.7,
+        0,
+        -8
+       ],
+       "size": [
+        2,
+        2,
+        6
+       ],
+       "uv": [
+        22,
+        29
+       ],
+       "pivot": [
+        -2.2,
+        0,
+        -2
+       ],
+       "rotation": [
+        0,
+        16,
+        0
+       ]
+      },
+      {
+       "origin": [
+        0.7,
+        0,
+        -8
+       ],
+       "size": [
+        2,
+        2,
+        6
+       ],
+       "uv": [
+        38,
+        29
+       ],
+       "pivot": [
+        1.2,
+        0,
+        -2
+       ],
+       "rotation": [
+        0,
+        -16,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -25,6 +25,7 @@ import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.Payroll;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.civ.war.OldSquads;
 import dev.primordia.neoforge.civ.war.PartyOrders;
@@ -370,6 +371,43 @@ public final class GarrisonGameTests {
         for (int i = 0; i < 2; i++) Garrisons.dawn(server, at.town);
         helper.assertTrue(at.garrison().roster().size() == 14 && at.garrison().hungry() == 2 && at.garrison().roster().fit(at.day()) < 14, "Two days without food make some ill, and nobody leaves for it: " + at.garrison());
         Garrisons.forget(server, at.town.id());
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** The day before the fund can't pay everyone the town says so, once until a dawn has paid them and the next is covered too. */
+    @GameTest(template = "floor", batch = "garrison_short", timeoutTicks = 100)
+    public static void theTownWarnsADayBeforeWagesFail(GameTestHelper helper) {
+        Place at = place(helper, "Lastcoin", 0, 10);
+        var server = at.p.server;
+        UUID town = at.town.id();
+        at.barracks(1);
+        int wage = dev.primordia.core.civ.CivTuning.money(SquadRules.wage(at.serve(24, FOOT)));
+        helper.assertTrue(Payroll.tomorrow(server, at.town) == wage, "The next dawn's wages are the garrison's: " + Payroll.tomorrow(server, at.town));
+        int comes = dev.primordia.neoforge.civ.TownSheets.beforeWages(server, at.town);
+        helper.assertTrue(comes < wage, "and what comes in is less: " + comes);
+        at.eat(1000);
+        at.fund(2 * wage);
+        Payroll.watch(server, at.town);
+        helper.assertTrue(!Payroll.told(town), "Nothing is said while the fund covers it");
+        at.fund(wage - comes);
+        Payroll.watch(server, at.town);
+        helper.assertTrue(!Payroll.told(town), "nor when what comes in before the wages is just enough");
+        at.fund(wage - comes - 1);
+        Payroll.watch(server, at.town);
+        helper.assertTrue(Payroll.told(town) && at.garrison().roster().size() == 24, "One short, and the town says so while all are still there");
+        at.fund(wage);
+        Garrisons.dawn(server, at.town);
+        helper.assertTrue(Payroll.told(town) && at.garrison().roster().size() == 24, "A dawn that is only just paid leaves the next one short, which is the same shortfall");
+        Garrisons.dawn(server, at.town);
+        helper.assertTrue(Payroll.told(town) && at.garrison().roster().size() == 19, "and five leave as before when it isn't");
+        at.fund(100_000);
+        Garrisons.dawn(server, at.town);
+        helper.assertTrue(!Payroll.told(town), "Paid, with enough for the next: it is over");
+        at.fund(0);
+        Payroll.watch(server, at.town);
+        helper.assertTrue(Payroll.told(town), "and the next shortfall is told again");
+        Garrisons.forget(server, town);
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
     }
