@@ -1884,7 +1884,7 @@ public final class ShipyardTests {
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
-        for (Inside.Detail d : Inside.Detail.values()) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
+        for (Inside.Detail d : Inside.Detail.values()) if (d != Inside.Detail.BURST) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
         var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
         for (String b : List.of("ship_wall", "ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine", "ship_lamp", "ship_window", "ship_helm",
                 "ship_dash", "ship_seat", "ship_console", "ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench", "ship_gun_desk", "ship_medic", "ship_engine_board", "ship_study_bench", "ship_chart_table",
@@ -1916,6 +1916,17 @@ public final class ShipyardTests {
             check(l.name() + ": " + d + " is two blocks side by side on one wall", a.y() == b.y() && out == on.get(1).getValue().facing() && Math.abs(a.x() - b.x()) == (out.x == 0 ? 1 : 0) && Math.abs(a.z() - b.z()) == (out.z == 0 ? 1 : 0));
             for (Rooms.Spot s : List.of(a, b)) check(l.name() + ": nothing stands before " + d, r.at(s.x() + out.x, s.y(), s.z() + out.z) == Rooms.Piece.FREE);
         }
+        check(l.name() + ": no room is drawn with a burst panel", r.looks().values().stream().noneMatch(x -> x.detail() == Inside.Detail.BURST));
+        Set<Rooms.Spot> burst = new java.util.HashSet<>();
+        for (PowerSystem s : PowerSystem.values()) {
+            var at = dev.primordia.core.voyage.ship.Bursts.panel(l, r, s, burst, x -> true);
+            check(l.name() + ": a panel of its own can burst for " + s, at.isPresent() && burst.add(at.get()));
+            if (at.isEmpty()) continue;
+            Inside.Look x = r.looks().get(at.get());
+            check(l.name() + ": it is seen from a room and hides no screen", !x.detail().live() && r.pieces().get(at.get()) == Rooms.Piece.WALL
+                    && r.pieces().get(dev.primordia.core.voyage.ship.Bursts.before(at.get(), x.facing())) == Rooms.Piece.FREE);
+        }
+        check(l.name() + ": with no wall free none bursts", dev.primordia.core.voyage.ship.Bursts.panel(l, r, PowerSystem.ENGINES, Set.of(), x -> false).isEmpty());
         List<dev.primordia.core.voyage.ship.ShipBoards.Block> plan = dev.primordia.core.voyage.ship.ShipBoards.plan(l);
         check(l.name() + ": seen from above it has its nose first and its left at 0", plan.stream().mapToInt(c -> c.along()).min().orElse(-1) == 0 && plan.stream().mapToInt(c -> c.across()).min().orElse(-1) == 0
                 && plan.stream().map(c -> List.of(c.along(), c.across())).distinct().count() == plan.size());
