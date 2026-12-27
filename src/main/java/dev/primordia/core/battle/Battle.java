@@ -164,7 +164,7 @@ public final class Battle {
             f.group = g;
             f.knows = knows;
             f.captain = led;
-            f.nerve = fear.start(f);
+            f.nerve = f.heart = fear.start(f);
             g.all.add(f);
             g.army.fighters.add(f);
             made.add(f);

@@ -435,6 +435,7 @@ public final class BattleTests {
         check("in a group as big as the figures were made for each counts once, and for more in a smaller one", Fear.weighs(100) == 1 && Fear.weighs(200) == 1 && Fear.weighs(8) > 4 && Fear.weighs(8) < 4.3);
         double least = 100, most = 0;
         BattleSim s = Fights.of(LEVEL, side("sand_levy:60", true), side("sand_levy:30", true), 3);
+        check("before the horn nobody has lost any courage", s.battle.armies().stream().flatMap(a -> a.groups().stream()).allMatch(g -> g.nerve() > 99.9));
         s.battle.hearten(s.battle.armies().get(1).groups().getFirst(), 25);
         s.tick();
         for (Fighter o : s.battle.armies().get(0).groups().getFirst().all) {
