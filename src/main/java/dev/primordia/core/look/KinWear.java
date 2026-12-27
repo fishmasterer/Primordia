@@ -27,6 +27,10 @@ public final class KinWear {
     }
 
     private static final Map<Dress.Job, List<Piece>> WORN = Map.of(
+            Dress.Job.LORD, List.of(new Piece("lord_helm", 0.9, 0, TroopBody.Fit.HEAD), new Piece("lord_pauldron", 0.7, 58, true, TroopBody.Fit.CHEST),
+                    new Piece("lord_collar", 0.8, 0, TroopBody.Fit.CHEST), new Piece("lord_train", 0.1, 0, TroopBody.Fit.HIPS)),
+            Dress.Job.RULER, List.of(new Piece("ruler_crown", 0.9, 0, TroopBody.Fit.HEAD), new Piece("ruler_pauldron", 0.7, 58, true, TroopBody.Fit.CHEST),
+                    new Piece("ruler_collar", 0.8, 0, TroopBody.Fit.CHEST), new Piece("ruler_sun", 0.6, 0, TroopBody.Fit.CHEST), new Piece("ruler_train", 0.1, 0, TroopBody.Fit.HIPS)),
             Dress.Job.GATHERER, List.of(new Piece("basket", 0.34, 0, TroopBody.Fit.CHEST)),
             Dress.Job.HUNTER, List.of(new Piece("quiver", 0.46, 0, TroopBody.Fit.CHEST)),
             Dress.Job.BUILDER, List.of(new Piece("tools", 0.36, 0, TroopBody.Fit.CHEST)),
@@ -82,6 +86,18 @@ public final class KinWear {
         right = right.length() < 1e-3 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = d.cross(right).normalize(), y = up.scale(0.85).add(d.scale(0.4)).add(right.scale(0.3)).normalize();
         Vec3 x = d.sub(y.scale(d.dot(y))).normalize().scale(-1); // a tool's edge is on its -x
+        return new Vec3[]{x, y, x.cross(y).normalize()};
+    }
+
+    /**
+     * How a lord wields a great weapon: across the jaw or the hand with its head out to one side and up, so that it never hides the
+     * face. The axes are as those of {@link #grip}.
+     */
+    public static Vec3[] wield(Vec3 along) {
+        Vec3 flat = new Vec3(along.x(), 0, along.z());
+        Vec3 d = flat.length() < 1e-3 ? new Vec3(0, 0, 1) : flat.normalize(), right = Vec3.UP.cross(d).normalize();
+        Vec3 y = right.scale(0.9).add(Vec3.UP.scale(0.06)).add(d.scale(0.42)).normalize();
+        Vec3 x = d.sub(y.scale(d.dot(y))).normalize().scale(-1);
         return new Vec3[]{x, y, x.cross(y).normalize()};
     }
 
