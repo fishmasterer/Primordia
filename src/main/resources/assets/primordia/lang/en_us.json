@@ -1274,6 +1274,8 @@
  "primordia.ui.editor.plays.complexity": "Complexity %s of %s",
  "primordia.ui.editor.plays.complexity.tip": "Your parts add up to %s complexity. Your level holds %s, and grows with the DNA you earn.",
  "primordia.ui.editor.plays.new": "New ability: %s",
+ "primordia.ui.editor.plays.small": "A little faster or springier.",
+ "primordia.ui.editor.plays.same": "You have what this does already.",
  "primordia.ui.editor.plays.looks": "For looks. Changes nothing else.",
  "primordia.ui.editor.plays.adds_complexity": "Adds %s complexity",
  "primordia.ui.editor.pad.put_on": "Put on",
