@@ -38,7 +38,6 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
-import dev.primordia.neoforge.tribe.Rivals;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.HolderLookup;
@@ -122,25 +121,31 @@ public final class Recruits {
                 capital ? Offers.TOP_CAPITAL : Offers.TOP, village ? VILLAGE : CITY));
     }
 
-    private static Optional<Place> tribe(MinecraftServer server, UUID id) {
+    /** What a tribe thinks of this town, whoever else it faces: free tribes are there for every town. */
+    private static int standing(MinecraftServer server, UUID tribe, Town t) {
+        return Relations.get(server, Side.tribe(t.id()), Side.tribe(tribe)).meter();
+    }
+
+    private static Optional<Place> tribe(MinecraftServer server, UUID id, Town t) {
         RivalTribe r = RivalSavedData.get(server).get(id).orElse(null);
         Genome people = r == null ? null : people(server, r.species()).orElse(null);
         if (people == null) return Optional.empty();
-        int standing = Rivals.meter(server, r);
+        int standing = standing(server, id, t);
+        boolean won = r.won() && r.tribe().equals(t.id());
         boolean raided = r.wonBy().filter(w -> w == RivalTribe.Route.RAID).isPresent();
         return Optional.of(new Place(id, true, r.name(), people, land(server, r.camp().dim(), r.camp().x(), r.camp().y() == RivalTribe.UNPLACED ? 64 : r.camp().y(), r.camp().z()), standing,
-                !r.won() && RivalRules.mood(standing) == RivalRules.Mood.HOSTILE, r.won() && !raided, Offers.cowed(Data.get(server).beaten.getOrDefault(id, -1L), WorldClock.day(server)), Offers.TOP, TRIBE));
+                !won && RivalRules.mood(standing) == RivalRules.Mood.HOSTILE, won && !raided, Optional.ofNullable(Data.get(server).beaten.get(id)).filter(b -> b.by().equals(t.id()) && Offers.cowed(b.day(), WorldClock.day(server))).isPresent(), Offers.TOP, TRIBE));
     }
 
-    /** A tribe was beaten in a raid today. */
-    public static void beaten(MinecraftServer server, UUID tribe) {
+    /** A tribe was beaten in a raid today by the town (or the tribe it was) {@code by}, the only one that may force it. */
+    public static void beaten(MinecraftServer server, UUID tribe, UUID by) {
         Data d = Data.get(server);
-        d.beaten.put(tribe, WorldClock.day(server));
+        d.beaten.put(tribe, new Beaten(by, WorldClock.day(server)));
         d.setDirty();
     }
 
     private static Optional<Place> place(MinecraftServer server, UUID id, boolean tribe, Town t) {
-        return tribe ? tribe(server, id) : city(server, id, t);
+        return tribe ? tribe(server, id, t) : city(server, id, t);
     }
 
     /** What the place offers now. Looking is what brings the days it wasn't looked at. */
@@ -148,7 +153,10 @@ public final class Recruits {
         TroopTypes.Fit fit = Garrisons.fit(at.people(), at.land());
         Data d = Data.get(server);
         Offers was = d.of(at.id()), now = was.on(WorldClock.day(server), at.id().getLeastSignificantBits(), at.speakers().stream().map(Speaker::id).toList(), fit.lines(), fit::next, at.top());
-        if (now != was) d.put(at.id(), now);
+        if (now != was) {
+            d.put(at.id(), now);
+            if (now.day() != was.day()) d.tidy(server);
+        }
         return now;
     }
 
@@ -283,7 +291,7 @@ public final class Recruits {
             now = now.without(s.id(), i);
         }
         Data.get(p.server).put(at.id(), now.forcedOn(now.day()));
-        if (at.tribe()) RivalSavedData.get(p.server).get(at.id()).ifPresent(r -> Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), -Offers.FORCE));
+        if (at.tribe()) Relations.change(p.server, Side.tribe(t.id()), Side.tribe(at.id()), -Offers.FORCE);
         else {
             String why = Notify.text("civ.recruits.forced.why").getString();
             RivalCities.addRelation(p.server, at.id(), t.id(), -Offers.FORCE, why);
@@ -330,14 +338,17 @@ public final class Recruits {
     /** How many citizens a town made troops on its online day {@code day}. */
     private record Called(long day, int n) {}
 
+    /** Who last beat a tribe in a raid, and on which day. */
+    private record Beaten(UUID by, long day) {}
+
     // ---- saved --------------------------------------------------------------------------------------------------------
 
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         public static final String NAME = "primordia_recruits";
         private final Map<UUID, Offers> places = new LinkedHashMap<>();
-        /** The day each tribe was last beaten, and how many citizens each town last made troops. */
-        private final Map<UUID, Long> beaten = new LinkedHashMap<>();
+        /** Who last beat each tribe, and how many citizens each town last made troops. */
+        private final Map<UUID, Beaten> beaten = new LinkedHashMap<>();
         private final Map<UUID, Called> called = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -350,6 +361,13 @@ public final class Recruits {
 
         void put(UUID place, Offers o) {
             places.put(place, o);
+            setDirty();
+        }
+
+        /** Drops what is kept for cities and tribes that are gone, and for raids too long ago to matter. */
+        private void tidy(MinecraftServer server) {
+            places.keySet().removeIf(id -> RivalCityData.get(server).get(id).isEmpty() && RivalSavedData.get(server).get(id).isEmpty());
+            beaten.values().removeIf(b -> !Offers.cowed(b.day(), WorldClock.day(server)));
             setDirty();
         }
 
@@ -380,7 +398,11 @@ public final class Recruits {
             });
             tag.put("Places", all);
             ListTag fell = new ListTag(), own = new ListTag();
-            beaten.forEach((id, day) -> fell.add(day(id, day)));
+            beaten.forEach((id, b) -> {
+                CompoundTag x = day(id, b.day());
+                x.putUUID("By", b.by());
+                fell.add(x);
+            });
             called.forEach((id, c) -> {
                 CompoundTag x = day(id, c.day());
                 x.putInt("Count", c.n());
@@ -401,7 +423,7 @@ public final class Recruits {
         static Data load(CompoundTag saved, HolderLookup.Provider registries) {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.RECRUITS);
             Data d = new Data();
-            for (Tag x : tag.getList("Beaten", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag c && c.hasUUID("Id")) d.beaten.put(c.getUUID("Id"), c.getLong("Day"));
+            for (Tag x : tag.getList("Beaten", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag c && c.hasUUID("Id") && c.hasUUID("By")) d.beaten.put(c.getUUID("Id"), new Beaten(c.getUUID("By"), c.getLong("Day")));
             for (Tag x : tag.getList("Called", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag c && c.hasUUID("Id")) d.called.put(c.getUUID("Id"), new Called(c.getLong("Day"), c.getInt("Count")));
             for (Tag x : tag.getList("Places", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) x;
@@ -423,6 +445,11 @@ public final class Recruits {
     /** The town's citizens can join again, as on a new day. */
     public static void forTestsNewDay(MinecraftServer server, UUID town) {
         Data.get(server).called.remove(town);
+    }
+
+    /** Whether anything is kept for this place. */
+    public static boolean forTestsKeeps(MinecraftServer server, UUID place) {
+        return Data.get(server).places.containsKey(place);
     }
 
     public static Offers forTestsOffers(ServerPlayer p, UUID place, boolean tribe) {

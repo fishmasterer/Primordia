@@ -1,5 +1,5 @@
 {
-    Beaten: [{Day: 40L, Id: [I; 5, 6, 7, 8]}],
+    Beaten: [{By: [I; 9, 10, 11, 12], Day: 40L, Id: [I; 5, 6, 7, 8]}],
     Called: [{Count: 2, Day: 12L, Id: [I; 9, 10, 11, 12]}],
     DataVersion: 1,
     Places: [

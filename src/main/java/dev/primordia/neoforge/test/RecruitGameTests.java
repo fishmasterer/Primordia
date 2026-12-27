@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.faction.Side;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.progress.Diet;
@@ -23,6 +24,7 @@ import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.RecruitsActionPayload;
 import dev.primordia.neoforge.network.RecruitsPayload;
@@ -203,8 +205,41 @@ public class RecruitGameTests {
         Offers o = Recruits.forTestsOffers(at.p, r.id(), true);
         at.act(false, pick(o, "chief", 0));
         helper.assertTrue(at.troops() == 1 && Troop.byId(o.of("chief").getFirst().troop()).isPresent(), "and one comes along");
-        Recruits.beaten(at.p.server, r.id());
+        Recruits.beaten(at.p.server, r.id(), at.town.id());
         helper.assertTrue(Recruits.view(at.p, r.id(), true).force() && Recruits.forTestsReads(at.p.server), "Beaten in a raid, it can be made to give them");
         done(helper, at);
+    }
+
+    /** A free tribe faces nobody: each town stands with it by its own deeds, and only who beat it may force it. */
+    @GameTest(template = "floor", batch = "recruits_tribe_towns", timeoutTicks = 100)
+    public static void aFreeTribeTellsTownsApart(GameTestHelper helper) {
+        Place one = place(helper, "Firsthome"), two = place(helper, "Otherhome");
+        var server = one.p.server;
+        BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
+        RivalTribe r = RivalTribe.free(UUID.randomUUID(), "Ash", 3, one.species, Diet.OMNIVORE, 0, new Tribe.Totem(one.tribe.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), 6);
+        RivalSavedData.get(server).put(r);
+        Relations.change(server, Side.tribe(one.town.id()), Side.tribe(r.id()), 40);
+        int mine = Relations.get(server, Side.tribe(one.town.id()), Side.tribe(r.id())).meter(), theirs = Relations.get(server, Side.tribe(two.town.id()), Side.tribe(r.id())).meter();
+        helper.assertTrue(needs(one, r).getLast() == 0 && needs(two, r).getLast() > 0, "Only the town it likes has its last place open: " + mine + ", " + theirs);
+
+        Recruits.beaten(server, r.id(), two.town.id());
+        helper.assertTrue(!Recruits.view(one.p, r.id(), true).force() && Recruits.view(two.p, r.id(), true).force(), "Only the town that beat it may force it");
+        Recruits.openTribe(two.p, r, two.speaker);
+        two.act(true);
+        helper.assertTrue(two.troops() > 0 && one.troops() == 0, "They go with that town");
+        helper.assertTrue(Relations.get(server, Side.tribe(two.town.id()), Side.tribe(r.id())).meter() == theirs - Offers.FORCE
+                && Relations.get(server, Side.tribe(one.town.id()), Side.tribe(r.id())).meter() == mine, "and that town alone answers for it");
+
+        // What is kept for a tribe that is gone goes when the next place's day is made up.
+        RivalSavedData.get(server).remove(r.id());
+        RivalCity c = one.city(8, 0);
+        Recruits.forTestsOffers(one.p, c.id(), false);
+        helper.assertTrue(!Recruits.forTestsKeeps(server, r.id()) && Recruits.forTestsKeeps(server, c.id()), "Nothing is kept for a tribe that is gone");
+        done(helper, two);
+        done(helper, one, c.id());
+    }
+
+    private static List<Integer> needs(Place at, RivalTribe r) {
+        return Recruits.view(at.p, r.id(), true).voices().getFirst().slots().stream().map(RecruitsPayload.Slot::needs).toList();
     }
 }
