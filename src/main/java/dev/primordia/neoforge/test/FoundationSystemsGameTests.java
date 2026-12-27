@@ -73,6 +73,49 @@ public final class FoundationSystemsGameTests {
         });
     }
 
+    /**
+     * Playtest 28 Dec: a dozen citizens stood on each other in a trench beside their Totem, some of them from other cities. It was two
+     * deep and too long to pass for a pit, and their places round the fire were in it.
+     */
+    @GameTest(template = "floor", batch = "foundation_trench", timeoutTicks = 300)
+    public static void aTrenchByTheTotemHoldsNobody(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos from = helper.absolutePos(new BlockPos(0, 1, 0)).offset(0, 0, 400), totem = from.offset(8, 2, 6);
+        net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(totem), 3).forEach(c -> level.setChunkForced(c.x, c.z, true));
+        // Earth two high, 40 by 40, and in it a trench of 3 by 18.
+        for (int x = -12; x < 28; x++) for (int z = -14; z < 26; z++) for (int y = 0; y < 8; y++) {
+            boolean trench = x >= 0 && x < 18 && z >= 8 && z < 11;
+            level.setBlock(from.offset(x, y, z), (y < 2 && !trench ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2);
+        }
+        BlockPos in = from.offset(9, 0, 9);
+        dev.primordia.neoforge.tribe.CampGround.forget();
+        var camp = dev.primordia.neoforge.tribe.CampGround.look(level, totem, 9);
+        helper.assertTrue(camp.has(totem.offset(3, 0, 0)) && camp.spots().stream().noneMatch(p -> p.getY() < totem.getY()), "No place in the camp is down the trench");
+        for (int i = 0; i < 12; i++) helper.assertTrue(dev.primordia.neoforge.tribe.CampGround.place(level, totem, i, 12, 4).y >= totem.getY(), "Place " + i + " is on the ground beside it");
+
+        ServerPlayer owner = TestPlayers.mock(helper);
+        java.util.List<CreatureEntity> both = new java.util.ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+            c.moveTo(in.getX() + 0.5 + 3 * i, in.getY(), in.getZ() + 0.5, 0, 0);
+            if (i == 0) c.tame(owner);
+            c.setNoAi(true);
+            level.addFreshEntity(c);
+            if (i == 1) c.getPersistentData().putUUID(dev.primordia.neoforge.civ.influence.Visitors.TAG, java.util.UUID.randomUUID()); // another city's; one that joins so is sent home
+            both.add(c);
+        }
+        helper.onEachTick(() -> both.forEach(c -> {
+            c.setOnGround(true);
+            if (c.getY() < totem.getY() && c.getNavigation().getPath() == null) c.getNavigation().moveTo(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5, 1);
+        }));
+        helper.succeedWhen(() -> {
+            for (CreatureEntity c : both) helper.assertTrue(c.isAlive() && c.getY() >= totem.getY() - 0.1, (c.isTame() ? "Your own" : "The visitor") + " is out of it: " + c.position().subtract(Vec3.atLowerCornerOf(in)));
+            both.forEach(net.minecraft.world.entity.Entity::discard);
+            net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(totem), 3).forEach(c -> level.setChunkForced(c.x, c.z, false));
+        });
+    }
+
     @GameTest(template = "floor", batch = "foundation", timeoutTicks = 260)
     public static void sitting_creature_is_left_where_it_is(GameTestHelper helper) {
         CreatureEntity c = penned(helper);

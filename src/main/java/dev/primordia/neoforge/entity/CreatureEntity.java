@@ -1913,6 +1913,7 @@ public class CreatureEntity extends TamableAnimal {
             if (!isTame() && dev.primordia.neoforge.util.Ticks.every(this, 10)) dev.primordia.neoforge.wild.FoodChains.tick(this);
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
+            else if (entityData.get(SETTLED) && !champion.on() && !isApex()) unstick.tick(this, true); // and so do visitors and other cities' folk
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
             if (canBeImpressed()) {

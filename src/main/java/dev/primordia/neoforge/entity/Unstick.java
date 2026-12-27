@@ -34,6 +34,11 @@ public final class Unstick {
     static final double MOVED = 0.25;
     /** A walkable area this small (in standing spots) or no wider than this is a pit. */
     static final int MAX_POCKET = 30, POCKET_REACH = 5;
+    /**
+     * A hole can be larger than a pocket: a trench along a terrace, a sunken square (28 Dec playtest: a dozen citizens in one beside
+     * their Totem). This many spots, or this far, and it is open land.
+     */
+    static final int MAX_HOLE = 160, HOLE_REACH = 14;
     /** How far out and up a creature looks for ground to climb onto. */
     static final int EXIT_REACH = 5, CLIMB = 5;
     /** The longest drop a creature walks off on its own. */
@@ -53,6 +58,11 @@ public final class Unstick {
     }
 
     void tick(CreatureEntity c) {
+        tick(c, false);
+    }
+
+    /** {@code pitOnly}: for a city's folk, raiders among them, who get help out of a hole and none past a wall. */
+    void tick(CreatureEntity c, boolean pitOnly) {
         if (!Ticks.every(c, StuckLadder.CHECK_TICKS) || !(c.level() instanceof ServerLevel level)) return;
         Vec3 now = c.position();
         Path path = c.getNavigation().getPath();
@@ -66,7 +76,7 @@ public final class Unstick {
                 || c.combat().busy();
         if (goal == null || held) {
             ladder.check(0, 0, true);
-            showGaveUp(c);
+            if (!pitOnly) showGaveUp(c);
             return;
         }
         double distance = now.distanceTo(Vec3.atBottomCenterOf(goal));
@@ -75,6 +85,10 @@ public final class Unstick {
         boolean endOfPartialPath = path != null && path.isDone() && !path.canReach();
         Step step = ladder.check(goal.asLong(), distance, moved, advanced);
         if (endOfPartialPath && step != Step.PIT_CHECK && step != Step.GIVE_UP) step = Step.NONE;
+        if (pitOnly) {
+            if (step == Step.PIT_CHECK && c.onGround() && climbOut(level, c, goal)) ladder.escaped();
+            return;
+        }
         switch (step) {
             case NONE -> {}
             case SKIP_NODE -> {
@@ -108,8 +122,7 @@ public final class Unstick {
     /** If every spot it can walk to fits in a small pocket, puts it on the open ground nearest its goal. */
     static boolean climbOut(ServerLevel level, CreatureEntity c, BlockPos goal) {
         Set<BlockPos> pocket = pocket(level, c, c.blockPosition());
-        if (pocket == null) return false; // it could walk away: the way is just blocked, not a pit
-        BlockPos out = exit(level, c, pocket, goal);
+        BlockPos out = pocket == null ? rim(level, c, goal) : exit(level, c, pocket, goal);
         if (out == null) return false;
         move(level, c, out);
         return true;
@@ -163,22 +176,45 @@ public final class Unstick {
      * {@link #MAX_POCKET} spots or further than {@link #POCKET_REACH} blocks (it is not trapped).
      */
     static Set<BlockPos> pocket(ServerLevel level, CreatureEntity c, BlockPos start) {
+        return pocket(level, c, start, MAX_POCKET, POCKET_REACH);
+    }
+
+    private static Set<BlockPos> pocket(ServerLevel level, CreatureEntity c, BlockPos start, int most, int reach) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         seen.add(start);
         queue.add(start);
         while (!queue.isEmpty()) {
             BlockPos at = queue.poll();
-            if (Math.abs(at.getX() - start.getX()) > POCKET_REACH || Math.abs(at.getZ() - start.getZ()) > POCKET_REACH) return null;
+            if (Math.abs(at.getX() - start.getX()) > reach || Math.abs(at.getZ() - start.getZ()) > reach) return null;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos next = step(level, c, at, at.relative(d));
                 if (next != null && seen.add(next)) {
-                    if (seen.size() > MAX_POCKET) return null;
+                    if (seen.size() > most) return null;
                     queue.add(next);
                 }
             }
         }
         return seen;
+    }
+
+    /**
+     * The ground round a hole too large for a pocket, nearest the goal; null if it isn't in one. Only ground two or more up and
+     * right beside the hole's floor counts, so a pen, a yard or a room is none: over their walls is no open ground.
+     */
+    static BlockPos rim(ServerLevel level, CreatureEntity c, BlockPos goal) {
+        Set<BlockPos> hole = pocket(level, c, c.blockPosition(), MAX_HOLE, HOLE_REACH);
+        if (hole == null) return null; // it could walk away: the way is just blocked
+        Set<BlockPos> spots = new HashSet<>();
+        for (BlockPos p : hole) for (Direction d : Direction.Plane.HORIZONTAL) for (int up = 2; up <= CLIMB; up++) {
+            BlockPos at = p.relative(d).above(up);
+            if (!fits(level, c, at) || !supported(level, c, at)) continue;
+            if (safe(c, at) && !hole.contains(at)) spots.add(at);
+            break;
+        }
+        List<BlockPos> best = new ArrayList<>(spots);
+        best.sort(Comparator.comparingDouble(p -> p.distSqr(goal)));
+        return firstOpen(level, c, best);
     }
 
     /** Where the creature ends up walking from {@code from} into the column at {@code side}: a hop up, level, or a short drop. */
