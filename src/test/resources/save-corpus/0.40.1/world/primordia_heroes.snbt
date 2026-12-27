@@ -13,6 +13,7 @@
             Perks: ["more_tents", "pathfinder"],
             Pay: 0,
             Points: {fighting: 40, leading: 13000, scouting: 12600},
+            SetOut: 14,
             Today: {},
             Unpaid: 0
         },
@@ -26,6 +27,7 @@
             Perks: [],
             Pay: 20,
             Points: {healing: 900},
+            SetOut: 0,
             Today: {healing: 300},
             Unpaid: 1
         }

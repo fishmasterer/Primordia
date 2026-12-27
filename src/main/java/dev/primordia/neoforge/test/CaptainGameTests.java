@@ -201,17 +201,26 @@ public final class CaptainGameTests {
         Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
         RivalCity weak = at.foes(4);
         RivalArmies.Army raid = at.send(weak, x + 10, z);
+        long fund = dev.primordia.neoforge.money.Money.fund(server, at.town.id());
         int there = RivalArmies.number(server, raid.id());
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, raid.id()) < there, "They fight whoever comes there: " + RivalArmies.number(server, raid.id()) + " of " + there);
         helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0 && at.party().orElseThrow().roster().stacks().getFirst().xp() > 0, "and learn from it, all of them");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, at.town.id()) > fund, "Their town has what was found on the fallen");
+        int took = at.party().orElseThrow().captives().size(), missing = there - RivalCityData.get(server).get(weak.id()).orElseThrow().roster().garrison().stream().mapToInt(Squad::size).sum();
+        helper.assertTrue(took <= 7 && took <= missing, "Whoever they took is missing there: " + took + " of " + missing);
 
         RivalCity strong = at.foes(200);
-        RivalArmies.Army host = at.send(strong, x - 10, z);
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
+        RivalArmies.Army host = at.send(strong, x - 40, z);
         there = RivalArmies.number(server, host.id());
         helper.assertTrue(there > 20, "A host: " + there);
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, host.id()) == there, "They start no fight they would lose");
+        double far = Math.hypot(at.party().orElseThrow().x() - host.x(), at.party().orElseThrow().z() - host.z());
+        for (int i = 0; i < 3; i++) Armies.forTestsTick(server);
+        double now40 = Math.hypot(at.party().orElseThrow().x() - host.x(), at.party().orElseThrow().z() - host.z());
+        helper.assertTrue(now40 > far && now40 > 45, "They run from it: " + far + ", then " + now40);
         int before = at.party().orElseThrow().roster().size();
         Captains.forTestsFight(server, at.id(), host, 0);
         helper.assertTrue(at.party().isEmpty() && at.now().duty().equals(Duty.NONE), "Beaten, their troops go home");
@@ -219,6 +228,39 @@ public final class CaptainGameTests {
         int now = Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).mapToInt(q -> q.roster().size()).sum();
         helper.assertTrue(now <= before && now >= before * (1 - UnseenFight.LOSERS_FALL), "Most of those who fell are only hurt: " + now + " of " + before);
         at.done(weak.id(), strong.id());
+    }
+
+    /** With a third hurt a captain on guard goes home, is well at dawn, takes others of the garrison for those who fell, and leaves their captives in the Jail. */
+    @GameTest(template = "floor", batch = "captain_mend", timeoutTicks = 200)
+    public static void captainsGoHomeToMend(GameTestHelper helper) {
+        Place at = place(helper, "Mendton", 12);
+        var server = at.server();
+        helper.assertTrue(at.hand(8) && at.now().setOut() == 8, "Eight set out: " + at.now().setOut());
+        int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
+        Duties.give(at.p, at.id(), Duty.guard(x, z).asked());
+        Party away = at.party().orElseThrow().at(x, z).withFood(100, 0);
+        UUID stack = away.roster().stacks().getFirst().id();
+        Armies.forTestsPut(server, away);
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().orElseThrow().x() == x, "Well, they keep their place");
+        for (int i = 0; i < 4; i++) Armies.fell(server, away, stack, i == 0);
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().orElseThrow().x() < x, "One is dead and three are hurt: they walk home");
+
+        var body = Presets.ALL.get("starter").apply(at.p.getUUID());
+        Squad more = Squad.levies(UUID.randomUUID(), 20, body.id(), new Claimant(Claimant.SETTLEMENT, at.town.id())).withTroop(FOOT);
+        Garrisons.forTestsPut(server, at.town.id(), Roster.NONE.with(more));
+        int spares = dev.primordia.core.civ.war.PartyWits.spares(20, Garrisons.most(server, at.town.id()));
+        Armies.forTestsPut(server, at.party().orElseThrow().at(at.town.hall().x() + 30, z));
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().orElseThrow().roster().size() == 7 + Math.min(1, spares) && Garrisons.of(server, at.town.id()).roster().size() == 20 - Math.min(1, spares), "One of the garrison goes along, and nobody is made: " + at.party().orElseThrow().roster().size());
+        for (int i = 0; i < 20; i++) Armies.forTestsTick(server);
+        helper.assertTrue(Armies.number(server, at.party().orElseThrow()) < at.party().orElseThrow().roster().size() && Captains.athome(at.party().orElseThrow(), at.town), "They stay until they are well");
+        Garrisons.dawn(server, at.town);
+        helper.assertTrue(Armies.number(server, at.party().orElseThrow()) == at.party().orElseThrow().roster().size(), "All are well at dawn");
+        for (int i = 0; i < 20; i++) Armies.forTestsTick(server);
+        helper.assertTrue(!Captains.athome(at.party().orElseThrow(), at.town), "and off they go again");
+        at.done();
     }
 
     /** A hero governs the town they live in or a city it holds: that place alone has something of it, and loses it with them. */

@@ -1,23 +1,31 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
+import dev.primordia.core.civ.war.LootRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLedger;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Foes who are taken alive (docs/captives.md): after a won fight by the party that won it, after a raid by the town that beat it off.
@@ -61,6 +69,35 @@ public final class Captured {
         Captives more = got;
         Garrisons.jail(server, t.id(), j -> j.with(more));
         Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.captives.raid", t.name(), got.size());
+    }
+
+    /** One who fell in a fight that nobody saw: whose, of which squad, and whether they are dead. */
+    public record Lying(UUID city, Squad squad, boolean dead) {}
+
+    /** Half of the knocked out go along with a captain's party, as far as it can guard them. Returns how many. */
+    public static int unseen(MinecraftServer server, UUID party, List<Lying> down) {
+        Party p = Armies.get(server, party).orElse(null);
+        if (p == null || down.isEmpty()) return 0;
+        Map<UUID, List<Lying>> by = down.stream().collect(Collectors.groupingBy(l -> l.squad().id(), LinkedHashMap::new, Collectors.toList()));
+        List<List<Lying>> squads = List.copyOf(by.values());
+        int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
+        List<Integer> take = CaptiveRules.taken(squads.stream().map(List::size).toList(), squads.stream().map(l -> l.getFirst().squad().rank().tier()).toList(), room, luck(server));
+        Captives got = Captives.NONE;
+        for (int i = 0; i < take.size(); i++) if (take.get(i) > 0) {
+            Lying l = squads.get(i).getFirst();
+            got = RivalArmies.captured(server, l.city(), l.squad().id(), take.get(i)).map(got::with).orElse(got);
+        }
+        if (!got.isEmpty()) Armies.hold(server, party, got);
+        return got.size();
+    }
+
+    /** What is found on the fallen goes to a town's fund. Returns how much. */
+    public static int loot(MinecraftServer server, UUID town, List<Lying> fallen) {
+        Map<Integer, Integer> tiers = new HashMap<>();
+        for (Lying l : fallen) tiers.merge(l.squad().rank().tier(), 1, Integer::sum);
+        int money = CivTuning.money(LootRules.money(tiers));
+        if (money > 0) Money.earnFund(server, town, money, MoneyRules.LOOT);
+        return money;
     }
 
     /** A dawn for some captives: those there are too few to guard get away, and some of the others offer to serve. */
