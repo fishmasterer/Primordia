@@ -51,7 +51,7 @@ final class LivingEye {
     }
 
     /** The mood of a face. Each mood fades in with what causes it, so the lids glide from one to the next. */
-    static Look look(Life life, FaceInput face, double attack, long seed, double t) {
+    static Look look(Life life, FaceInput face, double attack, long seed, double t, boolean lidless) {
         Quirks.Eye held = face.eyes();
         Look l = new Look(0.16, 0.04, 0, face.dark() ? 1.25 : 1);
         l = l.to(0.05, 0, -4, 1.12, life.actHold(Personality.Act.LOOK_AROUND)); // curious
@@ -61,6 +61,8 @@ final class LivingEye {
         l = l.to(0.3, 0.75, -3, 1.1, held == Quirks.Eye.HAPPY || face.happy() && held == null ? 1 : Math.max(life.celebrate(), Math.max(life.actHold(Personality.Act.HOP), 0.6 * life.happy())));
         l = l.to(0.27, 0.2, 11, 0.85, held == Quirks.Eye.ANGRY ? 1 : Math.max(8 * attack, Math.max(2.5 * life.windup(), life.fight().get(FightPose.Ch.ON))));
         l = l.to(0, 0, -7, 0.75, 4 * life.hurt()); // startled, and then it winces
+        // Without lids it can't blink or wince; asleep, dazed or down a skin still draws over it, so a player can tell.
+        if (lidless) return new Look(held == Quirks.Eye.CLOSED || face.downed() ? 1 : clamp(Math.max(4 * (life.rest() - 0.5), 4 * (life.stunned() - 0.4)), 0, 1), 0, 0, l.pupil);
         double shut = held == Quirks.Eye.CLOSED || face.downed() ? 1 : Math.max(blink(seed, t), Math.max(5 * (life.hurt() - 0.4), Math.max(4 * (life.rest() - 0.5), Math.max(4 * (life.stunned() - 0.4),
                 2 * (life.act(Personality.Act.YAWN) * Math.sin(Math.PI * life.actT()) - 0.3)))));
         return new Look(l.up + (1 - l.up) * clamp(shut, 0, 1), l.low, l.tilt, l.pupil);
@@ -110,9 +112,10 @@ final class LivingEye {
      * @param white the white as it is drawn; its x points away from the nose
      * @param size  the size of an eye pixel, in blocks
      * @param pad   how thick the hide behind it is, in blocks: an eye that stands off the head has no air under it
+     * @param lidless whether nothing covers it while it is awake: it is nearly all iris then, as a fish's
      * @param skin  a piece's place in the atlas, by its name
      */
-    static void add(List<OrientedBox> out, OrientedBox white, double size, Look look, Vec3 target, double pad, Function<String, Skin> skin) {
+    static void add(List<OrientedBox> out, OrientedBox white, double size, Look look, Vec3 target, double pad, boolean lidless, Function<String, Skin> skin) {
         double w = 2 * white.hx() / size, half = w / 2, top = H / 2, front = white.hz() / size;
         Vec3 to = target.sub(white.center());
         double f = Math.max(0.35 * to.length(), Math.max(1e-6, to.dot(white.az())));
@@ -122,10 +125,11 @@ final class LivingEye {
         if (pad > 0.1 * size) box(out, white, size, 0, 0.1, -front - pad / size / 2 + 0.05, w + 0.2, H + 0.3, pad / size, 0, skin.apply("lid"));
         if (look.up < 0.9) {
             Skin iris = skin.apply("iris"), pupil = skin.apply("pupil");
-            double broad = width(iris) > 1.5 ? 3 : 2.1, dark = 0.75 * width(pupil) * look.pupil;
+            double broad = lidless ? w - 0.9 : width(iris) > 1.5 ? 3 : 2.1, dark = 0.75 * width(pupil) * look.pupil;
             rect(out, white, size, x, y, Math.max(broad, dark + 0.6), H, front + 0.03, half, iris);
             rect(out, white, size, x, y - 0.1, dark, 2.2, front + 0.08, half, pupil);
         }
+        if (lidless && look.up < 0.1) return;
         double down = look.up * REACH * H, low = Math.max(look.low * (1 - REACH) * H, look.up > 0.9 ? (1 - REACH) * H : 0), lean = look.up > 0.8 ? 0 : look.tilt, deep = 0.9, lid = front - 0.15;
         if (Math.abs(lean) < 1 || down <= 0.35) box(out, white, size, 0, top + 0.55 - (down + 0.55) / 2, lid, w + 0.4, Math.max(0.9, down + 0.55), deep, 0, skin.apply("lid"));
         else { // its upper edge stays level while the fold leans

@@ -75,6 +75,8 @@ final class EyePlacesTests {
             check("glowing eyes have pupils with " + food, s.pupils(s.at(0)).size() == 2);
         }
         hollows();
+        lidless();
+        flatFaces();
         // Bodies from other planets, whose faces are painted on a mask before the skull: the monkey's eyes sat under it and looked shut.
         for (String id : RealParts.ALL.keySet()) {
             if (!id.contains(":kit_") || id.contains("kit_home_") || id.contains("kit_apex_")) continue;
@@ -89,6 +91,41 @@ final class EyePlacesTests {
                 for (int k = b.mesh().headFrom(); k < b.mesh().headTo(); k++) if (before(b.boxes().get(k), p)) hidden++;
             }
             check(id + ": its eyes look out of its face (" + pupils.size() + " pupils, " + hidden + " hidden)", !pupils.isEmpty() && hidden == 0);
+        }
+    }
+
+    /** Fish, insects and soft creatures have no lids: they never blink. Everything else does. */
+    private static void lidless() {
+        for (String id : List.of("kit_home_ant", "kit_home_beetle", "kit_home_skitter", "kit_harvester", "kit_glider", "kit_lurer", "kit_jetter", "kit_drifter", "kit_home_newt", "kit_monkey")) {
+            Shown s = new Shown(genome("primordia:" + id, List.of(eye("basic", 0.95, 40, Vec3.ZERO, 1, true, null))));
+            int shut = 0;
+            for (int i = 0; i < 1200; i++) if (s.pupils(s.at(i / 20.0)).isEmpty()) shut++;
+            boolean blinks = id.equals("kit_home_newt") || id.equals("kit_monkey");
+            check(id + (blinks ? ": blinks" : ": never blinks") + " (" + shut + " frames shut)", blinks == shut > 0);
+        }
+    }
+
+    /** From the front, an ape's eyes look out over whatever mouth it has. */
+    private static void flatFaces() {
+        for (String kit : List.of("primordia:kit_home_ape", "primordia:kit_home_walker")) for (String mouth : List.of("mouth_basic", "mouth_grazer", "mouth_fangs", "mouth_tusks", "mouth_crusher")) {
+            Genome g = genome(kit, List.of(eye("basic", 0.95, 40, Vec3.ZERO, 1, true, null)));
+            g = g.withParts(g.parts().stream().map(p -> p.partId().contains(":mouth_") ? new PartPlacement("primordia:" + mouth, p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
+            Shown s = new Shown(g);
+            BodyMesher.Built b = s.at(0);
+            int hidden = 0;
+            List<Integer> pupils = s.pupils(b);
+            for (int i : pupils) {
+                Vec3 eye = b.boxes().get(i).center(), ahead = b.mesh().head().z();
+                boolean over = false;
+                for (double d = 1; d < 24 && !over; d += 0.25) for (int k = 0; k < b.boxes().size() && !over; k++) {
+                    if (b.owners().get(k).equals(b.owners().get(i))) continue;
+                    OrientedBox x = b.boxes().get(k);
+                    Vec3 r = eye.add(ahead.scale(d * PX)).sub(x.center());
+                    over = Math.abs(r.dot(x.ax())) < x.hx() && Math.abs(r.dot(x.ay())) < x.hy() && Math.abs(r.dot(x.az())) < x.hz();
+                }
+                if (over) hidden++;
+            }
+            check(kit + " looks out over its " + mouth + " (" + hidden + " of " + pupils.size() + " hidden)", pupils.size() == 2 && hidden == 0);
         }
     }
 

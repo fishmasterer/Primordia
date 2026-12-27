@@ -372,6 +372,7 @@ public final class CreatureLook {
     private final boolean anyGlow;
     /** Whether it wears a body from another planet: their eye places lie a little under a painted face. */
     private final boolean alien;
+    private final boolean lidless;
 
     private CreatureLook(Genome genome, List<Piece> pieces, Img atlas, Img glow, int pupilRow, long seed, int headRaisePx, boolean anyGlow) {
         this.genome = genome;
@@ -383,6 +384,7 @@ public final class CreatureLook {
         this.headRaisePx = headRaisePx;
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
+        this.lidless = body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
 
@@ -1055,6 +1057,7 @@ public final class CreatureLook {
                 add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
                 // On a sculpted head the mouth is sized to the skull, whatever size the species gave it, until a player sizes it.
                 Vec3 mouthBy = stretch(p.shape(), def.slot(), false).scale(mouthAt != null ? 0.85 * kit.headSize() * (p.inHand() ? LocomotionLook.size(p.scale()) : 1) : LocomotionLook.size(p.scale()));
+                if (kit != null) mouthBy = mul(mouthBy, muzzle(kit.art().partId()));
                 Frame mouthIn = turned(socket, p.shape());
                 pose(out, art, mouthIn, bp, 0, 0, b -> joined.keySet().stream().noneMatch(id -> b.name().startsWith(joint(id))), mouthBy);
                 for (String id : joined.keySet()) {
@@ -1082,14 +1085,14 @@ public final class CreatureLook {
                         : yawn > 0.4 ? Quirks.Eye.CLOSED
                         : scratch > 0.3 || stretch > 0.5 ? Quirks.Eye.HALF
                         : life.rest() > 0.3 || life.eat() > 0.5 ? Quirks.Eye.HALF
-                        : Quirks.blinking(seed ^ life.seed() ^ face.seed(), t) ? Quirks.Eye.CLOSED // all its eyes at once
+                        : !lidless && Quirks.blinking(seed ^ life.seed() ^ face.seed(), t) ? Quirks.Eye.CLOSED // all its eyes at once
                         : face.eyes() != null ? face.eyes()
                         : face.happy() ? Quirks.Eye.HAPPY
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;
                 boolean living = LivingEye.is(art);
                 int whites = out.size();
-                LivingEye.Look lids = living ? LivingEye.look(life, face, attack, seed ^ life.seed() ^ face.seed(), t) : null;
+                LivingEye.Look lids = living ? LivingEye.look(life, face, attack, seed ^ life.seed() ^ face.seed(), t, lidless) : null;
                 boolean shut = living && lids.up() > 0.7;
                 int[] stride = frameStride(art);
                 int rows = pupilRows(art);
@@ -1850,7 +1853,7 @@ public final class CreatureLook {
         // The styles a placement's shape asks for, as on the painted sheets; what a body eats shows in its pupil.
         int style = eyeStyle(p.shape());
         double wide = style == EYE_ALMOND ? 1.25 : style == EYE_BEADY ? 0.8 : 1;
-        look = new LivingEye.Look(style == EYE_SLEEPY ? Math.max(look.up(), 0.36) : look.up(), look.low(), look.tilt(), look.pupil() * (pupilRow == 1 ? 1.1 : pupilRow == 2 ? 0.85 : 1));
+        look = new LivingEye.Look(style == EYE_SLEEPY && !lidless ? Math.max(look.up(), 0.36) : look.up(), look.low(), look.tilt(), look.pupil() * (pupilRow == 1 ? 1.1 : pupilRow == 2 ? 0.85 : 1));
         Vec3 target = LivingEye.target(head, face, life, seed ^ life.seed() ^ face.seed(), t);
         int nth = 0;
         for (int i = from, end = out.size(); i < end; i++) {
@@ -1858,12 +1861,21 @@ public final class CreatureLook {
             if (b.skin() == null || b.skin().uv()[20] != at[20] || b.skin().uv()[21] != at[21]) continue;
             double size = 2 * b.hy() / LivingEye.H;
             if (wide != 1) out.set(i, b = OrientedBox.skinned(b.center(), b.ax(), b.ay(), b.az(), b.hx() * wide, b.hy(), b.hz(), b.skin()));
-            LivingEye.add(out, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, name -> {
+            LivingEye.add(out, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, lidless, name -> {
                 GeoModel.Cube c = art.geo().bone(name).orElseThrow().cubes().get(0);
                 return Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false);
             });
         }
     }
+
+    /** An ape's face is flat: any mouth is short and low on it, so that its eyes look out over it. */
+    private static Vec3 muzzle(String kitId) {
+        return kitId.endsWith("kit_home_ape") || kitId.endsWith("kit_home_walker") ? new Vec3(0.85, 0.75, 0.5) : ONE;
+    }
+
+    /** The bodies of fish, insects and soft creatures: their eyes have no lids, so they never blink. */
+    private static final Set<String> LIDLESS = Set.of("primordia:kit_home_ant", "primordia:kit_home_beetle", "primordia:kit_home_skitter", "primordia:kit_harvester",
+            "primordia:kit_glider", "primordia:kit_lurer", "primordia:kit_jetter", "primordia:kit_drifter");
 
     /** The body kit bone a piece stands for in a sculpted body. */
     private static String group(Kind k) {
