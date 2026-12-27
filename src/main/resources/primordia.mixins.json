@@ -17,6 +17,7 @@
     "BiomeMixin",
     "CameraMixin",
     "InventoryPreviewMixin",
+    "LivingShadowMixin",
     "LocalPlayerMixin",
     "TabButtonMixin",
     "WorldListEntryMixin"

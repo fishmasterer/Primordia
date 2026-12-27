@@ -43,26 +43,26 @@ public final class HitSides {
         return of(victim, source.getSourcePosition());
     }
 
-    /** A clank and sparks off armour. */
+    /** A hollow knock and sparks off armour. */
     static void clang(ServerLevel level, LivingEntity victim) {
         double w = victim.getBbWidth() * 0.3;
-        level.playSound(null, victim.getX(), victim.getY(0.6), victim.getZ(), PrimordiaSounds.HIT_GUARDED.get(), SoundSource.HOSTILE, 0.35f, 1.7f);
+        level.playSound(null, victim.getX(), victim.getY(0.6), victim.getZ(), PrimordiaSounds.HIT_GUARDED.get(), SoundSource.HOSTILE, 0.8f, 1.0f);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY(0.6), victim.getZ(), 10, w, 0.25, w, 0.25);
     }
 
-    /** A clank and sparks off armour, a thud on the soft side, a crunch on an open body. Plain hits stay vanilla. */
+    /** A hollow knock and sparks off armour, a thud on the soft side, a crunch on an open body. Plain hits stay vanilla. */
     public static void feedback(LivingEntity victim, HitKind hit, DamageSource source) {
         if (hit == null || hit == HitKind.PLAIN || !(victim.level() instanceof ServerLevel sl)) return;
         double x = victim.getX(), y = victim.getY(0.6), z = victim.getZ(), w = victim.getBbWidth() * 0.3;
         switch (hit) {
             case GUARDED -> clang(sl, victim);
             case SOFT -> {
-                sl.playSound(null, x, y, z, PrimordiaSounds.HIT_SOFT.get(), SoundSource.HOSTILE, 1.0f, 0.7f);
+                sl.playSound(null, x, y, z, PrimordiaSounds.HIT_SOFT.get(), SoundSource.HOSTILE, 1.0f, 0.9f);
                 sl.sendParticles(ParticleTypes.CRIT, x, y, z, 10, w, 0.25, w, 0.25);
             }
             case OPEN -> {
                 sl.playSound(null, x, y, z, PrimordiaSounds.HIT_OPEN.get(), SoundSource.HOSTILE, 1.0f, 0.8f);
-                sl.playSound(null, x, y, z, PrimordiaSounds.BONE_CRACK.get(), SoundSource.HOSTILE, 1.0f, 0.7f);
+                sl.playSound(null, x, y, z, PrimordiaSounds.BONE_CRACK.get(), SoundSource.HOSTILE, 1.0f, 0.9f);
                 sl.sendParticles(ParticleTypes.CRIT, x, y, z, 16, w, 0.3, w, 0.35);
                 if (source.getEntity() instanceof ServerPlayer p)
                     dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.2));

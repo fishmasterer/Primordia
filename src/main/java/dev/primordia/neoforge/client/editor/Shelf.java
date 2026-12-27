@@ -159,9 +159,12 @@ final class Shelf extends AbstractWidget {
         clamp();
     }
 
-    /** Puts on what the controller's mark is at. */
-    void putOn() {
-        if (!tiles.isEmpty()) press(tiles.get(place.cursor));
+    /** Puts on what the controller's mark is at; true if it was a part. */
+    boolean putOn() {
+        if (tiles.isEmpty()) return false;
+        Tile t = tiles.get(place.cursor);
+        press(t);
+        return t.body() == null;
     }
 
     private void press(Tile t) {

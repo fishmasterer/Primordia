@@ -9,6 +9,7 @@ results are original and the mod's own (MIT, like the code). Rendering is seeded
 
 Then run build_sounds.py so sounds.json picks up any new file names.
 """
+import multiprocessing
 import pathlib
 import subprocess
 import sys
@@ -18,7 +19,10 @@ import wave
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import voices  # noqa: E402
+import calls  # noqa: E402
+import opening  # noqa: E402
+import places  # noqa: E402
+import strikes  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src/main/resources/assets/primordia/sounds"
@@ -512,7 +516,10 @@ def render():
     S["shot/overheat"] = (260, shot_overheat)
     S["shot/mark_hit"] = (258, lambda r: shot_mark(r, (1900,)))
     S["shot/mark_out"] = (259, lambda r: shot_mark(r, (880, 587)))
-    S.update(voices.render())
+    S.update(calls.render())
+    S.update(strikes.render())
+    S.update(places.render())
+    S.update(opening.render())
     import palette  # the interface, reward and stage-change family (cohesion step 10)
     S.update(palette.render())
     import pool  # what a Spawnling hears, and the pool's music in six layers
@@ -520,16 +527,17 @@ def render():
     return S
 
 
-def write_ogg(x, path, wav_dir=None):
+def write_ogg(x, path, wav_dir=None, quality=3):
+    """x is one channel, or two rows for a stereo bed (the game can't place a stereo sound in the world)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+    pcm = (np.clip(np.atleast_2d(x).T, -1, 1) * 32767).astype("<i2").tobytes()
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         with wave.open(tmp.name, "wb") as w:
-            w.setnchannels(1)
+            w.setnchannels(np.atleast_2d(x).shape[0])
             w.setsampwidth(2)
             w.setframerate(SR)
             w.writeframes(pcm)
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3",
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", str(quality),
                         "-map_metadata", "-1", "-fflags", "+bitexact", str(path)], check=True)
         if wav_dir:
             out = pathlib.Path(wav_dir) / (str(path.relative_to(OUT)).replace("/", "_")[:-4] + ".wav")
@@ -539,18 +547,21 @@ def write_ogg(x, path, wav_dir=None):
             pathlib.Path(tmp.name).unlink()
 
 
+def one(job):
+    name, wav_dir = job
+    seed, fn = render()[name]
+    p = OUT / (name + ".ogg")
+    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir, 8 if name.startswith("opening/") and p.stem in opening.LOOPS else 3)  # low steady loops tick at the join in a rougher file
+    return p.stat().st_size
+
+
 def main():
     wav_dir = sys.argv[sys.argv.index("--wav") + 1] if "--wav" in sys.argv else None
-    total = 0
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
-    for name, (seed, fn) in render().items():
-        if not name.startswith(only):
-            continue
-        x = fn(np.random.default_rng(seed))
-        p = OUT / (name + ".ogg")
-        write_ogg(x, p, wav_dir)
-        total += p.stat().st_size
-    print(f"{len(render())} sounds, {total / 1024:.0f} KB")
+    names = [n for n in render() if n.startswith(only)]
+    with multiprocessing.Pool() as pool:
+        total = sum(pool.imap_unordered(one, [(n, wav_dir) for n in names], chunksize=4))
+    print(f"{len(names)} sounds, {total / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
