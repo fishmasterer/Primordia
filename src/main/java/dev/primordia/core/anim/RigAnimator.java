@@ -138,6 +138,15 @@ public final class RigAnimator {
         return this;
     }
 
+    /** For previews and tests: which blow a troop makes next, by its name in {@link FightStyle}, and to which side. */
+    public void nextBlow(String id, boolean right) { fight.next(id, right); }
+
+    /** The blow a troop is making, or made last. */
+    public String blow() { return fight.making(); }
+
+    /** The names of the blows, or shots, a troop knows. */
+    public static java.util.List<String> blows(FightStyle.Kit kit, boolean shoots) { return kit.knows(shoots).stream().map(FightBlow::id).toList(); }
+
     /** Older entry point: a creature walking on the ground at rig scale. */
     public void tick(GaitPlanner.GaitPlan plan, double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
         tick(plan, 0, Move.walking(dx, dz, dy, onGround, yawDeltaDeg));

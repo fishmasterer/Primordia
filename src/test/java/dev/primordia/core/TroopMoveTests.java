@@ -61,6 +61,7 @@ public final class TroopMoveTests {
         jolts();
         tails();
         variety();
+        repertoire();
         farOff();
         bodies(a.length > 0);
         cost();
@@ -160,6 +161,57 @@ public final class TroopMoveTests {
         }
     }
 
+    /** One and the same troop, blow after blow: it uses all it knows, to both sides, and no two of them look the same. */
+    private static void repertoire() {
+        int fewest = 99;
+        String who = "", alike = "";
+        boolean all = true, twice = false;
+        for (Troop t : Troop.all()) {
+            FightStyle.Kit kit = FightStyle.of(t);
+            List<String> knows = RigAnimator.blows(kit, false);
+            if (knows.size() < fewest) {
+                fewest = knows.size();
+                who = t.id();
+            }
+            TroopMovesPreview.Actor one = new TroopMovesPreview.Actor(RealParts.species(3, 2, 1), t, 77);
+            java.util.Map<String, double[]> coils = new java.util.HashMap<>(), hits = new java.util.HashMap<>();
+            Set<String> made = new HashSet<>(), left = new HashSet<>(), right = new HashSet<>();
+            String last = "";
+            one.script = false;
+            for (int n = 0; n < 9 * knows.size(); n++) {
+                boolean told = n < knows.size();
+                if (told) one.anim.nextBlow(knows.get(n), true);
+                one.say(Phase.TELL, Kind.SNAP, 16);
+                for (int i = 0; i < 8; i++) one.step();
+                double[] coil = one.anim.motion(1).life().fight().of();
+                for (int i = 0; i < 8; i++) one.step();
+                one.say(Phase.STRIKE, Kind.SNAP, 4);
+                one.step();
+                double[] hit = one.anim.motion(1).life().fight().of();
+                String blow = one.anim.blow();
+                if (told) {
+                    coils.put(blow, coil);
+                    hits.put(blow, hit);
+                } else {
+                    twice |= blow.equals(last);
+                    made.add(blow);
+                    double way = coil[dev.primordia.core.anim.FightPose.Ch.YAW.ordinal()];
+                    if (Math.abs(way) > 0.05) (way > 0 ? left : right).add(blow);
+                }
+                last = blow;
+                for (int i = 0; i < 3; i++) one.step();
+                one.say(Phase.NONE, Kind.SNAP, 0);
+                for (int i = 0; i < 12; i++) one.step();
+            }
+            all &= coils.size() == knows.size() && made.size() == knows.size() && !java.util.Collections.disjoint(left, right);
+            for (String a : knows) for (String b : knows) if (a.compareTo(b) < 0 && near(coils.get(a), coils.get(b)) && near(hits.get(a), hits.get(b))) alike += " " + t.id() + ":" + a + "=" + b;
+        }
+        check("every troop has at least six ways to attack: " + who + " " + fewest, fewest >= 6);
+        check("one troop uses all of them, and the same one to either side", all);
+        check("never the same twice running", !twice);
+        check("and no two of its attacks look the same:" + alike, alike.isEmpty());
+    }
+
     /** Whether two poses would be taken for the same one: no part of either is held much differently. */
     private static boolean near(double[] a, double[] b) {
         double most = 0;
@@ -167,7 +219,7 @@ public final class TroopMoveTests {
             double d = Math.abs(a[c.ordinal()] - b[c.ordinal()]);
             most = Math.max(most, switch (c) {
                 case SPIN, KEEL -> d / 20;
-                case HEAD, YAW, ROLL, JAW, TAIL, CURL, FLARE, WORK, NECK -> d / 0.3;
+                case HEAD, YAW, ROLL, JAW, TAIL, CURL, FLARE, WORK, NECK, FEET, KICK, OVER -> d / 0.3;
                 case LEAN, SINK, REACH, STEP, HOP, TWIST -> d / 0.08;
                 case ON, PAW -> 0;
             });

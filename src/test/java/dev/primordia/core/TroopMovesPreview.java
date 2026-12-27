@@ -29,7 +29,8 @@ import java.util.List;
 /**
  * Troops fighting (docs/troop-moves.md), drawn without the game but moved by its own code: {@code TroopMovesPreview sheet out.png yaw
  * species troop...} draws each troop's moves as a row of moments, and {@code film dir yaw columns species troop...} a frame for each
- * 1/30 second of all of them side by side. A species is {@code world:row:index}; a troop may have its own as {@code troop@world:row:index}, and {@code #n} after
+ * 1/30 second of all of them side by side. {@code blows out.png yaw species troop} has one troop make each of its
+ * blows in turn. A species is {@code world:row:index}; a troop may have its own as {@code troop@world:row:index}, and {@code #n} after
  * it for the n-th of its kind, who has other ways.
  */
 public final class TroopMovesPreview {
@@ -53,6 +54,7 @@ public final class TroopMovesPreview {
         Phase phase = Phase.NONE;
         Kind kind = Kind.SNAP;
         int length;
+        boolean script = true;
 
         Actor(Genome species, Troop t) {
             this(species, t, 1234);
@@ -70,7 +72,7 @@ public final class TroopMovesPreview {
             reach = front;
         }
 
-        private void say(Phase p, Kind k, int ticks) {
+        void say(Phase p, Kind k, int ticks) {
             if (p == phase && k == kind && ticks == length) return;
             phase = p;
             kind = k;
@@ -80,7 +82,7 @@ public final class TroopMovesPreview {
 
         void step() {
             tick++;
-            int t = tick;
+            int t = script ? tick : 0;
             boolean shoots = !kit.shots().isEmpty();
             if (t == BLOW || t == SECOND) say(Phase.TELL, Kind.SNAP, WIND);
             else if (t == BLOW + WIND || t == SECOND + WIND) say(Phase.STRIKE, Kind.SNAP, 4);
@@ -165,6 +167,55 @@ public final class TroopMovesPreview {
         return g;
     }
 
+    /** {@code blows out.png|dir yaw species troop}: one troop makes each blow it knows in turn, as rows of moments or as a film, with its name. */
+    private static void blows(String[] a) throws Exception {
+        boolean film = !a[1].endsWith(".png");
+        double yaw = Double.parseDouble(a[2]);
+        Actor one = actors(a, 3).get(0);
+        List<String> all = RigAnimator.blows(one.kit, false);
+        int turn = 40, w = film ? 960 : 230, h = film ? 720 : 200;
+        int[] at = {8, 16, 18, 20, 22, 23, 25, 30};
+        LookPreview sheet = film ? null : new LookPreview(w * at.length, h * all.size());
+        if (film) new File(a[1]).mkdirs();
+        one.script = false;
+        for (int n = 0, f = 0; n < all.size(); n++) {
+            one.anim.nextBlow(all.get(n), n % 2 == 0);
+            String name = switch (all.get(n)) { // plainer words for whoever watches
+                case "hammer" -> "Slam with its back turned";
+                case "feint" -> "Headbutt";
+                case "jab" -> "Backward thrust";
+                case "overhead" -> "Overhead slam";
+                case "comet" -> "Leaping whirl";
+                case "stomp" -> "Front-foot stomp";
+                case "back_kick" -> "Hind-leg kick";
+                case "barge" -> "Shoulder barge";
+                default -> Character.toUpperCase(all.get(n).charAt(0)) + all.get(n).substring(1).replace('_', ' ');
+            };
+            for (int t = 0; t < turn; t++) {
+                if (t == 6) one.say(Phase.TELL, Kind.SNAP, 16);
+                if (t == 22) one.say(Phase.STRIKE, Kind.SNAP, 4);
+                if (t == 26) one.say(Phase.NONE, Kind.SNAP, 0);
+                one.step();
+                if (!film) for (int k = 0; k < at.length; k++) if (at[k] == t) draw(sheet, one, 1, yaw, 5.6, k * w, n * h, w, h);
+                for (int sub = 0; film && sub < 3; sub++) { // 60 frames a second
+                    LookPreview r = new LookPreview(w, h);
+                    draw(r, one, (sub + 1) / 3f, yaw, 7, 0, 0, w, h);
+                    BufferedImage bi = image(r);
+                    Graphics2D g = pen(bi, 34);
+                    g.drawString(name, 24, 50);
+                    g.setFont(g.getFont().deriveFont(18f));
+                    g.drawString((n + 1) + " of " + all.size() + (t >= 6 && t < 22 ? "  winding up" : t >= 22 && t < 26 ? "  LANDS" : ""), 26, 78);
+                    ImageIO.write(bi, "png", new File(a[1], String.format("f%05d.png", f++)));
+                }
+            }
+        }
+        if (film) return;
+        BufferedImage bi = image(sheet);
+        Graphics2D g = pen(bi, 13);
+        for (int n = 0; n < all.size(); n++) for (int k = 0; k < at.length; k++) g.drawString(k == 0 ? all.get(n) : at[k] == 22 ? "LANDS" : "", k * w + 5, n * h + 15);
+        ImageIO.write(bi, "png", new File(a[1]));
+    }
+
     public static void main(String[] a) throws Exception {
         if (a[0].equals("sheet")) {
             int[] at = {20, BLOW + 4, BLOW + 8, BLOW + 10, BLOW + WIND, BLOW + WIND + 3, BLOW + WIND + 7, GUARD + 10, SHOT + 6, SHOT + DRAW, HIT + 2, CHEER + 14, CHEER + 24, FALL + 5, FALL + 14};
@@ -181,6 +232,10 @@ public final class TroopMovesPreview {
             String[] names = {"ready", "", "wound up", "", "LANDS", "", "back", "guard", "shot/charge", "", "hit", "cheer", "cheer", "falls", "fallen"};
             for (int row = 0; row < all.size(); row++) for (int k = 0; k < at.length; k++) g.drawString(k == 0 ? all.get(row).troop.id() : names[k], k * w + 5, row * h + 14);
             ImageIO.write(bi, "png", new File(a[1]));
+            return;
+        }
+        if (a[0].equals("blows")) {
+            blows(a);
             return;
         }
         int cols = Integer.parseInt(a[3]), w = Integer.getInteger("cell", 420), h = w * 9 / 10;

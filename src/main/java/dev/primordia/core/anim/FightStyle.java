@@ -75,10 +75,12 @@ public enum FightStyle {
             blow("whirl", p(LEAN, -0.06, SINK, 0.16, SPIN, -38, TWIST, 0.12, YAW, 0.6, TAIL, 0.4, CURL, -0.6),
                     p(LEAN, -0.05, SINK, 0.12, SPIN, 135, TWIST, -0.16, YAW, -0.7, TAIL, -0.4, CURL, 0.75, WORK, 1),
                     p(SINK, 0.08, SPIN, 215, TWIST, -0.08, YAW, 0.2, TAIL, -0.3, CURL, 0.4, WORK, 0.8)).up(0.08),
-            blow("hammer", p(LEAN, -0.06, SINK, 0.1, SPIN, 150, YAW, -0.8, TAIL, 0.35), p(LEAN, 0.06, SINK, 0.18, SPIN, 176, YAW, -0.7, TAIL, -0.36, WORK, 1), p(SINK, 0.12, SPIN, 200, YAW, -0.4, TAIL, -0.2, WORK, 0.6)).coiled(-0.04),
+            blow("hammer", p(LEAN, -0.06, SINK, 0.1, SPIN, 150, YAW, -0.8, TAIL, 0.35), p(LEAN, 0.16, SINK, 0.14, STEP, -0.36, SPIN, 176, YAW, -0.7, TAIL, -0.4, WORK, 1), p(SINK, 0.12, STEP, -0.3, SPIN, 200, YAW, -0.4, TAIL, -0.2, WORK, 0.6)).coiled(-0.04),
             blow("low_sweep", p(LEAN, -0.04, SINK, 0.32, SPIN, -24, TWIST, 0.14, HEAD, 0.2, YAW, 0.4, TAIL, 0, CURL, -0.9, WORK, 0.5), p(LEAN, -0.04, SINK, 0.26, SPIN, 150, TWIST, -0.16, YAW, -0.6, TAIL, -0.4, CURL, 0.6, WORK, 1), p(SINK, 0.18, SPIN, 240, YAW, 0.2, TAIL, -0.4, CURL, 0.9, WORK, 0.9)).low().up(0),
             blow("feint", p(LEAN, 0.14, REACH, -0.1, HEAD, -0.3, JAW, 0.4, TAIL, 0.4, CURL, 0.4), p(LEAN, -0.1, REACH, 0.32, STEP, 0.12, HEAD, 0.55, NECK, 0.9, TAIL, 0.4, CURL, -0.4), p(REACH, 0.08, SPIN, 20, HEAD, 0.1, YAW, -0.3, TAIL, 0.3, CURL, -0.6)).up(0),
-            blow("jab", p(LEAN, 0.04, SINK, 0.22, REACH, 0.14, SPIN, 168, YAW, 0.7, TAIL, -0.1, CURL, 0.5), p(LEAN, 0.05, SINK, 0.1, REACH, -0.24, STEP, -0.14, SPIN, 184, YAW, 0.6, TAIL, -0.35, WORK, 1), p(SINK, 0.1, REACH, -0.05, SPIN, 205, YAW, 0.3, TAIL, -0.1, WORK, 0.5)),
+            blow("jab", p(LEAN, 0.04, SINK, 0.22, REACH, 0.14, STEP, -0.4, SPIN, 168, YAW, 0.7, TAIL, -0.1, CURL, 0.5), p(LEAN, 0.05, SINK, 0.1, REACH, -0.24, STEP, -0.3, SPIN, 184, YAW, 0.6, TAIL, -0.35, WORK, 1), p(SINK, 0.1, REACH, -0.05, SPIN, 205, YAW, 0.3, TAIL, -0.1, WORK, 0.5)),
+            blow("overhead", p(LEAN, 0.12, SINK, 0.16, REACH, -0.12, HEAD, 0.1, TAIL, -0.1, WORK, 0.4), p(LEAN, -0.26, SINK, 0.12, REACH, 0.2, STEP, 0.3, HEAD, 0.45, TAIL, 0.3, OVER, 1), p(LEAN, -0.18, SINK, 0.18, REACH, 0.12, STEP, 0.26, HEAD, 0.4, TAIL, 0.3, OVER, 0.8)),
+            blow("uppercut", p(LEAN, 0.2, SINK, 0.2, STEP, -0.3, SPIN, 150, YAW, 0.8, TAIL, -0.45, WORK, 1), p(LEAN, -0.04, SINK, 0.04, STEP, -0.3, SPIN, 180, YAW, 0.7, TAIL, -0.3, WORK, 1), p(LEAN, -0.3, STEP, -0.25, SPIN, 196, YAW, 0.5, TAIL, 0.35, WORK, 0.2)),
             blow("comet", p(LEAN, -0.1, SINK, 0.36, SPIN, -56, TWIST, 0.16, YAW, 0.8, TAIL, 0.5, CURL, -0.8), p(LEAN, -0.02, SINK, 0.02, SPIN, 160, TWIST, -0.12, YAW, -0.7, TAIL, -0.35, CURL, 0.4, WORK, 1), p(LEAN, -0.06, SINK, 0.24, SPIN, 250, YAW, 0.3, TAIL, -0.3, CURL, 0.8, WORK, 0.8)).forBest().up(0.28)),
     /** Pincers: opened wide, clamped shut, and the foe dragged in. */
     PINCER(p(SINK, 0.1, HEAD, 0.05, WORK, -0.25),
@@ -164,6 +166,12 @@ public enum FightStyle {
             blow("squat", p(LEAN, -0.06, SINK, 0.36, HEAD, 0.2, FLARE, 1.2, TAIL, 0.2), p(LEAN, -0.3, SINK, 0.1, REACH, 0.02, HEAD, -0.3, JAW, 0.3, FLARE, -0.6, TAIL, 0.6), p(LEAN, -0.08, SINK, 0.16, HEAD, 0.1, FLARE, -0.2)).low(),
             blow("side_blast", p(LEAN, -0.14, SINK, 0.14, SPIN, 44, YAW, -0.7, FLARE, 1.1), p(LEAN, -0.22, SINK, 0.2, REACH, -0.06, SPIN, 30, TWIST, 0.1, YAW, -0.5, JAW, 0.2, FLARE, -0.6), p(LEAN, -0.06, SINK, 0.1, SPIN, 16, YAW, -0.2, FLARE, -0.2)));
 
+    /** What anyone with a body can do, whatever part it fights with: front feet, hind feet, and its whole weight. */
+    static final List<FightBlow> BODILY = List.of(
+            blow("stomp", p(LEAN, 0.5, SINK, 0.02, REACH, -0.02, HEAD, 0, FEET, 1, TAIL, 0.25), p(LEAN, -0.12, SINK, 0.16, REACH, 0.24, STEP, 0.26, HEAD, -0.05, FEET, 0), p(LEAN, -0.06, SINK, 0.2, REACH, 0.1, STEP, 0.22, HEAD, 0.15)).rears(),
+            blow("back_kick", p(LEAN, -0.1, SINK, 0.2, REACH, 0.12, SPIN, 160, YAW, 0.8, TAIL, 0.3), p(LEAN, -0.34, SINK, 0, REACH, -0.1, STEP, 0.14, SPIN, 180, HEAD, 0.2, YAW, 0.7, TAIL, 0.5, KICK, 1), p(LEAN, -0.12, SINK, 0.08, SPIN, 200, YAW, 0.4, TAIL, 0.3, KICK, 0.2)),
+            blow("barge", p(SINK, 0.18, REACH, -0.24, SPIN, 30, HEAD, 0.3, YAW, -0.3), p(LEAN, 0.02, SINK, 0.08, REACH, 0, STEP, 0.4, SPIN, 82, TWIST, 0.1, HEAD, 0.2, YAW, -0.7), p(SINK, 0.1, STEP, 0.32, SPIN, 60, YAW, -0.5)).low());
+
     final FightPose ready, guard, charge;
     /** The ways it strikes or shoots with this part, the plainest first. */
     final List<FightBlow> blows;
@@ -201,7 +209,15 @@ public enum FightStyle {
     public record Kit(FightStyle stance, List<FightStyle> strikes, List<FightStyle> shots, double bold, boolean grand, FightAccent accent) {
         /** The blows, or the shots, it knows. */
         List<FightBlow> knows(boolean shoots) {
-            return (shoots ? shots : strikes).stream().flatMap(s -> s.blows.stream()).filter(b -> grand || !b.grand()).toList();
+            List<FightBlow> own = (shoots ? shots : strikes).stream().flatMap(s -> s.blows.stream()).filter(b -> grand || !b.grand()).toList();
+            if (shoots) return own;
+            // A part whose own blows already include a stamp or a barge doesn't get a second, plainer one.
+            boolean stamps = has(own, "stamp", "fall_on"), barges = has(own, "broadside", "shoulder");
+            return java.util.stream.Stream.concat(own.stream(), BODILY.stream().filter(b -> !(stamps && b.id().equals("stomp") || barges && b.id().equals("barge")))).toList();
+        }
+
+        private static boolean has(List<FightBlow> blows, String... ids) {
+            return blows.stream().anyMatch(b -> List.of(ids).contains(b.id()));
         }
     }
 

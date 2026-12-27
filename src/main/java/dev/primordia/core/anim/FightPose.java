@@ -18,7 +18,7 @@ public record FightPose(double[] of, int key) {
         SINK,
         /** The body forward over its feet, of its length. */
         REACH,
-        /** The same, with the feet. */
+        /** Towards the foe with the feet, whichever way it has turned. */
         STEP,
         /** Off the ground, of its height. */
         HOP,
@@ -41,7 +41,11 @@ public record FightPose(double[] of, int key) {
         /** Its parts at work: pincers shut at 1 and wide open at -1, a trunk held out at 1 and curled at -1, a shield tipped forward, a club's tail straight. */
         WORK,
         /** The whole body rolled over onto its right side, degrees: whoever draws it turns it, as with {@link #SPIN}. */
-        KEEL
+        KEEL,
+        /** Its front feet lifted off the ground, and a hind foot kicked out behind, 0 to 1. */
+        FEET, KICK,
+        /** A club's tail brought over the back to come down ahead, 0 to 1. */
+        OVER
     }
 
     private static final int N = Ch.values().length;
@@ -92,7 +96,7 @@ public record FightPose(double[] of, int key) {
     /** The same pose by {@code k}, all but how far the body turns and its parts work, which go as far as they must. */
     FightPose bolder(double k) {
         double[] out = of.clone();
-        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK && c != Ch.KEEL) out[c.ordinal()] *= k;
+        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK && c != Ch.KEEL && c != Ch.FEET && c != Ch.KICK && c != Ch.OVER) out[c.ordinal()] *= k;
         return new FightPose(out, key);
     }
 

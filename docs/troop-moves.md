@@ -22,8 +22,12 @@ it a **kit** (`FightStyle.Kit`): how it stands and guards, its blows, its shots,
 | Trunk | holds it out, very still, and is thrown back |
 | Vents | bows until they point at the foe, and shakes |
 
-The tables give the plainest move of each part. Each has three to six (`FightBlow`), such as a horn's thrust, sweep, hook, stab down and
-lance. The great ones are known from tier 4, and to the rare lines. One with no such part fights by its role.
+The tables give the plainest move of each part. Each has three to eight (`FightBlow`), such as a horn's thrust, sweep, hook, stab
+down and lance, or a club's whirl, low sweep, slam, overhead, uppercut and backward thrust. The great ones are known from tier 4, and to
+the rare lines. One with no such part fights by its role.
+
+Whatever its part, every troop can also stomp with its front feet, kick with its hind legs and barge with its shoulder
+(`FightStyle.BODILY`), about half as often as each blow of its own part. A part that has its own stamp or barge keeps that one.
 
 ## Every troop its own way
 
@@ -46,10 +50,11 @@ its guard, and is sent again as `FightMoves.JOLT` or `JOLT_AGAIN` when it takes 
 
 - `FightPose`: a pose, as numbers that are shares of the body's size, so that every species does the same thing.
 - `FightStyle`: the poses. **To add a part**, add a style with how it stands, guards and charges and its blows, and name the part
-  in `marks`. **To add a blow**, add it to its style.
+  in `marks`. **To add a blow**, add it to its style. No two blows of one troop may look alike.
 - `FightMoves`: plays them, on each client, from the synced phase. `CreatureRig` moves body and legs, `CreatureLook` head and tail,
   `TroopMotion` the bones of the parts, and the renderer turns the whole body (`CreatureRig.spin`, `keel`).
 - Far off, one shared drawing for each key (`MeshLod.fightframe`) stands for everyone who looks alike.
 
 `./gradlew troopMoveTests` checks the timing, and that on every kind of body no part covers an eye, sinks into the ground or comes
-loose, and that neighbours differ. `./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul"` draws the moves.
+loose, and that neighbours differ. `./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul"` draws the moves,
+and `"blows out.png 60 3:2:1 great_maul"` each attack of one troop.

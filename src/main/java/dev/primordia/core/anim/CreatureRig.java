@@ -392,10 +392,14 @@ public final class CreatureRig {
         double len = genome.spineLength(), over = fight.get(FightPose.Ch.REACH) * len, step0 = fight.get(FightPose.Ch.STEP) * len;
         double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
         double braced = clampTo(over, OVER_FEET * meanReach);
-        Vec3 ahead = new Vec3(0, 0, over + step0);
-        double lean = Math.atan(reared(fight.get(FightPose.Ch.LEAN)));
+        double turned = Math.toRadians(fight.get(FightPose.Ch.SPIN)); // a step goes towards the foe, whichever way it has turned
+        Vec3 ahead = new Vec3(-step0 * Math.sin(turned), 0, over + step0 * Math.cos(turned));
+        double up = fight.get(FightPose.Ch.LEAN), lean = Math.atan(reared(up) + (up - reared(up)) * fight.get(FightPose.Ch.FEET));
         Vec3 about = lean == 0 || n == 0 ? new Vec3(0, bodyHeight, 0) : spinePoint(plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0.5));
         int paws = fight.get(FightPose.Ch.PAW) * still <= 0.01 ? -1 : frontLeg(life.sleepSide());
+        // With more than two legs the hindmost pair kicks, with two only one of them.
+        double rearmost = plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0);
+        int kicks = n == 2 ? plan.legs().get(0).leg().index() : -1;
         Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
         boolean[] planted = new boolean[n];
         double crouch = 0;
@@ -440,6 +444,9 @@ public final class CreatureRig {
                 double k = fight.get(FightPose.Ch.PAW) * still, s = 2 * Math.PI * 1.6 * t;
                 target[i] = target[i].add(new Vec3(0, 0.16 * leg.reach() * Math.max(0, Math.sin(s)) * k, 0.22 * leg.reach() * Math.cos(s) * k));
             }
+            double feet = leg.seg() > FRONT_LEG_SEG ? fight.get(FightPose.Ch.FEET) : 0, kick = leg.index() == kicks || plan.legs().size() > 2 && leg.seg() <= rearmost + 0.02 ? fight.get(FightPose.Ch.KICK) : 0;
+            if (feet > 0) target[i] = target[i].add(new Vec3(0, 0.6 * leg.reach() * feet, 0.3 * leg.reach() * feet));
+            if (kick > 0) target[i] = target[i].add(new Vec3(0, 0.75 * leg.reach() * kick, -0.95 * leg.reach() * kick));
             // Dreaming: now and then the paws paddle as if running.
             double dream = dream(life.seed(), t) * life.rest() * onGround;
             if (dream > 0) target[i] = target[i].add(new Vec3(0, 0, 0.12 * leg.reach() * dream * Math.sin(2 * Math.PI * 5 * t + i * 1.7)));

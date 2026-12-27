@@ -46,6 +46,8 @@ public final class FightMoves {
     // The blow it is making.
     private FightBlow blow;
     private int blows, flourish;
+    private String wanted;
+    private boolean wantedSide;
     private boolean side;
     private double force = 1, coiled = COILED;
 
@@ -95,6 +97,7 @@ public final class FightMoves {
 
     private static List<FightBlow> liked(List<FightBlow> all, FightBlow.Suits body, FightAccent land) {
         List<FightBlow> out = new ArrayList<>(all);
+        for (FightBlow b : all) if (!FightStyle.BODILY.contains(b)) out.add(b); // its own part comes first
         for (FightBlow b : all) {
             if (b.suits() == FightBlow.Suits.ANY) continue;
             if (b.suits() == body) out.add(b);
@@ -168,6 +171,17 @@ public final class FightMoves {
         was = phase;
     }
 
+    /** Has it make this blow next, to this side, for a preview or a test. */
+    void next(String id, boolean right) {
+        wanted = id;
+        wantedSide = right;
+    }
+
+    /** What it is making, or made last. */
+    String making() {
+        return blow == null ? "" : blow.id();
+    }
+
     private void begin(boolean shoots) {
         List<FightBlow> all = shoots ? shots : strikes;
         FightBlow last = blow;
@@ -178,6 +192,11 @@ public final class FightMoves {
         }
         side = own(300 + blows) < 0.5;
         flourish = (int) (own(1700 + blows) * FightGestures.STANCES.size());
+        if (wanted != null) {
+            for (FightBlow b : all) if (b.id().equals(wanted)) blow = b;
+            side = wantedSide;
+            wanted = null;
+        }
         force = 0.88 + 0.26 * own(500 + blows);
         coiled = Math.max(COILED_LEAST, Math.min(COILED_MOST, COILED + tempo + blow.coiled()));
         blows++;
