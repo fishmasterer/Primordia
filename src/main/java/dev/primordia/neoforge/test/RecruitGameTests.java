@@ -172,7 +172,7 @@ public class RecruitGameTests {
         RivalCity c = at.city(45, 5);
         int voices = Recruits.forTestsOffers(at.p, c.id(), false).by().size(), full = c.roster().size();
         long wait = waiting(at, c);
-        helper.assertTrue(voices == 4 && full == c.guardsAtMost() && full > 6, "A city of " + full);
+        helper.assertTrue(voices == 4 && full == c.resting() && full > 6, "A city of " + full);
         RivalCity whole = CityTroops.dawn(server, c, 1);
         helper.assertTrue(whole.roster().size() == full && waiting(at, c) == wait, "One that lacks nobody takes nobody");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
