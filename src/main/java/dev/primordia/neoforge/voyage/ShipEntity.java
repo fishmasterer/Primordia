@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipMesh;
+import dev.primordia.core.voyage.ShipRamp;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.FlightRules;
@@ -92,6 +93,8 @@ public class ShipEntity extends LivingEntity implements Decked {
     private static final EntityDataAccessor<Boolean> DATA_CRIPPLED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** The game time its boost ends, 0 for one that never had any. */
     private static final EntityDataAccessor<Integer> DATA_BOOST = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Whether it stands on the ground. Its ramps follow this, which everyone who sees it is told, and never a tick's own {@link #onGround}. */
+    private static final EntityDataAccessor<Boolean> DATA_LANDED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     /** How far its star drive has charged for a jump, 0 to 1, in twentieths: the rings spin up and the stars pull ahead. */
     private static final EntityDataAccessor<Float> DATA_SPOOL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
     /** What the dry dock is building on it: the kind, the steps done and the ship wanted, or "" ({@link ShipJob}). */
@@ -232,6 +235,7 @@ public class ShipEntity extends LivingEntity implements Decked {
     public double distanceToHull(Vec3 from) {
         double least = getBoundingBox().distanceToSqr(from);
         for (ShipHitBox b : boxes) if (b.used()) least = Math.min(least, b.getBoundingBox().distanceToSqr(from));
+        if (!steps().isEmpty()) least = Math.min(least, dev.primordia.core.voyage.ship.HullWalk.apart(steps(), rig(from)));
         return least;
     }
 
@@ -353,6 +357,9 @@ public class ShipEntity extends LivingEntity implements Decked {
         model = ShipMesh.model(d);
         body = ShipBody.of(d);
         hull = null;
+        lies = null;
+        laid = null;
+        steps = footing = null;
         wants = PowerRules.wants(d);
         for (int i = 0; i < boxes.length; i++) {
             boxes[i].fit(i < body.parts().size() ? body.parts().get(i) : null);
@@ -367,6 +374,14 @@ public class ShipEntity extends LivingEntity implements Decked {
     public List<double[]> hull() {
         if (hull == null) hull = dev.primordia.core.voyage.ship.HullWalk.boxes(design);
         return hull;
+    }
+
+    /** The hull, and the ramps while they are down. */
+    @Override
+    public List<double[]> footing() {
+        if (steps().isEmpty()) return hull();
+        if (footing == null) footing = java.util.stream.Stream.concat(hull().stream(), steps().stream()).toList();
+        return footing;
     }
 
     @Override
@@ -600,6 +615,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         b.define(DATA_KNOCKED, 0);
         b.define(DATA_BOOST, 0);
         b.define(DATA_SPOOL, 0f);
+        b.define(DATA_LANDED, false);
     }
 
     @Override
@@ -951,6 +967,7 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** Whether someone is on the hull or just over it. */
     private boolean onHull(Player p) {
+        if (!steps().isEmpty() && dev.primordia.core.voyage.ship.HullWalk.over(steps(), rig(p.position()))) return true;
         double wide = Math.max(model.frame().hl(), model.frame().hw()) + 2, high = model.frame().high() + 4;
         return Math.abs(p.getX() - getX()) < wide && Math.abs(p.getZ() - getZ()) < wide && p.getY() > getY() - 2 && p.getY() < getY() + high;
     }
@@ -1469,8 +1486,10 @@ public class ShipEntity extends LivingEntity implements Decked {
             next = new double[]{v.x * 0.9, v.y * 0.9, v.z * 0.9}; // it waits where it was left
         } else {
             // Nobody aboard who could fly it: drift to a stop and settle to the ground.
-            next = new double[]{v.x * 0.9, onGround() ? 0 : Math.max(v.y - 0.02, -VoyageRules.SETTLE), v.z * 0.9};
+            next = new double[]{v.x * 0.9, Math.max(v.y - 0.02, -VoyageRules.SETTLE), v.z * 0.9};
         }
+        // A ship that stands keeps its weight on the ground: with no step down at all the game takes it for one in the air.
+        if (!deep && onGround() && next[1] <= 0) next[1] = Math.min(next[1], -0.02);
         if (!deep && getY() >= Deep.ceiling(level()) && next[1] > 0) next[1] = 0;
         // A planet's charted area has a soft edge: past it the ship is turned gently back.
         var planet = Planets.at(level());
@@ -1522,6 +1541,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         super.tick();
         if (level().isClientSide) glide();
         for (ShipHitBox b : boxes) b.follow();
+        moveRamp();
         if (level().isClientSide) {
             moveGear();
             tip();
@@ -1553,7 +1573,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         }
     }
 
-    // ---- landing gear and ramp (client, looks only) -----------------------------------------------------------
+    // ---- landing gear (client, looks only) and ramp -----------------------------------------------------------
 
     private static final float GEAR_SPEED = 0.05f;
     private float gear, gearWas, ramp, rampWas;
@@ -1564,9 +1584,83 @@ public class ShipEntity extends LivingEntity implements Decked {
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
         boolean first = tickCount <= 1;
         gearWas = gear;
-        rampWas = ramp;
         gear = net.minecraft.util.Mth.approach(gear, high ? 1 : 0, first ? 1 : GEAR_SPEED);
-        ramp = net.minecraft.util.Mth.approach(ramp, onGround() ? 0 : 1, first ? 1 : GEAR_SPEED);
+    }
+
+    /** A ship off the ground for this many ticks has left it. */
+    private static final int LEFT = 3;
+    private int aloft;
+    /** How each ramp lies on the ground there is, or null until that is looked at. */
+    @Nullable private List<ShipRamp.Lie> lies;
+    @Nullable private ShipMesh.Model laid;
+    @Nullable private List<double[]> steps, footing;
+
+    /** Lets the ramps down onto the ground once it has landed, and shuts them once it has left. */
+    private void moveRamp() {
+        if (!level().isClientSide) {
+            aloft = onGround() ? 0 : aloft + 1;
+            if (aloft == 0) entityData.set(DATA_LANDED, true);
+            else if (aloft >= LEFT) entityData.set(DATA_LANDED, false);
+        }
+        boolean landed = landed();
+        // The ground is looked at before they open, and now and then after: someone may dig or build there.
+        if (landed && !model.ramps().isEmpty() && (lies == null || ramp == 1 || (tickCount + getId()) % 20 == 0)) {
+            List<ShipRamp.Lie> now = model.ramps().stream().map(r -> r.on(d -> ground(r, d))).toList();
+            if (!now.equals(lies)) {
+                lies = now;
+                laid = null;
+                steps = footing = null;
+            }
+        }
+        rampWas = ramp;
+        ramp = net.minecraft.util.Mth.approach(ramp, landed ? 0 : 1, tickCount <= 1 ? 1 : GEAR_SPEED);
+    }
+
+    /** Whether it stands on the ground. */
+    public boolean landed() {
+        return entityData.get(DATA_LANDED);
+    }
+
+    /** How high the ground is under a ramp so far out from its hinge, over the ship's foot: the highest across its width. */
+    private double ground(ShipRamp r, double far) {
+        double best = -r.most() - 1;
+        for (double across : new double[]{0.05, 0.5, 0.95}) {
+            double[] at = r.spot(far, across);
+            Vec3 from = position().add(new Vec3(at[0], at[1] + 1, at[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+            var hit = level().clip(new net.minecraft.world.level.ClipContext(from, from.add(0, -1 - at[1] - r.most() - 1, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) best = Math.max(best, hit.getLocation().y - getY());
+        }
+        return best;
+    }
+
+    /** A place in the world as the ship has it, in blocks of rig space. */
+    private double[] rig(Vec3 world) {
+        Vec3 at = world.subtract(position()).yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return new double[]{at.x, at.y, at.z};
+    }
+
+    /** What the ramps hold someone up with: nothing until they are all the way down. */
+    private List<double[]> steps() {
+        if (ramp > 0 || lies == null || !landed()) return List.of();
+        if (steps == null) {
+            List<double[]> all = new java.util.ArrayList<>();
+            for (int i = 0; i < lies.size(); i++) all.addAll(model.ramps().get(i).steps(lies.get(i)));
+            steps = List.copyOf(all);
+        }
+        return steps;
+    }
+
+    /** How each of its ramps lies, in the order the model has them; empty before it first landed. */
+    public List<ShipRamp.Lie> lies() {
+        return lies == null ? List.of() : lies;
+    }
+
+    /** Its model with the ramps opening onto the ground there is. */
+    public ShipMesh.Model laid() {
+        if (lies == null) return model;
+        if (laid == null) laid = ShipMesh.laid(model, lies);
+        return laid;
     }
 
     private float nose, noseWas, bank, bankWas;
@@ -1634,8 +1728,10 @@ public class ShipEntity extends LivingEntity implements Decked {
         Entity eye = getControllingPassenger();
         anim.tell(ShipAnim.On.AIM, eye == null ? 0 : net.minecraft.util.Mth.wrapDegrees(eye.getYHeadRot() - getYRot()) / 180.0);
         anim.tell(ShipAnim.On.TILT, eye == null ? 0 : (eye.getXRot() + nose) / 90.0);
-        if (onGround() && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
-        down = onGround();
+        // It sinks on its legs once for each landing, and not for one that comes into view parked.
+        boolean stands = onGround() || landed();
+        if (stands && !down && tickCount > 5) anim.land((float) Math.min(1, -upWas * fullSpeed(Deep.is(level())) / 0.35));
+        down = stands;
         sideWas = g[0];
         upWas = g[1];
         alongWas = g[2];
@@ -1645,7 +1741,7 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** Raises the nose in a climb and leans into a turn, each a little at a time. Near the ground it levels itself. */
     private void tip() {
         double up = getY() - yo, along = Math.hypot(getX() - xo, getZ() - zo);
-        boolean flies = !onGround() && docked() == 0;
+        boolean flies = !onGround() && !landed() && docked() == 0;
         noseWas = nose;
         bankWas = bank;
         double[] n = SteerRules.roll(nose, noseMoves, flies ? Math.toDegrees(Math.atan2(up, Math.max(0.15, along))) * (high ? 0.4 : 0.12) : 0);

@@ -169,8 +169,9 @@ public final class ShipMesh {
      * @param seats  where each seat is, in blocks of rig space, the pilot's first
      * @param origin where the corner of cell 0, 0, 0 sits, in pixels of rig space
      * @param jets   see {@link #jets}
+     * @param ramps  its bay doors' ramps, which the faces have as they lie on flat ground
      */
-    public record Model(List<Face> faces, List<Face> tools, Frame frame, double[][] seats, float[] origin, List<Jet> jets) {}
+    public record Model(List<Face> faces, List<Face> tools, Frame frame, double[][] seats, float[] origin, List<Jet> jets, List<ShipRamp> ramps) {}
 
     private record Key(ShipLayout layout, int version) {}
 
@@ -211,9 +212,10 @@ public final class ShipMesh {
         }
         // Measured by the modules alone, so that how they join never moves a seat or a hit box.
         float[] origin = {-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2};
-        faces = joined(l, skin, List.of(), origin[1]);
-        return new Model(moved(faces, origin), moved(tools, origin),
-                new Frame((hi[2] - lo[2]) / 32.0, (hi[0] - lo[0]) / 32.0, (hi[1] - lo[1]) / 16.0), seats(l, origin), origin, jets(l, origin));
+        faces = moved(joined(l, skin, List.of()), origin);
+        List<ShipRamp> ramps = l.vehicle() ? List.of() : ShipRamp.of(faces);
+        return new Model(flat(faces, ramps), moved(tools, origin),
+                new Frame((hi[2] - lo[2]) / 32.0, (hi[0] - lo[0]) / 32.0, (hi[1] - lo[1]) / 16.0), seats(l, origin), origin, jets(l, origin), ramps);
     }
 
     /** How far a tool jumps back as it fires, in pixels. */
@@ -362,10 +364,9 @@ public final class ShipMesh {
     /**
      * Every face of a ship's modules as they look side by side, with what closes the gaps between them, without those nobody can see.
      *
-     * @param out  those that are there but aren't drawn
-     * @param lift how far the bottom of the grid is from the ground, in pixels
+     * @param out those that are there but aren't drawn
      */
-    private static List<Face> joined(ShipLayout l, ModuleSkin skin, List<Placed> out, float lift) {
+    private static List<Face> joined(ShipLayout l, ModuleSkin skin, List<Placed> out) {
         List<Shown> all = new ArrayList<>();
         for (Placed p : l.modules()) if (!out.contains(p)) all.addAll(shown(l, p));
         List<Box> necks = l.vehicle() ? List.of() : necks(l, out); // a vehicle's parts meet as they are
@@ -382,7 +383,7 @@ public final class ShipMesh {
             if (!b.stays() || !covered(at, walls)) faces.add(at);
         }
         for (Box b : necks) for (Face f : neck(b, skin.neck(b.mat()))) if (!covered(f, walls)) faces.add(f);
-        return l.vehicle() ? faces : ramps(shaded(faces, walls), lift);
+        return l.vehicle() ? faces : shaded(faces, walls);
     }
 
     /** The grid that light is worked out on, in pixels, and how many steps of it a hull shades what is near. */
@@ -443,52 +444,22 @@ public final class ShipMesh {
 
     private static final double[] ASLANT = {-1.2, -0.4, 0.4, 1.2};
 
-    /** How steep a ramp lies when it can run out far enough, and at most, in degrees. */
-    private static final double SLOPE = 40, STEEP = 55;
-    /** How far a ramp's last leaf lies under its hinge, in pixels. */
-    private static final double THICK = 3;
+    /** A ship's faces with every ramp opening onto flat ground as high as the ship stands. */
+    private static List<Face> flat(List<Face> faces, List<ShipRamp> ramps) {
+        return laid(faces, ramps, ramps.stream().map(ShipRamp::flat).toList());
+    }
 
-    /**
-     * Lays every open ramp on the ground: a ship stands as high as its legs are long. A ramp in leaves runs them out as far as it
-     * must at a comfortable slope, and one that still falls short lies steeper.
-     */
-    private static List<Face> ramps(List<Face> faces, float lift) {
-        Map<Integer, float[]> reach = new java.util.HashMap<>(); // by cell: its length shut, and with all its leaves out
-        for (Face f : faces) {
-            Motion hinge = hinge(f), leaf = leaf(f);
-            if (hinge == null) continue;
-            float[] most = reach.computeIfAbsent(f.cell(), c -> new float[2]);
-            for (float[] c : f.corners()) {
-                float far = Math.max(Math.abs(c[0] - hinge.at()[0]) * (Math.abs(hinge.way()[2]) > 0.5f ? 1 : 0), Math.abs(c[2] - hinge.at()[2]) * (Math.abs(hinge.way()[0]) > 0.5f ? 1 : 0));
-                most[0] = Math.max(most[0], far);
-                most[1] = Math.max(most[1], far + (leaf == null ? 0 : Math.abs(leaf.from())));
-            }
-        }
-        if (reach.isEmpty()) return faces;
+    private static List<Face> laid(List<Face> faces, List<ShipRamp> ramps, List<ShipRamp.Lie> lies) {
+        if (ramps.isEmpty()) return faces;
         List<Face> out = new ArrayList<>(faces.size());
-        for (Face f : faces) {
-            Motion hinge = hinge(f);
-            if (hinge == null) {
-                out.add(f);
-                continue;
-            }
-            float[] most = reach.get(f.cell());
-            double down = Math.max(0, hinge.at()[1] + lift - THICK), long_ = Math.max(most[0], Math.min(most[1], down / Math.sin(Math.toRadians(SLOPE))));
-            float share = most[1] > most[0] ? (float) ((long_ - most[0]) / (most[1] - most[0])) : 0, angle = (float) Math.min(STEEP, Math.toDegrees(Math.asin(Math.min(1, down / long_))));
-            out.add(new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.on() != ShipAnim.On.RAMP ? m
-                    : new Motion(m.does(), m.on(), m == hinge ? Math.signum(m.from()) * angle : m.from() * share, m.to(), m.at(), m.way(), m.tool(), m.span(), m.ease())).toList(), f.open()));
-        }
-        return out;
+        for (Face f : faces) if (!ShipRamp.has(f)) out.add(f);
+        for (int i = 0; i < ramps.size(); i++) out.addAll(ramps.get(i).laid(lies.get(i)));
+        return List.copyOf(out);
     }
 
-    /** What a ramp swings on, or null. */
-    private static Motion hinge(Face f) {
-        return f.box().moves() != Moves.RAMP ? null : f.motions().stream().filter(m -> m.on() == ShipAnim.On.RAMP && m.does() == ShipAnim.Does.SWING).findFirst().orElse(null);
-    }
-
-    /** How a leaf of a ramp runs out, or null. */
-    private static Motion leaf(Face f) {
-        return f.motions().stream().filter(m -> m.on() == ShipAnim.On.RAMP && m.does() == ShipAnim.Does.SLIDE).findFirst().orElse(null);
+    /** The same ship with its ramps opening onto the ground there is: how each lies, in their order. */
+    public static Model laid(Model m, List<ShipRamp.Lie> lies) {
+        return new Model(laid(m.faces(), m.ramps(), lies), m.tools(), m.frame(), m.seats(), m.origin(), m.jets(), m.ramps());
     }
 
     /** Whether another box lies right against all of a face, or all round it. */
@@ -914,7 +885,9 @@ public final class ShipMesh {
         mounted(l).forEach((p, on) -> {
             for (int i = 0; i < on.size() && !built(p) && !out.contains(p); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(fires(placed(f, p), on.get(i), p));
         });
-        return new Model(moved(joined(l, ModuleSkin.current(), out, whole.origin()[1]), whole.origin()), moved(tools, whole.origin()), whole.frame(), whole.seats(), whole.origin(), whole.jets());
+        List<Face> faces = moved(joined(l, ModuleSkin.current(), out), whole.origin());
+        List<ShipRamp> ramps = l.vehicle() ? List.of() : ShipRamp.of(faces);
+        return new Model(flat(faces, ramps), moved(tools, whole.origin()), whole.frame(), whole.seats(), whole.origin(), whole.jets(), ramps);
     }
 
     /**
