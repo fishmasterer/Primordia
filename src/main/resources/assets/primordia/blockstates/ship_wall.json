@@ -50,6 +50,16 @@
     },
     {
       "when": {
+        "facing": "north",
+        "style": "plain",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_plain"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "style": "plain"
       },
@@ -103,6 +113,17 @@
     },
     {
       "when": {
+        "facing": "east",
+        "style": "plain",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_plain",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "facing": "south",
         "style": "plain"
       },
@@ -156,6 +177,17 @@
     },
     {
       "when": {
+        "facing": "south",
+        "style": "plain",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_plain",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "facing": "west",
         "style": "plain"
       },
@@ -204,6 +236,17 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_plain",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "plain",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_plain",
         "y": 270
       }
     },
@@ -253,6 +296,16 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_iron"
       }
     },
     {
@@ -372,6 +425,17 @@
       "when": {
         "facing": "east",
         "style": "iron",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
         "detail": "shelf"
       },
       "apply": {
@@ -491,6 +555,17 @@
       "when": {
         "facing": "south",
         "style": "iron",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
         "detail": "shelf"
       },
       "apply": {
@@ -603,6 +678,17 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_iron",
         "y": 270
       }
     },
@@ -724,6 +810,16 @@
       "when": {
         "facing": "north",
         "style": "dome",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
         "detail": "shelf"
       },
       "apply": {
@@ -837,6 +933,17 @@
       "when": {
         "facing": "east",
         "style": "dome",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
         "detail": "shelf"
       },
       "apply": {
@@ -956,6 +1063,17 @@
       "when": {
         "facing": "south",
         "style": "dome",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
         "detail": "shelf"
       },
       "apply": {
@@ -1068,6 +1186,17 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_dome",
         "y": 270
       }
     },
@@ -1189,6 +1318,16 @@
       "when": {
         "facing": "north",
         "style": "parlour",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
         "detail": "shelf"
       },
       "apply": {
@@ -1302,6 +1441,17 @@
       "when": {
         "facing": "east",
         "style": "parlour",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
         "detail": "shelf"
       },
       "apply": {
@@ -1421,6 +1571,17 @@
       "when": {
         "facing": "south",
         "style": "parlour",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
         "detail": "shelf"
       },
       "apply": {
@@ -1533,6 +1694,17 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_parlour",
         "y": 270
       }
     },
@@ -1654,6 +1826,16 @@
       "when": {
         "facing": "north",
         "style": "lantern",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
         "detail": "shelf"
       },
       "apply": {
@@ -1767,6 +1949,17 @@
       "when": {
         "facing": "east",
         "style": "lantern",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
         "detail": "shelf"
       },
       "apply": {
@@ -1886,6 +2079,17 @@
       "when": {
         "facing": "south",
         "style": "lantern",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
         "detail": "shelf"
       },
       "apply": {
@@ -1998,6 +2202,17 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_lantern",
         "y": 270
       }
     },
@@ -2119,6 +2334,16 @@
       "when": {
         "facing": "north",
         "style": "works",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
         "detail": "shelf"
       },
       "apply": {
@@ -2232,6 +2457,17 @@
       "when": {
         "facing": "east",
         "style": "works",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
         "detail": "shelf"
       },
       "apply": {
@@ -2351,6 +2587,17 @@
       "when": {
         "facing": "south",
         "style": "works",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
         "detail": "shelf"
       },
       "apply": {
@@ -2463,6 +2710,17 @@
       },
       "apply": {
         "model": "primordia:block/ship_wall_live_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "detail": "burst"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_burst_works",
         "y": 270
       }
     },

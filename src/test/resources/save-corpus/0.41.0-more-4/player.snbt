@@ -1,0 +1,169 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 5550,
+        growth: [
+            "city:61450f21-129f-78e3-811d-4e742df5beb8",
+            "city:9db40294-1125-2eca-67e0-84ff00cf8eab",
+            "city:61450f21-1290-36a0-a958-2ab9643edb39",
+            "city:61450f21-12ae-bb26-58e2-722ef7aca237",
+            "city:c30d9567-9364-3f11-799e-450c2964487e",
+            "city:c30d9567-9345-ba8b-ca13-fd9695f68180",
+            "city:c30d9567-9354-fcce-a1d9-21515fad64ff"
+        ],
+        lifetime_dna: 5450,
+        stages: {
+            completed: [
+                "creature",
+                "tribe"
+            ],
+            creature: {
+                goals: {
+                    apex_dealt: 1b
+                }
+            },
+            lineage: [
+                {
+                    detail: "Hatched on land",
+                    mark: "LANDBORN",
+                    stage: "tide_pool"
+                },
+                {
+                    body: {
+                        author: "232b0532-0206-4560-be2e-c7416b692f48",
+                        format: 1,
+                        id: "bafdeb67-f53a-4f06-862e-43382aa02a16",
+                        name: "test-mock-player",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    detail: "0 friendly acts, 0 hunts",
+                    mark: "ADAPTIVE",
+                    stage: "creature"
+                }
+            ]
+        },
+        unlocked: [
+            "primordia:arm_grasper_4",
+            "primordia:ears_round",
+            "primordia:mouth_basic_4",
+            "primordia:eyes_basic",
+            "primordia:mouth_basic",
+            "primordia:tail_fins_4",
+            "primordia:ears_long",
+            "primordia:leg_stout",
+            "primordia:leg_stout_4",
+            "primordia:ears_pointed",
+            "primordia:detail_crest_4"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "97add648-a6d8-4da1-b392-c9ac1d105d0f",
+                    format: 1,
+                    id: "c12a5c66-fa36-45f2-88df-b4fb5c28ff0c",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            defending: 50,
+            fossils: 18,
+            instincts: 25
+        },
+        extras: {
+            tallies: {
+                fossils: 3,
+                migrations: 1
+            }
+        }
+    }
+}

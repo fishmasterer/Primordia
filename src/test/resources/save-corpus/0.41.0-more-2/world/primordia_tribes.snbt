@@ -1,0 +1,51 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {},
+    Tribes: [
+        {
+            Chief: [I; -1448161807, 1601979762, -1152548946, -2112616557],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 2,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; -1233374642, -267890992, -1139714947, -729679923],
+            JoinCounter: 3L,
+            Larders: 0,
+            Members: [
+                {
+                    Family: 1b,
+                    Id: [I; 1729785529, 813778921, -1877901551, -1742510196],
+                    Joined: 1L,
+                    Kind: "KIN",
+                    Role: "idle"
+                },
+                {
+                    Id: [I; -1547544117, 1940343885, -1513671960, -1793903595],
+                    Joined: 2L,
+                    Kind: "COMPANION",
+                    Role: "idle"
+                },
+                {
+                    Id: [I; -1622369501, 1957314598, -1611058804, 1955759411],
+                    Joined: 3L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
+            Name: "Oak Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 3,
+            StarvingDays: 0,
+            Totem: [I; -7697445, -59, 7758789]
+        }
+    ],
+    Version: 1
+}
