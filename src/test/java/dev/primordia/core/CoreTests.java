@@ -229,6 +229,7 @@ public final class CoreTests {
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
+        dev.primordia.core.fx.FxTests.run(CoreTests::check);
         VoiceTests.run();
         PlacesTests.run();
         RemainsTests.run();
