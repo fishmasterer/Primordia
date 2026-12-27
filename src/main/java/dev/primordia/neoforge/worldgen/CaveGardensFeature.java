@@ -40,8 +40,9 @@ import java.util.function.Supplier;
  */
 public class CaveGardensFeature extends Feature<NoneFeatureConfiguration> {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Primordia.MODID);
+    public static final Codec<Boolean> CODEC = dev.primordia.neoforge.save.Versioned.codec(Codec.BOOL.fieldOf("laid").codec(), dev.primordia.neoforge.save.SaveFormats.CAVE_GARDENS);
     /** On a chunk that has had its gardens, or was made with them. */
-    private static final Supplier<AttachmentType<Boolean>> LAID = ATTACHMENTS.register("cave_gardens", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
+    private static final Supplier<AttachmentType<Boolean>> LAID = ATTACHMENTS.register("cave_gardens", () -> AttachmentType.builder(() -> false).serialize(CaveGardensFeature.CODEC).build());
 
     public CaveGardensFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
