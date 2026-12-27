@@ -9,6 +9,11 @@ public interface Decked {
     /** Its solid boxes, in blocks from its own place, with its front at +z. Empty for one nobody walks on. */
     List<double[]> hull();
 
+    /** What someone on foot stands on: its solid boxes, and whatever is let down from it now. */
+    default List<double[]> footing() {
+        return hull();
+    }
+
     /** Whether its boxes hold anyone now. */
     boolean firm();
 

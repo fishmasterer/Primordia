@@ -910,6 +910,75 @@ public final class ShipyardGameTests {
         helper.succeed();
     }
 
+    /** A ship that comes down on a small deck over lower ground: its ramp opens once, stays open, lies on that ground and holds a player. */
+    @GameTest(template = "floor", batch = "shipyard_ramp", timeoutTicks = 200, skyAccess = true)
+    public static void aLandedShipsRampOpensOnceAndHoldsAPlayer(GameTestHelper helper) {
+        Yard y = new Yard(helper);
+        // Clear of the town: a deck five blocks wide, a block over the ground round it, which has a slab here and there.
+        BlockPos deck = y.pad.above(20);
+        List<BlockPos> laid = new java.util.ArrayList<>();
+        for (BlockPos b : BlockPos.betweenClosed(deck.offset(-9, -1, -9), deck.offset(9, -1, 9))) laid.add(b.immutable());
+        for (BlockPos b : BlockPos.betweenClosed(deck.offset(-2, 0, -2), deck.offset(2, 0, 2))) laid.add(b.immutable());
+        laid.forEach(b -> y.level.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
+        for (BlockPos b : BlockPos.betweenClosed(deck.offset(-9, 0, -9), deck.offset(9, 0, 9))) if (y.level.getBlockState(b).isAir() && Math.floorMod(b.getX() + 2 * b.getZ(), 5) == 0) {
+            y.level.setBlockAndUpdate(b, Blocks.STONE_SLAB.defaultBlockState());
+            laid.add(b.immutable());
+        }
+        Runnable end = () -> {
+            laid.forEach(b -> y.level.setBlock(b, Blocks.AIR.defaultBlockState(), 2));
+            y.cleanUp();
+        };
+        y.ship.teleportTo(deck.getX() + 0.5, deck.getY() + 3, deck.getZ() + 0.5);
+        y.ship.setOnGround(false);
+        int[] ticks = {0, 0};
+        float[] was = {-1};
+        helper.onEachTick(() -> {
+            if (ticks[0] < 0) return;
+            try {
+                if (++ticks[0] > 150) helper.fail("Its ramp never opened: " + y.ship.ramp(1) + ", " + y.ship.position().subtract(deck.getCenter()));
+                if (was[0] < 0) {
+                    // It is shut on the way down, and starts to open as the ship lands.
+                    if (y.ship.landed() && y.ship.getY() < deck.getY() + 1.01) was[0] = 1;
+                    return;
+                }
+                float now = y.ship.ramp(1);
+                helper.assertTrue(y.ship.onGround() && y.ship.landed() && now <= was[0], "It stands, and its ramp only opens: " + was[0] + " to " + now);
+                was[0] = now;
+                if (now > 0 || ++ticks[1] < 40) return; // and then stays open
+                var ramps = y.ship.model().ramps();
+                var lies = y.ship.lies();
+                helper.assertTrue(!ramps.isEmpty() && lies.size() == ramps.size(), "It has a ramp, and it lies somewhere");
+                for (int i = 0; i < ramps.size(); i++) {
+                    var lie = lies.get(i);
+                    helper.assertTrue(lie.gap() <= 0.3, "Its foot is on the ground: " + lie);
+                    helper.assertTrue(ramps.get(i).hinge()[1] - lie.length() * Math.sin(Math.toRadians(lie.angle())) < 0.3, "Which is under the deck it stands on: " + lie);
+                    double[] mid = ramps.get(i).spot(lie.reach() / 2, 0.5);
+                    var step = dev.primordia.core.voyage.ship.HullWalk.walk(y.ship.footing(), new double[]{mid[0], mid[1] + 0.2, mid[2]}, new double[]{0, -3, 0}, 0.3, 1.8, 0.6, false);
+                    helper.assertTrue(step.ground() && step.at()[1] < mid[1], "A player dropped on it stands on it: " + step.at()[1]);
+                    var at = y.ship.position().add(new net.minecraft.world.phys.Vec3(step.at()[0], step.at()[1], step.at()[2]).yRot(-y.ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+                    helper.assertTrue(y.ship.distanceToHull(at) < 0.1, "The server knows they are on the ship: " + y.ship.distanceToHull(at));
+                }
+                helper.assertTrue(y.ship.footing().size() > y.ship.hull().size(), "It is part of what is walked on");
+                // Off the ground it shuts, and holds nobody.
+                y.ship.teleportTo(y.ship.getX(), y.ship.getY() + 30, y.ship.getZ());
+                y.ship.setOnGround(false);
+                ticks[0] = -1;
+                helper.runAfterDelay(10, () -> {
+                    try {
+                        helper.assertTrue(!y.ship.landed() && y.ship.ramp(1) > 0 && y.ship.footing().size() == y.ship.hull().size(), "In the air it shuts: " + y.ship.ramp(1));
+                    } finally {
+                        end.run();
+                    }
+                    helper.succeed();
+                });
+            } catch (RuntimeException e) {
+                ticks[0] = -1;
+                end.run();
+                throw e;
+            }
+        });
+    }
+
     /** Fable's rule: only the pilot's view goes with the ship. */
     @GameTest(template = "floor", batch = "shipyard_views", timeoutTicks = 100, skyAccess = true)
     public static void aTurnNeverDragsARidersView(GameTestHelper helper) {
