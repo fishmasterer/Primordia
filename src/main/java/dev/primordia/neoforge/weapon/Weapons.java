@@ -10,6 +10,9 @@ import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
+import dev.primordia.core.civ.Town;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlock;
@@ -19,6 +22,7 @@ import dev.primordia.neoforge.network.WeaponActPayload;
 import dev.primordia.neoforge.network.WeaponBookPayload;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
@@ -32,6 +36,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,7 +55,7 @@ public final class Weapons {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p, "", null); });
-        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p && Ticks.every(p, REST_EVERY)) rest(p); });
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p && Ticks.every(p, REST_EVERY)) { rest(p); look(p); } });
         // Last, so a death that something put off takes nothing.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.getServer() != null) died(c);
@@ -70,17 +75,29 @@ public final class Weapons {
         if (p != null && (!event.isEmpty() || !book(server, player).equals(was))) send(p, event, about);
     }
 
-    /** What a player may learn and make by now: nothing before they can lead a tribe. */
+    /** What a player may learn and make by now: nothing before they can lead a tribe, tier III in a town, and tier IV when that town has won a city. */
     public static int openTier(ServerPlayer p) {
-        return Stages.allows(p, StageRules.Feature.TRIBE_COMMAND) && !Stages.isSpawnling(p) ? CarvingRules.TRIBE_TIER : 0;
+        if (!Stages.allows(p, StageRules.Feature.TRIBE_COMMAND) || Stages.isSpawnling(p)) return 0;
+        Optional<Town> town = Towns.teamTown(p);
+        boolean city = town.filter(t -> RivalCityData.get(p.server).held(t.id()) > 0).isPresent();
+        return CarvingRules.openTier(town.isPresent(), city, book(p.server, p.getUUID()).known());
     }
 
+    /** What each player here was last told is open. */
+    private static final ServerScoped<Map<UUID, Integer>> TOLD = ServerScoped.perPlayer(HashMap::new); // memory-only: told again on joining
+
     private static void send(ServerPlayer p, String event, UUID about) {
-        Net.send(p, new WeaponBookPayload(book(p.server, p.getUUID()), openTier(p), event, Optional.ofNullable(about)));
+        int open = openTier(p);
+        Integer was = TOLD.get().put(p.getUUID(), open);
+        Net.send(p, new WeaponBookPayload(book(p.server, p.getUUID()), open, event, Optional.ofNullable(about)));
+        if (was != null && open > was && open >= CarvingRules.TOWN_TIER) Notify.event(p, "tribe", open >= CarvingRules.CITY_WON_TIER ? "weapon.tier_4" : "weapon.tier_3");
     }
 
     /** The stage changed, and with it what may be made. */
     public static void refresh(ServerPlayer p) { send(p, "", null); }
+
+    /** A town founded or joined and a city won open more, and nothing else says so. */
+    private static void look(ServerPlayer p) { if (!Integer.valueOf(openTier(p)).equals(TOLD.get().get(p.getUUID()))) refresh(p); }
 
     private static void rest(ServerPlayer p) {
         WeaponBook b = book(p.server, p.getUUID());
@@ -104,6 +121,8 @@ public final class Weapons {
 
     /** The weapon on a creature: one of its own player's, and only while it is theirs alone. {@link CreatureEntity#weapon} remembers it. */
     static Optional<Weapon> worn(CreatureEntity c) {
+        CreatureEntity.StandsFor of = c.standsFor().orElse(null);
+        if (of != null) return c.getServer() == null ? Optional.empty() : book(c.getServer(), of.owner()).wornBy(of.id()).filter(w -> hasArms(c.genome()));
         UUID owner = c.getOwnerUUID();
         if (owner == null || !c.ownCompanion() || c.getServer() == null) return Optional.empty();
         return book(c.getServer(), owner).wornBy(c.getUUID()).filter(w -> hasArms(c.genome()));
@@ -165,6 +184,7 @@ public final class Weapons {
         String closed = closed(p);
         if (!closed.isEmpty()) return closed;
         String bar = bar(book(p.server, p.getUUID()).canMake(d, openTier(p)));
+        if (bar.equals("tier_closed") && d.topTier() >= CarvingRules.CITY_WON_TIER) return "tier_closed_4";
         if (!bar.isEmpty()) return bar;
         Map<Material, Integer> cost = CarvingRules.cost(d);
         if (!p.hasInfiniteMaterials()) {

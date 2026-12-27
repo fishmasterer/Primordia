@@ -229,11 +229,17 @@ public final class RivalCamps {
             }
             show(level, r, now);
             defend(server, level, r, camp);
+            CampSigns.show(level, r, guards(server, r.id()));
         }
     }
 
     static BlockPos campPos(RivalTribe r) {
         return new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
+    }
+
+    /** For tests: the camp's gate and flag in this mood, with nobody of the camp about. */
+    public static void forTestsSigns(ServerLevel level, RivalTribe r, dev.primordia.core.tribe.RivalRules.Mood mood) {
+        CampSigns.show(level, r, mood, List.of());
     }
 
     /** For tests: {@link #show} for one camp, now. */
@@ -535,6 +541,7 @@ public final class RivalCamps {
             c.getPersistentData().remove(TAG_RIVAL);
             c.getPersistentData().remove(RivalLife.TAG_ROLE);
             c.getPersistentData().remove(RivalLife.TAG_SLOT);
+            c.setDress(0); // and its clothes
             c.setTribeTool(""); // its new tribe's huts give it its tools
             c.removeTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             c.setCustomName(null);

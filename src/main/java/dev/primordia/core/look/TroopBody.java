@@ -16,14 +16,19 @@ import java.util.Map;
  * @param droop degrees the head hangs
  * @param worn  the parts of its line, by part id, and what each is sized to
  * @param side  the colour of whoever it serves, on the tips of those parts; -1 for the colour they were painted in
+ * @param dress what someone of a tribe wears and is painted with
  */
-public record TroopBody(double size, double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn, int side) {
+public record TroopBody(double size, double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn, int side, Dress dress) {
     /** Any creature that is no troop: as it was made. */
-    public static final TroopBody NONE = new TroopBody(1, 1, 1, 1, 1, 0, 0, Map.of(), -1);
+    public static final TroopBody NONE = new TroopBody(1, 1, 1, 1, 1, 0, 0, Map.of(), -1, Dress.NONE);
+
+    public TroopBody(double size, double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn, int side) {
+        this(size, head, eyes, front, rear, level, droop, worn, side, Dress.NONE);
+    }
 
     /** The same, serving someone with this colour. */
     public TroopBody of(int rgb) {
-        return new TroopBody(size, head, eyes, front, rear, level, droop, worn, rgb & 0xFFFFFF);
+        return new TroopBody(size, head, eyes, front, rear, level, droop, worn, rgb & 0xFFFFFF, dress);
     }
 
     /** What a part of a troop's line is sized to. */

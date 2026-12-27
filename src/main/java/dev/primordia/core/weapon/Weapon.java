@@ -17,6 +17,9 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
 
     public WeaponStats stats() { return WeaponStats.of(design, quality); }
 
+    /** What it counts as against another player, unless the server is at war. */
+    public WeaponStats heldStats() { return WeaponStats.of(design.heldTo(WeaponStats.PLAYER_TIER), quality); }
+
     public String title() { return (quality == Quality.PLAIN ? "" : quality.title + " ") + (quality == Quality.PLAIN ? design.title() : design.title().toLowerCase(java.util.Locale.ROOT)); }
 
     public int worth() { return worth(design, quality); }

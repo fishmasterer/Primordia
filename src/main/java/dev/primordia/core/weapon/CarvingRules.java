@@ -15,6 +15,12 @@ public final class CarvingRules {
 
     public static final int TRIBE_TIER = 2, TOWN_TIER = 3, CITY_WON_TIER = 4;
 
+    /** What a player who leads a tribe or is past it may learn and make. Whoever has learned a piece keeps its tier, whatever becomes of their town. */
+    public static int openTier(boolean town, boolean cityWon, Set<Piece> known) {
+        int now = town ? cityWon ? CITY_WON_TIER : TOWN_TIER : TRIBE_TIER;
+        return Math.max(now, known.stream().mapToInt(p -> p.tier).max().orElse(0));
+    }
+
     // ---- skill and stamina --------------------------------------------------------------------------------------
 
     /** Everyone has carved a little by the time they lead a tribe: a first claw usually comes out plain. */

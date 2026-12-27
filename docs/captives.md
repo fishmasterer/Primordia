@@ -12,7 +12,7 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
   happens to be. The leader chooses who of them comes along, as far as they can be guarded (`docs/loot.md`); until then, and if they never do, it is
   the best of them. The dead are dead, and the other half gets away. A test battle against made-up foes gives none.
 - **A raid beaten off** by a town, if an army walked to it: half of the raiders who fell go to the town's Jail, as far as it has room.
-- **Their side** misses them: a rival city's place stays empty for 6 days, like that of its dead. A player's troops are gone from their party.
+- **Their side** misses them: a rival city has lost them, as it has its dead, and must hire others (`docs/city-sheet.md`). A player's troops are gone from their party.
 
 ## Held
 
@@ -27,7 +27,7 @@ their dawn) and `Ransoms` (selling them). None of the numbers is playtested.
 
 - **Take them in:** the gold + on the Party screen makes those who offered into troops of the party or garrison, for nothing.
 - **Sell them** to any city or village: speak to its chief with the party beside you. It pays half the recruit price of their tier
-  (`docs/squads.md`), their own city all of it, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`)
+  (`docs/squads.md`), their own city all of it and they serve it again, before the money scale. It goes to the town's fund (`MoneyRules.RANSOM`)
   and comes out of the city's market purse (`docs/city-prices.md`), which trade spends too: with that empty it buys no more until morning.
   The limit is on purpose: a small city can't afford a good captive, so the player carries them to a larger one, and ransom never becomes the best income.
 - **Let them go.**
