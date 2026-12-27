@@ -820,7 +820,7 @@ public class JournalScreen extends Screen {
             case SPECIES -> Tidepool.tr("journal.count", knownCount(), catalogue().size());
             case PARTS -> Tidepool.tr("journal.count", snap.progress().partsFound(), snap.progress().partsTotal());
             case PACK -> String.valueOf(snap.companions().size());
-            case GUIDE -> Tidepool.tr("journal.count", lessonsDone(), JournalGuide.PAGES.size());
+            case GUIDE -> Tidepool.tr("journal.count", lessonsDone(), JournalGuide.lessons());
             case LINEAGE -> String.valueOf(snap.lineage().size());
             case HOME -> String.valueOf(ClientJournal.home().rivals().size());
             case NEWS -> String.valueOf(ClientNews.entries().size());
@@ -987,7 +987,8 @@ public class JournalScreen extends Screen {
     }
 
     private boolean chapterOpen(String id) {
-        boolean byDefault = id.equals(currentChapter());
+        // Whoever hasn't hatched yet finds the first pages open; after that they fold and stay at the top.
+        boolean byDefault = id.equals(currentChapter()) || id.equals("start") && !snap.lessonsDone().contains("nest") && Stage.order(currentChapter()) <= Stage.order(Stage.CREATURE);
         return toggled.contains(id) != byDefault;
     }
 
@@ -1030,12 +1031,12 @@ public class JournalScreen extends Screen {
     /** A lesson of your stage's chapter that you haven't done or opened yet. */
     private boolean isNewLesson(String id) {
         return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id)
-                && JournalGuide.open(id, snap.lessonsDone()) && !lessonLater(id);
+                && !lessonLater(id);
     }
 
-    /** A page of a town system the player hasn't been brought to yet: marked "later", but it can be read ahead. */
+    /** A page of a system the player hasn't met or been brought to yet: marked "later", but it can be read ahead. */
     private boolean lessonLater(String id) {
-        return dev.primordia.core.civ.CivTopics.later(id, snap.lessonsDone());
+        return JournalGuide.unmet(id, snap.lessonsDone()) || dev.primordia.core.civ.CivTopics.later(id, snap.lessonsDone());
     }
 
     /** A chapter heading with its state, or a lesson with its mark: a tick, the gem of your goal, or a new-dot. */
@@ -1048,6 +1049,7 @@ public class JournalScreen extends Screen {
             g.drawString(font, Tidepool.title(Tidepool.fit(font, chapterTitle(id), listW() - 50)), x + 9, y + 6, sel ? T.cardText() : T.head(), false);
             var chapter = JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
             int done = (int) chapter.pages().stream().filter(snap.lessonsDone()::contains).count();
+            if (JournalGuide.LOOK_UP.contains(id)) return;
             if (chapterDone(id) || done == chapter.pages().size()) tick(g, x + listW() - 8, y + 6, GOOD_INK);
             else if (chapterLater(id)) Tidepool.right(g, font, Tidepool.tr("journal.guide.later"), x + listW(), y + 6, T.muted(), false);
             else Tidepool.right(g, font, done + "/" + chapter.pages().size(), x + listW(), y + 6, T.muted(), false);
@@ -1055,11 +1057,6 @@ public class JournalScreen extends Screen {
         }
         String id = it.page();
         x += 9;
-        if (!JournalGuide.open(id, snap.lessonsDone())) {
-            // A field note not met yet: a greyed "?" line, so the player knows more exists (onboarding step 5).
-            g.drawString(font, "?", x, y + 2, T.muted(), false);
-            return;
-        }
         boolean done = snap.lessonsDone().contains(id);
         boolean goal = id.equals(snap.goal().lesson());
         boolean later = lessonLater(id);
@@ -1094,12 +1091,6 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalGuide.Page p = JournalGuide.page(it.page());
-        if (!JournalGuide.open(p.id(), snap.lessonsDone())) {
-            pager(g, pageX() + pageW());
-            int top = pageTitle(g, "?", "");
-            drawWrapped(g, Tidepool.tr("journal.guide.unmet"), pageX(), top, pageW(), T.muted());
-            return;
-        }
         var scene = dev.primordia.core.journal.JournalScenes.forPage(p.id());
         String lesson = Tidepool.tr("journal.guide.lesson", JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(it.chapter()))
                 .findFirst().map(c -> c.pages().indexOf(p.id()) + 1).orElse(1), JournalGuide.CHAPTERS.stream()

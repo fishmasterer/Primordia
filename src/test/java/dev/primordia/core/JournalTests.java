@@ -99,8 +99,8 @@ public final class JournalTests {
         check("marks are kept", j.hasLearned("prompt:greet") && j.meet("a", "A", 1).giveBook().hasLearned("prompt:greet") && j.learn("prompt:greet") == j);
         for (String id : dev.primordia.core.journal.JournalGuide.FIELD_NOTES)
             check("field note " + id + " sits in a chapter", dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().anyMatch(c -> c.pages().contains(id)));
-        check("a field note is shut until met", !dev.primordia.core.journal.JournalGuide.open("stealth", Set.of())
-                && dev.primordia.core.journal.JournalGuide.open("stealth", Set.of("stealth")) && dev.primordia.core.journal.JournalGuide.open("nest", Set.of()));
+        check("a field note is for later until met", dev.primordia.core.journal.JournalGuide.unmet("stealth", Set.of())
+                && !dev.primordia.core.journal.JournalGuide.unmet("stealth", Set.of("stealth")) && !dev.primordia.core.journal.JournalGuide.unmet("nest", Set.of()));
         check("studying keeps seen species", Journal.EMPTY.see("b").meet("a", "A", 1).study("a", dev.primordia.core.progress.StudyLadder.Rung.values()[0]).hasSeen("b"));
     }
 
@@ -777,10 +777,10 @@ public final class JournalTests {
         for (var c : chapters) for (String p : c.pages()) check("lesson " + p + " is in one chapter only", inChapters.add(p));
         for (var p : dev.primordia.core.journal.JournalGuide.PAGES) check("lesson " + p.id() + " has a chapter", inChapters.contains(p.id()));
         for (String id : inChapters) check("chapter lesson " + id + " is a guide page", dev.primordia.core.journal.JournalGuide.PAGES.stream().anyMatch(p -> p.id().equals(id)));
-        for (var c : chapters) check("chapter " + c.id() + " is a stage or the journal",
-                c.id().equals("journal") || dev.primordia.core.stage.Stage.byId(c.id()).isPresent());
-        check("chapters in stage order", chapters.get(0).id().equals("tide_pool") && chapters.get(1).id().equals("creature")
-                && chapters.get(2).id().equals("tribe") && chapters.get(3).id().equals("civilization") && chapters.get(4).id().equals("voyage"));
+        for (var c : chapters) check("chapter " + c.id() + " is a stage, the journal or for looking things up",
+                c.id().equals("journal") || dev.primordia.core.journal.JournalGuide.LOOK_UP.contains(c.id()) || dev.primordia.core.stage.Stage.byId(c.id()).isPresent());
+        check("the start and the questions come first, then the stages in order", chapters.stream().map(dev.primordia.core.journal.JournalGuide.Chapter::id).toList()
+                .equals(List.of("start", "questions", "tide_pool", "creature", "tribe", "civilization", "voyage", "journal")));
         check("chapterOf", dev.primordia.core.journal.JournalGuide.chapterOf("nest").equals("creature")
                 && dev.primordia.core.journal.JournalGuide.chapterOf("tidepool_ashore").equals("tide_pool"));
     }
