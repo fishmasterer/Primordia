@@ -194,7 +194,9 @@ public final class PlanetArenaGameTests {
     /** The island ends just past the ring to the east; everywhere else it goes on. */
     private static Arena island(GameTestHelper helper) {
         Arena a = Arena.make(helper);
-        a.fill(15, -14, -40, 40, -1, 40, Blocks.AIR); // well past the ledge: ground another test left out there would move its edge
+        // Down to the test world's grass, 80 below: the ledge leaves out a column whose top block somebody made, and other tests build down there.
+        a.fill(15, -80, -30, 30, -1, 30, Blocks.AIR);
+        a.fill(15, -81, -30, 30, -81, 30, Blocks.GRASS_BLOCK);
         PlanetLife.forTestsBuild(a.level(), a.mid(), PlanetArenas.Kind.SHELF);
         return a;
     }
