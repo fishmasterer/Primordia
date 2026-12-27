@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossReach;
@@ -258,7 +259,7 @@ final class PartMoves {
         }
         if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
             double yaw = Math.toRadians(c.combat().lockedYaw() + (k == Kind.TAIL_SLAM ? 180 : 0)), d = c.getBbWidth() / 2 + 1;
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
+            sl.sendParticles(Motes.CLAW.type(), c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
         }
     }
 
@@ -285,7 +286,7 @@ final class PartMoves {
         for (int i = 0; i < 20; i++) {
             double a = i * Math.PI * 2 / 20;
             double far = r * ringTo(Math.cos(a) * r, Math.sin(a) * r);
-            sl.sendParticles(ParticleTypes.CLOUD, c.getX() + Math.cos(a) * far, c.getY() + 0.1, c.getZ() + Math.sin(a) * far, 1, 0.05, 0, 0.05, 0);
+            sl.sendParticles(Motes.CHARGE.type(), c.getX() + Math.cos(a) * far, c.getY() + 0.1, c.getZ() + Math.sin(a) * far, 1, 0.05, 0, 0.05, 0);
         }
     }
 

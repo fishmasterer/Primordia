@@ -32,6 +32,43 @@ public final class JournalGameTests {
         return wild;
     }
 
+    /** An alpha is one of its herd's species wherever the species is kept, and still reads as an alpha itself. */
+    @GameTest(template = "floor", batch = "journal")
+    public static void anAlphaCountsAsItsHerdsSpecies(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        CreatureEntity alpha = wild(helper), other = wild(helper);
+        other.setGenome(alpha.genome().orElseThrow());
+        var plainBody = alpha.genome().orElseThrow();
+        String species = Social.species(alpha), name = plainBody.name();
+        alpha.makeAlpha(java.util.List.of(dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:spikes_back").orElseThrow()));
+        helper.assertTrue(alpha.getName().getString().equals("Alpha " + name) && alpha.speciesName().equals(name), "Shown as an alpha, of its herd's species: "
+                + alpha.getName().getString() + " / " + alpha.speciesName());
+        helper.assertTrue(!alpha.genome().orElseThrow().equals(plainBody) && alpha.speciesBody().orElseThrow().equals(plainBody), "Its extra part isn't its species'");
+
+        Social.killed(p, alpha, 5);
+        Social.killed(p, other, 5);
+        Journal j = Journals.get(p);
+        helper.assertTrue(j.species().size() == 1 && j.species().get(species).hunted() == 2 && j.species().get(species).name().equals(name),
+                "The alpha first, then its herd: one entry under the species' name: " + j.species());
+        helper.assertTrue(j.chronicle().entries().stream().noneMatch(e -> e.subject().startsWith("Alpha ")), "Nor in the chronicle: " + j.chronicle());
+
+        // A journal and a registry from before: the alpha's name was kept as the species'.
+        var registry = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server);
+        registry.ensureWild(plainBody, name);
+        p.setData(Primordia.JOURNAL, Journal.EMPTY.hunt(species, "Alpha " + name, 1).hunt(species, name, 2));
+        Journals.plainNames(p);
+        var mended = Journals.get(p).species().get(species);
+        helper.assertTrue(mended.name().equals(name) && mended.hunted() == 2 && mended.firstMetDay() == 1, "Joining puts it right and loses nothing: " + mended);
+        p.setData(Primordia.JOURNAL, Journal.EMPTY.hunt(species, "Alpha " + name, 1));
+        p.moveTo(alpha.getX(), alpha.getY(), alpha.getZ());
+        Journals.spotTick(p);
+        helper.assertTrue(Journals.get(p).species().get(species).name().equals(name), "So does seeing one");
+        var kept = dev.primordia.core.species.Species.wild(plainBody, "Alpha " + name);
+        helper.assertTrue(dev.primordia.neoforge.species.SpeciesRegistry.plainName(kept).name().equals(name), "And the world's own list of species");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "journal")
     public static void journalRecordsHuntsDnaAndParts(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

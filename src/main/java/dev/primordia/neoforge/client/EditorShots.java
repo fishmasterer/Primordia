@@ -25,7 +25,7 @@ final class EditorShots {
     private EditorShots() {}
 
     static boolean done;
-    private static final int STEP = 30, LAST = 39;
+    private static final int STEP = 30, LAST = 40;
     private static int thrown;
 
     static boolean run(Minecraft mc, int t) {
@@ -96,14 +96,15 @@ final class EditorShots {
             case 25 -> { if (at == 0) { s.mouseReleased(s.width / 2.0, s.height / 2.0, 0); s.forTestsLook(null, HideIdeas.IDEAS.get(0).paint()); } if (at == STEP - 8) s.forTestsLook(null, HideIdeas.IDEAS.get(2).paint()); name = "26-paint-runs"; }
             case 26 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); s.padMode(-1); s.keyPressed(GLFW.GLFW_KEY_W, 0, 0); } if (at == 12) { s.keyReleased(GLFW.GLFW_KEY_W, 0, 0); s.keyPressed(GLFW.GLFW_KEY_B, 0, 0); } name = "27-dummy"; }
             case 27 -> { if (at == 0) { s.padLeaveTestPen(); stage(mc, s, Setting.SAVANNA, Daylight.DUSK); s.keyPressed(GLFW.GLFW_KEY_P, 0, 0); } if (at == 10) click(s, s.width / 2.0, s.height - 40); name = "28-picture"; }
+            case 28 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); stage(mc, s, Setting.SWAMP, Daylight.DAY); s.keyPressed(GLFW.GLFW_KEY_P, 0, 0); } if (at == 5) s.forTestsDark(true); name = "30-dark-shape"; }
             case LAST -> {
                 if (at == 1) { s.forTestsSilhouette(false); stage(mc, s, Setting.FOREST, Daylight.DAY); s.forTestsList(Category.ARMOUR); click(s, tileX(s, 0), s.height - 30); }
                 if (at == 5) click(s, s.width - 50, 34);
                 name = "29-saving";
             }
             default -> {
-                if (at == 0 && n == 28) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); typing(s); }
-                if (at == 0 && n == 28) LogUtils.getLogger().info("EDITOR: clicking about at random");
+                if (at == 0 && n == 29) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); typing(s); }
+                if (at == 0 && n == 29) LogUtils.getLogger().info("EDITOR: clicking about at random");
                 poke(s, new Random(t));
                 if (n == LAST - 1 && at == STEP - 1) LogUtils.getLogger().info("EDITOR: {} errors", thrown);
                 return false;
