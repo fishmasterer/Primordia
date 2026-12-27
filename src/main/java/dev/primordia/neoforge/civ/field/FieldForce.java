@@ -107,6 +107,11 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return ledger == null ? 0 : ledger.nerve(server);
     }
 
+    /** How many of a unit have learnt enough for the next rank. */
+    int ready(MinecraftServer server, Unit unit) {
+        return ledger == null || unit.squad() == null ? 0 : ledger.ready(server, unit.squad());
+    }
+
     void learnt(MinecraftServer server, UUID squad, double xp, FieldForce foes) {
         if (ledger != null && xp > 0) ledger.learnt(server, squad, xp, SquadRules.worth(strength(), foes.strength()));
     }

@@ -182,8 +182,8 @@ what just happened, with no number to learn but how many stand.
 - **One bar** of who still stands, a face and the count at each end. The pin is at your share of everyone standing.
 - **One line of words** under it when a group's mood changes, the gravest first (`core/field/FieldNews`). Before the horn it counts down, with the keys that
   sound it now. It also says when an army breaks and whom you felled.
-- **How it ended**, once it has: a line in place of the news, and at the left what became of each sort of troop of yours: how many stand, are hurt, are dead and ran, what they
-  learnt together, and how many you felled yourself (`core/field/FieldTally`). It stays until you go home.
+- **How it ended**, once it has: a line in place of the news, and at the left what became of each sort of troop of yours: how many stand, are hurt, are dead and ran, who has
+  learnt enough for the next rank, and how many you felled yourself (`core/field/FieldTally`). It stays until you go home.
 - **A pennant over each group**, never over a single troop, with its sort and a thin line for how many are left. Yours always show, theirs while any of yours sees them.
   A gold outline wavers, a grey and ragged one runs. Those that would cover others slide up, the nearest lowest (`core/field/PennantRows`).
 - **Your health** at the bottom left, away while the order cards are up.

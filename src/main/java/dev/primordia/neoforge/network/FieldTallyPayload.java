@@ -15,7 +15,7 @@ public record FieldTallyPayload(FieldTally tally) implements CustomPacketPayload
         b.writeVarInt(p.tally.felled());
         b.writeCollection(p.tally.rows(), (o, r) -> {
             o.writeEnum(r.sort());
-            o.writeVarInt(r.stand()).writeVarInt(r.hurt()).writeVarInt(r.dead()).writeVarInt(r.ran()).writeVarInt(r.learnt());
+            o.writeVarInt(r.stand()).writeVarInt(r.hurt()).writeVarInt(r.dead()).writeVarInt(r.ran()).writeVarInt(r.ready());
         });
     }, b -> {
         FieldTally.End end = b.readEnum(FieldTally.End.class);

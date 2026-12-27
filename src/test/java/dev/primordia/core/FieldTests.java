@@ -220,8 +220,8 @@ public final class FieldTests {
         c.one(Troop.Group.LINE, FieldTally.Fate.HURT);
         c.one(Troop.Group.LINE, FieldTally.Fate.DEAD);
         c.one(Troop.Group.LINE, FieldTally.Fate.RAN);
-        c.learnt(Troop.Group.LINE, 3.4);
-        c.learnt(Troop.Group.LINE, 4.2);
+        c.ready(Troop.Group.LINE, 3);
+        c.ready(Troop.Group.LINE, 5);
         FieldTally t = c.end(FieldTally.End.WON, 2);
         check(t.rows().equals(List.of(new FieldTally.Row(Troop.Group.LINE, 0, 1, 1, 1, 8), new FieldTally.Row(Troop.Group.SHOTS, 5, 0, 0, 0, 0))), "each sort of troop is counted, the line first: " + t);
         check(t.rows().getFirst().came() == 3 && t.felled() == 2, "and nobody is left out");

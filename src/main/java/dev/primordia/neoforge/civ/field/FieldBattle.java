@@ -161,6 +161,7 @@ final class FieldBattle {
                 bodies.put(f, leader);
             }
         }
+        for (FieldForce force : forces.values()) for (FieldForce.Unit u : force.units()) readyBefore.put(u, force.ready(level.getServer(), u));
         battle.deploy();
     }
 
@@ -798,19 +799,24 @@ final class FieldBattle {
 
     /** Those knocked out, who will mend. */
     private final Set<Fighter> hurt = new HashSet<>();
-    /** How many each player felled, and what the sorts of troop in each army learnt. */
+    /** How many each player felled, what each army came to, and how many of each unit were ready for the next rank before. */
     private final Map<Fighter, Integer> felled = new HashMap<>();
-    private final Map<Army, FieldTally.Count> learnt = new HashMap<>();
+    private final Map<Army, FieldTally.Count> counts = new HashMap<>();
+    private final Map<FieldForce.Unit, Integer> readyBefore = new HashMap<>();
 
-    private FieldTally.Count count(Army a) {
-        return learnt.computeIfAbsent(a, k -> new FieldTally.Count());
+    /** Who has become ready for the next rank here. Asked before a beaten army goes home, and is no longer one to ask. */
+    private void ranks() {
+        for (var e : forces.entrySet()) for (FieldForce.Unit u : e.getValue().units()) {
+            int ready = e.getValue().ready(level.getServer(), u);
+            if (ready > readyBefore.getOrDefault(u, 0)) counts.computeIfAbsent(e.getKey(), a -> new FieldTally.Count()).ready(u.troop().role().group(), ready);
+        }
     }
 
     /** Tells whoever leads a side what it came to. */
     void tally() {
         for (Army a : battle.armies()) {
             if (a.leader() == null || !(bodies.get(a.leader()) instanceof ServerPlayer p) || p.level() != level) continue;
-            FieldTally.Count c = count(a);
+            FieldTally.Count c = counts.computeIfAbsent(a, k -> new FieldTally.Count());
             for (Group g : a.groups()) for (Fighter f : g.members())
                 c.one(g.type, f.away() ? FieldTally.Fate.RAN : f.up() ? FieldTally.Fate.STANDS : hurt.contains(f) ? FieldTally.Fate.HURT : FieldTally.Fate.DEAD);
             Net.send(p, new FieldTallyPayload(c.end(battle.won() == null ? FieldTally.End.DRAWN : battle.won() == a ? FieldTally.End.WON : FieldTally.End.LOST, felled.getOrDefault(a.leader(), 0))));
@@ -836,10 +842,7 @@ final class FieldBattle {
     /** A squad learns from the blows its own land. */
     private void teach(Fighter by, Fighter to, double share, boolean felled) {
         Soldier s = soldiers.get(by);
-        if (s == null) return;
-        double xp = SquadRules.lesson(by.tier, to.tier, share, felled);
-        if (s.unit().squad() != null) lessons.merge(s.unit().squad(), xp, Double::sum);
-        count(by.army).learnt(by.group().type, xp * SquadRules.worth(forces.get(by.army).strength(), forces.get(to.army).strength()));
+        if (s != null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
     }
 
     private void writeDown() {
@@ -854,6 +857,7 @@ final class FieldBattle {
         if (settled || !fighting) return;
         settled = true;
         writeDown();
+        ranks();
         for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
     }
 

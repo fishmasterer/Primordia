@@ -340,7 +340,7 @@
   "primordia.ui.battle.tally.hurt": "Hurt",
   "primordia.ui.battle.tally.dead": "Dead",
   "primordia.ui.battle.tally.ran": "Ran",
-  "primordia.ui.battle.tally.learnt": "Learnt",
+  "primordia.ui.battle.tally.ready": "%s can rank up",
   "primordia.ui.battle.tally.felled": "You felled %s",
   "primordia.ui.battle.whose.ours.line": "Your Line",
   "primordia.ui.battle.whose.ours.shock": "Your Shock",

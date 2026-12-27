@@ -272,8 +272,8 @@ public final class BattleHud {
             BattleOrdersClient.shade(f);
             pennants(f, now, passed);
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
-            top(f, now, passed);
             tally(f, now);
+            top(f, now, passed);
             if (!BattleOrdersClient.overHealth(f)) you(f, mc);
         }
         if (BattleOrdersClient.pictures) {
@@ -333,39 +333,38 @@ public final class BattleHud {
     }
 
     /** How high a row of the tally is, and how wide a column. */
-    private static final double ROW = 16, COLUMN = 27;
+    private static final double ROW = 16, COLUMN = 30;
 
     /** What became of each sort of troop, at the left, where it leaves the field to look at. */
     private static void tally(Fine f, long now) {
         if (tally == null) return;
         double seen = Math.min(1, (now - tallyAt) / 600.0), x = 8, y = 50;
-        boolean ran = tally.rows().stream().anyMatch(r -> r.ran() > 0), learnt = tally.rows().stream().anyMatch(r -> r.learnt() > 0);
-        List<String> heads = new ArrayList<>(List.of("stand", "hurt", "dead"));
-        if (ran) heads.add("ran");
-        if (learnt) heads.add("learnt");
-        double first = x + 13 + 6 + tally.rows().stream().mapToInt(r -> Tidepool.font().width(sort(r.sort()))).max().orElse(0) + COLUMN / 2;
+        boolean ran = tally.rows().stream().anyMatch(r -> r.ran() > 0);
+        List<String> heads = ran ? List.of("stand", "hurt", "dead", "ran") : List.of("stand", "hurt", "dead");
+        double first = x + 13 + 4 + tally.rows().stream().mapToInt(r -> Tidepool.font().width(sort(r.sort()))).max().orElse(0) + COLUMN / 2;
         f.alpha(seen);
-        for (int i = 0; i < heads.size(); i++) f.say(Component.literal(Tidepool.tr("battle.tally." + heads.get(i))), first + i * COLUMN + (heads.get(i).equals("learnt") ? 2 : 0), y, QUIET, 0.5);
+        f.shade(0, 0, 230, f.h, 0x780E0806, false);
+        for (int i = 0; i < heads.size(); i++) f.say(Component.literal(Tidepool.tr("battle.tally." + heads.get(i))), first + i * COLUMN, y, QUIET, 0.5);
         y += 13;
         for (FieldTally.Row r : tally.rows()) {
-            f.sprite("pennant_" + Fine.US + "_" + r.sort().name().toLowerCase(Locale.ROOT), x, y - 4, 19, 31);
+            f.sprite(pennant(true, r.sort(), GroupMood.STEADY), x, y - 4, 19, 31);
             f.say(Component.literal(sort(r.sort())), x + 13, y, PLAIN, 0);
-            double at = first;
-            number(f, String.valueOf(r.stand()), at, y, r.stand() > 0 ? Fine.US_TEXT : NONE);
-            number(f, String.valueOf(r.hurt()), at += COLUMN, y, r.hurt() > 0 ? Fine.NEWS : NONE);
-            number(f, String.valueOf(r.dead()), at += COLUMN, y, r.dead() > 0 ? DEAD : NONE);
-            if (ran) number(f, String.valueOf(r.ran()), at += COLUMN, y, r.ran() > 0 ? PLAIN : NONE);
-            if (learnt) number(f, "+" + r.learnt(), at + COLUMN + 2, y, r.learnt() > 0 ? PLAIN : NONE);
+            number(f, r.stand(), first, y, Fine.US_TEXT);
+            number(f, r.hurt(), first + COLUMN, y, Fine.NEWS);
+            number(f, r.dead(), first + 2 * COLUMN, y, DEAD);
+            number(f, r.ran(), first + 3 * COLUMN, y, PLAIN);
+            if (r.ready() > 0) f.say(Component.literal(Tidepool.tr("battle.tally.ready", r.ready())), first + (heads.size() - 0.5) * COLUMN + 3, y, Fine.NEWS, 0);
             y += ROW;
         }
-        if (tally.felled() > 0) f.say(Component.literal(Tidepool.tr("battle.tally.felled", tally.felled())), x + 1, y + 1, Fine.NEWS, 0);
+        if (tally.felled() > 0) f.say(Component.literal(Tidepool.tr("battle.tally.felled", tally.felled())), x + 1, y, Fine.NEWS, 0);
         f.alpha(1);
     }
 
-    private static final int PLAIN = 0xFFF2ECDD, QUIET = 0xFFC9C2B2, NONE = 0xFFB9B2A4, DEAD = 0xFFFF9C86;
+    private static final int PLAIN = 0xFFF2ECDD, QUIET = 0xFFC9C2B2, DEAD = 0xFFFF9C86;
 
-    private static void number(Fine f, String n, double x, double y, int colour) {
-        f.say(Component.literal(n), x, y, colour, 0.5);
+    /** None is left out, so that the dead stand out. */
+    private static void number(Fine f, int n, double x, double y, int colour) {
+        if (n > 0) f.say(Component.literal(String.valueOf(n)), x, y, colour, 0.5);
     }
 
     private static String sort(Troop.Group sort) {

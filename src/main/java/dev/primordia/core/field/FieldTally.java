@@ -21,9 +21,9 @@ public record FieldTally(End end, int felled, List<Row> rows) {
      *
      * @param hurt   knocked out, and will mend
      * @param ran    got off the field alive
-     * @param learnt what they learnt together
+     * @param ready  how many have learnt enough for the next rank, if any more than before; else 0
      */
-    public record Row(Troop.Group sort, int stand, int hurt, int dead, int ran, int learnt) {
+    public record Row(Troop.Group sort, int stand, int hurt, int dead, int ran, int ready) {
         public int came() {
             return stand + hurt + dead + ran;
         }
@@ -36,21 +36,21 @@ public record FieldTally(End end, int felled, List<Row> rows) {
     /** Counts a side's soldiers one by one. Two squads of a sort make one row, and the rows go by sort. */
     public static final class Count {
         private final Map<Troop.Group, int[]> fates = new EnumMap<>(Troop.Group.class);
-        private final Map<Troop.Group, Double> lessons = new EnumMap<>(Troop.Group.class);
+        private final Map<Troop.Group, Integer> ready = new EnumMap<>(Troop.Group.class);
 
         public void one(Troop.Group sort, Fate fate) {
             fates.computeIfAbsent(sort, s -> new int[Fate.values().length])[fate.ordinal()]++;
         }
 
-        public void learnt(Troop.Group sort, double xp) {
-            lessons.merge(sort, xp, Double::sum);
+        public void ready(Troop.Group sort, int n) {
+            ready.merge(sort, n, Integer::sum);
         }
 
         public FieldTally end(End end, int felled) {
             return new FieldTally(end, felled, fates.entrySet().stream().map(e -> {
                 int[] n = e.getValue();
                 return new Row(e.getKey(), n[Fate.STANDS.ordinal()], n[Fate.HURT.ordinal()], n[Fate.DEAD.ordinal()], n[Fate.RAN.ordinal()],
-                        (int) Math.round(lessons.getOrDefault(e.getKey(), 0.0)));
+                        ready.getOrDefault(e.getKey(), 0));
             }).toList());
         }
     }
