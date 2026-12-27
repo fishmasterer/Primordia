@@ -27,6 +27,7 @@ import java.util.Set;
  */
 final class StillwardenMoves {
     private static final BlockParticleOption DUST = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.LIGHT_GRAY_CONCRETE_POWDER.defaultBlockState());
+    private static final BlockParticleOption LEG = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
     /** Blocks over its feet the light shines: over a single step, and stopped by anything taller. */
     private static final double LIGHT_HEIGHT = 1.4;
 
@@ -126,6 +127,9 @@ final class StillwardenMoves {
         ApexHits.spot(boss, Kind.STILTS, spot, ApexMoves.STILT_RADIUS);
         if (boss.level() instanceof ServerLevel level) {
             level.sendParticles(DUST, spot.x, spot.y + 0.1, spot.z, 25, 0.5, 0.1, 0.5, 0.15);
+            // The leg itself, from its shoulder down to the spot, further than its body shows.
+            Vec3 shoulder = boss.position().add(0, boss.getBbHeight() * 0.7, 0), leg = spot.subtract(shoulder);
+            for (double u = 0.25; u <= 1; u += 0.06) level.sendParticles(LEG, shoulder.x + leg.x * u, shoulder.y + leg.y * u, shoulder.z + leg.z * u, 4, 0.08, 0.08, 0.08, 0);
             level.playSound(null, spot.x, spot.y, spot.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 1.2f);
         }
         if (--stabs > 0 && !boss.combat().parried()) {
