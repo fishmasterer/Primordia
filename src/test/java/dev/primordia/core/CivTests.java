@@ -174,6 +174,7 @@ public final class CivTests {
         AnthemTests.run();
         CityMissionTests.run();
         HeroTests.run();
+        CaravanTests.run();
         RoamTests.run();
         ownPlans();
         handBuilt();
@@ -1389,7 +1390,14 @@ public final class CivTests {
         check("an online day counts once", RivalCityRules.onlineDay(RivalCityRules.onlineDay(idle, 3, false, false), 3, false, false).bar(Bar.TRADE) == 38);
         var occ = s0.withLoyalty(27).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true)));
         var rebelled = RivalCityRules.onlineDay(occ, 1, false, false);
-        check("an Occupied city below 25 rebels and stays at 25", rebelled.held().isEmpty() && rebelled.bars().equals(new Bars(0, 0, 25)));
+        check("an Occupied city below 25 is ready to rebel, and its loyalty goes on falling", rebelled.holds() && rebelled.loyalty() == 23 && RivalCityRules.ready(rebelled) && !RivalCityRules.ready(occ)
+                && RivalCityRules.onlineDay(rebelled, 2, false, false).loyalty() == 19);
+        check("it pays less as its loyalty falls from 50, half at 25, and then nothing", RivalCityRules.pays(80) == 1 && RivalCityRules.pays(50) == 1 && Math.abs(RivalCityRules.pays(30) - 0.6) < 1e-9 && RivalCityRules.pays(25) == 0.5 && RivalCityRules.pays(24) == 0);
+        int rose = 0;
+        for (int d = 0; d < 4000; d++) if (RivalCityRules.rises(new java.util.UUID(3, 5), new java.util.UUID(8, 13), d)) rose++;
+        check("one day in four it does: " + rose, Math.abs(rose - 1000) < 110);
+        rebelled = RivalCityRules.rebelled(rebelled, 1);
+        check("a city that rebels leaves 25 in the bar that won it", rebelled.held().isEmpty() && rebelled.bars().equals(new Bars(0, 0, 25)));
         check("two guards posted calm an Occupied city: +5 a day, so it doesn't rebel",
                 RivalCityRules.onlineDay(occ, 1, false, false, true).loyalty() == 27 + RivalCityRules.OCCUPIED_UPKEEP + RivalCityRules.GUARDED
                         && RivalCityRules.onlineDay(occ, 1, false, false, true).holds());
@@ -2001,7 +2009,7 @@ public final class CivTests {
         check("with enough money any deal can be made fair, to the credit, and the mark says what it answers", ok);
         check("paying too much is worth 3 at most", CityBargain.thanks(none.credits(99 * scale, 0)) == 0 && CityBargain.thanks(none.credits(250 * scale, 0)) == 2 && CityBargain.thanks(none.credits(90000 * scale, 0)) == 3 && CityBargain.thanks(none.credits(0, 500)) == 0);
         check("closed on day 4, again on day 7", !CityBargain.rested(5, 4) && !CityBargain.rested(5, 6) && CityBargain.rested(5, 7) && CityBargain.rested(0, 0));
-        check("a purse closes half its gap each morning", CityGoods.refill(0, 1200, 1) == 600 && CityGoods.refill(0, 1200, 2) == 900 && CityGoods.refill(2400, 1200, 1) == 1800 && CityGoods.refill(100, 1200, 0) == 100 && CityGoods.refill(0, 1200, 400) == 1200);
+        check("a purse closes a quarter of its gap each morning", CityGoods.refill(0, 1200, 1) == 300 && CityGoods.refill(0, 1200, 2) == 525 && CityGoods.refill(2400, 1200, 1) == 2100 && CityGoods.refill(100, 1200, 0) == 100 && CityGoods.refill(0, 1200, 400) == 1200);
         var problems = new java.util.ArrayList<String>();
         try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
             var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("bargain");
@@ -2184,6 +2192,10 @@ public final class CivTests {
         check("hunger", CityPrices.hunger(0).orElseThrow() == CityPrices.Event.STARVING && CityPrices.hunger(1.9).orElseThrow() == CityPrices.Event.HUNGRY && CityPrices.hunger(2).isEmpty());
     }
 
+    private static CityGoods.Good crates(double stock) {
+        return new CityGoods.Good("minecraft:clay_ball", stock, stock, 6, 100, 0);
+    }
+
     /** Real stock ({@code docs/city-prices.md}): what a city makes and uses, and the price that makes. */
     static void cityGoods() {
         var t = MarketTuning.now();
@@ -2195,13 +2207,22 @@ public final class CivTests {
         check("left alone a city is short of its wants, has plenty of its speciality and of what its land gives, and its share of the rest",
                 band.apply("minecraft:leather") == PriceBand.SHORT && band.apply("minecraft:clay_ball") == PriceBand.PLENTY && band.apply("minecraft:cod") == PriceBand.PLENTY
                         && band.apply("minecraft:string") == PriceBand.FAIR);
-        check("the price is the usual one times need over stock, from 0.3 to 3", CityGoods.ratio(6, 6) == 1 && CityGoods.ratio(6, 3) == 2 && CityGoods.ratio(6, 100) == 0.3
-                && CityGoods.ratio(6, 0.1) == 3 && CityGoods.ratio(6, 0) == 3);
-        check("a bigger city needs more, and uses more a day", CityGoods.need(24) > CityGoods.need(12) && Math.abs(CityGoods.uses(12) * t.days() - CityGoods.need(12)) < 1e-9);
-        check("a day makes some and uses some, and what is missing comes back day by day", Math.abs(CityGoods.after(0, need, 1, false) - need / t.days()) < 1e-9
-                && CityGoods.after(0, need, 3, false) > CityGoods.after(0, need, 1, false) && Math.abs(CityGoods.after(need * 3, need, 60, false) - need) < 0.01 && CityGoods.after(5, need, 0, false) == 5);
-        check("days one by one are the same as days at once", Math.abs(CityGoods.after(CityGoods.after(1, need, 1, false), need, 2, false) - CityGoods.after(1, need, 3, false)) < 1e-9);
-        check("a city shut in by a siege only uses", CityGoods.after(need, need * 2, 5, true) < need);
+        check("the price is need over stock to the power of 0.6, from 0.1 to 10", CityGoods.ratio(6, 6) == 1 && Math.abs(CityGoods.ratio(6, 3) - Math.pow(2, 0.6)) < 1e-9
+                && CityGoods.ratio(6, 1000) == 0.1 && CityGoods.ratio(6, 0.1) == 10 && CityGoods.ratio(6, 0) == 10);
+        check("a sale moves the price a little at once and the rest over the next days", CityGoods.ratio(6, 12, 6) > 0.8 && CityGoods.ratio(6, 12, 6) < 1
+                && CityGoods.ratio(6, 12, 9) < CityGoods.ratio(6, 12, 6) && CityGoods.after(12, 6, 6, 6 * t.uses(), 3).supply() > 7);
+        double day = need * t.uses();
+        check("a bigger city needs more, and uses more a day", CityGoods.need(24) > CityGoods.need(12) && Math.abs(CityGoods.uses(12) - day) < 1e-9);
+        for (double share : new double[]{t.speciality(), t.land(), t.other(), t.want()}) {
+            double rests = need * Math.pow(share, 1 / (t.power() * (1 - t.spends())));
+            CityGoods.Held same = CityGoods.after(rests, rests, need, share * day, 10), low = CityGoods.after(1, 1, need, share * day, 400);
+            check("a city that makes " + share + " of what it uses settles where the two meet", Math.abs(same.stock() - rests) < 0.01 && Math.abs(low.stock() - rests) < 0.05);
+        }
+        CityGoods.Held week = CityGoods.after(2 * need, need, need, day, 7);
+        check("a glut lasts for weeks: twice the need is still over 1.7 times after one: " + week.stock() / need, week.stock() > 1.7 * need && week.stock() < 1.9 * need);
+        CityGoods.Held one = CityGoods.after(1, 2, need, day, 1), three = CityGoods.after(1, 2, need, day, 3), later = CityGoods.after(one.stock(), one.supply(), need, day, 2);
+        check("days one by one are the same as days at once", Math.abs(later.stock() - three.stock()) < 1e-9 && Math.abs(later.supply() - three.supply()) < 1e-9);
+        check("a city shut in by a siege only uses, and never less than nothing is left", CityGoods.after(need, need, need, 0, 5).stock() < need && CityGoods.after(need, need, need, 0, 400).stock() >= 0);
         check("trouble makes a good dearer, and a siege everything", CityGoods.urge(CityPrices.Kind.FOOD, Set.of(CityPrices.Event.RAIDED)) == t.trouble()
                 && CityGoods.urge(CityPrices.Kind.OTHER, Set.of(CityPrices.Event.RAIDED)) == 1 && CityGoods.urge(CityPrices.Kind.MATERIALS, Set.of(CityPrices.Event.WAR)) == t.trouble()
                 && CityGoods.urge(CityPrices.Kind.OTHER, Set.of(CityPrices.Event.SIEGE)) == t.dire());
@@ -2210,11 +2231,11 @@ public final class CivTests {
 
         // However much is bought, selling it straight back never makes money: whoever buys, however hard the stage is, wherever the stock stands.
         boolean fair = true, dearer = true;
-        for (CivDifficulty d : CivDifficulty.values()) for (double stock = 0.3; stock < 40; stock += 0.7)
+        for (CivDifficulty d : CivDifficulty.values()) for (double stock = 0.3; stock < 40; stock += 0.7) for (double supply : new double[]{0.3, stock, 25})
             for (var held : List.of(java.util.Optional.<HeldKind>empty(), java.util.Optional.of(HeldKind.OCCUPIED), java.util.Optional.of(HeldKind.PARTNER)))
                 for (int n = 1; n <= Math.min(8, (int) stock); n++) {
-                    var g = new CityGoods.Good("minecraft:clay_ball", stock, need, d.pays(80), MarketRules.markUp(0.2, held));
-                    var then = new CityGoods.Good("minecraft:clay_ball", stock - n, need, d.pays(80), MarketRules.markUp(0.2, held));
+                    var g = new CityGoods.Good("minecraft:clay_ball", stock, supply, need, d.pays(80), MarketRules.markUp(0.06, held));
+                    var then = new CityGoods.Good("minecraft:clay_ball", stock - n, supply, need, d.pays(80), MarketRules.markUp(0.06, held));
                     fair &= then.paysFor(n) <= g.asksFor(n);
                     dearer &= g.asks(n) >= g.asks(n - 1) && g.pays(n) <= g.pays(n - 1);
                 }
@@ -2222,12 +2243,12 @@ public final class CivTests {
         check("each crate bought is dearer than the last, and each sold cheaper", dearer);
 
         double[] gain = {0};
-        check("a caravan carries a few crates to where they are dearer, never the last ones", CityGoods.load(100, 6, 10, 6, 3, gain) == t.caravan() && gain[0] > 0
-                && CityGoods.load(100, 6, 1.5, 6, 0, gain) == 0 && CityGoods.load(100, 6, 3, 6, 9, gain) == 0);
+        check("a caravan carries a few crates to where they are dearer, never the last ones", CityGoods.load(100, crates(10), crates(3), gain) == t.caravan() && gain[0] > 0
+                && CityGoods.load(100, crates(1.5), crates(0), gain) == 0 && CityGoods.load(100, crates(3), crates(9), gain) == 0);
         for (int level : new int[]{1, 2, 4}) {
             double first = TradePriceSim.trader(level, 16, 1, 1), daily = TradePriceSim.steady(level, 1) / first, round = TradePriceSim.steady(level, 3) / first;
-            check("one good carried every day pays about a third of the first trip, and three in turn about four fifths, at level " + level + ": " + daily + ", " + round,
-                    first > 100 && daily > 0.2 && daily < 0.45 && round > 0.65 && round < 0.95);
+            check("the first trip with a good pays well, and the same one every day next to nothing, at level " + level + ": " + first + ", " + daily + ", " + round,
+                    first > 300 && daily < 0.05 && round < 0.2 && round > daily);
         }
     }
 
@@ -2761,8 +2782,8 @@ public final class CivTests {
         var taken = PartyDraft.of(Roster.NONE, housed).with(new PartyDraft.Step(PartyDraft.What.CAPTURE, false, some.species(), PartyDraft.kind(some), "", 2), 1);
         check("beaten troops become captives of the party", taken.held().size() == 2 && taken.other().size() == housed.size() - 2 && taken.theirs(housed, some.species(), PartyDraft.kind(some)) == some.size() - 2);
         var staying = CityStanding.fresh(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), 3).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 3, false, true), RivalCityRules.REBEL_BELOW);
-        check("a city that would rebel stays while its garrison is large enough", !RivalCityRules.onlineDay(staying, 4, false, false).holds() && RivalCityRules.kept(staying, 4).holds()
-                && RivalCityRules.kept(staying, 4).loyalty() == RivalCityRules.REBEL_BELOW && RivalCityRules.kept(staying, 4).lastDecayDay() == 4);
+        check("only a city taken by force is ever ready to rebel", RivalCityRules.ready(RivalCityRules.onlineDay(staying, 4, false, false))
+                && !RivalCityRules.ready(staying.withLoyalty(1).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.PARTNER, 3, false, true)))));
 
         // The camp: a catapult wears down the walls and the gate, a city that is shut in eats what it has, and its garrison may come out.
         double walls = 0;
@@ -3195,8 +3216,8 @@ public final class CivTests {
 
     static void livingCities() {
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper adds a fifth to what its city pays, half that in a city you hold, and nothing in a Partner", MarketRules.markUp(0.2, none) == 0.2
-                && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.OCCUPIED)) == 0.1 && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.PARTNER)) == 0);
+        check("a keeper keeps its cut, in a city you hold too, and nothing in a Partner", MarketRules.markUp(0.2, none) == 0.2
+                && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.OCCUPIED)) == 0.2 && MarketRules.markUp(0.2, java.util.Optional.of(HeldKind.PARTNER)) == 0);
         check("a hostile city won't trade", !MarketRules.trades(-50) && MarketRules.trades(-49));
         check("a gift is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
                 && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);

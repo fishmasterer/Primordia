@@ -2212,7 +2212,8 @@ public final class TownGameTests {
         int first = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
         dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100);
         int third = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
-        helper.assertTrue(first > third && band.apply("minecraft:wheat") == dev.primordia.core.civ.rival.PriceBand.FAIR && band.apply("minecraft:sand") == dev.primordia.core.civ.rival.PriceBand.SHORT, "The third crate of wheat pays less, and sand as much as ever: " + first + ", " + third);
+        java.util.function.ToIntFunction<String> pays = item -> dev.primordia.neoforge.civ.rival.CityMarket.of(server, data.get(id).orElseThrow(), town.id()).pays(item);
+        helper.assertTrue(first > third && pays.applyAsInt("minecraft:wheat") < third && band.apply("minecraft:sand") == dev.primordia.core.civ.rival.PriceBand.SHORT, "The third crate of wheat pays less, and sand as much as ever: " + first + ", " + third);
         helper.assertTrue(data.get(id).orElseThrow().amount(dev.primordia.core.sim.Resource.FOOD) == food + 3 * dev.primordia.core.civ.rival.CityPrices.CRATE_FOOD, "What it is fed goes in its store");
 
         // Its own speciality is paid for and wins nothing.
@@ -2230,8 +2231,9 @@ public final class TownGameTests {
         double now = dev.primordia.neoforge.civ.rival.Markets.stock(server, city, "minecraft:wheat");
         helper.assertTrue(Math.abs(now - had - 3) < 1e-6 && Math.abs(markets.getCompound("Cities").getCompound(id.toString()).getCompound("Stock").getDouble("minecraft:wheat") - now) < 1e-6,
                 "Three crates more on its shelves, and saved: " + had + ", " + now);
-        double rest = dev.primordia.core.civ.rival.CityGoods.after(now, had, 9, false);
-        helper.assertTrue(rest < now && rest - had < 1, "Used up in days: " + rest);
+        double need = dev.primordia.core.civ.rival.CityGoods.need(city.citizens());
+        double left = dev.primordia.core.civ.rival.CityGoods.after(now, had, need, dev.primordia.core.civ.rival.CityGoods.uses(city.citizens()) * 0.6, 40).stock();
+        helper.assertTrue(left < now && left - had < 1, "Used up in weeks: " + left);
 
         // Trouble moves it, and a chief of any met city tells the town.
         data.put(data.standing(id, town.id(), online).metNow());
@@ -2242,11 +2244,49 @@ public final class TownGameTests {
         String dim = helper.getLevel().dimension().location().toString();
         BlockPos banner = new BlockPos(city.x(), 64, city.z() - 60);
         dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, id, UUID.randomUUID(), dim, banner);
-        helper.assertTrue(band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.SCARCE, "Besieged by another town it pays its best for anything");
+        helper.assertTrue(band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.SHORT, "Besieged by another town it pays well for anything");
         dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, id);
         dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, id, town.id(), dim, banner);
         helper.assertTrue(band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.FAIR && dev.primordia.neoforge.civ.rival.CityMarket.news(server, town).isEmpty(), "But never to those who besiege it");
         dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, id);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A city taken by force that has had enough rebels one day in four, unless it is guarded, besieged or somebody of the town is there. */
+    @GameTest(template = "floor", batch = "town_revolt", timeoutTicks = 200)
+    public static void aCityTakenByForceMayRebel(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID id = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var held = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(town.hall().x() + 400, 64, town.hall().z());
+        var guarded = held.withGarrison(held.roster().garrison());
+        var bare = held.withGarrison(java.util.List.of());
+        data.put(bare);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, id, town.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        var low = data.existing(id, town.id()).orElseThrow().withLoyalty(20);
+        data.put(low);
+        long from = TownSavedData.get(server).onlineDays(town.id()) + 1;
+        java.util.function.BiFunction<dev.primordia.core.civ.rival.RivalCity, dev.primordia.core.civ.rival.CityStanding, Integer> days = (c, s) -> {
+            int rose = 0;
+            for (long d = from; d < from + 200; d++) if (!dev.primordia.neoforge.civ.rival.RivalCities.forTestsKeep(server, c, town, s, d).holds()) rose++;
+            return rose;
+        };
+        int rose = days.apply(bare, low);
+        helper.assertTrue(rose > 25 && rose < 75, "About one day in four: " + rose + " of 200");
+        helper.assertTrue(days.apply(bare, low.withLoyalty(60)) == 0, "Never while it is content");
+        helper.assertTrue(guarded.guards(dev.primordia.neoforge.clock.WorldClock.day(server)) >= dev.primordia.core.civ.war.HeldRules.needs(guarded.citizens()) && days.apply(guarded, low) == 0, "Never with enough troops there");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.forTestsKeep(server, guarded, town, low, from).loyalty() < 20, "But they don't make it any more loyal");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, id, UUID.randomUUID(), helper.getLevel().dimension().location().toString(), new BlockPos(bare.x(), 64, bare.z() - 60));
+        helper.assertTrue(days.apply(bare, low) == 0, "Never while it is besieged");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, id);
+        var here = bare.at(p.blockPosition().getX(), p.blockPosition().getY(), p.blockPosition().getZ());
+        data.put(here);
+        helper.assertTrue(days.apply(here, low) == 0, "Never while somebody of the town is there");
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -3392,7 +3432,7 @@ public final class TownGameTests {
             helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
             var pc = data.get(partner.get()).orElseThrow();
             var load = dev.primordia.neoforge.civ.rival.Markets.load(server, merchant.id(), pc.id());
-            helper.assertTrue(load.isPresent() && load.get().crates() > 0, "Its caravan sets out with goods of its own");
+            helper.assertTrue(load.isEmpty(), "Goods go by the caravans that choose their road, not a day's load");
             helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
 
             // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
