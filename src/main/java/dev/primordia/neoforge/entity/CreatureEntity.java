@@ -2833,7 +2833,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
+        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.hero.Heroes.of(this).isPresent() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP
@@ -2851,7 +2851,7 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         // Falling out of the world leaves nobody to feed, so there it faints at once.
-        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && dev.primordia.neoforge.nest.Fainting.faints(this)) {
+        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && dev.primordia.neoforge.nest.Fainting.faints(this) && !dev.primordia.neoforge.civ.hero.Heroes.dies(this)) {
             dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
@@ -3081,7 +3081,7 @@ public class CreatureEntity extends TamableAnimal {
      * faints and recovers at the Nest, anything else (or with permanent death on) dies for real.
      */
     private void downedUnrescued() {
-        if (dev.primordia.neoforge.nest.Fainting.faints(this)) {
+        if (dev.primordia.neoforge.nest.Fainting.faints(this) && !dev.primordia.neoforge.civ.hero.Heroes.dies(this)) {
             dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
