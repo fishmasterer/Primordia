@@ -383,11 +383,38 @@ public final class TribeBaseGameTests {
         });
     }
 
+    /** A rival of the caves digs its way into a camp with no way in, and the rock closes when it is over. */
+    @GameTest(template = "floor", batch = "tribe_base_breach", timeoutTicks = 1200)
+    public static void raidersOfTheCavesDigIn(GameTestHelper helper) {
+        hour(helper, 6_000);
+        BlockPos at = bends(helper);
+        ServerLevel level = helper.getLevel();
+        fill(level, at.offset(12, 0, 9), at.offset(12, 2, 9), Blocks.STONE.defaultBlockState());
+        CampGround.forget();
+        CampWay.forget();
+        int rock = rock(level, at);
+        int[] least = {rock};
+        helper.onEachTick(() -> least[0] = Math.min(least[0], rock(level, at)));
+        raid(helper, at, dev.primordia.core.dwell.Dwelling.UNDERGROUND, t -> {
+            helper.assertTrue(now(helper, t).food() < 200, "The raiders reached the food");
+            helper.assertTrue(least[0] <= rock - 9 * dev.primordia.core.tribe.LowTribeRules.BREACH, "Through a tunnel of their own: " + (rock - least[0]));
+            helper.assertTrue(rock(level, at) == rock, "The rock is whole again: " + rock(level, at) + " of " + rock);
+        });
+    }
+
+    private static int rock(ServerLevel level, BlockPos at) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-HALF, -1, -HALF), at.offset(HALF, 4, HALF))) if (level.getBlockState(p).is(Blocks.STONE)) n++;
+        return n;
+    }
+
     private static Tribe now(GameTestHelper helper, Tribe t) {
         return TribeSavedData.get(helper.getLevel().getServer()).get(t.id()).orElseThrow();
     }
 
-    private static void raid(GameTestHelper helper, BlockPos at, java.util.function.Consumer<Tribe> check) {
+    private static void raid(GameTestHelper helper, BlockPos at, java.util.function.Consumer<Tribe> check) { raid(helper, at, dev.primordia.core.dwell.Dwelling.LAND, check); }
+
+    private static void raid(GameTestHelper helper, BlockPos at, dev.primordia.core.dwell.Dwelling home, java.util.function.Consumer<Tribe> check) {
         ServerLevel level = helper.getLevel();
         level.setBlock(at, Primordia.TOTEM.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         ServerPlayer chief = TestPlayers.mock(helper);
@@ -398,7 +425,7 @@ public final class TribeBaseGameTests {
         kin.get(0).discard(); // rivals settle by a tribe with members; nobody stands in the raiders' way here
         RivalTribe r = Rivals.appear(level.getServer(), t).get(0);
         r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
-                new Tribe.Totem(t.totem().dim(), at.getX() - 200, at.getY(), at.getZ()), r.members(), r.size(), r.food(), true, 0, 0, null, null, null, null);
+                new Tribe.Totem(t.totem().dim(), at.getX() - 200, RivalTribe.UNPLACED, at.getZ()), r.members(), r.size(), r.food(), true, 0, 0, null, null, null, null).living(home).placedAt(at.getY());
         RivalSavedData.get(level.getServer()).put(r);
         RivalRaids.reset();
         var raid = RivalRaids.start(level.getServer(), t, r, 0);

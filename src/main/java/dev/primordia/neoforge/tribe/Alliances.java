@@ -318,13 +318,12 @@ public final class Alliances {
 
     /** One of the ally's fighters at {@code x, z}, or null if it can't be placed. */
     @Nullable
-    static CreatureEntity spawnFighter(ServerLevel level, RivalTribe ally, int x, int z, String tag) {
+    static CreatureEntity spawnFighter(ServerLevel level, RivalTribe ally, int x, int z, int near, String tag) {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(ally.species()).map(s -> s.body());
         if (body.isEmpty() || !level.isLoaded(new BlockPos(x, 0, z))) return null;
-        int y = Rivals.standY(level, x, z, ally.camp().y());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
-        c.moveTo(x + 0.5, y, z + 0.5, level.getRandom().nextFloat() * 360, 0);
+        c.moveTo(Vec3.atBottomCenterOf(LowTribes.put(level, ally, c, x, z, near)), level.getRandom().nextFloat() * 360, 0);
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
         c.setGenome(body.get());
         c.getPersistentData().putBoolean(tag, true);
@@ -346,6 +345,8 @@ public final class Alliances {
         if (t.isEmpty() || raider.isEmpty()) return;
         for (RivalTribe ally : Rivals.of(server, raid.tribe)) {
             if (ally.id().equals(raid.rival) || !ally.placed() || !isAlly(server, ally) || ally.members() <= 0) continue;
+            ServerLevel there = Tribes.levelOf(server, t.get());
+            if (there == null || !LowTribes.comes(there, t.get(), ally)) continue; // they can't get to its camp
             boolean friends = bond(server, ally, raider.get()) == Bond.FRIENDS;
             int n = RivalBonds.helpers(Rivals.meter(server, ally), ally.members(), friends);
             if (friends) {
@@ -374,7 +375,7 @@ public final class Alliances {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
             double dist = 24 + rng.nextDouble() * 8;
             CreatureEntity c = spawnFighter(level, ally.get(), t.get().totem().x() + (int) Math.round(Math.cos(angle) * dist),
-                    t.get().totem().z() + (int) Math.round(Math.sin(angle) * dist), TAG_HELPER);
+                    t.get().totem().z() + (int) Math.round(Math.sin(angle) * dist), t.get().totem().y(), TAG_HELPER);
             if (c == null) continue;
             c.setGroupOwner(Owner.settlement(allyId));
             c.calm(Integer.MAX_VALUE / 2);
@@ -431,7 +432,7 @@ public final class Alliances {
         int arms = armsLevel(server, r);
         for (int i = 0; i < Math.min(RivalBonds.WAR_PARTY, r.members()); i++) {
             CreatureEntity c = spawnFighter(level, r, r.camp().x() + level.getRandom().nextInt(7) - 3,
-                    r.camp().z() + level.getRandom().nextInt(7) - 3, TAG_HELPER);
+                    r.camp().z() + level.getRandom().nextInt(7) - 3, r.camp().y() - 1, TAG_HELPER);
             if (c == null) continue;
             c.tame(p);
             c.setOrder(Order.FOLLOW);
@@ -580,11 +581,11 @@ public final class Alliances {
             Genome g = dev.primordia.neoforge.progress.WildSpawns.designFor(level, biomeId, biome, i);
             if (!g.id().equals(r.species())) body = g;
         }
+        if (!r.dwelling().buildable()) body = LowTribes.beast(level, r, rng.nextLong()).orElse(null); // the camp isn't where that biome's herds are
         if (body == null) return null;
-        int y = Rivals.standY(level, x, z, r.camp().y());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
-        c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+        c.moveTo(Vec3.atBottomCenterOf(LowTribes.put(level, r, c, x, z, r.camp().y() - 1)), rng.nextFloat() * 360, 0);
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
         c.setGenome(body);
         c.setCustomName(Component.literal("Alpha " + body.name()).withStyle(ChatFormatting.RED));
@@ -602,7 +603,7 @@ public final class Alliances {
 
     static List<CreatureEntity> spawnAttackers(ServerLevel level, RivalTribe ally, Optional<RivalTribe> by) {
         List<CreatureEntity> out = new ArrayList<>();
-        if (by.isEmpty()) {
+        if (by.filter(o -> dev.primordia.core.tribe.LowTribeRules.meet(o.dwelling(), ally.dwelling())).isEmpty()) {
             CreatureEntity alpha = spawnAlpha(level, ally);
             if (alpha != null) {
                 alpha.getPersistentData().putBoolean(TAG_ATTACKER, true);
@@ -620,10 +621,9 @@ public final class Alliances {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8, dist = 24 + rng.nextDouble() * 8;
             int x = ally.camp().x() + (int) Math.round(Math.cos(angle) * dist), z = ally.camp().z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            int y = Rivals.standY(level, x, z, ally.camp().y());
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) continue;
-            c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            c.moveTo(Vec3.atBottomCenterOf(LowTribes.put(level, ally, c, x, z, ally.camp().y() - 1)), rng.nextFloat() * 360, 0);
             c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
             c.setGenome(body.get());
             c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(by.get().name()) + " attacker").withStyle(ChatFormatting.RED));

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.tribe;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.ownership.Owner;
@@ -152,10 +153,9 @@ public final class RivalRaids {
                     : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
             if (dist > RivalRaidRules.CHIEF_RANGE) continue; // roll later tonight, if the chief comes home
             rolled.get().put(t.id(), today);
-            if (SeaCamp.at(chief.serverLevel(), t)) continue; // no tribe of the land comes down there
             if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
-            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
+            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether() && LowTribes.comes(chief.serverLevel(), t, r)).toList(),
                     r -> Rivals.meter(server, r));
             if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), level().chance(nightly))) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(server, t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
@@ -191,7 +191,8 @@ public final class RivalRaids {
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
             var why = Notify.text("tribe.rival_raids.they_arrive_in");
-            if (scouted(server, tribe)) why.append(". ").append(Notify.text(TribeRoles.folds(server, tribe.id()) ? "tribe.rival_raids.post_saw" : "nest.scout.raid",
+            if (rival.dwelling() == Dwelling.WATER) why.append(". ").append(Notify.text("tribe.rival_raids.from_every_side"));
+            else if (scouted(server, tribe)) why.append(". ").append(Notify.text(TribeRoles.folds(server, tribe.id()) ? "tribe.rival_raids.post_saw" : "nest.scout.raid",
                     dev.primordia.neoforge.util.Where.compass(rival.camp().x() - tribe.totem().x(), rival.camp().z() - tribe.totem().z())));
             Notify.Toast.of("alert.raid").title("tribe.rival_raids.are_coming_raid_totem", rival.name()).detail(why).icon(dev.primordia.neoforge.Primordia.TOTEM_ITEM.get())
                     .about(SpeciesRegistry.get(server).find(rival.species()).map(x -> java.util.Collections.nCopies(Math.min(3, raid.count), x.body())).orElse(List.of()))
@@ -264,16 +265,24 @@ public final class RivalRaids {
         var rng = level.getRandom();
         double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x());
         Set<BlockPos> taken = new HashSet<>();
+        BlockPos post = Tribes.totemPos(t);
+        boolean swim = rival.dwelling() == Dwelling.WATER;
+        // People of the caves find a way in through other caves, and dig one where there is none.
+        boolean dig = rival.dwelling() == Dwelling.UNDERGROUND && CampGround.covered(level, post);
+        List<BlockPos> tunnel = dig && CampWay.deepArrival(level, post, toward, RivalRaidRules.SPAWN_MAX, taken).isEmpty() ? Breach.dig(level, t.id(), post, toward) : List.of();
         for (int i = 0; i < r.count; i++) {
-            double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
+            double angle = swim ? rng.nextDouble() * Math.PI * 2 : toward + (rng.nextDouble() - 0.5) * 0.8; // out of the sea they come from every side
             double dist = RivalRaidRules.SPAWN_MIN + rng.nextDouble() * (RivalRaidRules.SPAWN_MAX - RivalRaidRules.SPAWN_MIN);
             int x = t.totem().x() + (int) Math.round(Math.cos(angle) * dist), z = t.totem().z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            BlockPos at = CampWay.arrival(level, Tribes.totemPos(t), angle, dist, taken);
+            BlockPos at = !tunnel.isEmpty() ? tunnel.get(i % tunnel.size())
+                    : dig ? CampWay.deepArrival(level, post, angle, dist, taken).orElseGet(() -> CampWay.arrival(level, post, angle, dist, taken)) : CampWay.arrival(level, post, angle, dist, taken);
             taken.add(at);
+            if (swim) for (int up = rng.nextInt(dev.primordia.core.tribe.LowTribeRules.SWIM_IN + 1); up > 0 && CampGround.clear(level, at.above(2), true) && level.getFluidState(at.above(3)).is(net.minecraft.tags.FluidTags.WATER); up--) at = at.above();
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) continue;
             c.setGenome(body.get());
+            c.setDwelling(rival.dwelling());
             c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360, 0);
             c.setGroupOwner(Owner.settlement(rival.id()));
             c.setPersistenceRequired();
@@ -281,7 +290,7 @@ public final class RivalRaids {
             c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival.id());
             c.refreshBelonging();
             KinDress.fighter(rival, c, i == 0);
-            if (RaidRules.isNight(WorldClock.dayTime(level.getServer()))) c.setTribeTool(CampBlocks.RAID_TORCH.getId().getPath()); // seen coming from afar
+            if (!swim && RaidRules.isNight(WorldClock.dayTime(level.getServer()))) c.setTribeTool(CampBlocks.RAID_TORCH.getId().getPath()); // seen coming from afar
             if (i == 0) {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));
@@ -293,6 +302,8 @@ public final class RivalRaids {
             c.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             r.raiders.add(c);
         }
+        ServerPlayer chief = level.getServer().getPlayerList().getPlayer(t.chief());
+        if (r.spawned() && !tunnel.isEmpty() && chief != null) Notify.alert(chief, "tribe.rival_raids.through_the_rock", rival.name(), dev.primordia.neoforge.util.Where.compass(tunnel.getFirst().getX() - post.getX(), tunnel.getFirst().getZ() - post.getZ()));
         if (r.spawned()) Alliances.raidArrived(level.getServer(), r);
     }
 
@@ -354,6 +365,7 @@ public final class RivalRaids {
                 c.discard();
             }
         }
+        t.map(tr -> Tribes.levelOf(server, tr)).ifPresent(level -> Breach.close(level, r.tribe));
     }
 
     /** Cleared between game tests. */

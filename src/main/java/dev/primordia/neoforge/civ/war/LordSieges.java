@@ -127,15 +127,16 @@ public final class LordSieges {
     }
 
     /**
-     * Whether a lord of {@code home} may besiege a city their side is at war with: not one that acts for a player, nor its side's last,
+     * Whether a lord of {@code home} may besiege a city their side is at war with: one players hold only while that war goes on, not a rival side's last,
      * nor one that somebody else besieges, and only while their own side holds few enough ({@link LordSiegeRules#most}).
      */
     static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
-        if (!Roamers.stands(server, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())) return false;
+        if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())) return false;
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
         if (c.castle()) return true; // it is nobody's last city, and makes no side bigger
         int cities = (int) RivalCityData.get(server).all().stream().filter(x -> x.placed() && x.dim().equals(c.dim())).count();
-        return Roamers.realm(server, c.id()).size() > 1 && Roamers.realm(server, home.id()).size() < LordSiegeRules.most(cities);
+        // A town's only city may fall: the town itself remains.
+        return (RivalActs.holder(server, c.id()).isPresent() || Roamers.realm(server, c.id()).size() > 1) && Roamers.realm(server, home.id()).size() < LordSiegeRules.most(cities);
     }
 
     /** Everybody who defends a city: its troops at home who can fight, and its militia, who count for half. */
@@ -146,7 +147,18 @@ public final class LordSieges {
 
     /** What stands against whoever besieges a city: those inside behind their walls, and lords of its side who are near. */
     static double against(Roamers.Work w, RivalCity c) {
-        return LordSiegeRules.against(inside(w.server, c), wall(w.server, c), 1, near(w, c).stream().mapToDouble(o -> Roamers.strength(w.server, o)).sum());
+        return LordSiegeRules.against(inside(w.server, c), wall(w.server, c), 1, near(w, c).stream().mapToDouble(o -> Roamers.strength(w.server, o)).sum() + parties(w.server, c));
+    }
+
+    /** For a city players hold: what their parties near it are worth, with players and captains. */
+    private static double parties(MinecraftServer server, RivalCity c) {
+        UUID side = RivalActs.holder(server, c.id()).map(t -> TownSides.id(server, t.id())).orElse(null);
+        if (side == null) return 0;
+        double sum = 0;
+        for (dev.primordia.core.civ.war.Party p : Armies.all(server))
+            if (c.dim().equals(p.dim()) && Math.hypot(p.x() - c.x(), p.z() - c.z()) <= c.reach() + RoamRules.DEFENDS && TownSides.id(server, p.town()).equals(side))
+                sum += p.roster().strength(dev.primordia.neoforge.civ.war.Garrisons.day(server, p.town()));
+        return sum;
     }
 
     private static List<Roamer> near(Roamers.Work w, RivalCity c) {
@@ -180,6 +192,7 @@ public final class LordSieges {
             if (c == null || home == null || !Roamers.at(r, c) || !may(server, home, c)) continue;
             camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble()), 0, 0, 0, 0));
             tell(server, List.of(c.id(), home.id()), "civ.lord_siege.begun", ChatFormatting.RED, Roamers.who(server, r), c.name());
+            RivalActs.holder(server, c.id()).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.lord_siege.yours", c.name()).withStyle(ChatFormatting.RED)));
         }
         for (Camp camp : List.copyOf(camps)) {
             camps.remove(camp);
@@ -275,6 +288,11 @@ public final class LordSieges {
         // The lord of a city that is lost has no home any more.
         w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
+        // A city players held is theirs no more.
+        RivalActs.holder(server, c.id()).ifPresent(t -> {
+            RivalCities.leave(server, c.id(), t.id(), 0, "taken by " + by.name());
+            RivalActs.tell(server, t, Notify.text("civ.lord_siege.lost", c.name(), lords.isEmpty() ? net.minecraft.network.chat.Component.literal(by.name()) : Roamers.who(server, lords.get(0))).withStyle(ChatFormatting.RED));
+        });
         RivalCity now = data.get(c.id()).orElseThrow();
         if (how.levels > 0 && !c.castle()) now = now.grown(Math.max(1, now.level() - how.levels), now.citizens(), now.buildings(), now.stock());
         now = now.withGarrison(Garrisons.of(now, Roster.NONE, w.day)).beaten(w.day);
