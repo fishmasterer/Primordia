@@ -305,6 +305,9 @@ public final class WildSpawnGameTests {
     /** Around noon a herd walks to water to drink. */
     @GameTest(template = "floor", batch = "rhythm_noon", timeoutTicks = 400)
     public static void herdWalksToWaterAtNoon(GameTestHelper helper) {
+        // The herd goes to the nearest water, so what other tests left standing or running round the arena goes first.
+        for (BlockPos b : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-15, -3, -15)), helper.absolutePos(new BlockPos(17, 3, 17))))
+            if (!helper.getLevel().getFluidState(b).isEmpty()) helper.getLevel().setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         helper.setBlock(new BlockPos(5, 1, 5), net.minecraft.world.level.block.Blocks.WATER);
         var herd = liveHerd(helper, 1, 4545, 6000);
         BlockPos water = helper.absolutePos(new BlockPos(5, 1, 5));
