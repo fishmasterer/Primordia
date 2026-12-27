@@ -578,4 +578,113 @@ public final class WeaponGameTests {
         helper.assertTrue(foe.getHealth() < 100 && foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Its bite holds");
         helper.succeed();
     }
+
+    // ---- shooters -------------------------------------------------------------------------------------------------------
+
+    /** Facing south from the north side, with a body that shoots from {@code part}, wearing a crafted shooter with this dart. */
+    private static ServerPlayer shooter(GameTestHelper helper, Piece dart, String part) {
+        CreatureGameTests.clearArena(helper);
+        ServerPlayer p = carver(helper);
+        Forms.set(p, Optional.of(shoots(part)));
+        PlayerShots.resetForTest(p);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 1.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        Weapon w = new Weapon(UUID.randomUUID(), Design.first(Piece.Family.SHOOTER).with(dart), Quality.PLAIN, "test", true, Optional.empty());
+        Weapons.forTest(p.server, p.getUUID(), b -> b.with(w));
+        helper.assertTrue(Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), ""), "Worn");
+        return p;
+    }
+
+    private static Genome shoots(String part) {
+        Genome g = armed();
+        if (part.contains("mouth")) g = g.withParts(g.parts().stream().filter(x -> !x.partId().contains("mouth_")).toList());
+        return GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:" + part).orElseThrow());
+    }
+
+    private static void shoot(GameTestHelper helper, ServerPlayer p, LivingEntity at) {
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at.position().add(0, at.getBbHeight() * .5, 0));
+        PlayerShots.trigger(p, false, true, true);
+        helper.assertTrue(PlayerShots.busy(p), "It fired");
+    }
+
+    private static double shotFor(ServerPlayer p) { return PlayerShots.made(p).orElseThrow().shooter().worth() * p.getAttributeValue(Attributes.ATTACK_DAMAGE); }
+
+    @GameTest(template = "floor", batch = "weapon_shooter")
+    public static void splintersAllLandUpCloseAndHeatThePart(GameTestHelper helper) {
+        ServerPlayer p = shooter(helper, Piece.SPLINTERS, "mouth_spitter");
+        LivingEntity cow = target(helper, 3.5, 4);
+        shoot(helper, p, cow);
+        double heat = PlayerShots.strain(p).heat(), want = 1.0 / PlayerShots.made(p).orElseThrow().shooter().rule().shots();
+        helper.assertTrue(Math.abs(heat - want) < 1e-6, "It heats by its own shots: " + heat + " of " + want);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(Math.abs(100 - cow.getHealth() - shotFor(p)) < .05, "All three land: " + (100 - cow.getHealth()) + " of " + shotFor(p));
+            helper.assertFalse(cow.hasEffect(MobEffects.POISON), "And it is no spit any more");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "weapon_shooter")
+    public static void aDartGoesThroughArmour(GameTestHelper helper) {
+        ServerPlayer p = shooter(helper, Piece.THORN_DART, "quill_back");
+        LivingEntity cow = target(helper, 3.5, 4.5);
+        cow.getAttribute(Attributes.ARMOR).setBaseValue(15);
+        shoot(helper, p, cow);
+        double hit = shotFor(p), want = hit - (hit - net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(cow, (float) hit, p.damageSources().mobAttack(p), 15, 0)) * .8;
+        helper.succeedWhen(() -> helper.assertTrue(Math.abs(100 - cow.getHealth() - want) < .06, "A fifth of the armour is ignored: " + (100 - cow.getHealth()) + " of " + want + ", bare " + hit));
+    }
+
+    @GameTest(template = "floor", batch = "weapon_shooter")
+    public static void aLumpSplashesAndKnocksOneOut(GameTestHelper helper) {
+        ServerPlayer p = shooter(helper, Piece.PELLET, "acid_sac");
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) for (int y = 4; y < 11; y++) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+        List<CreatureEntity> troops = new java.util.ArrayList<>();
+        for (double x : new double[]{3.5, 4.7}) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 5));
+            c.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            c.setNoAi(true);
+            c.enterBattle(1, false, false);
+            c.setHealth(.3f);
+            var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, 5));
+            c.moveTo(at.x, at.y, at.z, 0, 0);
+            troops.add(c);
+        }
+        LivingEntity far = target(helper, 6, 1);
+        shoot(helper, p, troops.getFirst());
+        helper.runAfterDelay(35, () -> {
+            helper.assertTrue(troops.stream().filter(CreatureEntity::isKnockedOut).count() == 1 && troops.stream().allMatch(CreatureEntity::isAlive), "One is out cold and the other on its last legs: "
+                    + troops.stream().map(c -> c.isKnockedOut() + " " + c.getHealth()).toList());
+            helper.assertTrue(troops.stream().allMatch(c -> c.isKnockedOut() || Math.abs(c.getHealth() - .3f) > 1e-4 || c.getHealth() <= 1), "Both were hit");
+            helper.assertTrue(far.getHealth() == 100, "Not what stands far off");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "weapon_shooter")
+    public static void aShooterNeedsAnOlderPartToShootFrom(GameTestHelper helper) {
+        ServerPlayer p = shooter(helper, Piece.SPLINTERS, "acid_sac");
+        Weapon w = PlayerShots.made(p).orElseThrow(), claw = give(p, Piece.LONG_HOOK);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, claw.id(), p.getUUID(), "") && Weapons.worn(p).size() == 2, "Claws go on as well");
+        for (Genome g : List.of(armed(), shoots("beam_organ"))) {
+            Forms.set(p, Optional.of(g));
+            helper.assertTrue(PlayerShots.made(p).isEmpty(), "A body with nothing to shoot from, or a beam, shoots without it");
+            Weapons.act(p, Act.TAKE_OFF, w.id(), Util.NIL_UUID, "");
+            helper.assertFalse(Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), ""), "And can't put it on");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_shooter")
+    public static void aCompanionShootsWithIt(GameTestHelper helper) {
+        ServerPlayer p = shooter(helper, Piece.THORN_DART, "acid_sac");
+        CreatureEntity c = companion(helper, p);
+        c.setGenome(shoots("acid_sac"));
+        c.setNoAi(true);
+        Weapon w = book(p).weapons().getFirst();
+        helper.assertTrue(Weapons.act(p, Act.WEAR, w.id(), c.getUUID(), "") && c.shooter().isPresent() && PlayerShots.made(p).isEmpty(), "Off its chief and on the companion");
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 1.5));
+        c.moveTo(at.x, at.y, at.z, 0, 0);
+        LivingEntity cow = target(helper, 3.5, 5.5);
+        double want = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * w.shooter().creature(dev.primordia.core.companion.Shot.ACID);
+        c.looseForTest(cow);
+        helper.succeedWhen(() -> helper.assertTrue(Math.abs(100 - cow.getHealth() - want) < .05, "One dart at its sac's pace: " + (100 - cow.getHealth()) + " of " + want));
+    }
 }
