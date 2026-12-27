@@ -95,20 +95,25 @@ public final class CivTests {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
                 case "contest" -> contest(p);
+                case "diamond" -> diamond(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
+                case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
+                case "bargain" -> bargain(p);
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
                 case "heroes" -> heroes(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
+                case "captives" -> captives(p);
+                case "loot" -> loot(p);
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
@@ -444,7 +449,7 @@ public final class CivTests {
         if (!c.size().atLeast(size)) {
             Set<TownBuilding> stands = EnumSet.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.TEMPLE);
             stands.addAll(c.buildings());
-            RivalCityData.get(server).put(c = c.grown(Math.max(c.level(), size.level), Math.max(c.citizens(), size.citizens), List.copyOf(stands), c.stock()));
+            RivalCityData.get(server).put(c = c.grown(Math.max(c.level(), size.level), Math.max(c.citizens(), size.citizens), List.copyOf(stands), c.stock()).mustered());
         }
         return RivalCityWorld.buildNow(Towns.levelOf(server, t), c.id());
     }
@@ -479,6 +484,14 @@ public final class CivTests {
         var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
         if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) to(p, dev.primordia.neoforge.tribe.Tribes.levelOf(p.server, dev.primordia.neoforge.tribe.Tribes.ledBy(p).orElseThrow()), totem.offset(0, 0, 3));
         return "A championship is open. Use your Totem";
+    }
+
+    private static String diamond(ServerPlayer p) {
+        Town t = anyTown(p);
+        claws(p);
+        give(p, net.minecraft.world.item.Items.DIAMOND, 8);
+        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), dev.primordia.core.weapon.CarvingRules.TOWN_TIER, "Redcrag");
+        return ready(p, t) + ". One of your three won weapons is of diamond";
     }
 
     private static String claws(ServerPlayer p) {
@@ -565,6 +578,27 @@ public final class CivTests {
             if (!taken.contains(q) && TownBuildings.raise(server, Towns.levelOf(server, t), t, new TownDraft.Entry(kind, q, false), true).isEmpty()) return;
     }
 
+    private static String townSheet(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        TribeSavedData tribes = TribeSavedData.get(server);
+        // Somebody has to be a builder with nothing to build, whatever the crews made of the newcomers.
+        Tribe tribe = tribes.get(t.id()).orElseThrow();
+        if (tribe.members().stream().noneMatch(m -> m.role().equals(Roles.BUILDER)))
+            tribe.members().stream().filter(m -> m.kin() && m.role().equals(Roles.IDLE)).findFirst().ifPresent(m -> tribes.put(tribe.withRole(m.id(), Roles.BUILDER)));
+        RivalCityData data = RivalCityData.get(server);
+        if (dev.primordia.neoforge.civ.rival.Governors.ledger(server, t).isEmpty()) {
+            RivalCity won = near(server, t, true, 0);
+            meet(server, t, won);
+            long today = TownSavedData.get(server).onlineDays(t.id());
+            data.put(data.standing(won.id(), t.id(), today).withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, today, false, true))));
+        }
+        RivalCity seen = near(server, t, false, 0);
+        meet(server, t, seen);
+        toHall(p, t);
+        return ready(p, t) + ". You stand at its Hall, and have seen " + seen.name() + " from outside";
+    }
+
     private static String citySheet(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = anyTown(p);
@@ -603,6 +637,35 @@ public final class CivTests {
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
         give(p, want, 4 * TradeRoute.CRATE);
         return "You are in " + c.name() + " with 4 crates of " + new ItemStack(want).getHoverName().getString();
+    }
+
+    private static String bargain(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = anyTown(p);
+        byDay(server);
+        RivalCityData data = RivalCityData.get(server);
+        List<RivalCity> ring = RivalCities.ensureRing(server, t).stream().map(data::get).flatMap(Optional::stream).toList();
+        Civilizations.ensure(server, ring);
+        List<RivalCity> free = ring.stream().filter(c -> c.dim().equals(t.hall().dim()) && RivalCities.holder(server, c.id()).isEmpty())
+                .sorted(Comparator.comparingDouble(c -> c.distanceTo(t.hall().x(), t.hall().z()))).toList();
+        RivalCity c = free.stream().filter(x -> Civilizations.isSeat(server, x.id()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT)
+                .flatMap(x -> built(server, t, x, CitySize.CITY).stream()).findFirst().orElseThrow(() -> new Refused("no capital found ground to stand on. Try Start as a new player"));
+        // The nearest capital of another side trades with it, and the nearest city besides is one to fight. Both must stand somewhere.
+        List<RivalCity> others = free.stream().filter(x -> !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
+        RivalCity enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst()
+                .orElseThrow(() -> new Refused("no other civilization is near. Try Start as a new player"));
+        others.stream().filter(x -> !x.id().equals(enemy.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst().ifPresent(x -> meet(server, t, x));
+        relation(server, t, c, 40);
+        meet(server, t, c);
+        meet(server, t, enemy);
+        RivalCities.addRelation(server, enemy.id(), t.id(), -40 - RivalCities.relation(server, enemy, t), "debug");
+        dev.primordia.neoforge.civ.rival.Bargains.forTestsTrade(server, c, enemy);
+        Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        if (!dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) throw new Refused(c.name() + " has no war and no end to trade to offer now. Try Start as a new player");
+        give(p, net.minecraft.world.item.Items.OAK_LOG, 4 * TradeRoute.CRATE);
+        give(p, net.minecraft.world.item.Items.WHEAT, 4 * TradeRoute.CRATE);
+        return "You are in " + c.name() + ", which trades with your enemy " + enemy.name();
     }
 
     /** The seat of the nearest civilization of more than one city that is still all its own, and another city of it. */
@@ -691,6 +754,34 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String captives(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.level() < 2).toList().forEach(b -> data.putBuilding(t.id(), b.finished(2)));
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c);
+        return ready(p, t) + ". You have 6 captives from " + c.name() + " with you, and 4 are in the Jail";
+    }
+
+    private static String loot(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        int out = 110;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + out, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, c.id(), t.id(), at.getX() + 30, at.getZ());
+        return "An army of " + c.name() + " is 30 blocks east of you";
     }
 
     private static String heroes(ServerPlayer p) {

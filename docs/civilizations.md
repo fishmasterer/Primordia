@@ -38,7 +38,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 
 ## The war map
 
-The Hall's Realm tab has a War map page. It is the War tab of the Atlas (`docs/atlas.md`), so any Atlas shows it too.
+The town sheet has a War map page under Your town. It is the War tab of the Atlas (`docs/atlas.md`), so any Atlas shows it too.
 
 - **On the map**: each side's borders in its colour, met cities, rumours, roads, other towns, the members who are on, plans, and
   crossed swords where a siege or raid is due. Tribes, wellsprings and Claim Posts stay on the Map tab.

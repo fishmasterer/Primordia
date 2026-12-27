@@ -43,7 +43,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
     public static CitySheet of(RivalCity c, long today) {
         int fit = c.guards(today), away = c.roster().away(today);
         return new CitySheet((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), (int) Math.round(PreachRules.mood(c, today)),
-                fit, c.guardsAtMost() - fit - away, GuardRules.militia(fit), c.roster().garrison().size() - c.roster().army().map(a -> a.squads().size()).orElse(0), away);
+                fit, c.roster().size() - fit - away, GuardRules.militia(fit), c.roster().garrison().size() - c.roster().army().map(a -> a.squads().size()).orElse(0), away);
     }
 
     /** Whether a town knows a city's true numbers: it holds it, the city is Friendly, a member was there lately, or its people told ({@link CrowdTalk}). */
@@ -70,12 +70,12 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
                 "  Go there, or become Friendly, to learn its numbers. Ask three of its people and they stay on the card longer");
     }
 
-    String food() {
+    public String food() {
         if (foodDays <= 0) return "starving";
         return foodDays < MoodValue.FOOD_LOW_DAYS.get() ? "hungry" : foodDays >= MoodValue.FOOD_GOOD_DAYS.get() ? "well fed" : "fed";
     }
 
-    String strength() {
+    public String strength() {
         return garrison >= STRONG ? "strong" : garrison >= FAIR ? "fair" : "weak";
     }
 }

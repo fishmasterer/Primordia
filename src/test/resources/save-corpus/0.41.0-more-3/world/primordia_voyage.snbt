@@ -1,0 +1,159 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Breaker: {
+        Watched: [
+            "primordia:galaxy/140/1"
+        ]
+    },
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 50, 65, 33, 31, 31, 33],
+            Granted: 0,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/140/1",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 2,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        },
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 30, 30, 50, 6, 31, 19],
+            Granted: 0,
+            Lands: [],
+            Level: 0,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        0.0d,
+                        0.0d,
+                        0.0d
+                    ],
+                    Team: [I; 838943775, -1054258895, -1212016352, 39646032]
+                }
+            ],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/gametest-push15953/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "air",
+                    Team: [I; 838943775, -1054258895, -1212016352, 39646032]
+                },
+                {
+                    Day: 0L,
+                    Gauge: "heat",
+                    Team: [I; 838943775, -1054258895, -1212016352, 39646032]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        45dce5cb-d8db-436f-8c2a-4b8bfd519724: [
+            "corsair",
+            "ring2",
+            "outpost"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-rough/0",
+            Player: [I; -1575800690, 741033728, -1490142336, -1451393933]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-push15953/0",
+            Player: [I; 81950758, -1446165061, -1711104800, 2038922927]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-species-tools9470/0",
+            Player: [I; -167827857, -317833008, -1930710998, -409972699]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 0,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        3201441f-c129-4931-b7c2-1920025cf350: {
+            Dim: "minecraft:overworld",
+            Pos: -2115873481555173435L
+        }
+    },
+    Plates: {},
+    Plots: [],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -370544086, 627919516, -1369626725, -1680436554],
+                    Charge: 40,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|cloud_seeder,vaporiser,ember_strike,frost_comet|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 1,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 81950758, -1446165061, -1711104800, 2038922927]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

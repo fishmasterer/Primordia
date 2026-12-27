@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 
 /**
  * The Vehicle Workshop (research 5, "Vehicles"): a town member uses it to design a vehicle from parts, pays the
- * vanilla materials in person, and it is built in 2 minutes (light) or 4 (heavy), then set down in front of it. It
+ * vanilla materials, and it goes up on the pad before the block ({@link Pads}), where it is changed and mended too. It
  * works once the town has a finished Workshop building.
  */
 public class VehicleWorkshopBlock extends BaseEntityBlock {
@@ -67,7 +67,17 @@ public class VehicleWorkshopBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+        Direction facing = ctx.getHorizontalDirection().getOpposite();
+        // A player's own game asks nothing: the server says whether it stays, and why not.
+        if (ctx.getLevel() instanceof ServerLevel level && ctx.getPlayer() instanceof ServerPlayer p && !Vehicles.mayPlace(p, level, ctx.getClickedPos(), facing)) return null;
+        return defaultBlockState().setValue(FACING, facing);
+    }
+
+    /** In a town the builders set to work on the ground of its pad. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity by, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, by, stack);
+        if (level instanceof ServerLevel sl && by instanceof ServerPlayer p && sl.getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be) be.clearFor(p);
     }
 
     @Override

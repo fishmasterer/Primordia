@@ -14,6 +14,7 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.ThreatRules;
+import dev.primordia.core.anim.Ebb;
 import dev.primordia.core.anim.Eased;
 import dev.primordia.core.companion.StuckLadder;
 import dev.primordia.core.companion.StuckLadder.Step;
@@ -48,6 +49,7 @@ public final class FoundationSystemsTests {
         easedLossHoldsATrail();
         easedGainLeadsWithATrail();
         easedFlashFades();
+        ebbFadesAwayInsteadOfDropping();
         statusShowsTheMostUrgent();
         statusRoundTrips();
         crowdCapsNearbyCalls();
@@ -239,7 +241,7 @@ public final class FoundationSystemsTests {
         var body = List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM);
         var ravager = ApexMoves.moves(Signature.CHARGES, body);
         check("the Ravager ploughs, whirls and kicks up dust instead of stomping", ravager.containsAll(List.of(Kind.FURROW, Kind.WHIRL, Kind.DUST_KICK, Kind.GORE_SWEEP, Kind.TAIL_SLAM))
-                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s == Signature.DIVE_RAKE || s == Signature.HEAVIEST).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
+                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s == Signature.HEAVIEST).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
         var arms = List.of(Kind.SNAP, Kind.POUNCE, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE, Kind.QUILL_FAN, Kind.TAIL_SLAM);
         var stalker = ApexMoves.moves(Signature.AMBUSH, arms);
         var colossus = ApexMoves.moves(Signature.WHITEOUT, arms);
@@ -284,6 +286,29 @@ public final class FoundationSystemsTests {
         for (int i = 1; i < 3; i++) gaps &= ApexMoves.ERUPT_RINGS[i] - ApexMoves.ERUPT_RINGS[i - 1] - 2 * ApexMoves.ERUPT_HALF_WIDTH >= 1.6 && ApexMoves.HERD_LANES[i] - ApexMoves.HERD_LANES[i - 1] - 2 * ApexMoves.HERD_HALF_WIDTH >= 1.6;
         check("there is room for a player between two rings of fire and between two lanes", gaps);
         check("its rings can't be jumped but the heavy stomp can, early", !dev.primordia.core.companion.EvadeRules.hopClears(Kind.ERUPT) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.HEAVY_STOMP) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.SHELL_DROP));
+        // The last three of the planets.
+        var gloam = ApexMoves.moves(Signature.FALSE_LIGHTS, List.of(Kind.SNAP));
+        var highwing = ApexMoves.moves(Signature.STORMCIRCLE, List.of(Kind.SNAP, Kind.CHARGE));
+        var keeper = ApexMoves.moves(Signature.REFORGED, List.of(Kind.SNAP, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE));
+        check("Gloamjaw, Highwing and the Keeper have attacks of their own too", gloam.equals(List.of(Kind.HOOD, Kind.SPORES, Kind.LURE, Kind.SNAP)) && highwing.equals(List.of(Kind.FEATHERS, Kind.GALE, Kind.SNAP, Kind.CHARGE))
+                && keeper.equals(List.of(Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.SNAP)) && ApexMoves.charges(Signature.STORMCIRCLE) && !ApexMoves.charges(Signature.FALSE_LIGHTS) && !ApexMoves.charges(Signature.REFORGED));
+        check("the Keeper ends with a move each of three others", Signature.REFORGED.moves(keeper).stream().skip(1).noneMatch(keeper::contains) && cinder.contains(Kind.EMBERS) && warden.contains(Kind.STILTS) && rime.contains(Kind.HEAVY_STOMP));
+        check("from ten blocks off they lure, dive and send fire", BossMoves.next(fight(gloam, -1, 1, false, false, 10, null), k -> true).move() == Kind.LURE && BossMoves.next(fight(highwing, -1, 1, false, false, 10, null), k -> true).move() == Kind.CHARGE
+                && BossMoves.next(fight(keeper, -1, 1, false, false, 10, null), k -> true).move() == Kind.FORGE_LINE);
+        check("a crowd is blown away, or steamed", BossMoves.next(fight(highwing, -1, 3, true, false, 2, null), k -> true).move() == Kind.GALE && BossMoves.next(fight(keeper, -1, 3, true, false, 2, null), k -> true).move() == Kind.QUENCH);
+        check("someone shooting gets caps or fire back", BossMoves.answer(gloam, 13, k -> true) == Kind.SPORES && BossMoves.answer(keeper, 12, k -> true) == Kind.FORGE_LINE && BossMoves.answer(keeper, 16, k -> true) == Kind.CHARGE);
+        check("a step aside clears the hood's strike and not its reach", MoveRules.hits(Kind.HOOD, 0, 0, 5.5, 0, 0.8, 0.3, true) && !MoveRules.hits(Kind.HOOD, 0, 1.7, 3, 0, 0.8, 0.3, true));
+        check("the caps leave a way out", ApexMoves.CAP_ARMS_TICKS * walk > ApexMoves.CAP_TREAD + 0.6 && ApexMoves.CAP_SCATTER * 0.6 * 2 * Math.sin(Math.PI / (ApexMoves.CAPS - 1)) > 2 * ApexMoves.CAP_TREAD + 0.6);
+        check("no two blows, gusts or cuts come while the last still protects", Math.min(ApexMoves.LAST_BEAT_TICKS, Math.min(ApexMoves.GUST_GAP_TICKS, ApexMoves.FEATHER_STICKS_TICKS)) > 10 && ApexMoves.LAST_BEAT_TICKS > MoveRules.AIM_LOCK_HEAVY);
+        check("the bend shows in time to walk off it", ApexMoves.CRACK_SHOWS / ApexMoves.CRACK_SPEED * walk > ApexMoves.CRACK_HALF_WIDTH + 0.3);
+        // The first of the other Overworld lands.
+        var tyrant = ApexMoves.moves(Signature.SINKHOLE, List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM));
+        check("the Dunesting Tyrant stings, clamps and swims, and doesn't charge", tyrant.equals(List.of(Kind.STING, Kind.CLAMP, Kind.SAND_SWIM, Kind.SNAP, Kind.GORE_SWEEP, Kind.TAIL_SLAM)) && !ApexMoves.charges(Signature.SINKHOLE));
+        check("from ten blocks off it swims up, and shooters get the same", BossMoves.next(fight(tyrant, -1, 1, false, false, 10, null), k -> true).move() == Kind.SAND_SWIM && BossMoves.answer(tyrant, 10, k -> true) == Kind.SAND_SWIM);
+        check("there is time to walk out from under the sting", ApexMoves.STING_HANGS * walk > ApexMoves.STING_RADIUS + 0.3);
+        check("its second snap comes after the first has stopped protecting", ApexMoves.CLAMP_GAP_TICKS > 10 && ApexMoves.CLAMP_GAP_TICKS > MoveRules.AIM_LOCK_HEAVY);
+        check("nobody waits for ever for it to come up", ApexMoves.lasts(Kind.SAND_SWIM) + 4 < MoveRules.LEAP_TIMEOUT_TICKS && ApexMoves.lasts(Kind.SINKHOLE) + 4 < MoveRules.LEAP_TIMEOUT_TICKS);
+        check("running, one can outpace the sliding sand", ApexMoves.SINK_PULL / (1 - 0.546) / ApexMoves.SINK_EVERY_TICKS < 0.2);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);
@@ -513,6 +538,22 @@ public final class FoundationSystemsTests {
         check("while the bar fills up toward it", e.shown() > 0.2 && e.shown() < 0.9);
         for (long t = 32; t < 2000; t += 16) e.update(0.9, t);
         check("bar and trail meet", near(e.shown(), 0.9) && near(e.trail(), 0.9));
+    }
+
+    static void ebbFadesAwayInsteadOfDropping() {
+        Ebb e = new Ebb();
+        check("it comes on as told", near(e.update(1, 1000), 1));
+        double before = 1, most = 0;
+        for (long t = 1016; t <= 1160; t += 16) {
+            double now = e.update(0, t);
+            most = Math.max(most, before - now);
+            before = now;
+        }
+        check("no frame drops far", most < 0.08);
+        check("a moment later it is still there", before > 0.4 && before < 0.7);
+        check("it comes back from where it was, with no dip", e.update(0.9, 1192) == 0.9);
+        for (long t = 1208; t <= 4000; t += 16) e.update(0, t);
+        check("and in the end it is gone", e.update(0, 4016) == 0);
     }
 
     static void easedFlashFades() {

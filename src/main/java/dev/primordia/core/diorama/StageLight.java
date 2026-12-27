@@ -28,12 +28,18 @@ public record StageLight(double[] fill, double[] key, double[] rim, double[] gro
             case NIGHT -> new StageLight(rgb(0.25, 0.30, 0.46), rgb(0.27, 0.33, 0.50), rgb(0.32, 0.45, 0.80), rgb(0.33, 0.40, 0.60), 0.35, 1.15);
         };
         return switch (setting) {
-            case SEABED -> open.tinted(0.62, 0.95, 1.02, 0.9, 0.3);
+            // The floor keeps the warmth of sand: as blue as the rest it was taken for the water's surface.
+            case SEABED -> open.tinted(0.62, 0.95, 1.02, 0.9, 0.3).floored(open, 0.84, 0.86, 0.80);
             case CAVES -> open.tinted(0.72, 0.76, 0.84, 0.72, 0.5);
             case NETHER -> open.tinted(1.08, 0.72, 0.58, 0.85, 0.4);
             case END -> open.tinted(0.88, 0.82, 1.0, 0.85, 0.35);
             default -> open;
         };
+    }
+
+    /** The same lamps with the ground of {@code open} in a colour of its own. */
+    private StageLight floored(StageLight open, double r, double g, double b) {
+        return new StageLight(fill, key, rim, times(open.ground, rgb(r, g, b)), shadow, glow);
     }
 
     /** The same lamps through coloured air, with the ground {@code floor} as bright and the glow at least {@code glow}. */

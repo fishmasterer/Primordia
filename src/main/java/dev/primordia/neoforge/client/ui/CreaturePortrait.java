@@ -68,6 +68,11 @@ public final class CreaturePortrait {
         draw(g, who.genome(), who.rig(), who.body(), 0, 0, size, size, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
     }
 
+    /** The same in a square centred on (cx, cy) of a picture that is cut off by whoever makes it ({@link Pictures}). */
+    public static void face(GuiGraphics g, Genome genome, int cx, int cy, int size) {
+        draw(g, genome, rig(genome), TroopBody.NONE, cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
+    }
+
     /** How far the front of a body reaches on a picture: its middle, its width and height, and how high its face is, in blocks. */
     private record Reach(float x, float y, float w, float h, float face) {
         /** How much of a body's length counts as its front. */
@@ -118,11 +123,11 @@ public final class CreaturePortrait {
                              boolean floor, FaceInput face, boolean fill, boolean cut) {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
-        CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
         var look = CreatureLooks.get(genome, rig, body);
+        CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT, look.lift());
         List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look.look(), face);
 
-        double size = Math.max(genome.spineLength() + 0.6, Math.max(rig.bodyHeight() + genome.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
+        double size = rig.viewSize();
         float scale = (float) (Math.min(x1 - x0, y1 - y0) * 0.85 / size);
         float cx = (x0 + x1) / 2;
         // Stand the feet a little above the bottom edge so the floor disc shows.

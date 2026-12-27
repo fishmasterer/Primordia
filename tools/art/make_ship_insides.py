@@ -22,6 +22,7 @@ COLOURS = {
 }
 LAMPS = {"iron": 0xFFF1DC, "dome": 0xE6F6FF, "parlour": 0xFFF6E0, "lantern": 0xFBFBF4, "works": 0xFFD08A}
 SCREENS = {"iron": 0x7CC8D8, "dome": 0x5CC4E8, "parlour": 0x8AD8D0, "lantern": 0x58E0D0, "works": 0x66D4F0}
+LIVE = ("outside", "cargo", "journey")  # the wall screens (Inside.Detail)
 HEIGHTS = ("ship_wall_low", "ship_wall", "ship_wall_high")
 DECKS = ("ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine")
 TURNS = (("north", 0), ("east", 90), ("south", 180), ("west", 270))
@@ -140,23 +141,17 @@ def floors(r, n, c):
     t.save("ship_lamp_" + n)
 
 
-def screens(r, n, c):
+def gauges(r, n, c):
+    """Two round dials over a row of switches: what a bank of instruments shows where no screen has anything to tell."""
     g, I = SCREENS[n], c["INK"]
-    dim = lambda k: sum(int((g >> s & 255) * k) << s for s in (16, 8, 0))
-    t = r.Tile(dim(0.14), 1, 52)
+    t = r.Tile(c["CHAR_DARK"], 2, 52)
     q = random.Random(n)
-    if n == "works":  # four small ones
-        for x0 in (0, 8):
-            for y0 in (0, 8):
-                t.box(x0, y0, x0 + 7, y0 + 7, I).box(x0 + 1, y0 + 1, x0 + 6, y0 + 6, dim(0.3 + 0.2 * q.random()))
-                for y in (2, 4, 6): t.box(x0 + 1, y0 + y - 1, x0 + 1 + q.randrange(2, 6), y0 + y - 1, g)
-    else:
-        for y in range(2, 15, 2): t.box(2, y, 2 + q.randrange(3, 7), y, dim(0.7))
-        x0 = 10 if n != "dome" else 3
-        t.box(x0, 3, x0 + 4, 8, dim(0.35))
-        for x in range(5): t.box(x0 + x, 8 - q.randrange(1, 6), x0 + x, 8, g)
-        t.box(x0, 11, x0 + 4, 11, g).box(x0, 13, x0 + 2, 13, c["ORANGE"])
-        if n == "lantern": t.box(0, 7, 15, 8, I)
+    for x0 in (1, 9):
+        t.box(x0 + 1, 1, x0 + 4, 6, c["CREAM_LIGHT"]).box(x0, 2, x0 + 5, 5, c["CREAM_LIGHT"]).box(x0 + 2, 2, x0 + 3, 2, c["SEAM"]).box(x0 + 1, 4, x0 + 1, 4, c["SEAM"]).box(x0 + 4, 4, x0 + 4, 4, c["ORANGE"])
+        dx = q.choice((-1, 0, 1))
+        t.box(x0 + 2, 4, x0 + 3, 4, I).box(x0 + 2 + dx, 3, x0 + 2 + dx, 3, I)
+    for i, x in enumerate((1, 4, 7, 10, 13)): t.box(x, 9, x + 1, 12, I).box(x, 9 if q.random() < 0.6 else 11, x + 1, 10 if q.random() < 0.6 else 12, c["CREAM_DARK"])
+    for i, x in enumerate((2, 6, 10, 13)): t.box(x, 14, x, 14, (g, c["ORANGE"], g, c["CREAM_DARK"])[i])
     t.save("ship_screen_" + n)
 
 
@@ -178,11 +173,11 @@ def swatches(r, n, c):
 
 
 def box(x0, y0, z0, x1, y1, z1, colour, shade=True):
-    """A box of one of the maker's colours, or with its screen on its face."""
-    i = SWATCH.index("INK" if colour == "SCREEN" else colour)
+    """A box of one of the maker's colours, or with its gauges or its picture on its face."""
+    i = SWATCH.index("INK" if colour in ("SCREEN", "PICTURE") else colour)
     uv = [i % 4 * 4 + 0.2, i // 4 * 4 + 0.2, i % 4 * 4 + 3.8, i // 4 * 4 + 3.8]
     faces = {f: {"texture": "#kit", "uv": uv} for f in ("north", "south", "east", "west", "up", "down")}
-    if colour == "SCREEN": faces["north"] = {"texture": "#screen", "uv": [0, 0, 16, 16]}
+    if colour in ("SCREEN", "PICTURE"): faces["north"] = {"texture": "#" + colour.lower(), "uv": [0, 0, 16, 16]}
     if z1 >= 0 and z0 < 0: del faces["south"]  # against the wall
     e = {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": faces}
     if colour in ("SCREEN", "LAMP"): e["neoforge_data"] = {"block_light": 13, "sky_light": 13}
@@ -190,12 +185,48 @@ def box(x0, y0, z0, x1, y1, z1, colour, shade=True):
     return e
 
 
-def screen(n, h):
-    if n == "iron": return [box(2, 3, -1.5, 14, 13, 0, "CREAM_DARK"), box(3, 6, -1.8, 10, 12, -1.5, "SCREEN"), box(11, 6, -2, 13, 12, -1.5, "SEAM"), box(3, 4, -2, 13, 5, -1.5, "CHAR"), box(1, 14, -1, 15, 15, 0, "ORANGE")]
-    if n == "dome": return [box(3, 1, -2.5, 13, 15, -1.2, "CREAM"), box(4, 3, -2.8, 12, 14, -2.5, "SCREEN"), box(7, 6, -1.2, 9, 10, 0, "CHAR"), box(5, 1.5, -2.9, 6, 2.5, -2.5, "ORANGE"), box(10, 1.5, -2.9, 11, 2.5, -2.5, "HIDE")]
-    if n == "parlour": return [box(0, 3, -1.5, 16, 14, 0, "CHAR"), box(1, 4, -1.8, 15, 13, -1.5, "SCREEN"), box(0, 1, -2.5, 16, 3, 0, "CREAM")]
-    if n == "lantern": return [box(3, 0, -2, 13, 16, 0, "CREAM"), box(4, 8.5, -2.3, 12, 15, -2, "SCREEN"), box(4, 1, -2.3, 12, 7, -2, "SCREEN"), box(1, 3, -1, 2, 13, 0, "LAMP")]
-    return [box(1, 1, -1, 15, 15, 0, "CHAR_DARK"), box(1.5, 1.5, -2, 14.5, 14.5, -1, "SCREEN"), box(0, 15, -2.5, 16, 16, 0, "ORANGE"), box(0, 0, -2.5, 16, 1, 0, "ORANGE")]
+def live(n, h):
+    """The frame of a wall screen, which goes on over the block beside it. What it shows is drawn in the game (PanelRenderer.java)."""
+    k = {"iron": "CREAM_DARK", "dome": "CREAM", "parlour": "CHAR", "lantern": "CREAM", "works": "CHAR_DARK"}.get(n, "CHAR")
+    return [box(0, -1.2, -1, 16, 17.2, 0, k), box(0, -1.8, -1.6, 16, -0.6, 0, "ORANGE" if n in ("iron", "works") else "CHAR_LIGHT"), box(0, 16.6, -1.6, 16, 17.8, 0, "CHAR_LIGHT")]
+
+
+def shelf(n, h):
+    """A shelf with a rail and a few of the crew's things on it: books, a mug, a box."""
+    k = {"iron": "METAL", "dome": "CREAM", "parlour": "WOOD_LIGHT", "lantern": "CREAM_DARK"}.get(n, "WOOD")
+    out = [box(0.5, 2, -4, 15.5, 3, 0, k), box(0.5, 4.6, -4, 15.5, 5.1, -3.6, "CHAR_LIGHT"), box(0.5, 3, -4, 1, 5.1, -3.5, "CHAR_LIGHT"), box(15, 3, -4, 15.5, 5.1, -3.5, "CHAR_LIGHT"), box(1, 14, -0.8, 15, 14.6, 0, k)]
+    x = 1.6
+    for w, y, c in ((1.2, 6.5, "ORANGE"), (1, 7, "HIDE"), (1.4, 6, "CREAM_LIGHT"), (0.9, 7.2, "WOOD"), (1.2, 6.3, "CHAR_LIGHT")):
+        out.append(box(round(x, 2), 3, -3.2, round(x + w, 2), 3 + y, -0.4, c)); x += w + 0.1
+    return out + [box(8.6, 3, -3, 10.8, 5.8, -0.9, "CREAM_LIGHT"), box(10.8, 3.8, -2.2, 11.4, 5.2, -1.7, "CREAM_LIGHT"), box(12, 3, -3, 14.6, 6.4, -0.6, "WOOD"), box(12, 5, -3.2, 14.6, 5.5, -3, "ORANGE")]
+
+
+def burst(n, h):
+    """A panel a hit blew open: a scorched hole with its cover bent off, torn cables and a red light behind."""
+    return [box(1.5, 1.5, -0.6, 14.5, 14.5, 0, "INK"), box(3, 3, -0.9, 13, 13, -0.6, "CHAR_DARK"), box(5.5, 6, -1.1, 10.5, 10, -0.9, "ORANGE_DARK", False), box(6.8, 7.2, -1.3, 9.2, 8.8, -1.1, "LAMP"),
+            box(0.5, 2, -3.4, 2.5, 13, 0, "CHAR_LIGHT"), box(13.5, 5, -4.4, 15.5, 14.5, 0, "CHAR_LIGHT"), box(3, 13.5, -2.6, 12, 15.5, 0, "CHAR_LIGHT"), box(4, 0.5, -1.8, 9, 2.4, 0, "CHAR_LIGHT"),
+            box(4, 1.5, -2.6, 4.8, 9, -1.8, "ORANGE"), box(7.2, 3.5, -3, 8, 8, -2.2, "METAL"), box(10.4, 2.2, -2.4, 11.2, 11, -1.6, "ORANGE"), box(10.4, 1.4, -4, 11.2, 2.2, -1.6, "ORANGE")]
+
+
+def picture(n, h):
+    """A framed view of a world over the sea, a different sky for each maker."""
+    k = {"iron": "METAL", "dome": "WOOD_LIGHT", "parlour": "WOOD_LIGHT", "lantern": "CHAR", "works": "WOOD"}.get(n, "WOOD")
+    return [box(1.5, 2.5, -1, 14.5, 13.5, 0, k), box(2.5, 3.5, -1.2, 13.5, 12.5, -1, "PICTURE")]
+
+
+def pictures(r, n, c):
+    sky = {"iron": (0xD88A5A, 0xF0C080), "dome": (0x3A6EA8, 0x8CC4E4), "parlour": (0x5A4A8A, 0xD898B0), "lantern": (0x163048, 0x3C8C98), "works": (0x7A2E22, 0xE8A040)}[n]
+    mix = lambda a, b, k: sum(int((a >> s & 255) * (1 - k) + (b >> s & 255) * k) << s for s in (16, 8, 0))
+    t = r.Tile(sky[0], 0, 53)
+    for y in range(10): t.box(0, y, 15, y, mix(sky[0], sky[1], y / 9))
+    t.box(10, 1, 12, 5, 0xF4E8D0).box(9, 2, 13, 4, 0xF4E8D0).box(12, 2, 13, 4, 0xC8B498)  # its moon
+    q, top = random.Random(n + "hills"), 8
+    for x in range(16):
+        top = max(5, min(9, top + q.choice((-1, 0, 0, 1))))
+        t.box(x, top, x, 10, mix(sky[0], 0x101820, 0.6))
+    for y in range(11, 16): t.box(0, y, 15, y, mix(sky[1], 0x103040, 0.35 + (y - 11) * 0.1))
+    for i in range(6): t.box(q.randrange(1, 12), 11 + i % 5, q.randrange(12, 15), 11 + i % 5, mix(sky[1], 0xFFFFFF, 0.25)) if i % 2 else None
+    t.save("ship_picture_" + n)
 
 
 def locker(n, h):
@@ -384,19 +415,20 @@ def make(r):
     turned = lambda model, y: {"model": tex(model), **({"y": y} if y else {})}
 
     def fixed(name, n, elements):
-        r.write("models/block", name, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"kit": tex("ship_kit_" + n), "screen": tex("ship_screen_" + n), "particle": tex("ship_kit_" + n)}, "elements": elements})
+        r.write("models/block", name, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"kit": tex("ship_kit_" + n), "screen": tex("ship_screen_" + n), **({"picture": tex("ship_picture_" + n)} if "_picture_" in name else {}), "particle": tex("ship_kit_" + n)}, "elements": elements})
 
     for n in STYLES:
         c = COLOURS[n]
-        walls(r, n, c); floors(r, n, c); screens(r, n, c); swatches(r, n, c)
+        walls(r, n, c); floors(r, n, c); gauges(r, n, c); pictures(r, n, c); swatches(r, n, c)
         for h in HEIGHTS:
-            for d, of in (("screen", screen), ("locker", locker), ("pipes", pipes)): fixed(f"{h}_{d}_{n}", n, of(n, h))
+            for d, of in (("live", live), ("shelf", shelf), ("picture", picture), ("burst", burst), ("locker", locker), ("pipes", pipes)):
+                if d not in ("live", "shelf", "picture", "burst") or h == "ship_wall": fixed(f"{h}_{d}_{n}", n, of(n, h))
             for left in (True, False): fixed(f"{h}_rim_{'left' if left else 'right'}_{n}", n, rim(n, h, left))
         for d in ("pipes", "locker"): fixed(f"ship_ceiling_{d}_{n}", n, under(n, d))
         for p in range(9): fixed(f"ship_window_{p}_{n}", n, frame(n, p))
     c = {k: getattr(r, k) for k in keep}  # nobody's, for a plain ship's
     LAMPS["plain"], SCREENS["plain"] = 0xF4F6EE, 0x6AE8D8
-    screens(r, "plain", c); swatches(r, "plain", c)
+    gauges(r, "plain", c); swatches(r, "plain", c); fixed("ship_wall_live_plain", "plain", live("plain", "ship_wall")); fixed("ship_wall_burst_plain", "plain", burst("plain", "ship_wall"))
     made = {n: fittings(n) for n in SIX}
     for name in made["plain"]:
         for n in SIX: fixed(name + "_" + n, n, made[n][name])
@@ -412,8 +444,11 @@ def make(r):
             for d, y in TURNS:
                 parts.append({"when": {"facing": d, "style": n}, "apply": turned(f"{h}_near_{n}", y)})
                 parts.append({"when": {"facing": d, "other": n}, "apply": turned(f"{h}_far_{n}", y)})
+                if h == "ship_wall":  # screens, shelves and pictures are only ever at eye height
+                    parts += [{"when": {"facing": d, "style": n, "detail": what}, "apply": turned(f"{h}_live_{n}", y)} for what in LIVE] + [{"when": {"facing": d, "style": n, "detail": "burst"}, "apply": turned(f"{h}_burst_{n}", y)}]
+                    if n != "plain": parts += [{"when": {"facing": d, "style": n, "detail": what}, "apply": turned(f"{h}_{what}_{n}", y)} for what in ("shelf", "picture")]
                 if n != "plain":
-                    for what in ("screen", "locker", "pipes", "rim_left", "rim_right"):
+                    for what in ("locker", "pipes", "rim_left", "rim_right"):
                         parts.append({"when": {"facing": d, "style": n, "detail": what}, "apply": turned(f"{h}_{what}_{n}", y)})
         r.write("blockstates", h, {"multipart": parts})
     for n in SIX:

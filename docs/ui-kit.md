@@ -87,7 +87,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `CREATURE` | Tide Pool and Creature stages: status card, body editor, specimen and hatch screens, the journal | sea-slate, gold hairline, teal plate |
 | `TRIBE` | Tribe stage: Totem, team screen, the journal | smoked wood, lighter carved-wood cards, painted teal and red band, ochre plate |
 | `CIV` | Civilization stage: Town Hall, towns, offers, Atlas, the journal | dressed sandstone, cream cards, brass rule, navy plate |
-| `WORKSHOP` | the Vehicle Workshop's editor in the Civilization stage (`make_ui_workshop.py`) | nailed oak boards, parchment rows and buttons, a red ribbon |
+| `WORKSHOP` | the paint card of the Vehicle Workshop's editor (`make_ui_workshop.py`); the rest of it is thin | nailed oak boards, parchment buttons |
 | `VOYAGE` | the Shipyard; Voyage stage: colonies, hails | blueprint glass, cyan dashed rule, sky plate |
 | `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
 | `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
@@ -208,6 +208,9 @@ HudAnim.flash("dna");                                           // milestone glo
 HudAnim.reset("dna");                                           // next value snaps (a new level starts empty)
 ```
 
+Anything drawn over the whole view, such as the dark edge under a roof at night, goes through `core.anim.Ebb` as well: a
+bar may drop at once, but an edge that did would blink out, so it fades.
+
 ## Toasts
 
 Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is
@@ -257,3 +260,29 @@ always play.
 - **Sizes settle.** `core/anim/Settle` grows a card at once and shrinks it only after half a second.
 - **Narration.** The look card and new toasts are read by the vanilla narrator through `core/text/Narration`, which
   skips repeats and bursts.
+
+## The Journal
+
+`client/JournalScreen` is a full screen, not a panel, and nothing in it opens a second menu.
+
+- **Picture:** `client/JournalScene` puts what is picked into an `EditorStage` scene. Only one stage may be open at a time, as
+  its textures have fixed names, so it closes the old one first.
+- **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town and Space (`Word`). Town and Space show only once
+  there is something in them. A word with several kinds of things on its shelf switches between them with small words above it.
+- **Shelf:** one row of tiles. Left and Right move along it.
+- **Groups:** what there is to say about the picked thing stands beside the picture, never on a sheet over it. At the top left
+  one big line with its bar (the goal, the bond, the standing), a line or two under it, then small groups (`JournalGroup`) down
+  the left and right. A group shows its first `brief` lines and a ">" when there is more; pressing its heading opens all of it in
+  the same column, and the wheel or Page Up and Down move it. New things to say are a group or a line in one, with the most
+  useful first; the screen drops lines from the longest group when a window is short. In a small window the groups are a row of
+  words with one open.
+- **Guide:** a lesson is acted out with short captions. Read it all brings its words, one paragraph at a time. A lesson with no
+  scene is read straight away.
+- **Search:** typing anywhere looks through every page. Esc goes back.
+- **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
+  clicks about at random and logs what throws.
+
+## The hall of the bargaining table
+
+`client/editor/Hall` is a lamplit room with a table and two bodies sat at it, drawn on an `EditorStage` behind `client/BargainScreen`.
+`lay` puts things on the table; the balance tips the scales and moves the ruler. Words lie straight on the picture, with one short list open at most.

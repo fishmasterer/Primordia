@@ -53,7 +53,7 @@ public final class TownsMenu {
 
     /** Button ids, as {@link #act} takes them. */
     public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode", ACTS = "acts", UNITE = "unite",
-            WAYS = "ways", WAYS_BACK = "ways_back", KEEP = "keep_look",
+            WAYS = "ways", WAYS_BACK = "ways_back", KEEP = "keep_look", SHEET = "sheet",
             TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw",
             WAR = "war", WAR_CITY = "war_city", SIEGE = "siege", PEACE = "peace";
 
@@ -161,6 +161,7 @@ public final class TownsMenu {
         lines.add("Your Atlas shows its place, its routes and how to win it.");
 
         List<Action> acts = new ArrayList<>();
+        acts.add(new Action(SHEET, Notify.text("civ.sheet.button").getString(), Notify.text("civ.sheet.button.tip").getString(), true));
         Optional<Town> holder = RivalCities.holder(server, c.id()).filter(h -> !h.equals(t.id())).flatMap(TownSavedData.get(server)::get);
         if (holder.isPresent()) {
             String name = holder.get().name();
@@ -304,6 +305,7 @@ public final class TownsMenu {
             return false;
         }
         Optional<RivalCity> city = RivalCityData.get(server).get(id);
+        if (action.equals(SHEET)) return TownSheets.openCity(p, mine.get(), target);
         if (action.equals(WAYS)) { open(p, target, true); return city.isPresent(); }
         if (action.startsWith(WAYS + ":")) {
             RivalTrait to = null;

@@ -1,0 +1,21 @@
+{
+    DataVersion: 1,
+    Towns: {
+        1b28aa6f-d899-4ac1-9e15-8e12b579da9e: {
+            Entries: [
+                {
+                    Ex: 3,
+                    Ez: 1,
+                    Kind: "statue",
+                    Quarter: "SOUTH_EAST"
+                }
+            ]
+        }
+    },
+    Wards: {
+        1b28aa6f-d899-4ac1-9e15-8e12b579da9e: {
+            Reserve: 150,
+            Wards: []
+        }
+    }
+}

@@ -18,7 +18,7 @@ public final class JournalSearch {
 
     /** What an item is, in the order equal scores are listed. */
     public enum Kind {
-        SPECIES("species"), PART("part"), GUIDE("guide"), LINEAGE("lineage"), RIVAL("rival"), CHRONICLE("chronicle");
+        SPECIES("species"), PART("part"), GUIDE("guide"), LINEAGE("lineage"), RIVAL("rival"), CHRONICLE("chronicle"), BUILT("built");
 
         public final String id;
 

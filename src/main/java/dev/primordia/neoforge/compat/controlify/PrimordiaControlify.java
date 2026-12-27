@@ -73,8 +73,8 @@ import java.util.Optional;
  *   <li>Every Primordia key gets a controller binding that presses the key, under a "Primordia" category in
  *       Controlify's controls, and can be put on Controlify's radial menu. Default buttons are data-driven, in
  *       {@code assets/controlify/controllers/default_bind/default.json}.</li>
- *   <li>The body editor, the Shipyard and the journal get screen processors: see {@link EditorScreenProcessor},
- *       {@link ShipEditorScreenProcessor} and {@link JournalScreenProcessor}. The order, job and action wheels point with a stick
+ *   <li>The body editor, the Shipyard, the Vehicle Workshop and the journal get screen processors: see {@link EditorScreenProcessor},
+ *       {@link ShipEditorScreenProcessor}, {@link YardScreenProcessor} and {@link JournalScreenProcessor}. The order, job and action wheels point with a stick
  *       ({@link WheelScreenProcessor}); screens with clickable lists or maps open with the virtual mouse on
  *       ({@link PointerScreenProcessor}). The rest use plain focusable widgets, which Controlify navigates on its
  *       own.</li>
@@ -189,6 +189,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.editor.ShapeScreen.class, ShapeScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.YardScreen.class, YardScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(TownWheelScreen.class, s -> new WheelScreenProcessor<>(s, orders));
@@ -197,11 +198,12 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);
         for (Class<? extends Screen> c : java.util.List.of(CreaturesScreen.class, NestScreen.class, NestsScreen.class, NestWorkScreen.class, PlannerScreen.class,
-                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.MarketScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
+                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.MarketScreen.class, dev.primordia.neoforge.client.BargainScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
         pointer(ReadoutScreen.class);
         pointer(dev.primordia.neoforge.client.BattleMapScreen.class);
         pointer(GalaxyMapScreen.class);
         pointer(TownsScreen.class);
+        pointer(dev.primordia.neoforge.client.TownSheetScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);
         pointer(PartyScreen.class);

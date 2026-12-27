@@ -1,32 +1,31 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * The people of a rival city who are kept one by one: its garrison, squad by squad ({@link Garrisons}), and its four
  * voices, one of each {@link Voice.Role} in order.
  *
- * @param wounds for each squad that lost some in the field, the server day each of those places is filled again: by the hurt
- *               one, or by a new one in place of the dead
- * @param army   those of its squads that are out
+ * @param army those of its squads that are out
  */
-public record CityRoster(List<Squad> garrison, List<Voice> voices, Map<UUID, List<Long>> wounds, Optional<CityArmy> army) {
+public record CityRoster(List<Squad> garrison, List<Voice> voices, Optional<CityArmy> army) {
     public CityRoster {
         garrison = List.copyOf(garrison);
         voices = List.copyOf(voices);
-        wounds = Map.copyOf(wounds);
     }
 
-    /** A city that has nobody out and lost nobody. */
+    /** A city that has nobody out. */
     public CityRoster(List<Squad> garrison, List<Voice> voices) {
-        this(garrison, voices, Map.of(), Optional.empty());
+        this(garrison, voices, Optional.empty());
     }
 
     public Voice voice(Voice.Role role) {
@@ -34,31 +33,47 @@ public record CityRoster(List<Squad> garrison, List<Voice> voices, Map<UUID, Lis
     }
 
     public CityRoster withGarrison(List<Squad> squads) {
-        return new CityRoster(squads, voices, wounds, army);
+        return new CityRoster(squads, voices, army);
     }
 
     public CityRoster withArmy(Optional<CityArmy> a) {
-        return new CityRoster(garrison, voices, wounds, a);
+        return new CityRoster(garrison, voices, a);
     }
 
-    /** One more place of a squad is empty until a day. */
-    CityRoster withWound(UUID squad, long until) {
-        Map<UUID, List<Long>> all = new LinkedHashMap<>(wounds);
-        List<Long> of = new ArrayList<>(all.getOrDefault(squad, List.of()));
-        of.add(until);
-        all.put(squad, List.copyOf(of));
-        return new CityRoster(garrison, voices, all, army);
+    /** With one squad changed; one with nobody left in it is no more. */
+    CityRoster with(UUID squad, UnaryOperator<Squad> f) {
+        return withGarrison(garrison.stream().map(s -> s.id().equals(squad) ? f.apply(s) : s).filter(s -> s.size() > 0).toList());
     }
 
-    /** Without the wounds that are healed by {@code today}, and those of squads that are no more. */
-    CityRoster healed(long today) {
-        if (wounds.isEmpty()) return this;
-        Map<UUID, List<Long>> left = new LinkedHashMap<>();
+    /** One of a squad fell on {@code today}: dead, or hurt until {@code back}. */
+    public CityRoster fell(UUID squad, boolean killed, long today, long back) {
+        return withGarrison(new Roster(garrison).fell(squad, killed, today, back).stacks());
+    }
+
+    /** Up to {@code n} of a squad's hurt are somebody's captives: the city has lost them. */
+    public CityRoster captured(UUID squad, int n, long today) {
+        return withGarrison(new Roster(garrison).captured(squad, n, today).stacks());
+    }
+
+    /** With {@code n} of those at home who can fight hurt until a day. */
+    CityRoster hurtAtHome(int n, long until, long today) {
+        CityRoster now = this;
+        int left = n;
         for (Squad s : garrison) {
-            List<Long> still = wounds.getOrDefault(s.id(), List.of()).stream().filter(d -> d > today).toList();
-            if (!still.isEmpty()) left.put(s.id(), still);
+            int down = Math.min(left, s.fit(today));
+            if (down <= 0 || out(s.id())) continue;
+            List<Long> hurt = new ArrayList<>(s.hurt());
+            hurt.removeIf(d -> d <= today);
+            hurt.addAll(Collections.nCopies(down, until));
+            now = now.with(s.id(), x -> x.withHurt(hurt));
+            left -= down;
         }
-        return left.equals(wounds) ? this : new CityRoster(garrison, voices, left, army);
+        return now;
+    }
+
+    /** Whoever is well again by {@code today} is no longer listed as hurt. */
+    CityRoster healed(long today) {
+        return withGarrison(garrison.stream().map(s -> SquadRules.healed(s, today)).toList());
     }
 
     /** Whether a squad is out. */
@@ -66,9 +81,14 @@ public record CityRoster(List<Squad> garrison, List<Voice> voices, Map<UUID, Lis
         return army.filter(a -> a.squads().contains(squad)).isPresent();
     }
 
-    /** How many places are empty on a day for what happened in the field. */
-    int lost(long today) {
-        return (int) garrison.stream().flatMap(s -> wounds.getOrDefault(s.id(), List.of()).stream().limit(s.size())).filter(d -> d > today).count();
+    /** Everyone it has, the hurt and those who are out among them. */
+    public int size() {
+        return garrison.stream().mapToInt(Squad::size).sum();
+    }
+
+    /** How many who can fight are at home. */
+    public int home(long today) {
+        return garrison.stream().filter(s -> !out(s.id())).mapToInt(s -> s.fit(today)).sum();
     }
 
     /** How many who can fight are out. */

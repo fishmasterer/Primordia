@@ -51,7 +51,7 @@ The good picked shows its price now and after the trade. Nothing happens until T
 sum out again, and refuses it if the prices have moved.
 
 - Goods come from and go to the player's bag and the holds of their town's vehicles within 48 blocks. Only plain stacks count, never a named one.
-- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, full again each morning,
+- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, and each morning closes half the gap to a full one,
   and what towns buy adds to it. All towns share it.
 - A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
   contracts, but the town's fund gets nothing for it.
@@ -83,11 +83,31 @@ about a quarter less than from flat prices: 5,600 in 24 days on a road, where it
 A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 100 to 240 on the first trip. Carrying that one
 good between the same two cities every day pays about a third of that a trip, and going round three goods, one a day, about three quarters.
 
+## Trade rank
+
+A player's profit in cities' markets adds up, and each rank does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept by `Markets`.
+The Market shows the rank under the player's name; point at it for what it gives and what the next one takes.
+
+| Rank | Profit | What it gives |
+| --- | --- | --- |
+| 1 | 500 | the Market shows what each good will cost tomorrow, if nobody trades there |
+| 2 | 2,500 | today's prices in every city the town has met, for Where to sell it |
+| 3 | 6,000 | 3% more for goods |
+| 4 | 12,000 | 5% more, instead |
+
+- **Profit** is what goods bring over what the player paid for them, before the world's money scale. The game remembers how many crates of each good they bought and for how much; those are sold
+  first. Any other crate is from home, and a sixth of what it brings counts. A deal at a loss takes nothing away, so a rank is never lost.
+- The game counts crates bought against crates sold, at the average paid for that good. It doesn't follow the items: crates bought and then eaten, lost or given away still count as bought,
+  so the next ones sold are measured against what those cost.
+- It belongs to the player, not the town. Only trades on the Market screen count, not crates handed over or carried by crews.
+- What rank 3 and 4 add is paid on top, not from the keeper's purse, together with a hero's selling talent, 12% at most, and never for goods bought in the same city that day.
+- **Pace**, from the sums of `TradePriceSim`: carrying goods between cities of level 2, one city a day, makes about 45 a day, and eight crates from home count for about 125. Both together take about 3, 15, 35 and 70 days.
+
 ## Saving
 
-World data `primordia_city_markets`, version 1, a file of its own: each city's stock, land goods, day, purse and what towns bought there; the
-caravans on the road; and the prices each player has seen. An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, land goods, day, purse and what towns bought there; the
+caravans on the road; the prices each player has seen; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 
-Left for later steps: goods from bound tribes, blockade, trade rank, the bargaining table.
+Left for later steps: goods from bound tribes, blockade. Deals of more than goods: "The bargaining table" in [city-dealings.md](city-dealings.md).

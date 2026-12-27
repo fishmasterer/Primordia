@@ -299,7 +299,7 @@ public final class RivalCities {
         RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
         return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
                 level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
-                start.buildings(), start.stock(), 0, 0, 0, -1, board.wants(), board.speciality(), today, today, false);
+                start.buildings(), start.stock(), 0, -1, board.wants(), board.speciality(), today, today, false);
     }
 
     /** A city's own species, drawn from its seed and the land it stands on, registered as a wild species. */
@@ -389,7 +389,7 @@ public final class RivalCities {
         AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today), today - c.lastDay());
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 List<String> local = landGoods(server, c);
                 long seed = c.id().getMostSignificantBits();
@@ -412,16 +412,7 @@ public final class RivalCities {
                 if (c.isEmpty() || s0.isEmpty()) continue;
                 CityStanding s = dev.primordia.core.civ.rival.CityDealings.pausedDay(s0.get(), online);
                 driftRelation(server, c.get(), t);
-                boolean visited = s.lastVisitDay() >= online;
-                boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
-                boolean guarded = s.held().map(h -> h.kind() == HeldKind.OCCUPIED).orElse(false)
-                        && dev.primordia.neoforge.civ.war.GuardPosts.manned(server, t, RivalCityWorld.claimant(id)) >= RivalCityRules.GUARDS_TO_HOLD;
-                boolean governed = Governors.governed(s, online);
-                int upkeep = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true);
-                if (s.holds() && upkeep > 0) upkeep += dev.primordia.core.civ.rival.CityWays.peace(c.get().trait());
-                if (s.holds()) upkeep += CityPlanning.mood(server, c.get()); // how what you placed there suits its people
-                String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
-                CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
+                CityStanding after = keep(server, c.get(), t, s, online).after();
                 if (after != s) {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
@@ -449,12 +440,30 @@ public final class RivalCities {
         if (d != 0) Relations.change(server, Side.town(t.id()), Side.city(c.id()), d);
     }
 
+    /**
+     * What a city's day with a town does to its loyalty, and the parts of it: what a visit gives, what guards or a governor
+     * who keep order do (never both), the quiet ways of its people, and how what the town placed there suits them.
+     */
+    record Keep(CityStanding after, boolean visited, int guards, int governor, int ways, int placed) {}
+
+    static Keep keep(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
+        boolean visited = s.lastVisitDay() >= online;
+        boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
+        boolean guarded = s.held().map(h -> h.kind() == HeldKind.OCCUPIED).orElse(false)
+                && dev.primordia.neoforge.civ.war.GuardPosts.manned(server, t, RivalCityWorld.claimant(c.id())) >= RivalCityRules.GUARDS_TO_HOLD;
+        boolean governed = Governors.governed(s, online);
+        int order = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true), guards = guarded ? Math.min(order, RivalCityRules.GUARDED) : 0;
+        int ways = s.holds() && order > 0 ? dev.primordia.core.civ.rival.CityWays.peace(c.trait()) : 0;
+        int placed = s.holds() ? CityPlanning.mood(server, c) : 0; // how what you placed there suits its people
+        int upkeep = order + ways + placed;
+        String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
+        return new Keep(RivalCityRules.onlineDay(s, online, visited, route, upkeep, words), visited, guards, order - guards, ways, placed);
+    }
+
     /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */
     static int payTribute(MinecraftServer server, RivalCity c, Town t, CityStanding.Held h, long online) {
         RivalCityData data = RivalCityData.get(server);
-        int held = 0;
-        for (UUID id : data.atlas(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
-        int over = Math.max(0, held - RivalCityRules.wonCap(TownChests.players(server, t.id())));
+        int over = over(server, t);
         // A Charter city is the town's own: it never counts toward the cap, nor takes the over-cap cut.
         Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
         CityStanding s = data.existing(c.id(), t.id()).orElseThrow();
@@ -463,10 +472,37 @@ public final class RivalCities {
         if (works < 1) { pay = new java.util.EnumMap<>(pay); pay.replaceAll((r, n) -> Math.round(n * works)); }
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         for (var e : split.town().entrySet()) dev.primordia.neoforge.civ.TownStores.add(server, t.id(), e.getKey(), e.getValue(), dev.primordia.core.money.MoneyRules.HELD_CITIES);
-        double ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
-                Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
+        return pays(server, c, t, s, online);
+    }
+
+    /** How many cities a town holds past the most that pay in full. */
+    private static int over(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        int held = 0;
+        for (UUID id : data.atlas(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
+        return Math.max(0, held - RivalCityRules.wonCap(TownChests.players(server, t.id())));
+    }
+
+    /** The money a held city pays a day, before the town's mood. */
+    static int pays(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
+        CityStanding.Held h = s.held().orElseThrow();
+        double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)), ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
+                Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
+        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
+    }
+
+    /** What all of a town's cities will pay at the next dawn if nothing changes, before its mood. */
+    public static int pay(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        int sum = 0;
+        for (UUID id : data.citiesOf(t.id())) {
+            Optional<RivalCity> c = data.get(id);
+            Optional<CityStanding> s = data.existing(id, t.id()).filter(CityStanding::holds);
+            if (c.isPresent() && s.isPresent()) sum += pays(server, c.get(), t, s.get(), online);
+        }
+        return sum;
     }
 
     /**
@@ -698,7 +734,7 @@ public final class RivalCities {
     public static void defeated(MinecraftServer server, UUID city, int guardsDown, long downUntil) {
         RivalCityData data = RivalCityData.get(server);
         long today = WorldClock.day(server);
-        data.get(city).ifPresent(c -> data.put(c.withGuards(c.guardBonus(), downUntil, guardsDown, today)));
+        data.get(city).ifPresent(c -> data.put(c.withHurt(guardsDown, downUntil, today).beaten(today)));
     }
 
     /** A route's own progress number for a town and city. */

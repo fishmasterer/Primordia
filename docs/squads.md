@@ -53,6 +53,7 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** When a fight is lost, a quarter of those who fell are gone for good. The rest are hurt: at home all are well by the next
   dawn, on the road one in five of a stack mends each dawn, and one more with a healer.
+- **Captives** are beaten foes a party or a Jail holds beside its troops, never among them: `docs/captives.md`.
 - **Militia** are citizens, not troops: a tenth of them at Order 50, twice that at 100, none at 0, each worth half a Guard.
 - **Days** are whatever the owner counts by: a town's online days, a rival city's server days.
 - **Species and home** stay with a squad when another side takes it in. Home says whether it is a rival city or a player's town.
@@ -113,7 +114,8 @@ nothing beside a Works that earns 400 a day for each House by it (`docs/town-inc
 - **Who offers.** A city's four voices, a village's chief and captain, a tribe's chief. Their offers are kept by `Voice.Role`'s names. Until the
   voices have an opinion of their own, each stands with a town as the city does.
 - **Places.** Three each. The first is open unless the city is hostile (-50), the second at 10, the third at 30. Each morning the best troops move to the last.
-  Everybody is offered the same troops, so whoever comes first has them.
+  Everybody is offered the same troops, so whoever comes first has them. The place's own garrison takes from them too (`docs/city-sheet.md`), so a city
+  that has just lost troops has little to offer.
 - **Dawn.** One new recruit for each who has a place free, one in ten of a rare line. After 3 days unhired a troop is a tier better, up to III, or IV
   where a ruler sits. This is worked out when somebody looks, for 12 dawns at most.
 - **Troops** are of the place's own species, on the tree of the land it stands in, and keep that place as their home.
@@ -148,11 +150,11 @@ Citizens who served in none stay as they are.
 
 `neoforge/civ/war/RivalArmies`; `core/civ/rival/CityArmy`, kept by its city in `primordia_rival_cities`.
 
-- **Raids walk.** On the day of a raid the city sends 1 to 3 squads of its garrison, about as many as the raid needs. It sets out
+- **Raids walk.** On the day of a raid the city sends some of its garrison, up to 24, about as many as the raid needs. It sets out
   early enough to be there by dusk. The raid begins at dusk, or in the night, once it stands outside the town, with no more
   raiders than it has left. From another dimension a raid comes as it did before.
 - **The city misses them.** Those who are out don't count in `RivalCity.guards`. With two squads or more, one stays. A hurt soldier serves
-  again after 2 days, and a dead one's place is filled after 6 (`CityRoster.wounds`).
+  again after 2 days, and the city's voices fill a dead one's place (`docs/city-sheet.md`).
 - **On its way** it goes as fast as a troop walks, round the land of every town but the one it is after. For 40 seconds at most it goes
   for someone of that town within 48 blocks who is on nobody's land and leads no bigger army. Then it leaves them alone for 2 minutes, and after a talk or a battle for 5.
 - **It turns back** when it is beaten or gives way (`docs/battlefields.md`), when the raid is barred (a truce, a treaty, a siege of its city), when nobody

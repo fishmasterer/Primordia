@@ -556,6 +556,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTalk(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.MarketPayload.TYPE, dev.primordia.neoforge.network.MarketPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.MarketScreen.open(msg)));
+        r.playToClient(dev.primordia.neoforge.network.BargainPayload.TYPE, dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.open(msg)));
+        r.playToServer(dev.primordia.neoforge.network.BargainOfferPayload.TYPE, dev.primordia.neoforge.network.BargainOfferPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.BargainOfferPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.MarketTradePayload.TYPE, dev.primordia.neoforge.network.MarketTradePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.MarketTradePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WarMapPayload.TYPE, dev.primordia.neoforge.network.WarMapPayload.STREAM_CODEC,
@@ -657,6 +661,7 @@ public final class Primordia {
         r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownsActionPayload::handle);
         dev.primordia.neoforge.civ.Planner.payloads(r);
+        dev.primordia.neoforge.civ.TownSheets.payloads(r);
         dev.primordia.neoforge.civ.OwnPlans.payloads(r);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);

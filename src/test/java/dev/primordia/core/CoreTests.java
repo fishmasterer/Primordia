@@ -225,6 +225,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         EditorDragTests.run();
+        GroundedBodyTests.run();
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
@@ -1210,9 +1211,9 @@ public final class CoreTests {
             red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE
                     || k == dev.primordia.core.companion.MoveRules.Kind.FURY || k == dev.primordia.core.companion.MoveRules.Kind.PULL || k == dev.primordia.core.companion.MoveRules.Kind.FURROW
                     || k == dev.primordia.core.companion.MoveRules.Kind.DROP || k == dev.primordia.core.companion.MoveRules.Kind.SNARE || k == dev.primordia.core.companion.MoveRules.Kind.AVALANCHE || k == dev.primordia.core.companion.MoveRules.Kind.HUG || k == dev.primordia.core.companion.MoveRules.Kind.REAP || k == dev.primordia.core.companion.MoveRules.Kind.GRASP
-                    || java.util.EnumSet.of(dev.primordia.core.companion.MoveRules.Kind.LANTERN, dev.primordia.core.companion.MoveRules.Kind.DUST_STEP, dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE, dev.primordia.core.companion.MoveRules.Kind.DEATH_ROLL, dev.primordia.core.companion.MoveRules.Kind.EMBERS, dev.primordia.core.companion.MoveRules.Kind.SHELL_DROP, dev.primordia.core.companion.MoveRules.Kind.ERUPT, dev.primordia.core.companion.MoveRules.Kind.PLOUGH, dev.primordia.core.companion.MoveRules.Kind.BLAST, dev.primordia.core.companion.MoveRules.Kind.HEAVY_STOMP, dev.primordia.core.companion.MoveRules.Kind.HERD).contains(k)
+                    || java.util.EnumSet.of(dev.primordia.core.companion.MoveRules.Kind.STING, dev.primordia.core.companion.MoveRules.Kind.SAND_SWIM, dev.primordia.core.companion.MoveRules.Kind.LANTERN, dev.primordia.core.companion.MoveRules.Kind.DUST_STEP, dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE, dev.primordia.core.companion.MoveRules.Kind.DEATH_ROLL, dev.primordia.core.companion.MoveRules.Kind.EMBERS, dev.primordia.core.companion.MoveRules.Kind.SHELL_DROP, dev.primordia.core.companion.MoveRules.Kind.ERUPT, dev.primordia.core.companion.MoveRules.Kind.PLOUGH, dev.primordia.core.companion.MoveRules.Kind.BLAST, dev.primordia.core.companion.MoveRules.Kind.HEAVY_STOMP, dev.primordia.core.companion.MoveRules.Kind.HERD, dev.primordia.core.companion.MoveRules.Kind.SPORES, dev.primordia.core.companion.MoveRules.Kind.FORGE_LINE).contains(k)
                     || dev.primordia.core.companion.MoveRules.breaksGuard(k));
-        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull, the furrow, the drop, the snare, the avalanche, the hug, the reap, the grasp and what the space apexes shake, burn, freeze or hold with glint red", red);
+        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull, the furrow, the drop, the snare, the avalanche, the hug, the reap, the grasp and what the later apexes sting, shake, burn, freeze or hold with glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
@@ -3478,7 +3479,7 @@ public final class CoreTests {
         for (int h : new int[]{240, 270, 360, 540}) for (int bars = 39; bars <= 200; bars++) {
             int bottom = dev.primordia.core.tribe.RhythmRules.songBottom(h, bars);
             boolean fits = dev.primordia.core.tribe.RhythmRules.fitsOverBars(h, bars, 3);
-            if (bottom + 3 > h - bars + 8 || fits != bottom - dev.primordia.core.tribe.RhythmRules.LOG_HEIGHT >= 30) check("the song clears the bars at " + h + ", " + bars, false);
+            if (bottom + 3 > h - bars + 8 || fits != bottom - dev.primordia.core.tribe.RhythmRules.LOG_HEIGHT >= 3 + dev.primordia.core.tribe.RhythmRules.TITLE_HEIGHT) check("the song clears the bars at " + h + ", " + bars, false);
         }
         check("the song fits a small window over five rows of hearts and stamina", dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 77 + 9, 3)
                 && !dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 140, 3) && dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 0, 3));
@@ -3855,6 +3856,13 @@ public final class CoreTests {
         check("arenas: nothing stands against the ring or in the middle", inside && middle);
         check("arenas: an ice ridge in each quarter, clear of the gaps", ridges > 0 && ridges % 4 == 0 && gaps);
         check("arenas: a jungle floor is full of ferns, not solid with them", ferns > 60 && ferns < 200);
+        int fallen = 0;
+        boolean clear = true;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (dev.primordia.core.companion.ArenaRules.fallen(x, z)) {
+            fallen++;
+            clear &= Math.hypot(x, z) < r - 2 && Math.hypot(x, z) > dev.primordia.core.companion.ArenaRules.CLEAR;
+        }
+        check("arenas: six fallen pillars in the desert, whole, off the ring and out of the middle (" + fallen + ")", fallen == 60 && clear);
         check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
                 && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
                 && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));

@@ -1,0 +1,209 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {},
+    Tribes: [
+        {
+            Chief: [I; -345331572, 1745044612, -1274961745, 405258243],
+            Copy: {
+                Abilities: [],
+                Body: {
+                    author: "eb6aa88c-6803-4484-b401-a0af1827c003",
+                    format: 1,
+                    id: "bdb4e492-3449-4c48-bf9d-39f621a7a789",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 2,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; 2128846207, -150189532, -1110138381, 1761778804],
+            JoinCounter: 3L,
+            Larders: 0,
+            Members: [
+                {
+                    Home: "NORTH_EAST:1:0",
+                    Id: [I; -19706630, 2029211192, -1998677345, -1718641161],
+                    Joined: 1L,
+                    Kind: "COMPANION",
+                    Role: "gatherer"
+                },
+                {
+                    Id: [I; 1868316337, -1119467735, -1917021389, -401187597],
+                    Joined: 2L,
+                    Kind: "COMPANION",
+                    Role: "guard"
+                },
+                {
+                    Id: [I; -966923732, -947631317, -1696592827, 1358695043],
+                    Joined: 3L,
+                    Kind: "COMPANION",
+                    Role: "hunter"
+                }
+            ],
+            Name: "Oak Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 3,
+            StarvingDays: 0,
+            Totem: [I; -7697493, -59, 7758789]
+        },
+        {
+            Chief: [I; -1812828314, 848185960, -1590326278, -1717148639],
+            Copy: {
+                Abilities: [],
+                Body: {
+                    author: "93f26f66-328e-4a68-a135-8bfa99a66421",
+                    format: 1,
+                    id: "91ec1f0b-0906-4caa-b359-e72b5af9c9c6",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 2,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; 684547220, 198656322, -2065476094, 955591570],
+            JoinCounter: 6L,
+            Larders: 0,
+            Members: [
+                {
+                    Id: [I; -1222911976, 1917996566, -1278453324, 2096281974],
+                    Joined: 1L,
+                    Kind: "COMPANION",
+                    Role: "hunter"
+                },
+                {
+                    Id: [I; -803169967, -406499755, -1680223834, 1815726309],
+                    Joined: 2L,
+                    Kind: "COMPANION",
+                    Role: "hunter"
+                },
+                {
+                    Id: [I; -1407572418, 1054819911, -1758753560, -1030273198],
+                    Joined: 3L,
+                    Kind: "COMPANION",
+                    Role: "miner"
+                },
+                {
+                    Id: [I; -304220034, -1759886440, -1926426766, 1537429257],
+                    Joined: 4L,
+                    Kind: "COMPANION",
+                    Role: "gatherer"
+                },
+                {
+                    Id: [I; 1635911890, -553497701, -1327491615, 1091724392],
+                    Joined: 5L,
+                    Kind: "COMPANION",
+                    Role: "gatherer"
+                },
+                {
+                    Id: [I; 632468295, 629753888, -1699231337, 1890701993],
+                    Joined: 6L,
+                    Kind: "COMPANION",
+                    Role: "gatherer"
+                }
+            ],
+            Name: "Oak Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 6,
+            StarvingDays: 0,
+            Totem: [I; -7697481, -59, 7758789]
+        }
+    ],
+    Version: 1
+}

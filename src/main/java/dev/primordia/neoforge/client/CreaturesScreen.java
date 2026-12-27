@@ -236,8 +236,7 @@ public class CreaturesScreen extends Screen {
         NestFrame.camp = view.shell().camp();
         pages.clear();
         if (NestFrame.town()) {
-            int wide = Math.min(width - 12, 392);
-            for (var b : TownTabs.buttons(font, 6, 4 - TownTabs.ROW_Y, wide, dev.primordia.neoforge.civ.HallDoors.CREATURES, k -> false)) addRenderableWidget(b);
+            pages.add(addRenderableWidget(FinePress.word("\u2039 " + Tidepool.tr("town.back"), () -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.OVERVIEW))));
         } else {
             for (int t : NestFrame.tabs()) {
                 boolean here = t == NestFrame.TAB_CREATURES;
@@ -261,7 +260,7 @@ public class CreaturesScreen extends Screen {
 
     /** Where what is about the picked creature begins, under the row of the Nest's other pages. */
     private double top() {
-        return NestFrame.town() ? Fine.from(4 + TownTabs.PAGE_Y - TownTabs.ROW_Y + TownTabs.PAGE_H) + 8 : 24;
+        return 24;
     }
 
     /** Puts the words where they go: what can be done depends on the creature that is picked. */
@@ -511,8 +510,8 @@ public class CreaturesScreen extends Screen {
         double time = Util.getNanos() / 1e9, since = (Util.getMillis() - landed) / 1000.0;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         var look = CreatureLooks.get(genome, rig);
-        var boxes = BodyMesher.build(genome, parts, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, look.look(), new FaceInput(0, 0, genome.name().hashCode(), false, true));
-        double size = Math.max(genome.spineLength() + 0.6, Math.max(rig.bodyHeight() + genome.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
+        var boxes = BodyMesher.build(genome, parts, rig, rig.pose(motion, CreatureRig.FLAT, look.lift()), motion, 0, look.look(), new FaceInput(0, 0, genome.name().hashCode(), false, true));
+        double size = rig.viewSize();
         float scale = (float) (Math.min(height * 0.47, width * 0.4) / size);
         double drop = since < 0.16 ? Math.pow(1 - since / 0.16, 2) * 0.35 * size : 0, give = since < 0.16 || since > 1 ? 0 : Math.exp(-(since - 0.16) * 9) * Math.cos((since - 0.16) * 26) * 0.08;
         PoseStack ps = g.pose();

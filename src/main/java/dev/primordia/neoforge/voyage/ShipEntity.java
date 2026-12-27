@@ -482,6 +482,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (changed) syncKnocks();
     }
 
+    /** Someone aboard mended a system by hand: all the power knocked out of it is back (server). */
+    void fix(PowerSystem sys) {
+        if (knocks.remove(sys) != null) syncKnocks();
+    }
+
     private void syncKnocks() {
         int packed = 0;
         for (var e : knocks.entrySet()) packed |= Math.min(7, e.getValue().size()) << 3 * e.getKey().ordinal();
@@ -710,7 +715,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             return InteractionResult.CONSUME;
         }
         if (player.isSecondaryUseActive()) {
-            if (sp.getUUID().equals(owner)) openBay(sp);
+            if (Hangars.mayHold(sp, this)) openBay(sp);
             else if (Hangars.openFor(sp, this)) return InteractionResult.CONSUME;
             else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             return InteractionResult.CONSUME;
@@ -780,7 +785,7 @@ public class ShipEntity extends LivingEntity implements Decked {
 
             @Override
             public boolean stillValid(Player who) {
-                return isAlive() && (distanceToHull(who.position()) < 64 || Interiors.within(who, ShipEntity.this)) && itemSlots() == open;
+                return isAlive() && (distanceToHull(who.position()) < 64 || Interiors.within(who, ShipEntity.this)) && itemSlots() == open && who instanceof ServerPlayer sp && Hangars.mayHold(sp, ShipEntity.this);
             }
         }, Notify.text("voyage.ship.bay", design.name())));
     }
@@ -1785,6 +1790,15 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** The tick energy was last spent, and the tank as it was last second, in hundredths (-1 at first): the reactor refills only after a quiet spell. Not saved. */
     int spentAt = 0, energyWas = -1;
+
+    /** As if it had stood on the ground for a while: landed, at rest, its ramp down. */
+    public void forTestsLanded() {
+        setOnGround(true);
+        setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        setOldPosAndRot();
+        entityData.set(DATA_LANDED, true);
+        ramp = rampWas = 0;
+    }
 
     /** As if the last hit were long ago, so the shield refills from the next second. */
     public void forTestsCalm() {

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots",
+    "#c:nuggets",
+    "#c:gems",
+    "#c:raw_materials",
+    "#c:dusts/redstone",
+    "#c:rods",
+    "#minecraft:planks",
+    "#minecraft:logs",
+    "#c:glass_blocks",
+    "#c:storage_blocks",
+    "#c:cobblestones",
+    "#c:tools",
+    "minecraft:coal",
+    "minecraft:charcoal",
+    "minecraft:string",
+    "minecraft:leather"
+  ]
+}

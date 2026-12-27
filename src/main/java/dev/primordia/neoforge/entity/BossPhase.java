@@ -33,16 +33,19 @@ import java.util.UUID;
  */
 public final class BossPhase {
     /** The apexes with a signature of their own, by the species their design makes. */
-    private static final Map<UUID, Signature> SIGNATURES = Map.of(
-            ApexDesigns.idOf(ApexDesigns.BADLANDS), Signature.CHARGES,
-            ApexDesigns.idOf(ApexDesigns.JUNGLE), Signature.AMBUSH,
-            ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.WHITEOUT,
-            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.DEATH_GLIDE,
-            ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE,
-            ApexDesigns.idOf(ApexDesigns.LOFT), Signature.DIVE_RAKE,
-            ApexDesigns.idOf(ApexDesigns.HUSH), Signature.LIGHTS_OUT,
-            ApexDesigns.idOf(ApexDesigns.SCALD), Signature.ERUPTION,
-            ApexDesigns.idOf(ApexDesigns.BRUMAL), Signature.HERD_MEMORY);
+    private static final Map<UUID, Signature> SIGNATURES = Map.ofEntries(
+            Map.entry(ApexDesigns.idOf(ApexDesigns.BADLANDS), Signature.CHARGES),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.JUNGLE), Signature.AMBUSH),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.WHITEOUT),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.DEATH_GLIDE),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.LOFT), Signature.STORMCIRCLE),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.HUSH), Signature.LIGHTS_OUT),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.SCALD), Signature.ERUPTION),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.BRUMAL), Signature.HERD_MEMORY),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.VERDANCE), Signature.FALSE_LIGHTS),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.KILN), Signature.REFORGED),
+            Map.entry(ApexDesigns.idOf(ApexDesigns.DESERT), Signature.SINKHOLE));
 
     private final CreatureEntity boss;
     private int phase = 1;

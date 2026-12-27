@@ -519,7 +519,7 @@ public final class TownRaids {
         }
         switch (outcome) {
             case DEFENDED -> {
-                if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.withGuards(c.guardBonus(), c.guardsDownUntil(), c.guardsDown(), WorldClock.day(server))));
+                if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.beaten(WorldClock.day(server))));
                 else RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
                 // Cheer for each member who stood in the defence (cheer-design.md).
                 ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
@@ -549,35 +549,40 @@ public final class TownRaids {
             case CALLED_OFF -> {
             }
         }
-        if (r.army) RivalArmies.raided(server, r.city, killed);
+        if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null);
         scheduleNext(server, p, online);
     }
 
-    /** A fifth of each good in the ledger, of the fund up to a most, and of the tribe's food goes to the raiding city. */
+    /** A fifth of each good in the ledger, of the fund up to a most, and of the tribe's food goes to the raiding city; down to half of that from a safe town. */
     static String plunder(MinecraftServer server, Town t, UUID city) {
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
+        double security = dev.primordia.neoforge.civ.TownSheets.security(server, t);
         List<String> parts = new ArrayList<>();
         for (Resource res : Resource.values()) {
-            long take = TownRaidRules.taken(ledger.amount(res));
+            long take = TownRaidRules.kept(TownRaidRules.taken(ledger.amount(res)), security);
             if (take <= 0) continue;
             ledger = ledger.receive(res, -take);
             RivalCities.payStock(server, city, res, take);
             parts.add(take + " " + res.name().toLowerCase());
         }
         towns.putLedger(t.id(), ledger);
-        int money = (int) TownRaidRules.takenMoney(Money.fund(server, t.id()));
+        int money = (int) TownRaidRules.kept(TownRaidRules.takenMoney(Money.fund(server, t.id())), security);
         if (money > 0 && Money.charge(server, t.id(), money, MoneyRules.LOOT)) {
             RivalCities.payStock(server, city, Resource.WEALTH, dev.primordia.core.civ.rival.RivalCityRules.goods(money));
             parts.add(Money.text(money).getString());
         }
         int food = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
-        int took = (int) TownRaidRules.taken(food);
+        int took = (int) TownRaidRules.kept(TownRaidRules.taken(food), security);
         if (took > 0) {
             took = Tribes.takeFood(server, t.id(), took);
             if (took > 0) parts.add(took + " food");
         }
         return String.join(", ", parts);
+    }
+
+    public static void forTestsPlunder(MinecraftServer server, Town t, UUID city) {
+        plunder(server, t, city);
     }
 
     /** The same line, if a raid is announced or under way. */

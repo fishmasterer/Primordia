@@ -23,6 +23,7 @@ public final class ApexDesigns {
     public static final ResourceLocation BADLANDS = ResourceLocation.fromNamespaceAndPath("primordia", "apex/badlands.json");
     public static final ResourceLocation JUNGLE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/jungle.json");
     public static final ResourceLocation SNOWY = ResourceLocation.fromNamespaceAndPath("primordia", "apex/snowy.json");
+    public static final ResourceLocation DESERT = ResourceLocation.fromNamespaceAndPath("primordia", "apex/desert.json");
     /** The optional Nether apex, in a soul sand valley (Nether integration step 2). Not one of the {@link Lair}s. */
     public static final ResourceLocation SOUL_SAND = ResourceLocation.fromNamespaceAndPath("primordia", "apex/soul_sand.json");
 
@@ -32,6 +33,8 @@ public final class ApexDesigns {
     /** Hush's, Scald's and Brumal's. */
     public static final ResourceLocation HUSH = ResourceLocation.fromNamespaceAndPath("primordia", "apex/hush.json");
     public static final ResourceLocation SCALD = ResourceLocation.fromNamespaceAndPath("primordia", "apex/scald.json");
+    public static final ResourceLocation VERDANCE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/verdance.json");
+    public static final ResourceLocation KILN = ResourceLocation.fromNamespaceAndPath("primordia", "apex/kiln.json");
     public static final ResourceLocation BRUMAL = ResourceLocation.fromNamespaceAndPath("primordia", "apex/brumal.json");
 
     /** The species id of an apex design: every apex of a kind is the same species. */
@@ -43,7 +46,8 @@ public final class ApexDesigns {
     public enum Lair {
         BADLANDS("the badlands", ApexDesigns.BADLANDS),
         JUNGLE("the jungle", ApexDesigns.JUNGLE),
-        SNOWY("the snowy peaks", ApexDesigns.SNOWY);
+        SNOWY("the snowy peaks", ApexDesigns.SNOWY),
+        DESERT("the desert", ApexDesigns.DESERT);
 
         public final String where;
         public final ResourceLocation design;
@@ -60,6 +64,7 @@ public final class ApexDesigns {
             if (biome.is(net.minecraft.tags.BiomeTags.IS_JUNGLE)) return JUNGLE;
             if (biome.is(net.minecraft.world.level.biome.Biomes.SNOWY_SLOPES) || biome.is(net.minecraft.world.level.biome.Biomes.FROZEN_PEAKS)
                     || biome.is(net.minecraft.world.level.biome.Biomes.JAGGED_PEAKS) || biome.is(net.minecraft.world.level.biome.Biomes.GROVE)) return SNOWY;
+            if (biome.is(net.minecraft.world.level.biome.Biomes.DESERT)) return DESERT;
             return null;
         }
     }

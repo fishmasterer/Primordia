@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.Cheer;
@@ -62,15 +63,18 @@ public final class MarketDesk {
         int free = 0;
         for (Slot s : slots) if (s.get().isEmpty()) free += Item.DEFAULT_MAX_STACK_SIZE / TradeRoute.CRATE;
         List<MarketPayload.Row> rows = new ArrayList<>();
-        double markUp = 0;
+        double markUp = 0, profit = Markets.profit(p.server, p.getUUID());
+        int rank = TradeRank.rank(profit);
+        Map<RivalCity, CityMarket> news = Markets.news(p, c, t.id());
         for (String id : RivalCityRules.GOODS) {
             CityGoods.Good g = m.good(id);
             markUp = g.markUp();
-            Optional<Markets.Place> best = Markets.best(p, c, id);
+            Optional<Markets.Place> best = Markets.best(news, c, id).or(() -> Markets.best(p, c, id));
             rows.add(new MarketPayload.Row(id, g.stock(), g.need(), g.usual(), count(slots, item(id)) / TradeRoute.CRATE,
-                    best.map(Markets.Place::city).orElse(""), best.map(Markets.Place::pays).orElse(0), best.map(Markets.Place::blocks).orElse(0), best.map(Markets.Place::daysAgo).orElse(0)));
+                    best.map(Markets.Place::city).orElse(""), best.map(Markets.Place::pays).orElse(0), best.map(Markets.Place::blocks).orElse(0), best.map(Markets.Place::daysAgo).orElse(0),
+                    rank >= TradeRank.TREND ? Markets.tomorrow(p.server, c, id) : -1));
         }
-        return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), rows);
+        return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), (int) profit, rows);
     }
 
     /** The player has now seen what this city pays. */
@@ -107,6 +111,7 @@ public final class MarketDesk {
         CityMarket m = CityMarket.of(p.server, c, t.id());
         List<Slot> slots = slots(p, t);
         long gets = 0, costs = 0;
+        Map<String, Long> each = new HashMap<>();
         int sold = 0, bought = 0;
         for (Map.Entry<String, Integer> x : msg.crates().entrySet()) {
             int n = x.getValue();
@@ -115,9 +120,11 @@ public final class MarketDesk {
             if (n > 0 ? n > g.whole() : -(long) n * TradeRoute.CRATE > count(slots, item(x.getKey()))) return refuse(p, "moved");
             if (n > 0) {
                 costs += g.asksFor(n);
+                each.put(x.getKey(), (long) g.asksFor(n));
                 bought += n;
             } else {
                 gets += g.paysFor(-n);
+                each.put(x.getKey(), (long) g.paysFor(-n));
                 sold -= n;
             }
         }
@@ -141,6 +148,7 @@ public final class MarketDesk {
             Money.earn(p, more, MoneyRules.MARKET);
             Notify.news(p, Notify.Tone.HINT, "civ.heroes.sold", Money.text(more));
         }
+        Markets.traded(p, msg.crates(), each);
 
         int counted = 0, won = 0;
         for (var x : msg.crates().entrySet()) {
@@ -174,7 +182,7 @@ public final class MarketDesk {
     // ---- what the player has at hand --------------------------------------------------------------------------------
 
     /** One place goods can be. */
-    private record Slot(Container of, int at) {
+    record Slot(Container of, int at) {
         ItemStack get() { return of.getItem(at); }
 
         void set(ItemStack s) {
@@ -184,7 +192,7 @@ public final class MarketDesk {
     }
 
     /** The player's pockets, then the holds of their town's vehicles near by. */
-    private static List<Slot> slots(ServerPlayer p, Town t) {
+    static List<Slot> slots(ServerPlayer p, Town t) {
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < p.getInventory().items.size(); i++) out.add(new Slot(p.getInventory(), i));
         for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> t.id().equals(v.town()) && !v.knockedOut()))
@@ -192,7 +200,7 @@ public final class MarketDesk {
         return out;
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
     }
 
@@ -201,13 +209,13 @@ public final class MarketDesk {
         return s.is(item) && s.getComponentsPatch().isEmpty();
     }
 
-    private static int count(List<Slot> slots, Item item) {
+    static int count(List<Slot> slots, Item item) {
         int n = 0;
         for (Slot s : slots) if (plain(s.get(), item)) n += s.get().getCount();
         return n;
     }
 
-    private static void take(List<ItemStack> from, Item item, int n) {
+    static void take(List<ItemStack> from, Item item, int n) {
         for (int i = 0; i < from.size() && n > 0; i++) {
             ItemStack s = from.get(i);
             if (!plain(s, item)) continue;
@@ -218,7 +226,7 @@ public final class MarketDesk {
         }
     }
 
-    private static boolean put(List<ItemStack> to, Item item, int n) {
+    static boolean put(List<ItemStack> to, Item item, int n) {
         for (ItemStack s : to) {
             if (n == 0 || !plain(s, item)) continue;
             int by = Math.min(n, s.getMaxStackSize() - s.getCount());

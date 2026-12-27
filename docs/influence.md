@@ -10,7 +10,7 @@ trait likes or resists it as the Atlas card says. At a city you don't hold they 
 
 ## Renown
 
-Players know it as their town's "pull on rival cities": it is on hover over Influence on the Town Hall's first page, and in
+Players know it as their town's "pull on rival cities": it is on hover over Influence on the town sheet under Your town, and in
 `/festival`. Each finished Temple is a landmark (+10), each district +4,
 each finished building +1, each town level +3, each point of cheer +2, plus the Renown of every Kindred city you hold.
 Rival cities add theirs up the same way. `Influence.of(server, town)` gives the total (the Trade route's Builder check

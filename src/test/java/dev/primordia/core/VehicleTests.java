@@ -10,6 +10,9 @@ import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.Errand;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetTuning;
+import dev.primordia.core.civ.vehicle.VehiclePad;
+import dev.primordia.core.civ.vehicle.VehiclePay;
+import dev.primordia.core.civ.vehicle.VehicleStages;
 import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
 import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.civ.vehicle.PreachSets;
@@ -44,6 +47,7 @@ public final class VehicleTests {
 
     public static void main(String[] args) {
         giantCharm();
+        padCamera();
         validation();
         stats();
         ground();
@@ -59,6 +63,7 @@ public final class VehicleTests {
         mesh();
         crew();
         book();
+        pad();
         fleet();
         preaching();
         sets();
@@ -69,6 +74,34 @@ public final class VehicleTests {
 
     static VehicleDesign d(VehiclePart chassis, VehiclePart... parts) {
         return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+    }
+
+    /** The pad before a Workshop, whichever way that faces, and who pays. */
+    static void pad() {
+        for (int[] way : new int[][]{{0, -1}, {0, 1}, {1, 0}, {-1, 0}}) {
+            var pad = new VehiclePad(100, 64, -50, way[0], way[1]);
+            var all = pad.columns();
+            check("9 by 11 columns, none of them the Workshop's", all.size() == 99 && new java.util.HashSet<>(all).size() == 99 && !all.contains(new VehiclePad.Column(100, -50)));
+            check("each is on it, and those behind it are not", all.stream().allMatch(c -> pad.holds(c.x() + 0.5, 64, c.z() + 0.5)) && !pad.holds(100.5 - way[0], 64, -49.5 - way[1]) && !pad.holds(100.5, 64, -49.5));
+            var m = pad.middle();
+            check("its middle is 6 before the Workshop", m.x() == 100 + 6 * way[0] && m.z() == -50 + 6 * way[1] && pad.from(m.x() + 0.5, m.z() + 0.5) == 0);
+            var side = pad.at(3, 5);
+            var off = pad.at(3, 6);
+            check("a chest right beside it touches it, one farther off doesn't", pad.touches(side.x(), 64, side.z()) && !pad.touches(off.x(), 64, off.z()) && !pad.touches(side.x(), 67, side.z()) && !pad.holds(side.x() + 0.5, 64, side.z() + 0.5));
+        }
+        check("a tow takes as long as a walk, and never no time", VehiclePad.towTicks(432) == 20 * 101 && VehiclePad.towTicks(3) == 200 && VehiclePad.towTicks(-1) == 6000);
+
+        var cost = new java.util.LinkedHashMap<String, Integer>();
+        cost.put("#minecraft:logs", 3);
+        cost.put("#minecraft:planks", 10);
+        cost.put("minecraft:iron_ingot", 2);
+        var plan = VehiclePay.plan(cost, java.util.Map.of("#minecraft:planks", 4, "minecraft:iron_ingot", 5), java.util.Map.of("#minecraft:planks", 3, "#minecraft:logs", 2), 7);
+        check("pockets first, then chests, then the stockpile's wood", plan.paid() && plan.pockets().equals(java.util.Map.of("#minecraft:planks", 4, "minecraft:iron_ingot", 2))
+                && plan.chests().equals(java.util.Map.of("#minecraft:planks", 3, "#minecraft:logs", 2)) && plan.stock() == 7);
+        var no = VehiclePay.plan(cost, java.util.Map.of("#minecraft:planks", 4, "minecraft:iron_ingot", 5), java.util.Map.of("#minecraft:planks", 3, "#minecraft:logs", 2), 6);
+        check("a log and the planks don't share the same materials", !no.paid() && no.lacks().equals("#minecraft:planks") && no.have() == 9 && no.pockets().isEmpty());
+        check("the stockpile has no iron", VehiclePay.plan(java.util.Map.of("minecraft:iron_ingot", 1), java.util.Map.of(), java.util.Map.of(), 999).lacks().equals("minecraft:iron_ingot"));
+        check("four stages, each a quarter of the time", VehicleStages.at(400, 400) == 1 && VehicleStages.at(300, 400) == 2 && VehicleStages.at(199, 400) == 3 && VehicleStages.at(1, 400) == 4 && VehicleStages.at(0, 400) == 4 && VehicleStages.at(900, 400) == 1);
     }
 
     static void fleet() {
@@ -101,7 +134,7 @@ public final class VehicleTests {
 
     static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {
         return new RivalCity(java.util.UUID.randomUUID(), "Listen", java.util.UUID.randomUUID(), 0, trait, "minecraft:overworld", 0, 64, 0, 2, 2, citizens, buildings,
-                Stockpile.of(java.util.Map.of(Resource.FOOD, (long) citizens * 6 * foodDays), Stockpile.DEFAULT_CAP), 0, 0, 0, beaten, List.of(), "minecraft:wheat", 0, 0, true);
+                Stockpile.of(java.util.Map.of(Resource.FOOD, (long) citizens * 6 * foodDays), Stockpile.DEFAULT_CAP), 0, beaten, List.of(), "minecraft:wheat", 0, 0, true);
     }
 
     static boolean near(double a, double b) {
@@ -725,5 +758,26 @@ public final class VehicleTests {
         for (int i = 0; i < 4; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, b, 10, 1000);
         check("another town can take it over", c.holds(b, 1000) && !c.holds(a, 1000));
         check("no voice, no song", dev.primordia.core.civ.vehicle.GiantCharm.song(0) == 0);
+    }
+
+    /** The camera beside a pad stands on the right side of the vehicle, looks at it, and backs off until all of it fits. */
+    private static void padCamera() {
+        for (double facing : new double[]{0, 90, 180, -90, 37}) {
+            var c = new dev.primordia.core.civ.vehicle.PadCamera(100, 64, -20, facing);
+            for (double yaw = 0; yaw < 360; yaw += 45) {
+                double[] e = c.eye(yaw, 30, 8);
+                double dx = 100 - e[0], dy = 64 - e[1], dz = -20 - e[2], look = Math.toRadians(c.look(yaw)), down = Math.toRadians(30);
+                check("8 blocks off at " + facing + ", " + yaw, Math.abs(Math.sqrt(dx * dx + dy * dy + dz * dz) - 8) < 1e-9 && e[1] > 64);
+                // The game's own way from its angles to a direction.
+                double[] way = {-Math.sin(look) * Math.cos(down), -Math.sin(down), Math.cos(look) * Math.cos(down)};
+                check("looks at it from " + facing + ", " + yaw, Math.abs(way[0] * 8 - dx) + Math.abs(way[1] * 8 - dy) + Math.abs(way[2] * 8 - dz) < 1e-6);
+            }
+            double f = Math.toRadians(facing);
+            double[] behind = c.eye(0, 0, 5);
+            check("from behind at 0, facing " + facing, Math.abs(behind[0] - (100 + 5 * Math.sin(f))) + Math.abs(behind[2] - (-20 - 5 * Math.cos(f))) < 1e-6);
+        }
+        double wide = dev.primordia.core.civ.vehicle.PadCamera.fit(4, 16 / 9.0, 1), half = dev.primordia.core.civ.vehicle.PadCamera.fit(4, 8 / 9.0, 1);
+        check("half a screen stands further off", half > wide && wide > 4);
+        check("zoom goes nearer, but never into it", dev.primordia.core.civ.vehicle.PadCamera.fit(4, 16 / 9.0, 2) < wide && dev.primordia.core.civ.vehicle.PadCamera.fit(1, 16 / 9.0, 50) >= 2);
     }
 }

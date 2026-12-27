@@ -1,0 +1,69 @@
+{
+    DataVersion: 1,
+    Cities: {
+        a62c2a4a-c848-512f-19fc-3de6178c4cf4: {
+            Day: 1L,
+            Pieces: [
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple",
+                "devout:birch:purple"
+            ],
+            Ruins: [],
+            Shown: []
+        },
+        a62c2a4a-c857-9372-f1c1-61a0e1433073: {
+            Day: 1L,
+            Pieces: [
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow",
+                "martial:spruce:yellow"
+            ],
+            Ruins: [],
+            Shown: []
+        }
+    }
+}

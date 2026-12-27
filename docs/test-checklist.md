@@ -239,6 +239,49 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Diamond weapons
+
+A town lets you learn and make tier III weapons.
+
+**Set it up:** A town, a body with arms, three won weapons, the best of them of diamond, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest and press Shape weapon. Open Yours and take the diamond weapon apart.
+  - **Should happen:** A dark piece of tier III fills in part of the way, and a diamond comes back.
+- [ ] Press a dark piece of tier III, then one of tier IV.
+  - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
+- [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
+  - **Should happen:** It strikes harder than bare hands, and from a little further.
+
+### Captives
+
+Foes you beat are taken alive: keep them, take them in, or sell them.
+
+**Set it up:** A town with a level 2 Barracks. Your party stands at the Hall with 6 captives it has just taken, and the Jail holds 4 more.
+
+- [ ] Press the Party key (O) and choose Captives.
+  - **Should happen:** The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them.
+- [ ] Move some across with the arrows, then press Done.
+  - **Should happen:** They change places. No more fit with you than one for every 2 troops.
+- [ ] Press Next dawn a few times and look again.
+  - **Should happen:** Some rows say how many will serve. Click the gold + and press Done, and they are troops.
+- [ ] Press To the city, use its chief and choose Recruits and captives, then Sell captives.
+  - **Should happen:** Each row has a price. What you sell goes over to the city, and the fund grows by it.
+- [ ] Choose Captives again away from your Hall.
+  - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
+
+### Loot
+
+A won fight brings captives, money and food.
+
+**Set it up:** Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.
+
+- [ ] Walk up to the army's banner bearer and choose Fight.
+  - **Should happen:** They fight on the spot, or on a battlefield if both sides are big enough.
+- [ ] Win. On a battlefield, leave it afterwards.
+  - **Should happen:** A line says how much money and food was found on the fallen, and another how many captives you took.
+- [ ] Press the Party key (O), then choose Captives.
+  - **Should happen:** They are with your party, and its food has grown.
+
 ### Field battles
 
 Two armies on a field of their own, with you in the middle.
@@ -258,17 +301,19 @@ Two armies on a field of their own, with you in the middle.
 
 ### Vehicles
 
-Build a vehicle from parts and drive it.
+Build a vehicle from parts on the Workshop's pad and drive it.
 
 **Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
 
-- [ ] Place the Vehicle Workshop on your town's land and use it.
-  - **Should happen:** The builder opens with ready vehicles to start from.
-- [ ] Pick the Cart, change one part and build it.
-  - **Should happen:** What it costs leaves your bags, and the cart stands by the Workshop.
-- [ ] Get in and drive it over a road, then over grass.
-  - **Should happen:** It steers well, and is faster on the road.
-- [ ] Get out, and use the Bone Whistle on it.
+- [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
+  - **Should happen:** An outline shows its pad, 9 by 11 blocks. Then you look at the pad from beside it, with ready vehicles in a row below.
+- [ ] Pick the Cart and press Try it. Get off after a while.
+  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop.
+- [ ] Pick the Cart and Change it first. Add a part, then press Build it.
+  - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
+- [ ] Drive it 30 blocks over road and grass and get out. Pick it under Vehicles in the Workshop and press Tow home.
+  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
+- [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
 
 ### First flights
@@ -451,6 +496,40 @@ Fight three bouts at your Totem for a weapon that is on show.
 - [ ] Press Start this test again, press Enter and walk out of the ring of fire.
   - **Should happen:** You have lost, and a message says who won and when the next is.
 
+### Town sheet
+
+Five numbers for your town, why each moves, and work for idle builders.
+
+**Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
+
+- [ ] Use the Hall and click each of the five numbers.
+  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
+- [ ] Click Food, then press Coin and Fields in the builders' card.
+  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
+- [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
+  - **Should happen:** Security moved a fifth of the way to where it was heading.
+- [ ] Press the arrow by the town's name.
+  - **Should happen:** The city you hold, with the same five numbers and its governor.
+- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
+  - **Should happen:** Words such as Looks well fed, and no numbers.
+
+### The bargaining table
+
+Sit down with a chief: credits and goods one way, credits, goods, a war or an end to trade the other.
+
+**Set it up:** You by the bell of a city that likes you and trades with your enemy, with 8 crates of goods and money in your town's fund.
+
+- [ ] Use the chief, by the bell, and press Bargain.
+  - **Should happen:** A hall with a table, you on the left and the chief on the right, both alive.
+- [ ] Press Ask for, then An end to trade, and pick the city.
+  - **Should happen:** A paper lies on the table, the scales tip to the chief's side and it leans back.
+- [ ] Press Make it fair.
+  - **Should happen:** Credits lie on your side, the scales are level and the chief leans in.
+- [ ] Press Offer.
+  - **Should happen:** The chief agrees, your fund went down by that much, and those two cities stop trading.
+- [ ] Press Bargain again.
+  - **Should happen:** It has bargained enough for now and only takes a gift. After three dawns it bargains again.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.
@@ -528,18 +607,18 @@ The ground is checked before a Town Hall goes down.
 
 ### Town planner
 
-A map of your town for placing, moving and changing buildings.
+Your town from above, for placing, moving and changing buildings.
 
 **Set it up:** A town with full stores. You stand at its Hall.
 
 - [ ] Use the Hall, then open Plan.
-  - **Should happen:** A map with north at the top: streets, square, wall, Hall and every building.
+  - **Should happen:** The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
 - [ ] Pick a House, then point at free plots.
-  - **Should happen:** Plots turn green where it is worth more and red where less, with a line to each neighbour that matters.
+  - **Should happen:** Plots turn green where it is worth more and red where less. A see-through House shows on the plot.
 - [ ] Click a green plot.
-  - **Should happen:** The House is ordered. It stands pale on the map until the builders finish.
+  - **Should happen:** The House is ordered, and the builders start on it.
 - [ ] Click a finished building.
-  - **Should happen:** You can Raise, Move, Turn or Take down. Take down asks once.
+  - **Should happen:** A small menu beside it: Raise, Move, Turn or Take down. Take down asks once. Escape closes it.
 
 ### Town drafts
 
@@ -547,14 +626,14 @@ Pencil in the town to come, and the builders work through it.
 
 **Set it up:** The same town as the Town planner.
 
-- [ ] Use the Hall, open Plan, then Draft. Pencil in three buildings.
+- [ ] Use the Hall, open Plan, then press the pencil. Pencil in three buildings.
   - **Should happen:** Each shows a number, its place in the order. Your stores don't change.
-- [ ] Move one up with the arrow.
+- [ ] Click one of them, then Build sooner.
   - **Should happen:** The numbers change places.
 - [ ] Press Start building.
   - **Should happen:** They start one by one, at least 5 seconds apart. Each is paid for when it starts.
 - [ ] Pencil in more than you can pay for.
-  - **Should happen:** It waits, and the page says what for.
+  - **Should happen:** It waits, and says what for at the top left.
 
 ### Wards
 
@@ -562,12 +641,12 @@ Say what each block of four plots is for, and let citizens fill it.
 
 **Set it up:** The same town as the Town planner. It has empty wards round the middle.
 
-- [ ] Use the Hall, open Plan, then Wards. Pick Homes and Citizens fill it, then click an empty ward.
-  - **Should happen:** The ward takes the colour of Homes, and says what they raise next.
+- [ ] Use the Hall, open Plan, then press the four squares. Pick Homes and Citizens fill it, then click an empty ward.
+  - **Should happen:** The ward takes the colour of Homes. Point at it and it says what they raise next.
 - [ ] Wait a few seconds.
   - **Should happen:** Citizens start a House there by themselves, two plans at once at most.
 - [ ] Raise the reserve above what your town has.
-  - **Should happen:** They stop starting buildings, and the page says they are saving up.
+  - **Should happen:** They stop starting buildings, and the ward says they are saving up.
 - [ ] Take down something they built there.
   - **Should happen:** The ward is left to you: they don't put it back.
 
@@ -582,7 +661,7 @@ A fourth size, for your own town only.
 - [ ] Walk out to the old wall.
   - **Should happen:** A bigger wall goes up further out, then the old one comes down. New streets are laid between them.
 - [ ] Use the Hall, then open Plan.
-  - **Should happen:** The map has 32 wards, with a new ring of them outside.
+  - **Should happen:** The town has 32 wards, with a new ring of them outside.
 - [ ] Watch the game's speed with everybody out by day.
   - **Should happen:** No stutter as you walk about.
 
@@ -624,7 +703,7 @@ Citizens work in crews, with a share of the hands, a leader, a goal and a specia
 
 **Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
 
-- [ ] Use the Hall, then open Jobs. Give one crew more blocks.
+- [ ] Use the Hall, click People, then Jobs. Give one crew more blocks.
   - **Should happen:** With Auto on, its head count goes up and others go down.
 - [ ] Pick Builders, then Choose a leader.
   - **Should happen:** Your friends who can build are listed. The crew works better with one.
@@ -672,9 +751,9 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
   - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
 - [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
-  - **Should happen:** Your purse went up by what it said and the keeper has less to spend. It always asks more than it pays.
+  - **Should happen:** It paid what it said and always asks more than it pays. Point at your own name, on the right, for your trade rank.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is full again, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
@@ -687,9 +766,9 @@ Rival cities stand in groups of two or three under one ruler.
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
 - [ ] Use the chief, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, and Stand together can be asked here.
+  - **Should happen:** It is called Ruler of the civilization, and Bargain can ask it for a war.
 - [ ] Press Its other city, then use the chief there.
-  - **Should happen:** It is called Chief of its city. Point at Stand together: the ruler decides that, in the capital.
+  - **Should happen:** It is called Chief of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and click both cities.
   - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
@@ -709,7 +788,7 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is pinned there with your name, and members who are on hear of it.
 - [ ] Take the plan down with its cross.
   - **Should happen:** It is gone from the map and the list.
-- [ ] Close it, use the Hall, then open Realm and War map.
+- [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
 ### Laying siege

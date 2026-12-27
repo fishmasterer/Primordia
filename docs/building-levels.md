@@ -15,7 +15,7 @@ Each level adds half of what the building does at level 1.
 | House | 4 citizens | 6 | 8 |
 | Playhouse, Temple | Entertains 10 | 15 | 20 |
 | Works | 5 jobs, 400 credits a day for each House beside it | 7 jobs, 600 | 10 jobs, 800 |
-| Barracks | 4 guard posts | 6 | 8 |
+| Barracks | 4 guard posts | 6, and a Jail for 16 captives | 8 |
 | Granary (the best one counts) | Food store x2 | x2.5 | x3 |
 | Watchtower | Shoots 24 blocks, raids seen a day earlier | 32 blocks | 40 blocks, raids seen 2 days earlier |
 | Market, Workshop | As before | 50 credits a day more | 100 more |

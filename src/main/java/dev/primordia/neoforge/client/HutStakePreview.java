@@ -49,6 +49,7 @@ public final class HutStakePreview {
         if (mc.player == null || mc.level == null) return;
         renderSites(e, mc);
         renderWaiting(e, mc);
+        if (PlannerView.on() || YardView.on()) return; // the player isn't looking at a block
         ItemStack held = mc.player.getMainHandItem();
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         List<BlockPos> cells;

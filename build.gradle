@@ -24,17 +24,13 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
-            // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'scenes', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground', 'opening', 'sleep', 'elements', 'creatures', 'orders', 'wheel'] ? project.property('shots') : 'true')
+            // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots). Any name goes: a new scene needs only its constant there.
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', project.property('shots') ?: 'true'
 
         }
         server {
             server()
             programArgument '--nogui'
-        }
-        // Any name after -Pshots= goes through, listed above or not: a new kind of pictures needs only its constant in DevShots.
-        client {
-            if (project.findProperty('shots')) systemProperty 'primordia.shots', project.property('shots').toString()
         }
         // Headless server that runs the mod's in-game tests and exits: ./gradlew runGameTestServer
         gameTestServer {
@@ -639,6 +635,13 @@ tasks.register('moodTests', JavaExec) {
     mainClass = 'dev.primordia.core.MoodTests'
 }
 tasks.named('check') { dependsOn 'moodTests' }
+tasks.register('sheetTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free town sheet rule tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.civ.sheet.SheetTests'
+}
+tasks.named('check') { dependsOn 'sheetTests' }
 tasks.register('actTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free grand act rule tests.'

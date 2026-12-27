@@ -163,7 +163,7 @@ public final class BossBrain {
         if (!boss.phase().signs() || now() < signatureAt) return false;
         var s = boss.phase().signature();
         List<Kind> body = boss.fight().moves();
-        if (s == BossPhases.Signature.DIVE_RAKE && !boss.rush().divesAt(t)) return false;
+        if (s == BossPhases.Signature.STORMCIRCLE && !boss.rush().divesAt(t)) return false;
         if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !footed() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
                 || boss.threat().dueABreak(t) || !boss.combat().slotFree(t)) return false;
         signatureAt = now() + BossPhases.SIGNATURE_EVERY_TICKS;
@@ -310,6 +310,7 @@ public final class BossBrain {
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);
             case EARTH, BOULDER -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
             case DROP, DUST_STEP, PLOUGH, LAVA_TRAIL -> way && footed() && boss.partMoves().ready(k);
+            case SAND_SWIM -> way && footed() && kit.digs() && boss.partMoves().ready(k);
             case DUST_KICK -> way && boss.partMoves().ready(k) && boss.chargeReady(); // a charge comes out of the cloud
             default -> boss.partMoves().ready(k);
         };

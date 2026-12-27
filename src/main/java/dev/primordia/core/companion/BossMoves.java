@@ -36,10 +36,11 @@ public final class BossMoves {
     public static final int SLOW_DIVISOR = 2;
 
     /** What it answers a crowd with, best first. */
-    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.AVALANCHE, Kind.SNARE, Kind.SHELL_DROP, Kind.HEAVY_STOMP, Kind.TAIL_WAVE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
+    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.QUENCH, Kind.GALE, Kind.AVALANCHE, Kind.SNARE, Kind.SHELL_DROP, Kind.HEAVY_STOMP, Kind.TAIL_WAVE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
     private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.GRASP, Kind.AVALANCHE,
-            Kind.DUST_STEP, Kind.LANTERN, Kind.EMBERS, Kind.TAIL_WAVE, Kind.STILTS, Kind.PLOUGH, Kind.LAVA_TRAIL, Kind.BLAST, Kind.HEAVY_STOMP, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+            Kind.DUST_STEP, Kind.LANTERN, Kind.EMBERS, Kind.TAIL_WAVE, Kind.STILTS, Kind.PLOUGH, Kind.LAVA_TRAIL, Kind.BLAST, Kind.HEAVY_STOMP,
+            Kind.SAND_SWIM, Kind.STING, Kind.LURE, Kind.SPORES, Kind.HOOD, Kind.FEATHERS, Kind.GALE, Kind.FORGE_LINE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -99,7 +100,19 @@ public final class BossMoves {
     /** Something shots slide off, or its own shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */
     public static Kind answer(List<Kind> moves, double distance, Predicate<Kind> ready) {
         if (moves.contains(Kind.SHROUD) && ready.test(Kind.SHROUD)) return Kind.SHROUD;
-        return moves.stream().filter(k -> (Shot.isShot(k) || k == Kind.BOULDER || k == Kind.GRASP || k == Kind.EMBERS || k == Kind.DUST_STEP) && distance <= (Shot.isShot(k) || k == Kind.BOULDER || k == Kind.GRASP ? ANSWER_SHOT_MAX : ApexMoves.EMBER_RANGE) && ready.test(k)).findFirst().orElse(Kind.CHARGE);
+        return moves.stream().filter(k -> distance <= answers(k) && ready.test(k)).findFirst().orElse(Kind.CHARGE);
+    }
+
+    /** How far off a shooter may be for {@code k} to answer them, blocks; 0 for a move that doesn't. */
+    private static double answers(Kind k) {
+        return switch (k) {
+            case BOULDER, GRASP -> ANSWER_SHOT_MAX;
+            case EMBERS, DUST_STEP -> ApexMoves.EMBER_RANGE;
+            case SPORES -> ApexMoves.CAP_RANGE;
+            case FORGE_LINE -> ApexMoves.CRACK_REACH;
+            case SAND_SWIM -> ApexMoves.SWIM_MAX;
+            default -> Shot.isShot(k) ? ANSWER_SHOT_MAX : 0;
+        };
     }
 
     private static Kind onTarget(Fight f, Predicate<Kind> can, Predicate<Kind> ready) {
@@ -128,6 +141,14 @@ public final class BossMoves {
             case LAVA_TRAIL -> d <= ApexMoves.TRAIL_SPEED * ApexMoves.TRAIL_TICKS;
             case PLOUGH -> d <= ApexMoves.PLOUGH_SPEED * ApexMoves.PLOUGH_TICKS;
             case BLAST -> d <= MoveRules.shape(Kind.BLAST).reach();
+            case LURE -> d <= ApexMoves.LURE_REACH;
+            case SPORES -> d <= ApexMoves.CAP_RANGE;
+            case HOOD -> d <= ApexMoves.HOOD_REACH;
+            case GALE -> d <= ApexMoves.GALE_REACH;
+            case FEATHERS -> d <= ApexMoves.FEATHER_REACH;
+            case FORGE_LINE -> d <= ApexMoves.CRACK_REACH;
+            case SAND_SWIM -> d >= ApexMoves.SWIM_MIN && d <= ApexMoves.SWIM_MAX;
+            case STING -> d <= ApexMoves.STING_REACH;
             case HEAVY_STOMP -> d <= ApexMoves.HEAVY_REACH;
             case DROP -> d >= ApexMoves.DROP_MIN && d <= ApexMoves.DROP_MAX;
             case GRASP -> d <= ApexMoves.GRASP_RANGE;
