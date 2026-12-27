@@ -82,6 +82,17 @@ public final class CampGround {
         return n > 1;
     }
 
+    /** How far a view at {@code p} in the sea has to rise to be {@code over} blocks above the bottom; it never leaves the water. */
+    public static int rise(Level level, BlockPos p, int over) {
+        int up = 0;
+        for (int dy = -over; level.isLoaded(p) && dy <= up && up < MAX_RISE; dy++)
+            if (!level.getBlockState(p.above(dy)).getCollisionShape(level, p.above(dy)).isEmpty()) up = Math.max(up, dy + over + 1);
+        while (up > 0 && !level.getFluidState(p.above(up)).is(FluidTags.WATER)) up--;
+        return up;
+    }
+
+    private static final int MAX_RISE = 32;
+
     /** Room for a member to stand: feet and head clear and dry, on something solid. A wooden door counts as open. */
     static boolean standable(Level level, BlockPos p) { return standable(level, p, false); }
 

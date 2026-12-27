@@ -10501,6 +10501,7 @@
   "primordia.ui.tribe_camp.trouble.outside": "Outside your tribe's land",
   "primordia.ui.tribe_camp.trouble.built": "Something built is in the way",
   "primordia.ui.tribe_camp.trouble.water": "There is water here",
+  "primordia.ui.tribe_camp.trouble.dry": "There is no water here",
   "primordia.ui.tribe_camp.trouble.steep": "The ground is too steep here",
   "primordia.ui.tribe_camp.trouble.other": "It can't go here. Try another place.",
   "primordia.ui.tribe_camp.no_spot": "No level ground free by the Totem. Point at another place.",
