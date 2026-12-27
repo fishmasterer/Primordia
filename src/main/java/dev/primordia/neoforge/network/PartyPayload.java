@@ -39,7 +39,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
      * @param food    what the party carries, {@code hungry} the dawns it had too little, {@code spirit} what recent fights did to its morale
      * @param store   the town's food store, and {@code citizens} who eat from it
      * @param fund    what the town's fund holds
-     * @param able    citizens who could be called up
+     * @param able    citizens who can still be called up today
      */
     public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks) {
         public static final Numbers NONE = new Numbers(16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0);

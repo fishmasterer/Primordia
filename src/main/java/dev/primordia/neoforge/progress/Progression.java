@@ -148,6 +148,7 @@ public final class Progression {
     /** {@link #unlockPart(ServerPlayer, String)}, noting in the journal how the part was found. */
     public static boolean unlockPart(ServerPlayer player, String partId, dev.primordia.core.journal.PartFind how) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return false; // parts are a creature's, not a human's
+        if (dev.primordia.core.look.ApexLook.is(partId)) return false; // an apex's sculpture is no part
         EvolutionData d = Evolution.get(player);
         // Finding a part you own refines it to its next tier (PartTiers), so repeat finds still pay.
         String found = dev.primordia.core.part.PartTiers.onFind(partId, d.unlockedParts(), PartDataLoader.INSTANCE).orElse(null);

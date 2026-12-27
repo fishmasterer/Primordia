@@ -227,6 +227,7 @@ public final class CoreTests {
         EditorDragTests.run();
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
+        ApexLookTests.run();
         VoiceTests.run();
         PlacesTests.run();
         RemainsTests.run();

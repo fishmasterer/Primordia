@@ -1,0 +1,98 @@
+package dev.primordia.core.weapon;
+
+import dev.primordia.core.weapon.Piece.Slot;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Four pieces and the size of each, in percent: what a weapon looks like and how it handles, whoever made it. Saved and sent as one
+ * line of text ({@link #code}).
+ */
+public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bladeSize, int knuckleSize, int boneSize, int spurSize) {
+    public static final int MIN_SIZE = 90, MAX_SIZE = 110;
+
+    /** What anyone can make from the start, and what the numbers of every other design are measured against. */
+    public static final Design FIRST = new Design(Piece.HOOKED_RAKE, Piece.PLAIN_CUFF, Piece.FOREARM, Piece.NO_SPUR);
+
+    public Design {
+        if (blade.slot != Slot.BLADE || knuckle.slot != Slot.KNUCKLE || bone.slot != Slot.BONE || spur.slot != Slot.SPUR)
+            throw new IllegalArgumentException("Pieces in the wrong places: " + List.of(blade, knuckle, bone, spur));
+        bladeSize = size(bladeSize);
+        knuckleSize = size(knuckleSize);
+        boneSize = size(boneSize);
+        spurSize = size(spurSize);
+    }
+
+    public Design(Piece blade, Piece knuckle, Piece bone, Piece spur) { this(blade, knuckle, bone, spur, 100, 100, 100, 100); }
+
+    private static int size(int percent) { return Math.max(MIN_SIZE, Math.min(MAX_SIZE, percent)); }
+
+    public List<Piece> pieces() { return List.of(blade, knuckle, bone, spur); }
+
+    public Piece at(Slot slot) {
+        return switch (slot) {
+            case BLADE -> blade;
+            case KNUCKLE -> knuckle;
+            case BONE -> bone;
+            case SPUR -> spur;
+        };
+    }
+
+    public int sizeOf(Slot slot) {
+        return switch (slot) {
+            case BLADE -> bladeSize;
+            case KNUCKLE -> knuckleSize;
+            case BONE -> boneSize;
+            case SPUR -> spurSize;
+        };
+    }
+
+    /** With this piece in its own place, at the size of the one it replaces. */
+    public Design with(Piece p) {
+        return new Design(p.slot == Slot.BLADE ? p : blade, p.slot == Slot.KNUCKLE ? p : knuckle, p.slot == Slot.BONE ? p : bone, p.slot == Slot.SPUR ? p : spur,
+                bladeSize, knuckleSize, boneSize, spurSize);
+    }
+
+    public Design withSize(Slot slot, int percent) {
+        return new Design(blade, knuckle, bone, spur, slot == Slot.BLADE ? percent : bladeSize, slot == Slot.KNUCKLE ? percent : knuckleSize,
+                slot == Slot.BONE ? percent : boneSize, slot == Slot.SPUR ? percent : spurSize);
+    }
+
+    /** Its tier, 1 to 4, with fractions: the blade counts for half and the bone for most of the rest. */
+    public double tier() {
+        double sum = 0;
+        for (Piece p : pieces()) sum += p.slot.weight * p.tier;
+        return sum / 200;
+    }
+
+    /** The highest tier among its pieces, which is what a place must have opened to make it. */
+    public int topTier() { return pieces().stream().mapToInt(p -> p.tier).max().orElse(1); }
+
+    /** Its name: what the blade is made of, and the blade ("Iron long hook"). */
+    public String title() { return Material.of(blade.tier).title + " " + blade.title.toLowerCase(java.util.Locale.ROOT); }
+
+    /** "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100". */
+    public String code() {
+        StringBuilder out = new StringBuilder();
+        for (Piece p : pieces()) out.append(out.isEmpty() ? "" : "/").append(p.id()).append('.').append(sizeOf(p.slot));
+        return out.toString();
+    }
+
+    /** The design a {@link #code} stands for; empty for anything else, such as a piece of a later version. */
+    public static Optional<Design> parse(String code) {
+        String[] parts = code.split("/", -1);
+        if (parts.length != 4) return Optional.empty();
+        Piece[] pieces = new Piece[4];
+        int[] sizes = new int[4];
+        for (int i = 0; i < 4; i++) {
+            int dot = parts[i].indexOf('.');
+            if (dot < 0 || !parts[i].substring(dot + 1).matches("\\d{1,3}")) return Optional.empty();
+            Piece p = Piece.byId(parts[i].substring(0, dot)).orElse(null);
+            if (p == null || p.slot != Slot.values()[i]) return Optional.empty();
+            pieces[i] = p;
+            sizes[i] = Integer.parseInt(parts[i].substring(dot + 1));
+        }
+        return Optional.of(new Design(pieces[0], pieces[1], pieces[2], pieces[3], sizes[0], sizes[1], sizes[2], sizes[3]));
+    }
+}
