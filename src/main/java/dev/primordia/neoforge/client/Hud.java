@@ -74,6 +74,7 @@ public final class Hud {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = goalsBottom = 0;
+            packShown = false;
         }
 
         /** The creature HUD draws its DNA bar where the XP bar was. */
@@ -251,6 +252,15 @@ public final class Hud {
 
     /** Fine pixels from one member of the pack to the next, and how long their bars are. */
     private static final int PACK_STEP = 24, PACK_BAR = 34;
+    private static boolean packShown;
+
+    /** How far right your companions reach this frame, in {@link Fine} pixels; 0 with none on the screen. */
+    public static double packRight(Fine f) {
+        if (!packShown) return 0;
+        int most = PACK_BAR + 14;
+        for (var m : ClientState.hud.pack()) most = Math.max(most, 5 + Tidepool.font().width(Tidepool.fit(Tidepool.font(), m.name(), 70)));
+        return 6 + 16 + most;
+    }
 
     /**
      * The pack down the left edge in the thin style: a face in its ring, the name, one health line and the order it follows. Far members
@@ -259,6 +269,7 @@ public final class Hud {
     static int roster(GuiGraphics g, Font font, Minecraft mc) {
         var pack = ClientState.hud.pack();
         if (pack.isEmpty()) return ROSTER_Y;
+        packShown = true;
         try (Fine f = Fine.open(g)) {
             // A pack too tall for a small window stands closer, over its own bars but never over each other's faces.
             double step = Math.min(PACK_STEP, Math.max(Fine.MEDAL + 2, (f.h * 0.6 - 8) / pack.size()));
@@ -479,6 +490,7 @@ public final class Hud {
         var t = ClientState.tribe;
         if (!t.shown()) return;
         int x = ROSTER_X, headW = TRIBE_W;
+        if (Toasts.dangerBottom() > y && Toasts.dangerLeft() < x + headW) y = Toasts.dangerBottom() + 2; // a danger reaches this far on a narrow screen
         // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
         boolean town = !t.goods().isEmpty(), raid = !t.raid().isEmpty();
         String skin = town ? "town" : "camp", order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());
