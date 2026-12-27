@@ -132,7 +132,7 @@ final class Drill {
                     fz = (z(near) - g.z) / d;
                 }
                 g.stance = Group.Stance.WALK;
-                pace = near != null && g.off(x(near), z(near)) < 14 ? BACK : 1.1;
+                pace = g.fast() ? RUN : near != null && g.off(x(near), z(near)) < 14 ? BACK : 1.1;
             }
             case RETREAT -> {
                 double out = battle.size.half() + 3;
@@ -187,18 +187,21 @@ final class Drill {
     /** Whether they are near enough to break shape and run at their foe. Riders of tier III and up ride clear after a charge, and come again. */
     private boolean clear(int now, Group t, double d) {
         if (g.fast() && g.tier() >= Blows.MOVE) {
-            if (now < g.clearUntil) return false;
+            if (now < g.clearUntil) {
+                if (d > 24) g.clearUntil = Math.min(g.clearUntil, now + 40);
+                return false;
+            }
             if (g.engaged(now) && g.chargedAt < 0) g.chargedAt = now;
             if (g.chargedAt > 0 && now - g.chargedAt > 50 && !t.broken && t.count() > 2 && !t.shooters()) {
                 g.chargedAt = -1;
-                g.clearUntil = now + 90;
+                g.clearUntil = now + 140; // up to five seconds on, and two to form up again
                 double ox = g.x - x(t), oz = g.z - z(t), o = Math.max(0.1, Math.hypot(ox, oz));
                 if (o < 3) { // through them and out on the other side
                     ox = g.faceX;
                     oz = g.faceZ;
                     o = 1;
                 }
-                aim(x(t) + ox / o * 20, z(t) + oz / o * 20);
+                aim(x(t) + ox / o * 32, z(t) + oz / o * 32);
                 return false;
             }
         }
