@@ -52,7 +52,7 @@ final class CloseReplay {
     }
 
     private static BattleSim start(FieldPlace place, boolean timed, int seed) {
-        BattleSim s = Fights.of(place, new Fights.Side("a", TROOPS, 5, 0.5, true, false), new Fights.Side("b", TROOPS, 5, 0.5, true, false), seed);
+        BattleSim s = Fights.of(place, new Fights.Side("a", TROOPS, 5, true, false), new Fights.Side("b", TROOPS, 5, true, false), seed);
         for (Army a : s.battle.armies()) {
             a.timed = timed;
             s.battle.plan(a, Plan.PUSH_TOGETHER);

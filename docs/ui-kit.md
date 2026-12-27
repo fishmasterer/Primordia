@@ -87,7 +87,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `CREATURE` | Tide Pool and Creature stages: status card, body editor, specimen and hatch screens, the journal | sea-slate, gold hairline, teal plate |
 | `TRIBE` | Tribe stage: Totem, team screen, the journal | smoked wood, lighter carved-wood cards, painted teal and red band, ochre plate |
 | `CIV` | Civilization stage: Town Hall, towns, offers, Atlas, the journal | dressed sandstone, cream cards, brass rule, navy plate |
-| `WORKSHOP` | the Vehicle Workshop's editor in the Civilization stage (`make_ui_workshop.py`) | nailed oak boards, parchment rows and buttons, a red ribbon |
+| `WORKSHOP` | the paint card of the Vehicle Workshop's editor (`make_ui_workshop.py`); the rest of it is thin | nailed oak boards, parchment buttons |
 | `VOYAGE` | the Shipyard; Voyage stage: colonies, hails | blueprint glass, cyan dashed rule, sky plate |
 | `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
 | `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
@@ -183,7 +183,7 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
   what it takes from your body (breath, water, inner fire, shell, sight), how it feels for a moment beside them, and from
   halfway the seconds left. The hazard also closes in from the edge of the screen (`hazardEdges` in the client config).
   The rules are in `core/voyage/HazardSense.java`, the art in `tools/art/make_hazards.py`.
-- Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.
+- Top centre while a wild creature makes up its mind about you, under any boss bars: the two of you, live, with its mood ([Befriending](befriending.md)).
 
 ## Vanilla menus (and other mods' menus)
 
@@ -233,7 +233,7 @@ its priority and a `primordia.status.<reason>` lang key; never draw a second mar
 
 `client/LookCard.java` shows a small card at the top of the screen for the creature or mod block under the crosshair:
 name, whose it is, an eased health bar and its status line, with growth, training and exact health on Shift. It waits
-for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the Impress banner.
+for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the picture of a befriending.
 It sits under the boss bars and the goal lines (`Hud.cardTop`), so it never covers a goal.
 
 ## Tooltips

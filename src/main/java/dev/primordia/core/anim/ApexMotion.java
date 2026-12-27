@@ -530,6 +530,58 @@ public final class ApexMotion {
                     beat(12, LEAN, -0.12, SINK, 0.2, ARMS, 0.5, ELBOW, -0.4, HEAD, 0.4),
                     over(30))));
 
+    /** The Dunesting Tyrant: head low, tail high, and patient. The tail does one thing while the jaws do another. */
+    private static final Map<Kind, Clip> DUNE = new EnumMap<>(Map.of(
+            // Crouches, and the sting comes over its head and hangs there, following; then it stabs and has to be pulled out.
+            Kind.STING, new Clip(false, READY,
+                    beat(-0.6, SINK, 0.14, HEAD, 0.15, OVER, 0.35, JAW, 0.2),
+                    beat(-0.2, SINK, 0.2, LEAN, -0.06, HEAD, 0.3, OVER, 0.85, YAW, 0.12),
+                    beat(0, SINK, 0.22, LEAN, -0.08, HEAD, 0.35, OVER, 0.95, YAW, -0.1),
+                    beat(6, SINK, 0.24, LEAN, -0.1, REACH, -0.06, HEAD, 0.4, OVER, 0.8, JAW, 0.3),
+                    beat(9, SINK, 0.1, LEAN, -0.42, REACH, 0.22, HEAD, 0.35, YAW, 0.75, ROLL, 0.3, OVER, 1.08, WORK, 1, JAW, 0.5),
+                    beat(17, SINK, 0.1, LEAN, -0.4, REACH, 0.2, HEAD, 0.35, YAW, 0.7, ROLL, 0.3, OVER, 1.08, WORK, 1),
+                    beat(22, SINK, 0.16, REACH, -0.04, HEAD, 0.2, OVER, 0.7),
+                    over(36)),
+            // A nip to see what you do, jaws wide, and the whole head goes in.
+            Kind.CLAMP, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.12, REACH, -0.08, HEAD, 0.2, YAW, -0.35, ROLL, -0.2, JAW, 0.2),
+                    beat(-0.15, SINK, 0.16, REACH, -0.12, HEAD, 0.25, YAW, -0.45, ROLL, -0.3, JAW, 0.6),
+                    beat(0, REACH, 0.1, HEAD, 0.1, YAW, 0.15, JAW, 0),
+                    beat(3, REACH, 0.04, HEAD, 0.05, YAW, 0.2, JAW, 0.1),
+                    beat(9, SINK, 0.1, LEAN, 0.16, REACH, -0.14, HEAD, -0.2, ROLL, 0.25, JAW, 1.1, TAIL, 0.3),
+                    beat(11, SINK, 0.1, LEAN, 0.18, REACH, -0.16, HEAD, -0.2, ROLL, 0.25, JAW, 1.15, TAIL, 0.3),
+                    beat(13, SINK, 0.08, LEAN, -0.08, REACH, 0.24, HEAD, 0.2, JAW, 0),
+                    beat(20, SINK, 0.1, REACH, 0.16, HEAD, 0.35, YAW, 0.2, JAW, 0.05),
+                    over(34)),
+            // Scrapes itself down into the sand, and comes up out of it all at once.
+            Kind.SAND_SWIM, new Clip(false, READY,
+                    beat(-0.6, SINK, 0.2, HEAD, 0.45, PAW, 1, TWIST, 0.15),
+                    beat(-0.3, SINK, 0.3, HEAD, 0.55, PAW, 1, TWIST, -0.2),
+                    beat(0, SINK, 0.42, LEAN, -0.2, HEAD, 0.7, TWIST, 0.2),
+                    beat(5, SINK, 0.9, LEAN, -0.35, REACH, 0.1, HEAD, 0.9),
+                    beat(30, SINK, 0.9, LEAN, 0.2, HEAD, -0.2, JAW, 0.6),
+                    beat(35, LEAN, 0.5, HOP, 0.3, HEAD, -0.5, JAW, 1.1, FEET, 1, OVER, 0.3),
+                    beat(39, LEAN, 0.3, HOP, 0.1, HEAD, -0.2, JAW, 0.8, FEET, 0.6),
+                    beat(43, SINK, 0.28, HEAD, 0.4, JAW, 0.2),
+                    over(60)),
+            // Settles into the middle with its mouth open, sting swaying over it, and waits.
+            Kind.SINKHOLE, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.24, TWIST, 0.25, PAW, 1, HEAD, 0.2),
+                    beat(0, SINK, 0.42, LEAN, 0.12, HEAD, -0.15, JAW, 0.7, OVER, 0.4),
+                    beat(8, SINK, 0.45, LEAN, 0.12, TWIST, 0.2, HEAD, -0.15, YAW, 0.3, JAW, 1, OVER, 0.5),
+                    beat(16, SINK, 0.45, LEAN, 0.12, TWIST, -0.2, HEAD, -0.15, YAW, -0.3, JAW, 0.7, OVER, 0.5),
+                    beat(24, SINK, 0.45, LEAN, 0.12, TWIST, 0.2, HEAD, -0.15, YAW, 0.3, JAW, 1, OVER, 0.5),
+                    beat(32, SINK, 0.4, LEAN, 0.12, HEAD, -0.1, JAW, 1, OVER, 0.4),
+                    over(42)),
+            Kind.GORE_SWEEP, RAVAGER.get(Kind.GORE_SWEEP),
+            // Looks round, draws the sting up tight, and lays the whole tail out flat behind it.
+            Kind.TAIL_SLAM, new Clip(false, READY,
+                    beat(-0.4, LEAN, -0.1, YAW, 0.6, HEAD, 0.15, TWIST, 0.15, OVER, 0.4),
+                    beat(-0.18, LEAN, -0.18, YAW, 0.7, HEAD, 0.15, TWIST, 0.18, OVER, 0.55, HOP, 0.03),
+                    beat(0, LEAN, 0.14, SINK, 0.24, YAW, 0.4, OVER, -1),
+                    beat(5, LEAN, 0.1, SINK, 0.2, YAW, 0.2, OVER, -1),
+                    over(16))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -547,6 +599,7 @@ public final class ApexMotion {
             case "gloam" -> GLOAM.get(k);
             case "highwing" -> HIGHWING.get(k);
             case "keeper" -> KEEPER.get(k);
+            case "dune" -> DUNE.get(k);
             default -> null;
         };
     }

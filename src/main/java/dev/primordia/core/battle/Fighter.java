@@ -71,6 +71,9 @@ public final class Fighter {
     double wasX, wasZ, asideX, asideZ;
     int lookedAt = -10_000, asideUntil;
     int ranAt, saw, sawFrom = -10_000;
+    /** When a shot last hit it, and whether that was the last thing that did. */
+    int shotAt = -10_000;
+    boolean byShot;
     /** Sent to the rear to get its breath back until then. */
     int restUntil;
 

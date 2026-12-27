@@ -80,7 +80,7 @@ public final class FoodThieves {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (e.getSource().getEntity() != null && !e.getEntity().level().isClientSide()) {
                 Thief t = OUT.get().get(e.getEntity().getUUID());
-                if (t != null) struck(t);
+                if (t != null) struck(t, e.getSource().getEntity());
             }
         });
     }
@@ -186,11 +186,12 @@ public final class FoodThieves {
     }
 
     /** Any blow turns it; on its way out it drops what it took. */
-    private static void struck(Thief x) {
+    private static void struck(Thief x, Entity by) {
         MinecraftServer server = x.body.getServer();
         Optional<Tribe> t = TribeSavedData.get(server).get(x.tribe);
         Optional<RivalTribe> rival = RivalSavedData.get(server).get(x.rival);
         if (t.isEmpty() || rival.isEmpty() || x.turned() && x.carries == 0) return;
+        KinStories.beat(server, by, x.rival, dev.primordia.core.tribe.KinStory.Kind.CAUGHT_THIEF);
         boolean had = x.carries > 0;
         if (had) {
             Tribes.storeFood(server, x.tribe, x.carries);

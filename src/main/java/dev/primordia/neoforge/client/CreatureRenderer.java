@@ -71,7 +71,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                        MultiBufferSource buffers, int packedLight) {
         // A stalking creature (stealth) is hidden like any invisible mob; spectators still see it.
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
-        if (viewer != null && entity.isInvisibleTo(viewer)) return;
+        if (viewer != null && entity.isInvisibleTo(viewer) || CampView.without(entity)) return;
         packedLight = PoolMeetings.light(entity, packedLight);
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
         TroopLooks.Look look = TroopLooks.of(entity);
@@ -93,7 +93,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, overlay(entity, entity.paleness(partialTick)));
         poseStack.popPose();
-        if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
+        if (entity.rapport() >= 0 && ClientState.hud.impressId() != entity.getId() && entity.talk() == dev.primordia.core.anim.BodyTalk.NONE && !entity.wishIcon().isEmpty()) renderWish(entity, poseStack, buffers, packedLight);
     }
 
     /**
@@ -252,7 +252,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
-            CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground);
+            CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
             List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying()));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
@@ -351,7 +351,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double yaw = Math.toRadians(Mth.wrapDegrees(Mth.rotLerp(pt, l.yHeadRotO, l.yHeadRot) - bodyYaw));
         double pitch = Math.toRadians(Mth.lerp(pt, l.xRotO, l.getXRot()));
         long seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits();
-        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
+        var talk = l instanceof CreatureEntity c ? c.talk() : l instanceof net.minecraft.world.entity.player.Player p ? ClientForms.talk(p) : dev.primordia.core.anim.BodyTalk.NONE;
+        var eyes = switch (talk) {
+            case TOUCH, PLAYFUL, DANCE -> dev.primordia.core.look.Quirks.Eye.HAPPY;
+            case SHY -> dev.primordia.core.look.Quirks.Eye.HALF;
+            default -> null;
+        };
+        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false, eyes).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
     }
 
     /**
@@ -554,6 +560,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
+        // The design from the Armoury is drawn on the arm itself.
+        if (dev.primordia.core.tribe.Weapon.ofTool(tool).isPresent() && !entity.weaponDesign().isEmpty() && dev.primordia.core.look.WeaponLook.arms(genome, PARTS) >= 0) return;
         boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
         boolean held = sculpted || tool.equals("protest_sign") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;

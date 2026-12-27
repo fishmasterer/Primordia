@@ -512,8 +512,8 @@ public class CreaturesScreen extends Screen {
         double time = Util.getNanos() / 1e9, since = (Util.getMillis() - landed) / 1000.0;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         var look = CreatureLooks.get(genome, rig);
-        var boxes = BodyMesher.build(genome, parts, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, look.look(), new FaceInput(0, 0, genome.name().hashCode(), false, true));
-        double size = Math.max(genome.spineLength() + 0.6, Math.max(rig.bodyHeight() + genome.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
+        var boxes = BodyMesher.build(genome, parts, rig, rig.pose(motion, CreatureRig.FLAT, look.lift()), motion, 0, look.look(), new FaceInput(0, 0, genome.name().hashCode(), false, true));
+        double size = rig.viewSize();
         float scale = (float) (Math.min(height * 0.47, width * 0.4) / size);
         double drop = since < 0.16 ? Math.pow(1 - since / 0.16, 2) * 0.35 * size : 0, give = since < 0.16 || since > 1 ? 0 : Math.exp(-(since - 0.16) * 9) * Math.cos((since - 0.16) * 26) * 0.08;
         PoseStack ps = g.pose();

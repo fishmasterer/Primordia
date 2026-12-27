@@ -51,6 +51,28 @@ public final class ShipPreview {
         return m;
     }
 
+    /** A vehicle or a ship in its own colours centred on (cx, cy) in a square of {@code size}, for a picture that is kept ({@code Pictures}). */
+    static void still(GuiGraphics g, ShipLayout d, int cx, int cy, int size, int paint) {
+        ShipMesh.Frame f = ShipMesh.model(d).frame();
+        double tall = d.vehicle() ? ShipLayout.VEHICLE_TALL : 1, high = f.high() * tall, rad = Math.toRadians(26), a = Math.toRadians(35);
+        double wide = 2 * (f.hl() * Math.sin(a) + f.hw() * Math.cos(a)), up = high * Math.cos(rad) + 2 * (f.hl() * Math.cos(a) + f.hw() * Math.sin(a)) * Math.sin(rad);
+        float scale = (float) (size / Math.max(1, Math.max(wide, up)));
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.translate(cx, cy, 300);
+        ps.scale(scale, scale, -scale);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        ps.mulPose(Axis.XP.rotationDegrees(-26));
+        ps.mulPose(Axis.YP.rotationDegrees(215));
+        ps.scale(-1, (float) tall, 1);
+        ps.translate(0, -f.high() / 2, 0);
+        Lighting.setupForEntityInInventory();
+        ShipClient.ShipRenderer.draw(d, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
+        g.flush();
+        Lighting.setupFor3DItems();
+        ps.popPose();
+    }
+
     /** How near the viewer a step across, up and along the ship comes, seen from these angles as {@link #build} draws it. */
     static float nearness(float yaw, float pitch, float x, float y, float z) {
         var m = new org.joml.Matrix4f().scale(1, 1, -1).rotate(Axis.ZP.rotationDegrees(180)).rotate(Axis.XP.rotationDegrees(-pitch))
@@ -62,7 +84,15 @@ public final class ShipPreview {
     record Layer(ShipLayout ship, float alpha) {}
 
     /** A flat square of one colour in the build space: its corners, x, y and z in cells. */
-    record Plate(float[] at, int argb) {}
+    record Plate(float[] at, int argb) {
+        /** Both its faces. */
+        void draw(com.mojang.blaze3d.vertex.VertexConsumer to, org.joml.Matrix4f grid) {
+            for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {
+                int c = (way == 0 ? k : 3 - k) * 3;
+                to.addVertex(grid, at[c], at[c + 1], at[c + 2]).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
+            }
+        }
+    }
 
     /**
      * Draws ships at {@code scale} pixels a block with the point {@code focus} of their build space, in cells, at (cx, cy),
@@ -106,10 +136,7 @@ public final class ShipPreview {
 
     private static void plates(GuiGraphics g, org.joml.Matrix4f grid, java.util.List<Plate> plates, boolean solid) {
         var sheet = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
-        for (Plate p : plates) if (p.argb >>> 24 == 255 == solid) for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {
-            int c = (way == 0 ? k : 3 - k) * 3;
-            sheet.addVertex(grid, p.at[c], p.at[c + 1], p.at[c + 2]).setColor(p.argb).setLight(LightTexture.FULL_BRIGHT);
-        }
+        for (Plate p : plates) if (p.argb >>> 24 == 255 == solid) p.draw(sheet, grid);
         g.flush();
     }
 

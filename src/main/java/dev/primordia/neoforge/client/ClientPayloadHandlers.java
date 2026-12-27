@@ -174,12 +174,20 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> PartyScreen.got(msg));
     }
 
+    public static void cityTaken(dev.primordia.neoforge.network.CityTakenPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> CityTakenScreen.open(msg));
+    }
+
     public static void recruits(dev.primordia.neoforge.network.RecruitsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> RecruitsScreen.got(msg));
     }
 
     public static void townCrews(dev.primordia.neoforge.network.TownCrewsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TownCrewsPage.view = msg);
+    }
+
+    public static void campScene(dev.primordia.neoforge.network.CampScenePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> CampScreen.scene = msg);
     }
 
     public static void totemTabs(dev.primordia.neoforge.network.TotemTabsPayload msg, IPayloadContext ctx) {
@@ -208,6 +216,14 @@ public final class ClientPayloadHandlers {
 
     public static void openCreatures(dev.primordia.neoforge.network.OpenCreaturesPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> CreaturesScreen.open(msg));
+    }
+
+    public static void bodyTalk(dev.primordia.neoforge.network.BodyTalkPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientForms.talk(msg.player(), dev.primordia.core.anim.BodyTalk.of(msg.talk()), msg.ticks()));
+    }
+
+    public static void befriend(dev.primordia.neoforge.network.BefriendPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Befriending.took(msg));
     }
 
     public static void curlUp(dev.primordia.neoforge.network.CurlUpPayload msg, IPayloadContext ctx) {

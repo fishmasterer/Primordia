@@ -260,6 +260,9 @@ public class CreatureEntity extends TamableAnimal {
     /** The wish bubble's icon and the rapport bar (-1 = no encounter), synced for the renderer. */
     private static final EntityDataAccessor<ItemStack> WISH_ICON =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.ITEM_STACK);
+    /** What it says with its body ({@link dev.primordia.core.anim.BodyTalk}), and a bit that changes each time it says something, even the same again. */
+    private static final EntityDataAccessor<Byte> TALK =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> RAPPORT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** Alpha or apex (a StageGoals.Rank ordinal), synced for the name and size. */
@@ -352,6 +355,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
+        builder.define(TALK, (byte) 0);
         builder.define(RANK, 0);
         builder.define(CHAMPION, false);
         builder.define(COMBAT, 0);
@@ -376,6 +380,24 @@ public class CreatureEntity extends TamableAnimal {
     public void setImpressDisplay(ItemStack icon, int rapport) {
         entityData.set(WISH_ICON, icon);
         entityData.set(RAPPORT, rapport);
+    }
+
+    private static final int TALK_AGAIN = 0x40;
+    private int talkSince;
+    /** Server: the tick at which it stops by itself, or 0 to go on until told. */
+    private int talkEnds;
+
+    public dev.primordia.core.anim.BodyTalk talk() { return dev.primordia.core.anim.BodyTalk.of(entityData.get(TALK) & TALK_AGAIN - 1); }
+
+    /** How long it has been saying that. */
+    public int talkTicks() { return Math.max(0, tickCount - talkSince); }
+
+    /** Server: it says something with its body from now on, or for so many ticks if that isn't 0. */
+    public void talk(dev.primordia.core.anim.BodyTalk what, int ticks) {
+        if (what != dev.primordia.core.anim.BodyTalk.NONE || talk() != what)
+            entityData.set(TALK, (byte) (what.ordinal() | ~entityData.get(TALK) & TALK_AGAIN));
+        talkSince = tickCount;
+        talkEnds = ticks > 0 ? tickCount + ticks : 0;
     }
 
     public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
@@ -443,8 +465,22 @@ public class CreatureEntity extends TamableAnimal {
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
     public void showWeapon(@Nullable dev.primordia.core.weapon.Weapon w) {
         weapon = Optional.ofNullable(w);
-        String design = w == null ? "" : w.design().code();
+        String design = w == null ? kinDesign : w.design().code();
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
+    }
+
+    /** The look of the weapon its tribe's Armoury gave it, a design's code or ""; set again at each look at its job. */
+    private String kinDesign = "";
+
+    public void setKinDesign(String design) {
+        if (design.equals(kinDesign)) return;
+        kinDesign = design;
+        showWeapon(weapon.orElse(null));
+    }
+
+    /** Stops it where it stands, open, for {@code ticks}. A longer stun it is already in runs its course. */
+    public void stunned(int ticks) {
+        if (!isDowned() && combat.stunLeft() < ticks) combat.stun(ticks);
     }
 
     /** Whose copy this is, for one that only stands in for it in a fight, and the player the original belongs to. */
@@ -1144,7 +1180,7 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());
         setBase(Attributes.FOLLOW_RANGE, s.perception());
-        setBase(Attributes.JUMP_STRENGTH, s.jump());
+        setBase(Attributes.JUMP_STRENGTH, CompanionRules.creatureJump(s.jump()));
         var rank = rank();
         // Nether natives start at the alpha floor: the Nether is for a body that has been rebuilt once or twice.
         if (heatproof && rank == dev.primordia.core.progress.StageGoals.Rank.NORMAL && !isTame()) {
@@ -1236,6 +1272,7 @@ public class CreatureEntity extends TamableAnimal {
         if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
             refreshDimensions(); // tamed, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
+        if (TALK.equals(key)) talkSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
     }
 
@@ -1759,6 +1796,8 @@ public class CreatureEntity extends TamableAnimal {
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
+            if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
+            impress.touch(this);
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
@@ -2586,7 +2625,10 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source) {
-        return !has(Abilities.GLIDE) && super.causeFallDamage(distance, multiplier, source);
+        if (has(Abilities.GLIDE)) return false;
+        // Measured here, not as an attribute: a planet's low gravity makes every jump higher.
+        double forgiven = CompanionRules.fallForgiven(getAttributeValue(Attributes.JUMP_STRENGTH) + getJumpBoostPower(), getGravity());
+        return super.causeFallDamage((float) Math.max(0, distance - forgiven), multiplier, source);
     }
 
     // ---- orders (M4) -------------------------------------------------------------------------------------
@@ -3173,8 +3215,13 @@ public class CreatureEntity extends TamableAnimal {
         setHealth(getMaxHealth() * dev.primordia.core.nest.Recovery.WAKES_AT);
     }
 
+    /** One that is down is carried: it doesn't steer the healer under it, which would stop the healer's own walk. */
+    @Override
+    public boolean canControlVehicle() { return !isDowned() && super.canControlVehicle(); }
+
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
     public void getUp(float healthShare) {
+        if (getVehicle() instanceof CreatureEntity) stopRiding(); // a healer was carrying it
         clearOut();
         entityData.set(DOWNED, false);
         downedTicks = 0;
@@ -3295,6 +3342,11 @@ public class CreatureEntity extends TamableAnimal {
         }
         animator.apex(isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null);
         animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
+        animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
+        if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getRandomX(0.7), getRandomY(), getRandomZ(0.7), 0, 0.02, 0);
+        else if (talk() == dev.primordia.core.anim.BodyTalk.SINGING && tickCount % 9 == 0 && !talk().inTime(talkTicks()))
+            level().addParticle(Motes.NOTE.type(), getX(), getY() + getBbHeight() + 0.2, getZ(), random.nextGaussian() * 0.02, 0.03, random.nextGaussian() * 0.02);
         if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
         wasDowned = isDowned();
         wasSwinging = swinging;

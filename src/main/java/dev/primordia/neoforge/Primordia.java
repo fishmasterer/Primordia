@@ -640,10 +640,16 @@ public final class Primordia {
                 dev.primordia.neoforge.network.PartyActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.RecruitsPayload.TYPE, dev.primordia.neoforge.network.RecruitsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.recruits(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.CityTakenPayload.TYPE, dev.primordia.neoforge.network.CityTakenPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTaken(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.CityTakenActionPayload.TYPE, dev.primordia.neoforge.network.CityTakenActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.CityTakenActionPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.RecruitsActionPayload.TYPE, dev.primordia.neoforge.network.RecruitsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.RecruitsActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townPeople(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.CampScenePayload.TYPE, dev.primordia.neoforge.network.CampScenePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.campScene(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.RerollInstinctPayload.TYPE, dev.primordia.neoforge.network.RerollInstinctPayload.STREAM_CODEC,
@@ -695,6 +701,12 @@ public final class Primordia {
                 dev.primordia.neoforge.network.ChooseHomePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.NestTravelPayload.TYPE, dev.primordia.neoforge.network.NestTravelPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NestTravelPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.BodyTalkPayload.TYPE, dev.primordia.neoforge.network.BodyTalkPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.bodyTalk(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.BefriendPayload.TYPE, dev.primordia.neoforge.network.BefriendPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.befriend(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.NameFriendPayload.TYPE, dev.primordia.neoforge.network.NameFriendPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.NameFriendPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.CurlUpPayload.TYPE, dev.primordia.neoforge.network.CurlUpPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.curlUp(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,

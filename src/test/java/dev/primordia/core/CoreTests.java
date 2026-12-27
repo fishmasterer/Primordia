@@ -225,6 +225,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         EditorDragTests.run();
+        GroundedBodyTests.run();
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
@@ -1210,9 +1211,9 @@ public final class CoreTests {
             red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE
                     || k == dev.primordia.core.companion.MoveRules.Kind.FURY || k == dev.primordia.core.companion.MoveRules.Kind.PULL || k == dev.primordia.core.companion.MoveRules.Kind.FURROW
                     || k == dev.primordia.core.companion.MoveRules.Kind.DROP || k == dev.primordia.core.companion.MoveRules.Kind.SNARE || k == dev.primordia.core.companion.MoveRules.Kind.AVALANCHE || k == dev.primordia.core.companion.MoveRules.Kind.HUG || k == dev.primordia.core.companion.MoveRules.Kind.REAP || k == dev.primordia.core.companion.MoveRules.Kind.GRASP
-                    || java.util.EnumSet.of(dev.primordia.core.companion.MoveRules.Kind.LANTERN, dev.primordia.core.companion.MoveRules.Kind.DUST_STEP, dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE, dev.primordia.core.companion.MoveRules.Kind.DEATH_ROLL, dev.primordia.core.companion.MoveRules.Kind.EMBERS, dev.primordia.core.companion.MoveRules.Kind.SHELL_DROP, dev.primordia.core.companion.MoveRules.Kind.ERUPT, dev.primordia.core.companion.MoveRules.Kind.PLOUGH, dev.primordia.core.companion.MoveRules.Kind.BLAST, dev.primordia.core.companion.MoveRules.Kind.HEAVY_STOMP, dev.primordia.core.companion.MoveRules.Kind.HERD, dev.primordia.core.companion.MoveRules.Kind.SPORES, dev.primordia.core.companion.MoveRules.Kind.FORGE_LINE).contains(k)
+                    || java.util.EnumSet.of(dev.primordia.core.companion.MoveRules.Kind.STING, dev.primordia.core.companion.MoveRules.Kind.SAND_SWIM, dev.primordia.core.companion.MoveRules.Kind.LANTERN, dev.primordia.core.companion.MoveRules.Kind.DUST_STEP, dev.primordia.core.companion.MoveRules.Kind.TAIL_WAVE, dev.primordia.core.companion.MoveRules.Kind.DEATH_ROLL, dev.primordia.core.companion.MoveRules.Kind.EMBERS, dev.primordia.core.companion.MoveRules.Kind.SHELL_DROP, dev.primordia.core.companion.MoveRules.Kind.ERUPT, dev.primordia.core.companion.MoveRules.Kind.PLOUGH, dev.primordia.core.companion.MoveRules.Kind.BLAST, dev.primordia.core.companion.MoveRules.Kind.HEAVY_STOMP, dev.primordia.core.companion.MoveRules.Kind.HERD, dev.primordia.core.companion.MoveRules.Kind.SPORES, dev.primordia.core.companion.MoveRules.Kind.FORGE_LINE).contains(k)
                     || dev.primordia.core.companion.MoveRules.breaksGuard(k));
-        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull, the furrow, the drop, the snare, the avalanche, the hug, the reap, the grasp and what the space apexes shake, burn, freeze or hold with glint red", red);
+        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull, the furrow, the drop, the snare, the avalanche, the hug, the reap, the grasp and what the later apexes sting, shake, burn, freeze or hold with glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
@@ -1639,6 +1640,16 @@ public final class CoreTests {
         check("no clean day, no forgiveness", dev.primordia.core.social.Reputation.forgiven(-60, 0) == -60);
         check("only allied species answer a call", dev.primordia.core.social.Reputation.answersCall(dev.primordia.core.social.Reputation.Band.ALLIED)
                 && !dev.primordia.core.social.Reputation.answersCall(dev.primordia.core.social.Reputation.Band.FRIENDLY));
+        for (var d : dev.primordia.core.social.Display.values())
+            check(d + " answers its own mood", dev.primordia.core.anim.BodyTalk.mood(d).answer().orElse(null) == d);
+        var singing = dev.primordia.core.anim.BodyTalk.SINGING;
+        var glowing = dev.primordia.core.anim.BodyTalk.GLOWING;
+        check("a singer is answered in its pause, never into its song", !singing.inTime(0) && !singing.inTime(27) && singing.inTime(28) && singing.inTime(49) && !singing.inTime(50));
+        check("a glowing one as it brightens", !glowing.inTime(0) && glowing.inTime(15) && glowing.inTime(30) && !glowing.inTime(45)
+                && dev.primordia.core.anim.BodyTalk.light(30) > 0.99 && dev.primordia.core.anim.BodyTalk.light(60) < 0.01);
+        check("each mood leaves time to answer well before the next", dev.primordia.core.social.SocialRules.WISH_TICKS >= 110);
+        check("it comes closer with each step of trust, and never stands inside you", dev.primordia.core.social.SocialRules.stands(0) > dev.primordia.core.social.SocialRules.stands(0.5)
+                && dev.primordia.core.social.SocialRules.stands(1) >= 1 && dev.primordia.core.social.SocialRules.stands(0) + 2 < dev.primordia.core.social.SocialRules.RANGE);
         check("each pack helper adds a quarter, two at most", dev.primordia.core.social.SocialRules.withPack(40, 0) == 40 && dev.primordia.core.social.SocialRules.withPack(40, 1) == 50
                 && dev.primordia.core.social.SocialRules.withPack(40, 2) == 60 && dev.primordia.core.social.SocialRules.withPack(40, 5) == 60);
         check("no power, no help", dev.primordia.core.social.SocialRules.withPack(0, 2) == 0);
@@ -3855,6 +3866,13 @@ public final class CoreTests {
         check("arenas: nothing stands against the ring or in the middle", inside && middle);
         check("arenas: an ice ridge in each quarter, clear of the gaps", ridges > 0 && ridges % 4 == 0 && gaps);
         check("arenas: a jungle floor is full of ferns, not solid with them", ferns > 60 && ferns < 200);
+        int fallen = 0;
+        boolean clear = true;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (dev.primordia.core.companion.ArenaRules.fallen(x, z)) {
+            fallen++;
+            clear &= Math.hypot(x, z) < r - 2 && Math.hypot(x, z) > dev.primordia.core.companion.ArenaRules.CLEAR;
+        }
+        check("arenas: six fallen pillars in the desert, whole, off the ring and out of the middle (" + fallen + ")", fallen == 60 && clear);
         check("arenas: the fight reaches six blocks past the ring", !dev.primordia.core.companion.ArenaRules.outside(20, 0, r)
                 && dev.primordia.core.companion.ArenaRules.outside(20.1, 0, r) && dev.primordia.core.companion.ArenaRules.outside(15, 15, r)
                 && dev.primordia.core.companion.ArenaRules.outside(13.5, 0, 7));

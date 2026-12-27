@@ -1,6 +1,10 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.core.anim.BodyTalk;
 import dev.primordia.neoforge.Motes;
+import dev.primordia.neoforge.network.BefriendPayload;
+import dev.primordia.neoforge.network.BodyTalkPayload;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -18,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +31,8 @@ import java.util.UUID;
 
 /**
  * One wild creature's side of the Impress encounter: who it is watching, its rapport, its current wish and the
- * players who have bored it today. The wish and rapport are synced to clients for the bubble over its head.
+ * players who have bored it today. It shows its wish as a mood, with its whole body ({@link BodyTalk}), and comes a step closer
+ * for each right answer and backs off from each wrong one ({@code docs/befriending.md}).
  */
 public final class ImpressEncounter {
     private UUID player;
@@ -39,6 +45,21 @@ public final class ImpressEncounter {
     /** Who has answered the wish shown now: as Spore's charm adds up from everyone on a side, each teammate may answer it once. */
     private final java.util.Set<UUID> answeredBy = new java.util.HashSet<>();
     private int misses, foodGifts;
+    /** It is making up its mind about you, and hasn't shown what it wishes for yet. */
+    private boolean watching;
+    /** It hides its wish: only keeping low and still helps. */
+    private boolean shy;
+    /** Since when it has shown its mood, and since when it has watched. */
+    private long shownAt, watchedAt;
+    /** Until when it backs off, and whether it is on its way somewhere of its own accord. */
+    private long backsUntil;
+    private boolean stepping;
+    /** Where each of the side stood at the last look, and for how many seconds they have kept low and still. */
+    private final Map<UUID, Vec3> stood = new HashMap<>();
+    private int calmFor;
+    /** Who it touches heads with, and until when. */
+    private UUID touches;
+    private long touchesUntil;
     private final Map<UUID, Long> snubbedUntil = new HashMap<>();
 
     public boolean active() { return player != null; }
@@ -65,7 +86,17 @@ public final class ImpressEncounter {
     /** Displays that missed the wish this encounter; it ends at SocialRules.MAX_MISSES. */
     public int misses() { return misses; }
 
-    public Optional<Taste.Wish> wish() { return Optional.ofNullable(wish); }
+    /** What it wishes for; empty while it is shy, and wishes only for quiet. */
+    public Optional<Taste.Wish> wish() { return shy ? Optional.empty() : Optional.ofNullable(wish); }
+
+    /** What its body shows. */
+    public BodyTalk mood() {
+        if (!active() || wish == null) return BodyTalk.NONE;
+        if (watching) return BodyTalk.WATCH;
+        if (shy) return BodyTalk.SHY;
+        if (answered) return BodyTalk.NONE;
+        return wish.isFood() ? BodyTalk.HUNGRY : BodyTalk.mood(wish.display().get());
+    }
 
     public static Taste taste(CreatureEntity c) {
         var g = c.genome().orElseThrow();
@@ -132,13 +163,26 @@ public final class ImpressEncounter {
                 o -> includes(o) && Social.inStance(o) && !o.isSpectator() && o.distanceTo(c) <= SocialRules.RANGE * 1.5);
         if (side.isEmpty()) { end(c); return; }
         ServerPlayer p = side.stream().filter(this::isWith).findFirst().orElse(side.get(0));
-        c.getNavigation().stop();
+        stand(c, p, now);
         c.getLookControl().setLookAt(p);
+        boolean still = true;
+        if (c.tickCount % 10 == 0) for (ServerPlayer o : side) {
+            Vec3 was = stood.put(o.getUUID(), o.position());
+            if (was != null && was.distanceTo(o.position()) > SocialRules.STILL) still = false;
+        }
+        if (watching) {
+            if (!still && shownAt < watchedAt + SocialRules.WATCH_MOST) shownAt += 10; // it can't make up its mind about someone who won't stand still
+            if (now >= shownAt) show(c, now);
+        } else if (shy && !answered && c.tickCount % 10 == 0) {
+            calmFor = still && side.stream().anyMatch(ServerPlayer::isShiftKeyDown) ? calmFor + 1 : 0;
+            if (calmFor >= SocialRules.SHY_SECONDS * 2) settle(c, side, now);
+            if (!active()) return;
+        }
         if (c.tickCount % 20 == 0) {
             boolean calm = false;
             for (ServerPlayer o : side) {
                 if (o.isSprinting()) { // rushing at it spooks it
-                    rapport += SocialRules.SPRINT_SPOOK;
+                    lose(SocialRules.SPRINT_SPOOK);
                     misses++;
                     if (failed(c, o, now)) return;
                 } else if (o.isShiftKeyDown()) { // the calm way: it warms to each of you while you keep still
@@ -150,9 +194,9 @@ public final class ImpressEncounter {
             if (rapport >= goal) { succeed(c, starter(p)); return; }
             sync(c, taste(c));
         }
-        if (now >= wishEnds) {
-            if (!answered && side.stream().noneMatch(ServerPlayer::isShiftKeyDown)) {
-                rapport += SocialRules.NO_ANSWER;
+        if (!watching && now >= wishEnds) {
+            if (!answered && !shy && side.stream().noneMatch(ServerPlayer::isShiftKeyDown)) {
+                lose(SocialRules.NO_ANSWER);
                 misses++;
                 if (failed(c, p, now)) return;
             }
@@ -256,33 +300,119 @@ public final class ImpressEncounter {
         misses = 0;
         foodGifts = 0;
         foodGiven = false;
-        p.displayClientMessage(Notify.text("social.impress_encounter.copy_display_offer_favourite"), true);
+        shy = false;
+        stood.clear();
+        backsUntil = 0;
         c.setTarget(null);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
-        nextWish(c, now);
+        pick(c, false);
+        // First it looks you over; one that lies knocked out has no such choice.
+        watching = !c.isKnockedOut();
+        watchedAt = now;
+        shownAt = now + SocialRules.WATCH_TICKS;
+        if (watching) tell(c);
+        else show(c, now);
     }
 
     private void nextWish(CreatureEntity c, long now) {
+        pick(c, true);
+        show(c, now);
+    }
+
+    /** Decides what it wishes for next, or that it is shy, which one that was just answered wrongly always is. */
+    private void pick(CreatureEntity c, boolean mayBeShy) {
         Taste taste = taste(c);
         wish = taste.nextWish(new java.util.Random(c.getRandom().nextLong()), foodGiven);
-        wishEnds = now + SocialRules.WISH_TICKS;
+        shy = mayBeShy && !taste.strict() && !c.isKnockedOut() && !shy && (hurt || c.getRandom().nextDouble() < SocialRules.SHY_CHANCE);
+        hurt = false;
         answered = false;
         answeredBy.clear();
-        if (player != null) dev.primordia.neoforge.voice.Voices.ask(c, wish.display());
-        sync(c, taste);
+        calmFor = 0;
+    }
+
+    /** Whether the last answer was a wrong one. */
+    private boolean hurt;
+
+    /** Shows it, and from now on it can be answered. */
+    private void show(CreatureEntity c, long now) {
+        watching = false;
+        shownAt = now;
+        wishEnds = now + SocialRules.WISH_TICKS;
+        if (player != null && !shy) dev.primordia.neoforge.voice.Voices.ask(c, wish.display());
+        tell(c);
+    }
+
+    /** For pictures and tests: it shows this mood now, whatever it was about to do. */
+    public void forTestsMood(CreatureEntity c, BodyTalk mood) {
+        if (!active()) return;
+        shy = mood == BodyTalk.SHY;
+        wish = new Taste.Wish(shy ? Optional.of(Display.CALL) : mood.answer());
+        answered = hurt = false;
+        answeredBy.clear();
+        calmFor = 0;
+        show(c, c.level().getGameTime());
+    }
+
+    /** Shows its mood to everyone. */
+    private void tell(CreatureEntity c) {
+        c.talk(mood(), 0);
+        sync(c, taste(c));
+    }
+
+    /** A shy one has had its quiet: it forgives you a slip, and comes out of itself. */
+    private void settle(CreatureEntity c, java.util.List<ServerPlayer> side, long now) {
+        rapport += SocialRules.SETTLED;
+        misses = Math.max(0, misses - 1);
+        answered = true;
+        dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
+        for (ServerPlayer o : side) Net.send(o, new BefriendPayload(c.getId(), BefriendPayload.SETTLED));
+        if (rapport >= goal) { succeed(c, side.stream().filter(this::isWith).findFirst().orElse(side.get(0))); return; }
+        wishEnds = Math.min(wishEnds, now + SocialRules.TEAM_PAUSE_TICKS);
+        sync(c, taste(c));
+    }
+
+    /**
+     * Where it stands: far off at first, a step closer with everything that wins it, and back again from a wrong answer. It never
+     * comes nearer than you have earned, but it doesn't run from you if you walk up to it.
+     */
+    private void stand(CreatureEntity c, ServerPlayer p, long now) {
+        if (c.isKnockedOut() || c.isApex() || c.isPassenger() || c.isNoAi() || c.isInWater() && !c.onGround()) {
+            c.getNavigation().stop();
+            return;
+        }
+        double gap = c.distanceTo(p) - (c.getBbWidth() + p.getBbWidth()) / 2, wants = SocialRules.stands(rapport / (double) goal);
+        boolean back = now < backsUntil && gap < wants + 1;
+        if (!back && gap <= wants + (stepping ? 0 : 0.4)) {
+            stepping = false;
+            c.getNavigation().stop();
+            return;
+        }
+        if (stepping && c.tickCount % 10 != 0) return;
+        stepping = true;
+        if (back) {
+            Vec3 away = c.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(2.5).add(c.position());
+            c.getNavigation().moveTo(away.x, away.y, away.z, 1.1);
+        } else c.getNavigation().moveTo(p, 0.8);
     }
 
     private void sync(CreatureEntity c, Taste taste) {
-        c.setImpressDisplay(active() && wish != null ? icon(wish, taste) : ItemStack.EMPTY, active() ? Math.max(0, rapport * SocialRules.RAPPORT_GOAL / goal) : -1);
+        c.setImpressDisplay(active() && wish != null && !watching && !shy && !answered ? icon(wish, taste) : ItemStack.EMPTY, active() ? Math.max(0, rapport * SocialRules.RAPPORT_GOAL / goal) : -1);
     }
 
     /** A display key pressed by the player this creature is watching. */
     public void answer(CreatureEntity c, ServerPlayer p, Display d, int power) {
-        if (!includes(p) || wish == null || !answeredBy.add(p.getUUID())) return;
+        if (!includes(p) || wish == null) return;
+        boolean right = !shy && wish.display().isPresent() && wish.display().get() == d;
+        if (watching && !right) return; // it hasn't asked for anything yet
+        if (!answeredBy.add(p.getUUID())) return;
         Taste taste = taste(c);
         ServerLevel level = (ServerLevel) c.level();
-        if (wish.display().isPresent() && wish.display().get() == d) {
-            rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain);
+        if (right) {
+            boolean inTime = watching || BodyTalk.mood(d).inTime(level.getGameTime() - shownAt);
+            if (watching) wishEnds = level.getGameTime() + SocialRules.WISH_TICKS;
+            watching = false;
+            rapport += (int) Math.round(SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain) * (inTime ? 1 : SocialRules.OUT_OF_TIME));
+            Net.send(p, new BefriendPayload(c.getId(), inTime ? BefriendPayload.RIGHT : BefriendPayload.EARLY));
             misses = 0;
             boolean first = !answered;
             answered = true;
@@ -291,13 +421,21 @@ public final class ImpressEncounter {
             level.sendParticles(Motes.BOND.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
             if (rapport >= goal) { succeed(c, starter(p)); return; }
             // A short pause, then the next wish: long enough for a teammate to answer the same one.
-            if (first) wishEnds = Math.min(wishEnds, level.getGameTime() + SocialRules.TEAM_PAUSE_TICKS);
+            if (first) {
+                wishEnds = Math.min(wishEnds, level.getGameTime() + SocialRules.TEAM_PAUSE_TICKS);
+                c.talk(BodyTalk.NONE, 0);
+            }
         } else {
-            rapport += SocialRules.wrong(taste.dislike() == d);
+            lose(SocialRules.wrong(taste.dislike() == d));
             misses++;
-            answered = true;
+            answered = hurt = true;
+            shy = false; // startled out of it, and back into it next
+            Net.send(p, new BefriendPayload(c.getId(), BefriendPayload.WRONG));
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ANNOYED);
             if (failed(c, p, level.getGameTime())) return;
+            backsUntil = level.getGameTime() + SocialRules.HURT_PAUSE_TICKS;
+            wishEnds = Math.min(wishEnds, backsUntil);
+            c.talk(BodyTalk.NONE, 0);
         }
         sync(c, taste);
     }
@@ -308,11 +446,16 @@ public final class ImpressEncounter {
         Taste taste = taste(c);
         if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food())) return false;
         stack.consume(1, p);
-        boolean asked = wish.isFood() && !answered;
+        boolean asked = wish.isFood() && !answered && !shy && !watching;
         rapport += asked ? SocialRules.FOOD_WISHED : SocialRules.FOOD_ANSWER;
         foodGifts++;
         foodGiven = true;
-        if (asked) answered = true;
+        if (asked) {
+            answered = true;
+            wishEnds = Math.min(wishEnds, c.level().getGameTime() + SocialRules.TEAM_PAUSE_TICKS);
+            c.talk(BodyTalk.NONE, 0);
+        }
+        Net.send(p, new BefriendPayload(c.getId(), BefriendPayload.RIGHT));
         misses = 0;
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
         if (rapport >= goal) { succeed(c, starter(p)); return true; }
@@ -320,9 +463,11 @@ public final class ImpressEncounter {
         return true;
     }
 
+    /** Takes rapport away, but never below none at all: with nothing to lose yet, a first slip is one of three and not the end. */
+    private void lose(int less) { rapport = Math.max(Math.min(rapport, 0), rapport + less); }
+
     private boolean failed(CreatureEntity c, ServerPlayer p, long now) {
-        // 0.15.3: only a negative meter or three misses end it; a neutral start at 0 no longer fails on its first slip.
-        if (rapport >= 0 && misses < SocialRules.MAX_MISSES) return false;
+        if (misses < SocialRules.MAX_MISSES) return false;
         snubbedUntil.put(p.getUUID(), now + SocialRules.SNUB_TICKS);
         if (player != null) snubbedUntil.put(player, now + SocialRules.SNUB_TICKS); // a teammate's slip bores it of the starter too
         p.displayClientMessage(Notify.text("social.impress_encounter.wasn_t_impressed_walks", c.getName().getString()), true);
@@ -333,10 +478,50 @@ public final class ImpressEncounter {
     }
 
     private void succeed(CreatureEntity c, ServerPlayer p) {
+        boolean out = c.isKnockedOut();
         end(c);
         Social.impressed(p, c);
         c.befriendBy(p);
         if (c.isKnockedOut()) c.comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
+        if (c.isRemoved() || !c.isAlive()) return; // it went straight to your Nest
+        c.talk(BodyTalk.TOUCH, BodyTalk.TOUCH_TICKS);
+        Net.near(p, new BodyTalkPayload(p.getId(), BodyTalk.TOUCH.ordinal(), BodyTalk.TOUCH_TICKS));
+        if (!out && !c.isApex()) {
+            touches = p.getUUID();
+            touchesUntil = c.level().getGameTime() + BodyTalk.TOUCH_TICKS;
+        }
+        String land = c.level().getBiome(c.blockPosition()).unwrapKey().map(k -> k.location().toLanguageKey("biome")).orElse("");
+        boolean yours = c.isTame() && c.isOwnedBy(p);
+        if (yours) {
+            c.nameIfKept();
+            namedBy = p.getUUID();
+            nameUntil = c.level().getGameTime() + NAME_TICKS;
+        }
+        Net.send(p, new BefriendPayload(c.getId(), BefriendPayload.TRUST, c.speciesName(), land,
+                yours ? c.givenName() : ""));
+    }
+
+    /** A new friend can be named by whoever won it for this long; after that it takes a Name Tag. */
+    private static final int NAME_TICKS = 20 * 60 * 5;
+    private UUID namedBy;
+    private long nameUntil;
+
+    public boolean mayName(CreatureEntity c, Player p) {
+        return p.getUUID().equals(namedBy) && c.isTame() && c.isOwnedBy(p) && c.level().getGameTime() < nameUntil;
+    }
+
+    /** It comes up to whoever it has just come to trust, to touch heads. Server tick, for a tame one too. */
+    public void touch(CreatureEntity c) {
+        if (touches == null) return;
+        Player p = c.level().getPlayerByUUID(touches);
+        if (p == null || c.level().getGameTime() >= touchesUntil || c.getTarget() != null || c.isPassenger() || p.isPassenger() || p.distanceTo(c) > SocialRules.RANGE * 1.5) {
+            touches = null;
+            if (c.talk() == BodyTalk.TOUCH) c.talk(BodyTalk.NONE, 0);
+            return;
+        }
+        c.getLookControl().setLookAt(p);
+        if (c.distanceTo(p) - (c.getBbWidth() + p.getBbWidth()) / 2 > 0.35) c.getMoveControl().setWantedPosition(p.getX(), p.getY(), p.getZ(), 0.8);
+        else c.getNavigation().stop();
     }
 
     /** Ends the encounter (also when the creature is attacked). */
@@ -344,6 +529,10 @@ public final class ImpressEncounter {
         boolean was = active();
         player = null;
         wish = null;
-        if (was) c.setImpressDisplay(ItemStack.EMPTY, -1);
+        watching = shy = stepping = hurt = false;
+        if (was) {
+            c.setImpressDisplay(ItemStack.EMPTY, -1);
+            c.talk(BodyTalk.NONE, 0);
+        }
     }
 }
