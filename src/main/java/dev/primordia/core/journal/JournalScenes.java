@@ -471,7 +471,7 @@ public final class JournalScenes {
                     step("Survey every species to calm the apex.", "Each apex answers one display.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Take the Waymark's mark.", "The apex leaves the planet's parts.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("small_finds", List.of(
-                    step("Use what you find.", "Each player gets a share.", you(Spot.LEFT), item("primordia:small_find", Spot.MID)),
+                    step("Use what you find.", "Each player gets a share.", you(Spot.LEFT), item("minecraft:amethyst_cluster", Spot.MID)),
                     step("Look at cave walls.", "Seams show where rock is open.", you(Spot.LEFT), item("primordia:moonpearl_seam", Spot.RIGHT)),
                     step("Six pieces make gear.", "Or blocks and lamps.", item("primordia:moonpearl", Spot.LEFT), item("primordia:moonpearl_lamp", Spot.RIGHT)))),
             new Scene("tribes", List.of(
