@@ -41,6 +41,7 @@ public final class SaveFiles {
             "turned_ground", new PlayerFile("turned_ground", SaveFormats.TURNED_GROUND, dev.primordia.neoforge.voyage.TerraChunks.savedAs()),
             "painted_biomes", new PlayerFile("painted_biomes", SaveFormats.PAINTED_BIOMES, dev.primordia.neoforge.voyage.Tinting.savedAs()),
             "planet_chunk", new PlayerFile("planet_chunk", SaveFormats.PLANET_CHUNK, dev.primordia.neoforge.worldgen.PlanetChanges.CODEC),
+            "cave_gardens", new PlayerFile("cave_gardens", SaveFormats.CAVE_GARDENS, dev.primordia.neoforge.worldgen.CaveGardensFeature.CODEC),
             "crew_work", new PlayerFile("crew_work", SaveFormats.CREW_WORK, dev.primordia.neoforge.civ.road.CrewWork.CODEC));
 
     private static void world(String name, Migrations<CompoundTag> m, SavedData.Factory<? extends SavedData> f) {

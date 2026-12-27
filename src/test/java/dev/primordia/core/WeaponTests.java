@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.companion.Shot;
+import dev.primordia.core.companion.Strain;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.WeaponLook;
@@ -15,6 +17,7 @@ import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
 import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.ShooterStats;
 import dev.primordia.core.weapon.TailStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
@@ -45,6 +48,7 @@ public final class WeaponTests {
         for (Family f : List.of(Family.CLAW, Family.JAW)) balance(f);
         jaws();
         tails();
+        shooters();
         shared();
         quality();
         learning();
@@ -290,6 +294,47 @@ public final class WeaponTests {
         check(first.blow(STRONG) * first.rate() > 16 * .96, "holding on costs first jaws next to nothing over a bare mouth: " + first + " " + first.blow(STRONG));
     }
 
+    /** Every shooter: near the plain shots in a second, a burst and a whole cycle, each piece good for something, and no kind the best at all of it. */
+    private static void shooters() {
+        List<ShooterStats> all = new ArrayList<>();
+        double last = 0;
+        for (int t = 1; t <= 4; t++) {
+            List<Double> gains = new ArrayList<>();
+            for (Piece b : Piece.of(Family.SHOOTER, Slot.BLADE)) for (Piece k : Piece.of(Family.SHOOTER, Slot.KNUCKLE)) for (Piece o : Piece.of(Family.SHOOTER, Slot.BONE)) for (Piece s : Piece.of(Family.SHOOTER, Slot.SPUR)) {
+                if (b.tier != t) continue;
+                Weapon w = new Weapon(new UUID(0, 1), new Design(b, k, o, s), Quality.LEGENDARY, "", false, Optional.empty());
+                ShooterStats is = w.shooter(), held = w.heldShooter();
+                String code = w.design().code() + " " + is;
+                if (is.firing() > ShooterStats.MOST_FIRING || is.burst() > ShooterStats.MOST_BURST + 1e-9 || is.cycle() > ShooterStats.MOST_CYCLE) check(false, "in budget: " + code + " " + is.firing() + " " + is.burst() + " " + is.cycle());
+                if (is.rule().shots() < 2 || is.rule().shots() > 15 || is.worth() > 2.1 || is.rule().coolTicks() < 60 || is.rule().coolTicks() > 260) check(false, "sane: " + code);
+                double share = is.playerShare(held);
+                if (held.tier() > 2 || share <= 0 || share > 1 || is.firing() * share > held.firing() + 1e-9 || is.burst() * share > held.burst() + 1e-9) check(false, "held between players: " + code);
+                double[] reach = switch (is.kind()) { case CUT -> new double[]{20, 28}; case PIERCE -> new double[]{30, 40}; case BLUNT -> new double[]{20, 26}; };
+                if (is.rule().reach() < reach[0] - 1e-9 || is.rule().reach() > reach[1] + 1e-9 || is.count() != (is.kind() != Kind.CUT ? 1 : t == 1 ? 3 : t == 4 ? 5 : 4)) check(false, "reach and darts: " + code);
+                all.add(is);
+                if (k.tier == t && o.tier == t && s.tier == t) gains.add(ShooterStats.of(w.design(), Quality.PLAIN).cycle());
+            }
+            double mean = gains.stream().mapToDouble(d -> d).average().orElse(0);
+            check(mean > last, "shooters of tier " + t + " beat the last: " + mean + " over " + last);
+            last = mean;
+        }
+        check(all.size() == 6144, "all shooters");
+        ShooterStats first = ShooterStats.of(Design.FIRST_SHOOTER, Quality.PLAIN);
+        double plain = Math.max(Strain.rate(Shot.QUILLS, Strain.shots(Shot.QUILLS)), Strain.rate(Shot.ACID, Strain.shots(Shot.ACID)));
+        check(first.cycle() > plain * .98 && first.cycle() < plain * 1.1, "a first shooter is about as good as the best plain shot: " + first.cycle() + " " + plain);
+        check(all.stream().mapToDouble(ShooterStats::cycle).max().orElse(0) < plain * 1.16, "and the best little better");
+        Design dart = new Design(Piece.LONG_DART, Piece.FLARED_MUZZLE, Piece.LONG_BARREL, Piece.HEAVY_SAC);
+        ShooterStats far = ShooterStats.of(dart, Quality.PLAIN), near = ShooterStats.of(dart.with(Piece.RAZOR_FAN), Quality.PLAIN), lump = ShooterStats.of(dart.with(Piece.RAM_SHOT), Quality.PLAIN);
+        check(far.rule().reach() > near.rule().reach() + 8 && far.firing() < near.firing() * .85, "a dart flies further for less: " + far + near);
+        check(lump.splash() > 1.5 && lump.rule().speed() == 0 && near.fan() > 0 && far.fan() == 0, "a lump splashes: " + lump);
+        check(ShooterStats.of(dart.with(Piece.GREAT_SAC), Quality.PLAIN).rule().shots() > ShooterStats.of(dart.with(Piece.PLAIN_SAC), Quality.PLAIN).rule().shots(), "a big sac has more shots in it");
+        check(ShooterStats.of(dart.with(Piece.CROWN_MUZZLE), Quality.PLAIN).rule().spread() < ShooterStats.of(dart.with(Piece.PLAIN_MUZZLE), Quality.PLAIN).rule().spread(), "a good muzzle shoots straighter");
+        // Stopping before it overheats never pays more.
+        for (ShooterStats s : List.of(first, far, near, lump)) for (int k = 1; k < s.rule().shots(); k++)
+            check(20 * k * s.worth() / (k * s.rule().every() + Strain.BREATH_TICKS + s.rule().coolTicks() * (double) k / s.rule().shots()) <= s.cycle(), "a full burst is worth it");
+        for (Shot part : List.of(Shot.SPIT, Shot.QUILLS, Shot.ACID)) check(first.creature(part) * first.count() / part.cooldownTicks / .015 < 1.1 && far.creature(part) > 0, "a creature's keeps its part's pace: " + part);
+    }
+
     /** What one kind of weapon teaches of another. */
     private static void shared() {
         WeaponBook none = WeaponBook.EMPTY;
@@ -344,12 +389,13 @@ public final class WeaponTests {
     /** Every piece can be drawn on an arm, and the picture knows which box is which piece's (the Shape view points at them). */
     private static void looks() {
         Genome body = WeaponSheet.body(null);
+        Genome spits = WeaponSheet.shooting(body, false), sac = WeaponSheet.shooting(body, true);
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);
         List<Design> all = new java.util.ArrayList<>();
         for (Piece p : Piece.values()) all.add(Design.first(p.family).with(p));
         for (Piece bone : Piece.of(Family.CLAW, Slot.BONE)) for (Piece spur : Piece.of(Family.CLAW, Slot.SPUR)) all.add(IRON.with(bone).with(spur));
         for (Design d : all) {
-            Genome shown = WeaponLook.on(body, d, RealParts.PARTS);
+            Genome shown = WeaponLook.on(d.family() == Family.SHOOTER ? all.indexOf(d) % 2 == 0 ? spits : sac : body, d, RealParts.PARTS);
             CreatureLook look = CreatureLook.build(shown, WeaponSheet.PARTS, rig, WeaponSheet.ART);
             Set<Slot> there = new java.util.HashSet<>(WeaponLook.slots(look, shown, d.family(), WeaponSheet.mesh(shown, look, rig).boxes(), WeaponSheet.ART));
             Set<Slot> want = java.util.EnumSet.allOf(Slot.class);
@@ -365,8 +411,10 @@ public final class WeaponTests {
         check(both.parts().stream().filter(p -> WeaponSheet.PARTS.get(p.partId()).isPresent() && RealParts.PARTS.get(p.partId()).isEmpty()).count() == 2, "a claw and a tail are drawn together");
         Design jaws = Design.FIRST_JAW.with(Piece.FANGS);
         check(!WeaponLook.on(body, jaws, RealParts.PARTS).equals(body), "jaws take the place of a mouth");
-        Genome spits = body.withParts(body.parts().stream().map(p -> p.partId().equals("primordia:mouth_basic") ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_spitter", p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()) : p).toList());
         check(!spits.equals(body) && WeaponLook.on(spits, jaws, RealParts.PARTS).equals(spits), "but not of one that shoots");
+        Genome beam = body.withParts(java.util.stream.Stream.concat(java.util.stream.Stream.of(new dev.primordia.core.genome.PartPlacement("primordia:beam_organ", .5, 0, null, 1, false, dev.primordia.core.genome.PartShape.DEFAULT)), spits.parts().stream()).toList());
+        check(WeaponLook.place(body, Family.SHOOTER, RealParts.PARTS) < 0 && WeaponLook.place(sac, Family.SHOOTER, RealParts.PARTS) == sac.parts().size() - 1, "a shooter needs a part that shoots");
+        check(!Shot.of(dev.primordia.core.part.StatCalculator.profile(beam, RealParts.PARTS).abilities()).equals(Optional.of(Shot.BEAM)) || WeaponLook.place(beam, Family.SHOOTER, RealParts.PARTS) < 0, "and never takes a beam's place");
     }
 
     private static void check(boolean ok, String what) {

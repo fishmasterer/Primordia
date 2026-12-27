@@ -51,6 +51,9 @@ public final class PlayerFormClient {
 
     /** Your body's heavy part move (plan C3); its hint is hidden when the body has none. */
     public static final KeyMapping HEAVY = new KeyMapping("key.primordia.heavy", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
+    /** Held down, a body that digs tunnels through soft ground. */
+    public static final KeyMapping BURROW = new KeyMapping("key.primordia.burrow", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+    private static boolean burrows;
     /** Client guess of when Heavy was last used, for the HUD. */
     static long heavyUsed = -100000;
     /** Ticks it takes to come again: a crafted tail's are its own, as the server says when one is used. */
@@ -91,6 +94,7 @@ public final class PlayerFormClient {
             e.register(PARTY);
             e.register(STYLE_ABILITY);
             e.register(HEAVY);
+            e.register(BURROW);
             e.register(SHIP_POWER);
             e.register(ACTIONS);
             e.register(TEST_MENU);
@@ -187,6 +191,9 @@ public final class PlayerFormClient {
             ClientForms.tick();
             Befriending.tick(Minecraft.getInstance());
             Minecraft mc = Minecraft.getInstance();
+            boolean burrow = mc.player != null && mc.screen == null && BURROW.isDown() && mc.player.getVehicle() == null && selfAbilities().contains(dev.primordia.core.companion.Abilities.DIG);
+            if (mc.player != null && burrow != burrows) PacketDistributor.sendToServer(new dev.primordia.neoforge.dwell.Burrowing.Held(burrow));
+            burrows = burrow;
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
             while (SHIP_POWER.consumeClick()) useShipPower();
@@ -261,6 +268,7 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.ui.HudAnim.clear();
             dev.primordia.neoforge.client.ui.FaceStills.clear();
             dev.primordia.neoforge.client.ui.Toasts.clear();
+            dev.primordia.neoforge.client.ui.SideBody.clear();
             ClientNews.clear();
             PoolMeetings.clear();
             JournalCatalogue.forget();

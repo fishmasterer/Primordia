@@ -4,15 +4,13 @@ import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.ItemParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -28,9 +26,10 @@ import java.util.Set;
  * comes back to it. {@link ApexRush} has its dive. Not saved.
  */
 final class HighwingMoves {
-    private static final ItemParticleOption FEATHER = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.FEATHER));
     /** Blocks over the ground wind and feathers go: over a single step, and stopped by anything taller. */
     private static final double HEIGHT = 1.2;
+    /** Ticks a feather goes one way. */
+    private static final int FLIES = (int) Math.ceil(ApexMoves.FEATHER_REACH / ApexMoves.FEATHER_SPEED);
 
     private final CreatureEntity boss;
     /** Gusts still to come, and ticks until the next. */
@@ -57,8 +56,13 @@ final class HighwingMoves {
                 ends.clear();
                 cut.clear();
                 double body = boss.getBbWidth() / 2;
-                for (int i = 0; i < ApexMoves.FEATHERS; i++)
-                    ends.add(reaches(boss.combat().lockedYaw() + ApexMoves.FEATHER_FAN * ((double) i / (ApexMoves.FEATHERS - 1) - 0.5), body + ApexMoves.FEATHER_REACH));
+                for (int i = 0; i < ApexMoves.FEATHERS; i++) {
+                    Vec3 end = reaches(boss.combat().lockedYaw() + ApexMoves.FEATHER_FAN * ((double) i / (ApexMoves.FEATHERS - 1) - 0.5), body + ApexMoves.FEATHER_REACH);
+                    ends.add(end);
+                    Vec3 start = from.add(end.subtract(from).normalize().scale(body)), to = end.subtract(start);
+                    ApexShow.once(boss, ApexFx.PLUME, Dye.FEATHER, start, to.x, to.y, to.z, Math.max(1, to.horizontalDistance() / ApexMoves.FEATHER_SPEED),
+                            2 * (FLIES - to.horizontalDistance() / ApexMoves.FEATHER_SPEED) + ApexMoves.FEATHER_STICKS_TICKS);
+                }
                 boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.2f, 1.4f);
             }
             default -> { return false; }
@@ -74,19 +78,17 @@ final class HighwingMoves {
             else if (--untilGust <= 0) gust();
         }
         if (out >= 0) {
-            if (now == Kind.FEATHERS) fly(level);
+            if (now == Kind.FEATHERS) fly();
             else out = -1;
         }
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         double body = boss.getBbWidth() / 2;
-        if (combat.kind() == Kind.FEATHERS) for (int i = 0; i < ApexMoves.FEATHERS; i++) {
-            Vec3 way = way(combat.lockedYaw() + ApexMoves.FEATHER_FAN * ((double) i / (ApexMoves.FEATHERS - 1) - 0.5));
-            for (double s = body + 0.5; s < body + 4; s += 1) level.sendParticles(ParticleTypes.CLOUD, boss.getX() + way.x * s, boss.getY() + 0.1, boss.getZ() + way.z * s, 1, 0, 0, 0, 0);
-        }
-        if (combat.kind() == Kind.GALE) for (int i = 0; i < 4; i++) { // the air it draws in
-            Vec3 p = boss.position().add(way(combat.lockedYaw() + (boss.getRandom().nextDouble() - 0.5) * 100).scale(body + 3));
-            Vec3 to = boss.position().subtract(p).normalize();
-            level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 0.8, p.z, 0, to.x, 0, to.z, 0.25);
+        if (combat.kind() == Kind.FEATHERS) for (int i = 0; i < ApexMoves.FEATHERS; i++)
+            ApexShow.lasts(boss, 1 + i, ApexFx.LANE, Dye.GOLD, boss.position(), combat.lockedYaw() + ApexMoves.FEATHER_FAN * ((double) i / (ApexMoves.FEATHERS - 1) - 0.5), body + 0.3, body + 4, 0.28);
+        if (combat.kind() == Kind.GALE) {
+            double angle = MoveRules.shape(Kind.GALE).angle();
+            ApexShow.lasts(boss, 1, ApexFx.REACH, ApexShow.ground(boss), boss.position(), body + ApexMoves.GALE_REACH, combat.lockedYaw(), angle, 0);
+            ApexShow.lasts(boss, 2, ApexFx.DRAWS, Dye.STEEL, boss.position(), combat.lockedYaw(), body + 5, angle);
         }
     }
 
@@ -116,10 +118,7 @@ final class HighwingMoves {
                 e -> MoveRules.hits(Kind.GALE, boss.combat().lockedYaw(), e.getX() - boss.getX(), e.getZ() - boss.getZ(), e.getY() - boss.getY(), body, e.getBbWidth() / 2, e.onGround()) && !sheltered(e)))
             BossPhase.shove(e, boss.position(), e instanceof ServerPlayer p && Evade.isBracing(p) ? ApexMoves.GUST_STEADY : ApexMoves.GUST_PUSH);
         boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.6f, 0.6f);
-        if (boss.level() instanceof ServerLevel level) for (int i = 0; i < 28; i++) {
-            Vec3 way = way(boss.combat().lockedYaw() + (i / 27.0 - 0.5) * MoveRules.shape(Kind.GALE).angle()), p = boss.position().add(way.scale(body));
-            level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 0.3 + (i % 3) * 0.5, p.z, 0, way.x, 0.02, way.z, 0.9);
-        }
+        ApexShow.once(boss, ApexFx.GUST, Dye.STEEL, boss.position(), boss.combat().lockedYaw(), body, body + r, MoveRules.shape(Kind.GALE).angle());
         if (--gusts > 0 && !boss.combat().parried()) {
             untilGust = ApexMoves.GUST_GAP_TICKS;
             return;
@@ -130,13 +129,11 @@ final class HighwingMoves {
 
     // ---- the feathers ---------------------------------------------------------------------------------------
 
-    private void fly(ServerLevel level) {
-        int flies = (int) Math.ceil(ApexMoves.FEATHER_REACH / ApexMoves.FEATHER_SPEED), back = flies + ApexMoves.FEATHER_STICKS_TICKS;
+    private void fly() {
+        int flies = FLIES, back = flies + ApexMoves.FEATHER_STICKS_TICKS;
         out++;
         boolean home = out > back;
         if (out > flies && !home) { // in the ground, trembling before they go back
-            if (out % 3 == 0) for (Vec3 p : ends) level.sendParticles(FEATHER, p.x, p.y - HEIGHT + 0.4, p.z, 2, 0.05, 0.2, 0.05, 0);
-            if (out > back - 6) for (Vec3 p : ends) level.sendParticles(ParticleTypes.CRIT, p.x, p.y - HEIGHT + 0.3, p.z, 1, 0.1, 0.1, 0.1, 0.05);
             if (out == back) {
                 cut.clear();
                 boss.playSound(PrimordiaSounds.SWING.get(), 1.2f, 1.5f);
@@ -150,7 +147,6 @@ final class HighwingMoves {
             Vec3 way = end.subtract(from);
             now.add(way.length() <= gone ? end : from.add(way.normalize().scale(gone)));
         }
-        for (Vec3 p : now) level.sendParticles(FEATHER, p.x, p.y, p.z, 3, 0.1, 0.05, 0.1, 0);
         double r = boss.getBbWidth() / 2 + ApexMoves.FEATHER_REACH + 1;
         cut.addAll(ApexHits.land(boss, Kind.FEATHERS, new AABB(from, from).inflate(r, 1.5, r), from,
                 e -> !cut.contains(e) && now.stream().anyMatch(p -> ApexHits.near(e, p, ApexMoves.FEATHER_WIDE + ApexMoves.FEATHER_SPEED / 2) && p.y > e.getY() - 0.2 && p.y < e.getY() + e.getBbHeight() + 0.3)));

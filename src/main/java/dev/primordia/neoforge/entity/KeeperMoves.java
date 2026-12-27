@@ -5,8 +5,9 @@ import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -32,9 +33,8 @@ final class KeeperMoves {
     private double run = -1;
     private Vec3 fire = Vec3.ZERO, way = Vec3.ZERO;
     private Vec3 next;
+    private double nextYaw;
     private final Set<LivingEntity> burnt = new HashSet<>();
-    private Vec3 vent = Vec3.ZERO;
-    private int steam;
 
     KeeperMoves(CreatureEntity boss) { this.boss = boss; }
 
@@ -51,18 +51,20 @@ final class KeeperMoves {
                 run = 0;
                 next = null;
                 burnt.clear();
+                ApexShow.once(boss, ApexFx.FIRE_LINE, Dye.FIRE, boss.position(), boss.combat().lockedYaw(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + clear(fire, way, ApexMoves.CRACK_BENDS), ApexMoves.CRACK_SPEED);
                 boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.8f);
             }
             case QUENCH -> {
                 boss.partMoves().area(Kind.QUENCH);
-                vent = boss.position();
-                steam = ApexMoves.STEAM_TICKS;
+                ApexShow.once(boss, ApexFx.CLOUD, Dye.SNOW, boss.position(), ApexMoves.STEAM_RADIUS * 0.75, ApexMoves.STEAM_TICKS);
+                ApexShow.once(boss, ApexFx.WAVE, Dye.WATER, boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + MoveRules.shape(Kind.QUENCH).reach(), 6, 0, 0, 1);
                 boss.playSound(net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, 1.6f, 0.5f);
                 boss.combat().strikeDone();
             }
             case REFORGE -> {
                 boss.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 1.5f);
-                if (boss.level() instanceof ServerLevel level) sparks(level, 30);
+                sparks(2.2);
+                ApexShow.once(boss, ApexFx.FIRE_RING, Dye.FIRE, boss.position(), boss.getBbWidth() / 2 + 0.6, 0.4, 1.6);
                 boss.combat().strikeDone();
             }
             default -> { return false; }
@@ -81,26 +83,16 @@ final class KeeperMoves {
             if (now == Kind.FORGE_LINE) burns(level);
             else run = -1;
         }
-        if (steam > 0) {
-            // Thick for as long as it hides anything, then thinning out.
-            double r = ApexMoves.STEAM_RADIUS * 0.5;
-            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, vent.x, vent.y + 1.2, vent.z, steam-- > 25 ? 12 : 3, r, 0.9, r, 0.004);
-            level.sendParticles(ParticleTypes.CLOUD, vent.x, vent.y + 1, vent.z, 5, r, 0.8, r, 0.01);
-        }
         if (combat.phase() != Phase.TELL || boss.tickCount % 3 != 0) return;
         switch (combat.kind()) {
-            case HAMMERS, REFORGE -> sparks(level, 3);
+            case HAMMERS, REFORGE -> {
+                if (boss.tickCount % 6 == 0) sparks(0.6);
+            }
             case FORGE_LINE -> {
                 double body = boss.getBbWidth() / 2;
-                for (double s = body; s <= body + ApexMoves.CRACK_BENDS; s += 0.7) glows(level, boss.position().add(ahead().scale(s)));
+                ApexShow.lasts(boss, 0, ApexFx.CRACK, Dye.FIRE, boss.position(), combat.lockedYaw(), body, body + ApexMoves.CRACK_BENDS, 1.1);
             }
-            case QUENCH -> {
-                double r = boss.getBbWidth() / 2 + MoveRules.shape(Kind.QUENCH).reach();
-                for (int i = 0; i < 20; i++) {
-                    double a = i * Math.PI / 10;
-                    level.sendParticles(ParticleTypes.CLOUD, boss.getX() + Math.cos(a) * r, boss.getY() + 0.1, boss.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
-                }
-            }
+            case QUENCH -> ApexShow.lasts(boss, 1, ApexFx.REACH, Dye.WATER, boss.position(), boss.getBbWidth() / 2 + MoveRules.shape(Kind.QUENCH).reach(), 0, 0, 0);
             default -> {}
         }
     }
@@ -112,10 +104,8 @@ final class KeeperMoves {
         return new Vec3(-Math.sin(a), 0, Math.cos(a));
     }
 
-    private void sparks(ServerLevel level, int n) {
-        Vec3 p = boss.position().add(ahead().scale(boss.getBbWidth() / 2 + 0.7));
-        level.sendParticles(ParticleTypes.LAVA, p.x, p.y + 0.3, p.z, n, 0.4, 0.2, 0.4, 0);
-        level.sendParticles(ParticleTypes.CRIT, p.x, p.y + 0.5, p.z, 2 * n, 0.4, 0.3, 0.4, 0.2);
+    private void sparks(double size) {
+        ApexShow.once(boss, ApexFx.SPARKS, Dye.FIRE, boss.position().add(ahead().scale(boss.getBbWidth() / 2 + 0.7)), size);
     }
 
     // ---- the beat -------------------------------------------------------------------------------------------
@@ -123,7 +113,8 @@ final class KeeperMoves {
     private void blow() {
         boss.partMoves().area(Kind.HAMMERS);
         boss.playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 0.7f, 0.7f);
-        if (boss.level() instanceof ServerLevel level) sparks(level, 8);
+        sparks(1.6);
+        ApexShow.once(boss, ApexFx.WAVE, Dye.MAGMA, boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + MoveRules.shape(Kind.HAMMERS).reach(), 5, boss.combat().lockedYaw(), MoveRules.shape(Kind.HAMMERS).angle(), 0.7);
         if (--blows > 0 && !boss.combat().parried()) {
             untilBlow = boss.phase().now() >= 3 ? ApexMoves.LAST_BEAT_TICKS : ApexMoves.BEAT_TICKS;
             return;
@@ -150,7 +141,12 @@ final class KeeperMoves {
 
     // ---- the crack ------------------------------------------------------------------------------------------
 
-    private static void glows(ServerLevel level, Vec3 p) { level.sendParticles(ParticleTypes.SMALL_FLAME, p.x, p.y + 0.08, p.z, 1, 0.05, 0, 0.05, 0); }
+    /** How far this way the fire can run from here, at most so far. */
+    private double clear(Vec3 at, Vec3 to, double far) {
+        Vec3 eye = at.add(0, OVER, 0);
+        var hit = boss.level().clip(new ClipContext(eye, eye.add(to.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+        return hit.getType() == HitResult.Type.MISS ? far : hit.getLocation().distanceTo(eye);
+    }
 
     private void burns(ServerLevel level) {
         double far = Math.min(run + ApexMoves.CRACK_SPEED, ApexMoves.CRACK_REACH);
@@ -160,12 +156,17 @@ final class KeeperMoves {
             double yaw = MoveRules.yawToward(way.x, way.z);
             if (t != null) yaw = MoveRules.turnToward(yaw, MoveRules.yawToward(t.getX() - bend.x, t.getZ() - bend.z), ApexMoves.CRACK_TURN);
             next = way(yaw);
+            nextYaw = yaw;
         }
         if (next != null && run < ApexMoves.CRACK_BENDS) {
             Vec3 bend = fire.add(way.scale(ApexMoves.CRACK_BENDS - run));
-            if (boss.tickCount % 2 == 0) for (double s = 0; s <= ApexMoves.CRACK_REACH - ApexMoves.CRACK_BENDS; s += 0.6) glows(level, bend.add(next.scale(s)));
+            if (boss.tickCount % 3 == 0) ApexShow.lasts(boss, 2, ApexFx.CRACK, Dye.FIRE, bend, nextYaw, 0, ApexMoves.CRACK_REACH - ApexMoves.CRACK_BENDS, 1.1);
         }
-        if (far >= ApexMoves.CRACK_BENDS && run < ApexMoves.CRACK_BENDS && next != null) way = next;
+        if (far >= ApexMoves.CRACK_BENDS && run < ApexMoves.CRACK_BENDS && next != null) {
+            way = next;
+            Vec3 bend = fire;
+            ApexShow.once(boss, ApexFx.FIRE_LINE, Dye.FIRE, bend, nextYaw, 0, clear(bend, way, ApexMoves.CRACK_REACH - ApexMoves.CRACK_BENDS), ApexMoves.CRACK_SPEED);
+        }
         Vec3 to = fire.add(way.scale(far - run)), over = new Vec3(0, OVER, 0);
         boolean wall = level.clip(new ClipContext(fire.add(over), to.add(over), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss)).getType() != HitResult.Type.MISS;
         if (!wall) {
@@ -176,8 +177,6 @@ final class KeeperMoves {
                 burnt.add(e);
                 e.igniteForTicks(ApexMoves.BURN_TICKS);
             }
-            level.sendParticles(ParticleTypes.FLAME, fire.x, fire.y + 0.3, fire.z, 14, 0.25, 0.4, 0.25, 0.02);
-            level.sendParticles(ParticleTypes.LAVA, fire.x, fire.y + 0.1, fire.z, 2, 0.2, 0, 0.2, 0);
         }
         if (!wall && run < ApexMoves.CRACK_REACH) return;
         run = -1;

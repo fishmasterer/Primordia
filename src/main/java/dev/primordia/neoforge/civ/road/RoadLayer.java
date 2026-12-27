@@ -24,7 +24,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -837,9 +836,28 @@ public final class RoadLayer {
                 if (!c.isAlive()) continue;
                 if (c.getNavigation().isDone() && c.blockPosition().distSqr(head) > 36)
                     c.getNavigation().moveTo(head.getX() + 0.5, head.getY(), head.getZ() + 0.5, 0.8);
-                else if (c.getRandom().nextInt(3) == 0) c.swing(InteractionHand.MAIN_HAND);
             }
         }
+    }
+
+    /** Every few ticks: a crew at its road head digs and lays, each with a breather now and then. */
+    static void pave(MinecraftServer server) {
+        if (crews.get().isEmpty()) return;
+        for (Roads.Road r : Roads.Data.get(server).all()) {
+            List<CreatureEntity> have = crews.get().get(r.key());
+            BlockPos head = have == null ? null : headPos(server, r).orElse(null);
+            if (head == null) continue;
+            for (CreatureEntity c : have) if (c.isAlive() && !c.isRemoved()) dig(c, head);
+        }
+    }
+
+    /** One of a crew at its road head: call it every few ticks. */
+    public static void dig(CreatureEntity c, BlockPos head) {
+        boolean works = c.getTarget() == null && c.blockPosition().distSqr(head) <= 16 && ((c.tickCount + c.getId() * 37) / 56) % 5 != 0;
+        if (works) {
+            c.getNavigation().stop();
+            c.workAt(net.minecraft.world.phys.Vec3.atCenterOf(head.below()), dev.primordia.core.anim.Activity.PAVE);
+        } else if (c.activity() == dev.primordia.core.anim.Activity.PAVE) c.setActivity(dev.primordia.core.anim.Activity.NONE);
     }
 
     static boolean wantCrew(MinecraftServer server, Roads.Road r) {

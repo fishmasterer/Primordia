@@ -83,7 +83,7 @@ public final class Berths {
             if (plot == 0) return;
             long second = p.server.overworld().getGameTime() / 20;
             Long was = seconds.get().put(plot, second);
-            if (was == null || was != second) second(p.server, plot);
+            if (was == null || was != second) second(p.server, plot, second % 5 == 0);
         });
     }
 
@@ -183,14 +183,14 @@ public final class Berths {
     }
 
     /** Once a second for a ship someone is aboard. */
-    private static void second(MinecraftServer server, int plot) {
+    private static void second(MinecraftServer server, int plot, boolean cooks) {
         List<Mate> mates = mates(server, plot);
         AboardBodies.second(server, plot, mates);
         if (mates.isEmpty()) return;
         ShipEntity ship = Interiors.body(server, plot).orElse(null);
         if (ship == null) return;
         Voyage.Data d = Voyage.Data.get(server);
-        if (server.overworld().getGameTime() / 20 % 5 == 0) cook(server, plot, ship, d);
+        if (cooks) cook(server, plot, ship, d);
         meals(server, plot, d);
         load(ship);
         watch(server, plot, ship);
@@ -491,7 +491,7 @@ public final class Berths {
     /** What a second aboard does, now, with everything worked out afresh. */
     public static void forTestsSecond(MinecraftServer server, int plot) {
         forget(plot);
-        second(server, plot);
+        second(server, plot, false); // the cook's turn is below, whatever second of the game it is
         ShipEntity ship = Interiors.body(server, plot).orElse(null);
         if (ship != null) cook(server, plot, ship, Voyage.Data.get(server));
     }

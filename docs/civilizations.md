@@ -10,8 +10,10 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
   grouping makes the ways between the cities of each as short as it can. Ties go by city id, so one ring always gives one result.
 - Cities that are added later, for a player who joins or a second town, make civilizations of their own. A city with
   no other within 1,500 blocks stands alone until one comes.
-- **Capital**: the highest level, then the most citizens; a Hermit city only if there is no other, as its chief
-  keeps out of all dealings. Its chief is the ruler ("Ruler of Aurmark"); the others keep "Chief of".
+- **Capital**: the highest level, then the most citizens; a Hermit city only if there is no other, as its governor
+  keeps out of all dealings. Who stands by its bell is the ruler ("Ruler of Aurmark"); the others are "Governor of" their city.
+  The ruler is also the lord who leads the capital's troops, so while they are out on the roads (`docs/roaming-parties.md`) the bell has a
+  "Governor of" the capital instead, who deals for them. Tribes and camps have chiefs; cities don't.
 - Each civilization has a name, a colour that no other in its world has while there are colours left, and the look of its capital.
 - Free cities between two towns and Charter cities are in none.
 
@@ -21,7 +23,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 | --- | --- |
 | Treaty, pact, tribute, nemesis, a town's named enemy | Relation, gifts, words, trade, favours, paid raids, sieges |
 
-- **Pacts and tribute** are settled at the capital, or by letter to it as before. Another city's chief says where its ruler
+- **Pacts and tribute** are settled at the capital, or by letter to it as before. Another city's governor says where its ruler
   sits. A pact is against a whole civilization and goes on while that has a city left. Tribute is asked once, at the capital's price.
 - **Besieging any city** of a civilization under treaty breaks the treaty, and the ruler thinks 50 less of the town. The other cities don't turn on it.
 - Its cities never raid, preach in, or feel crowded by each other. What a city makes of the other sides is as before

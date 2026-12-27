@@ -4,9 +4,10 @@ import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.companion.WaterAndAir;
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.voice.Voice;
-import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
@@ -14,8 +15,6 @@ import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.voice.Voices;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -102,8 +101,7 @@ final class ApexRush {
         if (!surging) return false;
         landed = wall || !boss.isInWater();
         wary = landed && is(ELDER);
-        if (landed && boss.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.SPLASH, boss.getX(), boss.getY() + 0.3, boss.getZ(), 40, boss.getBbWidth() * 0.5, 0.2, boss.getBbWidth() * 0.5, 0.2);
+        if (landed) ApexShow.once(boss, ApexFx.SPLASH, Dye.WATER, boss.position(), boss.getBbWidth() * 0.6, boss.getBbWidth() * 1.8);
         return true;
     }
 
@@ -154,14 +152,12 @@ final class ApexRush {
         if (to.lengthSqr() > 1e-4) to = to.normalize().scale(v);
         boss.setDeltaMovement(to.x, Math.max(-WaterAndAir.CLIMB_SPEED, Math.min(WaterAndAir.CLIMB_SPEED, up)), to.z);
         if (boss.tickCount % 12 == 0) boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.2f, 0.8f);
-        if (boss.tickCount % 2 != 0 || !(boss.level() instanceof ServerLevel level)) return;
         // Its shadow, where it will land.
-        double r = boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH;
-        for (int i = 0; i < 16; i++) {
-            double b = i * Math.PI / 8;
-            level.sendParticles(ParticleTypes.SMOKE, spot.x + Math.cos(b) * r, spot.y + 0.1, spot.z + Math.sin(b) * r, 1, 0.05, 0, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.SQUID_INK, spot.x, spot.y + 0.1, spot.z, 3, r * 0.3, 0, r * 0.3, 0);
+        if (boss.tickCount % 3 == 0) shadow();
+    }
+
+    private void shadow() {
+        ApexShow.lasts(boss, 0, ApexFx.TARGET, ApexShow.ground(boss.level(), spot), spot, boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH, MoveRules.duration(Kind.CHARGE, Phase.TELL, MoveRules.Tempo.BOSS, false));
     }
 
     /**
@@ -213,6 +209,7 @@ final class ApexRush {
         boolean stopped = diving < WaterAndAir.DIVE_MAX_TICKS && (boss.onGround() || boss.isInWater() || boss.horizontalCollision);
         if (--diving > 0 && !there && !stopped) {
             boss.setDeltaMovement(to.normalize().scale(WaterAndAir.DIVE_SPEED));
+            if (diving % 3 == 0) shadow();
             return;
         }
         down();
@@ -231,8 +228,10 @@ final class ApexRush {
         double r = boss.getBbWidth() / 2 + WaterAndAir.DIVE_REACH;
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * StageGoals.CHARGE_DAMAGE);
         boss.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.4f, 0.6f);
-        if (boss.level() instanceof ServerLevel level)
-            level.sendParticles(Motes.CHARGE.type(), boss.getX(), boss.getY() + 0.2, boss.getZ(), 30, r * 0.5, 0.1, r * 0.5, 0.1);
+        Dye ground = ApexShow.ground(boss);
+        ApexShow.once(boss, ApexFx.SPLASH, ground, boss.position(), r * 0.6, r + 0.8);
+        ApexShow.once(boss, ApexFx.WAVE, ground, boss.position(), boss.getBbWidth() / 2, r, 6, 0, 0, 0.9);
+        ApexShow.once(boss, ApexFx.LEAF_BURST, Dye.FEATHER, boss.position().add(0, 0.4, 0), 1.6);
         // Whoever it was after is under the roof it hit.
         if (!perched) for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, boss.getBoundingBox().inflate(WaterAndAir.DIVE_REACH, 1, WaterAndAir.DIVE_REACH),
                 e -> boss.partMoves().isFoe(e) && Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) <= r + e.getBbWidth() / 2)) {
@@ -269,12 +268,10 @@ final class ApexRush {
 
     /** While it winds up the pull: a whirl of bubbles, or dust ashore, over all of its reach. */
     void whirl() {
-        if (boss.combat().kind() != Kind.PULL || boss.combat().phase() != Phase.TELL || !(boss.level() instanceof ServerLevel level)) return;
+        if (boss.combat().kind() != Kind.PULL || boss.combat().phase() != Phase.TELL) return;
         double reach = boss.getBbWidth() / 2 + MoveRules.shape(Kind.PULL).reach();
-        for (int i = 0; i < 8; i++) {
-            double a = boss.tickCount * 0.2 + i * Math.PI / 4, r = reach * (1 - (boss.tickCount + i * 5) % 20 / 25.0);
-            level.sendParticles(boss.isInWater() ? ParticleTypes.BUBBLE : Motes.CHARGE.type(), boss.getX() + Math.cos(a) * r, boss.getY() + 0.3,
-                    boss.getZ() + Math.sin(a) * r, 1, 0.1, 0.1, 0.1, 0);
-        }
+        if (boss.tickCount % 3 != 0) return;
+        boolean wet = boss.isInWater();
+        ApexShow.lasts(boss, 1, ApexFx.VORTEX, wet ? Dye.WATER : ApexShow.ground(boss) == Dye.SAND ? Dye.SAND : Dye.DUST, wet ? boss.position().add(0, boss.getFluidHeight(FluidTags.WATER), 0) : boss.position(), reach);
     }
 }

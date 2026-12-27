@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.anim.Activity;
+import dev.primordia.core.anim.WorkMoves;
 import dev.primordia.core.job.Ladder;
 import dev.primordia.core.job.Tasks;
 import dev.primordia.core.sim.Roles;
@@ -10,9 +12,12 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.job.Activities;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -111,6 +116,8 @@ public final class TraderWalk {
 
     static final class WalkGoal extends Goal {
         private final CreatureEntity c;
+        private boolean giving;
+        private int gave;
 
         WalkGoal(CreatureEntity c) {
             this.c = c;
@@ -124,11 +131,19 @@ public final class TraderWalk {
 
         @Override
         public boolean canContinueToUse() {
-            return canUse();
+            return giving && c.lifting() && c.getTarget() == null || canUse();
+        }
+
+        /** The load, on the ground before it for a moment. */
+        private void setDown() {
+            var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, c.yBodyRot).scale(c.getBbWidth() / 2 + 0.6);
+            dev.primordia.neoforge.civ.TownScenes.setDown((ServerLevel) c.level(), Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), c.position().add(ahead), 80, 0.4);
         }
 
         @Override
         public void stop() {
+            if (giving && gave <= WorkMoves.GIVEN && c.isAlive() && !c.isRemoved()) setDown(); // called away: it leaves the load there
+            giving = false;
             c.getNavigation().stop();
         }
 
@@ -147,14 +162,30 @@ public final class TraderWalk {
                     return;
                 }
                 TRIPS.get().put(c.getUUID(), trip.home());
-                c.celebrate();
+                c.busy(Activity.GIVE, WorkMoves.GIVE_TICKS);
+                giving = true;
+                gave = 0;
                 if (c.getServer() != null) handOver(c.getServer(), trip);
                 return;
+            }
+            if (giving) { // it sets the goods down before it goes
+                if (c.lifting()) {
+                    c.workAt(net.minecraft.world.phys.Vec3.atCenterOf(trip.camp()), Activity.GIVE);
+                    if (++gave == WorkMoves.GIVEN + 1) setDown();
+                    return;
+                }
+                giving = false;
+                c.celebrate();
             }
             BlockPos home = Tribes.totemPos(t.get());
             if (TribeGoals.dist(c, home) > HAND_OVER) TribeGoals.walkTo(c, home, 1.0);
             else TRIPS.get().remove(c.getUUID());
         }
+    }
+
+    /** For game tests: this trader is on its way with a load to a camp here. */
+    public static void forTestsSend(Tribe t, CreatureEntity trader, UUID rival, BlockPos camp) {
+        TRIPS.get().put(trader.getUUID(), new Trip(t.id(), rival, camp, trader.level().getGameTime(), false, false, 0));
     }
 
     /** For game tests. */

@@ -196,7 +196,7 @@ public final class ChiefFavours {
     static String line(Rumour r, String town) {
         return switch (r.topic()) {
             case US_AGAINST_YOU -> "I'll be plain: " + r.city() + " has had enough of " + town + ". Mend it, or ready your walls.";
-            case AGAINST_YOU -> r.city() + " has " + town + " in its sights. Its chief speaks of little else.";
+            case AGAINST_YOU -> r.city() + " has " + town + " in its sights. Its governor speaks of little else.";
             case RAID_COMING -> "Raiders from " + r.city() + " are on their way to " + town + ".";
             case AT_ODDS -> r.city() + " has its eye on " + r.other() + ". There may be a fight worth watching.";
             case WEAKEST -> r.city() + " is the weakest city near you. Its walls won't hold long.";

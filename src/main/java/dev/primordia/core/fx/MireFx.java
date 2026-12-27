@@ -1,163 +1,97 @@
 package dev.primordia.core.fx;
 
+import static dev.primordia.core.fx.BlockFx.PIXEL;
+import static dev.primordia.core.fx.BlockFx.ease;
+
 import java.util.Random;
 
-/** What the Miremother's moves look like: a wet tongue, bubbles of gas, mud that flies and ripples of a croak. Ages are in ticks. */
+/** What the Miremother's moves look like: a wet tongue, and bubbles of gas. Ages are in ticks. */
 public final class MireFx {
     private MireFx() {}
 
     /** How long each goes on after its moment, ticks. */
-    public static final int POP_TICKS = 26, WAVE_TICKS = 16, LETS_GO_TICKS = 5;
-    private static final double LOW = EarthFx.LOW, LAYER = EarthFx.LAYER;
-
-    private static double ease(double u) { return EarthFx.ease(u); }
+    public static final int POP_TICKS = 26, LETS_GO_TICKS = 5;
+    private static final String SLIME = "block/slime_block", GAS = "block/lime_concrete_powder", FLESH = "block/pink_concrete_powder", PAD = "block/pink_wool";
 
     // ---- the tongue -----------------------------------------------------------------------------------------
 
-    /** A streak of drool runs out along the ground to where the tongue will go: from {@code near} to {@code far} blocks along (dx, dz). */
-    public static void tongueLine(FxPen pen, double x, double y, double z, double dx, double dz, double near, double far, double age, double lasts) {
-        double end = near + (far - near) * ease(age / (lasts * 0.55)), half = 0.42, glint = 0.8 + 0.2 * Math.sin(age * 0.6);
-        for (double s = near; s < end - 0.02; s += 0.5) { // six to a sheet
-            double e = Math.min(end, s + 0.5), v = (int) Math.round((s - near) * 2) % 6 / 6.0, a = half * taper(s, near, end), b = half * taper(e, near, end);
-            float h = (float) (y + LOW + LAYER);
-            pen.piece(FxSheet.SLIME, new float[]{(float) (x + dx * e - dz * b), h, (float) (z + dz * e + dx * b), (float) (x + dx * e + dz * b), h, (float) (z + dz * e - dx * b),
-                    (float) (x + dx * s + dz * a), h, (float) (z + dz * s - dx * a), (float) (x + dx * s - dz * a), h, (float) (z + dz * s + dx * a)},
-                    0, v, 1, v + (e - s) / 3, FxPen.tint(1, glint, glint, Math.min(1, age / 4) * 0.95), true);
+    /** Drool runs out along the ground to where the tongue will go: from {@code near} to {@code far} blocks along (dx, dz). */
+    static void tongueLine(FxPen pen, double x, double y, double z, double dx, double dz, double near, double far, double age, double lasts) {
+        double end = near + (far - near) * ease(age / (lasts * 0.55)), way = Math.atan2(dx, dz);
+        int i = 0;
+        for (double s = near + 0.1; s < end; s += 0.24, i++) for (int k = -1; k <= 1; k++) {
+            double own = BlockFx.hash(i, k + 5), off = (k * 0.24 + 0.1 * (own - 0.5)) * Math.min(1, 0.4 + (s - near) * 0.5), size = BlockFx.pixels(0.16 + 0.16 * own) * Math.min(1, (end - s) * 2);
+            if (k != 0 && own < 0.3) continue;
+            pen.box(SLIME, x + dx * s + dz * off, y + PIXEL * (k == 0 ? 0.9 : 0.5), z + dz * s - dx * off, size, PIXEL * (k == 0 ? 1.8 : 1), size * 1.3, way, 0, i + k, 0.9 + 0.1 * Math.sin(age * 0.6 + s), false);
         }
     }
-
-    /** Narrow where it begins, and rounded off where it ends. */
-    private static double taper(double s, double near, double end) { return Math.min(1, 0.45 + (s - near) * 0.5) * Math.sqrt(Math.max(0, Math.min(1, (end - s) / 0.7))); }
 
     /**
      * The tongue itself, from its mouth to whom it holds. It whips out, quivers taut and hangs drool.
      * @param tight 1 while it pulls, 0 when it has let go and falls slack
      */
-    public static void tongue(FxPen pen, double x0, double y0, double z0, double x1, double y1, double z1, double age, double tight) {
+    static void tongue(FxPen pen, double x0, double y0, double z0, double x1, double y1, double z1, double age, double tight) {
         double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, far = Math.sqrt(dx * dx + dy * dy + dz * dz), flat = Math.hypot(dx, dz);
         if (flat < 0.05) return;
-        double sx = dz / flat, sz = -dx / flat; // to its side
-        int n = Math.max(6, (int) Math.ceil(far * 5));
-        int sides = 8;
-        double[][] ring = new double[n + 1][];
-        double shake = Math.exp(-age * 0.16);
+        double sx = dz / flat, sz = -dx / flat, shake = Math.exp(-age * 0.16); // to its side
+        int n = Math.max(5, (int) Math.ceil(far * 3.2));
+        double[] was = null;
         for (int i = 0; i <= n; i++) {
             double u = (double) i / n, mid = Math.sin(Math.PI * u), s = u * far;
-            double up = mid * (0.10 * tight - 0.55 * (1 - tight)) * Math.min(1, far / 4) + mid * shake * 0.28 * Math.sin(s * 1.7 - age * 1.5) + mid * 0.03 * Math.sin(s * 3 + age * 1.9);
-            double side = mid * (shake * 0.22 + 0.03) * Math.sin(s * 1.3 - age * 1.1 + 1);
-            // Thick at its root, thin along the way, and a pad at the end of it that closes round.
-            double pad = Math.max(0, 1 - (far - s) / 0.5), r = 0.12 + 0.10 * Math.pow(1 - u, 3) + 0.02 * Math.sin(s * 2.4 - age * 0.9);
-            r += 0.12 * Math.sin(Math.min(1, pad * 1.02) * Math.PI * 0.62);
-            if (far - s < 0.16) r *= Math.sqrt(Math.max(0, (far - s) / 0.16)) * 0.8 + 0.05;
-            ring[i] = new double[]{x0 + dx * u + sx * side, y0 + dy * u + up, z0 + dz * u + sz * side, r, s};
-        }
-        for (int i = 0; i < n; i++) for (int k = 0; k < sides; k++) {
-            double u0 = (double) k / sides, u1 = (double) (k + 1) / sides, v0 = ring[i][4] * 1.4 % 1, v1 = v0 + (ring[i + 1][4] - ring[i][4]) * 1.4;
-            if (v1 > 1) { // the sheet meets itself end to end, so begin it again
-                v1 -= v0;
-                v0 = 0;
+            double up = mid * (0.10 * tight - 0.55 * (1 - tight)) * Math.min(1, far / 4) + mid * shake * 0.28 * Math.sin(s * 1.7 - age * 1.5) + mid * 0.03 * Math.sin(s * 3 + age * 1.9), side = mid * (shake * 0.22 + 0.03) * Math.sin(s * 1.3 - age * 1.1 + 1);
+            double[] at = {x0 + dx * u + sx * side, y0 + dy * u + up, z0 + dz * u + sz * side};
+            // Thick at its root and thin along the way.
+            double w = 0.24 + 0.20 * Math.pow(1 - u, 3) + 0.03 * Math.sin(s * 2.4 - age * 0.9);
+            if (was != null) BlockFx.rod(pen, i % 4 == 0 ? PAD : FLESH, was[0], was[1], was[2], at[0], at[1], at[2], w, w * 0.8, i);
+            if (i > 1 && i < n - 1 && i % 3 == 0) {
+                double h = 0.18 + 0.3 * ((age * 0.05 + i * 0.37) % 1);
+                pen.box(SLIME, at[0], at[1] - w * 0.4 - h / 2, at[2], PIXEL, h, PIXEL, 0, 0, i, 1, false);
+                pen.cube(SLIME, at[0], at[1] - w * 0.4 - h, at[2], 2 * PIXEL, 0, 0, i, false);
             }
-            double lit = 0.78 + 0.22 * Math.cos((u0 + u1 - 1) * Math.PI);
-            pen.piece(FxSheet.TONGUE, corners(ring[i], ring[i + 1], u0, u1, sx, sz), u0, v0, u1, v1, FxPen.tint(lit, lit, lit, 1), false);
+            was = at;
         }
-        for (double s = 0.7; s < far - 0.5; s += 0.85) {
-            double[] at = ring[(int) Math.round(s / far * n)];
-            double h = 0.42 + 0.14 * Math.sin(s * 5), run = (age * 0.22 + s * 1.7) % 4;
-            pen.facing(FxSheet.DROOL, run, at[0], at[1] - at[3] * 0.7 - h / 2, at[2], h * 0.36, h, 0.12 * Math.sin(age * 0.8 + s), FxPen.alpha(0.95));
-        }
-    }
-
-    private static float[] corners(double[] a, double[] b, double u0, double u1, double sx, double sz) {
-        float[] p = new float[12];
-        corner(p, 0, a, u0, sx, sz);
-        corner(p, 3, a, u1, sx, sz);
-        corner(p, 6, b, u1, sx, sz);
-        corner(p, 9, b, u0, sx, sz);
-        return p;
-    }
-
-    /** Round the tube from underneath: halfway is its top. */
-    private static void corner(float[] p, int at, double[] ring, double u, double sx, double sz) {
-        double a = (u - 0.5) * 2 * Math.PI, out = Math.sin(a) * ring[3], up = Math.cos(a) * ring[3];
-        p[at] = (float) (ring[0] + sx * out);
-        p[at + 1] = (float) (ring[1] + up);
-        p[at + 2] = (float) (ring[2] + sz * out);
+        BlockFx.ball(pen, PAD, was[0], was[1], was[2], 0.52, Math.atan2(dx, dz), 0, false); // the pad at the end of it
     }
 
     // ---- the bubbles ----------------------------------------------------------------------------------------
 
+    private static void bubble(FxPen pen, double x, double y, double z, double size, double yaw) {
+        BlockFx.ball(pen, SLIME, x, y, z, size, yaw, 0, false);
+        if (size > 0.5) { // where the light catches it
+            double up = 0.30 * size, off = 0.24 * size, t = PIXEL * 2;
+            for (int k = 0; k < 4; k++) pen.cube("block/white_concrete", x + off * Math.sin(yaw + 0.785 + k * 1.571), y + up, z + off * Math.cos(yaw + 0.785 + k * 1.571), t, yaw, 0, 1, true);
+        }
+    }
+
     /** Gas froths up round its mouth before it blows them, {@code wide} blocks round. */
-    public static void froth(FxPen pen, double x, double y, double z, double wide, double age) {
-        for (int i = 0; i < 9; i++) {
-            double t = age * 0.055 + i * 0.37, u = t % 1, a = i * 2.4 + Math.floor(t) * 1.7, r = wide * (0.35 + 0.65 * ((i * 7 % 9) / 9.0)), size = (0.22 + 0.2 * (i % 3) / 2) * Math.min(1, u * 4) * Math.min(1, age / 6);
-            double px = x + Math.cos(a) * r + 0.08 * Math.sin(age * 0.3 + i), py = y + 0.9 * u, pz = z + Math.sin(a) * r;
-            if (u < 0.86) pen.facing(FxSheet.BUBBLE, (age * 0.3 + i) % 8, px, py, pz, size, size, 0, FxPen.alpha(1));
-            else pen.facing(FxSheet.BUBBLE_POP, (u - 0.86) / 0.14 * 7, px, py, pz, size * 1.7, size * 1.7, i, FxPen.alpha(1));
+    static void froth(FxPen pen, double x, double y, double z, double wide, double age) {
+        for (int i = 0; i < 12; i++) {
+            double t = age * 0.055 + i * 0.37, u = t % 1, a = i * 2.4 + Math.floor(t) * 1.7, r = wide * (0.35 + 0.65 * ((i * 7 % 12) / 12.0)), size = (0.18 + 0.18 * (i % 3) / 2) * Math.min(1, u * 4) * Math.min(1, age / 6) * Math.min(1, (1 - u) * 8);
+            pen.cube(i % 3 == 0 ? GAS : SLIME, x + Math.cos(a) * r + 0.08 * Math.sin(age * 0.3 + i), y + 0.9 * u, z + Math.sin(a) * r, size, i, 0.3 * i, i, false);
         }
     }
 
     /** One bubble, its middle here; {@code seed} keeps two from wobbling together. */
-    public static void bubble(FxPen pen, double x, double y, double z, double age, int seed) {
-        double grown = age < 9 ? 0.25 + 0.75 * ease(age / 9) + 0.12 * Math.sin(age * 0.9) * (1 - age / 9) : 1, t = age + seed * 13, bob = 0.07 * Math.sin(t * 0.16);
-        double squash = 0.05 * Math.sin(t * 0.31);
-        pen.lying(FxSheet.GAS, 3, x, y - 0.9 + LOW + LAYER, z, 1.25 * grown, 1.25 * grown, seed, FxPen.tint(0.05, 0.08, 0.02, 0.55));
-        // Little ones rise round it and are gone.
-        for (int i = 0; i < 4; i++) {
-            double u = (t * 0.035 + i * 0.25) % 1, a = i * 2.3 + seed + t * 0.02, r = 0.5 + 0.12 * Math.sin(i * 5 + t * 0.1), small = 0.24 * Math.sin(Math.PI * u) * (i % 2 == 0 ? 1 : 0.7);
-            pen.facing(FxSheet.BUBBLE, (t * 0.3 + i * 2) % 8, x + Math.cos(a) * r, y - 0.6 + 1.5 * u, z + Math.sin(a) * r, small, small, 0, FxPen.alpha(0.95));
+    static void bubble(FxPen pen, double x, double y, double z, double age, int seed) {
+        double grown = age < 9 ? 0.25 + 0.75 * ease(age / 9) + 0.12 * Math.sin(age * 0.9) * (1 - age / 9) : 1, t = age + seed * 13;
+        BlockFx.plates(pen, null, x, y - 0.9, z, 0.6 * grown, 0.5, 1);
+        for (int i = 0; i < 5; i++) { // little ones rise round it and are gone
+            double u = (t * 0.035 + i * 0.2) % 1, a = i * 2.3 + seed + t * 0.02, r = 0.62 + 0.12 * Math.sin(i * 5 + t * 0.1);
+            pen.cube(i % 2 == 0 ? SLIME : GAS, x + Math.cos(a) * r, y - 0.6 + 1.5 * u, z + Math.sin(a) * r, 0.2 * Math.sin(Math.PI * u), t * 0.05 + i, 0, i, false);
         }
-        pen.facing(FxSheet.BUBBLE, (t * 0.28) % 8, x, y + bob, z, 1.3 * grown * (1 + squash), 1.3 * grown * (1 - squash), 0.12 * Math.sin(t * 0.09), FxPen.alpha(1));
+        bubble(pen, x, y + 0.07 * Math.sin(t * 0.16), z, 0.95 * grown * (1 + 0.04 * Math.sin(t * 0.31)), t * 0.03);
     }
 
-    /** It bursts: a snap of its skin, and then the gas that was in it, a good deal more of it if it {@code harms}. */
-    public static void pop(FxPen pen, double x, double y, double z, double age, boolean harms, int seed) {
+    /** It bursts: its skin flies apart, and then the gas that was in it, a good deal more of it if it {@code harms}. */
+    static void pop(FxPen pen, double x, double y, double z, double age, boolean harms, int seed) {
         Random r = new Random(seed * 31L + 7);
-        int puffs = harms ? 9 : 3;
-        for (int i = 0; i < puffs; i++) {
-            double a = i * 2.4 + r.nextDouble(), far = (harms ? 1.25 : 0.5) * (0.35 + 0.65 * r.nextDouble()) * ease(age / 14), up = 0.35 * r.nextDouble() + age * 0.022 * r.nextDouble();
-            double size = (harms ? 1.5 : 0.9) * (0.75 + 0.5 * r.nextDouble()), late = 1.5 * r.nextDouble(), u = (age - late) / (POP_TICKS - 2);
-            if (u < 0 || u >= 1) continue;
-            pen.facing(FxSheet.GAS, u * 8, x + Math.cos(a) * far, y - 0.25 + up, z + Math.sin(a) * far, size, size, a + age * 0.02 * (i % 2 * 2 - 1), FxPen.alpha(0.9));
+        for (int i = 0; i < (harms ? 22 : 12); i++) {
+            double up = 2 * r.nextDouble() - 0.7, a = i * 2.39996, flat = Math.sqrt(Math.max(0, 1 - up * up * 0.6));
+            BlockFx.thrown(pen, SLIME, x + Math.sin(a) * 0.35, y - 0.9 + 0.5 + 0.3 * up, z + Math.cos(a) * 0.35, Math.sin(a) * flat * 0.09, 0.12 + 0.10 * (up + 0.7), Math.cos(a) * flat * 0.09, 0.12 + 0.14 * r.nextDouble(), age, 2, i);
         }
-        if (age < 9) pen.facing(FxSheet.BUBBLE_POP, age / 9 * 7, x, y, z, harms ? 2.5 : 1.8, harms ? 2.5 : 1.8, seed, FxPen.alpha(1));
-    }
-
-    // ---- the leap -------------------------------------------------------------------------------------------
-
-    /** Its shadow on the spot it will land on, {@code r} blocks to the edge, {@code u} of the way there; its head is towards {@code yaw}. */
-    public static void shadow(FxPen pen, double x, double y, double z, double r, double yaw, double u, double age) {
-        double size = 2 * r * (0.62 + 0.38 * u);
-        pen.lying(FxSheet.MIRE_SHADOW, 0, x, y + LOW, z, size, size, yaw, FxPen.alpha(0.45 + 0.55 * u));
-        EarthFx.edge(pen, x, y, z, r, 0.7 + 0.3 * Math.sin(age * 0.8));
-        // A ring draws in on it, the quicker the nearer it is.
-        double in = age % 8 / 8;
-        EarthFx.ripple(pen, x, y + LAYER, z, r * (1.55 - 0.5 * in), 0.7, 0.85 * Math.sin(Math.PI * in));
-    }
-
-    // ---- the croak ------------------------------------------------------------------------------------------
-
-    /** How far the next croak reaches, while it draws breath: the mud there shivers. */
-    public static void croakEdge(FxPen pen, double x, double y, double z, double r, double age) {
-        EarthFx.edge(pen, x, y, z, r + 0.05 * Math.sin(age * 2.6), 0.65 + 0.35 * Math.sin(age * 1.1));
-        for (int i = 1; i <= 2; i++) EarthFx.ripple(pen, x, y, z, r * (i / 3.0) + 0.25 * Math.sin(age * 0.5 + i), 0.55, 0.35);
-    }
-
-    /** A croak goes out through the mud from {@code r0} to {@code r1}: one wave with a curling lip, and ripples running after it. */
-    public static void croak(FxPen pen, double x, double y, double z, double r0, double r1, double age, int seed) {
-        double u = age / WAVE_TICKS;
-        if (u >= 1) return;
-        double gone = ease(Math.min(1, u * 1.35)), r = r0 + (r1 - r0) * gone, high = (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.85))) * (1 - 0.75 * u * u), fade = Math.min(1, (1 - u) * 3);
-        for (int i = 1; i <= 4; i++) EarthFx.ripple(pen, x, y + LAYER * (i % 2), z, r - i * 0.85, 0.85, fade * (1 - i * 0.17));
-        pen.band(FxSheet.WAVE, age * 0.9 % 6, x, z, r - 0.35, y, r - 0.1, y + high * 0.72, EarthFx.times(r), 0.5, FxPen.tint(0.8, 0.8, 0.8, fade));
-        pen.band(FxSheet.WAVE, (age * 0.9 + 3) % 6, x, z, r, y, r + 0.28, y + high, EarthFx.times(r), 0, FxPen.alpha(fade));
-        Random n = new Random(seed * 13L + 5);
-        for (int i = 0; i < r1 * 5; i++) { // mud jumps as it passes, and falls back
-            double a = n.nextDouble() * 2 * Math.PI, at = r0 + (r1 - r0) * n.nextDouble(), when = WAVE_TICKS / 1.35 * (1 - Math.sqrt(Math.max(0, 1 - (at - r0) / (r1 - r0)))), t = age - when, up = 0.14 + 0.13 * n.nextDouble();
-            double h = up * t - 0.028 * t * t;
-            if (t > 0 && h > 0) pen.facing(FxSheet.BLOB, (i + age * 0.5) % 4, x + Math.sin(a) * at, y + h + 0.1, z + Math.cos(a) * at, 0.24, 0.32, 0, FxPen.alpha(1));
+        for (int i = 0; i < (harms ? 46 : 12); i++) {
+            double a = i * 2.4 + r.nextDouble(), far = (harms ? 1.35 : 0.5) * Math.sqrt(r.nextDouble()), h = 1.1 * r.nextDouble() - 0.7;
+            BlockFx.puff(pen, i % 4 == 0 ? "block/moss_block" : GAS, x, y + h * Math.min(1, age / 6), z, Math.cos(a) * far, 0.4, Math.sin(a) * far, 0.18 + 0.24 * r.nextDouble(), age - 1.5 * r.nextDouble(), POP_TICKS - 5 * r.nextDouble() - 2, i);
         }
-        // The sound itself, a pale ring through the air at the height of its throat.
-        double s = Math.min(1, u * 1.8);
-        if (s < 1) pen.band(FxSheet.RIPPLE, 0, x, z, 1 + r * 0.8 * s, y + 1.0 + 0.3 * s, 1.35 + r * 0.8 * s, y + 1.35 + 0.5 * s, EarthFx.times(1 + r * 0.8), 0, FxPen.tint(0.95, 1, 0.75, 0.55 * (1 - s)));
     }
 }

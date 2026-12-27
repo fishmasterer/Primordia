@@ -1223,6 +1223,88 @@ public final class BossPhaseGameTests {
     @GameTest(template = "floor", batch = "reapStill", timeoutTicks = 600)
     public static void goldenreapIsOpenIfNobodyMoves(GameTestHelper helper) { stillness(helper, false); }
 
+    @GameTest(template = "floor", batch = "sunSwat", timeoutTicks = 600)
+    public static void theSovereignsSecondPawThrows(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SAVANNA, Kind.PRIDE, Kind.GRASS_FIRE, Kind.CRUNCH);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 1.8);
+        loose(foe);
+        foe.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.SWAT, foe);
+        double[] far = {0};
+        helper.onEachTick(() -> { if (w.struck >= 0) far[0] = Math.max(far[0], foe.distanceTo(boss)); });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && far[0] > 4, "Not thrown yet, " + far[0] + " away, last move " + boss.brain().lastMove() + ", " + w);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sunPride", timeoutTicks = 600)
+    public static void theSovereignLeapsAtWhoeverIsAlone(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SAVANNA, Kind.SWAT, Kind.GRASS_FIRE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 7), friend = stands(a, p, boss, 2, 7), alone = stands(a, p, boss, -7, 3);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.PRIDE, foe, friend, alone);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No leap yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] >= 0 || w.at[1] >= 0 || w.at[2] < 0) helper.fail("Only the one on its own: " + w + ", " + a.where(boss));
+            a.done(boss, foe, friend, alone);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sunFire", timeoutTicks = 700)
+    public static void theSovereignRunsAFireRoundItsTarget(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SAVANNA, Kind.SWAT, Kind.PRIDE);
+        ServerPlayer p = a.player(0, 0, 20);
+        double r = 6 + boss.getBbWidth() / 2;
+        CreatureEntity foe = stands(a, p, boss, 0, r), left = stands(a, p, boss, r, r), right = stands(a, p, boss, -r, r);
+        BossBrainGameTests.hit(boss, foe, 5);
+        var w = new HurtBy(helper, boss, Kind.GRASS_FIRE, foe, left, right);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No fire yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] >= 0 || w.at[1] < 0 && w.at[2] < 0) helper.fail("Burns who stands on the ring and not inside it: " + w + ", " + a.where(boss));
+            a.done(boss, foe, left, right);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sunNoon", timeoutTicks = 700)
+    public static void theSovereignBlazesAndThenLeaps(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.SAVANNA);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 7);
+        worn(boss, foe, 0.2);
+        boolean[] blazed = {false};
+        helper.succeedWhen(() -> {
+            blazed[0] |= boss.combatKind() == Kind.HIGH_NOON && boss.combatPhase() == Phase.TELL;
+            helper.assertTrue(blazed[0] && boss.combatKind() == Kind.PRIDE && boss.combatPhase() == Phase.STRIKE, "Not yet, last move " + boss.brain().lastMove());
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sunLooks", timeoutTicks = 100)
+    public static void onlyWhoLooksAtTheBlazeIsDazzled(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        ServerPlayer p = a.player(0, 0, 6);
+        Vec3 blaze = p.getEyePosition().add(0, 0, -6);
+        p.setYRot(180); p.setYHeadRot(180); p.setXRot(0);
+        helper.assertTrue(dev.primordia.neoforge.entity.ApexKit.dazzles(a.level(), p, blaze), "Looking straight at it");
+        p.setYRot(0); p.setYHeadRot(0);
+        helper.assertFalse(dev.primordia.neoforge.entity.ApexKit.dazzles(a.level(), p, blaze), "Looking away");
+        p.setYRot(180); p.setYHeadRot(180);
+        var wall = net.minecraft.core.BlockPos.containing(blaze.add(0, 0, 3));
+        a.level().setBlockAndUpdate(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        boolean shaded = !dev.primordia.neoforge.entity.ApexKit.dazzles(a.level(), p, blaze);
+        a.level().setBlockAndUpdate(wall, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(shaded, "In the shade of a stone");
+        a.done();
+        helper.succeed();
+    }
+
     /** Turned with its head towards {@code at}, or away from it. */
     private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
         float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);

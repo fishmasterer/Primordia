@@ -684,6 +684,11 @@ public final class TownScenes {
         return display(level, state, at, ticks, yields, 1);
     }
 
+    /** A small block set down for a moment, only to be seen: its middle is at {@code at}, on the ground. */
+    public static void setDown(ServerLevel level, BlockState state, Vec3 at, int ticks, double size) {
+        display(level, state, at.subtract(size / 2, 0, size / 2), ticks, false, size);
+    }
+
     private static Entity display(ServerLevel level, BlockState state, Vec3 at, int ticks, boolean yields, double size) {
         Display.BlockDisplay d = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level) {
             private int left = ticks;
@@ -723,19 +728,20 @@ public final class TownScenes {
             Activity a = Activity.NONE;
             switch (move) {
                 case "dance" -> a = Activity.CELEBRATE;
-                case "work" -> a = p.holds(i).equals("tribe_mallet") ? Activity.HAMMER : Activity.WORK;
+                case "work" -> a = Scene.work(p.holds(i));
+                case "drum" -> a = Activity.DRUM;
                 case "sit" -> a = Activity.REST;
                 case "cheer" -> { if (fresh || p.tick % 60 == 0) c.celebrate(); if (beat) Voices.say(c, Voice.Utterance.HAPPY); }
                 case "eat" -> { if (fresh || p.tick % 40 == 0) c.playEat(); }
                 case "bow" -> { if (fresh) c.playEat(); }
                 case "talk" -> { if (beat) Voices.say(c, Voice.Utterance.IDLE); }
-                case "argue" -> { a = beat ? Activity.WORK : Activity.NONE; if (beat) Voices.say(c, Voice.Utterance.ANNOYED); }
+                case "argue" -> { a = Activity.WAVE; if (beat) Voices.say(c, Voice.Utterance.ANNOYED); }
                 case "put_out" -> { // whoever holds the bucket sprays, the others pump
                     if (p.scene.places().get(i).holds().equals("water_bucket")) {
                         spray(p, c);
                         break;
                     }
-                    a = Activity.WORK;
+                    a = Activity.LIFT;
                     if (beat) p.site.level.playSound(null, c.blockPosition(), SoundEvents.BUCKET_FILL, SoundSource.NEUTRAL, 0.5f, 1f);
                 }
                 case "sing" -> { if (beat) sing(p, c, i); }

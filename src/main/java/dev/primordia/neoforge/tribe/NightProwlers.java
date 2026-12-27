@@ -101,11 +101,12 @@ public final class NightProwlers {
             int spawned = spawn(level, t, n, rng);
             if (spawned == 0) continue;
             boolean watched = TribeRoles.work(server, t).built(HutKind.WATCH_POST) > 0;
-            Notify.alert(chief, "tribe.night_prowlers.coming_for_totem_food", (spawned == 1 ? "A prowler is" : spawned + " prowlers are"), (watched ? " from the " + lastFrom + ", the Watch Post calls" : ""));
+            Notify.alert(chief, java.util.Collections.nCopies(Math.min(3, spawned), lastBody), "tribe.night_prowlers.coming_for_totem_food", (spawned == 1 ? "A prowler is" : spawned + " prowlers are"), (watched ? " from the " + lastFrom + ", the Watch Post calls" : ""));
         }
     }
 
     private static String lastFrom = "";
+    private static Genome lastBody;
 
     /** Spawns {@code n} prowlers together out past the camp. Returns how many came. */
     public static int spawn(ServerLevel level, Tribe t, int n, Random rng) {
@@ -126,6 +127,7 @@ public final class NightProwlers {
             if (t.copy().body() == null || !g.id().equals(t.copy().body().id())) body = g;
         }
         if (body == null) return 0;
+        lastBody = body;
         int made = 0;
         for (int i = 0; i < n; i++) {
             int px = covered ? at.getX() : x + rng.nextInt(5) - 2, pz = covered ? at.getZ() : z + rng.nextInt(5) - 2;
