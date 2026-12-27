@@ -644,6 +644,22 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** Tide pool v1 -> v2 (the size ladder): 600 growth in all instead of 750, and nobody loses a step. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldSpawnlingGrowthKeepsItsStep(GameTestHelper helper) {
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var codec = dev.primordia.neoforge.tidepool.SpawnlingData.CODEC;
+        // Half way through step 3 (150 to 285), then full grown.
+        var half = codec.parse(ops, tag("{data_version:1,growth:218,food:{plant:20,meat:3},moisture:400}")).getOrThrow();
+        helper.assertTrue(half.step() == 2 && Math.abs(dev.primordia.core.tidepool.TidePoolRules.stepProgress(half.growth()) - 0.5) < 0.02, "Same step and share: " + half.growth());
+        helper.assertTrue(half.food().plant() == 20 && half.moisture() == 400, "The rest is kept: " + half);
+        helper.assertTrue(codec.parse(ops, tag("{data_version:1,growth:750}")).getOrThrow().step() == 5, "Full size stays full size");
+        // Saved again, it is not mapped twice.
+        var again = codec.parse(ops, codec.encodeStart(ops, half).getOrThrow()).getOrThrow();
+        helper.assertTrue(again.growth() == half.growth(), "Mapped once: " + again.growth());
+        helper.succeed();
+    }
+
     /** Nest list v1 -> v2 (Nest levels): level to be set, form "nest", the herd's counts gone, residents kept. */
     @GameTest(template = "floor", batch = "save")
     public static void oldNestListGainsLevelAndForm(GameTestHelper helper) {
