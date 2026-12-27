@@ -23,7 +23,7 @@ import java.util.UUID;
  *   <li>{@link #bar}: what just happened to you, gone in a moment (a hit landed, a cooldown, a refusal);</li>
  *   <li>{@link #news}: the action bar too, but kept on the Journal's News page (a step of a festival, a hint);</li>
  *   <li>{@link #toast}: something you earned or unlocked (a DNA first, a part, a level, a milestone);</li>
- *   <li>{@link #alert}: danger that needs you now (a raid, a siege, war): on a scorched ledge at the top, and it stays longer;</li>
+ *   <li>{@link #alert}: danger that needs you now (a raid, a siege, war): at the top of the screen, and it stays longer;</li>
  *   <li>{@link #title}: stage changes only;</li>
  *   <li>{@link #chat}: only other players' words and offers (with click-to-accept buttons), server-wide news, and
  *   messages kept for you while you were away. Not your own game events: those go above and stay on the News page.</li>
@@ -111,7 +111,7 @@ public final class Notify {
         Toast.of("alert").title(text("alert.title")).detail(detail).alert().send(p);
     }
 
-    /** {@link #alert} about bodies: who comes, or who it happened to, stands on it. */
+    /** {@link #alert} about bodies: who comes, or who it happened to; the first is its picture. */
     public static void alert(ServerPlayer p, java.util.List<Genome> who, String key, Object... args) {
         Toast.of("alert").title(text("alert.title")).detail(text(Tone.DANGER, key, args)).about(who).alert().send(p);
     }
@@ -135,7 +135,7 @@ public final class Notify {
         Toast.of(group).title(text("toast.group." + group)).detail(detail).send(p);
     }
 
-    /** {@link #event} about a creature, which stands on it. */
+    /** {@link #event} about a creature, whose face is its picture. */
     public static void event(ServerPlayer p, String group, Optional<Genome> who, String key, Object... args) {
         event(p, group, who, text(key, args));
     }
@@ -235,19 +235,19 @@ public final class Notify {
             return this;
         }
 
-        /** Whose bodies stand on it, up to {@link NotifyToastPayload.Scene#MOST}. With none of these it is the icon, or whoever reads it. */
+        /** Whom it is about, up to {@link NotifyToastPayload.Scene#MOST}: the first one's face is its picture. With nobody it is the icon, or none. */
         public Toast about(java.util.List<Genome> bodies) {
             this.who = java.util.List.copyOf(bodies.subList(0, Math.min(bodies.size(), NotifyToastPayload.Scene.MOST)));
             return this;
         }
 
-        /** The part of a body it is about, which stands on it. */
+        /** The part of a body it is about, which is its picture. */
         public Toast part(String id) {
             this.part = id;
             return this;
         }
 
-        /** For a danger on its way: how long until it is here. It counts down, and its bodies walk towards the icon. */
+        /** For a danger on its way: how long until it is here. It counts down, with a bar that empties. */
         public Toast arrives(int ticks) {
             this.seconds = Math.max(0, ticks / 20);
             return this;

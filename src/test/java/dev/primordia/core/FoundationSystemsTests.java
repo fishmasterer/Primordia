@@ -676,9 +676,8 @@ public final class FoundationSystemsTests {
         check("a long toast stays longer", Notice.showMs(150, Notice.Rank.FIND) > Notice.MIN_MS + 4000);
         check("no toast stays forever", Notice.showMs(5000, Notice.Rank.FIND) == Notice.MAX_MS);
         check("danger stays longer", Notice.showMs(10, Notice.Rank.DANGER) > Notice.showMs(10, Notice.Rank.FIND));
-        check("kinds from groups", Notice.kind("civ.toast.city_won", false) == Notice.Kind.CIV && Notice.kind("part_found", false) == Notice.Kind.BODY
-                && Notice.kind("voyage.toast.drive", false) == Notice.Kind.VOYAGE && Notice.kind("part_found", true) == Notice.Kind.ALERT);
-        check("a town's news stands on paving", Notice.kind("town", false) == Notice.Kind.CIV && Notice.rank("town", false) == Notice.Rank.NEWS);
+        check("ranks from groups", Notice.rank("town", false) == Notice.Rank.NEWS && Notice.rank("civ.toast.city_won", false) == Notice.Rank.FIND
+                && Notice.rank("part_found", false) == Notice.Rank.FIND && Notice.rank("part_found", true) == Notice.Rank.DANGER && Notice.rank("alert.raid", false) == Notice.Rank.DANGER);
         check("a level has its own place", Notice.rank("evolution_level", false) == Notice.Rank.LEVEL && Notice.rank("alert.raid", true) == Notice.Rank.DANGER);
     }
 

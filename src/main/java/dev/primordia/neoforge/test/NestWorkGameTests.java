@@ -232,7 +232,7 @@ public final class NestWorkGameTests {
         helper.succeed();
     }
 
-    /** What stands on a pop-up comes through the network with it, and a creature's news has that creature. */
+    /** Who and what a pop-up is about comes through the network with it, and a creature's news has that creature. */
     @GameTest(template = "floor", batch = "nestwork_look")
     public static void aPopUpBringsWhoItIsAbout(GameTestHelper helper) {
         CreatureEntity c = resident(helper, nest(helper, 3), owner, Roles.BUILDER);

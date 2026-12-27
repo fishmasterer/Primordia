@@ -19,7 +19,7 @@ import java.util.List;
  * Server → client: a pop-up for something earned, some news or danger ({@code util.Notify.Toast}). Those with the same
  * {@code group} that arrive while one is still showing merge into it (see {@code client.ui.Toasts}): the newest detail
  * shows, with a count of how many came. An {@code alert} is danger (a raid, a siege): it stays longer, at the top.
- * {@code scene} is what stands on its ledge. Every one is also kept on the Journal's News page.
+ * {@code scene} is who or what its picture shows. Every one is also kept on the Journal's News page.
  */
 public record NotifyToastPayload(String group, Component title, Component detail, ItemStack icon, boolean alert, Scene scene) implements CustomPacketPayload {
     /**

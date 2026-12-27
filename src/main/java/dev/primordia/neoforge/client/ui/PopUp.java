@@ -102,7 +102,7 @@ final class PopUp {
         if (pictured()) picture(f, middle() ? left : left + words + PAD, y + (high - foot - Fine.MEDAL - 1) / 2.0, show);
         double align = middle() ? 0.5 : 1, at = middle() ? left + wide - words / 2.0 : left + words, line = y + Math.round((high - foot - lines) / 2.0) + 1;
         int ink = switch (rank) {
-            case DANGER -> Notice.kind(msg.group(), msg.alert()) == Notice.Kind.ALERT ? 0xFFFFB09A : 0xFFFFE7A3;
+            case DANGER -> 0xFFFFB09A;
             case LEVEL -> 0xFF9FF5E4;
             default -> 0xFFFFE7A3;
         };
@@ -132,7 +132,7 @@ final class PopUp {
 
     /** Who or what it is about, in the round ring that faces have everywhere. */
     private void picture(Fine f, double x, double y, double show) {
-        boolean theirs = rank == Notice.Rank.DANGER && Notice.kind(msg.group(), msg.alert()) == Notice.Kind.ALERT;
+        boolean theirs = rank == Notice.Rank.DANGER;
         if (who() != null && msg.scene().part().isEmpty()) {
             f.medal(FaceStills.Who.of(who()), x, y, theirs);
             return;
