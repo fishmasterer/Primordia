@@ -303,8 +303,12 @@ public final class FoodChains {
         c.setTarget(null);
         c.setLastHurtByMob(null);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CALL);
+        if (by instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.social.Memories.ranFrom(c, p);
         return true;
     }
+
+    /** Whether it is running from something now. */
+    public static boolean panics(CreatureEntity c) { return c.foodChain().panicUntil > c.level().getGameTime(); }
 
     /** Ends this creature's fright now (someone it trusts settled it). */
     public static void settle(CreatureEntity c) {
