@@ -44,14 +44,26 @@ public final class TribePaint {
     public static final DeferredBlock<StrawBed> STRAW_BED = BLOCKS.register("straw_bed", () -> new StrawBed(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.3f).sound(SoundType.GRASS).noOcclusion().noCollission().ignitedByLava()));
 
+    /** A mat of kelp, for a Reef Nest: it stands in the water. */
+    public static final DeferredBlock<WetBed> KELP_BED = BLOCKS.register("kelp_bed", () -> new WetBed(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WATER).strength(0.3f).sound(SoundType.WET_GRASS).noOcclusion().noCollission()));
+    /** A cushion of moss, for a Den. */
+    public static final DeferredBlock<StrawBed> MOSS_BED = BLOCKS.register("moss_bed", () -> new StrawBed(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(0.3f).sound(SoundType.MOSS).noOcclusion().noCollission()));
+
+    /** Every bed a Nest's residents sleep in, whatever layer it stands in. */
+    public static final net.minecraft.tags.TagKey<Block> NEST_BEDS = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest_beds"));
+
     static {
+        ITEMS.registerSimpleBlockItem(KELP_BED);
+        ITEMS.registerSimpleBlockItem(MOSS_BED);
         ITEMS.registerSimpleBlockItem(PAINTED_PLANKS);
         ITEMS.registerSimpleBlockItem(PENNANT);
         ITEMS.registerSimpleBlockItem(STRAW_BED);
     }
 
     /** The straw bed: three pixels of straw on the floor. */
-    public static final class StrawBed extends Block {
+    public static class StrawBed extends Block {
         private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 3, 16);
 
         public StrawBed(Properties p) { super(p); }
@@ -63,6 +75,35 @@ public final class TribePaint {
         }
     }
 
+    /** The same low mat, which holds water. */
+    public static final class WetBed extends StrawBed implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
+        private static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+
+        public WetBed(Properties p) {
+            super(p);
+            registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(WATERLOGGED); }
+
+        @Override
+        public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+            return defaultBlockState().setValue(WATERLOGGED, ctx.getLevel().getFluidState(ctx.getClickedPos()).getType() == net.minecraft.world.level.material.Fluids.WATER);
+        }
+
+        @Override
+        protected net.minecraft.world.level.material.FluidState getFluidState(BlockState s) {
+            return s.getValue(WATERLOGGED) ? net.minecraft.world.level.material.Fluids.WATER.getSource(false) : super.getFluidState(s);
+        }
+
+        @Override
+        protected BlockState updateShape(BlockState s, net.minecraft.core.Direction d, BlockState by, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos other) {
+            if (s.getValue(WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+            return super.updateShape(s, d, by, level, pos, other);
+        }
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -71,6 +112,8 @@ public final class TribePaint {
                 e.accept(PAINTED_PLANKS.get());
                 e.accept(PENNANT.get());
                 e.accept(STRAW_BED.get());
+                e.accept(KELP_BED.get());
+                e.accept(MOSS_BED.get());
             }
         });
     }
