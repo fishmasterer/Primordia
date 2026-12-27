@@ -111,6 +111,8 @@ public final class DevShots {
     static final boolean MOMENTS = "moments".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=opening}: the ship that takes a player to the sea, a shot of each part of it ({@link OpeningShots}). */
     static final boolean OPENING = "opening".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=glide}: a glide on one's own wings, a picture of every tick ({@link GlideShots}). */
+    static final boolean GLIDE = "glide".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=sleep}: the long sleep of a player who begins on land, the same way ({@link SleepShots}). */
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
@@ -200,7 +202,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -294,6 +296,10 @@ public final class DevShots {
         }
         if (MOMENTS) {
             if (MomentShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (GLIDE) {
+            if (GlideShots.run(mc, tick)) mc.stop();
             return;
         }
         if (OPENING || SLEEP) {

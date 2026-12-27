@@ -279,12 +279,20 @@ public final class CreatureRig {
      * @param bend        sideways spine curvature from {@link SpineSpring}; positive curves head and tail to +x
      * @param moving      0 = standing still, 1 = walking (blend between idle and walk motion)
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
+     * @param stroke      how far through one big wingbeat out of a glide, 0 to 1 (0 for none)
+     * @param tuck        how far the wings are swept back in a dive, 0 to 1
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                          double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
-                         double descend, double touchdown) {
+                         double descend, double touchdown, double stroke, double tuck) {
         public Motion {
             if (life == null) life = Life.NONE;
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
+                      double descend, double touchdown) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, 0, 0);
         }
 
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
@@ -303,7 +311,7 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, stroke, tuck);
         }
     }
 
@@ -342,7 +350,8 @@ public final class CreatureRig {
         double t = m.timeSeconds();
         return -FLAP_PITCH * beat * Math.cos(flapAngle(t))
                 + 0.04 * hold * Math.sin(2 * Math.PI * 0.35 * t)
-                + FLARE_PITCH * fly * m.descend() * (1 - 0.5 * m.glide()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0);
+                + 0.22 * fly * Math.sin(Math.PI * m.stroke())
+                + FLARE_PITCH * fly * m.descend() * (1 - 0.5 * m.glide()) * (1 - m.tuck()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0);
     }
 
     /**
@@ -351,8 +360,9 @@ public final class CreatureRig {
      */
     public double flightRoll(Motion m) {
         double fly = flight(m);
-        double bank = MAX_BANK * Math.max(-1, Math.min(1, m.bend() / 0.8));
-        double rock = 0.06 * m.glide() * Math.sin(2 * Math.PI * 0.4 * m.timeSeconds() + 0.7);
+        // On spread wings it leans harder, and sooner.
+        double bank = (MAX_BANK + 0.3 * m.glide()) * Math.max(-1, Math.min(1, m.bend() / (0.8 - 0.35 * m.glide())));
+        double rock = 0.06 * m.glide() * (1 - m.tuck()) * Math.sin(2 * Math.PI * 0.4 * m.timeSeconds() + 0.7);
         return fly * (bank + rock);
     }
 

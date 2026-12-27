@@ -95,7 +95,8 @@ public final class RigAnimator {
     private double descend, prevDescend, touchdown, prevTouchdown;
     /** Touchdown flare length, ticks. */
     static final int TOUCHDOWN_TICKS = 10;
-    private int ticks, airTicks;
+    private int ticks, airTicks, strokeLeft;
+    private double stroke, prevStroke, tuck, prevTuck;
     private double lastAirDy;
     private double hurt, prevHurt, eat, prevEat, work, prevWork, celebrate, prevCelebrate, rest, prevRest, health = 1, prevHealth = 1,
             happy, prevHappy, windup, prevWindup, spent, prevSpent, stunned, prevStunned;
@@ -237,7 +238,11 @@ public final class RigAnimator {
         prevCrouch = crouch;
         crouch += ((m.sneaking() && m.onGround() ? 1 : 0) - crouch) * 0.3;
         prevGlide = glide;
-        glide += ((m.gliding() && air ? 1 : 0) - glide) * 0.2;
+        glide += ((m.gliding() && air ? 1 : 0) - glide) * (strokeLeft > 0 ? 0.5 : 0.2);
+        if (strokeLeft > 0) strokeLeft = air ? strokeLeft - 1 : 0;
+        prevStroke = stroke;
+        stroke = strokeLeft > 0 ? 1 - strokeLeft / (double) STROKE_TICKS : 0;
+        if (stroke < prevStroke) prevStroke = 0;
 
         // Landing: the harder the fall, the deeper the squash; it springs back over a few ticks.
         prevLand = land;
@@ -254,8 +259,12 @@ public final class RigAnimator {
         // Swimmers and gliders tip their nose along their path.
         prevPitch = pitch;
         double horizontal = Math.sqrt(m.dx() * m.dx() + m.dz() * m.dz());
-        double pitchTarget = Math.max(swim, glide) * clamp(Math.atan2(m.dy(), Math.max(horizontal, 0.05)), -MAX_PITCH, MAX_PITCH);
+        double steepest = MAX_PITCH + (GLIDE_PITCH - MAX_PITCH) * glide * (1 - swim);
+        double pitchTarget = Math.max(swim, glide) * clamp(Math.atan2(m.dy(), Math.max(horizontal, 0.05)), -steepest, steepest);
         pitch += (pitchTarget - pitch) * 0.2;
+        // Wings sweep back as a glide steepens into a dive.
+        prevTuck = tuck;
+        tuck += (glide * smooth((-pitchTarget - 0.3) / 0.5) - tuck) * 0.25;
 
         // Turn rate drives the spine bend (degrees per tick -> radians per second).
         prevBend = bend;
@@ -385,6 +394,16 @@ public final class RigAnimator {
 
     /** Most a swimmer or glider tips nose up or down, radians. */
     public static final double MAX_PITCH = 0.6;
+    /** The same on spread wings, which dive steeper. */
+    public static final double GLIDE_PITCH = 1.0;
+    /** Ticks one big wingbeat takes. */
+    public static final int STROKE_TICKS = 11;
+
+    /** One big wingbeat out of a glide, from now. */
+    public void flap() { strokeLeft = STROKE_TICKS; }
+
+    /** Whether a big wingbeat is still going. */
+    public boolean flapping() { return strokeLeft > 0; }
 
     /**
      * How much longer than its resting stride a body steps at a speed (rig blocks per second). Each body has a
@@ -410,7 +429,7 @@ public final class RigAnimator {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
-                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown));
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), lerp(pt, prevStroke, stroke), lerp(pt, prevTuck, tuck));
     }
 
     public double cyclePhase(float partialTick) {

@@ -754,6 +754,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.OpeningClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openHatchChoice(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.form.Wings.Act.TYPE, dev.primordia.neoforge.form.Wings.Act.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.form.Wings.act(p, msg.what()); }));
+        r.playToClient(dev.primordia.neoforge.form.Wings.Shown.TYPE, dev.primordia.neoforge.form.Wings.Shown.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WingsClient.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EvadePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EvadeStatePayload.TYPE, dev.primordia.neoforge.network.EvadeStatePayload.STREAM_CODEC,

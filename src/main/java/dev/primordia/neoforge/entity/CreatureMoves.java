@@ -53,6 +53,7 @@ final class CreatureMoves {
         long now = c.level().getGameTime();
         LivingEntity t = c.getTarget();
         if (t != null && (!t.isAlive() || !c.canAttack(t))) t = null;
+        if (besideOwner()) return;
         glideTick();
         boolean defends = Sieges.onDuty(c); // a besieged city's defender: it neither hides nor bolts, and one with a post keeps to it
         stealthTick(defends ? null : t, now);
@@ -388,6 +389,44 @@ final class CreatureMoves {
         glideTo = null;
         c.setGliding(false);
     }
+
+    private boolean beside;
+
+    /** A winged companion flies beside its gliding owner, as fast as they do, and glides down to them when they land. True while it does. */
+    private boolean besideOwner() {
+        boolean may = c.has(dev.primordia.core.companion.Abilities.GLIDE) && c.travelsWithOwner() && c.getTarget() == null && c.holdAt() == null
+                && !c.isPassenger() && !c.isVehicle() && !c.isLeashed() && !c.isInWater() && !c.combat().busy();
+        ServerPlayer owner = may && c.getOwner() instanceof ServerPlayer p && p.level() == c.level() ? p : null;
+        if (owner == null || !dev.primordia.neoforge.form.Wings.isGliding(owner) || c.distanceToSqr(owner) > BESIDE_RANGE * BESIDE_RANGE) {
+            if (beside && owner != null && !c.onGround()) glideTo(owner.position());
+            else if (beside) stopGlide();
+            beside = false;
+            return false;
+        }
+        if (!beside) c.playSound(PrimordiaSounds.WING_BEAT.get(), 0.8f, 1.2f);
+        beside = true;
+        glideTo = null;
+        c.setGliding(true);
+        c.getNavigation().stop();
+        Vec3 with = dev.primordia.neoforge.form.Wings.moved(owner);
+        float yaw = with.horizontalDistanceSqr() > 1e-3 ? (float) Math.toDegrees(Math.atan2(-with.x, with.z)) : owner.getYRot();
+        double[] at = dev.primordia.core.companion.WingRules.beside(yaw, c.getId() & 3);
+        Vec3 off = owner.position().add(at[0], at[1], at[2]).subtract(c.position()).scale(0.18);
+        Vec3 v = with.add(off);
+        double most = dev.primordia.core.companion.WingRules.FASTEST * 1.3;
+        if (v.lengthSqr() > most * most) v = v.normalize().scale(most);
+        if (c.horizontalCollision || c.onGround()) v = new Vec3(v.x, Math.max(v.y, 0.4), v.z); // up off the ground, and over what is in its way
+        c.setDeltaMovement(v);
+        c.resetFallDistance();
+        if (v.horizontalDistanceSqr() > 0.01) {
+            c.setYRot((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            c.yBodyRot = c.getYRot();
+        }
+        return true;
+    }
+
+    /** Further off than this, a companion isn't flying along with its owner. */
+    private static final double BESIDE_RANGE = 40;
 
     private void glideTick() {
         if (glideTo == null) return;

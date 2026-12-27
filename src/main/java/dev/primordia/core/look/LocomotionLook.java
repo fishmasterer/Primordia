@@ -94,7 +94,7 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? 0 : motion.stroke(), motion == null ? 0 : motion.tuck()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                     CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
                     mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
@@ -151,15 +151,16 @@ final class LocomotionLook {
      * back), beating in the air with the hand a beat behind the arm, and held level with a slow rock in a glide.
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side) {
-        return wingPose(span, t, moving, air, glide, cycle, side, 0, 0);
+        return wingPose(span, t, moving, air, glide, cycle, side, 0, 0, 0, 0);
     }
 
     /**
      * As above, with landing: coming down the strokes deepen and slow into a backpedal, and on touchdown the
-     * wings flare up and out, then fold.
+     * wings flare up and out, then fold. In a glide, {@code stroke} (0 to 1) is one big wingbeat: up, hard down and level
+     * again; {@code tuck} sweeps the wings back for a dive.
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side,
-                                      double touchdown, double descend) {
+                                      double touchdown, double descend, double stroke, double tuck) {
         boolean stub = span < STUB_SPAN;
         double spread = smooth(Math.min(1, air * 1.5));
         double beat = spread * (1 - glide), hold = spread * glide;
@@ -174,6 +175,8 @@ final class LocomotionLook {
         Vec3 handBeat = new Vec3(0, 0, (stub ? 10 : 28) * Math.sin(ph - 0.9));
         Vec3 armGlide = new Vec3(0, -10, 6 + 3 * Math.sin(2 * Math.PI * 0.6 * t + side * Math.PI));
         Vec3 handGlide = new Vec3(0, 0, -4 + 2 * Math.sin(2 * Math.PI * 0.6 * t - 0.6 + side * Math.PI));
+        armGlide = armGlide.add(new Vec3(0, -38 * tuck, -8 * tuck + 1.0 * beatOf(stroke)));
+        handGlide = handGlide.add(new Vec3(0, -28 * tuck, 0.55 * beatOf(stroke - 0.1)));
         Vec3 arm = armFold.scale(1 - spread).add(armBeat.scale(beat)).add(armGlide.scale(hold));
         Vec3 hand = handFold.scale(1 - spread).add(handBeat.scale(beat)).add(handGlide.scale(hold));
         double flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
@@ -186,6 +189,14 @@ final class LocomotionLook {
         pose.put("wing_arm", arm);
         pose.put("wing_hand", hand);
         return pose;
+    }
+
+    /** How high one big wingbeat holds the wing, degrees, {@code k} of the way through it. */
+    static double beatOf(double k) {
+        if (k <= 0 || k >= 1) return 0;
+        if (k < 0.25) return 48 * smooth(k / 0.25);
+        if (k < 0.6) return 48 - 90 * smooth((k - 0.25) / 0.35);
+        return -42 * (1 - smooth((k - 0.6) / 0.4));
     }
 
     // ------------------------------------------------------------------------------------- bone posing

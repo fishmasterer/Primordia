@@ -3362,6 +3362,7 @@ public class CreatureEntity extends TamableAnimal {
         if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
         wasDowned = isDowned();
         wasSwinging = swinging;
+        if (isGliding() && getY() - yo > 0.08 && !animator.flapping()) animator.flap(); // it climbs by its wings
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
