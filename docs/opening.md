@@ -38,16 +38,17 @@ took them with the Kiln, and this one is the Kiln's, older than that. The scene 
 ## Rules
 
 - The sea start itself is unchanged (`docs/tide-pool.md`). The server does it at second 42 whatever the client shows, so a
-  scene that goes wrong can't lose anything. A client without the scene gets the sea start at once.
+  scene that goes wrong can't lose anything. A client without the scene, or with it off, gets the sea start at once, and its things wait in the Nest just the same.
 - Until second 66.4 nothing can hurt, target or use the player, and their Nest can't be broken.
 - Everything but the Journal is put aside for the player. The first Nest they use with a land body gives it back; what
   doesn't fit drops beside them. It is kept with the player, so nobody else can take it and a broken Nest loses nothing.
 - Holding Jump for a second skips to the splash. The hint shows after a key is pressed the first time, and from the start
   after that.
-- Leaving in the middle finishes it: they come back in the water. A server that stops before second 42 has changed nothing,
-  and the Nest offers the choice again.
-- Everyone within 256 blocks sees the ship. A player who may use the Nest, has no body yet and stands within 2.5 blocks of
-  it when the light comes on goes along and lands in the same pool.
+- Leaving in the middle finishes it, and so does stopping the server: they come back in the water. A crash before second 42
+  has changed nothing, and the Nest offers the choice again. So does moving more than 6 blocks off before then, or leaving
+  the dimension.
+- Everyone within 256 blocks sees the ship. A friend who picks the sea at the same Nest, for the same length, before
+  the player leaves the ground goes up with them and lands in the same pool. Nobody is taken who didn't choose it.
 - If the pool is gone at second 42 they hatch on land at the Nest, with their things.
 
 ## Settings (client)

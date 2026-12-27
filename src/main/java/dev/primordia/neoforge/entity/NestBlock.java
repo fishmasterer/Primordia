@@ -407,7 +407,7 @@ public class NestBlock extends BaseEntityBlock {
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
         if (sea) {
             if (!dev.primordia.neoforge.tidepool.TidePool.seaBlocked(sp.serverLevel(), pos).isEmpty()) return;
-            if (!dev.primordia.neoforge.moment.Openings.begin(sp, pos, opening)) hatchInSea(sp, pos);
+            if (!dev.primordia.neoforge.moment.Openings.begin(sp, pos, opening)) dev.primordia.neoforge.moment.Openings.without(sp, pos);
         } else {
             hatchOnLand(sp, pos);
         }

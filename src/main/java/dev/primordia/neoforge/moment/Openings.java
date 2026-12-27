@@ -5,7 +5,6 @@ import dev.primordia.core.moment.Opening;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlock;
-import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.OpeningPayload;
@@ -18,7 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +36,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,13 +45,13 @@ import java.util.UUID;
  * draw it all from one message; the server only keeps the time. At {@link Opening#SWAP}, when the player's screen is dark, it
  * puts their things aside and makes them a Spawnling in the pool, exactly as the sea start always did. Until the scene ends
  * nothing can touch them or their Nest. Leaving in the middle finishes it at once, so they come back in the water. If the
- * server stops before the swap, nothing has happened yet and the Nest offers the choice again.
+ * server crashes before the swap, nothing has happened yet and the Nest offers the choice again.
  */
 public final class Openings {
     private Openings() {}
 
-    /** How near the light a friend must stand to be taken along, in blocks, and how far off the ship is sent to others. */
-    static final double IN_THE_LIGHT = 2.5, SEEN_FROM = 256;
+    /** How far off the ship is sent to others, in blocks, and how far a player may be from where they chose until it has them. */
+    static final double SEEN_FROM = 256, STAYS = 6;
     /** How far round the pool's nearest water to look for its deepest, so the stone has room to sink. */
     private static final int DEEPER = 5, DEEPEST = 12;
 
@@ -63,10 +62,12 @@ public final class Openings {
         final double water;
         final Cut cut;
         final boolean shortened, open;
+        /** Where the player stood when they chose. */
+        final Vec3 stood;
         int start;
         boolean swapped;
 
-        Take(ServerLevel level, BlockPos nest, BlockPos bed, double water, boolean shortened, boolean open, int start) {
+        Take(ServerLevel level, BlockPos nest, BlockPos bed, double water, boolean shortened, boolean open, Vec3 stood, int start) {
             this.level = level;
             this.nest = nest;
             this.bed = bed;
@@ -74,6 +75,7 @@ public final class Openings {
             this.shortened = shortened;
             this.open = open;
             this.cut = Opening.cut(shortened ? Opening.Length.SHORT : Opening.Length.FULL, open);
+            this.stood = stood;
             this.start = start;
         }
 
@@ -107,7 +109,7 @@ public final class Openings {
             if (e.getEntity() instanceof ServerPlayer p) finish(p);
         });
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) finish(p);
+            if (e.getEntity() instanceof ServerPlayer p) cancel(p);
         });
     }
 
@@ -129,7 +131,7 @@ public final class Openings {
     }
 
     /**
-     * Brings the ship for a player who chose the sea at this Nest.
+     * Brings the ship for a player who chose the sea at this Nest. If it is already coming there for a friend, they go together.
      *
      * @return false if they get no scene: they asked for none, their client can't show it, or there is no pool
      */
@@ -143,13 +145,37 @@ public final class Openings {
         ServerLevel level = p.serverLevel();
         Optional<BlockPos> pool = TidePool.seaSpot(p, nest);
         if (pool.isEmpty() || Forms.isEvolved(p)) return false;
+        boolean shortened = length == Opening.Length.SHORT;
+        int now = p.server.getTickCount();
+        Take first = coming(level, nest, shortened, now);
+        if (first != null) {
+            put(p, new Take(level, first.nest, first.bed, first.water, shortened, first.open, p.position(), first.start));
+            return true;
+        }
         BlockPos bed = deepest(level, pool.get()), top = bed;
         while (level.getFluidState(top.above()).is(net.minecraft.tags.FluidTags.WATER) && top.getY() - bed.getY() < 64) top = top.above();
-        Take t = new Take(level, nest.immutable(), bed, top.getY() + level.getFluidState(top).getOwnHeight(), length == Opening.Length.SHORT, openSky(level, nest), p.server.getTickCount());
+        put(p, new Take(level, nest.immutable(), bed, top.getY() + level.getFluidState(top).getOwnHeight(), shortened, openSky(level, nest), p.position(), now));
+        return true;
+    }
+
+    private static void put(ServerPlayer p, Take t) {
         p.stopRiding();
         p.closeContainer();
         takes(p.server).put(p.getUUID(), t);
         tell(p, t);
+    }
+
+    /** The scene a friend can still join at this Nest: the same length, and nobody has left the ground yet. */
+    private static Take coming(ServerLevel level, BlockPos nest, boolean shortened, int now) {
+        for (Take t : takes(level.getServer()).values())
+            if (t.level == level && t.nest.equals(nest) && t.shortened == shortened && !t.swapped && t.seconds(now) < t.cut.clock(Opening.LIFT)) return t;
+        return null;
+    }
+
+    /** The sea start with no scene. Their things wait in the Nest all the same. False if the pool is gone, with nothing changed. */
+    public static boolean without(ServerPlayer p, BlockPos nest) {
+        if (!NestBlock.hatchInSea(p, nest)) return false;
+        LeftThings.leave(p);
         return true;
     }
 
@@ -161,10 +187,10 @@ public final class Openings {
             if (!level.getFluidState(at).is(net.minecraft.tags.FluidTags.WATER)) continue;
             BlockPos low = at.immutable();
             while (pool.getY() - low.getY() < DEEPEST && level.getFluidState(low.below()).isSource() && level.getFluidState(low.below()).is(net.minecraft.tags.FluidTags.WATER)) low = low.below();
-            // Deeper is better, and of two as deep the nearer; a wall right beside it would be all the player sees.
+            // Deeper is better, and of two as deep the nearer; a wall or kelp right beside it would be all the player sees.
             int room = 0;
-            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (level.getFluidState(low.above().relative(d)).is(net.minecraft.tags.FluidTags.WATER)) room++;
-            int worth = (pool.getY() - low.getY()) * 8 + room * 4 - (int) Math.sqrt(at.distSqr(pool));
+            for (BlockPos by : BlockPos.betweenClosed(low.offset(-1, 1, -1), low.offset(1, 1, 1))) if (level.getBlockState(by).is(Blocks.WATER)) room++;
+            int worth = (pool.getY() - low.getY()) * 8 + room * 3 - (int) Math.sqrt(at.distSqr(pool));
             if (worth > most) {
                 most = worth;
                 best = low;
@@ -214,26 +240,16 @@ public final class Openings {
                 continue;
             }
             double s = t.seconds(now), film = t.cut.film(s);
-            if (!t.swapped && s >= t.cut.clock(Opening.LIGHT) && s < t.cut.clock(Opening.LIGHT) + Opening.LIFT - Opening.LIGHT) takeAlong(server, p, t);
+            // The client holds them still. One that doesn't gets no scene, or it would be a way to walk about unhurt.
+            if (!t.swapped && (p.position().distanceToSqr(t.stood) > STAYS * STAYS || Forms.isEvolved(p))) {
+                cancel(p);
+                continue;
+            }
             if ((now - t.start) % 5 == 0 && film < Opening.LIFT + 10) hush(p, t);
             if (!t.swapped && s >= t.cut.clock(Opening.SWAP)) swap(p, t);
             if (s < t.cut.clock(Opening.FREE)) continue;
             all.remove(id);
             if (t.swapped && Forms.isEvolved(p)) TidePool.firstWords(p);
-        }
-    }
-
-    /** Anyone else who may use this Nest, has no body yet and stands in the light goes too, and lands in the same pool. */
-    private static void takeAlong(MinecraftServer server, ServerPlayer first, Take t) {
-        if (!(t.level.getBlockEntity(t.nest) instanceof NestBlockEntity nest)) return;
-        for (ServerPlayer o : List.copyOf(t.level.players())) {
-            if (o == first || taken(o) || Forms.isEvolved(o) || o.isSpectator() || !o.isAlive() || !nest.mayUse(o)) continue;
-            if (o.distanceToSqr(Vec3.atBottomCenterOf(t.nest)) > IN_THE_LIGHT * IN_THE_LIGHT) continue;
-            Take with = new Take(t.level, t.nest, t.bed, t.water, t.shortened, t.open, t.start);
-            o.stopRiding();
-            o.closeContainer();
-            takes(server).put(o.getUUID(), with);
-            tell(o, with);
         }
     }
 
@@ -243,6 +259,7 @@ public final class Openings {
         AABB near = new AABB(t.nest).inflate(40, 16, 40);
         for (Mob m : t.level.getEntitiesOfClass(Mob.class, near)) {
             if (m.getTarget() == p) m.setTarget(null);
+            if (m instanceof OwnableEntity o && o.getOwnerUUID() != null) continue; // somebody's, and maybe at work
             if (!t.open || !(m instanceof CreatureEntity || m instanceof net.minecraft.world.entity.animal.Animal)) continue;
             m.getNavigation().stop();
             m.getLookControl().setLookAt(up.x, up.y, up.z, 12, 60);
@@ -252,6 +269,10 @@ public final class Openings {
     /** What the scene hides: their things stay behind, and they are a Spawnling on the bed of the pool. */
     private static void swap(ServerPlayer p, Take t) {
         if (t.swapped) return;
+        if (Forms.isEvolved(p)) { // a command gave them a body meanwhile
+            cancel(p);
+            return;
+        }
         t.swapped = true;
         LeftThings.leave(p);
         if (!NestBlock.hatchInSea(p, t.nest)) {
@@ -259,13 +280,26 @@ public final class Openings {
             takes(p.server).remove(p.getUUID());
             NestBlock.hatchOnLand(p, t.nest);
             LeftThings.giveBack(p, t.nest);
-            Net.send(p, OpeningPayload.over(p.getId()));
+            over(p, t);
             return;
         }
         if (t.level.getFluidState(t.bed).is(net.minecraft.tags.FluidTags.WATER)) {
             TidePool.set(p, TidePool.data(p).withPool(Optional.of(GlobalPos.of(t.level.dimension(), t.bed))));
             p.teleportTo(t.level, t.bed.getX() + 0.5, t.bed.getY() + 0.3, t.bed.getZ() + 0.5, p.getYRot(), p.getXRot());
         }
+    }
+
+    /** Ends a player's scene now. If the ship hadn't taken them yet, nothing has happened and they may choose again. */
+    private static void cancel(ServerPlayer p) {
+        Take t = takes(p.server).remove(p.getUUID());
+        if (t != null) over(p, t);
+    }
+
+    /** Tells the player, and everyone who may be watching, that the scene stopped. */
+    private static void over(ServerPlayer p, Take t) {
+        OpeningPayload msg = OpeningPayload.over(p.getId());
+        if (p.serverLevel() != t.level) Net.send(p, msg);
+        for (ServerPlayer o : t.level.players()) Net.send(o, msg);
     }
 
     /** Ends a player's scene now, with its result. */

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.moment;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.neoforge.Primordia;
@@ -8,6 +9,7 @@ import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -24,8 +26,11 @@ public record LeftThings(List<ItemStack> stacks) {
 
     /** The {@code primordia:left_things} attachment. */
     public static final Codec<LeftThings> CODEC = Versioned.codec(RecordCodecBuilder.create(i -> i.group(
-            ItemStack.CODEC.listOf().optionalFieldOf("stacks", List.of()).forGetter(LeftThings::stacks)
+            ItemStack.CODEC.listOf().promotePartial(LeftThings::unreadable).optionalFieldOf("stacks", List.of()).forGetter(LeftThings::stacks)
     ).apply(i, LeftThings::new)), SaveFormats.LEFT_THINGS);
+
+    /** One thing that can't be read, say from a mod that is gone, doesn't take the rest with it. */
+    private static void unreadable(String why) { LogUtils.getLogger().warn("Some of what waits in a Nest can't be read and is lost: {}", why); }
 
     /** Puts everything but the journal aside for the player. Adds to what already waits, if anything does. */
     static void leave(ServerPlayer p) {
@@ -37,11 +42,11 @@ public record LeftThings(List<ItemStack> stacks) {
             out.add(held.copy());
             p.containerMenu.setCarried(ItemStack.EMPTY);
         }
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
+        for (Container from : List.of(inv, p.inventoryMenu.getCraftSlots())) for (int i = 0; i < from.getContainerSize(); i++) {
+            ItemStack s = from.getItem(i);
             if (s.isEmpty() || s.is(Primordia.JOURNAL_ITEM.get())) continue;
             out.add(s.copy());
-            inv.setItem(i, ItemStack.EMPTY);
+            from.setItem(i, ItemStack.EMPTY);
         }
         if (out.size() == before) return;
         p.setData(Primordia.LEFT_THINGS, new LeftThings(List.copyOf(out)));
@@ -55,7 +60,8 @@ public record LeftThings(List<ItemStack> stacks) {
         p.setData(Primordia.LEFT_THINGS, NONE);
         for (ItemStack s : left.stacks()) {
             ItemStack back = s.copy();
-            if (!p.getInventory().add(back) && !back.isEmpty()) p.drop(back, false);
+            p.getInventory().add(back); // leaves in the stack what didn't fit, and says true if any of it did
+            if (!back.isEmpty()) p.drop(back, false);
         }
         p.inventoryMenu.broadcastChanges();
         Notify.news(p, Notify.Tone.NOTE, "moment.opening.things_back");

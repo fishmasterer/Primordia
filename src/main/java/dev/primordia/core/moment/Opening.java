@@ -46,6 +46,12 @@ public final class Opening {
     /** @param reveal how far the light has run along the seams, 0 to 1.15; {@code open} how far the keel has parted; angles in radians, on top of {@link Place#turn} */
     public record Ship(double x, double y, double z, double yaw, double pitch, double roll, double reveal, double seam, double open, double core, double[] rgb) {}
 
+    /**
+     * How large the ship is drawn, 0 to 1. A client can't draw as far off as it comes from, so out there it is drawn small
+     * instead: only its light shows at first, and it grows as it slides in.
+     */
+    public static double looms(double t) { return mix(0.03, 1, in(3.2, 9.2, t)); }
+
     /** Whether the player it takes sees it: not while they rise into it and look down, nor inside it, nor from the stone. */
     public static boolean shipShown(double t) { return t < LIFT + 3.4 || t > TAKEN && t < SWAP || t >= 52 && t < 54.6 || t >= SPLASH; }
 

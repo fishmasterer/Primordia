@@ -6,6 +6,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.moment.LeftThings;
 import dev.primordia.neoforge.moment.Openings;
+import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.team.Teams;
@@ -13,8 +14,12 @@ import dev.primordia.neoforge.tidepool.TidePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -52,6 +57,12 @@ public final class OpeningGameTests {
         return p;
     }
 
+    /** Leaves no water behind: tests about a lost pool look for water well into the arenas beside theirs. */
+    private static void done(GameTestHelper helper) {
+        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        helper.succeed();
+    }
+
     private static boolean swimming(ServerPlayer p) {
         return Stages.isSpawnling(p) && p.serverLevel().getFluidState(p.blockPosition()).is(FluidTags.WATER);
     }
@@ -70,7 +81,7 @@ public final class OpeningGameTests {
             helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 7, "The Nest gives them back");
             LeftThings.giveBack(p, helper.absolutePos(NEST));
             helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 7, "Once");
-            helper.succeed();
+            done(helper);
         });
     }
 
@@ -84,7 +95,7 @@ public final class OpeningGameTests {
         });
         helper.runAfterDelay(20 + (long) ((Opening.FREE - Opening.SPLASH) * 20), () -> {
             helper.assertFalse(Openings.taken(p), "Skipping twice doesn't start it again");
-            helper.succeed();
+            done(helper);
         });
     }
 
@@ -95,7 +106,7 @@ public final class OpeningGameTests {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
             helper.assertTrue(swimming(p) && !Openings.taken(p), "Whoever leaves comes back in the water");
             helper.assertTrue(p.getData(Primordia.LEFT_THINGS).stacks().size() == 1, "And their things are kept");
-            helper.succeed();
+            done(helper);
         });
     }
 
@@ -106,7 +117,7 @@ public final class OpeningGameTests {
         BlockPos nest = helper.absolutePos(NEST);
         other.gameMode.destroyBlock(nest);
         helper.assertBlockPresent(Primordia.NEST.get(), NEST);
-        helper.succeed();
+        done(helper);
     }
 
     @GameTest(template = "floor", batch = "opening_dry", timeoutTicks = 100)
@@ -118,28 +129,81 @@ public final class OpeningGameTests {
         Openings.skip(p);
         helper.assertTrue(Forms.isEvolved(p) && !Stages.isSpawnling(p) && !Openings.taken(p), "On land instead");
         helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 7, "With their things");
-        helper.succeed();
+        done(helper);
     }
 
-    /** A friend in the light goes along; one who stands off, or already has a body, doesn't. */
+    /** A friend who picks the sea at the same Nest goes along; one who only stands there, or may not use it, doesn't. */
     @GameTest(template = "floor", batch = "opening_friends", timeoutTicks = 400)
-    public static void aFriendInTheLightGoesToo(GameTestHelper helper) {
+    public static void aFriendWhoChoosesItGoesToo(GameTestHelper helper) {
         ServerPlayer p = taken(helper, Opening.Length.FULL);
         BlockPos nest = helper.absolutePos(NEST);
-        ServerPlayer friend = player(helper, 0.5, 1.2), stranger = player(helper, 1.2, 0.5);
+        ServerPlayer friend = player(helper, 0.5, 1.2), waiting = player(helper, 0.8, 1), stranger = player(helper, 1.2, 0.5);
         ((NestBlockEntity) helper.getLevel().getBlockEntity(nest)).claim(p);
-        Teams.offer(p, friend);
-        Teams.offer(friend, p);
+        for (ServerPlayer o : java.util.List.of(friend, waiting)) {
+            Teams.offer(p, o);
+            Teams.offer(o, p);
+        }
         helper.assertTrue(Teams.allied(p, friend) && !Teams.allied(p, stranger), "Teamed");
-        for (ServerPlayer o : java.util.List.of(friend, stranger)) o.setNoGravity(true);
-        // Just after the light comes on, whichever cut plays: this arena may have a roof.
+        for (ServerPlayer o : java.util.List.of(friend, waiting, stranger)) o.setNoGravity(true);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(Openings.bring(friend, nest, Opening.Length.FULL), "The friend chooses it");
+            NestBlock.chooseHatch(stranger, nest, true, Opening.Length.OFF);
+        });
         helper.runAfterDelay((long) (Opening.FULL.clock(Opening.LIFT) * 20) + 5, () -> {
             helper.assertTrue(Openings.taken(friend) || Stages.isSpawnling(friend), "The friend went");
-            helper.assertTrue(!Forms.isEvolved(stranger) && !Openings.taken(stranger), "The stranger didn't");
+            for (ServerPlayer o : java.util.List.of(waiting, stranger)) helper.assertTrue(!Forms.isEvolved(o) && !Openings.taken(o), "Nobody else did");
             Openings.skip(p);
             Openings.skip(friend);
             helper.assertTrue(swimming(p) && swimming(friend) && TidePool.data(p).pool().equals(TidePool.data(friend).pool()), "Into the same pool");
-            helper.succeed();
+            done(helper);
         });
+    }
+
+    /** A client that doesn't hold the player still can't make a shield of the scene. */
+    @GameTest(template = "floor", batch = "opening_walk", timeoutTicks = 100)
+    public static void walkingOffEndsIt(GameTestHelper helper) {
+        ServerPlayer p = taken(helper, Opening.Length.FULL);
+        p.moveTo(p.position().add(0, 9, 0));
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(!Openings.taken(p) && !Forms.isEvolved(p), "No scene, and nothing changed");
+            helper.assertTrue(p.getInventory().countItem(Items.OAK_LOG) == 7 && p.getData(Primordia.LEFT_THINGS).stacks().isEmpty(), "With their things");
+            done(helper);
+        });
+    }
+
+    /** With the ship off the start is the same, and so is what waits. */
+    @GameTest(template = "floor", batch = "opening_off", timeoutTicks = 100)
+    public static void withoutTheShipTheirThingsWaitToo(GameTestHelper helper) {
+        ServerPlayer p = taken(helper, Opening.Length.FULL);
+        p.moveTo(p.position().add(0, 9, 0));
+        helper.runAfterDelay(3, () -> {
+            p.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+            p.inventoryMenu.getCraftSlots().setItem(0, new ItemStack(Items.APPLE, 3));
+            NestBlock.chooseHatch(p, helper.absolutePos(NEST), true, Opening.Length.OFF);
+            helper.assertTrue(swimming(p) && !Openings.taken(p), "At once");
+            helper.assertTrue(p.getData(Primordia.LEFT_THINGS).stacks().size() == 2 && p.getInventory().countItem(Items.OAK_LOG) == 0, "Logs and the apples in the crafting grid");
+            done(helper);
+        });
+    }
+
+    /** A full bag takes some of a stack and the rest lands beside the player; and one thing that can't be read loses only itself. */
+    @GameTest(template = "floor", batch = "opening_bag", timeoutTicks = 100)
+    public static void nothingThatWaitsIsLost(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 3, 3);
+        p.getInventory().clearContent();
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        p.getInventory().setItem(5, new ItemStack(Items.COBBLESTONE, 40));
+        p.getInventory().offhand.set(0, new ItemStack(Items.DIRT, 64));
+        p.setData(Primordia.LEFT_THINGS, new LeftThings(java.util.List.of(new ItemStack(Items.COBBLESTONE, 64))));
+        LeftThings.giveBack(p, helper.absolutePos(NEST));
+        int dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), i -> i.getItem().is(Items.COBBLESTONE)).stream().mapToInt(i -> i.getItem().getCount()).sum();
+        helper.assertTrue(p.getInventory().countItem(Items.COBBLESTONE) + dropped == 104, "All of it: " + dropped + " dropped");
+
+        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        CompoundTag saved = (CompoundTag) LeftThings.CODEC.encodeStart(ops, new LeftThings(java.util.List.of(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD)))).getOrThrow();
+        saved.getList("stacks", Tag.TAG_COMPOUND).getCompound(0).putString("id", "gone:thing");
+        var read = LeftThings.CODEC.parse(ops, saved).getOrThrow().stacks();
+        helper.assertTrue(read.size() == 1 && read.getFirst().is(Items.BREAD), "The bread is still there: " + read);
+        done(helper);
     }
 }

@@ -83,7 +83,7 @@ public final class OpeningArt {
             if (OpeningClient.leads(s) && s.open) {
                 Opening.Ship ship = Opening.ship(t, s.place, reach());
                 if (solid) {
-                    if (!hidden(s, t)) hull(buffers, cam, s.place, ship);
+                    if (!hidden(s, t)) hull(buffers, cam, s.place, ship, (float) Opening.looms(t));
                     stone(buffers, cam, s, t);
                 } else light(buffers, e.getCamera(), s, ship, t);
             }
@@ -96,12 +96,13 @@ public final class OpeningArt {
 
     // ---- the ship and the stone -----------------------------------------------------------------------------------
 
-    private static void hull(MultiBufferSource.BufferSource buffers, Vec3 cam, Place place, Opening.Ship ship) {
+    private static void hull(MultiBufferSource.BufferSource buffers, Vec3 cam, Place place, Opening.Ship ship, float looms) {
         PoseStack ps = new PoseStack();
         ps.translate(ship.x() - cam.x, ship.y() - cam.y, ship.z() - cam.z);
         ps.mulPose(Axis.YP.rotation((float) (place.turn() + ship.yaw())));
         ps.mulPose(Axis.XP.rotation((float) ship.pitch()));
         ps.mulPose(Axis.ZP.rotation((float) ship.roll()));
+        ps.scale(looms, looms, looms);
         ps.pushPose();
         ps.translate(0, -Opening.KEEL - BELLY * SIZE, 0);
         ps.scale(SIZE, SIZE, SIZE);

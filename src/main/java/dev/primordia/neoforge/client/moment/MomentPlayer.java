@@ -173,6 +173,12 @@ public final class MomentPlayer {
         return v != null && v.body();
     }
 
+    /** Whether the view stands somewhere of its own, not in the player's eyes. */
+    public static boolean away() {
+        View v = view(0);
+        return v != null && v.own() < 0.5;
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void angles(ViewportEvent.ComputeCameraAngles e) {
         float pt = (float) e.getPartialTick();
