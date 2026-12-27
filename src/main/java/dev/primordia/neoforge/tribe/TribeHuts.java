@@ -173,14 +173,14 @@ public final class TribeHuts {
     /** The hut being built, for the strip under the cards. */
     public record HutProgress(String hut, UUID order, int placed, int total, int builders, String waitingFor) {}
 
-    /** What a hut costs this tribe in food: a weapon rack costs less with a Great Bone at the Totem (docs/home-finds.md). */
+    /** What a hut costs this tribe in food: the Armoury costs less with a Great Bone at the Totem (docs/home-finds.md). */
     public static int food(MinecraftServer server, UUID tribe, HutKind k) {
         return k.food() - discount(server, tribe, k);
     }
 
     /** Food off a hut's price, so a check against the full price can be made with the tribe's food plus this. */
     static int discount(MinecraftServer server, UUID tribe, HutKind k) {
-        return Weapon.ofRack(k).isPresent() && dev.primordia.neoforge.home.HomeGreatBone.has(server, tribe) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_RACKS : 0;
+        return (k == HutKind.ARMOURY || k.rack()) && dev.primordia.neoforge.home.HomeGreatBone.has(server, tribe) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_RACKS : 0;
     }
 
     public static List<HutCard> cards(MinecraftServer server, UUID tribe) {
@@ -190,7 +190,7 @@ public final class TribeHuts {
         ServerLevel level = Tribes.levelOf(server, t.get());
         Map<String, Integer> have = level == null ? Map.of() : stock(level, t.get());
         List<HutCard> out = new ArrayList<>();
-        for (HutKind k : HutKind.values()) {
+        for (HutKind k : HutKind.PLANNED) {
             List<StyleCard> styles = new ArrayList<>();
             for (HutKind.Style st : k.styles()) {
                 Optional<Blueprint> bp = Blueprints.get(st.blueprint());
@@ -494,7 +494,7 @@ public final class TribeHuts {
     public static boolean plan(ServerPlayer p, UUID tribe, String hutId, int style) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         Optional<HutKind> k = HutKind.parse(hutId);
-        if (t.isEmpty() || k.isEmpty() || !mayPlan(p, t.get()) || Blueprints.get(k.get().style(style).blueprint()).isEmpty()) return false;
+        if (t.isEmpty() || k.isEmpty() || k.get().old() || !mayPlan(p, t.get()) || Blueprints.get(k.get().style(style).blueprint()).isEmpty()) return false;
         Optional<HutRules.Refusal> no = HutRules.planRefusal(TribeRoles.work(p.server, t.get()).huts(), k.get(), t.get().food() + discount(p.server, tribe, k.get()));
         if (no.isPresent()) {
             dev.primordia.neoforge.util.Notify.bar(p, Component.literal(describe(no.get())).withStyle(ChatFormatting.RED));

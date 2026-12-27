@@ -95,6 +95,7 @@ public final class CivTests {
             return Optional.ofNullable(switch (id) {
                 case "claws" -> claws(p);
                 case "contest" -> contest(p);
+                case "diamond" -> diamond(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -108,6 +109,8 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
+                case "dawn_raid" -> dawnRaid(p);
+                case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
@@ -485,6 +488,14 @@ public final class CivTests {
         return "A championship is open. Use your Totem";
     }
 
+    private static String diamond(ServerPlayer p) {
+        Town t = anyTown(p);
+        claws(p);
+        give(p, net.minecraft.world.item.Items.DIAMOND, 8);
+        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), dev.primordia.core.weapon.CarvingRules.TOWN_TIER, "Redcrag");
+        return ready(p, t) + ". One of your three won weapons is of diamond";
+    }
+
     private static String claws(ServerPlayer p) {
         if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
         if (dev.primordia.neoforge.weapon.Weapons.openTier(p) == 0) throw new Refused("finish the Creature stage first");
@@ -733,6 +744,32 @@ public final class CivTests {
             return "Your War Banner stands before " + c.name() + ". Use it to run the camp";
         }
         throw new Refused(c.name() + " has water before all its gates");
+    }
+
+    private static String dawnRaid(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        TownSavedData data = TownSavedData.get(server);
+        data.buildings(t.id()).stream().filter(b -> b.kind() == TownBuilding.BARRACKS && b.level() < 2).toList().forEach(b -> data.putBuilding(t.id(), b.finished(2)));
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        meet(server, t, c);
+        toHall(p, t);
+        for (int i = 0; i < 3; i++) dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(server, t);
+        return ready(p, t) + ". Raid " + c.name() + " from your Atlas";
+    }
+
+    private static String cityTaken(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        mySiege(server, t).ifPresent(s -> Sieges.forTestsForget(server, s.city));
+        RivalCity c = city(server, t, false, CitySize.TOWN);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsCaptives(p, t, c); // a party of 16
+        toCity(p, t, c);
+        Sieges.forTestsDeclared(server, c.id(), t.id(), Towns.levelOf(server, t).dimension().location().toString(), p.blockPosition());
+        Sieges.forTestsWin(Towns.levelOf(server, t), c.id());
+        return c.name() + " is yours. Say what becomes of it";
     }
 
     private static Optional<Sieges.Siege> mySiege(MinecraftServer server, Town t) {
