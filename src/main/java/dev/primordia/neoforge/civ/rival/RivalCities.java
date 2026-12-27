@@ -106,7 +106,7 @@ public final class RivalCities {
                 .or(() -> data.all().stream().filter(t -> Teams.allied(server, t.leader(), player)).min(OLDEST));
     }
 
-    static Optional<ServerLevel> level(MinecraftServer server, String dim) {
+    public static Optional<ServerLevel> level(MinecraftServer server, String dim) {
         return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim))));
     }
 

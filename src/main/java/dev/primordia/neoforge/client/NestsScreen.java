@@ -61,6 +61,7 @@ public class NestsScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         for (var b : NestFrame.buttons(font, NestFrame.frame(width, height), NestFrame.TAB_NESTS, view.pos())) addRenderableWidget(b);
         for (int i = 0; i < ROWS; i++) {
             final int row = i;
@@ -99,6 +100,7 @@ public class NestsScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         return NestFrame.clickTab(font, NestFrame.frame(width, height), mx, my, NestFrame.TAB_NESTS, view.pos()) || super.mouseClicked(mx, my, button);
     }
 
@@ -112,6 +114,7 @@ public class NestsScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Tidepool.scrim(g, width, height);
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         NestFrame.draw(g, font, NestFrame.frame(width, height), view.shell().ownerName(), NestFrame.TAB_NESTS, view.shell().home(), mouseX, mouseY);
         for (int i = 0; i < ROWS; i++) {
             int k = i + scroll;

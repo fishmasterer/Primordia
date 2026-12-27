@@ -38,6 +38,7 @@ public final class NestStoresScreen extends AbstractContainerScreen<NestStoresMe
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         NestFrame.camp = false;
+        NestFrame.at(menu.view.pos());
         return NestFrame.clickTab(font, NestFrame.frame(width, height), mx, my, NestFrame.TAB_STORES, menu.view.pos()) || super.mouseClicked(mx, my, button);
     }
 
@@ -56,6 +57,7 @@ public final class NestStoresScreen extends AbstractContainerScreen<NestStoresMe
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
         NestFrame.camp = false;
+        NestFrame.at(menu.view.pos());
         var shell = menu.view.shell();
         NestFrame.draw(g, font, NestFrame.frame(width, height), shell.ownerName(), NestFrame.TAB_STORES, shell.home(), mouseX, mouseY);
         int x = leftPos + NestStoresMenu.X - 1;
