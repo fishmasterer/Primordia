@@ -409,7 +409,7 @@ public class NestBlock extends BaseEntityBlock {
             if (!dev.primordia.neoforge.tidepool.TidePool.seaBlocked(sp.serverLevel(), pos).isEmpty()) return;
             if (!dev.primordia.neoforge.moment.Openings.begin(sp, pos, opening)) dev.primordia.neoforge.moment.Openings.without(sp, pos);
         } else {
-            hatchOnLand(sp, pos);
+            if (!dev.primordia.neoforge.moment.Sleeps.begin(sp, pos, opening)) hatchOnLand(sp, pos);
         }
     }
 
@@ -423,9 +423,19 @@ public class NestBlock extends BaseEntityBlock {
 
     /** Begin on land: hatch as the starter body at this Nest, as before the Tide Pool existed. */
     public static void hatchOnLand(ServerPlayer sp, BlockPos pos) {
+        landBody(sp, pos);
+        sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+        hatchedOnLand(sp);
+    }
+
+    /** The first half of it: the body, and the Nest as their home. */
+    public static void landBody(ServerPlayer sp, BlockPos pos) {
         sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
         hatch(sp);
-        sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+    }
+
+    /** The second: what it says to them, and the Journal. */
+    public static void hatchedOnLand(ServerPlayer sp) {
         Notify.event(sp, "pack", "entity.nest_block.hatched_as_creature_right");
         giveJournal(sp);
     }

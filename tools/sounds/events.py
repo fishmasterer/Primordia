@@ -252,6 +252,11 @@ for _name, _text in {"hum": "Something hums in the sky", "note": "Ship drones ov
                      "launch": "Ship launches you", "splash": "Water closes over you", "far": "Ship calls far away", "shudder": "Ship shudders"}.items():
     EVENTS[f"OPENING_{_name.upper()}"] = (f"opening_{_name}", _text, [(f"primordia:opening/{_name}", 1, 1, 1)], {})
 
+# The long sleep (tools/sounds/sleep.py).
+for _name, _text in {"crickets": "Crickets sing", "hum": "The ground hums", "roots": "Roots creak", "wind": "Winter wind blows", "step": "Something huge steps by",
+                     "crack": "Shell cracks", "open": "Shell falls open", "dawn": "Birds greet the morning"}.items():
+    EVENTS[f"SLEEP_{_name.upper()}"] = (f"sleep_{_name}", _text, [(f"primordia:sleep/{_name}", 1, 1, 1)], {})
+
 # The creature voice ids in core/voice/Voice.java get an event each, "primordia:voice.<vanilla path>", playing the
 # same vanilla files, so subtitles say what the creature is doing instead of naming a vanilla mob.
 VOICE_SUBTITLES = {
