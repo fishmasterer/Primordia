@@ -60,7 +60,7 @@ What each wants, by its place (`RivalKind`):
 | Rival | Wants |
 |---|---|
 | 1, Hungry | two loads of its own food in one day |
-| 2, Proud | your best kin to beat its best fighter: a bout of a minute, first to 30% health yields, nobody dies. A lost one still warms it by 10. One a day |
+| 2, Proud | your best kin to beat its best fighter: a bout of a minute, first to 30% health yields, nobody dies. A lost one, or one the chief walks away from, still warms it by 10. One a day |
 | 3, Musical | a song with a full band and not one note missed |
 | 4, Frightened | the beast that prowls round its camp driven off. That also counts as feeding it |
 | 5, Warlike | one of its raids beaten back. In the Nether, from where no raid comes, it is a Hungry one |

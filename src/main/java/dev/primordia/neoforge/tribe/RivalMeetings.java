@@ -74,6 +74,8 @@ public final class RivalMeetings {
         final ServerLevel level;
         final CreatureEntity kin, champion;
         final SparGoal kinGoal;
+        /** The kin's health before: it fights rested, and is as well or as hurt afterwards as it was. */
+        final float health;
         int left = RivalWants.BOUT_TICKS;
         Boolean won;
 
@@ -82,6 +84,7 @@ public final class RivalMeetings {
             this.tribe = r.tribe();
             this.level = level;
             this.kin = kin;
+            health = kin.getHealth();
             this.champion = champion;
             kinGoal = new SparGoal(kin, () -> won == null, () -> champion);
         }
@@ -98,6 +101,7 @@ public final class RivalMeetings {
     private static final ServerScoped<Map<UUID, Beast>> BEASTS = ServerScoped.of(HashMap::new); // memory-only: the beast comes again
     private static final ServerScoped<Map<UUID, Long>> NEXT_BEAST = ServerScoped.of(HashMap::new); // memory-only: a pause of minutes
     private static final ServerScoped<Set<UUID>> OFFERED = ServerScoped.of(HashSet::new); // memory-only: told again after a restart
+    private static final ServerScoped<Set<LivingEntity>> QUICK = ServerScoped.of(HashSet::new); // memory-only: the speed isn't saved either
     private static final ServerScoped<Set<UUID>> VISITING = ServerScoped.of(HashSet::new); // memory-only: a visit under way
 
     static void register() {
@@ -118,6 +122,8 @@ public final class RivalMeetings {
 
     static void tick(MinecraftServer server) {
         for (Bout b : List.copyOf(BOUTS.get().values())) tick(server, b);
+        strayBeasts(server);
+        Set<LivingEntity> quick = new HashSet<>();
         for (Tribe t : TribeSavedData.get(server).all()) {
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             List<RivalTribe> trails = new java.util.ArrayList<>();
@@ -127,8 +133,9 @@ public final class RivalMeetings {
                 if (chief != null && !r.won()) beast(server, chief, r);
                 if (r.hasTrail() && r.camp().dim().equals(t.totem().dim())) trails.add(r);
             }
-            hurry(server, t, trails);
+            if (!trails.isEmpty()) onTrails(server, t, trails, quick);
         }
+        hurry(quick);
     }
 
     private static double away(ServerPlayer p, RivalTribe r) {
@@ -310,8 +317,12 @@ public final class RivalMeetings {
     private static void tick(MinecraftServer server, Bout b) {
         if (b.won == null) {
             ServerPlayer p = chief(server, b.tribe);
-            if (!b.kin.isAlive() || b.kin.isRemoved() || !b.champion.isAlive() || b.champion.isRemoved() || p == null || p.level() != b.level
-                    || p.distanceToSqr(b.champion) > RivalWants.BEAST_NEAR * RivalWants.BEAST_NEAR) {
+            if (p == null || p.level() != b.level || p.distanceToSqr(b.champion) > RivalWants.BEAST_NEAR * RivalWants.BEAST_NEAR) {
+                end(b); // a chief who walks off gives the bout up, or a losing one could be begun again and again
+                settle(server, b.rival, b.kin, false);
+                return;
+            }
+            if (!b.kin.isAlive() || b.kin.isRemoved() || !b.champion.isAlive() || b.champion.isRemoved()) {
                 end(b); // broken off: it can be fought again
                 return;
             }
@@ -341,7 +352,7 @@ public final class RivalMeetings {
     private static void end(Bout b) {
         BOUTS.get().remove(b.rival);
         b.kin.goalSelector.removeGoal(b.kinGoal);
-        if (b.kin.isAlive()) b.kin.setHealth(b.kin.getMaxHealth());
+        if (b.kin.isAlive()) b.kin.setHealth(Math.min(b.health, b.kin.getMaxHealth()));
         poof(b.champion);
     }
 
@@ -353,15 +364,29 @@ public final class RivalMeetings {
 
     // ---- the beast ----------------------------------------------------------------------------------------------
 
+    /** Takes away the beasts nobody is left to drive off: the chief is offline, or the rival is won or gone. */
+    private static void strayBeasts(MinecraftServer server) {
+        for (var x : List.copyOf(BEASTS.get().entrySet())) {
+            RivalTribe r = RivalSavedData.get(server).get(x.getKey()).orElse(null);
+            if (r == null || r.won() || chief(server, r.tribe()) == null) sendOff(server, x.getKey(), x.getValue());
+        }
+    }
+
+    private static void sendOff(MinecraftServer server, UUID rival, Beast b) {
+        BEASTS.get().remove(rival);
+        NEXT_BEAST.get().put(rival, server.overworld().getGameTime() + RivalWants.BEAST_GAP);
+        poof(b.body);
+        // Its land may have been unloaded and loaded again since, which makes it another body with the same id.
+        for (ServerLevel l : server.getAllLevels()) if (l.getEntity(b.body.getUUID()) instanceof CreatureEntity c) poof(c);
+    }
+
     /** A beast harries a Frightened one's camp while the chief is about, until it is driven off or they leave. */
     private static void beast(MinecraftServer server, ServerPlayer chief, RivalTribe r) {
         long now = server.overworld().getGameTime();
         Beast b = BEASTS.get().get(r.id());
         if (b != null) {
             if (b.body.isAlive() && !b.body.isRemoved() && now < b.until && away(chief, r) <= RivalWants.BEAST_FAR) return;
-            BEASTS.get().remove(r.id());
-            NEXT_BEAST.get().put(r.id(), now + RivalWants.BEAST_GAP);
-            poof(b.body);
+            sendOff(server, r.id(), b);
             return;
         }
         if (r.kind() != RivalKind.FRIGHTENED || !r.meeting().wants(WorldClock.day(server)) || away(chief, r) > RivalWants.BEAST_NEAR
@@ -380,6 +405,7 @@ public final class RivalMeetings {
         for (var x : List.copyOf(BEASTS.get().entrySet())) {
             if (x.getValue().body != e.getEntity()) continue;
             BEASTS.get().remove(x.getKey());
+            NEXT_BEAST.get().put(x.getKey(), server.overworld().getGameTime() + RivalWants.BEAST_GAP);
             RivalTribe r = RivalSavedData.get(server).get(x.getKey()).orElse(null);
             ServerPlayer p = r == null ? null : chief(server, r.tribe());
             if (p == null || away(p, r) > RivalWants.BEAST_NEAR) continue; // nobody saw the tribe do it
@@ -401,12 +427,20 @@ public final class RivalMeetings {
         return r;
     }
 
-    /** The tribe's players and its own go faster on its trails. */
-    private static void hurry(MinecraftServer server, Tribe t, List<RivalTribe> trails) {
+    /** Adds the tribe's players and its own that are on one of its trails now. */
+    private static void onTrails(MinecraftServer server, Tribe t, List<RivalTribe> trails, Set<LivingEntity> out) {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null) return;
-        for (ServerPlayer p : TribeTools.side(server, t)) hurry(p, p.level() == level && !p.isSpectator() && onTrail(t, trails, p));
-        for (var m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) hurry(c, onTrail(t, trails, c));
+        for (ServerPlayer p : TribeTools.side(server, t)) if (p.level() == level && !p.isSpectator() && onTrail(t, trails, p)) out.add(p);
+        for (var m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c && onTrail(t, trails, c)) out.add(c);
+    }
+
+    /** Whoever is on a trail goes faster, and whoever was and isn't now, or left the tribe, no longer does. */
+    private static void hurry(Set<LivingEntity> now) {
+        for (LivingEntity e : QUICK.get()) if (!now.contains(e)) hurry(e, false);
+        for (LivingEntity e : now) hurry(e, true);
+        QUICK.get().clear();
+        QUICK.get().addAll(now);
     }
 
     private static boolean onTrail(Tribe t, List<RivalTribe> trails, Entity e) {
@@ -448,7 +482,8 @@ public final class RivalMeetings {
                 if (!level.getBlockState(at).is(Blocks.GRASS_BLOCK)) continue;
                 BlockState over = level.getBlockState(at.above());
                 if (!over.isAir() && !(over.canBeReplaced() && over.getFluidState().isEmpty())) continue;
-                if (dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), at).isPresent()) continue;
+                if (dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), at).isPresent()
+                        || Rivals.reservedBy(level.getServer(), dev.primordia.core.claim.ChunkRef.ofBlock(t.totem().dim(), x, z)).isPresent()) continue;
                 if (!over.isAir()) level.removeBlock(at.above(), false);
                 level.setBlockAndUpdate(at, Blocks.DIRT_PATH.defaultBlockState());
                 worn++;
@@ -482,6 +517,7 @@ public final class RivalMeetings {
         for (Beast b : BEASTS.get().values()) poof(b.body);
         ASKED.get().clear();
         BEASTS.get().clear();
+        hurry(Set.of());
         NEXT_BEAST.get().clear();
         OFFERED.get().clear();
         VISITING.get().clear();

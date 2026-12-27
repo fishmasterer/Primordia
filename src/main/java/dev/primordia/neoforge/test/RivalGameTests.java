@@ -269,6 +269,15 @@ public final class RivalGameTests {
         helper.assertTrue(foe.isRemoved() && kin.isAlive(), "It yields and goes, and nobody dies");
         helper.assertTrue(Rivals.meter(server, r) == 20, "The want is worth 50: " + Rivals.meter(server, r));
         helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().fights(dev.primordia.neoforge.clock.WorldClock.day(server)), "One bout a day");
+        // A chief who walks off gives the bout up, and the kin is as hurt as it was.
+        RivalTribe again = kind(helper, t, new BlockPos(5, 1, 1), 1);
+        kin.setHealth(4);
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsBegin(level, again.id(), kin), "Another begins");
+        helper.assertTrue(kin.getHealth() == kin.getMaxHealth(), "rested");
+        p.teleportTo(p.getX() + 100, p.getY(), p.getZ());
+        dev.primordia.neoforge.tribe.RivalMeetings.forTestsTick(server);
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsChampion(again.id()).isEmpty() && kin.getHealth() == 4, "It is over: " + kin.getHealth());
+        helper.assertFalse(RivalSavedData.get(server).get(again.id()).orElseThrow().fights(dev.primordia.neoforge.clock.WorldClock.day(server)), "and was today's");
         cleanUp(server, t);
         helper.succeed();
     }
