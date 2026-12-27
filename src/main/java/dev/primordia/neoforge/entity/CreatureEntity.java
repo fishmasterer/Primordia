@@ -1588,8 +1588,20 @@ public class CreatureEntity extends TamableAnimal {
     public dev.primordia.core.anim.Activity activity() { return dev.primordia.core.anim.Activity.of(entityData.get(ACTIVITY)); }
 
     public void setActivity(dev.primordia.core.anim.Activity a) {
+        if (a == dev.primordia.core.anim.Activity.NONE && lifting()) return; // it straightens up first
         if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
     }
+
+    private int liftUntil;
+
+    /** Server: bends down for something and has it up in a moment. A goal that carries things waits while {@link #lifting}. */
+    public void lift() {
+        setActivity(dev.primordia.core.anim.Activity.LIFT);
+        liftUntil = tickCount + dev.primordia.core.anim.WorkMoves.PICK_UP;
+        getNavigation().stop();
+    }
+
+    public boolean lifting() { return tickCount < liftUntil; }
 
     /** Server: works at a place: looks at it, turns its whole body to it over a few ticks, and does that work's move. Call it every tick. */
     public void workAt(net.minecraft.world.phys.Vec3 at, dev.primordia.core.anim.Activity a) {
@@ -1815,6 +1827,10 @@ public class CreatureEntity extends TamableAnimal {
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
             if (genome != null) clientAnimationTick();
+        }
+        if (!level().isClientSide && liftUntil > 0 && !lifting()) {
+            liftUntil = 0;
+            if (activity() == dev.primordia.core.anim.Activity.LIFT) setActivity(dev.primordia.core.anim.Activity.NONE);
         }
         if (aboard != null) {
             aboard.tick(this);
