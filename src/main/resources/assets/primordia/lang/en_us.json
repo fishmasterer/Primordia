@@ -5466,6 +5466,7 @@
   "primordia.msg.civ.town_raids.army_set_out": "%s's army of %s has set out to raid %s at dusk. It comes from the %s. Meet it on the way, or man your posts.",
   "primordia.msg.civ.town_raids.army_beaten": "%s is safe for now: the army from %s has turned back, and there will be no raid.",
   "primordia.msg.civ.town_raids.messenger_from_martial_city": "A messenger from %s: its war party means to raid %s at dusk tomorrow. Man your posts.",
+  "primordia.msg.civ.town_raids.lord_comes": "%s falls on %s with %s troops! Hold your square.",
   "primordia.msg.civ.town_raids.raiders_from_come_for": "%s raiders from %s come for your square!",
   "primordia.msg.civ.town_raids.raid_leader": "%s raid leader",
   "primordia.msg.civ.town_raids.raider": "%s raider",

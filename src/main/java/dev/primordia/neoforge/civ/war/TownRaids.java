@@ -12,6 +12,7 @@ import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.war.LordRaidRules;
 import dev.primordia.core.civ.war.TownRaidRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
@@ -92,6 +93,10 @@ public final class TownRaids {
         public UUID raider; // null until announced
         public double adaptation = 1;
         public long beatenDay = -1, lastRaidDay = -1;
+        /** The online day until which no rival lord comes to the town, after one took from it. */
+        public long lordSafe = -1;
+        /** By side: the online day until which that side's lords stay away, after one of them came. */
+        public final Map<UUID, Long> lordSame = new LinkedHashMap<>();
 
         Plan(UUID town) {
             this.town = town;
@@ -129,6 +134,17 @@ public final class TownRaids {
                 t.putDouble("Adaptation", p.adaptation);
                 t.putLong("Beaten", p.beatenDay);
                 t.putLong("Last", p.lastRaidDay);
+                if (p.lordSafe >= 0) t.putLong("LordSafe", p.lordSafe);
+                if (!p.lordSame.isEmpty()) {
+                    ListTag same = new ListTag();
+                    p.lordSame.forEach((side, until) -> {
+                        CompoundTag x = new CompoundTag();
+                        x.putUUID("Side", side);
+                        x.putLong("Until", until);
+                        same.add(x);
+                    });
+                    t.put("LordSame", same);
+                }
                 l.add(t);
             }
             tag.put("Plans", l);
@@ -146,6 +162,8 @@ public final class TownRaids {
                 p.adaptation = t.getDouble("Adaptation");
                 p.beatenDay = t.getLong("Beaten");
                 p.lastRaidDay = t.getLong("Last");
+                p.lordSafe = t.contains("LordSafe") ? t.getLong("LordSafe") : -1;
+                for (Tag y : t.getList("LordSame", Tag.TAG_COMPOUND)) if (((CompoundTag) y).hasUUID("Side")) p.lordSame.put(((CompoundTag) y).getUUID("Side"), ((CompoundTag) y).getLong("Until"));
                 d.plans.put(p.town, p);
             }
             return d;
@@ -160,6 +178,10 @@ public final class TownRaids {
         final int count;
         /** Whether it is fought by an army the city sent, which is then missing its losses. */
         final boolean army;
+        /** The rival lord who leads it in a war, or null for a city's own raid. */
+        UUID lord;
+        /** Troops of that lord who have not come yet: they come as those before them fall. */
+        int reserve;
         final List<CreatureEntity> raiders = new ArrayList<>();
         public double meter;
         final ServerBossEvent bar;
@@ -286,6 +308,54 @@ public final class TownRaids {
     }
 
     /** How many raiders come to a town now. */
+    // ---- a rival lord at the town, in a war (docs/town-wars.md) ----------------------------------------------------------
+
+    /** How a lord's raid went, for whoever sent the lord. */
+    public record LordResult(UUID town, Outcome outcome, int killed) {
+        public boolean beaten() {
+            return outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY;
+        }
+    }
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, LordResult>> lordResults = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a raid does not outlast the world closing, and its lord then goes home
+
+    /** How the raid a lord led ended, once: whoever asks takes it away. */
+    public static Optional<LordResult> lordResult(UUID lord) {
+        return Optional.ofNullable(lordResults.get().remove(lord));
+    }
+
+    /**
+     * Whether a lord of this city may come to the town itself now: their sides are in a war that goes, a member is on, the town is past
+     * its first days, nobody raids it, and it is not in the safe days after a lord came.
+     */
+    public static boolean lordMay(MinecraftServer server, Town t, RivalCity home) {
+        if (!TownSides.enabled() || !(enabled(server) || forTestsSummon) || active.get().containsKey(t.id())) return false;
+        if (!RealmWars.atWar(server, home.id(), t.id()) || !dev.primordia.neoforge.civ.rival.RivalMinds.on(server, t)) return false;
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        Plan p = Data.get(server).of(t.id());
+        return LordRaidRules.may(online, p.lordSafe, p.lordSame.getOrDefault(RealmWars.side(server, home.id()), -1L), p.lastRaidDay);
+    }
+
+    /**
+     * A lord and so many troops fall on the town at night, with a member home. They come in waves of {@link LordRaidRules#WAVE}.
+     * What a lost raid takes is what any raid takes. Empty if it can't be now.
+     */
+    public static Optional<Raid> lord(MinecraftServer server, Town t, RivalCity home, UUID lord, String name, int troops) {
+        Optional<ServerLevel> level = level(server, t);
+        if (troops <= 0 || !lordMay(server, t, home) || !WorldClock.isNight(server) && !forTestsSummon || level.isEmpty() || home(server, level.get(), t).isEmpty()) return Optional.empty();
+        int first = Math.min(troops, LordRaidRules.WAVE);
+        Raid r = new Raid(t.id(), home.id(), name.isEmpty() ? home.name() : name + " of " + home.name(), first, false);
+        r.lord = lord;
+        r.reserve = troops - first;
+        spawn(level.get(), t, home, r);
+        if (r.raiders.isEmpty()) return Optional.empty();
+        active.get().put(t.id(), r);
+        level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
+        Sieges.tell(server, t, Notify.text("civ.town_raids.lord_comes", r.name, t.name(), troops).withStyle(ChatFormatting.RED));
+        dev.primordia.neoforge.civ.Diplomacy.callAllies(server, t.id(), "civ.diplomacy.ally_raided", t.name());
+        return Optional.of(r);
+    }
+
     static int count(MinecraftServer server, Town t) {
         Plan p = Data.get(server).of(t.id());
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -365,11 +435,16 @@ public final class TownRaids {
     }
 
     static void spawn(ServerLevel level, Town t, RivalCity c, Raid r) {
+        spawn(level, t, c, r, r.count);
+    }
+
+    static void spawn(ServerLevel level, Town t, RivalCity c, Raid r, int n) {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(c.species()).map(s -> s.body());
         if (body.isEmpty()) return;
         var rng = level.getRandom();
         double toward = Math.atan2(c.z() - t.hall().z(), c.x() - t.hall().x());
-        for (int i = 0; i < r.count; i++) {
+        boolean first = r.raiders.isEmpty();
+        for (int i = 0; i < n; i++) {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
             double dist = TownRaidRules.SPAWN_MIN + rng.nextDouble() * (TownRaidRules.SPAWN_MAX - TownRaidRules.SPAWN_MIN);
             dist += TownWall.beyond(Towns.size(level.getServer(), t));
@@ -391,7 +466,7 @@ public final class TownRaids {
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);
             e.getPersistentData().putUUID(TAG_CITY, c.id());
-            if (i == 0) e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raid leader").withStyle(ChatFormatting.GOLD));
+            if (i == 0 && first) e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raid leader").withStyle(ChatFormatting.GOLD));
             else e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raider").withStyle(ChatFormatting.RED));
             ours.get().add(e.getUUID());
             if (!level.addFreshEntity(e)) { ours.get().remove(e.getUUID()); continue; }
@@ -407,10 +482,18 @@ public final class TownRaids {
         if (!night) { end(server, r, Outcome.GAVE_UP); return; }
         List<CreatureEntity> alive = new ArrayList<>();
         for (CreatureEntity c : r.raiders) if (c.isAlive() && !c.isRemoved()) alive.add(c);
+        // A lord's troops come on as those before them fall.
+        if (r.reserve > 0 && alive.size() <= LordRaidRules.WAVE / 2) {
+            int n = Math.min(r.reserve, LordRaidRules.WAVE - alive.size()), before = r.raiders.size();
+            RivalCity from = RivalCityData.get(server).get(r.city).orElse(null);
+            if (from != null) spawn(level.get(), t.get(), from, r, n);
+            r.reserve -= n;
+            for (CreatureEntity c : r.raiders.subList(before, r.raiders.size())) alive.add(c);
+        }
         if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
         if (home(server, level.get(), t.get()).isEmpty()) {
             // Everyone left: the guards settle it.
-            end(server, r, Garrisons.unseen(server, t.get(), alive.size()) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
+            end(server, r, Garrisons.unseen(server, t.get(), alive.size() + r.reserve) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
             return;
         }
         Town town = t.get();
@@ -525,7 +608,7 @@ public final class TownRaids {
         switch (outcome) {
             case DEFENDED -> {
                 if (r.army) RivalCityData.get(server).get(r.city).ifPresent(c -> RivalCityData.get(server).put(c.beaten(WorldClock.day(server))));
-                else RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
+                else if (r.lord == null) RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
                 // Cheer for each member who stood in the defence (cheer-design.md).
                 ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                         ResourceLocation.parse(t.hall().dim())));
@@ -555,6 +638,16 @@ public final class TownRaids {
             }
         }
         if (r.army) RivalArmies.raided(server, r.city, killed, outcome == Outcome.DEFENDED || outcome == Outcome.HELD_AWAY ? t : null, outcome != Outcome.HELD_AWAY && outcome != Outcome.LOST_AWAY);
+        if (r.lord != null) {
+            // A lord's raid leaves the city's own raids as they were planned, but not on the same day.
+            boolean took = outcome == Outcome.LOST || outcome == Outcome.LOST_AWAY;
+            if (took) p.lordSafe = online + LordRaidRules.SAFE;
+            if (outcome != Outcome.CALLED_OFF) p.lordSame.put(RealmWars.side(server, r.city), online + LordRaidRules.SAME);
+            p.lastRaidDay = online;
+            Data.get(server).setDirty();
+            lordResults.get().put(r.lord, new LordResult(t.id(), outcome, killed));
+            return;
+        }
         scheduleNext(server, p, online);
     }
 
