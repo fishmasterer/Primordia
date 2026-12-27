@@ -1,6 +1,6 @@
 {
   "where": "street",
-  "prop": "minecraft:composter",
+  "prop": "minecraft:barrel",
   "weight": 3,
   "when": {
     "mood_least": 30,

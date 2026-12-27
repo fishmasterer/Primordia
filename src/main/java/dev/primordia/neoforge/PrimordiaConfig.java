@@ -36,7 +36,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
-    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS, ROAMING_PARTIES, REALM_WARS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -197,6 +197,8 @@ public final class PrimordiaConfig {
         ROAMING_PARTIES = b.comment("Rival cities' lords travel the roads with troops of their own, each for a reason: keeping a road, guarding traders, going after robbers,",
                 "standing by a city raiders are coming to, or fetching food and troops. Robbers wait by roads nobody keeps. Ten parties in a world at most.",
                 "Off: none set out, and those on the road stay where they are, unseen.").define("roamingParties", true);
+        REALM_WARS = b.comment("Rival civilizations go to war with a neighbour when what they could win outweighs what they risk, and make peace when it no longer does.",
+                "Their lords then go for each other and raid the other's cities. Off: none begins, and those under way stand still. Needs roamingParties.").define("realmWars", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",

@@ -405,7 +405,9 @@ public final class TribeLife {
 
         @Override
         public void start() {
-            free(c).ifPresent(t -> report(c, t, DayRoutine.Doing.SCENE));
+            String what = dev.primordia.neoforge.civ.TownScenes.sceneOf(c.getUUID()); // "Mending a barrel together", not only that there is a scene
+            free(c).ifPresent(t -> dev.primordia.neoforge.job.Activities.working(c, TribeRoles.roleOf(t, c.getUUID()), dev.primordia.core.job.Ladder.Rung.ROUTINE,
+                    DayRoutine.Doing.SCENE.task + (what.isEmpty() ? "" : "." + what)));
         }
     }
 

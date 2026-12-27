@@ -51,6 +51,8 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 - **Raiders.** When a city's raiders (`docs/rivals-act.md`) arrive and a lord of the victim's ruler stands within 80 blocks of its
   wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
 
+In a war a lord also hunts enemy lords, raids enemy cities and runs home from the stronger: `docs/wars.md`.
+
 ## What robbers do
 
 - They come only by night, a 1 in 4 chance every 10 seconds while there is room, to a trade road no lord has walked today and none

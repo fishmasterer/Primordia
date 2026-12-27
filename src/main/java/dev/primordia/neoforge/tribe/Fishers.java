@@ -258,7 +258,7 @@ public final class Fishers {
     static final class FishGoal extends Goal {
         private final CreatureEntity c;
         private BlockPos target;
-        private int work, searchCooldown, wait;
+        private int work, searchCooldown, wait, shown;
         /** canUse checks about every 10 ticks, so this many checks is about a minute. */
         private static final int NO_WATER_CHECKS = 120;
         private final dev.primordia.core.tribe.TribeWorkRules.Progress walk = new dev.primordia.core.tribe.TribeWorkRules.Progress();
@@ -313,6 +313,7 @@ public final class Fishers {
         @Override
         public void stop() {
             target = null;
+            shown = 0;
             c.getNavigation().stop();
             c.setActivity(dev.primordia.core.anim.Activity.NONE);
             if (gatherer && c.tribeTool().equals(dev.primordia.core.tribe.HutKind.toolOf(JobCatalogue.FISHER)))
@@ -334,6 +335,12 @@ public final class Fishers {
             if (ot.isEmpty()) return;
             Tribe t = ot.get();
             ServerLevel level = (ServerLevel) c.level();
+            if (shown > 0 && target != null) { // the fish is held up a moment, which counts toward the next one
+                shown--;
+                work++;
+                c.workAt(Vec3.atCenterOf(target), dev.primordia.core.anim.Activity.CATCH);
+                return;
+            }
             if (target == null || TribeGoals.carried(c) >= dev.primordia.core.tribe.TribeWorkRules.CARRY_FOOD) {
                 if (TribeGoals.goHome(c, t, true)) {
                     target = look(t).orElse(null);
@@ -359,8 +366,7 @@ public final class Fishers {
                 return;
             }
             c.getNavigation().stop();
-            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
-            c.setActivity(dev.primordia.core.anim.Activity.WORK);
+            c.workAt(Vec3.atCenterOf(target), dev.primordia.core.anim.Activity.FISH);
             if (gatherer) show(t, JobCatalogue.FISHER);
             Activities.working(c, job(), Ladder.Rung.JOB, Tasks.FISH);
             double skill = TribeRoles.skill(c, JobCatalogue.FISHER);
@@ -370,7 +376,7 @@ public final class Fishers {
             int got = take(level, target, FishingRules.perCatch(skill));
             if (got <= 0) return;
             TribeGoals.carry(c, got);
-            c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            shown = dev.primordia.core.anim.WorkMoves.CATCH_TICKS;
             level.playSound(null, target, PrimordiaSounds.TRIBE_FISH.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
             level.sendParticles(ParticleTypes.SPLASH, target.getX() + 0.5, target.getY() + 1, target.getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.1);
         }

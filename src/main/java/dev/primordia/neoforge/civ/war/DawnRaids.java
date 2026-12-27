@@ -106,7 +106,7 @@ public final class DawnRaids {
         Notify.eventAll(server, members, "town", "civ.dawn_raid.won", t.name(), c.name(), loot.isEmpty() ? "0" : loot, captives);
     }
 
-    /** So many of a city's guards at home, whoever it happens to be, are knocked out; one in four of them is dead. Returns those who live, by squad. */
+    /** So many of a city's guards at home, whoever it happens to be, fall, dead or knocked out by the chance of their tier. Returns those who live, by squad. */
     private static List<Squad> fell(MinecraftServer server, RivalCity c, int n) {
         long today = WorldClock.day(server);
         List<Squad> up = new ArrayList<>(CityTroops.defenders(server, c, Integer.MAX_VALUE));
@@ -114,7 +114,7 @@ public final class DawnRaids {
         Collections.shuffle(up, luck);
         List<Squad> alive = new ArrayList<>();
         for (Squad s : up.subList(0, Math.min(n, up.size()))) {
-            boolean dead = luck.nextDouble() < dev.primordia.core.civ.war.SiegeTuning.now().dead();
+            boolean dead = luck.nextDouble() < dev.primordia.core.civ.war.WoundTuning.now().diesAtHome(s.rank().tier(), false);
             CityTroops.fell(server, c.id(), s.id(), dead, today + 1);
             if (!dead) alive.add(s);
         }
