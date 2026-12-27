@@ -163,7 +163,7 @@ public final class BossBrain {
         if (!boss.phase().signs() || now() < signatureAt) return false;
         var s = boss.phase().signature();
         List<Kind> body = boss.fight().moves();
-        if (s == BossPhases.Signature.DIVE_RAKE && !boss.rush().divesAt(t)) return false;
+        if (s == BossPhases.Signature.STORMCIRCLE && !boss.rush().divesAt(t)) return false;
         if (!s.starts(body, inReach(t), boss.distanceTo(t)) || !footed() || boss.bossUnstick().stuck() || !boss.getSensing().hasLineOfSight(t)
                 || boss.threat().dueABreak(t) || !boss.combat().slotFree(t)) return false;
         signatureAt = now() + BossPhases.SIGNATURE_EVERY_TICKS;

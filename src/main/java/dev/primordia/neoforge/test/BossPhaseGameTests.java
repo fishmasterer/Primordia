@@ -785,8 +785,195 @@ public final class BossPhaseGameTests {
     }
 
     @GameTest(template = "floor", batch = "signHighwing", timeoutTicks = 600)
-    public static void highwingDivesThenRakes(GameTestHelper helper) {
-        signs(helper, ApexDesigns.LOFT, 8, Kind.CHARGE, Kind.DOUBLE_SWIPE);
+    public static void highwingDivesThreeTimes(GameTestHelper helper) {
+        signs(helper, ApexDesigns.LOFT, 8, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE);
+    }
+
+    @GameTest(template = "floor", batch = "signGloamjaw", timeoutTicks = 600)
+    public static void gloamjawHangsItsLightsThenStrikes(GameTestHelper helper) {
+        signs(helper, ApexDesigns.VERDANCE, 5, Kind.FALSE_LIGHTS, Kind.HOOD);
+    }
+
+    @GameTest(template = "floor", batch = "signKeeper", timeoutTicks = 700)
+    public static void theKeeperFightsAsThreeOthersDo(GameTestHelper helper) {
+        signs(helper, ApexDesigns.KILN, 4, Kind.REFORGE, Kind.EMBERS, Kind.STILTS, Kind.HEAVY_STOMP);
+    }
+
+    /** Turned with its head towards {@code at}, or away from it. */
+    private static void faces(CreatureEntity c, CreatureEntity at, boolean towards) {
+        float yaw = (float) MoveRules.yawToward(at.getX() - c.getX(), at.getZ() - c.getZ()) + (towards ? 0 : 180);
+        c.setYRot(yaw);
+        c.setYBodyRot(yaw);
+        c.setYHeadRot(yaw);
+    }
+
+    @GameTest(template = "floor", batch = "gloamLure", timeoutTicks = 600)
+    public static void gloamjawsLightDrawsInOnlyWhoeverLooks(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.VERDANCE, Kind.SPORES, Kind.HOOD);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity looks = stands(a, p, boss, -2, 7), turned = stands(a, p, boss, 2, 7);
+        for (var c : List.of(looks, turned)) {
+            loose(c);
+            c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+        }
+        BossBrainGameTests.hit(boss, looks, 5);
+        double[] from = {0, 0};
+        helper.onEachTick(() -> {
+            faces(looks, boss, true);
+            faces(turned, boss, false);
+            if (boss.combatPhase() != Phase.TELL || boss.combatKind() != Kind.LURE) return;
+            from[0] = looks.distanceTo(boss);
+            from[1] = turned.distanceTo(boss);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.brain().lastMove() == Kind.LURE && boss.combatPhase() == Phase.RECOVERY, "Last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (from[0] - looks.distanceTo(boss) < 2.5 || Math.abs(from[1] - turned.distanceTo(boss)) > 0.5)
+                helper.fail("The one looking came " + (from[0] - looks.distanceTo(boss)) + " and the other " + (from[1] - turned.distanceTo(boss)));
+            a.done(boss, looks, turned);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "gloamCaps", timeoutTicks = 600)
+    public static void gloamjawsCapsBurstUnderAFoot(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.VERDANCE, Kind.LURE, Kind.HOOD);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        long[] spat = {-1};
+        float full = foe.getHealth();
+        helper.onEachTick(() -> {
+            if (spat[0] < 0 && boss.combatKind() == Kind.SPORES && boss.combatPhase() == Phase.RECOVERY) spat[0] = helper.getTick();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(foe.getHealth() < full, "No cap has burst, last move " + boss.brain().lastMove());
+            long after = helper.getTick() - spat[0];
+            if (spat[0] < 0 || after < dev.primordia.core.companion.ApexMoves.CAP_FLIES_TICKS + dev.primordia.core.companion.ApexMoves.CAP_ARMS_TICKS - 2) helper.fail("It burst after only " + after);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "gloamHood", timeoutTicks = 600)
+    public static void gloamjawStrikesFarAndNarrow(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.VERDANCE, Kind.LURE, Kind.SPORES);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity ahead = stands(a, p, boss, 0, 5), aside = stands(a, p, boss, 2.6, 4);
+        BossBrainGameTests.hit(boss, ahead, 5);
+        float full = aside.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boss.brain().lastMove() == Kind.HOOD && boss.combatPhase() == Phase.RECOVERY, "No strike yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (ahead.getHealth() >= 1000 || aside.getHealth() < full) helper.fail("Straight ahead and not aside: " + ahead.getHealth() + ", " + aside.getHealth());
+            a.done(boss, ahead, aside);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "gloamFound", timeoutTicks = 600)
+    public static void aHitFindsGloamjawUnderItsOwnLight(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.VERDANCE);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 5);
+        worn(boss, foe, 0.2);
+        boolean[] hit = {false};
+        helper.onEachTick(() -> {
+            if (hit[0] || boss.combatKind() != Kind.FALSE_LIGHTS || boss.combatPhase() != Phase.STRIKE || !boss.isInvisible()) return;
+            hit[0] = true;
+            BossBrainGameTests.hit(boss, foe, 5);
+            helper.assertTrue(!boss.isInvisible() && boss.combatPhase() == Phase.STUNNED, "It stays hidden: " + boss.combatPhase());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0] && boss.combatPhase() == Phase.NONE, "Last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(boss.brain().lastMove() == Kind.FALSE_LIGHTS, "It struck all the same");
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wingGale", timeoutTicks = 600)
+    public static void highwingsGustsThrowBackWhoeverIsInTheOpen(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        a.fill(3, 0, 3, 5, 3, 3, net.minecraft.world.level.block.Blocks.STONE);
+        CreatureEntity boss = only(a, helper, ApexDesigns.LOFT, Kind.FEATHERS, Kind.CHARGE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity open = stands(a, p, boss, 0, 4), behind = stands(a, p, boss, 4.5, 4.7);
+        loose(open);
+        loose(behind);
+        open.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+        BossBrainGameTests.hit(boss, open, 5);
+        var w = new HurtBy(helper, boss, Kind.GALE, open, behind);
+        double[] from = {0};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.GALE && boss.combatPhase() == Phase.TELL) from[0] = open.distanceTo(boss);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over && boss.combatPhase() == Phase.RECOVERY, "No gale yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(open.distanceTo(boss) - from[0] > 4, "Thrown " + (open.distanceTo(boss) - from[0]) + " so far");
+            if (w.at[0] < 0 || w.at[1] >= 0) helper.fail("Only the one in the open: " + w);
+            a.done(boss, open, behind);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "wingFeathers", timeoutTicks = 600)
+    public static void highwingsFeathersCutGoingAndComing(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.LOFT, Kind.GALE, Kind.CHARGE);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 7);
+        BossBrainGameTests.hit(boss, foe, 5);
+        List<Long> hits = new ArrayList<>();
+        float[] health = {foe.getHealth()};
+        boolean[] over = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.FEATHERS && boss.combatPhase() != Phase.TELL && !over[0] && foe.getHealth() < health[0]) hits.add(helper.getTick());
+            over[0] |= boss.combatKind() == Kind.FEATHERS && boss.combatPhase() == Phase.RECOVERY;
+            health[0] = foe.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(over[0], "No feathers yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (hits.size() != 2) helper.fail("Cut at " + hits);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "keeperBeat", timeoutTicks = 600)
+    public static void theKeeperHammersToASteadyBeat(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.KILN, Kind.FORGE_LINE, Kind.QUENCH);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 1.8);
+        BossBrainGameTests.hit(boss, foe, 5);
+        List<Long> hits = new ArrayList<>();
+        float[] health = {foe.getHealth()};
+        boolean[] over = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.HAMMERS && boss.combatPhase() != Phase.TELL && !over[0] && foe.getHealth() < health[0]) hits.add(helper.getTick());
+            over[0] |= boss.combatKind() == Kind.HAMMERS && boss.combatPhase() == Phase.RECOVERY;
+            health[0] = foe.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(over[0], "No hammers yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            int beat = dev.primordia.core.companion.ApexMoves.BEAT_TICKS;
+            if (hits.size() != 3 || hits.get(1) - hits.get(0) != beat || hits.get(2) - hits.get(1) != beat) helper.fail("Blows at " + hits);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "keeperCrack", timeoutTicks = 600)
+    public static void theKeepersCrackBendsAfterItsTarget(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.KILN, Kind.HAMMERS, Kind.QUENCH);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = stands(a, p, boss, 0, 9), straight = stands(a, p, boss, 0, 11);
+        BossBrainGameTests.hit(boss, foe, 5);
+        boolean[] moved = {false};
+        helper.onEachTick(() -> {
+            if (moved[0] || boss.combatKind() != Kind.FORGE_LINE || boss.combatPhase() != Phase.STRIKE) return;
+            moved[0] = true;
+            foe.moveTo(foe.getX() + 3, foe.getY(), foe.getZ()); // off the first line, before it bends
+        });
+        var w = new HurtBy(helper, boss, Kind.FORGE_LINE, foe, straight);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(w.over, "No fire yet, last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            if (w.at[0] < 0 || w.at[1] >= 0) helper.fail("After its target, and past the one straight ahead: " + w);
+            a.done(boss, foe, straight);
+        });
     }
 
     /** Both halves of a double swipe do harm, and as much as each other: the second doesn't come while the first still protects. */
@@ -818,16 +1005,6 @@ public final class BossPhaseGameTests {
         boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 2);
         BossBrainGameTests.hit(boss, foe, 5);
-        swipesTwice(helper, a, boss, foe);
-    }
-
-    @GameTest(template = "floor", batch = "swipeRake", timeoutTicks = 600)
-    public static void bothSwipesOfHighwingsRakeLand(GameTestHelper helper) {
-        var a = BossStuckGameTests.Arena.make(helper);
-        CreatureEntity boss = design(a, ApexDesigns.LOFT);
-        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 8);
-        foe.setOnGround(true);
-        worn(boss, foe, 0.2);
         swipesTwice(helper, a, boss, foe);
     }
 
