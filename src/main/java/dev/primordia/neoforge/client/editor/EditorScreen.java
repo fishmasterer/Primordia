@@ -238,6 +238,7 @@ public class EditorScreen extends Screen {
             name.setMaxLength(GenomeEdits.MAX_NAME);
             name.setValue(nameValue);
             name.setResponder(v -> { nameValue = v; draft = GenomeEdits.withName(draft, v); });
+            nameBox = name;
             addRenderableWidget(name);
             setInitialFocus(name);
         } else addRenderableWidget(new NamePlate());
@@ -283,6 +284,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(saveButton);
     }
 
+    private EditBox nameBox;
     private int modesX, modesW;
 
     /** Save, and what it costs or gives back. */
@@ -462,6 +464,7 @@ public class EditorScreen extends Screen {
         }
         paintSlot = -1;
         paintOpenedWith = null;
+        pressSnapshot = null; // recorded already: letting go of the mouse must not record it again
         rebuildWidgets();
     }
 
@@ -523,7 +526,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(Hide.button(Tidepool.tr("editor.pattern." + pattern), () -> cyclePattern(1)).at(x + 13, y).wide(64).tip(Tidepool.tr("editor.pattern.tip")));
         addRenderableWidget(Hide.button(">", () -> cyclePattern(1)).at(x + 78, y).wide(12));
         x += 94;
-        var revert = button("editor.paint.revert", this::revertPaint);
+        revert = button("editor.paint.revert", this::revertPaint);
         if (x + revert.getWidth() > width - EDGE) revert.wide(width - EDGE - x);
         revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
         addRenderableWidget(revert.at(x, y));
@@ -556,7 +559,7 @@ public class EditorScreen extends Screen {
         for (int i = 0; i < ideas; i++) {
             var idea = dev.primordia.core.genome.HideIdeas.IDEAS.get(i);
             var chip = new HideChip(left + i % cols * (cw + 4), y + i / cols * (ch + 4), cw, ch, Component.literal(Tidepool.tr("editor.hide." + idea.key())), idea.paint(),
-                    idea.paint().equals(draft.paint()), () -> wearScheme(idea.paint()));
+                    () -> idea.paint().equals(draft.paint()), () -> wearScheme(idea.paint()));
             chip.setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.hide.tip", chip.getMessage().getString()))));
             addRenderableWidget(chip);
             hideChips.add(chip);
@@ -567,6 +570,7 @@ public class EditorScreen extends Screen {
 
     /** Where each colour's swatch is, left of its name. */
     private final int[] paintX = new int[3];
+    private Hide.Press revert;
 
     /** The colour scheme chips now on the paint card (none while it is shut). */
     private final List<HideChip> hideChips = new ArrayList<>();
@@ -684,7 +688,7 @@ public class EditorScreen extends Screen {
     private void togglePen() {
         pen = !pen;
         pitch = pen ? 28 : PITCH;
-        penState.x = penState.z = penState.y = penState.vy = penState.heading = 0;
+        penState.x = penState.z = penState.y = penState.vy = penState.floor = penState.heading = 0;
         held.clear();
         setFocused(null);
         rebuildWidgets();
@@ -1304,6 +1308,7 @@ public class EditorScreen extends Screen {
         history.record(draft);
         draft = g;
         vertebra = Math.max(0, vertebra - 1);
+        pressSnapshot = null;
         rebuildWidgets();
     }
 
@@ -1518,6 +1523,7 @@ public class EditorScreen extends Screen {
         // The problems chip follows the draft; rebuilt between presses, never in the middle of a drag or typing.
         if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (problems().size() != problemsShown || !ClientState.unlocked().equals(unlockedShown))) rebuildWidgets();
         // Wheel and arrow-key nudges don't rebuild the screen, so keep Undo and Redo current here.
+        if (revert != null) revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
         if (undoButton != null) undoButton.active = history.canUndo();
         if (redoButton != null) redoButton.active = history.canRedo();
         if (!target.isAlive()) leave();
@@ -1548,7 +1554,7 @@ public class EditorScreen extends Screen {
         }
         refresh();
         thumbs.frame(g, draft);
-        if (problemsButton != null) problemsButton.visible = showProblems || shelf == null || shelf.part(mouseX, mouseY) == null && shelf.body(mouseX, mouseY) == null;
+        if (problemsButton != null) problemsButton.visible = showProblems || padHints || shelf == null || shelf.part(mouseX, mouseY) == null && shelf.body(mouseX, mouseY) == null;
         super.render(g, mouseX, mouseY, partialTick);
         pendingTip = null;
         renderDna(g, mouseX, mouseY);
@@ -1791,7 +1797,11 @@ public class EditorScreen extends Screen {
             PartDataLoader.INSTANCE.renderData(part.id()).ifPresent(j -> j.chores().forEach(c -> {
                 if (dev.primordia.core.nest.Tending.Chore.parse(c) != null) lines.add(capitalised(Tidepool.tr("editor.d.chore." + c)));
             }));
-            if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr("editor.plays.looks"));
+            // The sentences go by whole hits and tenths: what a part adds that is too little to change one is said as it is.
+            String adds = adds(part.stats());
+            if (!adds.isEmpty()) lines.add(adds);
+            else if (lines.isEmpty() && changes.isEmpty()) lines.add(Tidepool.tr(part.stats().speed() != 0 || part.stats().jump() != 0 ? "editor.plays.small"
+                    : part.moves().isEmpty() && part.diet() == dev.primordia.core.progress.Diet.NONE && part.abilities().isEmpty() ? "editor.plays.looks" : "editor.plays.same"));
             lines.add(Tidepool.tr("editor.plays.adds_complexity", part.complexity()));
         }
         // Beside the panel, or under it where there is room for that.
@@ -1799,13 +1809,21 @@ public class EditorScreen extends Screen {
         int x = beside ? EDGE + playsW + 4 : EDGE, w = beside ? Math.min(210, viewX - 6 - x) : wide ? 210 : width - 2 * EDGE;
         List<net.minecraft.util.FormattedCharSequence> text = new ArrayList<>();
         for (String l : lines) text.addAll(font.split(Component.literal(l), w - 18));
-        int h = 26 + (rows.size() + text.size()) * 10, y = shelfY - 18 - h;
+        int h = 26 + (rows.size() + text.size()) * 10, y = shelfY - 18 - h - (padHints && problemsButton != null ? 18 : 0);
         Hide.patch(g, x, y, w, h);
         g.drawString(font, Tidepool.fit(font, title, w - 24 - font.width(cost)), x + 9, y + 8, Hide.GOLD, true);
         g.drawString(font, cost, x + w - 9 - font.width(cost), y + 8, Hide.TEAL, true);
         y += 20;
         for (var r : rows) { r.draw(g, font, x + 9, y, x + w - 9); y += 10; }
         for (var l : text) { g.drawString(font, l, x + 9, y, Hide.CREAM, false); y += 10; }
+    }
+
+    /** The whole points a part adds: "+2 health, +1 armour", or "". */
+    private static String adds(Stats s) {
+        double[] v = values(s);
+        List<String> out = new ArrayList<>();
+        for (int i : new int[]{0, 3, 2, 4}) if (Math.round(v[i]) != 0) out.add(String.format(Locale.ROOT, "%+d ", Math.round(v[i])) + Tidepool.tr("stat." + STAT_NAMES[i]).toLowerCase(Locale.ROOT));
+        return String.join(", ", out);
     }
 
     private static final String[] STAT_NAMES = {"health", "speed", "attack", "armour", "senses", "jump"};
@@ -1924,7 +1942,7 @@ public class EditorScreen extends Screen {
             int turn = (held.contains(GLFW.GLFW_KEY_A) || held.contains(GLFW.GLFW_KEY_LEFT) || padTurn > 0 ? 1 : 0)
                     - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) || padTurn < 0 ? 1 : 0);
             double v = Math.max(0.02, st.speed()) * TestPen.BLOCKS_PER_SPEED;
-            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump, st.speed(), st.jump(), rig.plan().frequency(v));
+            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump, st.speed(), st.jump(), rig.plan().frequency(v), stage == null ? TestPen.FLAT : stage::floor);
             if (penState.moving || penState.airborne()) mood.wake();
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
@@ -1997,7 +2015,7 @@ public class EditorScreen extends Screen {
         else {
             if (stage == null) stage = new EditorStage(target, swimEditor());
             double unzoomed = pen ? size / 2.2 : size;
-            stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen ? penState.x : 0, pen ? penState.z : 0, daylight, standing, look, shown, animTime);
+            stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime);
         }
         if (!pen && !trying && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(drawn, look, buffers, last);
         g.flush();
@@ -2104,6 +2122,7 @@ public class EditorScreen extends Screen {
     /** Esc while the mouse is down: put back what this press changed (a drag in the preview, a slider) and stop it. */
     private void cancelPress() {
         drag = Drag.NONE;
+        carried = null;
         if (pressSnapshot != null && !pressSnapshot.equals(draft)) {
             draft = pressSnapshot;
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 0.7f);
@@ -2447,6 +2466,13 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        boolean was = naming, used = clicked(mx, my, button);
+        // The click goes on to focus the name plate it hit, which is gone by then: the box that took its place gets it instead.
+        if (naming && !was && nameBox != null) setFocused(nameBox);
+        return used;
+    }
+
+    private boolean clicked(double mx, double my, int button) {
         if (confirmLeave) return super.mouseClicked(mx, my, button);
         if (naming && !getChildAt(mx, my).filter(c -> c == getFocused()).isPresent()) doneNaming();
         if (paintSlot >= 0) {
@@ -2720,6 +2746,10 @@ public class EditorScreen extends Screen {
             doneNaming();
             return true;
         }
+        if (naming) { // every other key is for the name
+            super.keyPressed(key, scan, mods);
+            return true;
+        }
         if (paintSlot >= 0) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { closePaint(); return true; }
             return super.keyPressed(key, scan, mods);
@@ -2848,8 +2878,7 @@ public class EditorScreen extends Screen {
     public void padPutOn() {
         if (shelf == null) return;
         Genome before = draft;
-        boolean part = shelf.part(0, 0) != null;
-        shelf.putOn();
+        boolean part = shelf.putOn();
         if (part && before != draft) history.record(before); // a body records itself
     }
 
@@ -2892,11 +2921,11 @@ public class EditorScreen extends Screen {
     }
 
     public void padUndo() {
-        if (!pen) undo();
+        if (!pen && paintSlot < 0 && !confirmLeave) undo();
     }
 
     public void padRedo() {
-        if (!pen) redo();
+        if (!pen && paintSlot < 0 && !confirmLeave) redo();
     }
 
     // ---- text helpers ------------------------------------------------------------------------------------

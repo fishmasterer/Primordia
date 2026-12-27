@@ -8591,6 +8591,87 @@
       }
     ]
   },
+  "opening_hum": {
+    "subtitle": "subtitles.primordia.opening_hum",
+    "sounds": [
+      {
+        "name": "primordia:opening/hum",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_note": {
+    "subtitle": "subtitles.primordia.opening_note",
+    "sounds": [
+      {
+        "name": "primordia:opening/note",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_beam": {
+    "subtitle": "subtitles.primordia.opening_beam",
+    "sounds": [
+      {
+        "name": "primordia:opening/beam",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_door": {
+    "subtitle": "subtitles.primordia.opening_door",
+    "sounds": [
+      {
+        "name": "primordia:opening/door",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_heartbeat": {
+    "subtitle": "subtitles.primordia.opening_heartbeat",
+    "sounds": [
+      {
+        "name": "primordia:opening/heartbeat",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_launch": {
+    "subtitle": "subtitles.primordia.opening_launch",
+    "sounds": [
+      {
+        "name": "primordia:opening/launch",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_splash": {
+    "subtitle": "subtitles.primordia.opening_splash",
+    "sounds": [
+      {
+        "name": "primordia:opening/splash",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_far": {
+    "subtitle": "subtitles.primordia.opening_far",
+    "sounds": [
+      {
+        "name": "primordia:opening/far",
+        "weight": 12
+      }
+    ]
+  },
+  "opening_shudder": {
+    "subtitle": "subtitles.primordia.opening_shudder",
+    "sounds": [
+      {
+        "name": "primordia:opening/shudder",
+        "weight": 12
+      }
+    ]
+  },
   "voice.block.amethyst_block.chime": {
     "subtitle": "subtitles.primordia.creature.glow",
     "sounds": [
