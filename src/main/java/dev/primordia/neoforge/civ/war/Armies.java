@@ -202,14 +202,14 @@ public final class Armies {
 
     /** A player's party is made of these from now on, {@code more} of whom have just been hired. Those bring food for their first days. */
     static void join(ServerPlayer p, Town t, Roster roster, int more) {
-        put(p, t, roster, false);
+        put(p, t, roster, of(p).map(Party::captives).orElse(Captives.NONE), false);
         of(p).ifPresent(x -> Data.get(p.server).put(x.withFood(x.food() + RosterRules.eats(more) * RosterRules.PACK_DAYS, x.hungry())));
     }
 
-    /** A player's party is made of these from now on. It packs food for its first days from the town's store, if it stands by it. */
-    static void put(ServerPlayer p, Town t, Roster roster, boolean home) {
+    /** A player's party is made of these from now on, with these captives. It packs food for its first days from the town's store, if it stands by it. */
+    static void put(ServerPlayer p, Town t, Roster roster, Captives captives, boolean home) {
         MinecraftServer server = p.server;
-        Party now = of(p).orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), Roster.NONE, State.MARCH, dim(p.level()), p.getX(), p.getZ(), 0, 0, 0, Captives.NONE)).with(roster);
+        Party now = of(p).orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), Roster.NONE, State.MARCH, dim(p.level()), p.getX(), p.getZ(), 0, 0, 0, Captives.NONE)).with(roster).with(captives);
         int pack = RosterRules.eats(now.mouths()) * RosterRules.PACK_DAYS;
         if (home) {
             if (roster.isEmpty()) Tribes.storeFood(server, t.id(), now.food());

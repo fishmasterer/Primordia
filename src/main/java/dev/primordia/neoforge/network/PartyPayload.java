@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.network;
 
+import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
@@ -30,9 +31,12 @@ import java.util.UUID;
  * @param steps    every step up from a troop that is here, and what stops it
  * @param bodies   the bodies of the species that are here
  * @param heroes   those who go with the player, and {@code leaders} who drills the garrison
+ * @param held     the captives with the party, and {@code jail} those in the town's Jail
+ * @param buyer    the city that buys captives from them now, "" without one, and {@code buyerId} which it is
  */
 public record PartyPayload(boolean open, String town, String apart, Roster party, Roster garrison, String state, Numbers numbers, boolean commands, boolean spends,
-                           List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders) implements CustomPacketPayload {
+                           List<Up> steps, List<Genome> bodies, List<Hero> heroes, List<Hero> leaders,
+                           Captives held, Captives jail, String buyer, UUID buyerId) implements CustomPacketPayload {
     /**
      * @param most    the most troops of the party, and {@code garrisonMost} of the garrison
      * @param day     the town's online day, by which wounds are told
@@ -40,10 +44,11 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
      * @param store   the town's food store, and {@code citizens} who eat from it
      * @param fund    what the town's fund holds
      * @param able    citizens who can still be called up today
+     * @param jailMost the most captives the Jail holds
      * @param heroTroops what the heroes with the player add to {@code most}, and {@code heroMorale} to the party's morale
      */
-    public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks, int heroTroops, int heroMorale) {
-        public static final Numbers NONE = new Numbers(16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0);
+    public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks, int heroTroops, int heroMorale, int jailMost) {
+        public static final Numbers NONE = new Numbers(16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0);
     }
 
     /** One step up for a species: from a troop to the next, what one costs, and what stops it but learning and money. */
@@ -52,7 +57,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
     /** Somebody with a name. */
     public record Hero(UUID id, String name, Genome body, int pips) {}
 
-    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of());
+    public static final PartyPayload NONE = new PartyPayload(false, "", "", Roster.NONE, Roster.NONE, "", Numbers.NONE, false, false, List.of(), List.of(), List.of(), List.of(), Captives.NONE, Captives.NONE, "", new UUID(0, 0));
 
     public static final Type<PartyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "party"));
     public static final StreamCodec<FriendlyByteBuf, PartyPayload> STREAM_CODEC = StreamCodec.of(PartyPayload::write, PartyPayload::read);
@@ -65,10 +70,14 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         CompoundTag t = new CompoundTag();
         t.put("Party", SquadNbt.writeAll(m.party.stacks()));
         t.put("Garrison", SquadNbt.writeAll(m.garrison.stacks()));
+        t.put("Held", captives(m.held));
+        t.put("Jail", captives(m.jail));
         b.writeNbt(t);
+        b.writeUtf(m.buyer);
+        b.writeUUID(m.buyerId);
         b.writeUtf(m.state);
         Numbers n = m.numbers;
-        for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks, n.heroTroops, n.heroMorale}) b.writeInt(i);
+        for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks, n.heroTroops, n.heroMorale, n.jailMost}) b.writeInt(i);
         b.writeVarLong(n.day);
         b.writeBoolean(n.marshal);
         b.writeBoolean(m.commands);
@@ -95,13 +104,26 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         CompoundTag t = b.readNbt();
         if (t == null) t = new CompoundTag();
         Roster party = new Roster(SquadNbt.readAll(t, "Party")), garrison = new Roster(SquadNbt.readAll(t, "Garrison"));
+        Captives held = captives(t, "Held"), jail = captives(t, "Jail");
+        String buyer = b.readUtf();
+        UUID buyerId = b.readUUID();
         String state = b.readUtf();
-        int[] n = new int[14];
+        int[] n = new int[15];
         for (int i = 0; i < n.length; i++) n[i] = b.readInt();
-        Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13]);
+        Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
-                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero));
+                b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, buyerId);
+    }
+
+    private static CompoundTag captives(Captives c) {
+        CompoundTag t = new CompoundTag();
+        SquadNbt.writeCaptives(t, c);
+        return t;
+    }
+
+    private static Captives captives(CompoundTag t, String key) {
+        return SquadNbt.readCaptives(t.getCompound(key));
     }
 
     private static Hero hero(FriendlyByteBuf b) {

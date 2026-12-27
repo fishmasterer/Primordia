@@ -29,6 +29,7 @@ import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.BlowPayload;
@@ -875,7 +876,17 @@ final class FieldBattle {
         settled = true;
         writeDown();
         ranks();
+        for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) Captured.won(level.getServer(), forces.get(a), knockedOut(a));
         for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+    }
+
+    /** Those who fought against an army and lie knocked out, unit by unit. */
+    private List<Captured.Down> knockedOut(Army by) {
+        Map<Army, Map<FieldForce.Unit, Integer>> n = new HashMap<>();
+        for (Fighter f : hurt) if (f.army != by && soldiers.containsKey(f)) n.computeIfAbsent(f.army, k -> new HashMap<>()).merge(soldiers.get(f).unit(), 1, Integer::sum);
+        List<Captured.Down> out = new ArrayList<>();
+        n.forEach((army, units) -> units.forEach((unit, k) -> out.add(new Captured.Down(forces.get(army), unit, k))));
+        return out;
     }
 
     /** Whoever leaves in the middle of a battle has lost it, and the others hold the field. */

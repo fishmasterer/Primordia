@@ -50,12 +50,12 @@ public final class SquadNbt {
     }
 
     /** Captives beside the troops who hold them. */
-    static void writeCaptives(CompoundTag tag, Captives c) {
+    public static void writeCaptives(CompoundTag tag, Captives c) {
         if (!c.held().isEmpty()) tag.put("Captives", writeAll(c.held().stacks()));
         if (!c.willing().isEmpty()) tag.put("Willing", writeAll(c.willing().stacks()));
     }
 
-    static Captives readCaptives(CompoundTag tag) {
+    public static Captives readCaptives(CompoundTag tag) {
         return new Captives(new Roster(readAll(tag, "Captives")), new Roster(readAll(tag, "Willing")));
     }
 

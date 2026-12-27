@@ -66,6 +66,23 @@ final class PartyKit {
             T.bar(g, right - 28, r.y() + 11, 28, learnt > 0 ? 1 : (double) s.xp() / Math.max(1, s.rank().lesson()), learnt > 0 ? BRASS : ADDED);
     }
 
+    /** Some captives: what they are, how many, and one thing to know of them. Greyer than troops, so that they aren't taken for any. */
+    static void captives(GuiGraphics g, Font font, Tidepool.Rect r, Squad s, @org.jetbrains.annotations.Nullable Genome body, int inset, boolean lit, boolean added, String says) {
+        if (lit) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
+        else T.card(g, r.x(), r.y(), r.w(), r.h());
+        if (added) g.renderOutline(r.x(), r.y(), r.w(), r.h(), ADDED);
+        NestFrame.portraitWell(g, r.x() + 2, r.y() + 2, 18, r.h() - 4);
+        if (body != null) TroopLooks.portrait(g, body, s.troop().orElse(null), 0x8A8274, r.x() + 2, r.y() + 2, 18, r.h() - 4);
+        for (int x = r.x() + 5; x < r.x() + 19; x += 4) g.fill(x, r.y() + 2, x + 1, r.bottom() - 2, 0xFF4A4336); // the bars of a Jail
+        int x = r.x() + 23, right = r.right() - inset;
+        String n = String.valueOf(s.size());
+        Tidepool.right(g, font, n, right, r.y() + 2, added ? ADDED : T.cardHead(), false);
+        g.drawString(font, Tidepool.fit(font, name(s), right - x - font.width(n) - 4), x, r.y() + 2, T.cardHead(), false);
+        pips(g, x, r.y() + 12, s.rank().tier());
+        int left = x + 6 * ROMAN.length + 3;
+        if (!says.isEmpty() && right - left > 16) Tidepool.right(g, font, Tidepool.fit(font, says, right - left), right, r.y() + 10, ADDED, false);
+    }
+
     /** The mark before how many are hurt: a drop of blood. */
     private static void drop(GuiGraphics g, int x, int y) {
         g.fill(x + 2, y, x + 3, y + 2, BAD);
