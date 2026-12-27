@@ -110,7 +110,14 @@ final class SoldierMind {
         f.lookX = g.faceX;
         f.lookZ = g.faceZ;
         double d = f.foe == null ? 1e9 : f.off(f.foe), off = f.off(f.placeX, f.placeZ);
-        if (range > 0 && d > 3.5) {
+        if (range > 0 && g.stance == Group.Stance.CHARGE && d > 6 && f.foe != null) { // sent in, they shoot as they go, and strike from close to
+            if (d <= reach(f, range) && clear(f, f.foe)) {
+                f.shoots = true;
+                face(f, f.foe);
+            } else go(f, f.foe.x, f.foe.z, 1.4);
+            return;
+        }
+        if (range > 0 && d > 3.5 && g.stance != Group.Stance.CHARGE) {
             // Shooters keep their places, and loose whenever the way is clear.
             boolean steady = f.has(Troop.Trait.FAST) || off < 2.5;
             if (f.foe != null && d <= reach(f, range) && steady && clear(f, f.foe)) {

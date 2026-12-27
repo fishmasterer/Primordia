@@ -17,11 +17,11 @@ public enum Job {
     HARRY("Harry"),
     GUARD_SIDE("Guard the side"),
     GO_ROUND("Go round"),
-    /** Ride ahead to the ground worth holding. */
+    /** Ride ahead of the line, when riders go first. */
     VANGUARD("Ride ahead"),
     RESERVE("Wait in reserve"),
     PULL_BACK("Pull back"),
-    /** Out of the fight, until its nerve is back. */
+    /** Back into its shape. */
     REGROUP("Regroup"),
     CHASE("Chase"),
     RUN("Run");

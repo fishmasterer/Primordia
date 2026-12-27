@@ -113,8 +113,11 @@ public final class Befriending {
         }
     }
 
-    /** Whether its name is on the screen, or you are giving it one: chat and the label of what you look at keep away. */
+    /** Whether its name is on the screen, or you are giving it one: chat keeps away. */
     static boolean naming() { return trust != null || Minecraft.getInstance().screen instanceof NameFriendScreen; }
+
+    /** Whether the two bodies, or the name of the one that came to you, are on the screen. */
+    static boolean shows() { return id >= 0 || trust != null; }
 
     static void clear() {
         id = -1;

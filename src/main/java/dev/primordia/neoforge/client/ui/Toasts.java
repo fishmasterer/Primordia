@@ -21,7 +21,6 @@ import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,7 +28,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ToastAddEvent;
 
@@ -52,7 +51,7 @@ public final class Toasts {
     private static final Narration narration = new Narration();
     private static final int GAP = 2;
     private static long last;
-    private static int dangerBottom, sideBottom;
+    private static int dangerBottom, dangerLeft, sideBottom;
     /** Where each on the side is now, on its way to where it belongs. */
     private static final java.util.Map<PopUps.Item<NotifyToastPayload>, double[]> PLACE = new java.util.WeakHashMap<>();
 
@@ -88,6 +87,9 @@ public final class Toasts {
     /** How far down a danger at the top reaches in GUI pixels, 0 while there is none. */
     public static int dangerBottom() { return dangerBottom; }
 
+    /** Where the words of that danger begin. */
+    public static int dangerLeft() { return dangerLeft; }
+
     /** How far down the ones on the right reach in GUI pixels, 0 while there are none. */
     public static int sideBottom() { return sideBottom; }
 
@@ -119,10 +121,15 @@ public final class Toasts {
         try (Fine f = Fine.open(g)) {
             var danger = UPS.danger();
             if (danger != null && !scene) {
-                PopUp l = popUp(danger, (int) Math.min(220, f.w - 60), over);
+                double from = over ? 0 : Hud.packRight(f); // beside your companions where the screen is too narrow for its middle
+                PopUp l = popUp(danger, (int) Math.min(220, f.w - Math.max(60, from + 40)), over);
                 double y = over ? 2 : Math.max(2, Hud.bossBottom() / f.unit + 2);
-                l.draw(f, danger, y);
-                if (danger.stays()) dangerBottom = (int) Math.ceil((y + l.high()) * f.unit);
+                double left = Math.max((f.w - l.wide()) / 2, from + 8);
+                l.draw(f, danger, left, y);
+                if (danger.stays()) {
+                    dangerBottom = (int) Math.ceil((y + l.high()) * f.unit);
+                    dangerLeft = (int) (left * f.unit);
+                }
             }
             if (!held) {
                 level(f, mc);
@@ -159,19 +166,15 @@ public final class Toasts {
         if (!UPS.side().isEmpty()) sideBottom = (int) Math.ceil(y * f.unit);
     }
 
-    @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
-    public static final class Layer {
-        @SubscribeEvent
-        public static void layer(RegisterGuiLayersEvent e) {
-            e.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "pop_ups"), (g, dt) -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc.level != null && mc.player != null && !mc.options.hideGui && !Hud.covered(mc)) draw(g, mc, false);
-            });
-        }
-    }
-
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
     public static final class Events {
+        /** After the rest of the HUD, so that they know where this frame's goals, pack and compass end. */
+        @SubscribeEvent(priority = EventPriority.LOW)
+        public static void afterHud(RenderGuiEvent.Post e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.player != null && !mc.options.hideGui && !Hud.covered(mc)) draw(e.getGuiGraphics(), mc, false);
+        }
+
         /** Danger shows over an open screen as well. */
         @SubscribeEvent
         public static void over(ScreenEvent.Render.Post e) {
