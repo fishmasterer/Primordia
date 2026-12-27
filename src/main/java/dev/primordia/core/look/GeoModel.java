@@ -3,6 +3,7 @@ package dev.primordia.core.look;
 import dev.primordia.core.anim.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,9 +18,21 @@ import java.util.Optional;
  * <p>Eye parts may set "primordia:frames": [u, v] in the description: how far apart (pixels) the expression frames
  * sit across the sheet, and the pupil rows down it. Without it the stride is the eye cube's own box-UV block.
  */
-public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, int frameU, int frameV) {
+public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, int frameU, int frameV, Map<String, Bone> byName) {
     public GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
         this(textureWidth, textureHeight, bones, 0, 0);
+    }
+
+    /** {@code byName} is made here from the bones: bodies ask for bones by name many times a frame, and a search of the list each time cost a tenth of a frame in a town. */
+    public GeoModel(int textureWidth, int textureHeight, List<Bone> bones, int frameU, int frameV) {
+        this(textureWidth, textureHeight, bones, frameU, frameV, index(bones));
+    }
+
+    /** Each name's first bone, as a search of the list from its start finds it. */
+    private static Map<String, Bone> index(List<Bone> bones) {
+        Map<String, Bone> by = new HashMap<>(bones.size() * 2);
+        for (Bone b : bones) by.putIfAbsent(b.name, b);
+        return by;
     }
 
     /**
@@ -57,12 +70,12 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, in
 
     /** True if this bone is {@code name} or sits under it. */
     public boolean under(Bone b, String name) {
-        for (Bone c = b; c != null; c = c.parent == null ? null : bone(c.parent).orElse(null)) if (c.name.equals(name)) return true;
+        for (Bone c = b; c != null; c = c.parent == null ? null : byName.get(c.parent)) if (c.name.equals(name)) return true;
         return false;
     }
 
     public Optional<Bone> bone(String name) {
-        return bones.stream().filter(b -> b.name.equals(name)).findFirst();
+        return Optional.ofNullable(byName.get(name));
     }
 
     @SuppressWarnings("unchecked")

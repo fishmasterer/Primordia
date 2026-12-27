@@ -40,6 +40,15 @@ public record Skin(float[] uv, boolean glow) {
 
     /** As {@link #corner}, anywhere on the face: how far along each box axis the point is, from -1 to 1. */
     public float[] at(int face, double sx, double sy, double sz) {
+        float[] out = new float[2];
+        at(face, sx, sy, sz, out);
+        return out;
+    }
+
+    /** As {@link #corner}, into {@code out}: drawing asks for this at every corner of every box, and must leave nothing behind. */
+    public void corner(int face, int sx, int sy, int sz, float[] out) { at(face, sx * EDGE, sy * EDGE, sz * EDGE, out); }
+
+    private void at(int face, double sx, double sy, double sz, float[] out) {
         double fu, fv;
         switch (face) {
             case 5 -> { fu = (1 - sx) / 2.0; fv = (1 - sy) / 2.0; }
@@ -50,7 +59,8 @@ public record Skin(float[] uv, boolean glow) {
             default -> { fu = (1 - sx) / 2.0; fv = (1 - sz) / 2.0; }
         }
         int i = face * 4;
-        return new float[]{(float) (uv[i] + (uv[i + 2] - uv[i]) * fu), (float) (uv[i + 1] + (uv[i + 3] - uv[i + 1]) * fv)};
+        out[0] = (float) (uv[i] + (uv[i + 2] - uv[i]) * fu);
+        out[1] = (float) (uv[i + 1] + (uv[i + 3] - uv[i + 1]) * fv);
     }
 
     /**

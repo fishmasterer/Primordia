@@ -284,6 +284,12 @@ tasks.register('scaleBench', JavaExec) {
     mainClass = 'dev.primordia.core.ScaleBench'
     args = [project.findProperty('creatures') ?: '24']
 }
+tasks.register('townBench', JavaExec) {
+    group = 'verification'
+    description = 'Times posing and building one sculpted body, as a town does for its nearest citizens every frame.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TownBench'
+}
 tasks.register('lookPreview', JavaExec) {
     group = 'verification'
     description = 'Renders creatures in the Tidepool look to a PNG (software rasteriser, no game needed).'
