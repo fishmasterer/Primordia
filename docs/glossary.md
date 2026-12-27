@@ -105,12 +105,19 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
+| Weapon | What a pair of arms wears in place of its claws, made in the Shape view of four pieces: a Blade, a Knuckle, a Bone and a Spur. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
+| Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
+| Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
+| Carving skill | How well you make weapons, 20 to 100: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |
 | Party | The troops and companions who travel with a player | army, warband |
+| Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
+| Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
 | Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |
 | Experience (of a stack) | What a stack has learnt from fights and drill towards the next tier | xp, points, wins |
@@ -418,6 +425,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Shaper's Stake | The item that marks a site's two corners and gives the Shaper's Hall its order | wand |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
 | Crate | 16 of one item, what a city's market keeper takes or sells at a time. A city is "short of" a good or "has plenty"; it "pays" for a crate | lot (at a keeper), bundle, shipment |
+| Market | A rival city's shop, opened from its market keeper. Goods are "on sale" or "yours"; the keeper "has money to spend" | store, trade screen, stock (to a player) |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 | Home find, Find | A place on the home world with something for each player once: a bone field, an empty nest, a crashed ship, a giant's bone heap, an old camp (docs/home-finds.md) | landmark, point of interest, dungeon |
 | Bone field | A home find: a herd guards old bones; dig four ribs, then the skull holds a fossil part | fossil site, excavation |

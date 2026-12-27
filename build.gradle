@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'seats', 'battle', 'party', 'ground'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -299,6 +299,21 @@ tasks.register('fieldTests', JavaExec) {
     mainClass = 'dev.primordia.core.FieldTests'
 }
 tasks.named('check') { dependsOn 'fieldTests' }
+tasks.register('weaponTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of weapons made of pieces.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WeaponTests'
+}
+tasks.named('check') { dependsOn 'weaponTests' }
+// ./gradlew weaponSheet -Pout=/tmp/weapons.png   (every weapon piece on a body)
+tasks.register('weaponSheet', JavaExec) {
+    group = 'verification'
+    description = 'Draws every weapon piece on a body to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WeaponSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/weapons.png"] + (project.hasProperty('designs') ? [project.property('designs')] : [])
+}
 tasks.register('battleTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free checks for how armies fight (docs/battle-ai.md).'

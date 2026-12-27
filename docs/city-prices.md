@@ -1,64 +1,93 @@
 # City prices
 
-What a rival city pays for a crate follows how much of that good it has, as in Mount & Blade II: Bannerlord. It is step 3 of the
-Bannerlord plan. Rules: `core/civ/rival/CityPrices` and `PriceBand`, tested by `./gradlew civTests`; world side:
-`neoforge/civ/rival/CityMarket`; numbers: `crate_glut` to `crate_scarce` and `mark_up` in the `income` part of `civ_tuning.json`.
+A rival city has real stock of each good, makes some and uses some every day, and its prices follow from that, as in Mount & Blade II:
+Bannerlord. It is step 3 of the Bannerlord plan, and the prices half of release 5 of the second one. Rules: `core/civ/rival/CityGoods` and `MarketTuning`,
+with `CityPrices` for what a city is going through and `PriceBand` for the keeper's words, tested by `./gradlew civTests`. World side:
+`neoforge/civ/rival/Markets` (stock, purses, caravans, prices seen), `CityMarket` (one look at a city's prices), `MarketDesk` (a trade) and
+`client/MarketScreen`. Numbers: the `market` part of `civ_tuning.json`, with `crate` and `mark_up` in its `income` part.
 
-| The city has | The keeper says | A crate pays | Trade bar |
-| --- | --- | --- | --- |
-| Far too much | "We're drowning in it." | 50 | 1 |
-| Plenty | "We have enough." | 75 | 2 |
-| Its usual share | "A fair price." | 100 | 3 |
-| Too little | "We need this." | 150 | 6 |
-| Almost none | "Name your price." | 200 | 8 |
+A crate is 16 of one item. A market deals in the 18 goods of `RivalCityRules.GOODS`; a route still takes a crate of anything else, at half the usual pay.
 
-A crate is 16 of one item. The pay is times the difficulty's share, and the bar times the trait's, as before.
-A city pays for a crate of its own speciality, but that adds nothing to the bar or its loyalty, since it may have just been bought there.
+## Stock
 
-## Where a price stands
+| People | Needs, of each good | Uses a day | Makes a day: speciality, from its land, other, wanted | Keeper's purse |
+| --- | --- | --- | --- | --- |
+| 12 (level 1) | 6 crates | 3 | 4.8, 3.9, 3, 1.8 | 600 |
+| 24 (level 2) | 9 | 4.5 | 7.2, 5.9, 4.5, 2.7 | 1,200 |
+| 24 (level 3) | 9 | 4.5 | 7.2, 5.9, 4.5, 2.7 | 1,800 |
+| 40 (level 4) | 13 | 6.5 | 10.4, 8.5, 6.5, 3.9 | 2,400 |
 
-- A good **rests** at plenty if the city sells it, at too little if it is one of its three wants, and else at its usual share.
-- Every **2 crates** sold there make it a band cheaper, and every 2 bought a band dearer; 3 in a stone city (level 4 on). The first
-  crate of a want each day pays 150 as long as the town sells one a day of it, as it always did.
-- The city evens out **a crate a day**, and makes 2 lots a day of what it sells. A price moves 3 bands at most.
-- It is the city's own stock, so two towns that sell to it share it. A Merchant's caravan brings 2 crates a day of its
-  partner's first want.
+- A city needs 3 crates of each good and one more for every 4 people, and uses half of that a day. It uses less of what is scarce and
+  more of what is plentiful, so left alone its stock settles at what it makes against what it uses: 1.6 times its need of its
+  speciality, 1.3 times of what its land gives, all of the rest, and 0.6 of what it wants. "Other" goods come with passing traders.
+- A gap closes by half each day, so three quarters of what a town sells is used up in 2 days.
+- A besieged city gets nothing in, and only uses.
+- It is the city's own stock: every town and caravan shares it.
 
-| What happens to it | What is dearer |
-| --- | --- |
-| It lost a fight in the last 3 days, has under 2 days of food, or held a festival yesterday or today | food, one band |
-| It has no food at all | food, two bands |
-| It is at war through a pact | timber, stone, metal, sand, clay, glass and coal, one band |
-| Another town besieges it | everything rests at 200, and falls as crates get in |
+## Price
 
-The town that lays a siege never gets the siege's prices. A crate of something to eat adds 48 food to the city's store, so a
-hungry city can be fed.
+**Usual price x need / stock, never under 0.3 or over 3 times the usual one**, times the difficulty's share. Usual prices run from 60 for
+cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market doesn't deal in.
 
-## Buying
+| Price, of the usual one | The keeper says | Trade bar |
+| --- | --- | --- |
+| under 0.5 | "We're drowning in it." | 1 |
+| under 0.85 | "We have enough." | 2 |
+| under 1.25 | "A fair price." | 3 |
+| under 2.2 | "We need this." | 6 |
+| 2.2 or more | "Name your price." | 8 |
 
-The market keeper sells 4 lots a day of its speciality to each town, 2 of a worked good such as iron, a crate each, from the buyer's own purse. The price is what
-the city would pay for the same good once the lot is gone, and a fifth more; half that mark-up in a city the town holds, and none
-in a Partner. So a lot sold straight back never makes money, and one carried to a city that is short of it does. Gifts
-and the Fair still count in lots of 8 or 16.
+- Each crate is paid at the price halfway between before it and after it, one after the other. The keeper adds a fifth when it sells, half that in a
+  city the town holds and nothing in a Partner. So a crate sold straight back never makes money.
+- Trouble raises what a city needs: food by 1.6 times after a lost fight, with under 2 days of food or at a festival, and by 2.5 with no food at
+  all; timber, stone, metal, sand, clay, glass and coal by 1.6 at war; everything by 2.5 under another town's siege. The town that lays a siege never gets
+  its prices.
+- A crate of something to eat adds 48 food to the city's store, so a hungry city can be fed.
+
+## The Market screen
+
+The market keeper opens it. What is on sale is on the left, what the player has on the right, and an arrow on each good puts 1, 4 or 16 crates in the trade.
+The good picked shows its price now and after the trade. Nothing happens until Trade, and then all of it or none: the server works the
+sum out again, and refuses it if the prices have moved.
+
+- Goods come from and go to the player's bag and the holds of their town's vehicles within 48 blocks. Only plain stacks count, never a named one.
+- The money is the player's own and the keeper's. The **keeper's purse** is 600 times the city's level, full again each morning,
+  and what towns buy adds to it. All towns share it.
+- A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
+  contracts, but the town's fund gets nothing for it.
+- A crate of a good the town bought there in the last 6 days wins nothing for the Trade bar, whoever brings it. Nor does the city's speciality.
+- **Where to sell it** names the best price among other cities whose market this player has seen, for 20 days. Talking to a keeper is enough to see it.
+- A hostile city (-50 or less), a stopped trade or a siege closes the market.
+
+Hand over a crate, in the keeper's talk, still pays the town's fund, from the city and not from the purse. Market crews and trading vehicles do the
+same, with what pays most first.
+
+## Caravans
+
+Each day a Merchant city trades, its caravan takes up to 3 crates of whatever makes the most where it goes, out of its own stock, and its partner sends one back. They
+arrive before dusk. Beat the trader of a caravan on the road and its crates lie there: they never arrive, so the city that waited stays short and pays more.
+Every town that knows that city hears of it, and a player who did it costs their town 10 with the city that sent it and 5 with the other. A caravan whose city is besieged
+meanwhile turns back.
 
 ## Knowing prices
 
-The keeper's screen shows what each want pays now, and what it pays for the crate in your hand. The Atlas's Trade page shows them too
-while the town knows the city's true numbers (`docs/city-sheet.md`). A chief's **News** ends with one line of price news: the most
-urgent trouble at a met city, or else the best good to carry from one met city to another.
-
-Market crews and trading vehicles sell what pays most first.
+The keeper's screen shows what each want pays now. The Atlas's Trade page shows them too while the town knows the city's true numbers
+(`docs/city-sheet.md`). A chief's **News** ends with one line of price news: the most urgent trouble at a met city, or else the best
+good to carry from one met city to another.
 
 ## Pace
 
-`TradePriceSim` (in the core tests) sells crates day by day under these prices and the ones before. With all three wants in turn a
-neutral city's bar fills in 17, 9 and 6 days on a trail, road and rail, the same as before. With one want alone it takes 17, 11 and 11
-days, where it took 20, 16 and 12.
+`TradePriceSim` (in the core tests) sells crates day by day under these prices and the ones before cities had prices. With all three wants in turn a
+neutral city's bar fills in 17, 9 and 6 days on a trail, road and rail, the same as before. With one want alone it takes 17, 10 and 9 (20, 16 and 12 before). The fund gets
+about a quarter less than from flat prices: 5,600 in 24 days on a road, where it was 7,200.
+A trader who carries leather from where it is made to where it is wanted, of the same size, makes about 100 to 240 on the first trip. Carrying that one
+good between the same two cities every day pays about a third of that a trip, and going round three goods, one a day, about three quarters.
 
 ## Saving
 
-`Shelves` in `primordia_rival_cities`: for each city, the goods away from their usual share, how many crates and on which day. A
-file without it loads with every price at rest, so the format has no new version. `Festivals` in `primordia_rival_acts` is the
-same.
+World data `primordia_city_markets`, version 1, a file of its own: each city's stock, land goods, day, purse and what towns bought there; the
+caravans on the road; and the prices each player has seen. An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+`Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
+nothing adds to it any more, so that file's format is unchanged.
 
-Left for later steps: carts that carry real goods and blockade, trade rank, the bargaining table.
+Left for later steps: goods from bound tribes, blockade, trade rank, the bargaining table.

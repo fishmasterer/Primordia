@@ -1,7 +1,7 @@
 package dev.primordia.core.civ;
 
+import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.HeldKind;
-import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCityRules;
 
 import java.util.List;
@@ -76,16 +76,9 @@ public final class TownIncome {
         return 1 + (merchant ? t.merchant() - 1 : 0) + (trade ? t.trade() - 1 : 0);
     }
 
-    /** What a city pays for a crate of a good, by how much of it it has. */
-    public static int crate(PriceBand band) {
-        IncomeTuning t = IncomeTuning.now();
-        return money(switch (band) {
-            case GLUT -> t.crateGlut();
-            case PLENTY -> t.cratePlenty();
-            case FAIR -> t.crate();
-            case SHORT -> t.crateWanted();
-            case SCARCE -> t.crateScarce();
-        });
+    /** What a crate of a good is usually worth: what a city pays that has just as much of it as it needs. */
+    public static int crate(String item) {
+        return money(CityGoods.worth(item));
     }
 
     /** What {@code n} goods brought home from a wellspring bring besides themselves. */

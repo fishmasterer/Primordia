@@ -332,8 +332,8 @@ public final class JournalScenes {
                     step("See what is due.", "Crossed swords mark a siege or a raid.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:filled_map", Spot.MID), wild(Spot.RIGHT)),
                     step("Pin a plan.", "Your whole town reads it.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("city_prices", List.of(
-                    step("Ask what a city needs.", "Its market keeper shows the prices.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Sell where it is short.", "Almost none left pays four times as much as far too much.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
+                    step("Ask what a city needs.", "Its market keeper opens the market.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Sell where it is short.", "Each crate makes the next one cheaper.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
                     step("Buy, carry and sell.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
@@ -403,6 +403,10 @@ public final class JournalScenes {
                     step("Build a Barracks.", "It holds 24 troops a level.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Give them a leader.", "A companion makes them learn faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order them from the wheel.", "They hold posts, follow or charge.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("recruits", List.of(
+                    step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("They join you at once.", "The town's fund pays.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)))),
             new Scene("squad_upgrades", List.of(
                     step("Fight or drill.", "Troops learn from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Click a gold arrow.", "The bar is full: one is ready.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),

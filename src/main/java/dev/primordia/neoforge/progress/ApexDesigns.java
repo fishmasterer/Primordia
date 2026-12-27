@@ -3,20 +3,18 @@ package dev.primordia.neoforge.progress;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.primordia.core.genome.Genome;
-import dev.primordia.core.genome.GenomeEdits;
-import dev.primordia.core.genome.Paint;
-import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.wild.ApexDesign;
+import dev.primordia.core.look.ApexLook;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * Fixed apex designs from {@code data/<namespace>/apex/<name>.json}: a name, body length, paint and part list.
+ * The apex designs, from {@code data/<namespace>/apex/<name>.json} ({@link ApexDesign} says what one holds).
  * The species id comes from the file name, so every apex of a kind is the same species.
  */
 public final class ApexDesigns {
@@ -79,17 +77,6 @@ public final class ApexDesigns {
         } catch (Exception e) {
             throw new IllegalStateException("Missing or broken apex design " + file, e);
         }
-        UUID id = idOf(file);
-        JsonObject p = json.getAsJsonObject("paint");
-        Paint paint = new Paint(Integer.parseInt(p.get("base").getAsString(), 16), Integer.parseInt(p.get("accent").getAsString(), 16),
-                Integer.parseInt(p.get("detail").getAsString(), 16), p.get("pattern").getAsString());
-        Genome g = new Genome(Genome.CURRENT_FORMAT, id, json.get("name").getAsString(), id,
-                List.of(new SpineSegment(0, 0.26, 0), new SpineSegment(0.5, 0.42, 0), new SpineSegment(1, 0.24, 8)),
-                json.get("length").getAsDouble(), List.of(), paint, 1, 0);
-        for (var e : json.getAsJsonArray("parts")) {
-            g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(e.getAsString())
-                    .orElseThrow(() -> new IllegalStateException("Apex " + file + " names an unknown part " + e.getAsString())));
-        }
-        return g;
+        return ApexDesign.read(json, idOf(file), PartDataLoader.INSTANCE);
     }
 }

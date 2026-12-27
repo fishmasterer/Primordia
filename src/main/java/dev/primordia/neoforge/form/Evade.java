@@ -69,6 +69,8 @@ public final class Evade {
         /** Whether this hold may parry: false when it came straight after another that didn't. */
         boolean mayParry = true, parried;
         int help;
+        /** A sidestep asked for while a weapon was still coming back from a blow: it happens as soon as it may. */
+        double[] waiting;
         EvadeStatePayload sent;
     }
 
@@ -188,6 +190,11 @@ public final class Evade {
 
     /** A tap: sidestep along {@code (dx, dz)}, or backwards when still. Returns whether it happened. */
     public static boolean step(ServerPlayer p, double dx, double dz) {
+        if (dev.primordia.neoforge.weapon.WeaponBlows.recovering(p) > 0) {
+            state(p).waiting = new double[]{dx, dz};
+            return true;
+        }
+        state(p).waiting = null;
         double len = Math.hypot(dx, dz);
         Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot());
         Vec3 dir = !Double.isFinite(len) || len < 0.1 ? ahead.scale(-1) : new Vec3(dx / len, 0, dz / len);
@@ -353,6 +360,7 @@ public final class Evade {
     /** Also called by tests, whose mock players don't tick. */
     public static void tick(ServerPlayer p, long now) {
         if (!(known(p) instanceof State s)) return;
+        if (s.waiting != null && dev.primordia.neoforge.weapon.WeaponBlows.recovering(p) == 0) step(p, s.waiting[0], s.waiting[1]);
         double max = EvadeRules.maxStamina(p.getScale());
         s.stamina.tick(now, max, EvadeRules.refillPerTick(p.getScale()));
         if (s.bracing && (!allowed(p) || s.stamina.winded(now))) release(p);

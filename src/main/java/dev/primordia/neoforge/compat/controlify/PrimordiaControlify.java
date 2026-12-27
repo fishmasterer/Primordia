@@ -14,6 +14,7 @@ import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.PartyScreen;
 import dev.primordia.neoforge.client.RecruitsScreen;
+import dev.primordia.neoforge.client.TroopScreen;
 import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.EvadeClient;
 import dev.primordia.neoforge.client.GiveUpClient;
@@ -184,6 +185,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         // Controlify's screen-processor hook is not part of its public api package, so a future Controlify could
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.editor.ShapeScreen.class, ShapeScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
@@ -194,7 +196,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);
         for (Class<? extends Screen> c : java.util.List.of(CreaturesScreen.class, NestScreen.class, NestsScreen.class, NestWorkScreen.class, PlannerScreen.class,
-                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
+                MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.MarketScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
         pointer(ReadoutScreen.class);
         pointer(dev.primordia.neoforge.client.BattleMapScreen.class);
         pointer(GalaxyMapScreen.class);
@@ -203,6 +205,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TotemScreen.class);
         pointer(PartyScreen.class);
         pointer(RecruitsScreen.class);
+        pointer(TroopScreen.class);
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
     }
