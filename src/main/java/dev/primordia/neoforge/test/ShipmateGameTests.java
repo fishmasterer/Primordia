@@ -355,7 +355,7 @@ public class ShipmateGameTests {
     }
 
     /** A meal at the stove comes out of the hold, whole or not at all, and the last one eaten is the one that counts. */
-    @GameTest(template = "floor", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "ship_meals", timeoutTicks = 200) // alone: a yard takes away the chests round it, other tests' too
     public static void aMealIsCookedFromTheHold(GameTestHelper helper) {
         ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
         ServerPlayer p = y.p;
