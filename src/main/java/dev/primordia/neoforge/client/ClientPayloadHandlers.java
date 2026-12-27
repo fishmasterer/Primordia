@@ -162,6 +162,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientTribes.update(msg));
     }
 
+    public static void kinPage(dev.primordia.neoforge.network.KinPagePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> KinScreen.got(msg));
+    }
+
     public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> HeroScreen.got(msg));
     }

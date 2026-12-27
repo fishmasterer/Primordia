@@ -31,6 +31,11 @@ public final class KinPage {
         if (t == null) return;
         switch (m.action()) {
             case ASK -> { }
+            case BACK -> {
+                if (p.serverLevel().dimension().location().toString().equals(t.totem().dim()) && Tribes.totemPos(t).closerThan(p.blockPosition(), 64)
+                        && p.serverLevel().getBlockEntity(Tribes.totemPos(t)) instanceof TotemBlockEntity be) Tribes.openScreen(p, be);
+                return;
+            }
             case JOB -> TribeRoles.pin(p, t.id(), m.id(), m.job());
             case PACK -> {
                 if (!(body(p, t, m.id()) instanceof CreatureEntity c)) return;
@@ -69,7 +74,7 @@ public final class KinPage {
         List<UUID> all = t.members().stream().map(TribeMember::id).toList();
         int at = all.indexOf(id), n = all.size();
         return Optional.of(new KinPagePayload(id, c != null && c.level() == p.level() ? c.getId() : -1,
-                c != null ? c.getName().getString() : "", m.kin(), m.role(), doing ? a.task() : "", doing ? a.reason() : "",
+                c != null ? c.getName().getString() : "", m.kin(), m.role(), TribeRoles.work(p.server, t).pins().containsKey(id), doing ? a.task() : "", doing ? a.reason() : "",
                 c == null ? 0 : c.getHealth(), c == null ? 0 : c.getMaxHealth(), marks, m.role().equals(Roles.IDLE) || c == null ? 0 : KinTalent.daysToMark(practised, marks),
                 KinTalent.gift(id, RoleSkills.TALENTS, c == null ? "" : TribeRoles.learntGift(c)), KinStories.of(p.server, id).deeds(), jobs,
                 !m.kin() && c != null && Heroes.get(p.server, id).isEmpty(), c != null && canHero(p, t, m, c), all.get(Math.floorMod(at - 1, n)), all.get((at + 1) % n)));

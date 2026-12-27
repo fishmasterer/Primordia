@@ -15,6 +15,7 @@ import java.util.UUID;
  *
  * @param entity  its body in the world the player is in, or -1 when it is away
  * @param kin     hatched by the tribe, and not a companion
+ * @param pinned whether it was given its job by hand, and is never moved to another
  * @param task    what it is doing, or {@code reason} why it can't
  * @param marks   its marks of skill at the job it has, 0 to 3, and {@code days} until the next, 0 when there is none to come
  * @param knack   the job it was born good at, or has learnt
@@ -24,7 +25,7 @@ import java.util.UUID;
  * @param canHero whether it can be made a hero now
  * @param before  who comes before it on the tribe's list, and {@code after} it
  */
-public record KinPagePayload(UUID id, int entity, String name, boolean kin, String job, String task, String reason, float health, float maxHealth, int marks, int days,
+public record KinPagePayload(UUID id, int entity, String name, boolean kin, String job, boolean pinned, String task, String reason, float health, float maxHealth, int marks, int days,
                              String knack, List<KinStory.Deed> story, List<String> jobs, boolean canPack, boolean canHero, UUID before, UUID after) implements CustomPacketPayload {
     public static final Type<KinPagePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_page"));
     public static final StreamCodec<FriendlyByteBuf, KinPagePayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
@@ -33,6 +34,7 @@ public record KinPagePayload(UUID id, int entity, String name, boolean kin, Stri
         b.writeUtf(m.name);
         b.writeBoolean(m.kin);
         b.writeUtf(m.job);
+        b.writeBoolean(m.pinned);
         b.writeUtf(m.task);
         b.writeUtf(m.reason);
         b.writeFloat(m.health);
@@ -50,7 +52,7 @@ public record KinPagePayload(UUID id, int entity, String name, boolean kin, Stri
         b.writeBoolean(m.canHero);
         b.writeUUID(m.before);
         b.writeUUID(m.after);
-    }, b -> new KinPagePayload(b.readUUID(), b.readVarInt() - 1, b.readUtf(), b.readBoolean(), b.readUtf(), b.readUtf(), b.readUtf(), b.readFloat(), b.readFloat(),
+    }, b -> new KinPagePayload(b.readUUID(), b.readVarInt() - 1, b.readUtf(), b.readBoolean(), b.readUtf(), b.readBoolean(), b.readUtf(), b.readUtf(), b.readFloat(), b.readFloat(),
             b.readVarInt(), b.readVarInt(), b.readUtf(), b.readList(o -> new KinStory.Deed(o.readEnum(KinStory.Kind.class), o.readUtf(), o.readVarLong())),
             b.readList(FriendlyByteBuf::readUtf), b.readBoolean(), b.readBoolean(), b.readUUID(), b.readUUID()));
 
