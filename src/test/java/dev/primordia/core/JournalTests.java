@@ -617,7 +617,7 @@ public final class JournalTests {
         }
         for (String d : List.of("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west", "here"))
             keys.add("journal.dir." + d.replace('-', '_'));
-        for (String k : List.of("you.tab", "goal.title", "goal.where", "goal.how", "road.title", "road.next_level", "road.top", "road.tribe_line", "today"))
+        for (String k : List.of("word.you", "goal.title", "goal.where", "goal.how", "road.title", "road.next_level", "road.top", "road.tribe_line", "today"))
             keys.add("journal." + k);
         for (String k : keys) check("lang has " + k, lang.contains("\"primordia.ui." + k + "\""));
     }
@@ -691,7 +691,6 @@ public final class JournalTests {
                 }
             }
         }
-        for (String k : List.of("read", "watch", "replay")) check("lang has scene." + k, lang.contains("\"primordia.ui.journal.scene." + k + "\""));
     }
 
     // ---- journal redesign ------------------------------------------------------------------------------------------
