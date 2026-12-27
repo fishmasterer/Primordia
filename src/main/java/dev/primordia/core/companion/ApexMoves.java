@@ -204,8 +204,11 @@ public final class ApexMoves {
     // ---- the Dunesting Tyrant -------------------------------------------------------------------------------
 
     /** How far past its body the sting comes down, how wide it hits, blocks, and how long it hangs over its spot, ticks. */
-    public static final double STING_REACH = 3.2, STING_RADIUS = 0.8;
+    public static final double STING_REACH = 2.2, STING_RADIUS = 0.8;
     public static final int STING_HANGS = 9;
+    /** It lunges after the spot for the last few of those ticks, this far a tick, until its body is this near, blocks. */
+    public static final int STING_LUNGES = 4;
+    public static final double STING_LUNGE = 0.3, STING_NEAR = 1;
     /** How long it is stuck when it hit nobody, and how long a parry jams its jaws, ticks. */
     public static final int STUCK_TICKS = 40, JAMMED_TICKS = 50;
     /** The ticks between its two snaps, how far it may turn meanwhile, degrees, and how much harder the second is. */

@@ -814,7 +814,7 @@ public final class BossPhaseGameTests {
     public static void theTyrantsStingSticksWhenItMisses(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
         CreatureEntity boss = only(a, helper, ApexDesigns.DESERT, Kind.CLAMP, Kind.SAND_SWIM, Kind.GORE_SWEEP);
-        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 3);
+        CreatureEntity foe = stands(a, a.player(0, 0, 20), boss, 0, 2);
         BossBrainGameTests.hit(boss, foe, 5);
         float full = foe.getHealth();
         boolean[] seen = {false, false};

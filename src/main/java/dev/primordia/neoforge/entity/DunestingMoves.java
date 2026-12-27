@@ -138,6 +138,12 @@ final class DunestingMoves {
     private void hangs(ServerLevel level) {
         if (++sting < ApexMoves.STING_HANGS) {
             mark(level, spot, ApexMoves.STING_RADIUS, 12);
+            Vec3 to = spot.subtract(boss.position()).multiply(1, 0, 1);
+            if (ApexMoves.STING_HANGS - sting <= ApexMoves.STING_LUNGES && to.length() > boss.getBbWidth() / 2 + ApexMoves.STING_NEAR) {
+                to = to.normalize().scale(ApexMoves.STING_LUNGE);
+                boss.setDeltaMovement(to.x, boss.getDeltaMovement().y, to.z);
+                boss.hurtMarked = true;
+            }
             return;
         }
         sting = -1;
