@@ -308,7 +308,7 @@ final class CreatureMoves {
         c.hurtMarked = true;
         c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false));
         dodgeUntil = now + CombatRules.DASH_DODGE_TICKS;
-        c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 0.7f, 1.6f);
+        c.playSound(PrimordiaSounds.SWING.get(), 0.7f, 1.3f);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 
@@ -319,7 +319,7 @@ final class CreatureMoves {
         c.setDeltaMovement(dir.x * v, step.lift, dir.z * v);
         c.hurtMarked = true;
         dodgeUntil = c.level().getGameTime() + untouchable;
-        c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 0.7f, 1.6f);
+        c.playSound(PrimordiaSounds.SWING.get(), 0.7f, 1.3f);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 

@@ -231,7 +231,7 @@ public final class Evade {
             p.setDeltaMovement(dir.x * v, ground ? step.lift : Math.max(p.getDeltaMovement().y, 0), dir.z * v);
             p.hurtMarked = true;
             p.resetFallDistance();
-            sound(p, PrimordiaSounds.HIT_SWIPE.get(), 0.6f);
+            sound(p, PrimordiaSounds.SWING.get(), 0.6f);
             p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
         }
         s.stamina.spend(cost, now);

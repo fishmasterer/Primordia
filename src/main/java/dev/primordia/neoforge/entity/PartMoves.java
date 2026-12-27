@@ -196,7 +196,7 @@ final class PartMoves {
         last = Kind.EARTH;
         c.combat().tell(Kind.EARTH, at, () -> {
             if (at.isAlive() && c.canAttack(at)) dev.primordia.neoforge.form.EarthClod.launch(c, at.position());
-            c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.4f, 0.5f);
+            c.playSound(PrimordiaSounds.SWING.get(), 1.4f, 0.7f);
             c.combat().strikeDone();
         });
     }
@@ -239,10 +239,11 @@ final class PartMoves {
 
     private void playStrikeSound(Kind k) {
         switch (k) {
-            case SHOVE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.2f, 0.5f);
+            case SHOVE -> c.playSound(PrimordiaSounds.SWING.get(), 1.2f, 0.8f);
             case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
-            case GORE_SWEEP, DOUBLE_SWIPE, CLEAVE, HAMMER, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP || k == Kind.HAMMER ? 0.6f : 1.1f);
-            case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.6f);
+            case GORE_SWEEP, HAMMER -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);
+            case DOUBLE_SWIPE, CLEAVE, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, 1.1f);
+            case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.85f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
             case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}
