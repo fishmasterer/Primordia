@@ -313,7 +313,7 @@ public final class Rivals {
                 || s.is(net.minecraft.tags.BlockTags.STAIRS) || s.is(net.minecraft.tags.BlockTags.RAILS)
                 || s.is(net.minecraft.tags.BlockTags.CROPS) || s.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS)
                 || s.is(Blocks.FARMLAND) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.BRICKS) || s.is(Blocks.TORCH)
-                || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.DIRT_PATH);
+                || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.DIRT_PATH) || s.getBlock() instanceof HutBlocks.Piece;
     }
 
     /**
@@ -999,6 +999,7 @@ public final class Rivals {
         if (level.getBlockState(at).is(dev.primordia.neoforge.Primordia.RIVAL_TOTEM.get())) return;
         for (BlockPos p : List.of(at.above(), at)) if (!level.getBlockState(p).isAir()) level.destroyBlock(p, true);
         RivalTotemBlock.place(level, at);
+        RivalTotemBlock.carve(level, r);
     }
 
     /** The rival Totem was broken by {@code by} (null for anything else). */

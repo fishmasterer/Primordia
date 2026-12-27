@@ -165,11 +165,13 @@ public final class RivalTests {
                 String who = b.name() + " " + kind;
                 var plan = CampPlan.camp(b, "lime", 4, CampPlan.Mood.CURIOUS, kind);
                 five.add(plan);
-                if (!CampPlan.TOTEM_LOWER.equals(plan.get(CampPlan.totem(0)))) bad += who + ": no Totem; ";
-                if (!plan.getOrDefault(new CampPlan.Pos(0, 1, 0), "").contains("campfire")) bad += who + ": no fire; ";
+                if (!CampPlan.totem(false, kind).equals(plan.get(CampPlan.totem(0))) || !plan.containsValue(CampPlan.totem(true, kind))) bad += who + ": no Totem with its own head; ";
+                if (!plan.getOrDefault(new CampPlan.Pos(0, 1, 0), "").matches(".*(firepit|soul_campfire).*")) bad += who + ": no fire; ";
                 if (!plan.getOrDefault(CampPlan.GUEST_FLAG, "").contains("wall_banner")) bad += who + ": no flag; ";
                 if (plan.keySet().stream().anyMatch(p -> Math.abs(p.x()) > CampPlan.REACH + 1 || Math.abs(p.z()) > CampPlan.REACH + 1)) bad += who + ": out of reach; ";
-                if (plan.values().stream().filter(v -> v.contains("lime_")).count() < 8) bad += who + ": hardly any colour; ";
+                if (plan.values().stream().anyMatch(v -> v.startsWith("primordia:hut_") && !v.contains("land=" + b.name()))) bad += who + ": a hut of another land; ";
+                if (plan.keySet().stream().noneMatch(p -> plan.get(p).startsWith("primordia:hut_roof") && Math.abs(p.x()) > 4)) bad += who + ": no huts; ";
+                if (plan.values().stream().filter(v -> v.contains("lime_") || v.startsWith("primordia:hut_post")).count() < 8) bad += who + ": hardly any colour; ";
                 if (CampPlan.netherKit(b) != null) {
                     for (String v : plan.values()) if (CampPlan.burnsOrOverworld(v) || v.endsWith(":water")) bad += who + ": " + v + "; ";
                 }

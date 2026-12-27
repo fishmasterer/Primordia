@@ -311,6 +311,32 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
+    /** Each kind of camp stands as it was planned once it is in the world: nothing of it drops off, and its fences join. */
+    @GameTest(template = "floor", batch = "wholeCamps", timeoutTicks = 200) // by itself: it stands over the other arenas
+    public static void theFiveCampsStandAsPlanned(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos fire = helper.absolutePos(new BlockPos(3, 1, 3)).above(70); // clear of the other tests
+        int reach = dev.primordia.core.tribe.CampPlan.REACH + 2;
+        for (int x = -reach; x <= reach; x += 8) for (int z = -reach; z <= reach; z += 8) level.getChunk(fire.offset(x, 0, z));
+        java.util.Set<String> gone = new java.util.TreeSet<>();
+        var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        for (var kind : dev.primordia.core.tribe.RivalKind.values()) {
+            var plan = dev.primordia.core.tribe.CampPlan.turned(dev.primordia.core.tribe.CampPlan.camp(dev.primordia.core.tribe.CampPlan.TAIGA, "lime", 3,
+                    dev.primordia.core.tribe.CampPlan.Mood.CURIOUS, kind), kind.ordinal() % 4);
+            dev.primordia.neoforge.tribe.RivalCampBuilder.buildPlan(level, fire, plan, dirt, dirt);
+            for (var e : plan.entrySet()) {
+                var want = dev.primordia.neoforge.work.Building.stateOf(e.getValue()).orElseThrow();
+                var is = level.getBlockState(fire.offset(e.getKey().x(), e.getKey().y(), e.getKey().z()));
+                if (!is.is(want.getBlock())) gone.add(kind + " " + e.getKey() + ": " + e.getValue() + " is " + is);
+            }
+            for (BlockPos p : BlockPos.betweenClosed(fire.offset(-reach - 4, -14, -reach - 4), fire.offset(reach + 4, 20, reach + 4)))
+                if (!level.getBlockState(p).isAir()) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(fire).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        helper.assertTrue(gone.isEmpty(), gone.size() + " blocks are not as planned: " + gone.stream().limit(6).toList());
+        helper.succeed();
+    }
+
     /** An angry camp shuts its gate and opens it once it isn't, and a friendly one flies its guest's colour. */
     @GameTest(template = "floor", batch = "rivals")
     public static void aCampShowsItsMoodAtTheGate(GameTestHelper helper) {
@@ -338,6 +364,9 @@ public final class RivalGameTests {
         dev.primordia.neoforge.tribe.RivalCamps.forTestsSigns(level, r, dev.primordia.core.tribe.RivalRules.Mood.FRIENDLY);
         helper.assertTrue(gap.stream().allMatch(p -> level.getBlockState(p).isAir()), "a friendly camp stands open");
         helper.assertTrue(level.getBlockState(flag).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "with a flag for its guest");
+        helper.assertTrue(level.getBlockEntity(flag) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity b && b.getPatterns().layers().size() == 1, "that has the guest's mark on it");
+        var old = helper.getBlockState(new BlockPos(3, 1, 3)); // it was put up plain, as in a world saved before the heads
+        helper.assertTrue(old.getValue(dev.primordia.neoforge.tribe.RivalTotemBlock.CARVING) == dev.primordia.core.tribe.RivalKind.ofIndex(r.index()).ordinal() + 1, "its Totem has the head of its kind");
         level.setBlock(flag, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         dev.primordia.neoforge.tribe.RivalCamps.forTestsSigns(level, r, dev.primordia.core.tribe.RivalRules.Mood.WARY);
         helper.assertTrue(level.getBlockState(flag).isAir(), "a flag that was taken stays gone");
