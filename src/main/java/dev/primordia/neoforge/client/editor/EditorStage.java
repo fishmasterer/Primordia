@@ -173,6 +173,17 @@ final class EditorStage {
         RenderSystem.depthMask(true);
     }
 
+    /** Draws a few boxes of a creature over a picture that is done, near the viewer and in the same light. */
+    void held(Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, Daylight hour) {
+        RenderSystem.clear(256, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableCull();
+        Vec3 right = row(view, 0, 1);
+        creature(view, boxes, look, genome, StageLight.of(setting, hour), List.of(), right, right.cross(Vec3.UP).normalize());
+        RenderSystem.enableCull();
+    }
+
     /** The dummy's corner as it leans, turning about its foot on the side it leans to. */
     private static Corner leant(Corner c, Diorama.Prop p, PracticeDummy dummy) {
         double a = dummy.lean(), dx = Math.sin(dummy.away()), dz = Math.cos(dummy.away()), foot = Math.signum(a) * 0.5;

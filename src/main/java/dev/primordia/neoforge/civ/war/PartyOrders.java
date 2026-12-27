@@ -156,7 +156,7 @@ public final class PartyOrders {
                 .flatMap(c -> hero((CreatureEntity) c)).ifPresent(leaders::add);
         var n = new PartyPayload.Numbers(Armies.most(server, t.id()), Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
                 party.map(Party::hungry).orElse(0), party.map(Party::spirit).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
-                Money.fund(server, t.id()), tribe == null || !apart.isEmpty() ? 0 : Garrisons.willing(server, tribe).size(), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()));
+                Money.fund(server, t.id()), tribe == null || !apart.isEmpty() ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
                 ups, List.copyOf(bodies.values()), heroes, leaders);

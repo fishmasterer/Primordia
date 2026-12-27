@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.FamilyMarket;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.network.CityTalkPayload;
@@ -48,7 +49,7 @@ public final class CityTalk {
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
-            FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order";
+            RECRUITS = "recruits", FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -61,6 +62,7 @@ public final class CityTalk {
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         town.ifPresent(t -> {
             acts.addAll(asks(p, c, t));
+            acts.add(recruits(p, c));
             CityAsks.doing(p.server, c, t).ifPresent(m -> notes.add(CityAsks.line(p.server, t, m)));
         });
         for (int i = 1; i < lines.size(); i++) notes.add(Component.literal(lines.get(i)));
@@ -146,6 +148,7 @@ public final class CityTalk {
         governor(p, c, t).ifPresent(notes::add);
         if (deals) for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
+        acts.add(recruits(p, c));
         acts.addAll(own(p, c, t));
         if (deals) acts.addAll(dealings(p, c, t, speaker));
         families(p, c, acts);
@@ -299,6 +302,11 @@ public final class CityTalk {
         chief(p, c, speaker, said, List.of(Component.literal(note)), acts);
     }
 
+    /** The way to the troops it offers, which every city and village has. */
+    private static CityTalkPayload.Action recruits(ServerPlayer p, RivalCity c) {
+        return new CityTalkPayload.Action(RECRUITS, Notify.text("civ.recruits.ask").getString(), Notify.text("civ.recruits.ask.city", c.name()).getString(), true);
+    }
+
     // ---- its families ({@link FamilyMarket}) ----------------------------------------------------------------------------
 
     /** As many families as leave room for the words above the buttons. */
@@ -442,6 +450,10 @@ public final class CityTalk {
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
         if (e != null && askAct(p, c, t, e, action)) return;
+        if (action.equals(RECRUITS)) {
+            if (e != null) Recruits.openCity(p, c, e);
+            return;
+        }
         if (e != null && ownAct(p, c, t, e, action)) return;
         if (e != null && familyAct(p, c, t, e, action)) return;
         if (!Dealings.open(p.server, c, t)) {

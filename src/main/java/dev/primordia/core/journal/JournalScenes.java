@@ -403,6 +403,10 @@ public final class JournalScenes {
                     step("Build a Barracks.", "It holds 24 troops a level.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Give them a leader.", "A companion makes them learn faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order them from the wheel.", "They hold posts, follow or charge.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("recruits", List.of(
+                    step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("They join you at once.", "The town's fund pays.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)))),
             new Scene("squad_upgrades", List.of(
                     step("Fight or drill.", "Troops learn from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Click a gold arrow.", "The bar is full: one is ready.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),

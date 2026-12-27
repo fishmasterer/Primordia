@@ -553,6 +553,10 @@ public final class Garrisons {
             Notify.bar(p, Notify.Tone.NOTE, most(server, t.id()) == 0 ? "civ.garrison.no_barracks" : "civ.garrison.full", most(server, t.id()));
             return false;
         }
+        if (Recruits.callsLeft(server, t.id(), citizens(tribe)) == 0) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.garrison.tomorrow", RosterRules.calls(citizens(tribe)));
+            return false;
+        }
         Willing w = willing(server, tribe).stream().filter(x -> species == null || x.body().id().equals(species)).findFirst().orElse(null);
         if (w == null) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.garrison.nobody");
@@ -567,7 +571,17 @@ public final class Garrisons {
         Data.get(server).put(t.id(), g.with(g.roster().with(one)).withGone(gone));
         Tribes.lost(server, w.who().id());
         bury(server, t.id());
+        Recruits.called(server, t.id());
         return true;
+    }
+
+    private static int citizens(Tribe tribe) {
+        return (int) tribe.members().stream().filter(TribeMember::kin).count();
+    }
+
+    /** How many citizens would join the garrison today if they were asked. */
+    static int callable(MinecraftServer server, Tribe tribe) {
+        return Math.min(willing(server, tribe).size(), Recruits.callsLeft(server, tribe.id(), citizens(tribe)));
     }
 
     /**

@@ -1,0 +1,31 @@
+{
+    Books: {
+        1a866362-d464-4ff6-9f9e-b4fc4f87e1e4: {
+            Designs: ["fang_spike.105/plain_cuff.100/long_bone.95/no_spur.100"],
+            Points: {
+                long_hook: 25.0d,
+                ram_fist: 11.5d
+            },
+            Skill: 27.25d,
+            Stamina: 96.5d,
+            Weapons: [
+                {
+                    Design: "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "Finn",
+                    Id: [I; 101, 202, 303, 404],
+                    Quality: "plain",
+                    Wearer: [I; 11, 22, 33, 44]
+                },
+                {
+                    Design: "long_hook.103/plain_cuff.96/forearm.110/no_spur.90",
+                    From: "Reedback",
+                    Id: [I; 505, 606, 707, 808],
+                    Quality: "fine",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: ["2768a5ce-87ff-427e-8ba3-cc9c98ff2019"],
+    DataVersion: 1
+}

@@ -8,17 +8,17 @@ Troops are numbers, not citizens: nobody in a stack has a name, a House, a job o
 a companion or kin, is never in one. The screens keep them apart: names are navy cards, stacks are cream rows (`client/PartyKit`).
 
 Rules: `core/civ/war/Squad` and `SquadRules`, tested by `./gradlew civTests`. Saved with `neoforge/civ/war/SquadNbt`. Numbers:
-the `squads` section of `civ_tuning.json` (`SquadTuning`). Wages, prices and experience follow Bannerlord's figures; drill, the
-strengths and what weak foes teach are ours. None is playtested.
+the `squads` section of `civ_tuning.json` (`SquadTuning`). Prices and experience follow Bannerlord's figures; drill, the
+strengths, wages and what weak foes teach are ours. The wages make as many of each tier as the same pay keeps an even match (`docs/battle-ai.md`). None is playtested.
 
 | Tier | Rank | Strength | Wage a day, each | Better parts, each | Experience to the next, each |
 | --- | --- | --- | --- | --- | --- |
 | I | Levy | 0.6 | 5 | | 300 |
 | II | Guard | 1 | 7.5 | 37.5 | 550 |
-| III | Veteran | 1.5 | 12.5 | 62.5 | 900 |
-| IV | Elite | 2.25 | 20 | 125 | 1,300 |
-| V | Champion | 3.2 | 30 | 250 | 1,700 |
-| VI | Paragon | 4.5 | 42.5 | 250 | |
+| III | Veteran | 1.5 | 11.25 | 62.5 | 900 |
+| IV | Elite | 2.25 | 15 | 125 | 1,300 |
+| V | Champion | 3.2 | 18.75 | 250 | 1,700 |
+| VI | Paragon | 4.5 | 23.75 | 250 | |
 
 - **Experience.** A stack has one pool of points (`Squad.xp`), the only thing about its learning that is saved. Every blow that lands
   teaches the stack that struck it, won or lost: 0.4 x (its own power + 0.5) x (the foe's power + 0.5) x the hundredths of its health it took, and a hundred
@@ -60,7 +60,8 @@ strengths and what weak foes teach are ours. None is playtested.
 `neoforge/civ/war/Garrisons`, saved in `primordia_garrisons`: one `Roster` for each town.
 
 - **Room** is 24 for each level of each Barracks (`RosterRules.garrison`). A full one takes nobody else. If a Barracks goes, those who are there stay.
-- **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing.
+- **A citizen can join** (Recruit a citizen on the Party screen, `Garrisons.call`): the town has one citizen fewer and pays nothing. One a day for
+  every 20 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
 - **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. After 2
   days without pay or food one in ten of each stack leaves each dawn (`RosterRules.leaves`).
@@ -102,6 +103,28 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Leader gone.** It waits 5 minutes for a leader who left the game, then goes home.
 - **For a battle:** `units`, `fighter` (a new creature for the field), `fell` and `learnt` as they happen, so a battle that never ends loses nothing
   but its ending, and `fought` at the end: a beaten party goes home.
+
+## Recruits
+
+`neoforge/civ/war/Recruits`, saved in `primordia_recruits`; `core/civ/war/Offers`; `client/RecruitsScreen`. From a city's or a tribe's chief: Recruits.
+
+- **Who offers.** A city's four voices, a village's chief and captain, a tribe's chief. Their offers are kept by `Voice.Role`'s names. Until the
+  voices have an opinion of their own, each stands with a town as the city does.
+- **Places.** Three each. The first is open unless the city is hostile (-50), the second at 10, the third at 30. Each morning the best troops move to the last.
+  Everybody is offered the same troops, so whoever comes first has them.
+- **Dawn.** One new recruit for each who has a place free, one in ten of a rare line. After 3 days unhired a troop is a tier better, up to III, or IV
+  where a ruler sits. This is worked out when somebody looks, for 12 dawns at most.
+- **Troops** are of the place's own species, on the tree of the land it stands in, and keep that place as their home.
+- **Price** by tier, before the money scale: 25, 50, 125, 250, 500, 1,000 (`*_price`). Half in a held city that wasn't taken by force, and in a tribe won in peace.
+- **Hiring** is all or nothing. The town's fund pays (`FUND`), the party must have room and be with the player, and each recruit brings food for 3 days.
+- **By force.** For 3 days after the town took a village or conquered a tribe, it gives that town everybody it has for nothing, as far as there is room, once
+  a day. A city never does. That takes 15 from the standing
+  with it, and 5 from that with the city its civilization is ruled from.
+
+## A troop's page
+
+`client/TroopScreen`, from the ? of a picked row on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
+tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, traits, and the groups it does more to and that do more to it (`SquadRules.edge`).
 
 ## The Party screen
 

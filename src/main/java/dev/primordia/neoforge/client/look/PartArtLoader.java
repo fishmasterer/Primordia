@@ -31,7 +31,7 @@ public final class PartArtLoader implements ResourceManagerReloadListener {
      * art of its own yet, so it wears tier III's), and the base part's art otherwise.
      */
     public ArtLookup lookup() {
-        return id -> {
+        return dev.primordia.core.look.WeaponLook.artWith(id -> {
             PartArt own = arts.get(id);
             if (own != null) return Optional.of(own);
             String base = dev.primordia.core.part.PartTiers.baseOf(id);
@@ -40,7 +40,7 @@ public final class PartArtLoader implements ResourceManagerReloadListener {
                 if (lower != null) return Optional.of(lower);
             }
             return Optional.empty();
-        };
+        });
     }
 
     @Override
