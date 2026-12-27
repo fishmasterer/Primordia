@@ -4,6 +4,7 @@
   "package": "dev.primordia.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ChunkHolderMixin",
     "PlanetRainMixin",
     "PlanetSeaMixin",
     "PlayerMixin",
@@ -17,6 +18,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "ClientPacketListenerMixin",
     "EntityLightMixin",
     "HorizonMixin",
     "InventoryPreviewMixin",

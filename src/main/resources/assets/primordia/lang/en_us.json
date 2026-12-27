@@ -8431,6 +8431,8 @@
   "primordia.msg.voyage.inside.someone": "Someone is inside that ship.",
   "primordia.msg.voyage.inside.waiting": "Waiting for the ship...",
   "primordia.msg.voyage.inside.no_seat": "Every seat is taken. Wait for a free one, or sneak and use the door to go to the pad.",
+  "primordia.msg.voyage.door.blocked": "Door shut: something stands in the doorway.",
+  "primordia.msg.voyage.door.riding": "Get down first: the doorway is for walking through.",
   "primordia.msg.voyage.door.open": "Door open",
   "primordia.msg.voyage.door.space": "Door shut in space",
   "primordia.msg.voyage.door.docked": "Door shut while docked",
