@@ -66,6 +66,8 @@ The same goes for the carts and war parties of planets' cities (which keep to th
 - The city whose party it was thinks 40 less of the town that struck it, and a trader's partner 20 less. Those are Spore's 4 steps for an
   attack and 2 for one on a trade partner; a city the town has never met doesn't know whom to blame. Speed, times, crew and distances are ours.
 - A town is told when raiders set out for a city it holds, and when someone else stopped them.
+- Raiders who arrive where a lord of that city's ruler stands have to beat that lord first, and robbers may carry off a trader's load
+  (`docs/roaming-parties.md`).
 - If the city changed hands on the way, or its town has nobody on when they arrive, nothing happens. A siege of either city calls them
   off, and so does a restart of the server.
 

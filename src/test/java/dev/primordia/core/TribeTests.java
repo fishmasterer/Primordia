@@ -210,7 +210,7 @@ public final class TribeTests {
                 KinBlows.restTicks(true) == 400 && KinBlows.standsWith(true) == 0.4f && KinBlows.restTicks(false) == 900 && KinBlows.standsWith(false) == 0.2f);
         java.util.Set<dev.primordia.core.tribe.Weapon> kinds = new java.util.HashSet<>();
         double most = 0;
-        for (var blade : dev.primordia.core.weapon.Piece.values()) {
+        for (var blade : dev.primordia.core.weapon.Piece.of(dev.primordia.core.weapon.Piece.Family.CLAW, dev.primordia.core.weapon.Piece.Slot.BLADE)) { // only claws are hung
             var design = design(blade);
             if (design == null) continue;
             kinds.add(KinBlows.kindOf(design));

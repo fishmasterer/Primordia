@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.network.WeaponBookPayload;
@@ -43,7 +44,7 @@ public final class ClientWeapons {
     public static void strikes(InputEvent.InteractionKeyMappingTriggered e) {
         Minecraft mc = Minecraft.getInstance();
         if (!e.isAttack() || mc.player == null || !mc.player.getMainHandItem().isEmpty() || !(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player other)) return;
-        double less = book.wornBy(mc.player.getUUID()).map(w -> WeaponBlows.tooFar(w, other)).orElse(0.0);
+        double less = book.wornBy(mc.player.getUUID(), Piece.Way.BLOW).map(w -> WeaponBlows.tooFar(w, other)).orElse(0.0);
         if (less > 0 && !mc.player.canInteractWithEntity(other, -less)) e.setCanceled(true); // the arm still swings
     }
 

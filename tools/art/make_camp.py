@@ -671,6 +671,14 @@ def main():
     crest().write('totem_crest')
     parts.append({'when': {'top': 'true'}, 'apply': {'model': T + 'totem_crest'}})
     put_json('blockstates/totem_head.json', {'multipart': parts})
+    # A rival's own Totem (neoforge/tribe/RivalTotemBlock): a painted post under its kind's head and crest. 0 is the look before there were heads.
+    Model().box(0, 0, 0, 16, 16, 16, 'pole', end='pole_end', along='y').carved('head_side').write('rival_totem_pole')
+    heads = [{'when': {'carving': '0', 'half': h}, 'apply': {'model': f'primordia:block/rival_totem_{h}'}} for h in ('lower', 'upper')]
+    for axis, y in (('z', {}), ('x', {'y': 90})):
+        heads.append({'when': {'carving': '1|2|3|4|5', 'half': 'lower', 'axis': axis}, 'apply': {'model': T + 'rival_totem_pole', **y}})
+        heads += [{'when': {**p['when'], 'carving': str(int(p['when']['carving']) + 1), 'half': 'upper', 'axis': axis}, 'apply': {**p['apply'], **y}} for p in parts[:5]]
+    heads.append({'when': {'carving': '1|2|3|4|5', 'half': 'upper'}, 'apply': {'model': T + 'totem_crest'}})
+    put_json('blockstates/rival_totem.json', {'multipart': heads})
     raid_torch()
 
 

@@ -10,6 +10,9 @@ import java.util.List;
  * far off by their outline: huts on stilts over a pond, a fighting ring among trophy poles, great drums, a ring of thorns with
  * a lookout, and a skull for a gate under watchfires. The land still gives the materials ({@link Biome}) and the rival its colour.
  * All keep the fire, the Totem behind it and the gap to the south where every camp has them.
+ *
+ * <p>They are built as the player's own camp is (docs/camp-look.md): the same square huts with stepped roofs, painted posts and
+ * hide walls ({@code neoforge/tribe/HutBlocks}), made of the land, and fences that run straight with square corners.
  */
 final class KindCamp {
     private KindCamp() {}
@@ -19,21 +22,34 @@ final class KindCamp {
 
     private static final String SKULL = "skeleton_skull[rotation=0]", SPIKE = "pointed_dripstone[vertical_direction=up,thickness=tip]";
 
+    /** A block of the tribes' own camps in this land's materials, with any other states it has. */
+    private static String own(Biome b, String id, String... states) {
+        return "primordia:" + id + "[" + String.join(",", states) + (states.length == 0 ? "" : ",") + "land=" + b.name() + "]";
+    }
+
+    private static String post(Biome b) { return own(b, "hut_post"); }
+
+    private static String rail(Biome b) { return own(b, "hut_rail"); }
+
     /** The land's own ground, that ground worn, and trodden bare. */
     private static String[] ground(Biome b) {
         return switch (b.name()) {
-            case "taiga" -> new String[]{"podzol", "coarse_dirt", "dirt_path"};
-            case "desert" -> new String[]{"sand", "smooth_sandstone", "packed_mud"};
+            case "taiga" -> worn("podzol", "podzol");
+            case "desert" -> worn("sand", "sand");
             case "snow" -> new String[]{"snow_block", "gravel", "coarse_dirt"};
-            case "swamp" -> new String[]{"grass_block", "mud", "packed_mud"};
-            case "jungle" -> new String[]{"moss_block", "podzol", "coarse_dirt"};
+            case "swamp" -> worn("grass_block", "mud");
+            case "jungle" -> worn("grass_block", "podzol");
             case "nether_wastes" -> new String[]{"netherrack", "soul_soil", "gravel"};
             case "crimson_forest" -> new String[]{"crimson_nylium", "netherrack", "gravel"};
             case "warped_forest" -> new String[]{"warped_nylium", "netherrack", "gravel"};
             case "soul_sand_valley" -> new String[]{"soul_soil", "gravel", "gravel"};
             case "basalt_deltas" -> new String[]{"blackstone", "gravel", "gravel"};
-            default -> new String[]{"grass_block", "coarse_dirt", "dirt_path"};
+            default -> worn("grass_block", "grass");
         };
+    }
+
+    private static String[] worn(String natural, String soil) {
+        return new String[]{natural, "primordia:trodden_ground[wear=2,soil=" + soil + "]", "primordia:trodden_ground[wear=3,soil=" + soil + "]"};
     }
 
     /** Smooth noise, 0 to 1, that changes over about four blocks. */
@@ -60,24 +76,22 @@ final class KindCamp {
         if (kind == RivalKind.HUNGRY && wet(b)) pond(p, b, seed);
         ring(p, b, hi, kind);
         gate(p, b, hi, kind);
-        CampPlan.fire(p, b);
-        Biome huts = huts(b, kind);
-        int[][] spots = switch (kind) {
-            case HUNGRY -> new int[][]{{0, -9, 3, 1}, {-9, -3, 2, 0}, {-8, 4, 2, 0}, {8, -3, 2, 0}};
-            case PROUD -> new int[][]{{0, -9, 3, 1}, {-8, -5, 2, 0}, {8, -5, 2, 0}, {-9, 1, 2, 0}, {9, 1, 2, 0}};
-            case MUSICAL -> new int[][]{{0, -9, 3, 1}, {-8, -4, 2, 0}, {8, -4, 2, 0}};
-            case FRIGHTENED -> new int[][]{{0, -8, 3, 1}, {-7, -3, 2, 0}, {7, -3, 2, 0}, {-6, 4, 2, 0}, {7, 4, 2, 0}};
-            case WARLIKE -> new int[][]{{0, -9, 3, 1}, {-7, -5, 2, 0}, {7, -5, 2, 0}, {-8, 2, 2, 0}, {8, 2, 2, 0}};
+        fire(p, b);
+        int[][] spots = switch (kind) { // the chief's first
+            case HUNGRY -> new int[][]{{0, -9}, {-9, -3}, {-8, 5}, {8, -3}};
+            case PROUD -> new int[][]{{0, -9}, {-7, -7}, {7, -7}, {-9, 0}, {9, 0}};
+            case MUSICAL -> new int[][]{{0, -9}, {-8, -4}, {8, -4}};
+            case FRIGHTENED -> new int[][]{{0, -9}, {-7, -4}, {7, -4}, {-7, 4}, {7, 5}};
+            case WARLIKE -> new int[][]{{0, -9}, {-7, -6}, {7, -6}, {-8, 2}, {8, 2}};
         };
         for (int i = 0; i < spots.length; i++) {
-            boolean chief = spots[i][3] == 1;
-            int r = b == CampPlan.WARPED ? Math.max(1, spots[i][2] - 1) : spots[i][2], x = spots[i][0], z = spots[i][1];
+            int r = i == 0 ? 3 : 2, x = spots[i][0], z = spots[i][1];
             int k = Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z < 0 ? 0 : 2);
-            Piece hut = CampPlan.hut(huts, r, hi, chief, i + Math.floorMod(seed, 5));
-            paint(hut, huts.roof(), hi, kind);
+            Piece hut = hut(b, hi, kind, i == 0);
+            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) for (int y = 1; y <= 5; y++) if (p.get(x + dx, y, z + dz) != null) p.set(x + dx, y, z + dz, "air");
             p.put(hut, x - r, 0, z - r, k);
         }
-        CampPlan.totem(p, hi);
+        totem(p, b, kind);
         switch (kind) {
             case HUNGRY -> hungry(p, b, hi);
             case PROUD -> proud(p, b, hi);
@@ -85,6 +99,7 @@ final class KindCamp {
             case FRIGHTENED -> frightened(p, b, hi);
             case WARLIKE -> warlike(p, b, hi);
         }
+        for (int s : new int[]{-3, 3}) thing(p, b, s, GATE_Z + 1, "camp_torch"); // light at the way in
         if (trait == CampPlan.Mood.CURIOUS) { // the trade stump, outside the gap
             p.set(4, 1, 13, "primordia:barter_stump");
             p.set(5, 1, 13, "barrel[facing=up]");
@@ -93,26 +108,82 @@ final class KindCamp {
         return p;
     }
 
-    /** The land's huts as this kind builds them: high over the water, thatched with thorn, or under dark hides. */
-    private static Biome huts(Biome b, RivalKind kind) {
-        boolean nether = CampPlan.netherKit(b) != null;
-        return switch (kind) {
-            case HUNGRY -> b.built(2, b.roof(), b.style());
-            case FRIGHTENED -> nether || !b.thorn()[1].contains("leaves") ? b : b.built(0, b.thorn()[1], "dome");
-            case WARLIKE -> b.style().equals("ribs") ? b : b.built(0, nether ? "blackstone" : "brown_terracotta", "cone");
-            default -> b;
-        };
+    // ---- huts ------------------------------------------------------------------------------------------------------
+
+    private static final String[] WAY = {"north", "east", "south", "west"};
+
+    /**
+     * A hut of the tribes' own make, front to the south: a square of painted posts and hide walls under a roof in steps. The
+     * kind gives the roof, the height, the walls and the carving over the door.
+     */
+    private static Piece hut(Biome b, String hi, RivalKind kind, boolean chief) {
+        int r = chief ? 3 : 2, n = 2 * r, s = kind == RivalKind.HUNGRY ? 2 : 0;
+        int h = (kind == RivalKind.PROUD || kind == RivalKind.MUSICAL || chief ? 3 : 2) + (b.name().equals(CampPlan.WARPED.name()) ? 1 : 0); // warped: taller
+        String look = switch (kind) { case PROUD -> "hide"; case FRIGHTENED -> "moss"; case WARLIKE -> "bark"; default -> "thatch"; };
+        String sign = switch (kind) { case HUNGRY -> "larder"; case PROUD -> "den"; case MUSICAL -> "drums"; case FRIGHTENED -> "watch"; case WARLIKE -> "armoury"; };
+        Piece p = new Piece(n + 1, n + 1);
+        if (s > 0) {
+            for (int x = 0; x <= n; x++) for (int z = 0; z <= n; z++) p.set(x, s, z, own(b, "hut_floor"));
+            for (int x : new int[]{0, n}) for (int z : new int[]{0, n}) pillar(p, x, z, 1, s, post(b));
+            pillar(p, r, n, 1, s - 1, post(b)); // what the ladder leans on
+            for (int y = 1; y <= s; y++) p.set(r, y, n + 1, "ladder[facing=south]");
+        }
+        for (int i = 0; i <= n; i++)
+            for (int side = 0; side < 4; side++) {
+                int x = side == 0 || side == 2 ? i : side == 1 ? n : 0, z = side == 1 || side == 3 ? i : side == 2 ? n : 0;
+                if (i == 0 || i == n) {
+                    pillar(p, x, z, s + 1, s + h, post(b));
+                    continue;
+                }
+                for (int y = 1; y <= h; y++) {
+                    if (side == 2 && i == r && y <= 2) continue; // the door
+                    String w = wall(b, kind, side, i, y, h);
+                    if (w != null) p.set(x, s + y, z, w);
+                }
+            }
+        // The roof: a step in for each step up, and the end of the pole that holds it.
+        for (int in = 0; in <= r; in++) {
+            int y = s + h + 1 + in, a = in, e = n - in;
+            if (a == e - 2 || a == e) p.set(r, y, r, own(b, "hut_peak", "look=" + look));
+            if (a >= e) break;
+            for (int i = a + 1; i < e; i++) {
+                p.set(i, y, a, own(b, "hut_roof", "facing=north", "look=" + look));
+                p.set(e, y, i, own(b, "hut_roof", "facing=east", "look=" + look));
+                p.set(i, y, e, own(b, "hut_roof", "facing=south", "look=" + look));
+                p.set(a, y, i, own(b, "hut_roof", "facing=west", "look=" + look));
+            }
+            int[][] corners = {{e, a}, {e, e}, {a, e}, {a, a}};
+            for (int c = 0; c < 4; c++) p.set(corners[c][0], y, corners[c][1], own(b, "hut_roof_corner", "facing=" + WAY[c], "look=" + look));
+            if (a == e - 2) break;
+        }
+        p.set(r, s + h + 1, n, own(b, "hut_emblem", "facing=south", "kind=" + sign));
+        // Mats and stores within.
+        p.set(r, s + 1, r, hi + "_carpet");
+        p.set(r - 1, s + 1, r, b.mat() + "_carpet");
+        p.set(r + 1, s + 1, r - 1, b.mat() + "_carpet");
+        p.set(r, s + 1, 1, b.store());
+        p.set(n - 1, s + 1, r, b.extra());
+        if (chief) { // a raised seat in the colour, the stores, a trophy, and banners by the door
+            p.set(r, s + 1, 1, "hay_block");
+            p.set(r, s + 2, 1, hi + "_carpet");
+            p.set(r - 1, s + 1, 1, "bone_block");
+            p.set(r + 1, s + 1, 1, "barrel[facing=up]");
+            p.set(1, s + 1, r, "barrel[facing=up]");
+            for (int side : new int[]{-1, 1}) p.set(r + side, s + 2, n + 1, hi + "_wall_banner[facing=south]");
+        }
+        return p;
     }
 
-    /** The colour on a hut's roof: a hem for the proud, bands for the musical. */
-    private static void paint(Piece hut, String roof, String hi, RivalKind kind) {
-        if (kind != RivalKind.PROUD && kind != RivalKind.MUSICAL) return;
-        int eaves = hut.b.entrySet().stream().filter(e -> e.getValue().equals(roof) && e.getKey().y() > 2).mapToInt(e -> e.getKey().y()).min().orElse(0);
-        for (var e : hut.b.entrySet()) {
-            int up = e.getKey().y() - eaves;
-            if (!e.getValue().equals(roof) || up < 0) continue;
-            if (kind == RivalKind.PROUD ? up == 0 : up % 2 == 1) e.setValue(hi + "_wool");
-        }
+    /** What one place of a hut's wall is made of: side 0 is its back and 2 its front, y 1 the lowest row. Null leaves it open. */
+    private static String wall(Biome b, RivalKind kind, int side, int i, int y, int h) {
+        String facing = "facing=" + WAY[side];
+        return switch (kind) {
+            case HUNGRY -> side == 2 ? y == h ? own(b, "hut_hanging", facing, "look=2") : rail(b) : own(b, "hut_wall", facing, "look=2"); // bare hides, and nothing on the hooks but bones
+            case PROUD -> own(b, "hut_wall", facing, "look=" + (y == 1 || y == 3 ? 1 : 0)); // painted from top to bottom
+            case MUSICAL -> side == 0 ? own(b, "hut_wall", facing, "look=1") : y == h ? own(b, "hut_hanging", facing, "look=2") : y == 1 && side != 2 ? rail(b) : null; // open to every ear
+            case FRIGHTENED -> own(b, "hut_wall", facing, "look=2");
+            case WARLIKE -> y == 1 || side != 0 && side != 2 ? post(b) : own(b, "weapon_wall", facing, "kind=" + new String[]{"club", "axe", "spear"}[i % 3], "made=true"); // logs, hung with weapons
+        };
     }
 
     // ---- what they share --------------------------------------------------------------------------------------------
@@ -130,17 +201,50 @@ final class KindCamp {
             }
     }
 
-    private interface Post { void at(int x, int z, int i); }
+    /** The fire in its kerb, and logs to sit on round it. */
+    private static void fire(Piece p, Biome b) {
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) < 4) p.set(x, 0, z, ground(b)[2]);
+        p.set(0, 0, 0, b.ring());
+        p.set(0, 1, 0, own(b, "firepit", "lit=true", "high=false"));
+        for (int s : new int[]{-1, 1}) p.set(3 * s, 1, 0, own(b, "log_seat", "facing=" + (s > 0 ? "west" : "east"), "look=0"));
+        p.set(0, 1, 3, own(b, "log_seat", "facing=north", "look=1"));
+    }
 
-    /** Each place on the fence's circle outside the gap, in order round it. */
-    private static void round(int radius, Post post) {
-        int i = 0;
-        for (int a = 0; a < 360 * 4; a++) {
-            int x = (int) Math.round(Math.sin(Math.toRadians(a / 4.0)) * radius), z = (int) Math.round(Math.cos(Math.toRadians(a / 4.0)) * radius);
-            int was = a == 0 ? 99 : (int) Math.round(Math.sin(Math.toRadians((a - 1) / 4.0)) * radius), wasZ = a == 0 ? 99 : (int) Math.round(Math.cos(Math.toRadians((a - 1) / 4.0)) * radius);
-            if (x == was && z == wasZ || Math.abs(x) <= POST_X && z > 0) continue;
-            post.at(x, z, i++);
-        }
+    /** The Totem behind the fire, on a painted post: this kind's carved head is on it. */
+    private static void totem(Piece p, Biome b, RivalKind kind) {
+        p.set(0, 1, -4, post(b));
+        p.set(0, 2, -4, CampPlan.totem(false, kind));
+        p.set(0, 3, -4, CampPlan.totem(true, kind));
+        for (int y = 4; y <= 5; y++) p.set(0, y, -4, "air"); // room for its crest
+        for (int s : new int[]{-1, 1}) p.set(s, 1, -4, own(b, "camp_torch"));
+    }
+
+    private static void thing(Piece p, Biome b, int x, int z, String id, String... states) {
+        if (p.get(x, 1, z) == null) p.set(x, 1, z, own(b, id, states));
+    }
+
+    private interface Post { void at(int x, int z, boolean corner); }
+
+    /** Within the fence: a square with its corners cut in square steps, so that it lies on the round clearing. */
+    static boolean within(int x, int z, int less) {
+        x = Math.abs(x);
+        z = Math.abs(z);
+        return x <= 12 - less && z <= 6 - less || x <= 9 - less && z <= 9 - less || x <= 6 - less && z <= 12 - less;
+    }
+
+    /** Each place on the fence's line outside the gap, {@code less} blocks inside it: straight runs with square corners. */
+    private static void round(int less, Post post) {
+        for (int x = -12; x <= 12; x++)
+            for (int z = -12; z <= 12; z++) {
+                if (!line(x, z, less) || Math.abs(x) <= POST_X && z > 0) continue;
+                post.at(x, z, !(line(x - 1, z, less) && line(x + 1, z, less)) && !(line(x, z - 1, less) && line(x, z + 1, less)));
+            }
+    }
+
+    private static boolean line(int x, int z, int less) {
+        if (!within(x, z, less)) return false;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!within(x + dx, z + dz, less)) return true;
+        return false;
     }
 
     private static void pillar(Piece p, int x, int z, int from, int to, String block) {
@@ -148,46 +252,39 @@ final class KindCamp {
     }
 
     private static void ring(Piece p, Biome b, String hi, RivalKind kind) {
-        String log = b.wood(), fence = b.fence();
+        String log = b.wood();
         switch (kind) {
-            case HUNGRY -> round(12, (x, z, i) -> { // thin reeds, half of them gone
-                if (i % 5 == 4 || "water".equals(p.get(x, 0, z))) return;
-                p.set(x, 1, z, fence);
-                if (i % 3 == 0) p.set(x, 2, z, fence);
+            case HUNGRY -> round(0, (x, z, corner) -> { // a poor fence, with rails gone from it
+                if ("water".equals(p.get(x, 0, z)) || !corner && CampPlan.h(x, 9, z, 0) < 0.22) return;
+                p.set(x, 1, z, rail(b));
+                if (corner) p.set(x, 2, z, rail(b));
             });
-            case PROUD -> round(12, (x, z, i) -> { // a straight palisade, every sixth post a trophy
-                pillar(p, x, z, 1, 2, log);
-                if (i % 6 == 3) {
-                    pillar(p, x, z, 3, 3, log);
-                    p.set(x, 4, z, SKULL);
-                }
+            case PROUD -> round(0, (x, z, corner) -> { // a straight palisade with a painted post and a trophy at every corner
+                pillar(p, x, z, 1, corner ? 3 : 2, corner ? post(b) : log);
+                if (corner) p.set(x, 4, z, SKULL);
             });
-            case MUSICAL -> round(12, (x, z, i) -> { // short posts with painted tops, each its own note
-                int tall = 1 + (i % 4 == 0 ? 2 : i % 2);
-                pillar(p, x, z, 1, tall, fence);
-                p.set(x, tall + 1, z, (i % 4 == 0 ? hi : i % 2 == 0 ? "white" : "brown") + "_carpet");
+            case MUSICAL -> round(0, (x, z, corner) -> { // painted posts, long and short as the pipes of a flute
+                pillar(p, x, z, 1, corner ? 4 : 1 + Math.abs(Math.floorMod(x + z, 4) - 2), post(b));
+                if (corner) p.set(x, 5, z, hi + "_carpet");
             });
             case FRIGHTENED -> {
-                round(12, (x, z, i) -> thorns(p, b, x, z, 3));
-                round(11, (x, z, i) -> { if (p.get(x, 1, z) == null) thorns(p, b, x, z, 2); });
-                round(14, (x, z, i) -> { // stakes set outward
-                    if (i % 3 == 0) p.set(x, 1, z, fence);
-                });
+                round(0, (x, z, corner) -> thorns(p, b, x, z, 3));
+                round(1, (x, z, corner) -> { if (p.get(x, 1, z) == null) thorns(p, b, x, z, 2); });
             }
-            case WARLIKE -> round(12, (x, z, i) -> { // sharpened trunks, uneven, with bone points
-                int tall = 2 + (int) (CampPlan.h(x, 5, z, 0) * 2.2);
-                pillar(p, x, z, 1, tall, log);
-                p.set(x, tall + 1, z, i % 7 == 3 ? SKULL : i % 3 == 0 ? SPIKE : fence);
+            case WARLIKE -> round(0, (x, z, corner) -> { // sharpened trunks, uneven, with bone points
+                int tall = corner ? 4 : 2 + Math.floorMod(x + z, 2);
+                pillar(p, x, z, 1, tall, corner ? post(b) : log);
+                p.set(x, tall + 1, z, corner ? SKULL : SPIKE);
             });
         }
     }
 
-    private static void thorns(Piece p, Biome b, int x, int z, int most) {
+    /** A hedge of thorns, clipped to no height in particular. */
+    private static void thorns(Piece p, Biome b, int x, int z, int tall) {
         String[] t = b.thorn();
-        String leaf = CampPlan.netherKit(b) != null || !t[1].contains("leaves") ? t[1].contains("fence") ? "mangrove_roots" : t[1] : t[1];
-        int tall = most - (CampPlan.h(x, 6, z, 0) < 0.35 ? 1 : 0);
-        for (int y = 1; y <= tall; y++) p.set(x, y, z, CampPlan.h(x, y, z, 7) < 0.6 ? leaf : CampPlan.netherKit(b) == null ? "mangrove_roots" : b.wood());
-        if (CampPlan.h(x, 8, z, 0) < 0.6) p.set(x, tall + 1, z, b.fence());
+        String leaf = t[1].contains("fence") ? "mangrove_roots" : t[1];
+        for (int y = 1; y <= tall; y++) p.set(x, y, z, y == 1 && Math.floorMod(x + z, 3) == 0 ? CampPlan.netherKit(b) == null ? "mangrove_roots" : b.wood() : leaf);
+        if (tall > 2 && Math.floorMod(x + z, 3) == 1) p.set(x, tall + 1, z, rail(b));
     }
 
     private static void gate(Piece p, Biome b, String hi, RivalKind kind) {
@@ -195,10 +292,9 @@ final class KindCamp {
             skull(p, hi);
             return;
         }
-        String post = kind == RivalKind.PROUD || kind == RivalKind.MUSICAL ? b.wood() : b.fence();
         for (int s = -POST_X; s <= POST_X; s += 2 * POST_X) {
-            pillar(p, s, GATE_Z, 1, 4, post);
-            p.set(s, 5, GATE_Z, kind == RivalKind.MUSICAL ? hi + "_wool" : "bone_block");
+            pillar(p, s, GATE_Z, 1, 4, post(b));
+            p.set(s, 5, GATE_Z, kind == RivalKind.MUSICAL ? own(b, "hut_drum", "facing=north", "look=0") : "bone_block");
             p.set(s, 4, GATE_Z + 1, hi + "_wall_banner[facing=south]");
         }
         if (kind == RivalKind.PROUD) { // a lintel, with a crown of bone
@@ -209,14 +305,13 @@ final class KindCamp {
         }
     }
 
-    /** A drum: a barrel of wood banded in the colour, a pale skin over the top. */
+    /** A drum as big as a hut: laced hide round the sides, a skin over the top. */
     private static void drum(Piece p, Biome b, String hi, int x0, int z0, int r, int tall) {
         for (int x = -r; x <= r; x++)
             for (int z = -r; z <= r; z++) {
-                if (r > 1 && !CampPlan.inDisc(x, z, r)) continue;
-                boolean edge = r == 1 ? x != 0 || z != 0 : !CampPlan.inDisc(x + 1, z, r) || !CampPlan.inDisc(x - 1, z, r) || !CampPlan.inDisc(x, z + 1, r) || !CampPlan.inDisc(x, z - 1, r);
-                for (int y = 1; y < tall; y++) p.set(x0 + x, y, z0 + z, y == tall - 1 && tall > 2 ? hi + "_terracotta" : b.wood());
-                p.set(x0 + x, tall, z0 + z, edge ? hi + "_wool" : "white_wool");
+                boolean rim = Math.abs(x) == r || Math.abs(z) == r, corner = Math.abs(x) == r && Math.abs(z) == r;
+                for (int y = 1; y <= tall; y++) p.set(x0 + x, y, z0 + z, r > 1 && corner ? post(b) : own(b, "hut_drum", "facing=north", "look=0"));
+                p.set(x0 + x, tall + 1, z0 + z, (rim ? hi : "white") + "_wool");
             }
     }
 
@@ -233,85 +328,71 @@ final class KindCamp {
     }
 
     private static void hungry(Piece p, Biome b, String hi) {
-        String plank = planks(b), fence = b.fence();
-        boolean wet = wet(b);
         // A jetty out over the pond, and a walk between the huts that stand in it.
-        for (int x = -11; x <= -5; x++) if (p.get(x, 1, 1) == null) p.set(x, 1, 1, plank);
-        for (int s : new int[]{0, 2}) for (int x = -11; x <= -5; x += 3) if (p.get(x, 1, s) == null) pillar(p, x, s, 1, 2, fence);
-        if (wet) {
-            for (int[] at : new int[][]{{-6, 3}, {-5, -2}, {-6, 0}, {-11, 2}}) if ("water".equals(p.get(at[0], 0, at[1])) && p.get(at[0], 1, at[1]) == null) p.set(at[0], 1, at[1], "lily_pad");
+        for (int x = -11; x <= -5; x++) if (p.get(x, 1, 1) == null) p.set(x, 1, 1, own(b, "hut_floor"));
+        for (int s : new int[]{0, 2}) for (int x = -11; x <= -5; x += 3) if (p.get(x, 1, s) == null) pillar(p, x, s, 1, 2, rail(b));
+        if (wet(b)) {
+            for (int[] at : new int[][]{{-6, 2}, {-5, -2}, {-6, 0}, {-11, 2}}) if ("water".equals(p.get(at[0], 0, at[1])) && p.get(at[0], 1, at[1]) == null) p.set(at[0], 1, at[1], "lily_pad");
         }
-        // Racks for a catch that hasn't come: one hide on three racks.
+        // Racks for a catch that hasn't come: one hide on three racks, and baskets with nothing in them.
         for (int k = 0; k < 3; k++) {
             int x = 4 + k * 2;
-            for (int z : new int[]{4, 8}) pillar(p, x, z, 1, 3, fence);
-            for (int z = 5; z <= 7; z++) p.set(x, 3, z, fence);
+            for (int z : new int[]{4, 8}) pillar(p, x, z, 1, 3, rail(b));
+            for (int z = 5; z <= 7; z++) p.set(x, 3, z, rail(b));
         }
         p.set(4, 2, 6, hi + "_wool");
+        for (int x : new int[]{5, 7}) p.set(x, 1, 9, own(b, "food_basket", "facing=north", "fill=0"));
         // An old boat, keel up.
-        String slab = CampPlan.netherKit(b) != null ? "blackstone_slab[type=bottom]" : plank.replace("_planks", "_slab") + "[type=bottom]";
-        for (int z = -10; z <= -7; z++) p.set(6, 1, z, slab);
-        for (int z = -9; z <= -8; z++) for (int x : new int[]{5, 7}) p.set(x, 1, z, slab);
-        p.set(3, 1, -1, "barrel[facing=up]");
-        p.set(4, 1, 1, b.wood());
+        for (int z = -10; z <= -7; z++) p.set(6, 1, z, own(b, "hut_floor"));
+        for (int z = -9; z <= -8; z++) for (int x : new int[]{5, 7}) p.set(x, 1, z, slab(b));
+        p.set(3, 1, -2, "barrel[facing=up]");
+    }
+
+    private static String slab(Biome b) {
+        return CampPlan.netherKit(b) != null ? "blackstone_slab[type=bottom]" : planks(b).replace("_planks", "_slab") + "[type=bottom]";
     }
 
     private static void proud(Piece p, Biome b, String hi) {
-        // The ring everyone walks through to the fire: pale sand, ropes, seats.
+        // The ring everyone walks through to the fire: a square of pale sand in a coloured edge, ropes, seats.
         String floor = CampPlan.netherKit(b) != null ? "bone_block" : b == CampPlan.DESERT ? "red_sand" : "smooth_sandstone";
-        for (int x = -5; x <= 5; x++)
-            for (int z = 2; z <= 11; z++) {
-                double d = Math.hypot(x, z - 7);
-                if (d <= 3.5) p.set(x, 0, z, floor);
-                else if (d <= 4.4 && Math.abs(x) > 1) p.set(x, 0, z, hi + "_terracotta");
-            }
-        p.set(0, 0, 7, hi + "_terracotta");
-        for (int[] at : new int[][]{{-4, 5}, {-4, 9}, {4, 5}, {4, 9}}) {
-            pillar(p, at[0], at[1], 1, 3, b.wood());
-            p.set(at[0], 4, at[1], hi + "_wool");
-            p.set(at[0], 5, at[1], "bone_block");
+        for (int x = -4; x <= 4; x++)
+            for (int z = 4; z <= 10; z++) p.set(x, 0, z, Math.abs(x) == 4 || (z == 4 || z == 10) && Math.abs(x) > 1 || x == 0 && z == 7 ? hi + "_wool" : floor);
+        for (int[] at : new int[][]{{-4, 4}, {-4, 10}, {4, 4}, {4, 10}}) {
+            pillar(p, at[0], at[1], 1, 2, post(b));
+            p.set(at[0], 3, at[1], SKULL);
         }
-        for (int s : new int[]{-4, 4}) for (int z = 6; z <= 8; z++) p.set(s, 1, z, b.fence());
-        for (int s : new int[]{-6, 6}) for (int z = 5; z <= 9; z++) { // two rows to watch from
-            p.set(s, 1, z, b.wood());
-            if (Math.hypot(s + Integer.signum(s), z) < 11) {
-                p.set(s + Integer.signum(s), 1, z, b.wood());
-                p.set(s + Integer.signum(s), 2, z, b.wood());
-            }
+        for (int s : new int[]{-4, 4}) for (int z = 5; z <= 9; z++) p.set(s, 1, z, rail(b));
+        for (int s : new int[]{-1, 1}) for (int z = 5; z <= 8; z++) { // two rows to watch from
+            p.set(6 * s, 1, z, own(b, "hut_floor"));
+            pillar(p, 7 * s, z, 1, 2, own(b, "hut_floor"));
         }
         // The champion's stand, by the fire.
-        for (int x = 4; x <= 6; x++) p.set(x, 1, -1, "bone_block");
-        p.set(5, 2, -1, hi + "_terracotta");
-        for (int[] at : new int[][]{{-4, -6}, {4, -6}}) { // tall poles of trophies by the chief's door
-            pillar(p, at[0], at[1], 1, 6, b.fence());
-            p.set(at[0], 4, at[1], "bone_block");
-            p.set(at[0], 7, at[1], "bone_block");
+        for (int x = 4; x <= 6; x++) p.set(x, 1, -2, "bone_block");
+        p.set(5, 2, -2, hi + "_wool");
+        for (int s : new int[]{-4, 4}) { // tall poles of trophies by the chief's door
+            pillar(p, s, -5, 1, 6, post(b));
+            p.set(s, 7, -5, "bone_block");
+            p.set(s, 8, -5, SKULL);
         }
+        for (int s : new int[]{-2, 2}) thing(p, b, s, 8, "training_dummy", "facing=south");
     }
 
     private static void musical(Piece p, Biome b, String hi) {
-        for (int x = -6; x <= 6; x++) // a dancing floor worn round the fire, edged in the colour
-            for (int z = -6; z <= 6; z++) {
-                int d = (int) Math.rint(Math.hypot(x, z));
-                if (d == 5 && z > -4 && Math.floorMod(x + z, 2) == 0) p.set(x, 0, z, (Math.floorMod(x - z, 4) == 0 ? "white" : hi) + "_terracotta");
-            }
-        drum(p, b, hi, -8, 4, 2, 4);
-        drum(p, b, hi, 8, 4, 2, 4);
-        drum(p, b, hi, -5, 8, 1, 3);
-        drum(p, b, hi, 5, 8, 1, 3);
-        p.set(-6, 1, 1, "note_block");
-        p.set(6, 1, 1, "note_block");
-        // Chimes: bones hung in a row from a bar, each lower than the last.
-        for (int s : new int[]{-1, 1}) {
-            pillar(p, 4 * s, -7, 1, 5, b.fence());
-            pillar(p, 4 * s, -3, 1, 5, b.fence());
+        drum(p, b, hi, -8, 3, 2, 2);
+        drum(p, b, hi, 8, 3, 2, 2);
+        drum(p, b, hi, -5, 8, 1, 1);
+        drum(p, b, hi, 5, 8, 1, 1);
+        p.set(-5, 1, -1, "note_block");
+        p.set(5, 1, -1, "note_block");
+        for (int s : new int[]{-1, 1}) { // chimes hung in a row from a bar, and pipes and a horn on their stands
+            pillar(p, 4 * s, -7, 1, 4, post(b));
+            pillar(p, 4 * s, -3, 1, 4, post(b));
             for (int z = -6; z <= -4; z++) {
-                p.set(4 * s, 5, z, b.fence());
-                for (int y = 4; y > 4 - (z + 7); y--) p.set(4 * s, y, z, y == 5 - (z + 7) ? "bone_block" : "chain[axis=y]");
+                p.set(4 * s, 4, z, rail(b));
+                p.set(4 * s, 3, z, own(b, "hut_hanging", "facing=east", "look=2"));
             }
-        }
-        for (int s : new int[]{-1, 1}) { // tall staves with a streamer
-            pillar(p, 3 * s, 10, 1, 6, b.fence());
+            thing(p, b, 3 * s, 3, "hut_drum", "facing=north", "look=" + (s < 0 ? 1 : 2));
+            pillar(p, 3 * s, 10, 1, 6, post(b)); // tall staves with a streamer
             p.set(3 * s, 7, 10, hi + "_wool");
             p.set(3 * s, 6, 11, hi + "_wall_banner[facing=south]");
         }
@@ -320,26 +401,31 @@ final class KindCamp {
     private static void frightened(Piece p, Biome b, String hi) {
         // The way in bends: a screen of thorns stands across most of it.
         for (int x = -2; x <= 0; x++) thorns(p, b, x, 9, 2);
-        // A lookout in a basket on a trunk, with a horn's view of the land.
+        // A lookout, as the tribes build them, with a fire to call by.
         int lx = 3, lz = 6;
-        pillar(p, lx, lz, 1, 7, b.wood());
+        for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) pillar(p, lx + x, lz + z, 1, 6, post(b));
+        for (int y = 1; y <= 6; y++) p.set(lx, y, lz, rail(b));
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) {
-                p.set(lx + x, 7, lz + z, planks(b));
-                if (x != 0 || z != 0) p.set(lx + x, 8, lz + z, b.fence());
+                p.set(lx + x, 7, lz + z, own(b, "hut_floor"));
+                if (x != 0 || z != 0) p.set(lx + x, 8, lz + z, rail(b));
+                if (x != 0 && z != 0) p.set(lx + x, 9, lz + z, rail(b));
             }
-        for (int y = 1; y <= 6; y++) p.set(lx, y, lz + 1, "ladder[facing=south]");
-        p.set(lx, 7, lz + 1, "air");
-        p.set(lx, 8, lz + 1, "air");
-        for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) p.set(lx + x, 9, lz + z, b.fence());
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) p.set(lx + x, 10, lz + z, b.roof());
-        p.set(lx, 11, lz, hi + "_wool");
+        for (int i = 0; i < 4; i++) {
+            int[] mid = {0, 1, 0, -1}, cx = {1, 1, -1, -1}, cz = {-1, 1, 1, -1};
+            p.set(lx + mid[i], 10, lz - mid[(i + 1) % 4], own(b, "hut_roof", "facing=" + WAY[i], "look=moss"));
+            p.set(lx + cx[i], 10, lz + cz[i], own(b, "hut_roof_corner", "facing=" + WAY[i], "look=moss"));
+        }
+        p.set(lx, 10, lz, own(b, "hut_peak", "look=moss"));
+        p.set(lx, 8, lz, own(b, "hut_brazier", "lit=true"));
         // Where the beast broke through: the thorns are down on the east side, and propped with logs.
-        for (int z = -1; z <= 2; z++) for (int x = 10; x <= 13; x++) for (int y = 1; y <= 4; y++) if (p.get(x, y, z) != null) p.set(x, y, z, null == p.get(x, y, z) ? null : "air");
-        for (int z = -1; z <= 1; z++) p.set(11, 1, z, CampPlan.turn(axis(b.wood(), "z"), 0));
-        p.set(12, 1, 2, b.fence());
-        p.set(12, 1, -2, b.fence());
-        for (int[] at : new int[][]{{-4, 1}, {-3, 7}, {4, -5}, {-4, -5}}) p.set(at[0], 1, at[1], "barrel[facing=up]"); // all they own, by the fire
+        for (int z = -2; z <= 2; z++) for (int x = 10; x <= 13; x++) for (int y = 1; y <= 5; y++) if (p.get(x, y, z) != null) p.set(x, y, z, "air");
+        for (int z = -1; z <= 1; z++) p.set(12, 1, z, axis(b.wood(), "z"));
+        p.set(12, 1, 2, rail(b));
+        p.set(12, 1, -2, rail(b));
+        for (int[] at : new int[][]{{-4, 1}, {-3, 7}, {4, -5}, {-4, -6}}) p.set(at[0], 1, at[1], "barrel[facing=up]"); // all they own, by the fire
+        for (int z : new int[]{-1, 1}) thing(p, b, 10, z, "camp_torch");
+        thing(p, b, 9, 0, "spear_stand", "facing=east");
     }
 
     private static String axis(String log, String axis) { return log.contains("[") || !log.endsWith("_log") && !log.endsWith("_stem") ? log : log + "[axis=" + axis + "]"; }
@@ -381,28 +467,26 @@ final class KindCamp {
     }
 
     private static void warlike(Piece p, Biome b, String hi) {
-        // Watchfires on four trunk towers.
+        // Watchfires on four towers of logs.
         for (int[] at : new int[][]{{-7, 8, 6}, {7, 8, 6}, {-10, -2, 7}, {10, -2, 7}}) {
             int x = at[0], z = at[1], top = at[2];
-            for (int dx = -1; dx <= 1; dx += 2) for (int dz = -1; dz <= 1; dz += 2) pillar(p, x + dx, z + dz, 1, top - 1, b.fence());
-            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) p.set(x + dx, top, z + dz, b.wood());
-            p.set(x, top + 1, z, "campfire[lit=true]");
-            p.set(x, top - 1, z, hi + "_wool");
-            p.set(x, top - 2, z, hi + "_wool");
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int y = 1; y < top; y++) if (dx != 0 && dz != 0) p.set(x + dx, y, z + dz, post(b));
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                p.set(x + dx, top, z + dz, own(b, "hut_floor"));
+                if (dx != 0 && dz != 0) p.set(x + dx, top + 1, z + dz, rail(b));
+            }
+            p.set(x, top + 1, z, own(b, "hut_brazier", "lit=true"));
         }
-        // Stakes with the heads of straw foes, and a heap of bones by the fire.
-        for (int s : new int[]{-4, 4}) {
-            pillar(p, s, 6, 1, 1, b.fence());
-            p.set(s, 2, 6, "hay_block");
-            p.set(s, 3, 6, "carved_pumpkin[facing=south]");
-        }
-        for (int[] at : new int[][]{{4, 1, -1}, {5, 1, -1}, {4, 1, -2}, {4, 2, -1}, {-4, 1, -1}}) p.set(at[0], at[1], at[2], "bone_block");
-        // Horns on the chief's roof line.
+        // Straw foes to strike at, spears to hand, and a heap of bones by the fire.
         for (int s : new int[]{-1, 1}) {
-            pillar(p, 4 * s, -6, 1, 5, "bone_block");
-            p.set(5 * s, 6, -6, "bone_block");
-            p.set(5 * s, 7, -6, "bone_block");
-            p.set(4 * s, 8, -6, "bone_block");
+            thing(p, b, 4 * s, 6, "training_dummy", "facing=south");
+            thing(p, b, 4 * s, 4, "spear_stand", "facing=" + (s > 0 ? "west" : "east"));
+            // Horns over the chief's roof.
+            pillar(p, 4 * s, -5, 1, 5, "bone_block");
+            p.set(5 * s, 6, -5, "bone_block");
+            p.set(5 * s, 7, -5, "bone_block");
+            p.set(4 * s, 8, -5, "bone_block");
         }
+        for (int[] at : new int[][]{{4, 1, -2}, {5, 1, -2}, {4, 1, -1}, {4, 2, -2}, {-4, 1, -2}}) p.set(at[0], at[1], at[2], "bone_block");
     }
 }

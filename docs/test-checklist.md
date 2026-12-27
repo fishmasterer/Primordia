@@ -256,6 +256,21 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Tail weapons
+
+A crafted weapon for your tail, used with the Heavy move.
+
+**Set it up:** A tribe, a body with arms and a tail club, a won tail, two won pairs of claws, and materials. You have a Nest, if none is near.
+
+- [ ] Open the editor at a Nest, press Shape weapon and choose Tail. Pick a tip, a collar, a tail and a root.
+  - **Should happen:** The tail changes as you pick, and so do its damage, reach, arc and recharge.
+- [ ] Press Try it.
+  - **Should happen:** Your creature slams the post behind it.
+- [ ] Open Yours and wear the won tail, then wear a pair of claws as well.
+  - **Should happen:** Both stay on. Your creature has the new tail in the world too.
+- [ ] Stand with your back to an animal and press the Heavy move key.
+  - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
+
 ### Diamond weapons
 
 A town lets you learn and make tier III weapons.
@@ -268,6 +283,23 @@ A town lets you learn and make tier III weapons.
   - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
 - [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
+
+### Lords and robbers on the roads
+
+Every city's lord is out for a reason, and so are the robbers who wait for its traders.
+
+**Set it up:** A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you. The cities take a while to build the first time.
+
+- [ ] Look at the party before you.
+  - **Should happen:** A banner bearer leads a short column. The name above says who it is and what they are doing, such as keeping a road.
+- [ ] Right-click the bearer.
+  - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
+- [ ] Walk beside them for a while.
+  - **Should happen:** They keep to their way towards the city they named, and go round your town's land.
+- [ ] Press Robbers here, a little ahead of the lord.
+  - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
+- [ ] Fly 100 blocks away and come back.
+  - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
 
 ### Raids at dawn
 
@@ -368,6 +400,23 @@ Build a vehicle from parts on the Workshop's pad and drive it.
   - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
 - [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
+
+### Wrecks and mending
+
+A wrecked vehicle keeps its cargo where it lies, and a mallet mends one on the road.
+
+**Set it up:** A town with a wagon wrecked 40 blocks east of the Hall and a damaged one beside it, a Builder's Mallet, a compass and an Atlas.
+
+- [ ] Hold the compass and turn round.
+  - **Should happen:** A strip at the top of the screen has a mark for the wreck. Look at it to read its name and how far it is.
+- [ ] Open the Atlas and point at the broken wheel.
+  - **Should happen:** It says whose wreck it is and how many days it stays.
+- [ ] Walk to the wreck and use it. Take the wheat, and try to put something in.
+  - **Should happen:** It lies on its side with parts gone. Things come out, but nothing goes in.
+- [ ] Take everything out and close it.
+  - **Should happen:** The wreck is gone within a second.
+- [ ] Use the Builder's Mallet on the damaged wagon until it is whole, then once more.
+  - **Should happen:** Each use takes some of what it is made of and mends a tenth. On a whole one it reads its plate.
 
 ### First flights
 

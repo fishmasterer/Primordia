@@ -213,11 +213,12 @@ public final class TribeTools {
     }
 
     /**
-     * The chief hangs the design of the weapon they wear: kin who carry its kind get its look and half its strength
+     * The chief hangs the design of the claws they wear: kin who carry its kind get its look and half its strength
      * ({@link dev.primordia.core.tribe.KinBlows#designAttack}). The weapon stays theirs. Returns false with nothing new to hang.
      */
     public static boolean hang(ServerPlayer p, Tribe t) {
-        Optional<dev.primordia.core.weapon.Design> d = dev.primordia.neoforge.weapon.Weapons.worn(p).map(dev.primordia.core.weapon.Weapon::design);
+        Optional<dev.primordia.core.weapon.Design> d = dev.primordia.neoforge.weapon.Weapons.worn(p).stream().map(dev.primordia.core.weapon.Weapon::design)
+                .filter(x -> x.family() == dev.primordia.core.weapon.Piece.Family.CLAW).findFirst();
         if (d.isEmpty() || !TribeRoles.mayCommand(p, t)) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
         TribeWork w = data.of(t);

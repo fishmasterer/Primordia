@@ -4,7 +4,7 @@ import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.weapon.Piece.Kind;
 
 /**
- * How a design fights. The body still decides how hard it hits: a weapon says how often, from how far, with what kind of damage and how
+ * How a claw fights. The body still decides how hard it hits: a weapon says how often, from how far, with what kind of damage and how
  * soon after a blow the wearer can dodge. Damage is worked out last, from the speed and reach, so a heavy weapon lands harder blows and a
  * light one more of them, and both come to nearly the same over time. Better material carries its weight better, so every tier
  * beats the last. The numbers are the design's (docs/weapon-parts.md), checked over every combination in WeaponTests.
@@ -29,28 +29,19 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     /** Between players, unless the server is at war, no weapon counts for more than this. */
     public static final int PLAYER_TIER = 2;
 
-    private record Raw(double swing, double length, double weight) {
-        static Raw of(Design d) {
-            double blade = d.bladeSize() / 100.0, knuckle = d.knuckleSize() / 100.0, bone = d.boneSize() / 100.0, spur = d.spurSize() / 100.0;
-            double lb = d.blade().size * blade, lo = d.bone().size * bone;
-            double wb = d.blade().weight * blade, wk = d.knuckle().weight * knuckle, wo = d.bone().weight * bone, ws = d.spur().weight * spur;
-            // How hard it is to swing round the elbow; a spur behind it balances the blade.
-            double swing = wb * sq(lo + lb / 2) + wk * sq(lo) + wo * sq(lo / 2);
-            return new Raw(swing * (1 - .25 * ws / 1.1), lb + lo, wb + wk + wo + ws);
-        }
-    }
+    private static final Heft FIRST = Heft.of(Design.FIRST);
 
-    private static final Raw FIRST = Raw.of(Design.FIRST);
-
+    /** Only for a claw. */
     public static WeaponStats of(Design d, Quality q) {
-        Raw r = Raw.of(d);
+        if (d.family() != Piece.Family.CLAW) throw new IllegalArgumentException("No claw: " + d.code());
+        Heft r = Heft.of(d);
         Kind kind = d.blade().kind;
         double tier = d.tier();
-        double reach = clamp(r.length - FIRST.length, 0, MAX_REACH);
-        double speed = clamp(PLAIN_SPEED * Math.pow(FIRST.swing * (1 + .6 * (tier - 1)) / r.swing, .22), MIN_SPEED, MAX_SPEED);
+        double reach = clamp(r.length() - FIRST.length(), 0, MAX_REACH);
+        double speed = clamp(PLAIN_SPEED * r.ease(FIRST, tier), MIN_SPEED, MAX_SPEED);
         double damage = Math.min(MOST / BLOW, q.damage * kind.damage / (speed * (1 + .15 * reach)));
-        double handling = clamp(.55 * speed + .25 * d.knuckle().size * d.knuckleSize() / 100.0 - .05 * (r.weight - FIRST.weight), 0, 1);
-        return new WeaponStats(kind, RATE * speed, speed, reach, damage, handling, r.weight, tier);
+        double handling = clamp(.55 * speed + .25 * d.knuckle().size * d.knuckleSize() / 100.0 - .05 * (r.weight() - FIRST.weight()), 0, 1);
+        return new WeaponStats(kind, RATE * speed, speed, reach, damage, handling, r.weight(), tier);
     }
 
     /** What one blow of a player's body does with it. {@code raw} is the body's attack over a bare hand's 1. */
@@ -83,13 +74,8 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     /** Seconds after a blow before the wearer can dodge. */
     public double dodgeAfter() { return .7 - .5 * handling; }
 
-    /** Damage left after {@code armour} points, as the game works it out, with what this kind ignores taken off first. */
-    public double through(double damage, double armour) {
-        double a = armour * (1 - kind.ignoresArmour);
-        return damage * (1 - Math.min(20, Math.max(a / 5, a - damage / 2)) / 25);
-    }
-
-    private static double sq(double v) { return v * v; }
+    /** {@link Kind#through} for its kind. */
+    public double through(double damage, double armour) { return kind.through(damage, armour); }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
 }

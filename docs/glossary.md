@@ -109,7 +109,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
-| Weapon | What a pair of arms wears in place of its claws, made in the Shape view of four pieces: a Blade, a Knuckle, a Bone and a Spur. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Weapon | What a creature wears in place of its own claws or tail tip, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
 | Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
 | Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
@@ -131,6 +131,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Load | What one healthy troop carries off a won field: a weapon, 8 food or one of a good | weight, slot, inventory space |
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
+| Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
+| Robbers | A band that waits by a road for traders nobody guards | brigands, looters, outlaws |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
 | Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |

@@ -1,0 +1,111 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.weapon_short_tail",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "tail_end",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ext0",
+     "parent": "tail_end",
+     "pivot": [
+      0,
+      0,
+      2.5
+     ],
+     "rotation": [
+      -5,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.0,
+        -2.0,
+        -2.5
+       ],
+       "size": [
+        4,
+        4,
+        5
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ext1",
+     "parent": "ext0",
+     "pivot": [
+      0,
+      0,
+      -2.0
+     ],
+     "rotation": [
+      5,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        -6.0
+       ],
+       "size": [
+        3,
+        3,
+        4
+       ],
+       "uv": [
+        18,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "collar",
+     "parent": "ext1",
+     "pivot": [
+      0,
+      0,
+      -5.5
+     ]
+    }
+   ]
+  }
+ ]
+}
