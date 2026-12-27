@@ -103,6 +103,9 @@ public final class RigAnimator {
     private final FightMoves fight = new FightMoves();
     private FightStyle.Kit kit;
     private boolean ready, swung, fallen;
+    /** The sculpted body it wears if it is an apex, or null, and where it is in a move that body makes its own way. */
+    private String apex;
+    private final ApexMotion.Clock apexMove = new ApexMotion.Clock();
     private Personality personality = Personality.CURIOUS;
     private Personality.Act act = Personality.Act.NONE, queued = Personality.Act.NONE;
     private int actTick, actCount, idleTicks, nextActAt = 160;
@@ -121,6 +124,12 @@ public final class RigAnimator {
     }
 
     public Personality personality() { return personality; }
+
+    /** Says which apex's sculpted body this is ({@link dev.primordia.core.look.ApexLook#of}), or null for any other. Call it before every tick. */
+    public RigAnimator apex(String body) {
+        apex = body;
+        return this;
+    }
 
     /**
      * Says how this body fights. Call it before every tick.
@@ -257,8 +266,9 @@ public final class RigAnimator {
         var ph = cb.phase();
         boolean own = FightMoves.owns(kit, cb.kind(), ph); // a troop does it its own way
         fight.tick(kit, cb, cb.length(), new FightMoves.Tick(ready, swung, fallen, c.hurtTime(), c.celebrating(), moving * clamp((stride - 1) / 0.5, 0, 1), seed, plan, bodyLength));
+        apexMove.tick(apex, cb);
         if (ph == dev.primordia.core.companion.MoveRules.Phase.TELL) pose = cb.kind().pose;
-        double windTarget = !own && ph == dev.primordia.core.companion.MoveRules.Phase.TELL ? smooth(0.35 + 0.65 * cb.progress()) : 0;
+        double windTarget = !own && !apexMove.on() && ph == dev.primordia.core.companion.MoveRules.Phase.TELL ? smooth(0.35 + 0.65 * cb.progress()) : 0;
         prevWindup = windup;
         windup += (windTarget - windup) * (windTarget > windup ? 0.5 : 0.7);
         boolean open = dev.primordia.core.companion.MoveRules.open(ph);
@@ -336,7 +346,7 @@ public final class RigAnimator {
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
                 lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc,
                 lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned),
-                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed, fight.pose(pt), fight.kit());
+                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed, apex != null ? apexMove.pose(pt) : fight.pose(pt), fight.kit());
     }
 
     /** Most a swimmer or glider tips nose up or down, radians. */

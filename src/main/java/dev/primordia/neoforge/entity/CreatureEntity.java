@@ -3082,6 +3082,7 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
+        animator.apex(isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null);
         animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
         if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
         wasDowned = isDowned();
