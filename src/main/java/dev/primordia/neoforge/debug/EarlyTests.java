@@ -191,7 +191,7 @@ final class EarlyTests {
         BlockPos at = new BlockPos(x, floor, z);
         if (kind.isPresent()) HomeFindsWorld.placeForTest(level, kind.get(), at, 0);
         else at = dev.primordia.neoforge.progress.Arenas.forTestsHall(level, at).above();
-        p.teleportTo(level, at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 5.5, // beside the great bones, not in them
+        p.teleportTo(level, at.getX() + 0.5, at.getY() + 0.1, at.getZ() + (what.equals("crystal_chamber") ? 0.5 : 5.5), // beside the great bones, and where no crystal grows
                 p.getYRot(), p.getXRot());
         return "In the rock under where you stood";
     }

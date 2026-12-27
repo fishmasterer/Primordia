@@ -80,7 +80,8 @@ public final class LowFindGameTests {
             level.setBlockAndUpdate(planks, Blocks.OAK_PLANKS.defaultBlockState());
             fill(level, wet, wet.above(2), Blocks.WATER.defaultBlockState());
             var f = HomeFindsWorld.placeForTest(level, kind, mid, 0);
-            helper.assertTrue(level.getBlockState(mid.offset(0, 1, 5)).isAir() && level.getBlockState(mid.offset(0, 2, 5)).isAir(), kind + ": hollow in the middle");
+            BlockPos open = mid.offset(0, 1, kind == Kind.CRYSTAL_CHAMBER ? 0 : 5); // crystals may stand anywhere but in the middle, and great bones lie there
+            helper.assertTrue(level.getBlockState(open).isAir() && level.getBlockState(open.above()).isAir(), kind + ": hollow in the middle");
             helper.assertTrue(level.getBlockState(planks).is(Blocks.OAK_PLANKS), kind + ": what was built stays");
             for (int y = 0; y < 8; y++) helper.assertTrue(!level.getFluidState(mid.above(y)).is(FluidTags.WATER) || !level.getBlockState(mid.above(y - 1)).isAir(), kind + ": no water hangs over the room at " + y);
 

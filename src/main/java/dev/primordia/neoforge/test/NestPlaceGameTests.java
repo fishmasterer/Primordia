@@ -178,6 +178,7 @@ public final class NestPlaceGameTests {
         BlockPos floor = helper.absolutePos(new BlockPos(3, 60, 3)), at = floor.above();
         fill(level, floor.offset(-8, 0, -8), floor.offset(8, 9, 8), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-5, 1, -5), floor.offset(5, 3, 5), Blocks.AIR.defaultBlockState());
+        TestLight.settle(level, floor.offset(-8, 0, -8), floor.offset(8, 0, 8));
         ServerPlayer p = owner(helper, at.east(2));
         NestBlockEntity nest = nest(helper, p, at);
         CreatureEntity c = creature(helper, p, at.south(2));
@@ -210,6 +211,7 @@ public final class NestPlaceGameTests {
         fill(level, floor.offset(-7, 0, -7), floor.offset(36, 9, 7), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-3, 1, -3), floor.offset(3, 3, 3), Blocks.AIR.defaultBlockState());
         fill(level, floor.offset(4, 1, -1), floor.offset(34, 3, 1), Blocks.AIR.defaultBlockState());
+        TestLight.settle(level, floor.offset(-7, 0, -7), floor.offset(36, 0, 7));
         ServerPlayer p = owner(helper, at.south(2));
         NestBlockEntity nest = nest(helper, p, at);
         helper.startSequence().thenWaitUntil(() -> {
@@ -233,6 +235,7 @@ public final class NestPlaceGameTests {
         BlockPos floor = helper.absolutePos(new BlockPos(3, 60, 3)), at = floor.above();
         fill(level, floor.offset(-8, 0, -8), floor.offset(8, 9, 8), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-5, 1, -5), floor.offset(5, 3, 5), Blocks.AIR.defaultBlockState());
+        TestLight.settle(level, floor.offset(-8, 0, -8), floor.offset(8, 0, 8));
         ServerPlayer p = owner(helper, at.east(2));
         dev.primordia.neoforge.dwell.PlayerElements.bear(p, Dwelling.UNDERGROUND);
         NestBlockEntity nest = nest(helper, p, at);

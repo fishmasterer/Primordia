@@ -67,17 +67,8 @@ public final class CaveLifeGameTests {
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(floor).inflate(64), e -> !(e instanceof ServerPlayer))) e.discard();
         fill(level, floor.offset(-R - 2, -3, -R - 2), floor.offset(R + 2, TALL + ROOF, R + 2), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-R, 1, -R), floor.offset(R, TALL, R), Blocks.AIR.defaultBlockState());
-        dark(level, floor);
+        TestLight.settle(level, floor.offset(-R - 2, 0, -R - 2), floor.offset(R + 2, 0, R + 2));
         return floor.above();
-    }
-
-    /** Waits for the daylight to go out of a new cave. Light is worked out on a thread of its own, and on a busy machine a whole test can be over before it. */
-    private static void dark(ServerLevel level, BlockPos floor) {
-        List<java.util.concurrent.CompletableFuture<?>> done = new java.util.ArrayList<>();
-        for (int x = (floor.getX() - R - 2) >> 4; x <= (floor.getX() + R + 2) >> 4; x++) for (int z = (floor.getZ() - R - 2) >> 4; z <= (floor.getZ() + R + 2) >> 4; z++)
-            done.add(level.getChunkSource().getLightEngine().waitForPendingTasks(x, z));
-        level.getChunkSource().getLightEngine().tryScheduleUpdate();
-        level.getServer().managedBlock(() -> done.stream().allMatch(java.util.concurrent.CompletableFuture::isDone));
     }
 
     static void clear(GameTestHelper helper, BlockPos floor) {
