@@ -1,7 +1,9 @@
 package dev.primordia.core.tribe;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -108,21 +110,24 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
      * and the count starts again. Companions are never lost to hunger.
      */
     public Dusk dusk() {
-        return dusk(0);
+        return dusk(0, false, Set.of());
     }
 
-    /** The same where {@code fed} members eat at home and take nothing from the store. */
-    public Dusk dusk(int fed) {
+    /**
+     * The same where {@code fed} members take nothing from the store. From a town that stays hungry one leaves every
+     * day, and not only the first time: the newest of those who came by themselves, or of its other kin when none is left. Nobody of {@code stay} leaves.
+     */
+    public Dusk dusk(int fed, boolean town, Set<UUID> stay) {
         int need = TribeRules.upkeep(Math.max(0, population() - fed));
         if (food >= need) return new Dusk(with(food - need, members, freeHatched, nextFreeHatch, 0), need, Optional.empty());
         int days = starvingDays + 1;
         if (days < TribeRules.STARVING_DAYS_TO_LEAVE) return new Dusk(with(0, members, freeHatched, nextFreeHatch, days), food, Optional.empty());
-        Optional<TribeMember> newest = Optional.empty();
-        for (TribeMember m : members) if (m.kin() && (newest.isEmpty() || m.joined() > newest.get().joined())) newest = Optional.of(m);
+        Optional<TribeMember> newest = members.stream().filter(m -> m.kin() && !stay.contains(m.id()))
+                .max(Comparator.comparing((TribeMember m) -> town && m.newcomer()).thenComparingLong(TribeMember::joined));
         if (newest.isEmpty()) return new Dusk(with(0, members, freeHatched, nextFreeHatch, days), food, Optional.empty());
         List<TribeMember> rest = new ArrayList<>(members);
         rest.remove(newest.get());
-        return new Dusk(with(0, rest, freeHatched, nextFreeHatch, 0), food, Optional.of(newest.get().id()));
+        return new Dusk(with(0, rest, freeHatched, nextFreeHatch, town ? TribeRules.STARVING_DAYS_TO_LEAVE - 1 : 0), food, Optional.of(newest.get().id()));
     }
 
     // ---- members ----------------------------------------------------------------------------------------------
@@ -136,7 +141,7 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
                 starvingDays, foundedDay, joinCounter + 1, peak);
     }
 
-    /** Adds one of a family that moved into the House on {@code home}. */
+    /** Adds a newcomer who moved into the House on {@code home}. */
     public Tribe moveIn(UUID member, String home, int maxMembers) {
         Tribe joined = join(member, TribeMember.Kind.KIN, maxMembers);
         if (joined == this) return this;

@@ -297,7 +297,8 @@ public final class Journals {
                 var g = NATIVES.computeIfAbsent(overworld.getSeed() + "/" + biomeId + "/" + i,
                         k -> dev.primordia.neoforge.progress.WildSpawns.designFor(overworld, biomeId, holder.get(), index));
                 String habit = niches.stream().filter(n -> n.slot() == index).findFirst()
-                        .map(n -> JournalPages.habit(n.bucket().id(), n.times().stream().sorted().map(t -> t.id()).toList(), n.herdMin(), n.herdMax()))
+                        .map(n -> JournalPages.habit(n.bucket().id(), n.times().stream().sorted().map(t -> t.id()).toList(), n.herdMin(), n.herdMax(),
+                                dev.primordia.core.dwell.Dwelling.of(n.context()).id()))
                         .orElse("");
                 natives.add(new JournalPages.CatalogueEntry(g.id().toString(), g.name(), pretty, JournalPages.Known.UNKNOWN,
                         java.util.Optional.of(g), habit));

@@ -48,6 +48,13 @@ public final class FoodChains {
         /** The hunter it is running from, if any. */
         @Nullable public LivingEntity threat() { return threat; }
 
+        /** What it chased got away to where it can't live: it tries again later. */
+        public void giveUp(CreatureEntity self) {
+            if (prey == null) return;
+            prey = null;
+            retryAt = self.level().getGameTime() + FoodChain.RETRY_TICKS;
+        }
+
         /** True if it is next in line to lead its herd. */
         public boolean heir() { return leadsFrom > 0; }
 
@@ -134,7 +141,7 @@ public final class FoodChains {
         int pack = pack(hunter).size();
         AABB box = hunter.getBoundingBox().inflate(FoodChain.SCAN_RANGE, 8, FoodChain.SCAN_RANGE);
         List<CreatureEntity> around = hunter.level().getEntitiesOfClass(CreatureEntity.class, box,
-                m -> m != hunter && inChain(m) && !sameHerd(hunter, m) && !species.equals(Social.species(m))
+                m -> m != hunter && inChain(m) && hunter.elements().hunts(m) && !sameHerd(hunter, m) && !species.equals(Social.species(m))
                         && FoodChain.takesOn(hunter.getMaxHealth(), pack, m.getMaxHealth()));
         LivingEntity best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
@@ -147,7 +154,7 @@ public final class FoodChains {
         }
         if (!vanillaLife()) return best;
         for (Animal a : hunter.level().getEntitiesOfClass(Animal.class, box,
-                a -> vanillaPrey(a) && FoodChain.takesOn(hunter.getMaxHealth(), pack, a.getMaxHealth()))) {
+                a -> vanillaPrey(a) && hunter.elements().hunts(a) && FoodChain.takesOn(hunter.getMaxHealth(), pack, a.getMaxHealth()))) {
             double score = FoodChain.preyScore(false, a.getHealth() / a.getMaxHealth(), 0, hunter.distanceTo(a));
             if (score > bestScore) {
                 best = a;

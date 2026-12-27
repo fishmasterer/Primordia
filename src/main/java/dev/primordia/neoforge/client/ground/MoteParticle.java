@@ -212,6 +212,16 @@ public final class MoteParticle extends TextureSheetParticle {
         };
     }
 
+    /** Bits of a body that a blow knocks off, flying the way it went, a way of length 1. None where creatures are drawn plainly. */
+    public static void chips(LivingEntity of, double x, double y, double z, double wayX, double wayZ, int n) {
+        Genome g = Grounding.on() ? Grounding.design(of) : null;
+        if (g == null) return;
+        Motes kind = chip(g);
+        var r = of.getRandom();
+        for (int i = 0; i < n; i++) add(kind, x, y + r.nextGaussian() * 0.1, z, wayX * (0.06 + r.nextDouble() * 0.14) + r.nextGaussian() * 0.06, 0.08 + r.nextDouble() * 0.14,
+                wayZ * (0.06 + r.nextDouble() * 0.14) + r.nextGaussian() * 0.06, r.nextInt(3) == 0 ? g.paint().accent() : g.paint().base());
+    }
+
     /** Makes one, in a colour (0xRRGGBB, white: as its picture is). */
     static void add(Motes kind, double x, double y, double z, double vx, double vy, double vz, int rgb) {
         ParticleStatus wanted = Minecraft.getInstance().options.particles().get();

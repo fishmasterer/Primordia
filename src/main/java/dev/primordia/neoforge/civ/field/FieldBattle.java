@@ -9,10 +9,12 @@ import dev.primordia.core.battle.Blows;
 import dev.primordia.core.battle.Fighter;
 import dev.primordia.core.battle.Ground;
 import dev.primordia.core.battle.Group;
+import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.field.FieldCommand;
@@ -27,14 +29,13 @@ import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.BlowPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldMapPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -312,7 +313,9 @@ final class FieldBattle {
         switch (blow.met()) {
             case STOPPED -> { // it runs onto the spikes
                 down(f, by, now + STOPPED);
+                lands = Impact.Kind.STOPPED;
                 hurt(to, by, foe.damage * blow.times());
+                lands = Impact.Kind.HIT;
             }
             case GUARDED -> {
                 if (to instanceof CreatureEntity c && foe.landsIn(now) < 0) { // it is seen to take the blow
@@ -320,14 +323,42 @@ final class FieldBattle {
                     shown.put(foe, Phase.GUARD);
                     c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
                 }
-                to.playSound(SoundEvents.SHIELD_BLOCK, 0.4f, 0.9f + 0.3f * luck.nextFloat());
-                level.sendParticles(ParticleTypes.CRIT, (by.getX() + to.getX()) / 2, to.getY(0.6), (by.getZ() + to.getZ()) / 2, 4, 0.1, 0.1, 0.1, 0.1);
+                felt(f, foe, Impact.Kind.GUARDED, f.damage);
             }
             case HIT -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
                 boolean safe = to.invulnerableTime > 10; // a player just hit by somebody else
-                if (!hurt(by, to, f.damage * blow.times()) && !safe) battle.foiled(f); // a shield, a parry, or a step aside
+                if (blow.knocks()) lands = Impact.Kind.CHARGED;
+                boolean hurt = hurt(by, to, f.damage * blow.times());
+                lands = Impact.Kind.HIT;
+                if (hurt && blow.knocks()) beside(f, foe);
+                if (!hurt && !safe) battle.foiled(f); // a shield, a parry, or a step aside
             }
+        }
+    }
+
+    // ---- what a blow looks and sounds like ------------------------------------------------------------------------
+
+    /** Players this near are told of a blow, in blocks: a charge is heard further off than any other. */
+    private static final double TOLD = 64;
+    /** What kind of blow is being dealt just now. */
+    private Impact.Kind lands = Impact.Kind.HIT;
+
+    /** Tells whoever is near of a blow that landed, for their clients to show. Nobody is moved by it. */
+    private void felt(Fighter by, Fighter to, Impact.Kind kind, double damage) {
+        LivingEntity a = bodies.get(by), b = bodies.get(to);
+        if (a == null || b == null) return;
+        BlowPayload msg = new BlowPayload(b.getId(), a.getId(), (float) Math.atan2(to.z - by.z, to.x - by.x), Impact.of(by, to, kind, damage), b instanceof CreatureEntity c ? c.lastHit() : HitKind.PLAIN);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(b) < TOLD * TOLD) Net.send(p, msg);
+    }
+
+    /** Those who stand by one whom a charge hit are pushed too. */
+    private void beside(Fighter by, Fighter to) {
+        int n = 0;
+        for (Fighter o : to.army.fighters()) {
+            if (o == to || !o.up() || Math.hypot(o.x - to.x, o.z - to.z) > Impact.NEAR) continue;
+            felt(by, o, Impact.Kind.PUSHED, 0);
+            if (++n == Impact.PUSHED) return;
         }
     }
 
@@ -586,13 +617,23 @@ final class FieldBattle {
         Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
         to.health = e.getEntity().getHealth();
         if (by != null && by.army != to.army) teach(by, to, e.getNewDamage() / to.whole, false);
-        if (by != null && by.army != to.army) battle.struck(by, to, e.getNewDamage(), e.getSource().getDirectEntity() instanceof Projectile);
+        if (by != null && by.army != to.army) {
+            boolean shot = e.getSource().getDirectEntity() instanceof Projectile;
+            felt(by, to, shot ? Impact.Kind.SHOT : lands, e.getNewDamage());
+            battle.struck(by, to, e.getNewDamage(), shot);
+        }
     }
 
     /** A troop or a player is down. What fells a troop decides whether it lives (docs/knock-outs.md). */
     void fell(Entity e, @Nullable Entity to, boolean killed) {
         Fighter f = fighters.get(e.getUUID());
-        if (f != null && f.up()) fallen(f, by(to), !killed);
+        if (f == null || !f.up()) return;
+        Fighter by = by(to);
+        if (by != null && e instanceof CreatureEntity c) { // thrown the way the blow went
+            Vec3 way = new Vec3(f.x - by.x, 0, f.z - by.z).normalize().scale(Impact.of(by, f, lands, by.damage).throwsAt());
+            c.fling(way.add(0, 0.2, 0));
+        }
+        fallen(f, by, !killed);
     }
 
     private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
