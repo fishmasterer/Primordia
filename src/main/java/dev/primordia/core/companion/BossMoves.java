@@ -36,9 +36,9 @@ public final class BossMoves {
     public static final int SLOW_DIVISOR = 2;
 
     /** What it answers a crowd with, best first. */
-    private static final List<Kind> AREA = List.of(Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
+    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
-    private static final List<Kind> FROM_AFAR = List.of(Kind.CHARGE, Kind.POUNCE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+    private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.POUNCE, Kind.FURROW, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -115,7 +115,8 @@ public final class BossMoves {
 
     private static boolean fits(Kind k, double d) {
         return switch (k) {
-            case CHARGE -> d >= dev.primordia.core.progress.StageGoals.CHARGE_MIN && d <= dev.primordia.core.progress.StageGoals.CHARGE_MAX;
+            case CHARGE, DUST_KICK -> d >= dev.primordia.core.progress.StageGoals.CHARGE_MIN && d <= dev.primordia.core.progress.StageGoals.CHARGE_MAX;
+            case FURROW -> d <= ApexMoves.FURROW_REACH;
             case POUNCE -> d >= CompanionRules.POUNCE_MIN && d <= CompanionRules.POUNCE_MAX;
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN ->
                     d >= CreatureTactics.SPIT_MIN && d <= Shot.byKind(k).orElseThrow().range;

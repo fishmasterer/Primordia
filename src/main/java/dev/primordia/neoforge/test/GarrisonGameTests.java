@@ -302,6 +302,9 @@ public final class GarrisonGameTests {
         int people = at.people();
         call.run();
         call.run();
+        helper.assertTrue(at.garrison().roster().size() == 1, "A town of 12 gives one a day");
+        dev.primordia.neoforge.civ.war.Recruits.forTestsNewDay(server, at.town.id());
+        call.run();
         helper.assertTrue(at.garrison().roster().size() == 2 && at.garrison().roster().stacks().size() == 1 && at.people() == people - 2 && at.stack(0).rank() == Squad.Rank.LEVY, "Two are troops, and citizens no longer");
         for (int i = 0; i < 3; i++) Garrisons.dawn(server, at.town);
         helper.assertTrue(at.garrison().roster().size() == 2, "Nobody joins by themselves");

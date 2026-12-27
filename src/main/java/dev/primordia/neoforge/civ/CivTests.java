@@ -96,6 +96,7 @@ public final class CivTests {
     public static Optional<String> setUp(ServerPlayer p, String id) {
         try {
             return Optional.ofNullable(switch (id) {
+                case "claws" -> claws(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -109,6 +110,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
                 case "party" -> party(p);
+                case "recruits" -> recruits(p);
                 case "raid" -> raid(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
@@ -409,6 +411,20 @@ public final class CivTests {
         return "Your tribe is ready, and you carry a Town Hall";
     }
 
+    private static String claws(ServerPlayer p) {
+        if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
+        if (dev.primordia.neoforge.weapon.Weapons.openTier(p) == 0) throw new Refused("finish the Creature stage first");
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(() -> new Refused("you need a body first"));
+        if (!dev.primordia.neoforge.weapon.Weapons.hasArms(Optional.of(body)))
+            dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+        if (!dev.primordia.neoforge.entity.NestBlock.nestNear(p.level(), p.blockPosition())) give(p, Primordia.NEST_ITEM.get(), 1);
+        give(p, net.minecraft.world.item.Items.BONE, 16);
+        give(p, net.minecraft.world.item.Items.IRON_INGOT, 8);
+        give(p, net.minecraft.world.item.Items.CHARCOAL, 4);
+        for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), tier, "Redcrag");
+        return "You have two won weapons and what two more take";
+    }
+
     private static String greatCity(ServerPlayer p) {
         Town t = town(p, CitySize.GREAT_CITY);
         toHall(p, t);
@@ -614,6 +630,17 @@ public final class CivTests {
         dev.primordia.neoforge.civ.war.Garrisons.forTestsFill(p.server, t);
         toHall(p, t);
         return ready(p, t) + ". A dozen troops are in its garrison";
+    }
+
+    private static String recruits(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        relation(server, t, c, 50);
+        Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        return "You are in " + c.name() + ". Its chief stands by its Hall";
     }
 
     private static String raid(ServerPlayer p) {

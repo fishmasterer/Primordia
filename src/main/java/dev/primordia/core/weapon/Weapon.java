@@ -1,0 +1,35 @@
+package dev.primordia.core.weapon;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * One weapon that exists. It is kept in its owner's {@link WeaponBook} and nowhere else: a body only shows it, so copying a
+ * body never copies a weapon.
+ *
+ * @param from   who made it, or whose it was
+ * @param won    taken in a fight by the one who has it, and so worth more to take apart; lost for good when it changes hands
+ * @param wearer the player or creature that wears it now
+ */
+public record Weapon(UUID id, Design design, Quality quality, String from, boolean won, Optional<UUID> wearer) {
+    /** Credits a plain weapon of each tier is worth. */
+    private static final double[] WORTH = {60, 165, 450, 1250};
+
+    public WeaponStats stats() { return WeaponStats.of(design, quality); }
+
+    public String title() { return (quality == Quality.PLAIN ? "" : quality.title + " ") + (quality == Quality.PLAIN ? design.title() : design.title().toLowerCase(java.util.Locale.ROOT)); }
+
+    public int worth() { return (int) Math.round(worth(design) * quality.worth); }
+
+    /** What it is worth when it comes out plain. Between two tiers it rises by the same share for each step. */
+    static double worth(Design d) {
+        double t = d.tier() - 1;
+        int low = Math.min(WORTH.length - 2, (int) t);
+        return WORTH[low] * Math.pow(WORTH[low + 1] / WORTH[low], t - low);
+    }
+
+    Weapon wornBy(UUID who) { return new Weapon(id, design, quality, from, won, Optional.ofNullable(who)); }
+
+    /** As it is for whoever gets it next. */
+    Weapon handedOver() { return new Weapon(id, design, quality, from, false, Optional.empty()); }
+}

@@ -4,13 +4,17 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.Img;
+import dev.primordia.core.look.LivingSkin;
 import dev.primordia.core.look.TroopBody;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ground.Grounding;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -23,13 +27,15 @@ import java.util.Map;
  */
 public final class CreatureLooks {
     /** What bodies are drawn with: every part, and those only troops grow. */
-    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE);
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE));
 
     private CreatureLooks() {}
 
     static final int MAX = 160;
+    private static final CreatureRig.Motion REST = new CreatureRig.Motion(0, 0, 0, 0);
 
-    public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height) {}
+    /** @param skin what the atlas is when creatures are drawn richly, or null: then it is the look's own */
+    public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height, @Nullable LivingSkin skin) {}
 
     private record Key(Genome genome, TroopBody troop) {}
 
@@ -51,9 +57,15 @@ public final class CreatureLooks {
         if (e != null) return e;
         CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop);
         int id = counter++;
-        ResourceLocation atlas = register("creature_look/" + id, look.atlas());
-        ResourceLocation glow = look.glows() ? register("creature_look/" + id + "_glow", look.glow()) : null;
-        e = new Entry(look, atlas, glow, look.atlas().w(), look.atlas().h());
+        LivingSkin skin = Grounding.on() ? LivingSkin.of(look, look.mesh(PARTS, rig, rig.pose(REST, CreatureRig.FLAT), REST, 0, FaceInput.NONE)) : null;
+        Img img = skin == null ? look.atlas() : skin.atlas(), lit = look.glow();
+        if (skin != null && look.glows()) { // both are drawn with the same coordinates, so they have to be the same size
+            lit = new Img(img.w(), img.h());
+            lit.blit(look.glow(), 0, 0);
+        }
+        ResourceLocation atlas = register("creature_look/" + id, img);
+        ResourceLocation glow = look.glows() ? register("creature_look/" + id + "_glow", lit) : null;
+        e = new Entry(look, atlas, glow, img.w(), img.h(), skin);
         CACHE.put(key, e);
         if (CACHE.size() > MAX) {
             Iterator<Map.Entry<Key, Entry>> it = CACHE.entrySet().iterator();

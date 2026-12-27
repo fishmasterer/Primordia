@@ -88,7 +88,16 @@ a wind-up with the pose of a creature's own bite, and the glint before it lands 
 
 The armies of 48 have more runners and maulers, who break what they hit faster: size by itself changes little. A little under half of a line group have
 fallen when it breaks. A soldier strikes every 50 ticks or so, where it was 33. Against the old way striking as often, the new wins about seven in ten.
-Eight soldiers of tier IV or V against as many of tier I or II as the same wages pay for lose nearly always, as they did before: numbers count for more.
+
+Better troops against 24 Levies, 48 battles for each number on three grounds. This is the number of Levies each of them holds, where either side wins half:
+
+| Tier | II | III | IV | V | VI |
+|---|---|---|---|---|---|
+| Levies each holds | 1.75 | 2.4 | 3.0 | 3.6 | 4.8 |
+| Wage in Levies' wages, as in Bannerlord (before 0.41) | 1.5 | 2.5 | 4 | 6 | 8.5 |
+| Wage now | 1.5 | 2.25 | 3 | 3.75 | 4.75 |
+
+So as many troops as the same pay keeps are an even match, whatever their tier. The better ones still take less room in a party and less food.
 
 ## Running one
 

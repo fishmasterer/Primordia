@@ -50,7 +50,7 @@ public final class CreaturePortrait {
         draw(g, genome, rig(genome), TroopBody.NONE, x0, y0, x1, y1, yaw, pitch, floor, face);
     }
 
-    private static final PartLookup PARTS = TroopParts.with(PartDataLoader.INSTANCE);
+    private static final PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(TroopParts.with(PartDataLoader.INSTANCE));
 
     /** The same for a body drawn as a troop's is. */
     public static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.BossReach;
@@ -55,7 +56,14 @@ public final class BossBrain {
     private boolean chained;
     private int owedRest;
 
-    BossBrain(CreatureEntity boss) { this.boss = boss; }
+    private final ApexKit kit;
+
+    BossBrain(CreatureEntity boss) {
+        this.boss = boss;
+        kit = new ApexKit(boss);
+    }
+
+    ApexKit kit() { return kit; }
 
     /** Whether it picks this creature's moves. */
     boolean runs() { return boss.recovery().applies() && !TidePool.isMicroSwimmer(boss); }
@@ -91,6 +99,7 @@ public final class BossBrain {
     /** Every server tick, after its target is settled. */
     void tick() {
         if (!runs()) return;
+        kit.tick();
         CombatState combat = boss.combat();
         boss.healerMark().tick();
         if (combat.busy()) {
@@ -278,6 +287,7 @@ public final class BossBrain {
         List<Kind> body = boss.fight().moves();
         // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
         Kind own = boss.isApex() ? Kind.CHARGE : boss.isGiant() ? Kind.STOMP : null;
+        if (boss.isApex()) body = ApexMoves.moves(boss.phase().signature(), body);
         if (own == null || body.contains(own) && !throwsEarth()) return body;
         var all = new ArrayList<>(body);
         if (!all.contains(own)) all.add(own);
@@ -296,6 +306,7 @@ public final class BossBrain {
             case LUNGE -> way && boss.moves().ready(k, t);
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);
             case EARTH -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
+            case DUST_KICK -> way && boss.partMoves().ready(k) && boss.chargeReady(); // a charge comes out of the cloud
             default -> boss.partMoves().ready(k);
         };
     }

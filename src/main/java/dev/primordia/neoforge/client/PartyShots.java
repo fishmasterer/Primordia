@@ -57,9 +57,16 @@ final class PartyShots {
             case 260 -> DevShots.shot(mc, "party-5-small");
             case 265 -> RecruitsScreen.forShots(recruits(), 3);
             case 285 -> DevShots.shot(mc, "recruits-4-small");
+            case 290 -> TroopScreen.open(Troop.byId("hornguard").orElseThrow(), bodies.get(0), 0xC4622D);
+            case 310 -> DevShots.shot(mc, "troop-1-small");
+            case 315 -> {
+                size(mc, 1600, 960, 4);
+                TroopScreen.open(Troop.byId("sun_gorer").orElseThrow(), bodies.get(0), 0xC4622D);
+            }
+            case 340 -> DevShots.shot(mc, "troop-2");
             default -> {}
         }
-        return tick > 300;
+        return tick > 355;
     }
 
     private static void size(Minecraft mc, int w, int h, int scale) {
@@ -104,7 +111,7 @@ final class PartyShots {
                 new RecruitsPayload.Voice("1", "Marro", "captain", bodies.get(4), 12, List.of(offer(up, s, 125), offer(b, s, 50), thirty)),
                 new RecruitsPayload.Voice("2", "Illi", "merchant", bodies.get(3), 6, List.of(offer(levy, s, 25), ten, thirty)),
                 new RecruitsPayload.Voice("3", "Dov", "priest", bodies.get(4), 41, List.of(dawn, offer(b, s, 50), offer(levy, s, 25)))),
-                bodies, party("", true).party(), "Saltmere", new RecruitsPayload.Numbers(24, 0, 1240, 0xC4622D), "");
+                bodies, party("", true).party(), "Saltmere", new RecruitsPayload.Numbers(24, 0, 1240, 0xC4622D), "", false);
     }
 
     private static RecruitsPayload.Slot offer(Troop t, UUID species, int price) {

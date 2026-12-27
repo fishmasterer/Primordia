@@ -1,5 +1,7 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSide;
@@ -33,6 +35,7 @@ public final class BattleTests {
         plans(grounds);
         ends(grounds.getLast());
         betterThanAMob(grounds);
+        wages(grounds);
         System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -333,6 +336,26 @@ public final class BattleTests {
         check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);
+    }
+
+    /** Neither the best troops nor the cheapest are the better buy: as many of each as the same wages keep win about as often. */
+    private static void wages(List<Ground> grounds) {
+        Troop levy = Troop.byId("sand_levy").orElseThrow();
+        int levies = 24, n = 48;
+        for (int tier : new int[] {3, 4, 5}) {
+            double wage = Squad.Rank.at(tier).wage();
+            List<Troop> better = Troop.all().stream().filter(t -> t.tier() == tier && !t.elite() && t.lands().contains("desert")).limit(3).toList();
+            int many = (int) Math.round(levies / wage), each = Math.max(1, many / better.size());
+            StringBuilder s = new StringBuilder();
+            for (int i = 0; i < better.size(); i++) s.append(better.get(i).id()).append(':').append(i == 0 ? many - each * (better.size() - 1) : each).append(' ');
+            AtomicInteger won = new AtomicInteger();
+            IntStream.range(0, n).parallel().forEach(i -> {
+                BattleSim b = Fights.of(grounds.get(i % grounds.size()), side(s.toString().trim(), i % 2 == 0), side(levy.id() + ":" + levies, i % 2 == 1), 1000 + i);
+                while (!b.battle.over()) b.tick();
+                if (b.battle.won() == b.battle.armies().getFirst()) won.incrementAndGet();
+            });
+            check(many + " of tier " + tier + " are a match for " + levies + " Levies at the same pay: they won " + won + " of " + n, won.get() > n * 0.15 && won.get() < n * 0.85);
+        }
     }
 
     private static void check(String what, boolean ok) {

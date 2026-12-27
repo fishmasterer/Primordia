@@ -250,6 +250,7 @@ public final class FightModel {
                     state = State.STRIKE;
                     until = t + switch (kind) {
                         case CHARGE, POUNCE, LUNGE -> LEAP;
+                        case FURROW -> (int) Math.ceil(dev.primordia.core.companion.ApexMoves.FURROW_REACH / dev.primordia.core.companion.ApexMoves.FURROW_SPEED);
                         case DOUBLE_SWIPE -> MoveRules.SWIPE_GAP_TICKS;
                         case STOMP -> b.hide == BossHide.Body.GIANT && phase >= 2 || signing && b.signature == Signature.RINGS_SWEEP ? BossPhases.SECOND_RING_TICKS : 1;
                         default -> 1;
@@ -323,6 +324,7 @@ public final class FightModel {
 
         boolean ready(Kind k) {
             if (k == Kind.ROAR && all.size() < CreatureTactics.ROAR_CROWD && health > max * CreatureTactics.ROAR_HEALTH) return false;
+            if (k == Kind.DUST_KICK && !ready(Kind.CHARGE)) return false;
             int every = switch (k) {
                 case SNAP -> 0;
                 case CHARGE -> StageGoals.CHARGE_COOLDOWN_TICKS;
@@ -332,7 +334,7 @@ public final class FightModel {
                 case SPIT -> 80;
                 case QUILL_FAN -> 160;
                 case ACID_LOB -> 240;
-                default -> MoveRules.PART_MOVE_COOLDOWN;
+                default -> dev.primordia.core.companion.ApexMoves.cooldown(k);
             };
             return !used.containsKey(k) || t - used.get(k) >= every;
         }
@@ -459,7 +461,7 @@ public final class FightModel {
             case "loft" -> Signature.DIVE_RAKE;
             default -> Signature.HEAVIEST;
         };
-        return new Boss(design, Plan.APEX, hide, body.sides(), with(body.moves(), Kind.CHARGE), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
+        return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, with(body.moves(), Kind.CHARGE)), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
     }
 
     static final List<String> LAIRS = List.of("badlands", "jungle", "snowy"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");

@@ -321,6 +321,7 @@ public final class Primordia {
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.weapon.Weapons.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -517,6 +518,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.LookQueryPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.JobWheelPayload.TYPE, dev.primordia.neoforge.network.JobWheelPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.JobWheelScreen.open(msg)));
+        r.playToServer(dev.primordia.neoforge.network.WeaponActPayload.TYPE, dev.primordia.neoforge.network.WeaponActPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.WeaponActPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.JobPickPayload.TYPE, dev.primordia.neoforge.network.JobPickPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.JobPickPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.NotifyToastPayload.TYPE, dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC,
@@ -564,6 +567,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.GiveUpPayload.TYPE, dev.primordia.neoforge.network.GiveUpPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.WeaponBookPayload.TYPE, dev.primordia.neoforge.network.WeaponBookPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.weaponBook(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.ElementsPayload.TYPE, dev.primordia.neoforge.network.ElementsPayload.STREAM_CODEC,
@@ -595,6 +600,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.party(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.PartyActionPayload.TYPE, dev.primordia.neoforge.network.PartyActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.PartyActionPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.RecruitsPayload.TYPE, dev.primordia.neoforge.network.RecruitsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.recruits(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.RecruitsActionPayload.TYPE, dev.primordia.neoforge.network.RecruitsActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.RecruitsActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townPeople(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,

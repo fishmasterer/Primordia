@@ -1165,6 +1165,7 @@ public class JournalScreen extends Screen {
             y += 10;
         }
         if (pageScroll + pageFit < pageLines) g.drawString(font, Tidepool.tr("journal.more"), pageX(), frame().bottom() - 16, T.muted(), false);
+        else if (p.id().equals("squad_upgrades") || p.id().equals("recruits")) link(g, Tidepool.tr("troops.all") + " >", pageX(), frame().bottom() - 16, false, TroopScreen::openAll);
         else if (p.id().equals("shipyard")) {
             if (shipAgain) g.drawString(font, Tidepool.tr("journal.guide.shipyard.replayed"), pageX(), frame().bottom() - 16, T.muted(), false);
             else link(g, Tidepool.tr("journal.guide.shipyard.replay") + " >", pageX(), frame().bottom() - 16, false, () -> {
@@ -1659,7 +1660,7 @@ public class JournalScreen extends Screen {
         boolean allied = s.bond().equals("ALLIED");
         if (allied && body != null) {
             java.util.LinkedHashSet<String> parts = new java.util.LinkedHashSet<>();
-            for (var pp : body.parts()) parts.add(partName(pp.partId()));
+            for (var pp : body.parts()) if (!dev.primordia.core.look.ApexLook.is(pp.partId())) parts.add(partName(pp.partId()));
             noteTier(g, y, true, Tidepool.tr("journal.species.tier.ally"), Tidepool.tr("journal.species.parts", String.join(", ", parts)), lx, lw);
         } else if (s.bond().equals("DOMINATED")) {
             noteTier(g, y, true, Tidepool.tr("journal.species.tier.ally"), Tidepool.tr("journal.species.dominated"), lx, lw);
@@ -2714,7 +2715,7 @@ public class JournalScreen extends Screen {
                 text.append(". ").append(Tidepool.tr("diet." + diet.id()));
                 if (e.known() == JournalPages.Known.MET) {
                     java.util.LinkedHashSet<String> worn = new java.util.LinkedHashSet<>();
-                    b.parts().forEach(pp -> worn.add(partName(pp.partId())));
+                    for (var pp : b.parts()) if (!dev.primordia.core.look.ApexLook.is(pp.partId())) worn.add(partName(pp.partId()));
                     text.append(". ").append(String.join(", ", worn));
                 }
             });
