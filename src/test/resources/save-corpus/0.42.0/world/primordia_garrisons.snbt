@@ -1,0 +1,288 @@
+{
+    DataVersion: 3,
+    Looks: [
+        {
+            author: "538b4e3d-9410-4dfa-8f8f-128d3ea39da2",
+            format: 1,
+            id: "b133010a-97a2-419f-b827-3875ff218652",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        {
+            author: "cb350af3-1773-4f17-9ced-84a4ec772012",
+            format: 1,
+            id: "8db6c3cb-d171-435f-a627-8e8dfbb69b40",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        {
+            author: "1afbc2b0-bbcd-439f-8041-a458fe84e0b0",
+            format: 1,
+            id: "e87c617b-5520-4c1f-8185-94582a197789",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        {
+            author: "cc9b8f5a-c1d5-43e2-985e-58d2627d5213",
+            format: 1,
+            id: "1c797737-275f-49d3-819f-a55e4057bc87",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        {
+            author: "00dc9b16-60b5-4b20-8e88-ad11a61b6988",
+            format: 1,
+            id: "5117b8cc-9e2e-41ab-9501-6c70809de934",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        }
+    ],
+    Towns: [
+        {
+            Gone: [],
+            Hungry: 0,
+            Stacks: [
+                {
+                    Home: "settlement/2c08d424-b18b-4db3-ba9a-e39c09f5ed01",
+                    Hurt: [L;],
+                    Id: [I; -1834319077, -2135014904, -1603987673, 2016462501],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; -1917402165, -781106337, -1507357043, -71918784],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 77
+                }
+            ],
+            Town: [I; 738776100, -1316270669, -1164254308, 167111937]
+        },
+        {
+            Gone: [],
+            Hungry: 0,
+            Stacks: [
+                {
+                    Home: "settlement/d48a5d85-5f62-450c-a6b5-7bd8ced4ac11",
+                    Hurt: [L;],
+                    Id: [I; -750503672, 2008762569, -1611796425, 885039472],
+                    Rank: "LEVY",
+                    Size: 5,
+                    Species: [I; 1360509132, -1641135701, -1795068816, -2137134796],
+                    Troop: "prongs",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Town: [I; -729129595, 1600275724, -1498055720, -824923119]
+        }
+    ]
+}

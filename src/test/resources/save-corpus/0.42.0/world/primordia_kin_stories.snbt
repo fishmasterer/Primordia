@@ -1,0 +1,180 @@
+{
+    DataVersion: 1,
+    Stories: {
+        05474c48-1dc5-45d9-83d2-069302ee998c: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        18cebca0-41c2-4b7d-bf75-1b0299124424: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        21428ff5-64ec-42e2-914a-5b57b1b08f8b: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        39bff63c-48c6-4e65-9855-751716fbb6e2: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        45994a05-37cb-4f71-adbe-8f5026ad8d05: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        46529fb6-bca9-419c-a9c8-a66c1654a735: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        47694121-b99f-4c7f-8ff1-7ebdd3e488e2: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        495cd379-890e-475f-8b9a-63c69ed79c82: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        51093b40-dd4d-446e-a8fb-8e04618857a2: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        5b412f46-1208-4b5d-8478-f5f5bfe6a1d8: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        5d2b70b6-fc01-417d-a0b7-a044687f3e86: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "became_hero"
+            }
+        ],
+        67138192-2219-4351-8b56-9653e6c33e37: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        6c685291-245d-4247-b0e3-a958e7ab9ee5: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        7b4c9f67-882c-44e7-ad31-a5bf7edbee35: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        7f77b5ef-4a24-4038-8b1c-93f7244d8b00: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        81912f6f-91a1-4071-9f0f-559f42be1899: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        865bcc25-b026-4012-9417-000d754ba1ba: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        87ed7bb0-945c-42e0-8cd5-1ff1cd4bd6c9: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        958ead51-14c4-4d4f-8363-f057bdb071b1: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        95b6d78a-f918-4298-b130-22f40736383e: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        96ec6361-c8a2-41e3-93c4-a680dbab347d: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        9e76b067-52b2-47e6-8d89-415062e88b6a: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        c6c4943a-079b-460a-a220-59130f29a9f8: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        c817052c-07bd-4814-bbdd-e7b2bf49a2d2: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        d6d2299c-37da-40fe-8472-bad53d33140c: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ]
+    }
+}
