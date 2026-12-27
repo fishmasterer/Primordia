@@ -176,6 +176,7 @@ public final class Social {
             int theirs = c.genome().map(g -> SocialRules.powers(g, PartDataLoader.INSTANCE).getOrDefault(d, 0)).orElse(0);
             if (theirs <= 0) continue;
             n++;
+            c.talk(dev.primordia.core.anim.BodyTalk.doing(d), dev.primordia.core.anim.BodyTalk.DISPLAY_TICKS);
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
             p.serverLevel().sendParticles(Motes.NOTE.type(), c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(),
                     3, 0.3, 0.1, 0.3, 1);

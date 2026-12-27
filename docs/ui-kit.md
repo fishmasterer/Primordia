@@ -183,7 +183,7 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
   what it takes from your body (breath, water, inner fire, shell, sight), how it feels for a moment beside them, and from
   halfway the seconds left. The hazard also closes in from the edge of the screen (`hazardEdges` in the client config).
   The rules are in `core/voyage/HazardSense.java`, the art in `tools/art/make_hazards.py`.
-- Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.
+- Top centre while a wild creature makes up its mind about you, under any boss bars: the two of you, live, with its mood ([Befriending](befriending.md)).
 
 ## Vanilla menus (and other mods' menus)
 
@@ -233,7 +233,7 @@ its priority and a `primordia.status.<reason>` lang key; never draw a second mar
 
 `client/LookCard.java` shows a small card at the top of the screen for the creature or mod block under the crosshair:
 name, whose it is, an eased health bar and its status line, with growth, training and exact health on Shift. It waits
-for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the Impress banner.
+for a short look and lingers after looking away (`core/anim/LookFocus.java`), and gives way to the picture of a befriending.
 It sits under the boss bars and the goal lines (`Hud.cardTop`), so it never covers a goal.
 
 ## Tooltips

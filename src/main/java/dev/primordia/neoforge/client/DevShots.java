@@ -127,6 +127,8 @@ public final class DevShots {
     static final boolean AIR = "air".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=elements}: water, dry land, the dark and the sun on a player's own body ({@link ElementsShots}). */
     static final boolean ELEMENTS = "elements".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=befriend}: a wild creature from first sight to the touch of heads ({@link BefriendShots}). */
+    static final boolean BEFRIEND = "befriend".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=new}: what 0.41.0 added, on flat land ({@link NewShots}). */
     static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
@@ -220,6 +222,10 @@ public final class DevShots {
         }
         if (ELEMENTS) {
             ElementsShots.tick(mc, tick);
+            return;
+        }
+        if (BEFRIEND) {
+            BefriendShots.tick(mc, tick);
             return;
         }
         if (BARGAIN) {
