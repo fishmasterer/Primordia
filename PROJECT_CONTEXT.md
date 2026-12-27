@@ -67,7 +67,7 @@ are in the merged pull requests.
 Shared across stages: one UI kit with a skin per stage (`docs/ui-kit.md`), one journal, one goal tracker on the HUD,
 DNA as the only currency, lineage marks carried from each stage into the next, land claims and the world clock.
 
-The journal's Catalogue tab (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
+The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.

@@ -92,6 +92,11 @@ public final class TownRaidRules {
         return (long) Math.floor(Math.max(0, stock) * TAKES);
     }
 
+    /** What is left of a loss in a town this safe ({@link dev.primordia.core.civ.sheet.Security#losses}). */
+    public static long kept(long loss, double security) {
+        return (long) Math.floor(Math.max(0, loss) * dev.primordia.core.civ.sheet.Security.losses(security));
+    }
+
     /** One tick of the square: fills while a raider stands in it and no defender does; drains otherwise. */
     public static double meterTick(double meter, boolean raiderIn, boolean defenderIn, int ticks) {
         double rate = (double) ticks / HOLD;

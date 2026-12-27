@@ -728,11 +728,12 @@ public final class TidePool {
     /** One line on what crawling ashore kept and changed. */
     static String carriedOver(SwimToLand.Carried c) {
         String pretty = c.mouthAfter() == null ? "" : dev.primordia.neoforge.progress.Progression.prettyPart(c.mouthAfter()).toLowerCase(java.util.Locale.ROOT);
-        String legs = c.finLegs() > 0 ? "Your side fins became paddle legs" : "You grew a pair of stout legs";
-        String mouth = c.mouthBefore() == null ? "you grew a " + pretty
-                : c.mouthBefore().equals(c.mouthAfter()) ? "your " + pretty + " came with you"
-                : "your mouth became a " + pretty + " to match what you ate";
-        String kept = c.kept() == 0 ? "." : ", and " + c.kept() + (c.kept() == 1 ? " other part" : " other parts") + " carried over.";
+        // It stands over the hotbar, so it has to fit a small window.
+        String legs = c.finLegs() > 0 ? "Your fins became paddle legs" : "You grew stout legs";
+        String mouth = c.mouthBefore() == null ? "you have a " + pretty
+                : c.mouthBefore().equals(c.mouthAfter()) ? "you kept your " + pretty
+                : "your mouth became a " + pretty;
+        String kept = c.kept() == 0 ? "." : ", and " + c.kept() + (c.kept() == 1 ? " more part" : " more parts") + " came along.";
         return legs + ", " + mouth + kept;
     }
 

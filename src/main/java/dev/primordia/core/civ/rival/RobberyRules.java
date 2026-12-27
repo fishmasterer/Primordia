@@ -42,6 +42,11 @@ public final class RobberyRules {
         return roll < chance(grade);
     }
 
+    /** The same for a town this safe: up to half as often. */
+    public static boolean robs(TradeRoute.Grade grade, double roll, double security) {
+        return roll < chance(grade) * dev.primordia.core.civ.sheet.Security.losses(security);
+    }
+
     public static int raiders(double roll) {
         return RAIDERS + (roll < 0.5 ? 1 : 0);
     }

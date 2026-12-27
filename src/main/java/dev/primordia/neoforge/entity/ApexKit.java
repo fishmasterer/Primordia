@@ -49,6 +49,9 @@ public final class ApexKit {
     private final UndertowMoves undertow;
     private final CinderbackMoves cinderback;
     private final OldRimeMoves oldRime;
+    private final GloamjawMoves gloamjaw;
+    private final HighwingMoves highwing;
+    private final KeeperMoves keeper;
 
     ApexKit(CreatureEntity boss) {
         this.boss = boss;
@@ -59,6 +62,9 @@ public final class ApexKit {
         undertow = new UndertowMoves(boss);
         cinderback = new CinderbackMoves(boss);
         oldRime = new OldRimeMoves(boss);
+        gloamjaw = new GloamjawMoves(boss);
+        highwing = new HighwingMoves(boss);
+        keeper = new KeeperMoves(boss);
     }
 
     /** Runs the strike of {@code k} if that is one of these. */
@@ -79,7 +85,7 @@ public final class ApexKit {
             }
             default -> {
                 return stalker.strikes(k) || colossus.strikes(k) || ribwalker.strikes(k) || stillwarden.strikes(k) || undertow.strikes(k)
-                        || cinderback.strikes(k) || oldRime.strikes(k);
+                        || cinderback.strikes(k) || oldRime.strikes(k) || gloamjaw.strikes(k) || highwing.strikes(k) || keeper.strikes(k);
             }
         }
         return true;
@@ -101,6 +107,9 @@ public final class ApexKit {
         undertow.tick(level);
         cinderback.tick(level);
         oldRime.tick(level);
+        gloamjaw.tick(level);
+        highwing.tick(level);
+        keeper.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
     }
 
@@ -109,6 +118,7 @@ public final class ApexKit {
         stalker.hurt(source);
         colossus.hurt(source, amount);
         undertow.hurt(source, amount);
+        gloamjaw.hurt(source);
     }
 
     /** Whether shots slide off it. */

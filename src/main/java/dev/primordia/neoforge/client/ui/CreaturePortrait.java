@@ -68,6 +68,11 @@ public final class CreaturePortrait {
         draw(g, who.genome(), who.rig(), who.body(), 0, 0, size, size, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
     }
 
+    /** The same in a square centred on (cx, cy) of a picture that is cut off by whoever makes it ({@link Pictures}). */
+    public static void face(GuiGraphics g, Genome genome, int cx, int cy, int size) {
+        draw(g, genome, rig(genome), TroopBody.NONE, cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
+    }
+
     /** How far the front of a body reaches on a picture: its middle, its width and height, and how high its face is, in blocks. */
     private record Reach(float x, float y, float w, float h, float face) {
         /** How much of a body's length counts as its front. */

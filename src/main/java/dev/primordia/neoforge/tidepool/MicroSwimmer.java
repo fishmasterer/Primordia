@@ -51,7 +51,7 @@ public class MicroSwimmer extends CreatureEntity {
         this.lookControl = new SmoothSwimmingLookControl(this, 10);
     }
 
-    public static MicroSwimmer create(ServerLevel level, Vec3 pos, Kind kind) {
+    public static MicroSwimmer create(Level level, Vec3 pos, Kind kind) {
         MicroSwimmer m = new MicroSwimmer(Primordia.MICRO_SWIMMER.get(), level);
         m.entityData.set(KIND, kind.ordinal());
         m.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360, 0);
