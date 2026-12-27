@@ -68,9 +68,10 @@ public final class WorkshopPayloads {
      * town's shelf (which one who {@code leads} may lock) and the vehicles it lost, and what it is building now ({@code building} empty if idle) with ticks left. {@code mine} is
      * every vehicle the town has, those that can be changed now first. {@code says} is word of what the player just did, for
      * a screen that is open already, or "". {@code air} is whether
-     * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}.
+     * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}. At a Field Workshop all of it is of the
+     * player's {@code own} vehicles, not a town's, and none of them may be armed.
      */
-    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air, Pad pad)
+    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air, Pad pad, boolean own)
             implements CustomPacketPayload {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
@@ -91,8 +92,9 @@ public final class WorkshopPayloads {
             Fleet.STREAM_CODEC.encode(buf, m.fleet());
             ByteBufCodecs.VAR_INT.encode(buf, m.air());
             Pad.STREAM_CODEC.encode(buf, m.pad());
+            buf.writeBoolean(m.own());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), GARAGE.decode(buf), SHELF.decode(buf), buf.readBoolean(), Lost.LIST.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), LINE.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), Pad.STREAM_CODEC.decode(buf)));
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), Pad.STREAM_CODEC.decode(buf), buf.readBoolean()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -274,7 +274,7 @@ public final class Catalogues {
             if (s.isAlive() && (s.getPassengers().contains(p) || p.hasLineOfSight(s))) note(p, ship(s.design(), shipMaker(s), p.getUUID().equals(s.owner()), where, day));
         for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(SHIP_RANGE)))
             if (v.isAlive() && (v.getPassengers().contains(p) || p.hasLineOfSight(v)))
-                note(p, vehicle(v.design(), v.town() == null ? "" : townName(p.server, v.town()), ours(p, v.town()), where, day));
+                note(p, vehicle(v.design(), v.town() == null ? "" : townName(p.server, v.town()), ours(p, v.town()) || p.getUUID().equals(v.owner()), where, day));
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(OUTFIT_RANGE)))
             if (e.isAlive() && (e == p || p.hasLineOfSight(e))) outfit(e, e == p, where, day).ifPresent(c -> note(p, c));
         // The buildings only again once they have walked on: it goes through every one the world has.

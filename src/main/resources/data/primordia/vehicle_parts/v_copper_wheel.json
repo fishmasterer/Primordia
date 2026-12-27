@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Copper wheel",
-  "description": "Carries 25 weight at up to 7 speed on roads, and 50% of that on rough ground.",
+  "description": "Carries 25 weight. Up to 9 speed on roads and 3.5 on rough ground.",
   "mass": 3,
   "cost": {"minecraft:copper_ingot": 3},
   "join": ["left"],
