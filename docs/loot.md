@@ -22,7 +22,7 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 - **Whoever never chooses gets that too**: sent home early, killed, logged off, or with the server stopped. The best captives go along as soon as the
   fight ends, and choosing others swaps them, so nobody is missing from both sides in between.
 - Captives go to the party, food to its pack, goods to the player's bag, and weapons to their own (`docs/weapon-parts.md`). A won weapon can be put on
-  at once, by the player or by a companion or kin who came along, far from any Nest. Selling and salvaging are for home.
+  at once, by the player or by a companion or kin who came along, far from any Nest. A weapon is sold at a market (`docs/city-prices.md`) and salvaged at a Nest.
 
 ## The scene
 

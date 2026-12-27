@@ -11,6 +11,7 @@ import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -245,6 +246,28 @@ public final class Weapons {
 
     private static void take(ServerPlayer p, Item item, int n) {
         p.getInventory().clearOrCountMatchingItems(s -> s.is(item), n, p.inventoryMenu.getCraftSlots());
+    }
+
+    // ---- the market -----------------------------------------------------------------------------------------
+
+    /** What a market pays for these weapons of a player's, or empty when one of them isn't theirs to sell: gone, or on somebody. */
+    public static Optional<Integer> price(ServerPlayer p, java.util.Set<UUID> weapons) {
+        WeaponBook b = book(p.server, p.getUUID());
+        int sum = 0;
+        for (UUID id : weapons) {
+            Weapon w = b.weapon(id).filter(x -> x.wearer().isEmpty()).orElse(null);
+            if (w == null) return Optional.empty();
+            sum += MarketRules.weapon(w.design(), w.quality());
+        }
+        return Optional.of(sum);
+    }
+
+    /** They are gone for good. Only after {@link #price}, and whoever calls it pays. */
+    public static void sold(ServerPlayer p, java.util.Set<UUID> weapons) {
+        change(p.server, p.getUUID(), b -> {
+            for (UUID id : weapons) b = b.without(id);
+            return b;
+        }, "", null);
     }
 
     // ---- prizes ---------------------------------------------------------------------------------------------

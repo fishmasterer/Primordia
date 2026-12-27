@@ -551,7 +551,7 @@ public final class GarrisonGameTests {
     }
 
     /** The leader of a won fight chooses who and what comes along. More than can be guarded or carried is refused, and a weapon is put on at once. */
-    @GameTest(template = "floor", batch = "captives", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "won_field", timeoutTicks = 200)
     public static void aWonFieldIsChosenFrom(GameTestHelper helper) {
         Place at = place(helper, "Spoilwick", 0, 0);
         UUID foes = meet(helper, at, 12, 40, 600);
@@ -592,6 +592,7 @@ public final class GarrisonGameTests {
         int most = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow().numbers().carried();
         AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(all.stream().map(n -> 99).toList(), java.util.Map.of(77, java.util.Optional.empty()), 9999, 0));
         helper.assertTrue(Armies.of(at.p).orElseThrow().captives().size() <= 6 && Armies.of(at.p).orElseThrow().food() <= now.food() + 8 * most, "Nobody takes more than there is");
+        unmeet(helper, at);
         helper.succeed();
     }
 

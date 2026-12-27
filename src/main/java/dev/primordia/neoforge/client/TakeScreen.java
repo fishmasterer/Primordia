@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.FieldSpoils;
 import dev.primordia.core.civ.war.Squad;
@@ -101,10 +102,8 @@ public final class TakeScreen extends Screen {
     }
 
     /** A body to draw weapons on: the player's own, or if it has no arms, any other that is here. */
-    @Nullable
     static Genome armed() {
-        return java.util.stream.Stream.concat(ClientForms.self().map(f -> f.genome).stream(), java.util.stream.Stream.concat(told().friends().stream().map(AfterBattlePayload.Friend::body), told().bodies().stream()))
-                .filter(TakeScreen::hasArms).findFirst().orElse(null);
+        return WeaponDrawing.holder(java.util.stream.Stream.of(ClientForms.self().map(f -> f.genome).stream(), told().friends().stream().map(AfterBattlePayload.Friend::body), told().bodies().stream()).flatMap(b -> b));
     }
 
     private static boolean hasArms(Genome g) {
@@ -399,8 +398,7 @@ public final class TakeScreen extends Screen {
         g.fillGradient(0, height - 60, width, height, 0x00100A06, 0xD0100A06);
         WonScreen.heading(g, title.getString(), width / 2, 10);
         Tidepool.centred(g, font, Tidepool.fit(font, tr(who ? "captives.what" : "spoils.what"), width - 20), width / 2, 23, Hide.CREAM, true);
-        Genome armed = armed();
-        if (armed != null) art.frame(g, armed);
+        art.frame(g, armed());
         Font big = minecraft.font;
         for (boolean mine : new boolean[] {false, true}) {
             int x = left(mine), w = wide();
@@ -408,9 +406,12 @@ public final class TakeScreen extends Screen {
             String much = !mine ? "" : who ? told().numbers().along() + java.util.Arrays.stream(WonField.captives).sum() + " / " + told().numbers().most() : tr("load", load(), most(false));
             String head = tr(who ? mine ? "captives.yours" : "captives.foes" : mine ? "you_take" : "on_field");
             if (mine && !who && big.width(Tidepool.title(head)) > w - 24 - font.width(much)) much = load() + " / " + most(false);
+            if (mine && big.width(Tidepool.title(head)) > w - 24 - font.width(much)) head = tr("yours_short");
             g.drawString(big, Tidepool.title(Tidepool.fitTitle(big, head, w - 24 - font.width(much))), x + 9, TOP + 8, Hide.GOLD, true);
             Tidepool.right(g, font, much, x + w - 9, TOP + 9, room() == 0 ? Hide.GOLD : Hide.CREAM, true);
             if (side(mine).isEmpty()) for (var l : lines(tr(mine ? "none_taken" : "none_left"), w - 24, x + 12, rowsTop() + 6)) g.drawString(font, l.text, l.x, l.y, Hide.DIM, true);
+            int along = told().numbers().along();
+            if (mine && who && along > 0 && side(true).size() < fits()) g.drawString(font, Tidepool.fit(font, tr("along", along), w - 24), x + 12, rowsTop() + side(true).size() * ROW + 4, Hide.DIM, true);
             if (mine && !who) {
                 int bx = x + 8, bw = w - 16, y = foot() - 27;
                 g.fill(bx, y, bx + bw, y + 3, 0xFF1A0F0A);
@@ -444,7 +445,9 @@ public final class TakeScreen extends Screen {
         switch (picked.kind) {
             case CAPTIVE -> {
                 Squad s = told().caught().get(picked.i);
-                fact(g, 0, "pays", tr("each", Money.text(CivTuning.money(CaptiveRules.ransom(s, new UUID(0, 0)))).getString()));
+                int pays = CivTuning.money(CaptiveRules.ransom(s, new UUID(0, 0)));
+                String each = tr("each", Money.text(pays).getString());
+                fact(g, 0, "pays", font.width(each + tr("pays")) > card() - 20 ? tr("each", Tidepool.number(pays)) : each);
                 fact(g, 1, "joins", tr("percent", Math.round(CaptiveRules.agrees(s.rank()) * 100)));
                 fact(g, 2, "guards", tr("troops", CaptiveRules.GUARDS));
             }
@@ -470,6 +473,7 @@ public final class TakeScreen extends Screen {
 
     private void fact(GuiGraphics g, int row, String key, String is) {
         int w = card(), x = width / 2 - w / 2, y = foot() - cardHigh() + 24 + row * 11;
+        if (font.width(tr(key)) > w - 20 - font.width(is)) key += ".short";
         g.drawString(font, Tidepool.fit(font, tr(key), w - 20 - font.width(is)), x + 9, y, Hide.DIM, true);
         Tidepool.right(g, font, is, x + w - 9, y, Hide.CREAM, true);
     }
@@ -553,10 +557,12 @@ public final class TakeScreen extends Screen {
                 }
                 case WEAPON -> {
                     Prize p = spoils().weapons().get(thing.i);
-                    Genome body = armed();
-                    if (art && body != null) TakeScreen.this.art.whole(g, body, p.design(), x + 16, y + 13, 24);
+                    if (art) TakeScreen.this.art.whole(g, armed(), p.design(), x + 16, y + 13, 24);
                     Optional<UUID> by = WonField.weapons.getOrDefault(thing.i, Optional.empty());
-                    sub = by.map(id -> tr("worn", told().friends().stream().filter(f -> f.id().equals(id)).map(AfterBattlePayload.Friend::name).findFirst().orElse(tr("you")))).orElse(tr("worth", Money.text(FieldSpoils.worth(p)).getString()));
+                    int pays = MarketRules.weapon(p.design(), p.quality());
+                    String sells = tr("worth", Money.text(pays).getString());
+                    if (font.width(sells) > right - tx - 8) sells = tr("worth", Tidepool.number(pays));
+                    sub = by.map(id -> tr("worn", told().friends().stream().filter(f -> f.id().equals(id)).map(AfterBattlePayload.Friend::name).findFirst().orElse(tr("you")))).orElse(sells);
                 }
                 case GOODS -> {
                     if (art) g.renderItem(item(spoils().good()), x + 8, y + 5);

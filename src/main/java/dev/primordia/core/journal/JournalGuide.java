@@ -406,7 +406,7 @@ public final class JournalGuide {
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up most of what you sold in two or three days. The keeper has only so much to spend, and a full purse again each morning.",
-                    "Bring goods in your bag, or in a town vehicle parked near by. With a trade route open, the crates you sell also fill your Trade bar, as many a day as the route carries. Goods it wants fill it fastest.",
+                    "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
             new Page("anthem", "Your town's anthem", List.of(
@@ -601,7 +601,7 @@ public final class JournalGuide {
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
                     "Press Choose. First come the captives. Click one for its price in a city. The arrow on its row takes it along or lets it go free. Take all picks the best you can guard.",
                     "Then come the spoils: weapons, food and the goods their city is known for. Each troop who isn't hurt or dead carries one load: a weapon, 8 food or one of a good. The rest is left behind.",
-                    "Click a weapon to see it on you, beside what you have now. Wear it puts it on at once. The small arrows by your name show companions and kin instead, and then it goes to them. Or take it home and salvage it at a Nest.",
+                    "Click a weapon to see it on you, beside what you have now. Wear it puts it on at once. The small arrows show companions and kin, to give it to them. Or take it, to sell at any market or salvage at a Nest.",
                     "Go home without choosing, and your troops carry the best that fits.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
