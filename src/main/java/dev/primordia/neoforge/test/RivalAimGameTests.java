@@ -366,4 +366,75 @@ public final class RivalAimGameTests {
         }
         helper.succeed();
     }
+    /** Money for peace: the side behind pays the one ahead a fixed sum at each dawn played, and nothing is minted. */
+    @GameTest(template = "floor", batch = "rival_aims_raid")
+    public static void peaceIsPaidFor(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        long today = WorldClock.day(server);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)).offset(AWAY + 150, 0, 9600);
+        Town t = new Town(UUID.randomUUID(), p.getUUID(), "Payham", new Town.Hall(helper.getLevel().dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, today - 10);
+        TownSavedData.get(server).put(t);
+        java.util.Set<UUID> all = new java.util.HashSet<>(List.of(t.id()));
+        try {
+            var strong = city(helper, t, "Tollgard", RivalTrait.MARTIAL, AWAY, 9600, UUID.randomUUID(), 40, 900);
+            all.add(strong.id());
+            UUID us = TownSides.id(server, t.id()), them = RealmWars.side(server, strong.id());
+            TownSides.forTestsAway(server, t.id(), 0);
+            RealmWars.forTestsWar(server, strong.id(), t.id());
+            helper.assertTrue(TownSides.price(server, strong, t) == 0, "In an even war no peace is for sale");
+            RealmWars.count(server, t.id(), strong.id(), 0, 0, 5);
+            int daily = TownSides.price(server, strong, t);
+            helper.assertTrue(daily > 0 && !RealmWars.forTestsGrants(server, us, them), "Behind, and refused for nothing: it has a price: " + daily);
+            ServerPlayer other = TestPlayers.mock(helper);
+            helper.assertTrue(!TownSides.buy(other, strong, t, daily) && !TownSides.buy(p, strong, t, daily + 1) && RealmWars.state(server).war(us, them).isPresent(), "Only the leader, and only at the sum shown");
+            helper.assertTrue(TownSides.buy(p, strong, t, daily) && RealmWars.state(server).war(us, them).isEmpty() && RealmWars.state(server).truce(us, them, today), "The leader agrees: peace, and a truce");
+            var owed = dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), them).orElseThrow();
+            helper.assertTrue(owed.from().equals(t.id()) && owed.daily() == daily && owed.left() == dev.primordia.core.civ.rival.WarPayRules.DAYS && dev.primordia.neoforge.civ.war.WarPayments.forTestsReadsBack(server), "Fixed as agreed, and kept as written: " + owed);
+            // A dawn played: out of the fund, into the city's market.
+            int fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+            if (fund < daily * 3) dev.primordia.neoforge.money.Money.earnFund(server, t.id(), daily * 3 - fund, dev.primordia.core.money.MoneyRules.DEBUG);
+            fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+            int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, strong);
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsDawn(server);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund - daily && dev.primordia.neoforge.civ.rival.Markets.purse(server, strong) == purse + daily, "What the town pays, the city has");
+            // Nobody here: nothing falls due, nothing is missed.
+            TownSides.forTestsAway(server, t.id(), dev.primordia.core.civ.rival.TownWarRules.AWAY);
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsDawn(server);
+            owed = dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), them).orElseThrow();
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund - daily && owed.left() == dev.primordia.core.civ.rival.WarPayRules.DAYS - 1 && owed.missed() == 0, "A dawn with nobody there doesn't count: " + owed);
+            TownSides.forTestsAway(server, t.id(), 0);
+            // A fund that is short: a miss, and after the second the truce is over, without a war.
+            dev.primordia.neoforge.money.Money.charge(server, t.id(), dev.primordia.neoforge.money.Money.fund(server, t.id()), dev.primordia.core.money.MoneyRules.DEBUG);
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsDawn(server);
+            owed = dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), them).orElseThrow();
+            helper.assertTrue(owed.missed() == 1 && owed.left() == dev.primordia.core.civ.rival.WarPayRules.DAYS - 1 && RealmWars.state(server).truce(us, them, today), "Short: missed, still owed, the truce holds: " + owed);
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsDawn(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), them).isEmpty() && !RealmWars.state(server).truce(us, them, today) && RealmWars.state(server).war(us, them).isEmpty(), "Twice: the truce is over, and that is all");
+            // Paying off the rest at once.
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsBegin(server, t.id(), them, 10);
+            dev.primordia.neoforge.money.Money.earnFund(server, t.id(), 10 * dev.primordia.core.civ.rival.WarPayRules.DAYS, dev.primordia.core.money.MoneyRules.DEBUG);
+            purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, strong);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.WarPayments.payOff(other, t, them) && dev.primordia.neoforge.civ.war.WarPayments.payOff(p, t, them)
+                    && dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), them).isEmpty() && dev.primordia.neoforge.civ.rival.Markets.purse(server, strong) == purse + 10 * dev.primordia.core.civ.rival.WarPayRules.DAYS, "The rest at once, by one who may spend the fund");
+            // The other way: a side that is behind and offers peace pays for it, only what its market holds.
+            RealmWars.forTestsForget(server, all);
+            RealmWars.forTestsWar(server, strong.id(), t.id());
+            RealmWars.count(server, strong.id(), t.id(), 0, 0, 5);
+            int theirs = dev.primordia.neoforge.civ.war.WarPayments.owes(server, them, us);
+            TownSides.forTestsNote(server, us, them, -1, today, -1);
+            helper.assertTrue(theirs > 0 && TownSides.answer(p, strong, t, true), "Behind, it would pay: " + theirs);
+            owed = dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), them).orElseThrow();
+            dev.primordia.neoforge.civ.rival.Markets.forTestsPurse(server, strong, Math.max(1, theirs / 2));
+            fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsDawn(server);
+            helper.assertTrue(owed.from().equals(them) && owed.daily() == theirs && dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + Math.max(1, theirs / 2) && dev.primordia.neoforge.civ.rival.Markets.purse(server, strong) == 0, "The town gets what there is, and nothing is minted");
+        } finally {
+            RealmWars.forTestsForget(server, all);
+            TownSides.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.WarPayments.forTestsForget(server, all);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
 }

@@ -1051,6 +1051,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_war_payments} (WarPayments): money a peace carries, from the side behind to the side ahead (docs/wars.md). */
+    public static final Migrations<CompoundTag> WAR_PAYMENTS = Versioned.nbt("war_payments")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_sides} (TownSides): what is remembered of the wars players' towns are in (docs/town-wars.md). */
     public static final Migrations<CompoundTag> TOWN_SIDES = Versioned.nbt("town_sides")
             .step(0, Versioned.introduced())

@@ -76,7 +76,7 @@ cost to hire, paid from the town's fund by whoever may spend it into that city's
 the keeper's fall to their own town, or its end. After 20 days the city lets them go, hurt for 2 days, and the town is reminded 5
 days before. They come home to the town's garrison, over its limit if need be. Those of a town that is no more are forgotten.
 
-Not yet: money paid for peace by the side that is behind, a lord coming to the town itself, and peace terms on the bargaining table.
+Not yet: a lord coming to the town itself, and peace terms on the bargaining table.
 
 ## Different from Bannerlord
 
@@ -88,3 +88,23 @@ Not yet: money paid for peace by the side that is behind, a lord coming to the t
 ## Castles
 
 A castle a town holds stands with its side like a held city. It counts half a city's land, with its garrison, as a castle does for a rival realm.
+
+## Money for peace
+
+A peace can carry money (`WarPayments`, rules in `WarPayRules`, world data `primordia_war_payments`: From, To, Daily, Left, Missed).
+
+- **Buying it.** When a town is behind in the war and the other side would not grant peace for nothing, its chief names a price: a sum
+  a day for 25 days. Only the leader can agree, on a second page that shows the sum, the total and what a miss means. The sum is fixed
+  there and never worked out again.
+- **Being paid.** A side that offers peace while it is behind pays the town whose leader accepts, out of its cities' market purses.
+  On a dawn when the purses hold less, the town gets what there is. Nothing is minted.
+- **Where it goes.** What a town pays goes into that side's market purses, shared between its cities, so it can be traded back.
+- **Days played.** A dawn with nobody of the town's side here is no day of it: nothing falls due and nothing is missed.
+- **Missing.** A dawn with a member here and too little in the fund is a miss; the day's sum stays owed. The town is told the day
+  before when the fund will not cover the next one. After 2 misses the truce of that peace is over. That is no war by itself.
+- **Paying off.** Whoever may spend the fund can pay the rest at once at the chief.
+- **Allies.** The town whose leader agreed pays; its allies are told. Nothing is ever taken from a town whose leader did not agree.
+- **The sum.** 5, 10 or 15 percent of what the town takes in a day from trade and works (never counted lower than the smallest city's
+  purse), by how far behind it is in the war's tally, times 0.35.
+
+Not yet: money between two sides of players.
