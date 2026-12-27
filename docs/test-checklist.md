@@ -1060,7 +1060,7 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
-  - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
+  - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
 - [ ] Fight your way to the square.
   - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
 - [ ] Beat the governor, then hold the bell rope for 5 seconds.

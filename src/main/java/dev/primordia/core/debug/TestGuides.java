@@ -260,7 +260,7 @@ public final class TestGuides {
                     "Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.",
                     List.of(step("Use the War Banner, press Build and order Ladders.", "A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready."),
                             step("Sound the assault at the banner.", "The bell rings, the gates close and a 15 minute clock starts."),
-                            step("Use a ladder on the outer face of the wall, away from gates and towers.", "It goes up to the top. A guard nearby comes to push it off."),
+                            step("Use a ladder on the outer face of the wall, away from gates and towers.", "It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off."),
                             step("Fight your way to the square.", "Your party fights beside you. Three waves come, and the bar at the top fills as you beat them."),
                             step("Beat the governor, then hold the bell rope for 5 seconds.", "The city joins your town as Occupied.")),
                     List.of(new Shortcut("Camp ready", "test town camp", "The assault can be sounded now"), GOD, new Shortcut("Heal all", "test heal", "You and your companions"),

@@ -423,6 +423,10 @@ public final class Sieges {
         final Map<UUID, dev.primordia.core.civ.war.Squad> who = new LinkedHashMap<>();
         /** The besiegers' own troops in the city (memory-only: they are a record again when it ends). */
         final Stormers stormers = new Stormers();
+        /** Those of a large garrison who wait to step in (memory-only: the garrison is raised afresh after a restart). */
+        final Reserves reserves = new Reserves();
+        /** Which way in each defender holds (memory-only). */
+        final LaneGuards.Mind mind = new LaneGuards.Mind();
         final List<UUID> attackers = new ArrayList<>();
         final List<CityEngines.Engine> engines = new ArrayList<>();
         final int[] winch = new int[4];
@@ -1011,7 +1015,12 @@ public final class Sieges {
         Harbours.chain(level, s, g, n);
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
-        if (storm) n.stormers.tick(level, s, g, n, t, attackers);
+        Ways ways = storm ? Ways.of(level, s, g, n, now) : null;
+        if (storm) n.stormers.tick(level, s, g, n, t, attackers, ways);
+        if (storm && n.spawned && !still) {
+            n.reserves.tick(level, c, g, n);
+            LaneGuards.tick(level, s, g, n, ways, attackers);
+        }
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
@@ -1120,6 +1129,18 @@ public final class Sieges {
         setGate(level, c, g, gate, false);
         level.playSound(null, BlockPos.containing(g.face(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.6f);
         tell(level.getServer(), t, Notify.text("civ.sieges.gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** The defenders drop the bars of a gate that was opened from inside. */
+    static void shutAgain(ServerLevel level, Siege s, Geo g, Night n, SiegeRules.Gate gate) {
+        RivalCity c = RivalCityData.get(level.getServer()).get(s.city).orElse(null);
+        if (c == null) return;
+        s.open[gate.ordinal()] = false;
+        n.winch[gate.ordinal()] = 0;
+        setGate(level, c, g, gate, true);
+        Data.get(level.getServer()).setDirty();
+        level.playSound(null, BlockPos.containing(g.face(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.9f);
+        TownSavedData.get(level.getServer()).get(s.town).ifPresent(t -> tell(level.getServer(), t, Notify.text("civ.sieges.gate_shut", gate.name().toLowerCase(java.util.Locale.ROOT), c.name()).withStyle(ChatFormatting.RED)));
     }
 
     /** The same for a gate in a Builder city's inner wall. */
@@ -1453,9 +1474,17 @@ public final class Sieges {
         return CityGuards.watches(e);
     }
 
-    /** Two defenders of one city. */
+    /** Whether it is one of the troops a party brought into tonight's assault on some city. */
+    public static boolean storms(CreatureEntity e) {
+        for (Night n : nights.get().values()) if (n.stormers.has(e)) return true;
+        return false;
+    }
+
+    /** Two defenders of one city, or two of the troops who attack it. */
     public static boolean together(CreatureEntity a, CreatureEntity b) {
-        return CityGuards.together(a, b);
+        if (CityGuards.together(a, b)) return true;
+        for (Night n : nights.get().values()) if (n.stormers.has(a) && n.stormers.has(b)) return true;
+        return false;
     }
 
     /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */
@@ -1684,7 +1713,7 @@ public final class Sieges {
     }
 
     /** A free spot inside a gate, in reach of its winch. */
-    private static Vec3 overTheWall(ServerLevel level, ServerPlayer p, Geo g, SiegeRules.Gate gate) {
+    static Vec3 overTheWall(ServerLevel level, LivingEntity p, Geo g, SiegeRules.Gate gate) {
         Vec3 w = g.winch(gate, g.ring());
         for (int in = 1; in <= 3; in++) for (int side = 0; side <= 2; side++) {
             Vec3 mid = g.face(gate, 0);
@@ -1832,6 +1861,20 @@ public final class Sieges {
     /** The besiegers' own troops who are in the city. */
     public static List<CreatureEntity> forTestsStormers(UUID city) {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
+    }
+
+    /** Whether the besiegers' troops have been sent in, and whether they have given up. */
+    public static boolean forTestsSentIn(UUID city) {
+        return nights.get().get(city).stormers.sentIn();
+    }
+
+    public static boolean forTestsBeaten(UUID city) {
+        return nights.get().get(city).stormers.beaten();
+    }
+
+    /** The way in that a defender holds: "gate/NORTH", "breach", "ladder/..", "tower/..", or nothing. */
+    public static String forTestsHolds(UUID city, CreatureEntity guard) {
+        return LaneGuards.holds(nights.get().get(city), guard.getUUID());
     }
 
     /** The chief has yielded and the bell rope is held. */
