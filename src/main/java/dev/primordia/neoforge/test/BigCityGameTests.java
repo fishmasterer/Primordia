@@ -168,8 +168,10 @@ public final class BigCityGameTests {
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         RivalCity stands = new RivalCity(UUID.randomUUID(), "Stoodham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.BUILDER, dim, at.getX() + 900, 70, at.getZ(), 1, 1,
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        Rings before = data.rings(); // other tests' cities may have settled the wide ones
         data.put(unseen);
         data.put(stands);
+        data.forTestsRings(null);
         try {
             BigCities.forTestsOn(false);
             helper.assertTrue(BigCities.forTestsSettle(level, unseen) == unseen, "While big cities are off nothing is asked");
@@ -191,6 +193,7 @@ public final class BigCityGameTests {
             helper.assertTrue(!again, "and it stays as it was settled");
         } finally {
             BigCities.forTestsOn(true);
+            data.forTestsRings(before);
             RivalCityWorld.forget(server, unseen.id());
             RivalCityWorld.forget(server, stands.id());
         }
