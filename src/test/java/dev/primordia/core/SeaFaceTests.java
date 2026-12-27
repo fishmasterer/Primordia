@@ -8,7 +8,6 @@ import dev.primordia.core.look.ArtLookup;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.PartArt;
 import dev.primordia.core.look.SeaFace;
-import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.tidepool.SwimParts;
 
 import java.util.ArrayList;
@@ -21,13 +20,10 @@ import java.util.UUID;
 final class SeaFaceTests {
     private SeaFaceTests() {}
 
-    /** Shown by the hide of the body itself, so they have nothing to draw ({@code Hide}). */
-    private static final Set<String> HIDES = Set.of("primordia:body_fur", "primordia:body_shell");
-
     static void run() {
         var art = RealParts.art();
         Set<String> bare = new TreeSet<>();
-        for (String id : RealParts.ALL.keySet()) if (!HIDES.contains(PartTiers.baseOf(id)) && art.get(id).isEmpty()) bare.add(id);
+        for (String id : RealParts.ALL.keySet()) if (art.get(id).isEmpty()) bare.add(id);
         CoreTests.check("Every part has a drawing, not a plain box: " + bare, bare.isEmpty());
 
         Set<String> swim = new TreeSet<>(SwimParts.UNLOCK_STEP.keySet());

@@ -1,6 +1,6 @@
 """More of the finer creature parts (see fine.py, which writes them): the parts of the sea. The jet fin, cilia, spark gland, ink
-sac, snout barb, sucker mouth and Old One's crest, and the mouths a small swimmer wears in place of the land ones: a part whose
-folder ends in _sea is worn by a body that swims and has no limbs (core/look/SeaFace.java)."""
+sac, snout barb, sucker mouth and Old One's crest, the mouths a small swimmer wears in place of the land ones: a part whose
+folder ends in _sea is worn by a body that swims and has no limbs (core/look/SeaFace.java); and the coat and the shell."""
 from fine import *  # noqa: F401,F403
 from fine_crests import web, WEB
 from fine_mouths import curve, older
@@ -176,4 +176,35 @@ def old_ones_crest():
     finish(s.p, "DETAIL", 0.3, "head", 0.7, 0, False, min_w=64, glow=True); grain("old_ones_crest")
 
 
-ALL = [mouth_basic_sea, mouth_fangs_sea, mouth_filter_sea, mouth_sucker, fin_jet, cilia, spark_gland, ink_sac, snout_barb, old_ones_crest]
+def body_fur():
+    """A coat: thick fur over the back in overlapping rows, locks hanging down both flanks and a line of hackles on the spine."""
+    s = Sculpt("body_fur", limb("fur", 51))
+    s.box("socket", (-6, -1.6, -11), (12, 3, 22)); s.box("socket", (-4, 0.4, -10), (8, 2, 20))
+    for i, z in enumerate((-9, -3, 3)):                                                    # each row lies over the one behind it
+        b = s.bone(f"row{i}", "socket", pivot=(0, 1, z), rot=(-7, 0, 0)); s.box(b, (-6.5 + i * 0.4, -0.2, z), (13 - i, 2, 7))
+        s.plane(b, (-6.5 + i * 0.4, -2.2, z + 7.05), (13 - i, 4, 0), locks(13 - i, 4, 52 + i), FRILL)
+    for x in (1, -1):
+        for k, (dx, h) in enumerate(((6.2, 8), (6.9, 5))): mane(s, "socket", (x * dx, 1 + k * 0.6, -11), 22, h, 56 + k + x, True, rot=(0, 0, x * (12 + k * 14)), pivot=(x * dx, 1, 0))
+    sheet(s, "socket", 0, 1.6, -11, 24, 7, [(0.5 + i * 3.1, 0, 52, 6 - (i % 2) * 1.5, 2.6, -24) for i in range(7)], tip="s", at=0.5)
+    s.clip("brace", 1.0, {f"row{i}": [(0, [0, 0, 0]), (0.2, [-9, 0, 0]), (0.8, [-9, 0, 0]), (1, [0, 0, 0])] for i in range(3)})
+    finish(s.p, "BODY", 0.2, "back", 0.5, 0, False, min_w=64); grain("body_fur")
+
+
+def body_shell():
+    """A tortoise's shell: a dome of big plates with dark seams between them and growth rings in each, and a pale rim that flares."""
+    s = Sculpt("body_shell", limb("smooth", 53))
+
+    def scute(c):
+        if abs(c.n[1]) < 0.5: return (c.tone + (1.2 if (c.z if abs(c.n[0]) > 0.5 else c.x) % 6 < 1 else 0), A) if c.fy < c.fh - 1 else (3.2, A)
+        if c.n[1] < 0: return (3, D)
+        u, v = min(c.x % 6, 6 - c.x % 6), min(c.z % 6, 6 - c.z % 6); d = min(u, v)
+        return (2.6, A) if d < 1 else (1.4, A) if d < 2 else (0.5, A)
+    rim = lambda c: ramp(BONE, c.tone * 0.9 + (0.9 if (c.z if abs(c.n[0]) > 0.5 or abs(c.n[1]) > 0.5 and c.fw < 4 else c.x) % 4 < 1 else 0))
+    s.box("socket", (-7, -2, -11), (14, 3, 22)); s.box("socket", (-7.5, 0.6, -10.5), (15, 2, 21), mat=scute)
+    s.box("socket", (-6.5, 2.4, -9), (13, 2, 18), mat=scute); s.box("socket", (-5, 4.2, -7), (10, 2, 14), mat=scute); s.box("socket", (-3, 5.8, -4), (6, 1, 9), mat=scute)
+    for x in (1, -1): s.box("socket", (x * 8 - 1.5, -0.6, -10), (3, 2, 20), mat=rim, rot=(0, 0, -x * 24), pivot=(x * 7.5, 0.6, 0))
+    for z in (1, -1): s.box("socket", (-6, -0.4, z * 11 - 1), (12, 2, 2), mat=rim, rot=(z * 20, 0, 0), pivot=(0, 0.6, z * 10.5))
+    finish(s.p, "BODY", 0.2, "back", 0.5, 0, False, min_w=64); grain("body_shell")
+
+
+ALL = [mouth_basic_sea, mouth_fangs_sea, mouth_filter_sea, mouth_sucker, fin_jet, cilia, spark_gland, ink_sac, snout_barb, old_ones_crest, body_fur, body_shell]
