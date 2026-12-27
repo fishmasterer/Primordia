@@ -7,6 +7,7 @@ import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -232,9 +233,14 @@ public final class Weapons {
     public static Weapon win(MinecraftServer server, UUID player, int tier, String from) {
         var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
         Design d = CarvingRules.prize(tier, book(server, player).known(), random);
-        Weapon w = new Weapon(UUID.randomUUID(), d, CarvingRules.prizeQuality(d, random), from, true, Optional.empty());
+        return win(server, player, d, CarvingRules.prizeQuality(d, random), from);
+    }
+
+    /** The same for a weapon that was settled beforehand. */
+    public static Weapon win(MinecraftServer server, UUID player, Design d, Quality q, String from) {
+        Weapon w = new Weapon(UUID.randomUUID(), d, q, from, true, Optional.empty());
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        change(server, player, b -> b.won(w, p == null ? tier : openTier(p), random), "won", w.id());
+        change(server, player, b -> b.won(w, p == null ? d.topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), "won", w.id());
         if (p != null) Notify.event(p, "tribe", book(server, player).weapon(w.id()).isPresent() ? "weapon.won" : "weapon.won_full", w.title(), from);
         return w;
     }
