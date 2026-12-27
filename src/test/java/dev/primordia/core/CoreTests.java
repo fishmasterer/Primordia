@@ -227,6 +227,7 @@ public final class CoreTests {
         EditorDragTests.run();
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
+        ApexLookTests.run();
         VoiceTests.run();
         PlacesTests.run();
         RemainsTests.run();
@@ -1207,9 +1208,9 @@ public final class CoreTests {
         boolean red = true;
         for (var k : dev.primordia.core.companion.MoveRules.Kind.values())
             red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE
-                    || k == dev.primordia.core.companion.MoveRules.Kind.FURY || k == dev.primordia.core.companion.MoveRules.Kind.PULL
+                    || k == dev.primordia.core.companion.MoveRules.Kind.FURY || k == dev.primordia.core.companion.MoveRules.Kind.PULL || k == dev.primordia.core.companion.MoveRules.Kind.FURROW
                     || dev.primordia.core.companion.MoveRules.breaksGuard(k));
-        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases and the pull glint red", red);
+        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull and the furrow glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
@@ -2202,6 +2203,9 @@ public final class CoreTests {
         check("fossil parts take about 6-11 hours to collect (" + fossilHours + ")", fossilHours >= 6 && fossilHours <= 11);
         int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
         check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
+        // The five parts that let a body live in another element are dear on purpose (docs/elements.md) and have prices of their own.
+        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80);
+        boolean dear = true;
         // Part prices track complexity: all parts about 2,000 DNA, a full 100-complexity body 500 to 700 (0.8.1).
         boolean fair = true;
         int total = 0;
@@ -2212,6 +2216,8 @@ public final class CoreTests {
                 String json = java.nio.file.Files.readString(f);
                 if (planetPart(json) || json.contains("parts/kit_home_")) continue; // so is a home body: a form, free and not found, // a planet's family is Voyage's reward, outside the home world's DNA budget
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
+                Integer organ = organs.get(f.getFileName().toString());
+                if (organ != null) { dear &= cost == organ && cost > 9 * c; continue; }
                 total += cost;
                 if (json.contains("\"starter\"")) continue;
                 double ratio = cost / (double) c;
@@ -2222,6 +2228,7 @@ public final class CoreTests {
         } catch (java.io.IOException e) {
             fair = false;
         }
+        check("a part for another element costs more than 9 DNA per complexity point", dear);
         check("every found part costs 5-9 DNA per complexity point", fair);
         check("all tier I parts together cost about 4,100 DNA (" + total + ")", total >= 3650 && total <= 4400); // brief O: spark gland, ink sac, sucker mouth, cilia, the Old One's crest; 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
@@ -3360,10 +3367,10 @@ public final class CoreTests {
                 && Math.abs(dev.primordia.core.part.PartTiers.power(2) - 1.2) < 1e-9 && dev.primordia.core.part.PartTiers.power(9) == dev.primordia.core.part.PartTiers.power(dev.primordia.core.part.PartTiers.MAX)
                 && Math.abs(dev.primordia.core.part.PartTiers.power(4) - 1.6) < 1e-9);
 
-        // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec).
+        // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec), nor do gills, lungs, slime and lures: a body has them or it hasn't.
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|lure_light)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {
@@ -3651,7 +3658,9 @@ public final class CoreTests {
                 dev.primordia.core.companion.Shot.QUILLS.ability, dev.primordia.core.companion.Shot.ACID.ability,
                 dev.primordia.core.companion.Shot.BEAM.ability, dev.primordia.core.companion.Shot.RAIL.ability,
                 dev.primordia.core.companion.Shot.STUN.ability, dev.primordia.core.companion.Shot.SPARKS.ability,
-                dev.primordia.core.companion.Abilities.STUN_TOUCH, dev.primordia.core.companion.EarthThrow.ABILITY);
+                dev.primordia.core.companion.Abilities.STUN_TOUCH, dev.primordia.core.companion.EarthThrow.ABILITY,
+                dev.primordia.core.companion.Abilities.GILLS, dev.primordia.core.companion.Abilities.LUNGS, dev.primordia.core.companion.Abilities.SLIME_SKIN,
+                dev.primordia.core.companion.Abilities.LIDDED_EYES, dev.primordia.core.companion.Abilities.GLOW, dev.primordia.core.companion.Abilities.ECHO);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

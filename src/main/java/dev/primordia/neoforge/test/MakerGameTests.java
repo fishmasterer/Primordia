@@ -588,22 +588,9 @@ public class MakerGameTests {
         }
     }
 
-    /** A mock player is never ticked and never answers that it arrived, so it stays unhurtable after a door: undo that. */
-    private static void ready(ServerPlayer m) {
-        m.hasChangedDimension();
-        m.getAbilities().invulnerable = false; // a mock player plays as if in creative
-        try {
-            var f = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
-            f.setAccessible(true);
-            f.setInt(m, 0);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     private static void afterTheDoor(GameTestHelper helper, ShipyardGameTests.Yard y, ServerPlayer p, Voids.CorsairEntity c, int plot, java.util.List<ServerPlayer> mates) {
         var server = y.level.getServer();
-        for (ServerPlayer m : mates) ready(m);
+        for (ServerPlayer m : mates) TestPlayers.ready(m);
         float mateHealth = mates.get(0).getHealth();
             mates.get(0).hurt(y.level.damageSources().playerAttack(p), 6);
             helper.assertTrue(mates.get(0).getHealth() == mateHealth, "Players don't hurt players aboard");
@@ -618,7 +605,7 @@ public class MakerGameTests {
                     "A fall throws them out at half health with all they carry: alive " + mates.get(1).isAlive() + ", " + mates.get(1).getHealth() + ", plot "
                             + dev.primordia.neoforge.voyage.Interiors.plotOf(mates.get(1)) + ", diamond " + mates.get(1).getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)));
             helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnter(mates.get(1), c), "They may go back once");
-            ready(mates.get(1));
+            TestPlayers.ready(mates.get(1));
             mates.get(1).hurt(y.level.damageSources().genericKill(), 1000);
             helper.assertTrue(dev.primordia.neoforge.voyage.Boarding.forTestsEnterRefusal(mates.get(1), c).orElse("").equals("voyage.board.fell_twice"), "Not twice");
 

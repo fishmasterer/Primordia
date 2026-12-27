@@ -7,6 +7,68 @@ If something else happens, press U, then Show, then Bug report, and say which st
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.41.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Shaping weapons
+
+Weapons for your arms, made of four pieces in the editor.
+
+**Set it up:** A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.
+
+- [ ] Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.
+  - **Should happen:** The weapon changes as you pick, and each number says what it was.
+- [ ] Press Try it, and put diamond on the post.
+  - **Should happen:** Your creature hits the post. Pierce loses less to armour than Cut.
+- [ ] Press Make, then Make it, then Wear it.
+  - **Should happen:** It says how well it came out. Your arms have the weapon in the world too, and your plain blows hit harder with an empty hand.
+- [ ] Press a dark piece of tier II. Then open Yours and take a weapon apart.
+  - **Should happen:** The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in.
+- [ ] Beat a raid on your tribe, or a rival chief for the first time.
+  - **Should happen:** A message says you won a weapon. It is under Yours.
+
+### Your troops and party
+
+Troops at home and on the road are stacks on one screen, as in Bannerlord.
+
+**Set it up:** A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.
+
+- [ ] Press the Party key (O).
+  - **Should happen:** The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows.
+- [ ] Click the arrow on a row, then try it with Shift and Ctrl held.
+  - **Should happen:** One, five or all of them move across, and the numbers at the bottom change.
+- [ ] Click a gold arrow, then press Done.
+  - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you.
+- [ ] Walk 100 blocks away and use one of those troops.
+  - **Should happen:** The Party screen opens with orders on the left: follow, camp or go home.
+- [ ] Press Next dawn.
+  - **Should happen:** The party has eaten, and wages have left the town's fund.
+
+### Recruiting
+
+Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
+
+**Set it up:** A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.
+
+- [ ] Use the city's chief and choose Recruits.
+  - **Should happen:** Four people of the city are on the left, each with three places. Your party is on the right.
+- [ ] Click some recruits, then point at the numbers below.
+  - **Should happen:** They show green in your party. The fund and the wages show what will change.
+- [ ] Press Recruit.
+  - **Should happen:** The fund pays, their places are empty, and a banner bearer with your troops walks behind you.
+- [ ] Press Troops, click one of the tree and press an arrow by the title.
+  - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
+- [ ] Press Back and Cancel, press Next dawn and ask the chief again.
+  - **Should happen:** Each of the four has found one new recruit.
+
 ## 0.39.0
 
 ### Every time

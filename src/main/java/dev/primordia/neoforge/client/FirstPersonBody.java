@@ -22,6 +22,8 @@ import java.util.List;
 public final class FirstPersonBody {
     private FirstPersonBody() {}
 
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(PartDataLoader.INSTANCE);
+
     /** Seconds for the idle sway, kept small enough to stay smooth. */
     private static double seconds() {
         return (net.minecraft.Util.getMillis() % 3_600_000L) / 1000.0;
@@ -36,7 +38,7 @@ public final class FirstPersonBody {
                               PoseStack poseStack, MultiBufferSource buffers, int light) {
         var entry = CreatureLooks.get(genome, rig);
         CreatureLook look = entry.look();
-        PartPlacement arm = FirstPersonLook.armOf(look, PartDataLoader.INSTANCE), mouth = arm != null ? null : FirstPersonLook.mouthOf(look, PartDataLoader.INSTANCE);
+        PartPlacement arm = FirstPersonLook.armOf(look, PARTS), mouth = arm != null ? null : FirstPersonLook.mouthOf(look, PARTS);
         List<OrientedBox> boxes = arm != null ? FirstPersonLook.arm(look, arm, swing, seconds())
                 : mouth != null ? FirstPersonLook.mouth(look, mouth, swing, seconds()) : List.of();
         if (boxes.isEmpty()) return; // a part without art of its own: a clear view beats a stand-in shape

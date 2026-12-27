@@ -3013,13 +3013,11 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.GuardPosts.getUpNow(c.getUUID());
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsTick(server);
         helper.assertTrue(!c.isDowned() && Math.abs(c.getHealth() - c.getMaxHealth() * 0.5) < 1, "Up again at half health: " + c.getHealth());
-        // It serves in the Barracks' squad, so its next fall that night takes it out of the fight and doesn't kill it (docs/squads.md).
+        // It is a citizen on guard duty and no troop of the garrison, so its next fall that night is its last (docs/squads.md).
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.goesDown(c), "A citizen on guard goes down only once a night");
         c.invulnerableTime = 0;
         c.hurt(level.damageSources().generic(), Float.MAX_VALUE);
-        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
-        helper.assertTrue(c.isAlive() && c.isDowned() && !dev.primordia.neoforge.civ.war.GuardPosts.waitingToGetUp(c.getUUID()), "It gets up only once a night");
-        dev.primordia.neoforge.civ.war.Garrisons.forget(server, town.id());
-        helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.goesDown(c), "A guard in no squad goes down only once a night");
+        helper.assertTrue(!c.isAlive(), "and the next fall kills it");
 
         // The bell sounds the alarm.
         helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.alarmed(server, town.id()), "No alarm yet");

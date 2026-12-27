@@ -1,0 +1,98 @@
+package dev.primordia.core.weapon;
+
+import dev.primordia.core.weapon.Piece.Slot;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.random.RandomGenerator;
+
+/** What making and taking apart cost, give and teach, and what weapons a fight gives (docs/weapon-parts.md). */
+public final class CarvingRules {
+    private CarvingRules() {}
+
+    public static final int TRIBE_TIER = 2, TOWN_TIER = 3, CITY_WON_TIER = 4;
+
+    // ---- skill and stamina --------------------------------------------------------------------------------------
+
+    /** Everyone has carved a little by the time they lead a tribe: a first claw usually comes out plain. */
+    public static final double FIRST_SKILL = 20, MAX_SKILL = 100;
+    /** Skill for each point learned, less and less toward this much. */
+    private static final double SKILL_STEP = .2, SKILL_TOWARD = 120;
+    public static final int SALVAGE_STAMINA = 10;
+
+    public static double skillAfter(double skill, double points) {
+        return Math.min(MAX_SKILL, SKILL_TOWARD - (SKILL_TOWARD - skill) * Math.exp(-SKILL_STEP * points / 100));
+    }
+
+    public static double maxStamina(double skill) { return 100 + 1.5 * skill; }
+
+    public static int makeStamina(Design d) { return 10 + 5 * (d.topTier() - 1); }
+
+    /** What {@code ticks} at home give back: all of it over a day. */
+    public static double rest(double skill, long ticks) { return maxStamina(skill) * ticks / 24000; }
+
+    // ---- materials ----------------------------------------------------------------------------------------------
+
+    public static final int CHARCOAL = 1;
+
+    /** Two of its material for the blade, one for each other piece, and three bones to bind it. */
+    public static Map<Material, Integer> cost(Design d) {
+        Map<Material, Integer> out = new EnumMap<>(Material.class);
+        out.put(Material.BONE, 3);
+        for (Piece p : d.pieces()) if (p != Piece.NO_SPUR) out.merge(Material.of(p.tier), p.slot == Slot.BLADE ? 2 : 1, Integer::sum);
+        return out;
+    }
+
+    /** What a weapon comes apart into. */
+    public static Map<Material, Integer> remains(Design d) {
+        Map<Material, Integer> out = new EnumMap<>(Material.class);
+        out.put(Material.BONE, 2);
+        if (d.topTier() > 1) out.put(Material.of(d.topTier()), 1);
+        return out;
+    }
+
+    // ---- learning -----------------------------------------------------------------------------------------------
+
+    /** Points it takes to learn a piece; none for the nine that everyone knows. */
+    public static int needed(Piece p) {
+        return switch (p.tier) {
+            case 1 -> 0;
+            case 2 -> 25;
+            case 3 -> 70;
+            default -> 160;
+        };
+    }
+
+    public static double pointsFromSalvage(Weapon w) { return 1 + (w.won() ? .11 : .02) * Weapon.worth(w.design()); }
+
+    public static double pointsFromMaking(Design d) { return 1 + .05 * Weapon.worth(d); }
+
+    // ---- prizes -------------------------------------------------------------------------------------------------
+
+    /**
+     * A design a foe of this tier would carry: its blade and most other pieces are of the tier, the rest one below. When it can, it has a
+     * piece of that tier that isn't {@code known}, so a prize teaches something.
+     */
+    public static Design prize(int tier, Set<Piece> known, RandomGenerator random) {
+        List<Piece> pieces = new ArrayList<>();
+        for (Slot slot : Slot.values()) {
+            int t = slot == Slot.BLADE || random.nextInt(3) > 0 ? tier : Math.max(1, tier - 1);
+            pieces.add(pick(Piece.of(slot).stream().filter(p -> p.tier == t).toList(), random));
+        }
+        Design d = new Design(pieces.get(0), pieces.get(1), pieces.get(2), pieces.get(3));
+        if (known.containsAll(d.pieces())) {
+            List<Piece> lacking = java.util.Arrays.stream(Piece.values()).filter(p -> p.tier == tier && !known.contains(p)).toList();
+            if (!lacking.isEmpty()) d = d.with(pick(lacking, random));
+        }
+        for (Slot slot : Slot.values()) d = d.withSize(slot, Design.MIN_SIZE + random.nextInt(Design.MAX_SIZE - Design.MIN_SIZE + 1));
+        return d;
+    }
+
+    /** A foe's weapon is as good as someone whose skill matches it would make. */
+    public static Quality prizeQuality(Design d, RandomGenerator random) { return Quality.roll(Quality.difficulty(d), d, random); }
+
+    static <T> T pick(List<T> from, RandomGenerator random) { return from.get(random.nextInt(from.size())); }
+}

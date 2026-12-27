@@ -60,11 +60,6 @@ public final class SquadRules {
         return s.withUnpaid(s.unpaid() + 1);
     }
 
-    /** Whether it has gone without for so long that it stands down. */
-    public static boolean standsDown(Squad s) {
-        return s.unpaid() >= SquadTuning.now().unpaidDays();
-    }
-
     // ---- learning ---------------------------------------------------------------------------------------------------
 
     /** Days of drill at once, by the level of the squad's Barracks and whether a leader who is good at guarding drills it. */
@@ -78,10 +73,10 @@ public final class SquadRules {
         return learnt(s, Math.max(0, fit) * Math.max(0, days) * each);
     }
 
-    /** It learnt so much; one with nobody in it learns nothing. */
+    /** They learnt so much, up to what raises every one of them. A stack with nobody in it learns nothing, and none forgets what it had beyond that. */
     public static Squad learnt(Squad s, double xp) {
-        long n = Math.round(Math.max(0, xp));
-        return s.size() == 0 || n == 0 ? s : s.withXp((int) Math.min(Integer.MAX_VALUE, s.xp() + n));
+        long n = Math.round(Math.max(0, xp)), most = Math.max(s.xp(), needs(s));
+        return s.size() == 0 || n == 0 ? s : s.withXp((int) Math.min(most, s.xp() + n));
     }
 
     /** What a soldier's tier counts for in a blow, whether it deals it or takes it. */
@@ -110,31 +105,23 @@ public final class SquadRules {
 
     // ---- upgrades ---------------------------------------------------------------------------------------------------
 
-    /** What a squad has to learn at this rank for the next one; 0 for the last. A small squad needs as much as a full one, so nobody is sent home to learn faster. */
-    public static int needs(Rank r) {
-        return SquadTuning.now().size() * r.lesson();
+    /** What all of them together have to learn for the next rank; 0 for the last. */
+    public static int needs(Squad s) {
+        return s.size() * s.rank().lesson();
     }
 
-    /** Whether it has learnt enough to be upgraded, and there is something to become. Nothing happens until its town does it. */
+    /** How many of them have learnt enough to be raised, if there is something to become. Nothing happens until their town does it. */
+    public static int raises(Squad s) {
+        return s.rank().lesson() == 0 || s.troop().filter(t -> !t.into().isEmpty()).isEmpty() ? 0 : Math.min(s.size(), s.xp() / s.rank().lesson());
+    }
+
     public static boolean ready(Squad s) {
-        return s.size() > 0 && s.troop().filter(t -> !t.into().isEmpty()).isPresent() && s.xp() >= needs(s.rank());
-    }
-
-    /** The squad as one of the troops its own can become, for good. What it learnt beyond that it keeps. */
-    public static Squad upgraded(Squad s, Troop to) {
-        return s.withXp(s.xp() - needs(s.rank())).withTroop(to);
+        return raises(s) > 0;
     }
 
     /** What one member's better parts cost to go up to {@code r}, before the money scale: half of what such a soldier's hire is more. */
     public static double cost(Rank r) {
         return r == Rank.LEVY ? 0 : (r.hire() - Rank.at(r.tier() - 1).hire()) / 2 * SquadTuning.now().hire();
-    }
-
-    /** What a newcomer to a squad of this rank costs, who catches up on everything the others were given. */
-    public static double newcomerCost(Rank r) {
-        double n = 0;
-        for (Rank x : Rank.values()) if (x.compareTo(r) <= 0) n += cost(x);
-        return n;
     }
 
     /** The Barracks level an upgrade to this rank takes. */
@@ -217,23 +204,5 @@ public final class SquadRules {
     public static Squad healed(Squad s, long day) {
         List<Long> still = s.stillHurt(day);
         return still.size() == s.hurt().size() ? s : s.withHurt(still);
-    }
-
-    // ---- filling up -------------------------------------------------------------------------------------------------
-
-    /** Members who join it over {@code days}, of {@code willing} who could. */
-    public static int joins(Squad s, int willing, int days) {
-        return Math.max(0, Math.min(willing, Math.min(SquadTuning.now().refill() * Math.max(0, days), SquadTuning.now().size() - s.size())));
-    }
-
-    /** The squad after that. */
-    public static Squad refilled(Squad s, int willing, int days) {
-        int n = joins(s, willing, days);
-        return n == 0 ? s : s.withSize(s.size() + n);
-    }
-
-    /** The most of a town's citizens who may serve at once. */
-    public static int most(int citizens) {
-        return (int) Math.floor(Math.max(0, citizens) * SquadTuning.now().mostShare());
     }
 }

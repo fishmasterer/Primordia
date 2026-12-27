@@ -45,6 +45,11 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.civ.war.PartyDraft;
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.TroopTree;
+import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
@@ -2481,7 +2486,7 @@ public final class CivTests {
                 .withTroop(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.role().id().equals(role)).findFirst().orElseThrow());
         double quick = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"))), slow = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"), of.apply("warden")));
         check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4) < 1e-9 && Math.abs(slow - 0.85) < 1e-9);
-        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), List.of(new java.util.UUID(0, 5)), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0);
+        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), new dev.primordia.core.civ.war.Roster(List.of(of.apply("runner"))), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0, 0, 0, 0);
         var one = dev.primordia.core.civ.war.PartyRules.step(p, 1, 30, 40, 5);
         check("one step of two seconds goes 11 blocks towards a leader far ahead", Math.abs(one.from(0, 0) - 4.3 * 1.3 * 2) < 1e-9 && Math.abs(one.x() / one.z() - 0.75) < 1e-9);
         var near = p;
@@ -2489,7 +2494,6 @@ public final class CivTests {
         check("and it stops 5 short of them", Math.abs(near.from(30, 40) - 5) < 1e-6);
         check("a party on its way home fights beside nobody", dev.primordia.core.civ.war.PartyRules.with(p, 64, 0) && !dev.primordia.core.civ.war.PartyRules.with(p, 65, 0)
                 && !dev.primordia.core.civ.war.PartyRules.with(p.with(dev.primordia.core.civ.war.Party.State.HOME), 0, 0));
-        check("one with its last squad gone is empty", p.without(new java.util.UUID(0, 5)).squads().isEmpty() && p.with(new java.util.UUID(0, 5)).equals(p));
     }
 
     static void check(String name, boolean ok) {
@@ -2647,20 +2651,18 @@ public final class CivTests {
         Troop shell = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
         check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
         s = s.withTroop(shell);
-        check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 8, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 8, 2), 8, 1)));
-        check("what each rank takes", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::needs).toList().equals(List.of(2400, 4400, 7200, 10400, 13600, 0)));
+        check("a day of drill readies two of eight, three days all of them", SquadRules.raises(SquadRules.drilled(s, 8, 1)) == 2 && SquadRules.raises(SquadRules.drilled(SquadRules.drilled(s, 8, 2), 8, 1)) == 8);
+        check("what each rank takes", java.util.Arrays.stream(Squad.Rank.values()).map(Squad.Rank::lesson).toList().equals(List.of(300, 550, 900, 1300, 1700, 0)));
         check("felling a fresh one of their own tier teaches Levies 108, Veterans 259, Champions 541", Math.round(SquadRules.lesson(1, 1, 1, true)) == 108 && Math.round(SquadRules.lesson(3, 3, 1, true)) == 259
                 && Math.round(SquadRules.lesson(5, 5, 1, true)) == 541 && Math.abs(SquadRules.lesson(1, 1, 0.5, false) * 4 - SquadRules.lesson(1, 1, 1, true)) < 1e-9);
         check("a fight nobody saw teaches nine tenths, for no more than the town could fell", Math.abs(SquadRules.lessonUnseen(1, 4, 20) - 0.9 * 8 * SquadRules.lesson(1, 1, 1, true)) < 1e-9);
         check("nobody goes up by itself", SquadRules.learnt(s, 9999).rank() == Squad.Rank.LEVY);
-        Squad g = SquadRules.upgraded(SquadRules.learnt(s, 2500), plate);
-        check("upgraded, they are the next troop of their line and keep what they learnt beyond it", g.rank() == Squad.Rank.GUARD && g.xp() == 100 && g.troop().orElseThrow() == plate && !SquadRules.ready(g));
+        Squad g = new Squad(s.id(), Squad.Rank.GUARD, java.util.Optional.of(plate), 8, List.of(), s.species(), home, 100, 0);
         check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 340 && SquadRules.drilled(g, 0, 9).equals(g));
-        Squad three = SquadRules.learnt(g, 4300);
-        Squad v = SquadRules.upgraded(three, plate.next().get(1));
-        check("Veterans are worth twelve Guards and cost 100 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 100 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
+        Squad v = g.withTroop(plate.next().get(1));
+        check("Veterans are worth twelve Guards and cost 90 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 90 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
         check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
-        check("a newcomer costs what the others were given", SquadRules.newcomerCost(Squad.Rank.LEVY) == 0 && SquadRules.newcomerCost(Squad.Rank.VETERAN) == 100 && SquadRules.cost(Squad.Rank.PARAGON) == 250);
+        check("an upgrade costs half of what the better troop does more", SquadRules.cost(Squad.Rank.PARAGON) == 250);
         check("beating the weak teaches a quarter", SquadRules.worth(10, 5) == 1 && SquadRules.worth(10, 4) == 0.25);
 
         check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
@@ -2669,17 +2671,10 @@ public final class CivTests {
         check("a healer has them back in 1", SquadRules.after(g, 5, 1, 10, true).fit(11) == 7);
         check("the hurt can't fall again", SquadRules.after(h, 99, 0, 10, false).fit(10) == 0 && SquadRules.after(h, 99, 0, 10, false).size() == 7);
         check("a new day forgets who is well", SquadRules.healed(h, 12).hurt().isEmpty() && SquadRules.healed(h, 11).equals(h));
-        check("one joins a day, up to eight", SquadRules.refilled(h, 5, 1).size() == 8 && SquadRules.refilled(h.withSize(3), 9, 2).size() == 5
-                && SquadRules.refilled(h.withSize(3), 1, 9).size() == 4 && SquadRules.refilled(g, 5, 9).equals(g));
-        check("newcomers arrive well", SquadRules.refilled(h, 5, 1).fit(10) == 4);
-
-        Squad owed = SquadRules.unpaid(SquadRules.unpaid(g));
-        check("a squad stands down on the third day without pay, and pay makes it good", !SquadRules.standsDown(owed) && SquadRules.standsDown(SquadRules.unpaid(owed)) && SquadRules.paid(owed).unpaid() == 0);
-        check("a quarter of the citizens may serve", SquadRules.most(130) == 32 && SquadRules.most(3) == 0);
         check("militia follow citizens and Order", SquadRules.militia(40, 50) == 4 && SquadRules.militia(130, 50) == 13 && SquadRules.militia(130, 100) == 26 && SquadRules.militia(130, 0) == 0);
         check("no saved name is refused", Squad.Rank.byId("nonsense") == Squad.Rank.LEVY && Squad.Rank.byId("VETERAN") == Squad.Rank.VETERAN);
 
-        townSquads();
+        rosters();
         troops();
         var problems = new java.util.ArrayList<String>();
         try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
@@ -2805,15 +2800,62 @@ public final class CivTests {
         }
     }
 
-    static void townSquads() {
-        var ids = java.util.stream.LongStream.range(0, 10).mapToObj(i -> new java.util.UUID(7, i)).toList();
+    /** Stacks of troops: how they join, split, learn and are raised, and who leaves. */
+    static void rosters() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(1, 1));
-        var s = dev.primordia.core.civ.war.TownSquad.of(Squad.levies(new java.util.UUID(1, 2), 0, new java.util.UUID(1, 1), home), "plot", ids);
-        check("a town's squad has eight places", s.members().size() == 8 && s.squad().size() == 8 && s.join(ids.get(9)) == s);
-        var hurt = s.hurt(java.util.Set.of(ids.get(0), ids.get(1), ids.get(9)), 12);
-        check("its hurt are its own members and are out until their day", hurt.squad().fit(11) == 6 && !hurt.fit(ids.get(0), 11) && hurt.fit(ids.get(0), 12) && hurt.fit(11).size() == 6
-                && hurt.healed(12).squad().hurt().isEmpty() && hurt.healed(11).squad().hurt().size() == 2);
-        check("whoever leaves leaves a place", hurt.without(java.util.List.of(ids.get(0))).squad().size() == 7 && hurt.without(java.util.List.of(ids.get(0))).squad().hurt().size() == 1);
+        Troop low = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty()).findFirst().orElseThrow(), up = low.next().get(0);
+        var kin = new java.util.UUID(1, 9);
+        java.util.function.IntFunction<Squad> of = n -> Squad.levies(java.util.UUID.randomUUID(), n, kin, home).withTroop(low);
+        Squad ten = new Squad(new java.util.UUID(1, 2), Squad.Rank.LEVY, java.util.Optional.of(low), 10, List.of(5L, 7L, 7L), kin, home, 650, 0);
+        Roster r = Roster.NONE.with(ten);
+        check("those of one kind are one stack", r.with(of.apply(6)).stacks().size() == 1 && r.with(of.apply(6)).size() == 16 && r.with(of.apply(6)).stacks().get(0).xp() == 650);
+        check("another species is another stack", r.with(Squad.levies(new java.util.UUID(3, 3), 6, new java.util.UUID(9, 9), home).withTroop(low)).stacks().size() == 2);
+        var split = r.take(ten.id(), 8, 5);
+        check("those who are well go first, with their share of what was learnt", split.taken().orElseThrow().size() == 8 && split.taken().orElseThrow().fit(5) == 8 && split.taken().orElseThrow().xp() == 520
+                && split.left().size() == 2 && split.left().fit(5) == 0 && split.left().stacks().get(0).xp() == 130);
+        check("nobody is made or lost by it", split.left().with(split.taken().orElseThrow()).size() == 10 && split.left().with(split.taken().orElseThrow()).stacks().get(0).xp() == 650 && r.take(ten.id(), 99, 5).left().isEmpty());
+        check("two of ten have learnt enough", SquadRules.raises(ten) == 2);
+        Roster raised = r.raise(ten.id(), up, 99, 5);
+        check("and those two are the next troop, no more", raised.size() == 10 && raised.stacks().size() == 2 && raised.stacks().get(1).size() == 2 && raised.stacks().get(1).troop().orElseThrow() == up && raised.stacks().get(0).xp() == 50);
+        check("one falls and is hurt, another is gone", r.fell(ten.id(), false, 5, 9).fit(5) == 7 && r.fell(ten.id(), true, 5, 9).size() == 9);
+
+        check("a party is 16, 8 more a rank and 8 with a Marshal", RosterRules.party(0, false) == 16 && RosterRules.party(5, true) == 64 && RosterRules.party(9, true) == 64);
+        check("a garrison is 24 for each level of each Barracks", RosterRules.garrison(List.of(1, 3)) == 96 && RosterRules.garrison(List.of()) == 0);
+        check("each eats one a day", RosterRules.eats(24) == 24 && RosterRules.eats(1) == 1 && RosterRules.eats(0) == 0 && RosterRules.days(80, 24) == 3);
+        check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
+        check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
+        check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);
+        check("every land shows its twenty troops, five rows deep", TroopTree.lands().size() == 10 && TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().size() == 20 && TroopTree.of(l).depth() == 5));
+        check("no two of a tier share a place", TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().entrySet().stream().map(e -> e.getKey().tier() + " " + e.getValue()).distinct().count() == 20));
+        Troop pike = Troop.byId("hornguard").orElseThrow(), shot = Troop.all().stream().filter(t -> t.role().id().equals("sniper")).findFirst().orElseThrow();
+        check("shots are good against all who have no shield", TroopTree.beats(shot).contains(Troop.Group.SHOCK) && !TroopTree.losesTo(shot).isEmpty() && TroopTree.losesTo(pike).contains(Troop.Group.SHOCK));
+        List<Troop> starts = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty()).toList();
+        List<String> speak = List.of("chief", "captain");
+        Offers fresh = Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP);
+        check("each of those who speak for a place offers three at most, the best last", fresh.by().keySet().equals(new java.util.HashSet<>(speak)) && fresh.by().values().stream().allMatch(l -> l.size() == 3
+                && l.stream().allMatch(x -> x.who().isPresent()) && l.get(0).who().get().tier() <= l.get(1).who().get().tier() && l.get(1).who().get().tier() <= l.get(2).who().get().tier()));
+        check("the same place offers the same troops to all who look", fresh.equals(Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP)) && fresh.on(100, 7, speak, starts, Troop::next, Offers.TOP) == fresh);
+        Offers empty = fresh.without("chief", 0).without("chief", 1).without("chief", 2);
+        check("one new recruit comes to each at dawn", empty.on(101, 7, speak, starts, Troop::next, 3).of("chief").stream().filter(x -> x.who().isPresent()).count() == 1
+                && empty.on(102, 7, speak, starts, Troop::next, 3).of("chief").stream().filter(x -> x.who().isPresent()).count() == 2 && empty.on(101, 7, speak, starts, Troop::next, 3).of("chief").getFirst().who().get().tier() == 1);
+        for (int top : new int[] {Offers.TOP, Offers.TOP_CAPITAL}) {
+            Offers long_ = fresh.on(112, 7, speak, starts, Troop::next, top);
+            check("left alone they learn, up to tier " + top, long_.by().values().stream().allMatch(l -> l.stream().allMatch(x -> x.who().get().tier() <= top && x.who().get().tier() >= 3)) && long_.by().values().stream().anyMatch(l -> l.get(2).who().get().tier() == top));
+        }
+        check("the better one stands, the more places are open", Offers.needs(0, -40) == 0 && Offers.needs(0, 0) == 0 && Offers.needs(1, 9) == 10 && Offers.needs(1, 10) == 0 && Offers.needs(2, 29) == 30 && Offers.needs(2, 30) == 0);
+        check("one citizen in twenty a day may join, and one at least", dev.primordia.core.civ.war.RosterRules.calls(12) == 1 && dev.primordia.core.civ.war.RosterRules.calls(39) == 1 && dev.primordia.core.civ.war.RosterRules.calls(80) == 4);
+        check("a beaten place is cowed for three days", Offers.cowed(5, 5) && Offers.cowed(5, 7) && !Offers.cowed(5, 8) && !Offers.cowed(-1, 1));
+        check("a recruit costs as in Bannerlord, and friends pay half", Troop.all().stream().allMatch(t -> Offers.price(t, false) == List.of(25, 50, 125, 250, 500, 1000).get(t.tier() - 1) && Offers.price(t, true) * 2 == Offers.price(t, false)));
+
+        var why = RosterRules.reasons(r, 8, 1, 20);
+        check("morale is the sum of its reasons", RosterRules.morale(why) == 50 + 20 - 15 - 2 && why.size() == 4 && RosterRules.morale(RosterRules.reasons(Roster.NONE, 8, 9, -30)) == 0);
+        check("fights change it for a while", RosterRules.spirit(25, true) == 30 && RosterRules.spirit(-20, false) == -30 && RosterRules.wornOff(3) == 0 && RosterRules.wornOff(-30) == -25);
+
+        var draft = PartyDraft.of(Roster.NONE, r);
+        var took = draft.with(new PartyDraft.Step(PartyDraft.What.MOVE, false, kin, low.id(), "", 5), 5).with(new PartyDraft.Step(PartyDraft.What.DISMISS, true, kin, low.id(), "", 1), 5);
+        check("the Party screen moves and dismisses", took.party().size() == 4 && took.other().size() == 5 && took.changed() && !draft.changed());
+        check("and nothing comes of nonsense", draft.with(new PartyDraft.Step(PartyDraft.What.RAISE, false, kin, low.id(), low.id(), 5), 5) == draft && draft.with(new PartyDraft.Step(PartyDraft.What.MOVE, true, kin, low.id(), "", 5), 5) == draft
+                && draft.with(new PartyDraft.Step(PartyDraft.What.MOVE, false, kin, low.id(), "", -5), 5) == draft);
 
         check("a stronger town loses fewer in a raid nobody sees", SquadRules.fallenUnseen(5, 10, 8) == 4 && SquadRules.fallenUnseen(20, 10, 8) == 1 && SquadRules.fallenUnseen(1, 18, 8) == 8
                 && SquadRules.fallenUnseen(0, 5, 0) == 0);

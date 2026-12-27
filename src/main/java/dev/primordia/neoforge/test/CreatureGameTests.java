@@ -1062,7 +1062,7 @@ public final class CreatureGameTests {
             var r = def.unlock();
             if (def.id().contains(":kit_home_")) continue; // a home body is free in the editor's Body row (HomeBodies), never found
             helper.assertTrue(r.type() != UnlockRule.Type.NONE || !r.where().isEmpty(), def.id() + " can't be found anywhere"); // an apex part names its apex's biome
-            if (r.type() == UnlockRule.Type.FOSSIL) {
+            if (r.type() == UnlockRule.Type.FOSSIL && !r.where().equals(UnlockRule.AT_DAWN) && !r.where().equals(UnlockRule.DEEP_DOWN)) {
                 var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
                         net.minecraft.resources.ResourceLocation.parse(r.where()));
                 helper.assertTrue(biomes.getTag(tag).map(t -> t.size() > 0).orElse(false), def.id() + ": biome tag " + r.where() + " is empty");
@@ -1511,9 +1511,10 @@ public final class CreatureGameTests {
         boolean[] stunned = new boolean[1];
         helper.onEachTick(() -> {
             long now = helper.getTick();
+            if (toldAt[0] < 0) apex.spendMoves(dev.primordia.core.companion.MoveRules.Kind.FURROW, dev.primordia.core.companion.MoveRules.Kind.DUST_KICK); // only the charge is left to it
             if (apex.isWindingUp() && toldAt[0] < 0) {
                 toldAt[0] = (int) now;
-                helper.assertTrue(apex.combatKind() == dev.primordia.core.companion.MoveRules.Kind.CHARGE, "The apex's tell isn't its charge");
+                helper.assertTrue(apex.combatKind() == dev.primordia.core.companion.MoveRules.Kind.CHARGE, "The apex's tell isn't its charge but " + apex.combatKind());
                 apex.setNoAi(false); // a mob without AI can't move at all; from here on the charge owns its body
             }
             // After the aim locks the pig steps well aside and a wall goes up where it stood.

@@ -1,0 +1,49 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.lung_sac.idle": {
+   "animation_length": 3.2,
+   "bones": {
+    "left": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.40": [
+       0,
+       0,
+       9
+      ],
+      "3.20": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "right": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.40": [
+       0,
+       0,
+       -9
+      ],
+      "3.20": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "loop": true
+  }
+ }
+}

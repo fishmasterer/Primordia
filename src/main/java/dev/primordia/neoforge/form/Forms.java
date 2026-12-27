@@ -168,7 +168,8 @@ public final class Forms {
     // ---- sync --------------------------------------------------------------------------------------------
 
     static SyncFormPayload payload(ServerPlayer p) {
-        return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step());
+        return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step(), get(p).born().id(),
+                dev.primordia.neoforge.weapon.Weapons.worn(p).map(w -> w.design().code()).orElse(""));
     }
 
     /** Hears each body and stage told to clients; for tests, whose players have no client. */
@@ -269,13 +270,13 @@ public final class Forms {
     public static void applyStats(ServerPlayer p) {
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) {
-            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb"}) remove(p, n);
+            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb", "weapon_rate", "weapon_reach"}) remove(p, n);
             dev.primordia.neoforge.tidepool.TidePool.removeStats(p);
             return;
         }
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) {
             // A Spawnling's body follows its growth step, not its parts (see TidePool).
-            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb"}) remove(p, n);
+            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb", "weapon_rate", "weapon_reach"}) remove(p, n);
             dev.primordia.neoforge.tidepool.TidePool.applyStats(p);
             return;
         }
@@ -319,6 +320,15 @@ public final class Forms {
                 AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ARMOR, "armor", CombatRules.bodyBonusWithGear(s.defence(), armour, CombatRules.ARMOUR_OVERLAP),
                 AttributeModifier.Operation.ADD_VALUE);
+        // What it does to the damage is in WeaponBlows: the attribute is what the body's other moves go by too.
+        var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p).map(dev.primordia.core.weapon.Weapon::stats).orElse(null);
+        if (worn == null) {
+            remove(p, "weapon_rate");
+            remove(p, "weapon_reach");
+            return;
+        }
+        modifier(p, Attributes.ATTACK_SPEED, "weapon_rate", worn.rate() - p.getAttributeBaseValue(Attributes.ATTACK_SPEED), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "weapon_reach", worn.reach(), AttributeModifier.Operation.ADD_VALUE);
     }
 
     /** What gear adds to an attribute: its value without the base and without the body's own modifier. */
@@ -339,7 +349,8 @@ public final class Forms {
     private static void remove(ServerPlayer p, String name) {
         for (Holder<Attribute> a : new Holder[]{Attributes.MAX_HEALTH, Attributes.MOVEMENT_SPEED, Attributes.ATTACK_DAMAGE, Attributes.ARMOR,
                 Attributes.JUMP_STRENGTH, Attributes.SCALE, Attributes.WATER_MOVEMENT_EFFICIENCY, Attributes.SAFE_FALL_DISTANCE,
-                Attributes.STEP_HEIGHT, Attributes.ENTITY_INTERACTION_RANGE, Attributes.KNOCKBACK_RESISTANCE, Attributes.ATTACK_KNOCKBACK}) {
+                Attributes.STEP_HEIGHT, Attributes.ENTITY_INTERACTION_RANGE, Attributes.KNOCKBACK_RESISTANCE, Attributes.ATTACK_KNOCKBACK,
+                Attributes.ATTACK_SPEED}) {
             var inst = p.getAttribute(a);
             if (inst != null) inst.removeModifier(id(name));
         }
@@ -392,7 +403,8 @@ public final class Forms {
                 speed.addOrUpdateTransientModifier(new AttributeModifier(SPRINT, CombatRules.PLAYER_SPRINT_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             else speed.removeModifier(SPRINT);
         }
-        if (ab.contains(Abilities.SWIM) && p.isInWater())
+        // With the elements off, any swim part means you never drown (PlayerElements keeps the breath otherwise).
+        if (!dev.primordia.neoforge.dwell.PlayerElements.on() && (ab.contains(Abilities.SWIM) || ab.contains(Abilities.GILLS)) && p.isInWater())
             p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
         // Glowing eyes see in the dark (kept above 10 s so night vision never flickers).
         if (ab.contains(Abilities.NIGHT_EYES) && p.tickCount % 40 == 0

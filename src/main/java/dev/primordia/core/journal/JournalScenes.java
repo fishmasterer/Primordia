@@ -98,8 +98,8 @@ public final class JournalScenes {
                     step("Man your posts.", "Or meet them on the road.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Or make peace.", "Gifts and trade cool them down.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("ask_army", List.of(
-                    step("Build a Barracks.", "It raises your first squad.", item("minecraft:smithing_table", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
-                    step("Press March.", "On the Hall's Army page.", you(Spot.LEFT), kin(Spot.MID), key("orders", Spot.ABOVE_LEFT)),
+                    step("Build a Barracks.", "It holds 24 troops.", item("minecraft:smithing_table", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Press [key:party].", "Move troops to your party.", you(Spot.LEFT), kin(Spot.MID), key("party", Spot.ABOVE_LEFT)),
                     step("Meet a hostile army.", "Fight, scare it off or leave.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("ask_space", List.of(
                     step("Craft a Launch Pad.", "From the Star Core.", item("primordia:star_core", Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT)),
@@ -400,16 +400,20 @@ public final class JournalScenes {
                     step("Guards fight with their own parts.", "Those that shoot take the high posts.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put an engine on a bare post.", "Its guard works it when raiders come.", item("primordia:ballista", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("squads", List.of(
-                    step("Build a Barracks.", "One Barracks, one squad.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
-                    step("Give the squad a leader.", "A creature you befriended drills it faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
-                    step("Order it from the wheel.", "Each squad has a place of its own.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+                    step("Build a Barracks.", "It holds 24 troops a level.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Give them a leader.", "A companion makes them learn faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Order them from the wheel.", "They hold posts, follow or charge.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("recruits", List.of(
+                    step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("They join you at once.", "The town's fund pays.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)))),
             new Scene("squad_upgrades", List.of(
-                    step("Fight or drill.", "A squad learns from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Open Upgrade.", "It lists what the next rank needs.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
-                    step("Pick your way at a fork.", "The choice is for good.", kin(Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)))),
+                    step("Fight or drill.", "Troops learn from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Click a gold arrow.", "The bar is full: one is ready.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Pick a way for each.", "Some go one way, some the other.", kin(Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)))),
             new Scene("march", List.of(
-                    step("Press March.", "Up to 3 squads, near the Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
-                    step("One bearer walks for all.", "The flag says how many.", you(Spot.LEFT), kin(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)),
+                    step("Press [key:party].", "Near your Hall, move troops across.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
+                    step("They walk behind you.", "The flag says how many.", you(Spot.LEFT), kin(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)),
                     step("Hold [key:orders] to order them.", "Follow, camp or go home.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
             new Scene("meeting", List.of(
                     step("Look for the banner.", "The flag says how many they are.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:red_banner", Spot.ABOVE_RIGHT)),

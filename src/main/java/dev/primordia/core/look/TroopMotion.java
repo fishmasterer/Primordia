@@ -58,12 +58,16 @@ final class TroopMotion {
         }
     }
 
+    /** Coming over the back, degrees: how far its root is thrown forward, and how much each joint after it still bends. */
+    private static final double OVER_BASE = 118, OVER_EACH = 4;
+
     /** A club's tail bends all along its length, and comes down level as it swings. */
     static void whip(Map<String, Vec3> pose, PartArt art, FightPose f) {
         double curl = f.get(FightPose.Ch.CURL), work = f.get(FightPose.Ch.WORK);
-        if (!TroopParts.is(art.partId()) || curl == 0 && work == 0) return;
+        double over = f.get(FightPose.Ch.OVER);
+        if (!TroopParts.is(art.partId()) || curl == 0 && work == 0 && over == 0) return;
         for (GeoModel.Bone b : art.geo().bones()) if (b.name().length() == 5 && b.name().startsWith("tail") || b.name().equals("club") || b.name().equals("knob"))
-            pose.merge(b.name(), new Vec3(-0.9 * Math.max(0, work) * b.rotation().x(), b.name().equals("tail0") ? 0 : -Math.toDegrees(curl) / 6, 0), Vec3::add);
+            pose.merge(b.name(), new Vec3(-0.9 * Math.max(0, work) * b.rotation().x() + over * (b.name().equals("tail0") ? OVER_BASE : b.name().startsWith("tail") ? OVER_EACH - b.rotation().x() : 0), b.name().equals("tail0") ? 0 : -Math.toDegrees(curl) / 6, 0), Vec3::add);
     }
 
     /** How much bigger a part is drawn for what fills it. */

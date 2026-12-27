@@ -14,6 +14,9 @@ creature stage graphics too? Not just the creature editor".
 - **Hides that show where they have been**: dark and dripping from water or rain, mud to the knees, dust from sand, snow on the
   back, and scratches on a body that has lost more than a quarter of its health. Water washes the rest off.
 - **A glow that breathes**, flares when the body is hurt or strikes, and lights the ground round it at night.
+- **Shade where parts meet**: under a jaw, behind a leg, round the foot of a spike.
+- **Living eyes**: the highlight sits on the side the sun or moon is on, pupils go wide in the dark, and at night an open eye that
+  looks your way shines back from 3 to 40 blocks off.
 - **Grass and flowers that bend** out of a body's way and swing back.
 - **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
 
@@ -27,13 +30,14 @@ Everything is worked out on each client from where a body is now. Nothing is sen
 are no shaders of the mod's own. A body that swims free has no shadow, prints or dust.
 
 `CreatureRenderer` hands each body it has drawn to `client/ground/Grounding.body`. The shadows, prints and light are drawn together
-after all entities. What needs no Minecraft is in `core/ground` and is tested by `./gradlew groundTests`.
+after all entities. What needs no Minecraft is in `core/ground` and is tested by `./gradlew groundTests`, and `core/look/LivingSkin` by `./gradlew livingSkinTests`.
 
 | Part | Where | How |
 | --- | --- | --- |
 | Shadow | `ShadowMask`, `SunSlant` | The body's boxes are thrown on a grid of pixels along the light; each block's top takes its piece as a few rectangles |
 | Prints, rings | `FootStamp`, `Prints` | One square each from a sheet made at start: 6 kinds of foot, 5 sizes, 16 headings. The newest 700 are kept |
 | On the hide | `BodyMarks`, `Coat` | The faces that look at the camera are drawn once more over the body, at the same depth |
+| Shade, eyes | `core/look/LivingSkin` | Painted into a design's atlas once, from how it stands at rest (3 to 5 ms for each new design). The highlight is one pixel drawn where the light is |
 | Plants | `PlantLean`, `LivePlants` | Plants near a body are left out of the land's mesh and drawn by themselves until they stand still |
 | Specks | `Motes`, `MoteParticle` | The mod's own particles, 400 at most. `tools/art/make_motes.py` draws them |
 

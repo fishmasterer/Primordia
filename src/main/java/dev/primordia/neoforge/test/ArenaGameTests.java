@@ -188,6 +188,32 @@ public final class ArenaGameTests {
         return Math.hypot(c.getX() - a.mid().getX() - 0.5, c.getZ() - a.mid().getZ() - 0.5);
     }
 
+    /** The Ravager's charge into a pillar brings its top down beside it: the same blocks, moved. */
+    @GameTest(template = "floor", batch = "arenaRubble", timeoutTicks = 300)
+    public static void theRavagerBringsAPillarDown(GameTestHelper helper) {
+        Arena a = Arena.make(helper);
+        var middle = Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.BADLANDS);
+        int[] pillar = ArenaRules.PILLARS.get(1);
+        CreatureEntity apex = a.boss(Rank.APEX, pillar[0] + 1, 0, pillar[1] - 9);
+        apex.setGenome(ApexDesigns.load(a.level(), ApexDesigns.BADLANDS));
+        LairSites.settle(a.level(), apex, apex.blockPosition(), middle, middle, R);
+        CreatureEntity prey = a.prey(a.player(pillar[0] + 1, 0, pillar[1] + 4));
+        apex.chargeForTest(prey);
+        BlockPos low = middle.offset(pillar[0], 0, pillar[1]);
+        helper.succeedWhen(() -> {
+            int inPillar = 0, beside = 0;
+            for (BlockPos p : BlockPos.betweenClosed(low.offset(-1, 0, -1), low.offset(2, ArenaRules.PILLAR_HEIGHT - 1, 2))) {
+                if (!a.level().getBlockState(p).is(net.minecraft.world.level.block.Blocks.RED_TERRACOTTA)) continue;
+                int x = p.getX() - low.getX(), z = p.getZ() - low.getZ();
+                if (x >= 0 && x <= 1 && z >= 0 && z <= 1) inPillar++;
+                else beside++;
+            }
+            helper.assertTrue(inPillar == 4 * (ArenaRules.PILLAR_HEIGHT - 1) && beside == 4, inPillar + " left standing and " + beside + " beside it, " + a.where(apex));
+            prey.discard();
+            a.done(apex);
+        });
+    }
+
     /** A charge into a pillar stuns the apex. */
     @GameTest(template = "floor", batch = "arenaCrash", timeoutTicks = 300)
     public static void aChargeCrashesIntoAPillar(GameTestHelper helper) {

@@ -129,6 +129,7 @@ public final class DefenceGameTests {
         apex.setGenome(ApexDesigns.badlands(helper.getLevel()));
         apex.setRank(Rank.APEX);
         apex.setNoAi(true); // no walking up to bite while the charge recharges
+        helper.onEachTick(() -> apex.spendMoves(Kind.FURROW, Kind.DUST_KICK)); // only the charge is left to it
         apex.setTarget(bait(helper, 6.5));
         followTell(helper, apex, Kind.CHARGE, Tempo.BOSS);
     }

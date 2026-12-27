@@ -150,6 +150,9 @@ def edges():
         return (14, 28, 78, int(215 * d))
     edge("pressure", pressure)
 
+    # Glare: not a planet's hazard but the open sky on eyes born underground (core/dwell/Elements). Pale, hottest from above.
+    edge("glare", lambda x, y: (255, 250, 222, int(225 * step((rim(x, y) - .5 + (1 - y / H) * .16) / .5 + (n(x, y) - .5) * .3, 8))))
+
     # Dark: shapeless, reaching further in than the rest.
     edge("dark", lambda x, y: (4, 6, 5, int(240 * step((rim(x, y) - .42) / .5 + (n(x, y) - .5) * .5 + (fine(x, y) - .5) * .2, 8))))
 

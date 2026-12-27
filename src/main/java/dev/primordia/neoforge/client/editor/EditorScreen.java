@@ -282,6 +282,13 @@ public class EditorScreen extends Screen {
         var leave = button("editor.leave", this::onClose).at(x, y);
         addRenderableWidget(leave);
         x += leave.getWidth() + 2;
+        if (!pen && paintSlot < 0 && mayShape()) {
+            var shape = button("editor.weapon", this::shape).at(x, y);
+            shape.active = dev.primordia.core.look.WeaponLook.arms(draft, PartDataLoader.INSTANCE) >= 0;
+            shape.tip(Tidepool.tr(shape.active ? "editor.weapon.tip" : "editor.weapon.arms"));
+            addRenderableWidget(shape);
+            x += shape.getWidth() + 2;
+        }
         if (!pen && paintSlot < 0) addRenderableWidget(Hide.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .on(() -> hintsShown() || !hintsSeen).at(x, y).wide(14).tip(Tidepool.tr("editor.hints.tip")));
 
@@ -388,7 +395,31 @@ public class EditorScreen extends Screen {
         stage = null;
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
-        if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+        if (minecraft != null && target == minecraft.player && !shaping) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+    }
+
+    /** Off to shape a weapon and back: the editor is still open as far as anyone else can tell. */
+    private boolean shaping;
+
+    private void shape() {
+        shaping = true;
+        minecraft.setScreen(new ShapeScreen(this, target, draft));
+    }
+
+    /** Development screenshots. */
+    public void forTestsShape() { shape(); }
+
+    /** Back from there, with the draft as it was. */
+    EditorScreen again() {
+        shaping = false;
+        stash = null;
+        return this;
+    }
+
+    /** Whether this body may wear a weapon: the player's own or a companion's, once they have a tribe. */
+    private boolean mayShape() {
+        return dev.primordia.neoforge.client.ClientWeapons.openTier() > 0 && !making() && !swimEditor()
+                && (target == minecraft.player || target instanceof CreatureEntity c && c.isOwnedBy(minecraft.player));
     }
 
     /** True when the draft differs from the saved body, so closing would lose work. */
@@ -1639,7 +1670,9 @@ public class EditorScreen extends Screen {
         }
         String line = restoredAt > 0 && Util.getMillis() - restoredAt < RESTORED_NOTE_MS ? Tidepool.tr("editor.restored")
                 : draft.parts().isEmpty() ? Tidepool.tr("editor.add_hint") : null;
-        if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 46, Hide.TEAL, true);
+        String breath = breathWarning();
+        if (breath != null) Tidepool.centred(g, font, Tidepool.fit(font, breath, width - 2 * EDGE), width / 2, shelfY - 46, Hide.BAD, true);
+        else if (line != null) Tidepool.centred(g, font, Tidepool.fit(font, line, width - 2 * EDGE), width / 2, shelfY - 46, Hide.TEAL, true);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         if (paintSlot < 0 && !pen) {
@@ -1727,7 +1760,8 @@ public class EditorScreen extends Screen {
         List<Chip> chips = wide ? chips(was, is) : List.of();
         int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 13 : 11;
         int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
-        int full = (wide ? 11 : 8) + rows.size() * rh + rh + lines * 13;
+        boolean homes = wide && feelsElements();
+        int full = (wide ? 11 : 8) + rows.size() * rh + rh + (homes ? rh : 0) + lines * 13;
         while (lines > 0 && y + full > shelfY - 18) { lines--; full -= 13; }
         Hide.patch(g, x, y, w, full);
         int ry = y + (wide ? 8 : 6);
@@ -1753,8 +1787,17 @@ public class EditorScreen extends Screen {
             Tidepool.icon(g, "complexity", x + 6, ry - 1);
             g.drawString(font, Tidepool.fit(font, used + "/" + cap, w - 22), x + 18, ry, used > cap ? Hide.BAD : Hide.CREAM, false);
         }
-        if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of());
+        if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = Tidepool.tr("editor.plays.complexity.tip", used, cap) + "\n" + work(is.of())
+                + (feelsElements() && !wide ? "\n" + home(is) : "");
         ry += rh;
+        if (homes) {
+            // Where it can live, which a part may have just changed.
+            int now = elements(is).reach().size(), before = elements(was).reach().size();
+            if (now != before) g.fill(x + 6, ry - 2, x + w - 6, ry + rh - 2, now > before ? 0x304FA060 : 0x30B04040);
+            g.drawString(font, Tidepool.fit(font, home(is), w - 13), x + 6, ry, now > before ? Hide.GOOD : now < before ? Hide.BAD : Hide.CREAM, true);
+            if (over(mouseX, mouseY, x, ry - 2, w, rh)) pendingTip = home(is) + "\n" + Tidepool.tr("editor.home.tip");
+            ry += rh;
+        }
         for (Chip c : chips) {
             if (c.row() >= lines) continue;
             int cx = x + 7 + c.x(), cy = ry + c.row() * 13;
@@ -1764,6 +1807,31 @@ public class EditorScreen extends Screen {
         }
         playsH = full;
         playsW = w;
+    }
+
+    /** Whether the elements (docs/elements.md) are felt by the body being made: the player's own, out of the Tide Pool. */
+    private boolean feelsElements() {
+        return ownBody() && dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.ELEMENTS)
+                && !dev.primordia.neoforge.stage.Stages.isSpawnling(minecraft.player);
+    }
+
+    private dev.primordia.core.dwell.Elements.Body elements(Playing p) {
+        return new dev.primordia.core.dwell.Elements.Body(dev.primordia.neoforge.form.Forms.get(minecraft.player).born(), p.profile().abilities());
+    }
+
+    /** "At home in: Land, Sea". */
+    private String home(Playing p) {
+        return Tidepool.tr("editor.home", elements(p).reach().stream().map(d -> Tidepool.tr("dwelling." + d.id())).collect(java.util.stream.Collectors.joining(", ")));
+    }
+
+    /** What saving this body here and now would leave the player short of, or null: the water over their head, or the air round them. */
+    private String breathWarning() {
+        if (saved == null || now == null || !feelsElements()) return null;
+        var had = elements(saved);
+        var has = elements(now);
+        boolean under = minecraft.player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
+        if (under) return had.breathesWater() && !has.breathesWater() ? Tidepool.tr("editor.no_gills") : null;
+        return had.breathesAir() && !has.breathesAir() ? Tidepool.tr("editor.no_lungs") : null;
     }
 
     private int playsW, playsH;
@@ -2101,7 +2169,7 @@ public class EditorScreen extends Screen {
      */
     private dev.primordia.neoforge.client.look.CreatureLooks.Entry washed(Genome shown, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, List<OrientedBox> boxes) {
         if (look.look() == null || stage == null) return look;
-        var skin = look.look().atlas();
+        var skin = look.skin() == null ? look.look().atlas() : look.skin().atlas();
         long now = Util.getMillis();
         if (wore != null && wore != shown && !wore.paint().equals(shown.paint())) {
             boolean same = GenomeEdits.withPaint(wore, shown.paint()).parts().equals(shown.parts()) && wore.segments().equals(shown.segments())
