@@ -1323,7 +1323,8 @@ public final class SiegeGameTests {
             helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against somebody without troops");
             party(f, 60);
             helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against a strong camp");
-            party(f, 1);
+            var few = Armies.of(f.p).orElseThrow();
+            Armies.forTestsPut(f.server, few.with(new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.RosterRules.fewer(few.roster().stacks().getFirst(), 59)))));
             helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 1, "But for certain once the troops are gone");
             int home = guards(f);
             UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();

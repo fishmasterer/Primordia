@@ -104,15 +104,20 @@ final class Blockade {
                 .flatMap(a -> Armies.units(level.getServer(), a).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
     }
 
-    /** What the besiegers in the camp are worth now, players and all. */
-    static double besiegers(ServerLevel level, Sieges.Siege s) {
-        return troops(level, s) + PLAYER * level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count();
+    private static long players(ServerLevel level, Sieges.Siege s) {
+        return level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count();
     }
 
-    /** How surely the garrison comes out now. Only somebody with troops can meet it, so nobody else has to. */
+    /** What the besiegers in the camp are worth now, players and all. */
+    static double besiegers(ServerLevel level, Sieges.Siege s) {
+        return troops(level, s) + PLAYER * players(level, s);
+    }
+
+    /** How surely the garrison comes out now. Only somebody with troops can meet it, so nobody else has to. The city counts a player as one Guard: it can't tell how well they fight. */
     static double chance(ServerLevel level, Sieges.Siege s, RivalCity c) {
         MinecraftServer server = level.getServer();
-        if (troops(level, s) <= 0 || c.roster().army().isPresent()) return 0;
+        double ours = troops(level, s);
+        if (ours <= 0 || c.roster().army().isPresent()) return 0;
         double friends = 0;
         boolean relief = false;
         for (RivalArmies.Army a : RivalArmies.near(level, s.banner.getX(), s.banner.getZ(), FRIENDS)) {
@@ -120,7 +125,7 @@ final class Blockade {
             friends += RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
             relief |= RivalArmies.held(a.id());
         }
-        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, besiegers(level, s), s.food, c.trait(), relief);
+        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, ours + players(level, s), s.food, c.trait(), relief);
     }
 
     /** Whether it comes out as it looks at the camp. A last try is made or not once a day. */

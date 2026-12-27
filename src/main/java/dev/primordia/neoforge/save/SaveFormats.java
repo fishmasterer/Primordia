@@ -1137,6 +1137,9 @@ public final class SaveFormats {
     /** World data {@code primordia_city_markets} (Markets): each rival city's stock and purse, the caravans on the road and the prices each player saw. */
     public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")
             .step(0, Versioned.introduced())
+            // v2 (trade rank): optional {@code Traders}, each player's profit and the crates they bought. An older world has
+            // none, so the step changes nothing: it warns an older release before it drops them.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
