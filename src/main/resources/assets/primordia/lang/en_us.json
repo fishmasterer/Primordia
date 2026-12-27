@@ -1020,7 +1020,7 @@
   "primordia.ui.won.guards.short": "Guards",
   "primordia.ui.won.lasts.short": "Lasts",
   "primordia.ui.won.yours_short": "Yours",
-  "primordia.ui.won.along": "And %s you already had",
+  "primordia.ui.won.along": "%s from before",
   "primordia.ui.won.each": "%s each",
   "primordia.ui.won.joins": "Offers to join you",
   "primordia.ui.won.percent": "%s%% a day",

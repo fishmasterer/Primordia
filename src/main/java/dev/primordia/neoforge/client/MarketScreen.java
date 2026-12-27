@@ -342,6 +342,7 @@ public class MarketScreen extends Screen {
         else T.card(g, lx, ry, cw, 18);
         if (!mine) box(g, lx, ry, cw, 18, TEAL);
         well(g, lx + 2, ry + 1, 18, 16);
+        g.flush(); // the picture is drawn at once, and the well under it has to be there
         art.whole(g, body(), w.design(), lx + 11, ry + 9, 15);
         int ax = lx + cw - 15, px = lx + cw - 19;
         T.button(g, ax, ry + 3, 12, 12, mx >= ax - 3 && mx < lx + cw && my >= ry && my < ry + 18 ? 1 : 0, false);
@@ -354,6 +355,7 @@ public class MarketScreen extends Screen {
     /** The weapon picked, next to what you fight with now. */
     private void detail(GuiGraphics g, Weapon w, int lx, int dy, int dw) {
         well(g, lx + 4, dy + 5, 24, 24);
+        g.flush();
         art.whole(g, body(), w.design(), lx + 16, dy + 17, 22);
         int gx = lx + dw - (compact ? 128 : 186), each = (lx + dw - 4 - gx) / 3;
         var name = font.split(Component.literal(WeaponDrawing.title(w)), gx - lx - 36);
