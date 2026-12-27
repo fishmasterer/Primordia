@@ -1153,7 +1153,7 @@ public final class CivTests {
             if (!level.getFluidState(at.below()).isEmpty()) continue;
             to(p, level, at.offset(way[0] * 3, 0, way[1] * 3));
             level.setBlockAndUpdate(at, Sieges.WAR_BANNER.get().defaultBlockState());
-            if (!Sieges.declare(p, at)) {
+            if (!Sieges.declare(p, at, !dev.primordia.neoforge.clock.WorldClock.isNight(server))) {
                 level.removeBlock(at, false);
                 throw new Refused("the siege could not be declared (see the message above your hotbar)");
             }

@@ -35,6 +35,11 @@ holds: the rival is half again as strong, most of what lies next to it is yours,
 Only the town's leader, at any chief of that side: Be hard on it, Declare war, and once more to confirm. Not under a truce (the 5 days
 after a peace) and not while a town of the side has a treaty with that city or its ruler. It begins at once.
 
+**A siege or a dawn raid is a war.** Planting a War Banner before a city of a side the town is at peace with, or ordering a raid on
+it at dawn, declares war on that side, as declared by the players. Only the leader or the Marshal may, never under a truce, and they
+are asked twice: the first time they are told whom it is war with. Against a side already at war with the town any member who may
+plant a banner goes ahead as before.
+
 ## A war stands still
 
 Once every player of the side has been off for 10 minutes the war stands still: it is no war for lords, raiders or sieges, its days
@@ -65,8 +70,13 @@ Players can't fight the besiegers themselves yet. A town's only city is not
 spared, since the town itself remains. When the war stands still the siege is over as at a peace, and the lord goes. A city that
 falls leaves the town and joins the lord's side. Lords raid a held city and its tribes in the same war.
 
-Not yet: a siege by players beginning a war by itself, money paid for peace by the side that is behind, the garrison of a fallen city
-kept as that lord's captives to ransom, a lord coming to the town itself, and peace terms on the bargaining table.
+**Their garrison is held, not lost.** Whoever of a fallen city's garrison is left is kept in the lord's home city
+(`CityCaptives`, world data `primordia_city_captives`). The town buys them back at that city's chief for what as many recruits would
+cost to hire, paid from the town's fund by whoever may spend it into that city's market. A peace sends them home for nothing. So does
+the keeper's fall to their own town, or its end. After 20 days the city lets them go, hurt for 2 days, and the town is reminded 5
+days before. They come home to the town's garrison, over its limit if need be. Those of a town that is no more are forgotten.
+
+Not yet: money paid for peace by the side that is behind, a lord coming to the town itself, and peace terms on the bargaining table.
 
 ## Different from Bannerlord
 
@@ -74,3 +84,7 @@ kept as that lord's captives to ransom, a lord coming to the town itself, and pe
   day's warning are ours.
 - There the clans vote on war and peace. Here the ruler's sum decides for rivals and the leader for a town.
 - Allied towns are one side here. There a kingdom is one side with its clans.
+
+## Castles
+
+A castle a town holds stands with its side like a held city. It counts half a city's land, with its garrison, as a castle does for a rival realm.
