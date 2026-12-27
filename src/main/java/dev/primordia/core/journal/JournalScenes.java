@@ -448,7 +448,7 @@ public final class JournalScenes {
             new Scene("siege_ends", List.of(
                     step("Fight your way in.", "Whoever you beat is missing next time.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Or keep your camp.", "They eat a day of food each day.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:bread", Spot.RIGHT)),
-                    step("Watch your banner at night.", "They may come out to break it.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+                    step("Or draw them out.", "They come when your camp is weak.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("city_taken", List.of(
                     step("Say what becomes of it.", "Mercy, pillage or devastate.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Deal with its troops.", "Captives, or guards of yours.", kin(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),

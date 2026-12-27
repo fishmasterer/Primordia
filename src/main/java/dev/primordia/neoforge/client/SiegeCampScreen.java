@@ -385,7 +385,7 @@ public class SiegeCampScreen extends Screen {
         way(g, c, y, dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_war_spear"), "storm", storm, Tidepool.tr("siege.outlook." + s.outlook()), s.outlook() < 2 ? PartyKit.BAD : s.outlook() > 2 ? 0xFF2F7A45 : T.cardText(), true);
         way(g, c, y + WAY + 1, null, "starve", Tidepool.tr("siege.starve.how"), Tidepool.tr("siege.days", s.starve()), T.cardText(), false);
         way(g, c, y + 2 * WAY + 1, Items.SHIELD, "sally", Tidepool.tr("siege.sally.how"),
-                s.sally() <= 0 ? Tidepool.tr("siege.sally.none") : Tidepool.tr("siege.sally.odds", Math.max(1, Math.round(100f / s.sally()))), T.cardText(), false);
+                Tidepool.tr("siege.sally." + (s.sally() <= 0 ? "none" : s.sally() < 100 ? "odds" : "sure")), T.cardText(), false);
     }
 
     private void way(GuiGraphics g, Tidepool.Rect c, int y, net.minecraft.world.item.Item icon, String key, String how, String says, int colour, boolean first) {

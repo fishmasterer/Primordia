@@ -621,7 +621,8 @@ public final class JournalGuide {
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison, and 12 of your party fight beside you at a time. If an assault fails, those you beat are missing next time. The walls and gates stay as worn as they are.",
-                    "Or starve them out. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left some give up each dawn, and after two dawns it opens its gates. It may sally at your banner by night.",
+                    "Or starve them out. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left some give up each dawn, and after two dawns it opens its gates.",
+                    "The garrison comes out for your banner when it is half as strong again as your camp. Send some troops away to draw it out, then meet it in the field. On its last day of food it may try anyway.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. A worn wall carries fewer guards, and a worn gate falls sooner.",
                     "Lift siege on the siege screen calls it all off. The walls and gates are mended by the next siege, but the troops you beat are gone until the city has hired others.",
                     "Try this: look at How to take it on the siege screen. It says how each way looks for the party you have with you.")),

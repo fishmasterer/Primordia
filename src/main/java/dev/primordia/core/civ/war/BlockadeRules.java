@@ -69,19 +69,31 @@ public final class BlockadeRules {
 
     // ---- a sally ---------------------------------------------------------------------------------------------------
 
-    /** Fewer than this at home stay behind their walls. */
-    public static final int SALLY_LEAST = 4;
-    /** The most a night's chance comes to. */
-    static final double SALLY_MOST = 0.75;
+    /** Fewer than this at home stay behind their walls, and this many stay behind when the others go. */
+    public static final int SALLY_LEAST = 4, STAY = 2;
+    /** How many times the besiegers' strength is enough while friends are fighting them, and how much less a Martial city needs. */
+    static final double RELIEF = 1.2, MARTIAL = 0.25;
+    /** The chance of a last try on the last day of food, whatever the camp's strength. */
+    static final double LAST_TRY = 0.5;
 
     /**
-     * The chance that a garrison comes out on a night: the usual one against besiegers of its own strength, more against weaker
-     * ones, with a day's food left, and from a Martial city.
+     * How surely a garrison comes out now: 1 or 0, for it is a judgement and no throw of the dice, as in Bannerlord. It comes out when it
+     * and its friends near the camp are clearly stronger than the besiegers who are there at this moment. Only on its last day of
+     * food does it try its luck.
+     *
+     * @param theirs    what those at home and their friends near the camp are worth
+     * @param besiegers what everybody in the camp is worth now
+     * @param relief    whether some of those friends are fighting the besiegers
      */
-    public static double sally(int home, double theirs, double besiegers, int days, RivalTrait trait) {
+    public static double sally(int home, double theirs, double besiegers, int days, RivalTrait trait, boolean relief) {
         if (home < SALLY_LEAST || theirs <= 0) return 0;
-        double odds = Math.max(0.25, Math.min(2, theirs / Math.max(1, besiegers)));
-        return Math.min(SALLY_MOST, SiegeTuning.now().sally() * odds * (days <= 1 ? 2 : 1) * (trait == RivalTrait.MARTIAL ? 1.5 : 1));
+        double needs = (relief ? RELIEF : SiegeTuning.now().sally()) - (trait == RivalTrait.MARTIAL ? MARTIAL : 0);
+        return theirs >= needs * Math.max(1, besiegers) ? 1 : days <= 1 ? LAST_TRY : 0;
+    }
+
+    /** How many of those at home go. */
+    public static int goes(int home) {
+        return Math.max(0, home - STAY);
     }
 
     /** How a storm looks for the besiegers, by what each side is worth: 0 for hopeless to 4 for easy. */

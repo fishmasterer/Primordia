@@ -210,15 +210,12 @@ public final class SiegeCamp {
         return seat.equals(s.city) ? "" : RivalCityData.get(server).get(seat).map(RivalCity::name).orElse("");
     }
 
-    /** What a player in the camp is worth beside their troops, as a stack's strength is told. */
-    private static final double PLAYER = 6;
-
     private static State state(ServerPlayer p, Sieges.Siege s, RivalCity c) {
         ServerLevel level = p.serverLevel();
         Sieges.Geo g = Sieges.Geo.of(p.server, c);
         long today = WorldClock.day(p.server);
         int inside = c.guards(today);
-        double besiegers = Blockade.besiegers(level, s) + PLAYER * level.players().stream().filter(x -> inCamp(s, x) && RivalCities.townOf(p.server, x.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count();
+        double besiegers = Blockade.besiegers(level, s);
         Party party = Armies.with(p).orElse(null);
         int troops = party == null ? 0 : party.roster().size(), held = party == null ? 0 : party.captives().size();
         return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), share(1 - s.walls), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds, BlockadeRules.days(s.food, s.empty),

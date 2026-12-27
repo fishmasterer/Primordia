@@ -1321,13 +1321,14 @@ public final class SiegeGameTests {
             var data = RivalCityData.get(f.server);
             at(f, f.banner.offset(2, 0, 2));
             helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against somebody without troops");
-            party(f, 8);
-            double chance = Sieges.forTestsSallyChance(f.level, f.city);
-            helper.assertTrue(chance > 0 && chance <= 0.75, "It may: " + chance);
+            party(f, 60);
+            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 0, "Not against a strong camp");
+            party(f, 1);
+            helper.assertTrue(Sieges.forTestsSallyChance(f.level, f.city) == 1, "But for certain once the troops are gone");
             int home = guards(f);
             UUID army = Sieges.forTestsSally(f.level, f.city).orElseThrow();
             int out = RivalArmies.number(f.server, army);
-            helper.assertTrue(out > 0 && guards(f) == home - out, "Part of the garrison: " + out + " of " + home);
+            helper.assertTrue(out >= home / 2 && guards(f) == home - out, "All but a few: " + out + " of " + home);
             RivalArmies.fought(f.server, army, Armies.Outcome.LOST);
             helper.assertTrue(data.get(f.city).orElseThrow().roster().army().orElseThrow().home() && Sieges.on(f.server, f.city).isPresent(), "Beaten, it goes home and the siege goes on");
             RivalArmies.forTestsMove(f.server, army, f.centre.getX(), f.centre.getZ());

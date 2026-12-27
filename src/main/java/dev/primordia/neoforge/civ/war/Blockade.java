@@ -7,6 +7,8 @@ import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
@@ -26,20 +28,20 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.UUID;
 
-/** A siege camp while it stands (docs/sieges.md, "While you camp"): its catapults at work, the city shut in, and the garrison that may come out by night. The rules are {@link BlockadeRules}. */
+/** A siege camp while it stands (docs/sieges.md, "While you camp"): its catapults at work, the city shut in, and the garrison that comes out when the camp is weak. The rules are {@link BlockadeRules}. */
 final class Blockade {
     private Blockade() {}
 
     /** One second of a camp whose town has not sounded the assault. */
-    static void tick(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t, boolean night) {
+    static void tick(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t) {
         boolean manned = SiegeCamp.kept(level, s);
         s.stood += Sieges.SECOND;
         if (manned) s.manned += Sieges.SECOND;
         Sieges.Data.get(server).setDirty();
         if (manned) bombard(server, level, s, c, t);
-        if (!night || s.sallyDay == WorldClock.day(server)) return;
-        s.sallyDay = WorldClock.day(server);
-        if (manned && level.random.nextDouble() < chance(level, s, c)) sally(level, s, c, t);
+        // A camp has the time to set itself up that an assault on foot takes, and a garrison comes out once a day.
+        if (!manned || s.camp < SiegeTuning.now().onFootSeconds() * SiegeRules.SECOND || s.camp / Sieges.SECOND * Sieges.SECOND % LOOKS != 0 || s.sallyDay == WorldClock.day(server)) return;
+        if (comesOut(level, s, c) && sally(level, s, c, t)) s.sallyDay = WorldClock.day(server);
     }
 
     // ---- the catapults ---------------------------------------------------------------------------------------------
@@ -91,25 +93,48 @@ final class Blockade {
 
     // ---- a sally ---------------------------------------------------------------------------------------------------
 
-    /** What the besiegers near the camp are worth: the parties of the town's players there. */
-    static double besiegers(ServerLevel level, Sieges.Siege s) {
+    /** What a player in the camp is worth beside their troops, as a stack's strength is told. */
+    private static final double PLAYER = 6;
+    /** How often a city looks at the camp, in ticks, and how far from the banner its friends count. */
+    private static final int LOOKS = 200, FRIENDS = 64;
+
+    /** What the besiegers' troops in the camp are worth: the parties of the town's players there. */
+    private static double troops(ServerLevel level, Sieges.Siege s) {
         return level.players().stream().filter(p -> SiegeCamp.inCamp(s, p)).flatMap(p -> Armies.with(p).stream()).filter(a -> a.town().equals(s.town)).distinct()
                 .flatMap(a -> Armies.units(level.getServer(), a).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
     }
 
-    /** The chance that the garrison comes out tonight. Only somebody with troops can meet it, so nobody else has to. */
-    static double chance(ServerLevel level, Sieges.Siege s, RivalCity c) {
-        double ours = besiegers(level, s);
-        if (ours <= 0 || c.roster().army().isPresent()) return 0;
-        return BlockadeRules.sally(c.guards(WorldClock.day(level.getServer())), CityTroops.strength(level.getServer(), c), ours, s.food, c.trait());
+    /** What the besiegers in the camp are worth now, players and all. */
+    static double besiegers(ServerLevel level, Sieges.Siege s) {
+        return troops(level, s) + PLAYER * level.players().stream().filter(x -> SiegeCamp.inCamp(s, x) && RivalCities.townOf(level.getServer(), x.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count();
     }
 
-    /** Part of the garrison sets out for the War Banner. Whoever leads a party there meets it as they meet any army. */
+    /** How surely the garrison comes out now. Only somebody with troops can meet it, so nobody else has to. */
+    static double chance(ServerLevel level, Sieges.Siege s, RivalCity c) {
+        MinecraftServer server = level.getServer();
+        if (troops(level, s) <= 0 || c.roster().army().isPresent()) return 0;
+        double friends = 0;
+        boolean relief = false;
+        for (RivalArmies.Army a : RivalArmies.near(level, s.banner.getX(), s.banner.getZ(), FRIENDS)) {
+            if (!Civilizations.together(server, c.id(), a.city())) continue;
+            friends += RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
+            relief |= RivalArmies.held(a.id());
+        }
+        return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, besiegers(level, s), s.food, c.trait(), relief);
+    }
+
+    /** Whether it comes out as it looks at the camp. A last try is made or not once a day. */
+    private static boolean comesOut(ServerLevel level, Sieges.Siege s, RivalCity c) {
+        double sure = chance(level, s, c);
+        return sure >= 1 || sure > 0 && new java.util.Random(c.id().getMostSignificantBits() * 31 + WorldClock.day(level.getServer())).nextDouble() < sure;
+    }
+
+    /** All of the garrison but a few sets out for the War Banner. Whoever leads a party there meets it as they meet any army. */
     static boolean sally(ServerLevel level, Sieges.Siege s, RivalCity c, Town t) {
         MinecraftServer server = level.getServer();
         Sieges.Geo g = Sieges.Geo.of(server, c);
         Vec3 out = g.face(gate(s, g), 4);
-        s.sally = RivalArmies.sally(server, c, t, (c.guards(WorldClock.day(server)) + 1) / 2, out.x, out.z).orElse(null);
+        s.sally = RivalArmies.sally(server, c, t, BlockadeRules.goes(c.guards(WorldClock.day(server))), out.x, out.z).orElse(null);
         Sieges.Data.get(server).setDirty();
         if (s.sally == null) return false;
         level.playSound(null, BlockPos.containing(out), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 0.8f);

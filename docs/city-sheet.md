@@ -34,7 +34,7 @@ At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
 
 - **It hires.** Each of its voices gives it one recruit (`A_VOICE`), the least trained first, while there is room. So a city gets 4 a dawn
   and a village 2. They are the same people a player could have hired there that day (`docs/squads.md`), so a city that has bled has fewer to offer.
-  Nobody joins on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
+  Nobody joins while it has less than a day's food in store, so a city that is robbed stays weak, nor on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
 - **It trains.** Those at home drill 100 experience a day until they have the rank the city trains to (`Garrisons.rank`): Levies in a village,
   Guards from level 2, the first eight Veterans from level 4. A Martial city is one rank better, but only one of level 5 has Elites. A Levy is a Guard in
   3 dawns, and a Guard a Veteran in about 6.

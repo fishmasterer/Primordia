@@ -866,7 +866,7 @@ public final class Sieges {
             }
             CityEngines.mend(server, s, c, true);
             CityEngines.day(server, level, s, c, town.get());
-            Blockade.tick(server, level, s, c, town.get(), night);
+            Blockade.tick(server, level, s, c, town.get());
             return;
         }
         if (storm) {

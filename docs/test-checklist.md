@@ -239,6 +239,21 @@ Win five tribes by music, trade or force.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
+### Raids at dawn
+
+Your garrison raids a city for captives and loot.
+
+**Set it up:** A town with a strong garrison and a level 2 Barracks, and a city nearby with fewer guards.
+
+- [ ] Open the Atlas, pick the city named in the message, then press Raid at dawn.
+  - **Should happen:** It shows your troops, what you know of its garrison and what the raid costs.
+- [ ] Press Set out at dawn, then Call it off, then Set out at dawn again.
+  - **Should happen:** The page says each time whether they go.
+- [ ] Press Next dawn.
+  - **Should happen:** A message says what they brought home and how many captives.
+- [ ] Press the Party key (O) at your Hall and choose Captives.
+  - **Should happen:** The captives are in the Jail. Some of your own troops may be hurt.
+
 ### A city you took
 
 Say what becomes of a city and its beaten garrison, then hold it.

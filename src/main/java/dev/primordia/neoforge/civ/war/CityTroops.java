@@ -27,7 +27,7 @@ public final class CityTroops {
         RivalCity known = c.withGarrison(c.roster().garrison().stream().map(s -> RivalArmies.trooped(server, c, s)).toList());
         int room = HeldCities.hires(server, known, dev.primordia.core.civ.rival.Garrisons.room(known));
         return known.withGarrison(dev.primordia.core.civ.rival.Garrisons.dawn(known, days,
-                Recruits.give(server, known, room, (besieged ? 0 : dev.primordia.core.civ.rival.Garrisons.hiring(known, days)) * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
+                Recruits.give(server, known, room, (besieged || c.amount(dev.primordia.core.sim.Resource.FOOD) < RivalCityRules.upkeep(c) ? 0 : dev.primordia.core.civ.rival.Garrisons.hiring(known, days)) * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
     }
 
     /** Those of its troops who defend a city, one entry for each, the best trained first: up to {@code n} of those at home who can fight. */
