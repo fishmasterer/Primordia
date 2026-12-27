@@ -12,6 +12,7 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.ConquestTowns;
 import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -103,7 +104,9 @@ public final class TownSides {
     /** The side a town fights on: of it and its allies, the one with the lowest id names it. */
     public static UUID id(MinecraftServer server, UUID town) {
         UUID least = town;
-        for (Town o : Diplomacy.allies(server, town)) if (o.id().compareTo(least) < 0) least = o.id();
+        // Allies of whom only some are in the conquest are two sides: nobody is drawn into it by a friend.
+        boolean in = ConquestTowns.in(server, town);
+        for (Town o : Diplomacy.allies(server, town)) if (o.id().compareTo(least) < 0 && ConquestTowns.in(server, o.id()) == in) least = o.id();
         return least;
     }
 
@@ -199,6 +202,7 @@ public final class TownSides {
         if (town == null) return false;
         Side s = of(server, town).orElse(null);
         if (s == null) return true;
+        if (s.towns().stream().allMatch(t -> ConquestTowns.gone(server, t.id()))) return false; // it stopped playing: its conquests are open to everybody
         long declared = note(server, w.a(), w.b()).map(Note::declared).filter(d -> d >= 0).map(d -> WorldClock.now(server) - d).orElse(-1L);
         return TownWarRules.still(away(server, s), declared);
     }
@@ -305,6 +309,8 @@ public final class TownSides {
     /** What the town has agreed that forbids a war with a city's side now: a truce or a treaty. */
     private static Optional<Component> bound(MinecraftServer server, RivalCity c, Town t) {
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
+        Optional<Component> no = ConquestTowns.refusal(server, t.id(), c.id());
+        if (no.isPresent()) return no;
         if (RealmWars.state(server).truce(us, them, WorldClock.day(server))) return Optional.of(Notify.text("civ.town_war.truce", RealmWars.name(server, them)));
         RivalCity seat = RivalCityData.get(server).get(Civilizations.seat(server, c.id())).orElse(c);
         if (of(server, us).map(s -> s.towns().stream().anyMatch(x -> Dealings.treaty(server, seat.id(), x.id()) || Dealings.treaty(server, c.id(), x.id()))).orElse(false))

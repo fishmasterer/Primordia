@@ -4,13 +4,12 @@ Once a town has finished its Civilization stage, its leader may open Bannerlord'
 empires, with the tribes that feed them. It opens once in a world. Plan: https://claude.ai/artifact/LVeCDxdprDmoE9aBMrMFc5. None of the
 numbers is playtested.
 
-**So far no player can open it.** Its record, the search for its places and the opening are built; joining, leaving, winning and the leader's
-choice come next.
+**So far no player can open it.** All its rules are built; the leader's choice on screen comes next.
 
 | Part | Where |
 | --- | --- |
 | The record, the spots and who gets what | `core/civ/rival/ConquestRules` |
-| World side | `neoforge/civ/rival/Conquest` |
+| World side | `neoforge/civ/rival/Conquest`, and `ConquestTowns` for the towns in it |
 | Saved | `primordia_conquest`, and `Conquest` in `primordia_rival_cities`: which places came with it |
 | Tests | `rivalTests` (`conquest`), `ConquestGameTests`; real land with `RealmBench` (`docs/realm-bench.md`) |
 
@@ -32,6 +31,32 @@ choice come next.
 
 In two spots of a real world (seed 77) all 46 new cities fitted, and 55 and 58 castles. The search took two minutes of reading land, of which
 the server's thread did 1.3 seconds, 8 ms at most at once. In a game it looks every other tick, so it takes about ten minutes.
+
+## The towns in it
+
+- The town that opens it is in it. Any other joins by its leader once its own Civilization stage is over. The server setting `conquest` forbids both.
+- Its cities go on the Atlas of a town in it. The Unity Spire, the union and the ring of 7 count `stageAtlas`, which leaves them out.
+- A town may leave after 5 days. It keeps what it entered with, gives back every place it conquered, and may join again after 10 days.
+- Allied towns are one side, but only those in it: an ally outside is a side of its own and isn't drawn in.
+- It is won by the side that holds every city and castle of it. The town with the most of them has the title.
+
+`ConquestTowns.refusal` is the one place that says what a town may not besiege, raid, win over or go to war for:
+
+| Whose place | Who may touch it |
+| --- | --- |
+| One that came with the conquest | Towns in it |
+| One of the Civilization stage of a town outside it | No town in it, unless it is on its own Atlas too |
+| One another town entered with | Nobody |
+| One another town conquered, nobody of it on | Nobody, until it has been away for 7 real days |
+
+Lords keep to the same (`Conquest.sheltered`): an empire's lords never go for a place of a Civilization stage, nor its lords for one of the
+conquest. The last two rows wait for Sky's choice; this is what was recommended.
+
+A town in it is raided and besieged itself as any town at war is (`docs/held-towns.md`): only while its people are on, and it always comes back. A
+town outside is never at war with an empire, so none comes.
+
+An empire's last city falls only to a player, as in the small stage. A side that holds more than half of the cities begins no war
+(`Conquest.tooMuch`), and its lords take no more.
 
 ## Keeping the save safe
 

@@ -842,6 +842,11 @@ public final class Sieges {
             return false;
         }
         Town t = town.get();
+        Optional<Component> kept = dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, t.id(), c.id());
+        if (kept.isPresent()) {
+            Notify.bar(p, kept.get());
+            return false;
+        }
         if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.WAR_BANNER)) return false;
         if (war.isPresent() && !dev.primordia.core.civ.war.PlayerSiegeRules.warned(war.get().since(), WorldClock.day(server))) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.sieges_tomorrow");
@@ -898,6 +903,8 @@ public final class Sieges {
 
     /** Whether tonight's siege may open: at once on an unheld city, else by {@link PlayerSieges}' rule on absent defenders. */
     static boolean opens(MinecraftServer server, Siege s) {
+        // Declared while they were there, and then they left: their conquest waits for them like the rest of what they hold.
+        if (s.seenDay != WorldClock.day(server) && dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, s.town, s.city).isPresent()) return false;
         return war(server, s).isEmpty() || dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(s.seenDay == WorldClock.day(server), s.declaredDay, WorldClock.day(server))
                 != dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT;
     }

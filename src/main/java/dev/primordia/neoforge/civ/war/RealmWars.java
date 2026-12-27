@@ -212,6 +212,7 @@ public final class RealmWars {
         double border(MinecraftServer server, UUID us, UUID them) {
             if (Conquest.apart(server, us, them)) return 0; // the empires of the conquest and the stage of another town leave each other alone
             int all = 0, theirs = 0;
+            if (Conquest.tooMuch(server, us)) return 0; // as if it had no neighbours to want anything of
             for (String dim : dims(us)) {
                 List<double[]> ours = spots(us, dim);
                 for (UUID o : sides.keySet()) {
@@ -442,6 +443,19 @@ public final class RealmWars {
 
     public static boolean forTestsGrants(MinecraftServer server, UUID town, UUID other) {
         return grants(server, town, other);
+    }
+
+    /** Ends the wars between the conquest and the rest, and those of sides of players that are no more: after a town joined it or left. */
+    public static void sorted(MinecraftServer server) {
+        Data.get(server).update(s -> {
+            List<Wars.War> kept = s.wars().stream().filter(w -> !Conquest.apart(server, w.a(), w.b()) && names(server, w.a()) && names(server, w.b())).toList();
+            return kept.size() == s.wars().size() ? s : new Wars.State(kept, s.truces());
+        });
+    }
+
+    /** Whether a side of players still goes by this name; any other does. */
+    private static boolean names(MinecraftServer server, UUID side) {
+        return !TownSides.is(server, side) || TownSides.id(server, side).equals(side);
     }
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
