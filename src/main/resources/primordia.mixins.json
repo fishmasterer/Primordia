@@ -15,6 +15,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "HorizonMixin",
     "InventoryPreviewMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",

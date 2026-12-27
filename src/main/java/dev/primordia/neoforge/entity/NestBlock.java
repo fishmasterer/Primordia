@@ -244,6 +244,7 @@ public class NestBlock extends BaseEntityBlock {
                 hatchOnLand(sp, pos);
             return InteractionResult.CONSUME;
         }
+        dev.primordia.neoforge.moment.LeftThings.giveBack(sp, pos);
         Nests.respawnAt(sp, pos);
         if (!openScreen(sp, nest)) {
             Primordia.openSelfEditor(sp); // clients without the screen's channel go straight to the editor
@@ -400,16 +401,24 @@ public class NestBlock extends BaseEntityBlock {
     }
 
     /** The answer from the hatch choice screen. The server checks range, ownership and the water again. */
-    public static void chooseHatch(ServerPlayer sp, BlockPos pos, boolean sea) {
+    public static void chooseHatch(ServerPlayer sp, BlockPos pos, boolean sea, dev.primordia.core.moment.Opening.Length opening) {
+        if (dev.primordia.neoforge.moment.Openings.taken(sp)) return;
         if (Forms.isEvolved(sp) || sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
         if (sea) {
             if (!dev.primordia.neoforge.tidepool.TidePool.seaBlocked(sp.serverLevel(), pos).isEmpty()) return;
-            sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
-            if (dev.primordia.neoforge.tidepool.TidePool.startInSea(sp, pos)) giveJournal(sp);
+            if (!dev.primordia.neoforge.moment.Openings.begin(sp, pos, opening)) dev.primordia.neoforge.moment.Openings.without(sp, pos);
         } else {
             hatchOnLand(sp, pos);
         }
+    }
+
+    /** Begin in the sea: hatch as a Spawnling in the pool by this Nest. False if the pool is gone. */
+    public static boolean hatchInSea(ServerPlayer sp, BlockPos pos) {
+        if (!dev.primordia.neoforge.tidepool.TidePool.startInSea(sp, pos)) return false;
+        sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
+        giveJournal(sp);
+        return true;
     }
 
     /** Begin on land: hatch as the starter body at this Nest, as before the Tide Pool existed. */

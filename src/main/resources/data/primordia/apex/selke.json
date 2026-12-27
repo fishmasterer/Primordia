@@ -1,19 +1,15 @@
 {
- "name": "Undertow",
- "length": 2.6,
- "paint": {
-  "base": "24305E",
-  "accent": "B9C6D8",
-  "detail": "5CF2B8",
-  "pattern": "stripes"
- },
- "parts": [
-  "primordia:abyssal_paddles",
-  "primordia:abyssal_paddles",
-  "primordia:abyssal_jaws",
-  "primordia:eyes_glow",
-  "primordia:abyssal_hide",
-  "primordia:abyssal_ribbons",
-  "primordia:abyssal_ribbons"
- ]
+  "name": "Undertow",
+  "body": "undertow",
+  "size": 0.65,
+  "length": 4.2,
+  "spine": [[0, 0.06, 0], [0.12, 0.17, 0], [0.35, 0.27, 0], [0.6, 0.34, 0], [0.8, 0.26, 6], [0.9, 0.28, 0], [1, 0.26, -4]],
+  "build": [1.15, 0.95, 0.9],
+  "legs": {"at": [0.32, 0.62], "scale": 1.2, "length": 1.14},
+  "paint": {"base": "34508C", "accent": "C4D2DE", "detail": "5CF2B8", "pattern": "plain"},
+  "parts": [
+    "primordia:abyssal_paddles", "primordia:abyssal_paddles", "primordia:abyssal_jaws",
+    "primordia:eyes_glow", "primordia:abyssal_hide", "primordia:abyssal_ribbons",
+    "primordia:abyssal_ribbons"
+  ]
 }
