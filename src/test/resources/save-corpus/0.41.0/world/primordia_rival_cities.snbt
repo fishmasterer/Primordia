@@ -1,0 +1,262 @@
+{
+    DataVersion: 6,
+    Atlas: {
+        b7a7d27e-4a23-4adc-a069-0f0773102bc4: [
+            "faf96341-c1bb-49b0-ad40-d838825295ad",
+            "a5ba927b-9638-47a2-b6c4-b5e1e639cae9"
+        ]
+    },
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 20,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/faf96341-c1bb-49b0-ad40-d838825295ad",
+                    Hurt: [L;],
+                    Id: [I; -1081617837, 1212101146, -1438907455, -1898469318],
+                    Rank: "GUARD",
+                    Size: 5,
+                    Species: [I; 1075513780, 1422475941, -1299003256, -1758516776],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -84319423, -1044690512, -1388259272, -2108516947],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Fernhaven",
+            Pos: [I; -7637459, -59, 7758943],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1075513780, 1422475941, -1299003256, -1758516776],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 4L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        },
+        {
+            Buildings: [
+                "house"
+            ],
+            Citizens: 20,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/a5ba927b-9638-47a2-b6c4-b5e1e639cae9",
+                    Hurt: [L;],
+                    Id: [I; 1405742400, 1581791857, -1381385905, 490600275],
+                    Rank: "GUARD",
+                    Size: 5,
+                    Species: [I; 1591999289, -1498984570, -1815719362, 1909246849],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; -1514499461, -1774696542, -1228622367, -432420119],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Oldmoor",
+            Pos: [I; -7637259, -59, 7758943],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1591999289, -1498984570, -1815719362, 1909246849],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 4L,
+            Trait: "MERCHANT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "gentle",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "grasping"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        4b5660e8-a954-42c4-8262-8a48b8b74432: [],
+        a61e683f-0d49-40be-ab51-dc61b6beaadc: [
+            "e4f6ccc1-164d-47ce-b8a8-3c1a9347834e",
+            "e493bcb5-7778-4c36-9e3c-26af00b6abef"
+        ],
+        e493bcb5-7778-4c36-9e3c-26af00b6abef: [
+            "a61e683f-0d49-40be-ab51-dc61b6beaadc",
+            "e4f6ccc1-164d-47ce-b8a8-3c1a9347834e"
+        ],
+        e4f6ccc1-164d-47ce-b8a8-3c1a9347834e: [
+            "a61e683f-0d49-40be-ab51-dc61b6beaadc",
+            "e493bcb5-7778-4c36-9e3c-26af00b6abef"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -84319423, -1044690512, -1388259272, -2108516947],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 20,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: -20,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: 0,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            ForceBar: 0,
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    embargoQuoted: 1
+                },
+                embargo: {
+                    a5ba927b-9638-47a2-b6c4-b5e1e639cae9: 5
+                }
+            },
+            SwayBar: 0,
+            Town: [I; -1213738370, 1243826908, -1603727609, 1930439620],
+            TradeBar: 0,
+            Treaty: 0b
+        },
+        {
+            Attacked: 0b,
+            City: [I; -1514499461, -1774696542, -1228622367, -432420119],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -40,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                },
+                {
+                    Amount: -5,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            ForceBar: 0,
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {},
+            SwayBar: 0,
+            Town: [I; -1213738370, 1243826908, -1603727609, 1930439620],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1
+}

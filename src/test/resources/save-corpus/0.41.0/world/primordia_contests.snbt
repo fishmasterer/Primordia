@@ -1,0 +1,60 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        794ece00-0c63-4bf3-892e-2e11709ae112: {
+            Next: 3L
+        },
+        b9b6aa60-beb7-4513-887b-309995d7fd24: {
+            Next: 0L,
+            Open: {
+                Prize: "fang_spike.106/plain_cuff.110/forearm.98/no_spur.98",
+                Quality: "fine",
+                Rivals: [
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Hiakrias",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 2,
+                        Name: "Feez",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 2,
+                        Name: "Vower",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Hep",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Zuth",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 1,
+                        Name: "Bras",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 4,
+                        Name: "Zeekeet",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    }
+                ],
+                Seed: 429681161803068432L
+            }
+        }
+    }
+}

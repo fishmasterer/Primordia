@@ -47,7 +47,7 @@ public final class PieceLookTests {
         for (Inside.Detail d : Inside.Detail.values()) for (Inside i : Inside.values()) {
             Optional<String> use = PieceHints.use(i, d);
             use.ifPresent(k -> check(d + "'s words are there", lang.contains("\"" + k + "\": \"%s: ")));
-            check(d + " by " + i + " answers to Use or not", use.isPresent() == (d == Inside.Detail.CARGO || d == Inside.Detail.OUTSIDE || d == Inside.Detail.LOCKER && i != Inside.PLAIN));
+            check(d + " by " + i + " answers to Use or not", use.isPresent() == (d == Inside.Detail.CARGO || d == Inside.Detail.OUTSIDE || d == Inside.Detail.BURST || d == Inside.Detail.LOCKER && i != Inside.PLAIN));
         }
         for (var h : dev.primordia.core.voyage.Hazard.values()) check(h + " has what keeps it off, for the door's screen", lang.contains("\"primordia.ui.voyage.panel.outside.need." + h.id + "\"") && lang.contains("\"primordia.ui.voyage.hazard." + h.id + "\""));
         for (var p : dev.primordia.core.voyage.ship.PowerSystem.values()) check(p + " has its words for the Engine room", lang.contains("\"primordia.ui.voyage.panel.board.out." + p.id() + "\""));

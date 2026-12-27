@@ -112,7 +112,7 @@ public final class SaveCorpusWriter {
             if (ctx == dev.primordia.core.wild.spawn.Niche.Context.AIR) out.add("wild-flying");
             else if (mark.aquatic()) out.add("wild-swimming");
         }
-        if (c.isTame() && c.groupOwner().isEmpty()) out.add("pack");
+        if (c.isTame() && c.getOwnerUUID() != null && c.groupOwner().isEmpty()) out.add("pack"); // some tests tame one for nobody, which the game lets go on load
         if (c.order() == dev.primordia.core.companion.Order.NEST) out.add("nest-resident");
         if (c.homeNest() != null) out.add("herd-member");
         if (c.groupOwner().isPresent() && c.work.job() != dev.primordia.core.work.Job.NONE) out.add("tribe-kin-with-job");
