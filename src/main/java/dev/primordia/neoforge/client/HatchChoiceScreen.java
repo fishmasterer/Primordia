@@ -50,7 +50,7 @@ public class HatchChoiceScreen extends Screen {
             }));
             choices[i].active = !sea || msg.sea();
         }
-        if (msg.sea()) addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(shipRow(f), Component.literal(shipLine()), () -> {
+        addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(openingRow(f), Component.literal(openingLine()), () -> {
             var all = Opening.Length.values();
             PrimordiaClientConfig.STAGED_MOMENTS.set(all[(MomentPlayer.length().ordinal() + 1) % all.length]);
             PrimordiaClientConfig.STAGED_MOMENTS.save();
@@ -68,15 +68,15 @@ public class HatchChoiceScreen extends Screen {
     }
 
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 300, 30 + cardHeight() + (msg.sea() ? 42 : 28));
+        return Tidepool.frame(width, height, 300, 30 + cardHeight() + 42);
     }
 
-    /** Under the cards: how much of the ship's opening to see. */
-    private static Tidepool.Rect shipRow(Tidepool.Rect f) {
+    /** Under the cards: how much to see of the opening either choice has. */
+    private static Tidepool.Rect openingRow(Tidepool.Rect f) {
         return new Tidepool.Rect(f.x() + 14, f.bottom() - 36, f.w() - 28, 13);
     }
 
-    private static String shipLine() {
+    private static String openingLine() {
         return Tidepool.tr("hatch.ship", Tidepool.tr("hatch.ship." + MomentPlayer.length().name().toLowerCase(java.util.Locale.ROOT)));
     }
 
@@ -129,12 +129,10 @@ public class HatchChoiceScreen extends Screen {
             if (focused) { tipX = r.right() - 8; tipY = r.y() + 8; }
             if (r.contains(mouseX, mouseY) || focused) tip = List.of(title, Tidepool.tr(sea ? "hatch.sea.tip" : "hatch.land.tip"));
         }
-        if (msg.sea()) {
-            Tidepool.Rect r = shipRow(f);
-            boolean hot = r.contains(mouseX, mouseY) || getFocused() != null && getFocused() != choices[0] && getFocused() != choices[1];
-            Tidepool.centred(g, font, shipLine(), f.cx(), r.y() + 3, hot ? T.text() : T.cardMuted(), false);
-            if (hot) tip = List.of(shipLine(), Tidepool.tr("hatch.ship.tip"));
-        }
+        Tidepool.Rect row = openingRow(f);
+        boolean over = row.contains(mouseX, mouseY) || getFocused() != null && getFocused() != choices[0] && getFocused() != choices[1];
+        Tidepool.centred(g, font, openingLine(), f.cx(), row.y() + 3, over ? T.text() : T.cardMuted(), false);
+        if (over) tip = List.of(openingLine(), Tidepool.tr("hatch.ship.tip"));
         Tidepool.centred(g, font, Tidepool.tr("hatch.foot"), f.cx(), f.bottom() - 18, T.text(), false);
         if (tip != null) T.tooltip(g, font, tip, tipX, tipY, width, height);
     }

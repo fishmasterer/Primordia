@@ -193,7 +193,8 @@ public final class SiegeCamp {
         }
         var places = CityEngines.places(s, c, Sieges.Geo.of(p.server, c));
         int out = (int) places.stream().filter(x -> s.engine(x.key()).out()).count();
-        List<String> book = VehicleSavedData.get(p.server).book(s.town).stream().filter(SiegeCamp::assembles).map(VehicleDesign::encode).toList();
+        List<String> book = java.util.stream.Stream.concat(VehicleSavedData.get(p.server).garage(p.getUUID()).stream(), VehicleSavedData.get(p.server).shelf(s.town).stream())
+                .limit(VehicleRules.GARAGE_SIZE + VehicleRules.SHELF_SIZE).flatMap(e -> e.design().stream()).filter(SiegeCamp::assembles).map(VehicleDesign::encode).distinct().toList();
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         String wait = !storm ? "" : t == null || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER) ? "rank"
                 : Storm.refusal(p.serverLevel(), s).isPresent() ? "wait" : "";
@@ -230,6 +231,7 @@ public final class SiegeCamp {
         if (Sieges.party(p.serverLevel(), s) >= Sieges.places(p.server, s)) clearRack(p.serverLevel(), s);
         s.builds.add(new Build(work, d, p.getUUID(), WorldClock.now(p.server) + ticks, paid, plot(p.serverLevel(), s), false));
         Sieges.Data.get(p.server).setDirty();
+        if (d != null) Vehicles.keep(p, d);
         p.level().playSound(null, s.banner, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
@@ -379,7 +381,8 @@ public final class SiegeCamp {
             return;
         }
         s.party.add(v.getUUID());
-        VehicleSavedData.get(level.getServer()).addVehicle(s.town, v.getUUID(), b.design().name());
+        VehicleSavedData.get(level.getServer()).addVehicle(s.town, v.getUUID(), b.design().name(), VehicleSavedData.get(level.getServer()).designOf(b.by(), s.town, b.design()));
+        v.setPlate(new dev.primordia.neoforge.civ.vehicle.VehiclePlate(WorldClock.day(level.getServer()), 0));
         done(level, s, b, at, b.name());
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, s.town));
     }
@@ -422,7 +425,7 @@ public final class SiegeCamp {
     static void register(IEventBus modBus) {
         CampFrames.register();
         modBus.addListener((RegisterPayloadHandlersEvent e) -> {
-            var r = e.registrar("3");
+            var r = e.registrar("4");
             r.playToClient(Open.TYPE, Open.STREAM_CODEC, (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.open(msg));
             r.playToServer(Assemble.TYPE, Assemble.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p) assemble(p, msg);
@@ -455,7 +458,7 @@ public final class SiegeCamp {
     }
 
     private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
-    private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(dev.primordia.core.civ.vehicle.VehicleRules.BOOK_SIZE));
+    private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(VehicleRules.GARAGE_SIZE + VehicleRules.SHELF_SIZE));
     private static final StreamCodec<ByteBuf, List<Integer>> NUMBERS = ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64));
 
     /**

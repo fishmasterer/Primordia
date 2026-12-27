@@ -1,41 +1,54 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.vehicle.DesignEntry;
 import dev.primordia.core.civ.vehicle.VehicleBook;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Each town's vehicles, readable with nobody online: the blueprint book of named designs (research 14.3: "Saved
- * designs sit in the team's blueprint book"), and every vehicle it owns or is building, for the daily upkeep and the limit.
+ * Vehicles, readable with nobody online: each player's garage of saved designs, each town's shelf of them, every vehicle a
+ * town owns or is building, for the daily upkeep and the limit, and those it lost.
  */
 public final class VehicleSavedData extends SavedData {
     public static final String NAME = "primordia_vehicles";
     public static final Factory<VehicleSavedData> FACTORY = new Factory<>(VehicleSavedData::new, VehicleSavedData::load, null);
 
-    private final Map<UUID, List<VehicleDesign>> books = new LinkedHashMap<>();
-    /** Lines of a town's book that this version of the game can't read, kept as they are in case a later one can. */
-    private final Map<UUID, List<String>> unread = new HashMap<>();
-    private final Map<UUID, Map<UUID, String>> fleets = new LinkedHashMap<>();
+    /** Each player's own designs, and those a town's members share, the last saved first. */
+    private final Map<UUID, List<DesignEntry>> garages = new LinkedHashMap<>(), shelves = new LinkedHashMap<>();
+
+    /**
+     * A vehicle a town owns.
+     *
+     * @param design the saved design it was built from, or null where there is none
+     * @param adopt  it is from before vehicles knew their design, so {@code design} is only the one with its name: that is put right once it is loaded
+     */
+    private record Craft(String name, @Nullable UUID design, boolean adopt) {}
+
+    private final Map<UUID, Map<UUID, Craft>> fleets = new LinkedHashMap<>();
+    /** The vehicles a town lost, the last first. */
+    private final Map<UUID, List<LostVehicle>> lost = new LinkedHashMap<>();
 
     /** The town's vehicles that harvest, which have a limit of their own. */
     private final Map<UUID, Set<UUID>> harvesters = new HashMap<>();
@@ -49,30 +62,144 @@ public final class VehicleSavedData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
 
-    public List<VehicleDesign> book(UUID town) {
-        return List.copyOf(books.getOrDefault(town, List.of()));
+    /** A player's own designs. */
+    public List<DesignEntry> garage(UUID player) {
+        return garages.getOrDefault(player, List.of());
     }
 
-    /** Puts a design in the town's book by the rules of {@link VehicleBook}. Returns it as the book has it, or empty if the book is full. */
-    public java.util.Optional<VehicleDesign> saveDesign(UUID town, VehicleDesign d) {
-        VehicleBook.Kept kept = VehicleBook.keep(books.getOrDefault(town, List.of()), d);
-        books.put(town, kept.book());
+    /** The designs a town's members share. */
+    public List<DesignEntry> shelf(UUID town) {
+        return shelves.getOrDefault(town, List.of());
+    }
+
+    /** What a design is saved with: a new id, who saved it and when. */
+    public static DesignEntry entry(VehicleDesign d, String author, @Nullable UUID by, long day) {
+        return new DesignEntry(UUID.randomUUID(), d.name(), d.encode(), author, Optional.ofNullable(by), day, day, false);
+    }
+
+    /** Puts a design in a player's garage by the rules of {@link VehicleBook}. Returns it as it is kept, or empty if there is no room. */
+    public Optional<DesignEntry> keep(UUID player, DesignEntry fresh) {
+        return changed(garages, player, VehicleBook.keep(garage(player), VehicleRules.GARAGE_SIZE, fresh));
+    }
+
+    /** Puts a design on a town's shelf, as {@link #keep}. */
+    public Optional<DesignEntry> share(UUID town, DesignEntry fresh) {
+        return changed(shelves, town, VehicleBook.keep(shelf(town), VehicleRules.SHELF_SIZE, fresh));
+    }
+
+    /** One place a design was found: the garage or the shelf it is in. */
+    public record Found(DesignEntry entry, boolean onShelf) {}
+
+    /** The design with this id in the player's garage or on the town's shelf. */
+    public Optional<Found> design(UUID player, UUID town, UUID id) {
+        for (DesignEntry e : garage(player)) if (e.id().equals(id)) return Optional.of(new Found(e, false));
+        for (DesignEntry e : shelf(town)) if (e.id().equals(id)) return Optional.of(new Found(e, true));
+        return Optional.empty();
+    }
+
+    /** Puts a design in place of the one with this id, by whoever may. */
+    Optional<DesignEntry> replace(boolean onShelf, UUID owner, UUID id, VehicleDesign d, long day) {
+        return changed(onShelf ? shelves : garages, owner, VehicleBook.replace(onShelf ? shelf(owner) : garage(owner), id, d, day));
+    }
+
+    /** Lets go of one design for another, by whoever may. */
+    Optional<DesignEntry> swap(boolean onShelf, UUID owner, UUID go, DesignEntry fresh) {
+        return changed(onShelf ? shelves : garages, owner, onShelf ? VehicleBook.swap(shelf(owner), VehicleRules.SHELF_SIZE, go, fresh) : VehicleBook.swap(garage(owner), VehicleRules.GARAGE_SIZE, go, fresh));
+    }
+
+    void delete(boolean onShelf, UUID owner, UUID id) {
+        (onShelf ? shelves : garages).put(owner, VehicleBook.delete(onShelf ? shelf(owner) : garage(owner), id));
         setDirty();
+    }
+
+    void lock(UUID town, UUID id, boolean on) {
+        shelves.put(town, VehicleBook.lock(shelf(town), id, on));
+        setDirty();
+    }
+
+    private Optional<DesignEntry> changed(Map<UUID, List<DesignEntry>> in, UUID owner, VehicleBook.Kept kept) {
+        if (kept.as().isPresent()) {
+            in.put(owner, kept.book());
+            setDirty();
+        }
         return kept.as();
+    }
+
+    /** The saved design a vehicle like this is built from: the player's own, else the town's. */
+    @Nullable
+    public UUID designOf(@Nullable UUID player, UUID town, VehicleDesign d) {
+        return (player == null ? Optional.<DesignEntry>empty() : VehicleBook.has(garage(player), d.name(), d.encode()))
+                .or(() -> VehicleBook.has(shelf(town), d.name(), d.encode())).map(DesignEntry::id).orElse(null);
     }
 
     /** The vehicles a town owns: entity id to the design's name. */
     public Map<UUID, String> fleet(UUID town) {
-        return Map.copyOf(fleets.getOrDefault(town, Map.of()));
+        Map<UUID, String> out = new HashMap<>();
+        fleets.getOrDefault(town, Map.of()).forEach((id, c) -> out.put(id, c.name()));
+        return Map.copyOf(out);
+    }
+
+    /** How many of the town's vehicles were built from each saved design. */
+    public Map<UUID, Integer> built(UUID town) {
+        Map<UUID, Integer> out = new HashMap<>();
+        for (Craft c : fleets.getOrDefault(town, Map.of()).values()) if (c.design() != null) out.merge(c.design(), 1, Integer::sum);
+        return out;
+    }
+
+    /** The saved design one of the town's vehicles was built from, if that is known. */
+    public Optional<UUID> designOf(UUID town, UUID vehicle) {
+        return Optional.ofNullable(fleets.getOrDefault(town, Map.of()).get(vehicle)).map(Craft::design);
     }
 
     public void addVehicle(UUID town, UUID vehicle, String name) {
-        fleets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(vehicle, name);
+        addVehicle(town, vehicle, name, null);
+    }
+
+    public void addVehicle(UUID town, UUID vehicle, String name, @Nullable UUID design) {
+        fleets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(vehicle, new Craft(name, design, false));
         setDirty();
     }
 
+    /**
+     * A vehicle from before they knew their design is loaded: the design of its name is right if it is the same vehicle, else
+     * another on the town's shelf that is; and with none its own is put there, if there is room.
+     */
+    public void adopt(UUID town, UUID vehicle, VehicleDesign d) {
+        Craft c = fleets.getOrDefault(town, Map.of()).get(vehicle);
+        if (c == null || !c.adopt()) return;
+        addVehicle(town, vehicle, c.name(), shelf(town).stream().filter(e -> like(e, d)).min(java.util.Comparator.comparing(e -> !e.id().equals(c.design())))
+                .or(() -> share(town, entry(d, "", null, 0))).map(DesignEntry::id).orElse(null));
+    }
+
+    /** Whether an entry is the same vehicle, perhaps in a line of an older kind. */
+    private static boolean like(DesignEntry e, VehicleDesign d) {
+        return e.same(d.encode()) || e.design().filter(x -> x.withName("").encode().equals(d.withName("").encode())).isPresent();
+    }
+
+    /** The vehicles a town lost, the last first. */
+    public List<LostVehicle> lost(UUID town) {
+        return lost.getOrDefault(town, List.of());
+    }
+
+    public void lose(UUID town, LostVehicle v) {
+        List<LostVehicle> all = new ArrayList<>(lost(town));
+        all.add(0, v);
+        lost.put(town, List.copyOf(all.subList(0, Math.min(all.size(), LostVehicle.MOST))));
+        setDirty();
+    }
+
+    /** A lost vehicle is built again, and no longer lost. */
+    Optional<LostVehicle> found(UUID town, UUID vehicle) {
+        Optional<LostVehicle> v = lost(town).stream().filter(l -> l.id().equals(vehicle)).findFirst();
+        if (v.isPresent()) {
+            lost.put(town, lost(town).stream().filter(l -> !l.id().equals(vehicle)).toList());
+            setDirty();
+        }
+        return v;
+    }
+
     public void removeVehicle(UUID town, UUID vehicle) {
-        Map<UUID, String> f = fleets.get(town);
+        Map<UUID, Craft> f = fleets.get(town);
         if (f != null && f.remove(vehicle) != null) setDirty();
         Set<UUID> h = harvesters.get(town);
         if (h != null && h.remove(vehicle)) setDirty();
@@ -103,7 +230,7 @@ public final class VehicleSavedData extends SavedData {
     }
 
     /** Notes where a vehicle out on an errand is; null once it isn't. */
-    public void setOut(UUID vehicle, @javax.annotation.Nullable GlobalPos at) {
+    public void setOut(UUID vehicle, @Nullable GlobalPos at) {
         if (!java.util.Objects.equals(at == null ? out.remove(vehicle) : out.put(vehicle, at), at)) setDirty();
     }
 
@@ -116,22 +243,21 @@ public final class VehicleSavedData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag towns = new ListTag();
-        java.util.Set<UUID> ids = new java.util.LinkedHashSet<>(books.keySet());
-        ids.addAll(unread.keySet());
+        Set<UUID> ids = new java.util.LinkedHashSet<>(shelves.keySet());
         ids.addAll(fleets.keySet());
         ids.addAll(builds.keySet());
+        ids.addAll(lost.keySet());
         for (UUID id : ids) {
             CompoundTag c = new CompoundTag();
             c.putUUID("Town", id);
-            ListTag b = new ListTag();
-            for (VehicleDesign d : books.getOrDefault(id, List.of())) b.add(StringTag.valueOf(d.encode()));
-            for (String line : unread.getOrDefault(id, List.of())) b.add(StringTag.valueOf(line));
-            c.put("Book", b);
+            c.put("Shelf", designs(shelf(id)));
             ListTag f = new ListTag();
-            fleets.getOrDefault(id, Map.of()).forEach((v, name) -> {
+            fleets.getOrDefault(id, Map.of()).forEach((v, craft) -> {
                 CompoundTag e = new CompoundTag();
                 e.putUUID("Id", v);
-                e.putString("Name", name);
+                e.putString("Name", craft.name());
+                if (craft.design() != null) e.putUUID("Design", craft.design());
+                if (craft.adopt()) e.putBoolean("Adopt", true);
                 e.putBoolean("Harvests", harvesters.getOrDefault(id, Set.of()).contains(v));
                 if (out.containsKey(v)) e.put("Out", pos(out.get(v)));
                 f.add(e);
@@ -144,24 +270,63 @@ public final class VehicleSavedData extends SavedData {
                 w.add(e);
             });
             c.put("Builds", w);
+            ListTag l = new ListTag();
+            for (LostVehicle v : lost(id)) l.add(v.save());
+            c.put("Lost", l);
             towns.add(c);
         }
         tag.put("Towns", towns);
+        ListTag players = new ListTag();
+        garages.forEach((id, all) -> {
+            CompoundTag c = new CompoundTag();
+            c.putUUID("Player", id);
+            c.put("Designs", designs(all));
+            players.add(c);
+        });
+        tag.put("Garages", players);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
     }
 
-    private static CompoundTag pos(GlobalPos at) {
+    private static ListTag designs(List<DesignEntry> all) {
+        ListTag out = new ListTag();
+        for (DesignEntry d : all) {
+            CompoundTag c = new CompoundTag();
+            c.putUUID("Id", d.id());
+            c.putString("Name", d.name());
+            c.putString("Code", d.code());
+            c.putString("Author", d.author());
+            d.by().ifPresent(by -> c.putUUID("By", by));
+            c.putLong("Created", d.created());
+            c.putLong("Updated", d.updated());
+            c.putBoolean("Locked", d.locked());
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** Every design in the file, those this version of the game can't read with them. */
+    private static List<DesignEntry> designs(ListTag saved) {
+        List<DesignEntry> out = new ArrayList<>();
+        for (Tag t : saved) {
+            CompoundTag c = (CompoundTag) t;
+            out.add(new DesignEntry(c.hasUUID("Id") ? c.getUUID("Id") : UUID.randomUUID(), c.getString("Name"), c.getString("Code"), c.getString("Author"),
+                    c.hasUUID("By") ? Optional.of(c.getUUID("By")) : Optional.empty(), c.getLong("Created"), c.getLong("Updated"), c.getBoolean("Locked")));
+        }
+        return List.copyOf(out);
+    }
+
+    static CompoundTag pos(GlobalPos at) {
         CompoundTag e = new CompoundTag();
         e.putString("Dim", at.dimension().location().toString());
         e.putIntArray("Pos", new int[]{at.pos().getX(), at.pos().getY(), at.pos().getZ()});
         return e;
     }
 
-    private static java.util.Optional<GlobalPos> pos(CompoundTag e) {
+    static Optional<GlobalPos> pos(CompoundTag e) {
         int[] at = e.getIntArray("Pos");
         ResourceLocation dim = ResourceLocation.tryParse(e.getString("Dim"));
-        return at.length != 3 || dim == null ? java.util.Optional.empty()
-                : java.util.Optional.of(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), new BlockPos(at[0], at[1], at[2])));
+        return at.length != 3 || dim == null ? Optional.empty()
+                : Optional.of(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), new BlockPos(at[0], at[1], at[2])));
     }
 
     public static VehicleSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
@@ -171,15 +336,13 @@ public final class VehicleSavedData extends SavedData {
             CompoundTag c = (CompoundTag) t;
             if (!c.hasUUID("Town")) continue;
             UUID id = c.getUUID("Town");
-            List<VehicleDesign> b = new ArrayList<>();
-            for (Tag s : c.getList("Book", Tag.TAG_STRING)) VehicleDesign.decode(s.getAsString())
-                    .ifPresentOrElse(b::add, () -> d.unread.computeIfAbsent(id, k -> new ArrayList<>()).add(s.getAsString()));
-            if (!b.isEmpty()) d.books.put(id, b);
-            Map<UUID, String> f = new LinkedHashMap<>();
+            List<DesignEntry> shelf = designs(c.getList("Shelf", Tag.TAG_COMPOUND));
+            if (!shelf.isEmpty()) d.shelves.put(id, shelf);
+            Map<UUID, Craft> f = new LinkedHashMap<>();
             for (Tag e : c.getList("Fleet", Tag.TAG_COMPOUND)) {
                 CompoundTag v = (CompoundTag) e;
                 if (!v.hasUUID("Id")) continue;
-                f.put(v.getUUID("Id"), v.getString("Name"));
+                f.put(v.getUUID("Id"), new Craft(v.getString("Name"), v.hasUUID("Design") ? v.getUUID("Design") : null, v.getBoolean("Adopt")));
                 pos(v.getCompound("Out")).ifPresent(at -> d.out.put(v.getUUID("Id"), at));
                 if (v.getBoolean("Harvests")) d.harvesters.computeIfAbsent(id, k -> new HashSet<>()).add(v.getUUID("Id"));
             }
@@ -188,6 +351,13 @@ public final class VehicleSavedData extends SavedData {
                 CompoundTag b2 = (CompoundTag) e;
                 pos(b2).ifPresent(at -> d.builds.computeIfAbsent(id, k -> new LinkedHashMap<>()).put(at, b2.getBoolean("Harvests")));
             }
+            List<LostVehicle> gone = c.getList("Lost", Tag.TAG_COMPOUND).stream().flatMap(e -> LostVehicle.load((CompoundTag) e).stream()).toList();
+            if (!gone.isEmpty()) d.lost.put(id, gone);
+        }
+        for (Tag t : tag.getList("Garages", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            List<DesignEntry> all = designs(c.getList("Designs", Tag.TAG_COMPOUND));
+            if (c.hasUUID("Player") && !all.isEmpty()) d.garages.put(c.getUUID("Player"), all);
         }
         return d;
     }

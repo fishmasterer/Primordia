@@ -551,6 +551,22 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_FAR = register("opening_far");
     /** Ship shudders. */
     public static final DeferredHolder<SoundEvent, SoundEvent> OPENING_SHUDDER = register("opening_shudder");
+    /** Crickets sing. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_CRICKETS = register("sleep_crickets");
+    /** The ground hums. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_HUM = register("sleep_hum");
+    /** Roots creak. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_ROOTS = register("sleep_roots");
+    /** Winter wind blows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_WIND = register("sleep_wind");
+    /** Something huge steps by. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_STEP = register("sleep_step");
+    /** Shell cracks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_CRACK = register("sleep_crack");
+    /** Shell falls open. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_OPEN = register("sleep_open");
+    /** Birds greet the morning. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEEP_DAWN = register("sleep_dawn");
 
     static {
         // Creature voices: one event per vanilla sound the voice code plays, with a creature subtitle.

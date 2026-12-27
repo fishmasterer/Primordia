@@ -383,11 +383,12 @@ public final class Catalogues {
         MinecraftServer server = p.server;
         String me = p.getGameProfile().getName();
         long day = WorldClock.day(server);
-        // Designs that may be out of sight: the hangar and the town's vehicle blueprints.
+        // Designs that may be out of sight: the hangar and the vehicles in the garage and on the town's shelf.
         Voyage.Data v = Voyage.Data.get(server);
         v.ship(p.getUUID()).ifPresent(r -> note(p, ship(r.design(), me, true, "", day)));
         for (Hangars.Stowed s : v.away.getOrDefault(p.getUUID(), List.of())) note(p, ship(s.ship().design(), me, true, "", day));
-        Voyage.town(p).ifPresent(t -> VehicleSavedData.get(server).book(t.id()).forEach(d -> note(p, vehicle(d, t.name(), true, "", day))));
+        VehicleSavedData.get(server).garage(p.getUUID()).forEach(e -> e.design().ifPresent(d -> note(p, vehicle(d, me, true, "", day))));
+        Voyage.town(p).ifPresent(t -> VehicleSavedData.get(server).shelf(t.id()).forEach(e -> e.design().ifPresent(d -> note(p, vehicle(d, e.author().isEmpty() ? t.name() : e.author(), true, "", day)))));
         List<Card> out = new ArrayList<>(Data.get(server).get().of(p.getUUID()).seen().values());
 
         var journal = Journals.get(p);

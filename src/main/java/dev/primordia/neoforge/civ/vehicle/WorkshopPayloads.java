@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.vehicle.DesignEntry;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.neoforge.Primordia;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -20,28 +22,65 @@ public final class WorkshopPayloads {
     private WorkshopPayloads() {}
 
     /**
-     * Server → client: open the Workshop screen at {@code pos}, starting from {@code design}, with the town's
-     * blueprint book, and what it is building now ({@code building} empty if idle) with ticks left. {@code mine} is
-     * every vehicle the town has, those that can be changed now first. {@code air} is whether
+     * A saved design in the player's garage or on the town's shelf: its line, perhaps one that can't be read here, who saved
+     * it first ("" for the town), whether this player may change or delete it, and how many of the town's vehicles are built from it.
+     */
+    public record Card(UUID id, String name, String code, String author, boolean locked, boolean mine, int built) {
+        private static final StreamCodec<ByteBuf, Card> STREAM_CODEC = StreamCodec.of((buf, c) -> {
+            net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(buf, c.id());
+            ByteBufCodecs.STRING_UTF8.encode(buf, c.name());
+            ByteBufCodecs.STRING_UTF8.encode(buf, c.code());
+            ByteBufCodecs.STRING_UTF8.encode(buf, c.author());
+            buf.writeBoolean(c.locked());
+            buf.writeBoolean(c.mine());
+            ByteBufCodecs.VAR_INT.encode(buf, c.built());
+        }, buf -> new Card(net.minecraft.core.UUIDUtil.STREAM_CODEC.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf),
+                buf.readBoolean(), buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf)));
+
+        private static StreamCodec<ByteBuf, List<Card>> list(int most) {
+            return STREAM_CODEC.apply(ByteBufCodecs.list(most));
+        }
+
+        /** As it is saved, for the rules of {@code VehicleBook}. */
+        public DesignEntry entry() {
+            return new DesignEntry(id, name, code, author, Optional.empty(), 0, 0, locked);
+        }
+    }
+
+    /** A vehicle the town lost, to be built again: its design's line, the day, and all that is remembered of it in words. */
+    public record Lost(UUID id, String name, String code, long day, String about) {
+        private static final StreamCodec<ByteBuf, List<Lost>> LIST = StreamCodec.<ByteBuf, Lost, UUID, String, String, Long, String>composite(net.minecraft.core.UUIDUtil.STREAM_CODEC, Lost::id, ByteBufCodecs.STRING_UTF8, Lost::name,
+                ByteBufCodecs.STRING_UTF8, Lost::code, ByteBufCodecs.VAR_LONG, Lost::day, ByteBufCodecs.STRING_UTF8, Lost::about, Lost::new).apply(ByteBufCodecs.list(LostVehicle.MOST));
+    }
+
+    /**
+     * Server → client: open the Workshop screen at {@code pos}, starting from {@code design}, with the player's garage, the
+     * town's shelf (which one who {@code leads} may lock) and the vehicles it lost, and what it is building now ({@code building} empty if idle) with ticks left. {@code mine} is
+     * every vehicle the town has, those that can be changed now first. {@code says} is word of what the player just did, for
+     * a screen that is open already, or "". {@code air} is whether
      * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}.
      */
-    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air)
+    public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air)
             implements CustomPacketPayload {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
         private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
-        private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(dev.primordia.core.civ.vehicle.VehicleRules.BOOK_SIZE));
+        private static final StreamCodec<ByteBuf, List<Card>> GARAGE = Card.list(VehicleRules.GARAGE_SIZE), SHELF = Card.list(VehicleRules.SHELF_SIZE);
         public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             BlockPos.STREAM_CODEC.encode(buf, m.pos());
             LINE.encode(buf, m.design());
-            LINES.encode(buf, m.book());
+            GARAGE.encode(buf, m.garage());
+            SHELF.encode(buf, m.shelf());
+            buf.writeBoolean(m.leads());
+            Lost.LIST.encode(buf, m.lost());
+            ByteBufCodecs.STRING_UTF8.encode(buf, m.says());
             LINE.encode(buf, m.building());
             ByteBufCodecs.VAR_INT.encode(buf, m.ticksLeft());
             LINE.encode(buf, m.status());
             Mine.LIST.encode(buf, m.mine());
             Fleet.STREAM_CODEC.encode(buf, m.fleet());
             ByteBufCodecs.VAR_INT.encode(buf, m.air());
-        }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINES.decode(buf), LINE.decode(buf),
+        }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), GARAGE.decode(buf), SHELF.decode(buf), buf.readBoolean(), Lost.LIST.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), LINE.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 
         @Override
@@ -90,11 +129,14 @@ public final class WorkshopPayloads {
     }
 
     /**
-     * Client → server: build this design, only save it to the book, or refit the town's vehicle {@code which} to it, or sell that one.
+     * Client → server: build this design ({@code which} is then the lost vehicle it is to be again, if it is one), save it to
+     * the garage, share it on the town's shelf, or put it in place of the saved design {@code which} (REPLACE) or let that one
+     * go to make room for it (SWAP); refit the town's vehicle {@code which} to it, or sell that one; delete the saved design
+     * {@code which}, or lock or unlock it.
      * The server checks everything again.
      */
     public record Action(BlockPos pos, int action, String design, Optional<UUID> which) implements CustomPacketPayload {
-        public static final int BUILD = 0, SAVE = 1, REFIT = 2, SELL = 3;
+        public static final int BUILD = 0, SAVE = 1, REFIT = 2, SELL = 3, SHARE = 4, REPLACE = 5, SWAP = 6, DELETE = 7, LOCK = 8;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "vehicle_workshop_action"));
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Action::pos,
