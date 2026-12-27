@@ -108,9 +108,15 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "workshops" -> {
+                    String at = cityPrices(p);
+                    dev.primordia.neoforge.civ.rival.Workshops.forTestsNone(p);
+                    yield at;
+                }
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
+                case "wars" -> wars(p);
                 case "caravans" -> caravans(p);
                 case "siege" -> siege(p);
                 case "dawn_raid" -> dawnRaid(p);
@@ -782,6 +788,23 @@ public final class CivTests {
                 .orElseThrow(() -> new Refused(c.name() + " has no lord to send out. Try Start as a new player"));
     }
 
+    /** The capital of {@link #lords}, at war with the nearest city of another side, which stands in the world too. */
+    private static String wars(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        lords(p);
+        Town t = anyTown(p);
+        RivalCity c = pair(server, t).get(0);
+        for (int i = 0; ; i++) {
+            RivalCity o = near(server, t, true, i); // refuses when there are none left
+            if (dev.primordia.neoforge.civ.war.RealmWars.side(server, o.id()).equals(dev.primordia.neoforge.civ.war.RealmWars.side(server, c.id()))) continue;
+            meet(server, t, o);
+            if (built(server, t, o, CitySize.TOWN).isEmpty()) continue;
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, c.id(), o.id());
+            if (!dev.primordia.neoforge.civ.war.RealmWars.atWar(server, c.id(), o.id())) continue;
+            return Civilizations.label(server, c) + " is at war with " + String.join(" and ", dev.primordia.neoforge.civ.war.RealmWars.enemies(server, c.id())) + ". You stand outside " + c.name();
+        }
+    }
+
     private static String caravans(ServerPlayer p) {
         lords(p);
         dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
@@ -794,13 +817,25 @@ public final class CivTests {
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
         MinecraftServer server = p.server;
+        if (what.equals("war") || what.equals("peace") || what.equals("enemy")) {
+            boolean begin = what.equals("war");
+            RivalCity[] two = dev.primordia.neoforge.civ.war.RealmWars.forTestsNear(p, !begin).orElse(null);
+            if (two == null) return NO + (begin ? "no two sides that could go to war are here" : "the nearest city's side is at war with nobody. Press Go to war first");
+            if (what.equals("enemy")) {
+                var r = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, two[1].id(), p.getX() + p.getLookAngle().x * 30, p.getZ() + p.getLookAngle().z * 30);
+                return dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + " of the enemy is 30 blocks ahead, " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong";
+            }
+            if (begin) dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, two[0].id(), two[1].id());
+            else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
+            return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
+        }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy");
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;

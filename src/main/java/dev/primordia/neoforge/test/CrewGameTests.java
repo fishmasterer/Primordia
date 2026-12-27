@@ -215,6 +215,14 @@ public final class CrewGameTests {
         act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.HOME, cook.getUUID() + "|" + plot.key());
         var home = Crews.view(p.server, now(p, id)).homes().get(0);
         helper.assertTrue(home.living().size() == 1 && home.living().getFirst().id().equals(cook.getUUID()) && home.free() == home.places() - 1 && !home.word().isEmpty(), "A friend moves in: " + home);
+        var hallAt = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(id).orElseThrow().hall();
+        BlockPos middle = home.place().middle(), door = home.place().door();
+        helper.assertTrue(middle.getX() - hallAt.x() == plot.minX() + 3 && middle.getZ() - hallAt.z() == plot.minZ() + 3
+                && door.getX() - middle.getX() == 5 * plot.front()[0] && door.getZ() - middle.getZ() == 5 * plot.front()[1], "The page knows where the House stands and where its front is: " + home.place());
+        var wire = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var sent = Crews.view(p.server, now(p, id));
+        dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC.encode(wire, sent);
+        helper.assertTrue(dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC.decode(wire).homes().equals(sent.homes()), "The Houses are the same after the network");
         act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.CALL, "home:" + plot.key());
         helper.assertTrue(CrewOrders.called(cook) && !CrewOrders.called(guard), "Calling a House calls those who live there");
         act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.FIND, cook.getUUID().toString());
