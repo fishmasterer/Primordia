@@ -42,6 +42,7 @@ public final class InventoryBodyPreview {
     static final float MAX_ANGLE = (float) (Math.PI / 2);
     static final int MARGIN = 3;
 
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.WeaponLook.with(PartDataLoader.INSTANCE);
     private static Genome fitFor;
     private static int fitW, fitH;
     private static PreviewFit.Fit fit;
@@ -55,14 +56,14 @@ public final class InventoryBodyPreview {
         if (!(entity instanceof Player player) || player.isSpectator()) return false;
         var form = ClientForms.get(player).orElse(null);
         if (form == null) return false;
-        Genome genome = form.genome;
-        CreatureRig rig = form.rig();
+        Genome genome = form.shown().genome();
+        CreatureRig rig = form.shown().rig();
         int w = x1 - x0, h = y1 - y0;
         if (fit == null || !genome.equals(fitFor) || w != fitW || h != fitH) {
             // Fit the resting body once per body and box, so the size stays put while it idles and turns.
             CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
             var restLook = CreatureLooks.get(genome, rig);
-            List<OrientedBox> restBoxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0,
+            List<OrientedBox> restBoxes = BodyMesher.build(genome, PARTS, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0,
                     restLook.look(), FaceInput.NONE);
             fit = PreviewFit.fit(restBoxes, w, h, MARGIN, YAW, PITCH, YAW_SWING, PITCH_SWING);
             fitFor = genome;
@@ -81,7 +82,7 @@ public final class InventoryBodyPreview {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         var look = CreatureLooks.get(genome, rig);
-        List<OrientedBox> boxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, look.look(), face);
+        List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, look.look(), face);
 
         float s = (float) fit.scale();
         g.enableScissor(x0, y0, x1, y1);

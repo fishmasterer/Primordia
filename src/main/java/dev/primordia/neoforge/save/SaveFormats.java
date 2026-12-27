@@ -324,6 +324,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_weapons} (WeaponsData): every player's weapons, what they know of carving, and the chiefs whose weapon is won. */
+    public static final Migrations<CompoundTag> WEAPONS = Versioned.nbt("weapons")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())
@@ -944,6 +949,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
+    public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())
@@ -1046,6 +1056,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, t -> t)
             .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
+            .build();
+
+    /** World data {@code primordia_city_markets} (Markets): each rival city's stock and purse, the caravans on the road and the prices each player saw. */
+    public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")
+            .step(0, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */

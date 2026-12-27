@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.FamilyMarket;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.network.CityTalkPayload;
@@ -41,14 +42,14 @@ import java.util.UUID;
 public final class CityTalk {
     private CityTalk() {}
 
-    public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
+    public static final String ROUTE = "route", SIGN = "sign", MARKET = "market", PRICE = "price", OFFER = "offer:", BACK = "back",
             GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
             DEMANDS = "demands", TRIBUTE = "tribute", EMBARGO = "embargo", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
-            FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order";
+            RECRUITS = "recruits", FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -61,6 +62,7 @@ public final class CityTalk {
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         town.ifPresent(t -> {
             acts.addAll(asks(p, c, t));
+            acts.add(recruits(p, c));
             CityAsks.doing(p.server, c, t).ifPresent(m -> notes.add(CityAsks.line(p.server, t, m)));
         });
         for (int i = 1; i < lines.size(); i++) notes.add(Component.literal(lines.get(i)));
@@ -146,6 +148,7 @@ public final class CityTalk {
         governor(p, c, t).ifPresent(notes::add);
         if (deals) for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
+        acts.add(recruits(p, c));
         acts.addAll(own(p, c, t));
         if (deals) acts.addAll(dealings(p, c, t, speaker));
         families(p, c, acts);
@@ -299,6 +302,11 @@ public final class CityTalk {
         chief(p, c, speaker, said, List.of(Component.literal(note)), acts);
     }
 
+    /** The way to the troops it offers, which every city and village has. */
+    private static CityTalkPayload.Action recruits(ServerPlayer p, RivalCity c) {
+        return new CityTalkPayload.Action(RECRUITS, Notify.text("civ.recruits.ask").getString(), Notify.text("civ.recruits.ask.city", c.name()).getString(), true);
+    }
+
     // ---- its families ({@link FamilyMarket}) ----------------------------------------------------------------------------
 
     /** As many families as leave room for the words above the buttons. */
@@ -442,6 +450,10 @@ public final class CityTalk {
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
         if (e != null && askAct(p, c, t, e, action)) return;
+        if (action.equals(RECRUITS)) {
+            if (e != null) Recruits.openCity(p, c, e);
+            return;
+        }
         if (e != null && ownAct(p, c, t, e, action)) return;
         if (e != null && familyAct(p, c, t, e, action)) return;
         if (!Dealings.open(p.server, c, t)) {
@@ -569,6 +581,8 @@ public final class CityTalk {
         else {
             String board = CityMarket.of(server, c, town.get().id()).board();
             if (!board.isEmpty()) notes.add(Component.literal(board));
+            acts.add(market(p, c, town.get()));
+            MarketDesk.saw(p, c, town.get());
         }
         Component said;
         if (town.isEmpty()) {
@@ -581,7 +595,7 @@ public final class CityTalk {
                 said = Component.literal(pick(p, "Back again from " + t.name() + "? Bring me a crate and I'll make it worth the walk.",
                         "The road from " + t.name() + " is well worn by now. What have you brought?"));
                 notes.add(Component.literal("Your route: " + TradeRoute.describe(TradeRoutes.grade(server, c.id(), t), TradeRoutes.doneToday(server, c.id(), t.id())) + "."));
-                notes.add(Component.literal("A crate is " + TradeRoute.CRATE + " of one item. The less we have of it the more it pays, and each one you sell lowers its price for a while."));
+                notes.add(Component.literal("A crate is " + TradeRoute.CRATE + " of one item. The less we have of it the more it pays, and each one we get lowers its price until we use it up."));
                 TradeDeals.status(server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
                 acts.add(deliver(p, c, t));
                 Optional<TradeContracts.Contract> cur = TradeDeals.current(server, c.id(), t.id());
@@ -610,7 +624,6 @@ public final class CityTalk {
                         .orElse("Name a price. It joins your town as a Partner if it takes it."), no.isEmpty()));
             }
             if (first != null) said = first;
-            acts.add(buy(p, c, t));
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts, relation(p, c), feeling(p, c)));
@@ -655,15 +668,11 @@ public final class CityTalk {
         return city.isPresent();
     }
 
-    private static CityTalkPayload.Action buy(ServerPlayer p, RivalCity c, Town t) {
-        OptionalInt price = KeeperMarket.price(p.server, c, t);
-        String lot = dev.primordia.core.civ.rival.MarketRules.LOT + " " + RivalCityWorld.itemName(c.speciality());
-        if (price.isEmpty()) return new CityTalkPayload.Action(BUY, "Buy " + lot, "It won't sell to " + t.name() + ".", false);
-        int left = KeeperMarket.left(p.server, c, t);
-        String label = "Buy " + lot + " (" + Money.number(price.getAsInt()) + ")", costs = "Costs " + Money.number(price.getAsInt()) + " [money]. ";
-        if (left == 0) return new CityTalkPayload.Action(BUY, label, "Sold out for you today.", false);
-        boolean can = Money.balance(p) >= price.getAsInt();
-        return new CityTalkPayload.Action(BUY, label, can ? costs + left + " left today." : costs + "You have " + Money.number(Money.balance(p)) + ".", can);
+    /** The way to the Market screen, where everything the city has is bought and everything it takes is sold. */
+    private static CityTalkPayload.Action market(ServerPlayer p, RivalCity c, Town t) {
+        Optional<String> no = MarketDesk.closed(p, c, t);
+        return new CityTalkPayload.Action(MARKET, "Open the market", no.orElse("Buy and sell by the crate, with your own purse. The keeper has "
+                + Money.number(Markets.purse(p.server, c)) + " [money] left to spend today."), no.isEmpty());
     }
 
     /** Every emerald the player carries that can still be changed today. */
@@ -731,7 +740,12 @@ public final class CityTalk {
             case SIGN -> { if (open) TradeDeals.payShortage(p, c, town.get()); }
             case PRICE -> { if (TradeDeals.forSale(p.server, c, town.get())) { price(p, c, town.get(), e); return; } }
             case BACK -> {}
-            case BUY -> KeeperMarket.buy(p, c, town.get());
+            case MARKET -> {
+                if (MarketDesk.closed(p, c, town.get()).isEmpty()) {
+                    MarketDesk.open(p, c, town.get(), e);
+                    return;
+                }
+            }
             case CHANGE -> { if (KeeperMarket.price(p.server, c, town.get()).isPresent()) Money.change(p, Integer.MAX_VALUE, false); }
             case DELIVER -> {
                 ItemStack crate = open ? crate(p, c) : null;

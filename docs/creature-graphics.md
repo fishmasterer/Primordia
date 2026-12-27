@@ -25,6 +25,9 @@ creature stage graphics too? Not just the creature editor".
   hunters drool, flies circle the badly hurt, eggs leave shell, and DNA that is won flies to the player.
 - **Marks on the ground before a heavy blow**, filling up until it lands: pale when it can be blocked, red when it can't. Only for
   creatures that aren't yours, and not on battlefields.
+- **Air that suits the land**: gold savanna mornings, haze over deserts and jungles, and a sky that goes with them.
+- **Small life**: insects by day, fireflies on warm nights, seeds on the wind, flocks of birds overhead and shoals under the water.
+- **Herds on the horizon**, from 100 blocks off, of the species that live in that land. They are a sight only, and can't be reached.
 
 The setting is `creatureGraphics` in the client's settings: RICH (the default) or PLAIN, which has the game's round shadows and none
 of this. It changes at once. The game's own settings hold too: Entity Shadows turns the shadows off, and

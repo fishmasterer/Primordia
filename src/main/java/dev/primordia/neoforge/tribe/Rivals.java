@@ -1355,6 +1355,7 @@ public final class Rivals {
             return;
         }
         Alliances.onWin(server, o.rival());
+        if (o.rival().wonBy().filter(w -> w == RivalTribe.Route.RAID).isPresent()) dev.primordia.neoforge.civ.war.Recruits.beaten(server, before.id(), before.tribe());
         Optional<Tribe> tribe = TribeSavedData.get(server).get(before.tribe());
         if (tribe.isEmpty()) return;
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());

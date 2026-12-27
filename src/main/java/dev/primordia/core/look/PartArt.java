@@ -44,7 +44,14 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
         for (GeoModel.Bone b : other.geo.bones()) {
             List<GeoModel.Cube> cubes = b.cubes().stream().map(c -> new GeoModel.Cube(c.origin(), c.size(), c.u(), c.v() + down, c.inflate(), c.pivot(), c.rotation())).toList();
             String parent = b.parent() == null ? "socket" : other.geo.bone(b.parent()).isEmpty() ? b.parent() : prefix + b.parent();
-            bones.add(new GeoModel.Bone(prefix + b.name(), parent, b.pivot(), b.rotation(), cubes));
+            GeoModel.Bone now = new GeoModel.Bone(prefix + b.name(), parent, b.pivot(), b.rotation(), cubes);
+            int at = 0;
+            while (at < bones.size() && !bones.get(at).name().equals(now.name())) at++;
+            if (at == bones.size()) bones.add(now);
+            else { // both have it, such as the rings of a forearm and its spur: one bone holds the cubes of both
+                GeoModel.Bone was = bones.get(at);
+                bones.set(at, new GeoModel.Bone(was.name(), was.parent(), was.pivot(), was.rotation(), java.util.stream.Stream.concat(was.cubes().stream(), cubes.stream()).toList()));
+            }
         }
         return new PartArt(partId, new GeoModel(tex.w(), tex.h(), List.copyOf(bones), geo.frameU(), geo.frameV()), tex, masks, lit, anim);
     }

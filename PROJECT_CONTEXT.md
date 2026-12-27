@@ -72,7 +72,7 @@ Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: bi
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
-The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. What a city pays and asks for a good follows how much of it it has: `docs/city-prices.md`.
+The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. Cities make, use and trade real stock, and prices follow it: `docs/city-prices.md` (world data `primordia_city_markets`; ask `CityMarket`, move stock with `Markets.move`).
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
@@ -91,6 +91,9 @@ crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and town
 In-world ways beside the Tribe and Civilization screens (an egg on the Totem, tools on kin, a crafted Hut Stake, items on the Hall, a cake for a party) and hand-built buildings that count as town buildings: `docs/in-world-actions.md`. A screen button and its in-world way go through the same code and price.
 
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
+
+Weapons for the arms (`docs/weapon-parts.md`, `core/weapon`, `neoforge/weapon`) are made of four pieces in the editor's Shape view (`client/editor/ShapeScreen`),
+won from raiders and rival chiefs, and taken apart to learn from. Saved per player in `primordia_weapons`. Pictures: `-Pshots=shape`, or all pieces without the game: `./gradlew weaponSheet`.
 
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
 run with `./gradlew runGameTestServer`. Both run in CI on every pull request.
@@ -173,6 +176,10 @@ recap card at each stage change.
   of healing or getting someone up call `BossThreat.healed` / `gotUp`.
 - Moves only one apex has (`core/companion/ApexMoves`, `neoforge/entity/ApexKit`): the Ravager's furrow, club whirl and dust kick,
   and the rubble a pillar of its lair drops when it charges into it. A new one is a `Kind` at the end of the list, with its shape in `MoveRules`.
+- Sculpted apexes (`core/look/ApexLook`, `core/wild/ApexDesign`): a design file in `data/primordia/apex` can name a `body`, drawn from
+  the art `kit_apex_<name>` with `leg_apex_<name>` and `arm_apex_<name>`. The body is not a part (no part file, nobody can find it);
+  the parts the design lists still set its moves, stats and rewards, and only its legs and arms are drawn from them. How it moves in
+  each of its attacks is a list of held poses in `core/anim/ApexMotion`.
 - Boss hide (`core/companion/BossHide`, `neoforge/entity/BossWeakness`): wild giants and apexes take 30% on an armoured
   side and nothing at all from shots there, 50% from shots on a plain side, and 150% from everything while spent or
   stunned. The Ravager, Colossus, Ribwalker and giants have hides of their own (`BossHide.Body`). Anything that hurts

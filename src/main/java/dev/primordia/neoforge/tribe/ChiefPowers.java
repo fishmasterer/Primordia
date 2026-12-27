@@ -19,6 +19,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.wild.events.WildEventDirector;
 import it.unimi.dsi.fastutil.ints.IntList;
+import dev.primordia.neoforge.weapon.WeaponBlows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
@@ -275,9 +276,9 @@ public final class ChiefPowers {
             c.invulnerableTime = 0;
             if (c.isGiant()) {
                 c.getPersistentData().putBoolean(TAG_SNARED, true);
-                c.hurt(s.level.damageSources().playerAttack(chief), c.getMaxHealth() * 20);
+                c.hurt(new WeaponBlows.ByOtherMeans(s.level.damageSources().playerAttack(chief)), c.getMaxHealth() * 20);
                 c.getPersistentData().remove(TAG_SNARED); // something spared it: a later kill is an honest one
-            } else c.hurt(s.level.damageSources().playerAttack(chief), ChiefPower.SNARE_DAMAGE);
+            } else c.hurt(new WeaponBlows.ByOtherMeans(s.level.damageSources().playerAttack(chief)), ChiefPower.SNARE_DAMAGE);
             if (s.caught.size() >= ChiefPower.SNARE_CATCH) return false;
         }
         for (int i = 0; i < 12; i++) {
@@ -355,7 +356,7 @@ public final class ChiefPowers {
         sound(level, at, SoundEvents.FIRECHARGE_USE, 1.2f, 0.7f);
         for (CreatureEntity c : burnt) {
             c.invulnerableTime = 0;
-            c.hurt(level.damageSources().playerAttack(p), RivalCamps.isChief(c) ? ChiefPower.EMBER_CHIEF_DAMAGE : ChiefPower.EMBER_DAMAGE);
+            c.hurt(new WeaponBlows.ByOtherMeans(level.damageSources().playerAttack(p)), RivalCamps.isChief(c) ? ChiefPower.EMBER_CHIEF_DAMAGE : ChiefPower.EMBER_DAMAGE);
             if (c.isAlive()) c.igniteForSeconds(ChiefPower.EMBER_BURN_SECONDS);
         }
         RivalSavedData data = RivalSavedData.get(p.server);
