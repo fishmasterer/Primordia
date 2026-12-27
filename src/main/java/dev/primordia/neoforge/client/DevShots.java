@@ -149,6 +149,8 @@ public final class DevShots {
     static final boolean NEW = "new".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=valley}: a new world's first moments, as whoever made it sees them ({@link NewShots}). */
     static final boolean VALLEY = "valley".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=below}: finds, giants and bosses of the sea and the caves, in an ordinary world ({@link BelowShots}). */
+    static final boolean BELOW = "below".equals(System.getProperty("primordia.shots"));
     /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
     static final boolean ENABLED = System.getProperty("primordia.shots") != null;
     static boolean worldRequested;
@@ -212,7 +214,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -262,6 +264,10 @@ public final class DevShots {
         }
         if (NEW) {
             NewShots.tick(mc, tick);
+            return;
+        }
+        if (BELOW) {
+            BelowShots.tick(mc, tick);
             return;
         }
         if (VALLEY) {
@@ -805,7 +811,35 @@ public final class DevShots {
             case 580 -> shot(mc, "nest-9-nest-tab-with-a-lead");
             case 582 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.WORK);
             case 610 -> shot(mc, "nest-10-work-tab-level-4");
-            case 620 -> mc.stop();
+            // Two far Nests to look at: one in a forest with everybody from here, one deep in a warm ocean with nobody.
+            case 612 -> onServer.accept(sp -> {
+                if (!(sp.serverLevel().getBlockEntity(SHOT_NEST) instanceof dev.primordia.neoforge.entity.NestBlockEntity nest)) return;
+                var who = java.util.List.copyOf(nest.residents().values());
+                dev.primordia.neoforge.nest.NestLedger.enter(server, net.minecraft.core.GlobalPos.of(sp.serverLevel().dimension(), new net.minecraft.core.BlockPos(900, 70, 300)),
+                        new dev.primordia.neoforge.nest.NestLedger.Entry(sp.getUUID(), 90, 2, "", who, 5, "minecraft:forest"));
+                dev.primordia.neoforge.nest.NestLedger.enter(server, net.minecraft.core.GlobalPos.of(sp.serverLevel().dimension(), new net.minecraft.core.BlockPos(-600, 40, 0)),
+                        new dev.primordia.neoforge.nest.NestLedger.Entry(sp.getUUID(), 0, 1, "", java.util.List.of(), 2, "minecraft:warm_ocean"));
+            });
+            case 616 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.NESTS);
+            case 640, 660 -> {
+                if (mc.screen instanceof NestsScreen n) n.step(1);
+            }
+            case 655 -> shot(mc, "nest-11-another-nest");
+            case 675 -> shot(mc, "nest-12-a-third-nest");
+            // The same pages in the smallest window there is.
+            case 680 -> {
+                mc.options.guiScale().set(0);
+                mc.getWindow().setWindowed(640, 480);
+            }
+            case 690 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.BACK);
+            case 715 -> shot(mc, "nest-13-small-nest");
+            case 717 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.WORK);
+            case 740 -> shot(mc, "nest-14-small-work");
+            case 742 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.STORES);
+            case 765 -> shot(mc, "nest-15-small-stores");
+            case 767 -> tab.accept(dev.primordia.neoforge.network.NestActionPayload.NESTS);
+            case 790 -> shot(mc, "nest-16-small-nests");
+            case 800 -> mc.stop();
             default -> { }
         }
     }
@@ -932,6 +966,7 @@ public final class DevShots {
                     new net.minecraft.core.BlockPos(203, 151, 3), dev.primordia.neoforge.network.NestActionPayload.NESTS));
             case 400 -> {
                 shot(mc, "release-nests-tab");
+                if (mc.screen instanceof NestsScreen s) s.step(1); // on from the Nest you are at to the other
                 if (mc.screen instanceof NestsScreen s) s.children().stream()
                         .filter(w -> w instanceof net.minecraft.client.gui.components.AbstractButton b && b.visible && b.active && b.getMessage().getString().equals("Travel"))
                         .findFirst().ifPresentOrElse(w -> ((net.minecraft.client.gui.components.AbstractButton) w).onPress(),

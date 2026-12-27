@@ -38,6 +38,9 @@ import java.util.Map;
 public final class SleepClient {
     private SleepClient() {}
 
+    /** How high the giant's back is, in blocks. */
+    private static final double GIANT = 5.2;
+
     /** One player's sleep, as the server told it. */
     static final class Show {
         final int player;
@@ -69,6 +72,9 @@ public final class SleepClient {
             giant = m.giant().orElse(null);
             bones = giant == null ? null : new CreatureRig(giant, PartDataLoader.INSTANCE);
         }
+
+        /** How big the giant is drawn, so that its back is as high as it should be. */
+        float size() { return (float) Math.clamp(GIANT / Math.max(0.1, bones.bodyHeight() + giant.maxRadius()), 2, 10); }
 
         double film(float partial) { return cut.film((ticks + partial) / 20.0); }
 

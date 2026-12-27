@@ -1,59 +1,54 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.nest.NestLevels;
 import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.nest.NestShots;
 import dev.primordia.core.nest.NestWork;
 import dev.primordia.core.sim.Roles;
-import dev.primordia.neoforge.client.ui.CreaturePortrait;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.client.ui.WorkPips;
-import dev.primordia.neoforge.network.NestActionPayload;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.NestWorkPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload.Row;
 import dev.primordia.neoforge.network.OpenWorkPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-
-import static dev.primordia.neoforge.client.NestFrame.CARD_TITLE;
-import static dev.primordia.neoforge.client.NestFrame.T;
+import java.util.stream.Collectors;
 
 /**
- * The Nest's Work tab (Nest system design, mockups v4). Left: the seven roles, who has each and what they are doing or
- * why they wait; roles the level hasn't opened are locked. Under them the Auto switch. Right: the picked role, who is
- * doing it, and who else could, best first, from the Nest, the pack nearby and storage, each with one button.
+ * The Nest's Work page: the Nest and its ground from above, with what everybody is doing over them (docs/nest.md, "The Nest screen"). The seven
+ * roles are on a shelf at the foot. Those who could do the picked one have their name and pips over them, and a click gives it to them,
+ * or lets them choose again. Those who aren't in sight, in the pack or in storage are offered with a button.
  */
-public class NestWorkScreen extends Screen {
+public class NestWorkScreen extends NestSceneScreen {
     private OpenWorkPayload view;
-    /** The role shown on the right; kept while the game runs. */
+    /** The role that is picked; kept while the game runs. */
     private static String picked = Roles.GUARD;
-    private int scroll;
-
-    private static final int ROWS_W = 188, ROW_H = 21, PITCH = 23, CARD_X = 204, CARD_W = 186, CARD_H = 162, LIST_Y = 52, LAND_H = 19, WHO_H = 23, HEAD_H = 11, BUTTONS = 4;
-    private final TidepoolButton[] buttons = new TidepoolButton[BUTTONS];
-    private TidepoolButton makeHome;
+    /** Which of those who aren't in sight is offered. */
+    private int offered;
     private final Map<UUID, Map<String, NestRoles.Rating>> rated = new HashMap<>();
-
-    /** One line of the card's list: a heading ({@code row} null) or a creature. */
-    private record Line(String heading, Row row, boolean doing) {
-        int h() { return row == null ? HEAD_H : WHO_H; }
-    }
-
-    private List<Line> lines = List.of();
+    @Nullable private NestView.Look look;
 
     public NestWorkScreen(OpenWorkPayload view) {
-        super(Component.literal("Work"));
+        super(Component.literal("Work"), NestFrame.TAB_WORK);
         this.view = view;
     }
 
@@ -62,294 +57,221 @@ public class NestWorkScreen extends Screen {
         if (mc.screen instanceof NestWorkScreen s && s.view.pos().equals(msg.pos())) {
             s.view = msg;
             s.rated.clear();
-            s.list();
+            s.refresh();
         } else mc.setScreen(new NestWorkScreen(msg));
     }
 
-    private Tidepool.Rect frame() {
-        return NestFrame.frame(width, height);
-    }
+    @Override
+    BlockPos place() { return view.pos(); }
 
-    private int top() {
-        return frame().y() + NestFrame.TOP;
-    }
+    @Override
+    boolean camp() { return view.shell().camp(); }
 
-    private Tidepool.Rect roleRow(int i) {
-        return new Tidepool.Rect(frame().x() + 10, top() + i * PITCH, ROWS_W, ROW_H);
-    }
+    private List<Row> residents() { return view.rows().stream().filter(r -> r.place() == OpenCreaturesPayload.NEST).toList(); }
 
-    private Tidepool.Rect autoSwitch() {
-        return new Tidepool.Rect(frame().x() + 10, top() + NestRoles.ALL.size() * PITCH + 4, 26, 13);
-    }
+    @Override
+    Set<UUID> people() { return residents().stream().map(Row::id).collect(Collectors.toSet()); }
 
-    private Tidepool.Rect roleCard() {
-        return new Tidepool.Rect(frame().x() + CARD_X, top(), CARD_W, CARD_H);
-    }
+    // ---- who does what ---------------------------------------------------------------------------------------------------
 
-    private Map<String, NestRoles.Rating> ratings(Row r) {
-        return rated.computeIfAbsent(r.id(), id -> r.ratings());
-    }
-
-    private int pips(Row r) {
-        NestRoles.Rating x = ratings(r).get(picked);
+    private int pips(Row r, String role) {
+        NestRoles.Rating x = rated.computeIfAbsent(r.id(), id -> r.ratings()).get(role);
         return x == null ? 0 : x.pips();
     }
 
-    private boolean open(String role) {
-        return NestWork.open(view.shell().level()).contains(role);
+    private boolean open(String role) { return NestWork.open(view.shell().level()).contains(role); }
+
+    private List<Row> doing(String role) { return residents().stream().filter(r -> r.role().equals(role)).toList(); }
+
+    private boolean pinned(Row r) { return view.worker(r.id()).map(OpenWorkPayload.Worker::pinned).orElse(false); }
+
+    /** Those who could do the picked role and don't, best first. */
+    private List<Row> could() {
+        return NestRoles.bestAt(view.rows().stream().filter(r -> !(r.place() == OpenCreaturesPayload.NEST && r.role().equals(picked)) && pips(r, picked) > 0).toList(),
+                r -> rated.computeIfAbsent(r.id(), id -> r.ratings()), picked);
     }
 
-    private boolean does(Row r, String role) {
-        return r.place() == OpenCreaturesPayload.NEST && r.role().equals(role);
-    }
+    private boolean inSight(Row r) { return r.place() == OpenCreaturesPayload.NEST && bodies().containsKey(r.id()); }
 
-    /** Works out the card's list for the picked role: who does it, then who could, best first. */
-    private void list() {
-        List<Line> out = new ArrayList<>();
-        List<Row> doing = view.rows().stream().filter(r -> does(r, picked)).toList();
-        List<Row> could = NestRoles.bestAt(view.rows().stream().filter(r -> !does(r, picked) && pips(r) > 0).toList(), this::ratings, picked);
-        if (!doing.isEmpty()) out.add(new Line(Tidepool.tr("nest.work.doing"), null, false));
-        for (Row r : doing) out.add(new Line("", r, true));
-        if (!could.isEmpty()) out.add(new Line(Tidepool.tr("nest.work.could"), null, false));
-        for (Row r : could) out.add(new Line("", r, false));
-        lines = out;
-        scroll = Math.max(0, Math.min(scroll, maxScroll()));
-    }
-
-    /** What the land gives the picked role; null for a role that brings nothing in. */
-    private List<String> gives() {
-        return view.ground().gives().get(picked);
-    }
-
-    /** Where the list starts: lower when the card says what the land gives. */
-    private int listY() {
-        return LIST_Y + (gives() == null ? 0 : LAND_H);
-    }
-
-    /** How many lines fit from line {@code from} on. */
-    private int fits(int from) {
-        int y = listY(), n = 0;
-        while (from + n < lines.size() && y + lines.get(from + n).h() <= CARD_H - 4) y += lines.get(from + n++).h();
-        return n;
-    }
-
-    private int maxScroll() {
-        int s = 0;
-        while (s < lines.size() && s + fits(s) < lines.size()) s++;
-        return s;
-    }
-
-    @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        NestFrame.camp = view.shell().camp();
-        NestFrame.at(view.pos());
-        for (var b : NestFrame.buttons(font, frame(), NestFrame.TAB_WORK, view.pos())) addRenderableWidget(b);
-        Tidepool.Rect c = roleCard();
-        for (int i = 0; i < BUTTONS; i++) {
-            final int slot = i;
-            buttons[i] = addRenderableWidget(TidepoolButton.of(Component.empty(), b -> press(slot), c.right() - 8 - 44, 0, 44, 16).theme(T));
-        }
-        Tidepool.Rect mh = NestFrame.makeHome(frame());
-        makeHome = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.make_home")),
-                b -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME)), mh.x(), mh.y(), mh.w(), mh.h()).theme(Theme.NEST_NIGHT));
-        list();
-    }
-
-    /** The creatures shown now, top to bottom: button {@code i} is the {@code i}th one's. */
-    private List<Line> shownCreatures() {
-        return lines.subList(scroll, scroll + fits(scroll)).stream().filter(l -> l.row() != null).toList();
-    }
-
-    private void press(int slot) {
-        List<Line> shown = shownCreatures();
-        if (slot >= shown.size()) return;
-        Line l = shown.get(slot);
-        boolean unpin = l.doing() && pinned(l.row());
-        PacketDistributor.sendToServer(new NestWorkPayload(view.pos(), l.row().id(), l.row().place(), unpin ? "" : picked));
-    }
-
-    private boolean pinned(Row r) {
-        return view.worker(r.id()).map(OpenWorkPayload.Worker::pinned).orElse(false);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Drawn first in render, under the panel.
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        NestFrame.camp = view.shell().camp();
-        NestFrame.at(view.pos());
-        if (NestFrame.clickTab(font, frame(), mx, my, NestFrame.TAB_WORK, view.pos())) return true;
-        for (int i = 0; i < NestRoles.ALL.size(); i++) {
-            if (!roleRow(i).contains(mx, my)) continue;
-            picked = NestRoles.ALL.get(i);
-            scroll = 0;
-            list();
-            Tidepool.click();
-            return true;
-        }
-        if (view.owner() && autoSwitch().contains(mx, my)) {
-            Tidepool.click();
-            PacketDistributor.sendToServer(NestWorkPayload.auto(view.pos(), !view.auto()));
-            return true;
-        }
-        return super.mouseClicked(mx, my, button);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (!roleCard().contains(mx, my)) return super.mouseScrolled(mx, my, dx, dy);
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(dy)));
-        return true;
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
-        Tidepool.Rect f = frame();
-        NestFrame.camp = view.shell().camp();
-        NestFrame.at(view.pos());
-        makeHome.visible = view.owner() && !view.shell().home();
-        NestFrame.draw(g, font, f, view.shell().ownerName(), NestFrame.TAB_WORK, view.shell().home(), mouseX, mouseY);
-        for (int i = 0; i < NestRoles.ALL.size(); i++) drawRole(g, i, mouseX, mouseY);
-        drawAuto(g);
-        drawCard(g);
-        super.render(g, mouseX, mouseY, partialTick);
-        if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
-    }
-
-    private void drawRole(GuiGraphics g, int i, int mouseX, int mouseY) {
-        String role = NestRoles.ALL.get(i);
-        Tidepool.Rect r = roleRow(i);
-        boolean open = open(role);
-        NestFrame.slate(g, r.x(), r.y(), r.w(), r.h(), role.equals(picked) || r.contains(mouseX, mouseY), !open);
-        NestFrame.medal(g, role, r.x() + 5, r.y() + 3, !open);
-        g.drawString(font, WorkPips.name(role), r.x() + 25, r.y() + 7, open ? T.text() : 0xFF6F878C, false);
-        int x = r.x() + 72;
-        if (!open) {
-            g.drawString(font, Tidepool.tr("nest.work.locked", NestRoles.opensAt(role)), x, r.y() + 7, NestFrame.FAINT, false);
-            Tidepool.icon(g, "lock", r.right() - 16, r.y() + 6);
-            return;
-        }
-        List<Row> doing = view.rows().stream().filter(c -> does(c, role)).toList();
-        if (doing.isEmpty()) {
-            String s = role.equals(Roles.HUNTER) && nobodyCan(role) ? "nest.work.needs_meat" : role.equals(Roles.BUILDER) && nobodyCan(role) ? "nest.work.needs_arms" : "nest.work.nobody";
-            g.drawString(font, Tidepool.tr(s), x, r.y() + 7, s.equals("nest.work.nobody") ? NestFrame.FAINT : NestFrame.ALERT_TEXT, false);
-            return;
-        }
-        int shown = Math.min(doing.size(), 4);
-        for (int k = 0; k < shown; k++) {
-            NestFrame.well(g, x, r.y() + 3, 16, 15, false);
-            portrait(g, doing.get(k), x + 1, r.y() + 4, x + 15, r.y() + 17);
-            x += 18;
-        }
-        boolean[] waits = {false};
-        String note = doing.size() == 1 ? note(doing.get(0), waits) : doing.size() > shown ? "+" + (doing.size() - shown) : "";
-        g.drawString(font, Tidepool.fit(font, note, r.right() - 5 - x - 2), x + 2, r.y() + 7, waits[0] ? NestFrame.ALERT_TEXT : NestFrame.SOFT, false);
-    }
-
-    /** No resident's body can do {@code role}. */
-    private boolean nobodyCan(String role) {
-        return view.rows().stream().noneMatch(r -> r.place() == OpenCreaturesPayload.NEST && ratings(r).containsKey(role) && ratings(r).get(role).pips() > 0);
-    }
-
-    /** What a resident is doing, or why it waits ({@code waits[0]}); "away" when it isn't loaded. */
+    /** What a resident is doing, or why it waits ({@code waits[0]}). */
     private String note(Row r, boolean[] waits) {
-        var w = view.worker(r.id()).orElse(null);
-        if (w == null) return "";
-        if (!w.reason().isEmpty()) {
+        var k = view.worker(r.id()).orElse(null);
+        if (k == null || k.role().isEmpty()) return Tidepool.tr("nest.work.no_role");
+        if (!k.reason().isEmpty()) {
             waits[0] = true;
-            return TotemScreen.reasonText(w.reason());
+            return TotemScreen.reasonText(k.reason());
         }
-        return !w.task().isEmpty() ? Tidepool.tr("jobs.task." + w.task()) : r.here() ? Tidepool.tr("jobs.between") : Tidepool.tr("creatures.away");
+        return !k.task().isEmpty() ? Tidepool.tr("jobs.task." + k.task()) : r.here() ? WorkPips.name(k.role()) : Tidepool.tr("creatures.away");
     }
 
-    private void drawAuto(GuiGraphics g) {
-        if (!view.owner()) return;
-        Tidepool.Rect s = autoSwitch();
-        boolean on = view.auto();
-        g.fill(s.x() + 1, s.y(), s.right() - 1, s.bottom(), on ? NestFrame.GOOD : 0xFF24404B);
-        g.fill(s.x(), s.y() + 1, s.right(), s.bottom() - 1, on ? NestFrame.GOOD : 0xFF24404B);
-        g.fill(s.x() + 1, s.y() + 1, s.right() - 1, s.bottom() - 1, on ? NestFrame.MOSS : 0xFF16262E);
-        int kx = on ? s.right() - 12 : s.x() + 1;
-        g.fill(kx, s.y() + 1, kx + 11, s.bottom() - 1, T.text());
-        g.drawString(font, Tidepool.tr("nest.work.auto"), s.right() + 5, s.y() + 3, T.text(), false);
-        g.drawString(font, Tidepool.tr(on ? "nest.work.auto_on" : "nest.work.auto_off"), s.right() + 10 + font.width(Tidepool.tr("nest.work.auto")), s.y() + 3, T.muted(), false);
+    /** Gives a creature the picked role, or lets it choose again when that is what it was given. */
+    private void give(Row r) {
+        boolean back = r.place() == OpenCreaturesPayload.NEST && r.role().equals(picked) && pinned(r);
+        PacketDistributor.sendToServer(new NestWorkPayload(place(), r.id(), r.place(), back ? "" : picked));
     }
 
-    private void drawCard(GuiGraphics g) {
-        Tidepool.Rect c = roleCard();
-        for (TidepoolButton b : buttons) b.visible = false;
-        NestFrame.card(g, c.x(), c.y(), c.w(), c.h(), false);
-        NestFrame.medal(g, picked, c.x() + 8, c.y() + 7, false);
-        g.drawString(font, Tidepool.title(WorkPips.name(picked)), c.x() + 28, c.y() + 10, CARD_TITLE, false);
-        boolean open = open(picked);
-        long working = view.rows().stream().filter(r -> does(r, picked)).count();
-        if (open) Tidepool.right(g, font, Tidepool.tr("nest.work.count", working), c.right() - 8, c.y() + 10, T.cardMuted(), false);
-        else Tidepool.right(g, font, Tidepool.tr("nest.work.locked", NestRoles.opensAt(picked)), c.right() - 8, c.y() + 10, NestFrame.RUST, false);
-        NestFrame.wrapped(g, font, Tidepool.tr("nest.work.does." + picked, picked.equals(Roles.HUNTER) ? view.radius() + NestWork.HUNT_BEYOND : view.radius()),
-                c.x() + 8, c.y() + 25, c.w() - 16, T.cardText());
-        List<String> gives = gives();
-        if (gives != null) {
-            String s = Tidepool.tr(gives.isEmpty() ? "nest.work.land_none" : "nest.work.land");
-            g.drawString(font, s, c.x() + 8, c.y() + 52, gives.isEmpty() ? NestFrame.RUST : T.cardMuted(), false);
-            int x = c.x() + 14 + font.width(s);
-            for (String id : gives) {
-                NestFrame.portraitWell(g, x, c.y() + 47, 16, 16);
-                NestFrame.smallItem(g, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                        net.minecraft.resources.ResourceLocation.parse(id))), x + 1, c.y() + 48, 14);
-                x += 18;
-            }
+    // ---- the picture -----------------------------------------------------------------------------------------------------
+
+    @Override
+    void gather() {
+        double[] foot = foot();
+        if (look == null) {
+            double reach = bodies().values().stream().mapToDouble(c -> Math.sqrt(c.distanceToSqr(Vec3.atBottomCenterOf(place())))).filter(d -> d < 18).max().orElse(6);
+            List<Vec3> who = bodies().values().stream().map(c -> c.position().add(0, c.getBbHeight() * 0.8, 0)).toList();
+            // In a cave there is no room overhead: then from as low as at home.
+            look = NestView.look(place(), dir -> List.of(new NestView.Try(NestShots.work(foot, dir, reach + 1), 0), new NestView.Try(NestShots.home(foot, dir, 1.6), 0.3)), dir -> {
+                List<Vec3> out = new ArrayList<>(List.of(Vec3.atBottomCenterOf(place()).add(0, 1.1, 0)));
+                out.addAll(who);
+                return out;
+            });
         }
-        NestFrame.rule(g, c.x() + 8, c.y() + listY() - 5, c.w() - 16, true);
-        if (lines.isEmpty()) {
-            g.drawString(font, Tidepool.tr("nest.work.none_can"), c.x() + 8, c.y() + listY(), T.cardMuted(), false);
+        CampView.to(look.shot());
+        nobody(look.shot().eye());
+    }
+
+    // ---- the shelf -------------------------------------------------------------------------------------------------------
+
+    @Override
+    int tiles() { return NestRoles.ALL.size(); }
+
+    /** With names beside the pictures where there is room for them. */
+    @Override
+    double tileStep() {
+        double all = Math.min(112, (w - 2 * EDGE + 5) / tiles());
+        return all >= 78 ? all : STEP;
+    }
+
+    @Override
+    List<String> ids() { return NestRoles.ALL; }
+
+    @Override
+    String chosen() { return picked; }
+
+    @Override
+    void press(String id) {
+        if (NestRoles.ALL.contains(id)) {
+            Tidepool.click();
+            picked = id;
+            offered = 0;
+            rebuildWidgets();
             return;
         }
-        int y = c.y() + listY(), slot = 0, n = fits(scroll);
-        for (Line l : lines.subList(scroll, scroll + n)) {
-            if (l.row() == null) g.drawString(font, l.heading(), c.x() + 8, y, T.cardMuted(), false);
-            else drawWho(g, c, l, y, buttons[slot++], open);
-            y += l.h();
+        Row r = residents().stream().filter(q -> q.id().toString().equals(id)).findFirst().orElse(null);
+        if (r == null || !view.owner() || !open(picked) || pips(r, picked) <= 0) return;
+        Tidepool.click();
+        give(r);
+    }
+
+    @Override
+    void step(int by) {
+        picked = NestRoles.ALL.get(Math.floorMod(NestRoles.ALL.indexOf(picked) + by, NestRoles.ALL.size()));
+        offered = 0;
+        rebuildWidgets();
+    }
+
+    // ---- the buttons -----------------------------------------------------------------------------------------------------
+
+    @Override
+    void buttons() {
+        makeHome(view.owner(), view.shell().home());
+        if (!view.owner()) return;
+        boolean auto = view.auto();
+        end(1, tip(FinePress.word(tr(auto ? "auto_on" : "auto_off"), () -> PacketDistributor.sendToServer(NestWorkPayload.auto(place(), !auto))), Component.literal(tr(auto ? "auto_on_tip" : "auto_off_tip"))));
+        List<Row> away = could().stream().filter(r -> !inSight(r)).toList();
+        if (!open(picked) || away.isEmpty()) return;
+        Row r = away.get(Math.floorMod(offered, away.size()));
+        boolean lives = r.place() == OpenCreaturesPayload.NEST, room = lives || residents().size() < NestLevels.residents(view.shell().level());
+        FinePress bring = FinePress.gold(tr(lives ? "give" : "bring", Tidepool.fit(font, r.name(), 70)), () -> give(r));
+        bring.active = room;
+        tip(bring, Component.literal(!room ? tr("full") : tr(lives ? "away_now" : r.place() == OpenCreaturesPayload.PACK ? "from_pack" : "from_storage", r.name())));
+        if (away.size() > 1) end(0, FinePress.word(tr("another"), () -> {
+            offered++;
+            rebuildWidgets();
+        }), bring);
+        else end(0, bring);
+    }
+
+    // ---- drawing ---------------------------------------------------------------------------------------------------------
+
+    /** The role the Nest misses most that somebody could take up, or "". */
+    private String missing() {
+        for (String role : List.of(Roles.GATHERER, Roles.GUARD, JobCatalogue.HAULER))
+            if (open(role) && doing(role).isEmpty() && view.rows().stream().anyMatch(r -> pips(r, role) > 0)) return role;
+        return "";
+    }
+
+    @Override
+    void draw(Fine f, float pt, @Nullable String hot) {
+        double y = head(f, Tidepool.tr("nest.tab.work"));
+        String missing = missing();
+        line(f, residents().isEmpty() ? tr("nobody_lives") : missing.isEmpty() ? tr("all_done") : tr("missing." + missing), EDGE, y, headRoom(), missing.isEmpty() ? SOFT : GOLD);
+        for (Row r : residents()) {
+            CreatureEntity c = bodies().get(r.id());
+            if (c == null) continue;
+            String id = r.id().toString();
+            boolean does = r.role().equals(picked), can = pips(r, picked) > 0 && open(picked), over = id.equals(hot);
+            boolean[] waits = {false};
+            String note = note(r, waits);
+            Vec3 at = c.getPosition(pt).add(0, c.getBbHeight() + 0.5, 0);
+            if (can || over) tag(at, r.name() + (does && pinned(r) ? " \u2691" : ""), does ? GOLD : WHITE, note, waits[0] ? BAD : SOFT, does, id, can ? pips(r, picked) : 0);
+            else tag(at, note, waits[0] ? BAD : SOFT, "", 0, false, id);
+            body(new Standing(id, c.getPosition(pt), c.getBbHeight()), id);
+            if (over) tip = List.of(!open(picked) ? Tidepool.tr("nest.work.locked", NestRoles.opensAt(picked)) : !can ? tr("cant", r.name(), WorkPips.name(picked))
+                    : !view.owner() ? r.name() : tr(does && pinned(r) ? "click_free" : does ? "click_keep" : "click_give", r.name(), WorkPips.name(picked)));
         }
-        int more = lines.size() - scroll - n;
-        g.drawString(font, more > 0 ? Tidepool.tr("nest.work.more", more) : Tidepool.tr("nest.work.pips"), c.x(), c.bottom() + 8, T.muted(), false);
+        for (int i = 0; i < tiles(); i++) role(f, i);
+        List<String> gives = view.ground().gives().get(picked);
+        String name = WorkPips.name(picked);
+        if (!open(picked)) {
+            facts(f, name, GOLD, Tidepool.tr("nest.work.locked", NestRoles.opensAt(picked)) + ". " + does(), SOFT);
+            return;
+        }
+        facts(f, name, GOLD, does() + " " + who(), SOFT);
+        double x = factsX() + font.width(name) + 8;
+        if (gives == null) return;
+        String land = Tidepool.tr(gives.isEmpty() ? "nest.work.land_none" : "nest.work.land");
+        if (x + font.width(land) + gives.size() * 13 > room[0]) return;
+        f.say(Component.literal(land), x, factsY(), gives.isEmpty() ? BAD : SOFT, 0);
+        x += font.width(land) + 5;
+        for (String id : gives) {
+            f.g.pose().pushPose();
+            f.g.pose().translate(x, factsY() - 2, 0);
+            f.g.pose().scale(0.75f, 0.75f, 1);
+            f.g.renderFakeItem(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))), 0, 0);
+            f.g.pose().popPose();
+            x += 14;
+        }
     }
 
-    private void drawWho(GuiGraphics g, Tidepool.Rect c, Line l, int y, TidepoolButton b, boolean open) {
-        Row r = l.row();
-        NestFrame.portraitWell(g, c.x() + 8, y, 22, 20);
-        portrait(g, r, c.x() + 9, y + 1, c.x() + 29, y + 19);
-        int right = c.right() - 8 - 44 - 4, px = right - WorkPips.W, room = px - 3 - (c.x() + 35);
-        boolean[] waits = {false};
-        String note = switch (r.place()) {
-            case OpenCreaturesPayload.PACK -> Tidepool.tr("nest.work.in_pack");
-            case OpenCreaturesPayload.STORAGE -> Tidepool.tr("creatures.in_storage");
-            default -> l.doing() ? note(r, waits) : r.role().isEmpty() ? Tidepool.tr("nest.work.no_role") : Tidepool.tr("nest.work.now", WorkPips.name(r.role()));
-        };
-        g.drawString(font, Tidepool.fit(font, r.name(), room), c.x() + 35, y + 1, T.cardText(), false);
-        g.drawString(font, Tidepool.fit(font, note, room), c.x() + 35, y + 11, waits[0] ? NestFrame.RUST : T.cardMuted(), false);
-        WorkPips.draw(g, pips(r), px, y + 7, WorkPips.CARD_ON, WorkPips.CARD_OFF);
-        if (!view.owner() || !open) return;
-        boolean here = r.place() == OpenCreaturesPayload.NEST;
-        b.visible = true;
-        b.setY(y + 2);
-        b.setMessage(Component.literal(Tidepool.tr(!here ? "nest.work.bring" : !l.doing() ? "nest.work.give" : pinned(r) ? "nest.work.pinned" : "nest.work.pin")));
-        b.active = here || view.rows().stream().filter(o -> o.place() == OpenCreaturesPayload.NEST).count() < dev.primordia.core.nest.NestLevels.residents(view.shell().level());
-        b.primary(!here && b.active);
-        NestFrame.shadow(g, b);
+    private String does() { return tr("does." + picked); }
+
+    /** Who could take up the picked role. */
+    private String who() {
+        List<Row> could = could();
+        List<String> here = could.stream().filter(this::inSight).map(Row::name).toList();
+        if (here.isEmpty()) return !could.isEmpty() || !doing(picked).isEmpty() ? "" : tr(picked.equals(Roles.HUNTER) ? "none_meat" : picked.equals(Roles.BUILDER) ? "none_arms" : "none_can");
+        if (!view.owner()) return "";
+        return here.size() == 1 ? tr("could_one", here.get(0)) : here.size() == 2 ? tr("could_two", here.get(0), here.get(1)) : tr("could_more", here.size());
     }
 
-    private void portrait(GuiGraphics g, Row r, int x0, int y0, int x1, int y1) {
-        r.genome().ifPresent(genome -> CreaturePortrait.draw(g, genome, x0, y0, x1, y1,
-                CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, genome.name().hashCode(), false, true)));
+    private void role(Fine f, int i) {
+        String role = NestRoles.ALL.get(i);
+        boolean open = open(role);
+        if (!tile(f, i, role.equals(picked), role)) return;
+        double x = tileX(i), y = h - 38;
+        f.g.pose().pushPose();
+        f.g.pose().translate(x + 3, y + 3, 0);
+        NestFrame.medal(f.g, role, 0, 0, !open);
+        f.g.pose().popPose();
+        List<Row> doing = doing(role);
+        boolean waits = doing.stream().anyMatch(r -> view.worker(r.id()).map(k -> !k.reason().isEmpty()).orElse(false));
+        String who = !open ? tr("at_level", NestRoles.opensAt(role)) : doing.isEmpty() ? Tidepool.tr("nest.work.nobody") : doing.size() == 1 ? doing.get(0).name() : tr("and_more", doing.get(0).name(), doing.size() - 1);
+        double room = tileStep() - Fine.FRAME - 8;
+        if (tileStep() > STEP) {
+            f.say(Component.literal(Tidepool.fit(font, WorkPips.name(role), (int) room)), x + Fine.FRAME + 4, y + 2, !open ? 0xFF8A7258 : role.equals(picked) ? GOLD : WHITE, 0);
+            f.say(Component.literal(Tidepool.fit(font, who, (int) room)), x + Fine.FRAME + 4, y + 12, !open ? 0xFF8A7258 : waits ? BAD : SOFT, 0);
+        } else if (!open) f.icon("lock", x + 13, y + 13);
+        else if (!doing.isEmpty()) f.say(Component.literal(String.valueOf(doing.size())), x + 20, y + 13, waits ? BAD : WHITE, 1);
+        if (mx >= x && mx < x + Fine.FRAME && my >= y && my < y + Fine.FRAME) tip = List.of(WorkPips.name(role), who);
     }
 }

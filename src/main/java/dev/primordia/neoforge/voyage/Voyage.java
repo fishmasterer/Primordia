@@ -283,6 +283,10 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Hangars.act(p, msg); }));
         r.playToClient(VoyagePayloads.Shipmates.TYPE, VoyagePayloads.Shipmates.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.shipmates(msg)));
+        r.playToClient(VoyagePayloads.Kitchen.TYPE, VoyagePayloads.Kitchen.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kitchen(msg)));
+        r.playToServer(VoyagePayloads.CookMeal.TYPE, VoyagePayloads.CookMeal.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Galleys.cook(p, msg.meal()); }));
         r.playToServer(VoyagePayloads.MateAct.TYPE, VoyagePayloads.MateAct.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Berths.act(p, msg); }));
         r.playToClient(VoyagePayloads.Dock.TYPE, VoyagePayloads.Dock.STREAM_CODEC,

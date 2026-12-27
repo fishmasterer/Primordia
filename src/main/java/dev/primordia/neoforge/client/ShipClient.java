@@ -117,6 +117,12 @@ public final class ShipClient {
         else Minecraft.getInstance().setScreen(new ShipmatesScreen(msg.tag()));
     }
 
+    /** The ship's stove: a screen opens, or an open one hears what was cooked. */
+    public static void kitchen(dev.primordia.neoforge.voyage.VoyagePayloads.Kitchen msg) {
+        if (msg.tag().getBoolean("Open")) Minecraft.getInstance().setScreen(new GalleyScreen(msg.tag()));
+        else if (Minecraft.getInstance().screen instanceof GalleyScreen open) open.refresh(msg.tag());
+    }
+
     /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         var open = Minecraft.getInstance().screen;

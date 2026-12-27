@@ -61,6 +61,87 @@ public final class HomeFindTests {
                 && HomeFinds.samples().stream().allMatch(p -> Math.abs(p[0]) <= HomeFinds.SITE / 2 && Math.abs(p[1]) <= HomeFinds.SITE / 2));
     }
 
+    static void seaAndCaves() {
+        long seed = 777L;
+        boolean sea = true, caves = true, kinds = true, inCell = true, placed = true;
+        for (int bx = -6; bx <= 6; bx++) for (int bz = -6; bz <= 6; bz++) {
+            Map<Kind, Integer> s = new EnumMap<>(Kind.class), c = new EnumMap<>(Kind.class);
+            for (int i = 0; i < HomeFinds.DECK_W; i++) for (int j = 0; j < HomeFinds.DECK_H; j++) {
+                int cx = bx * HomeFinds.DECK_W + i, cz = bz * HomeFinds.DECK_H + j;
+                HomeFinds.Spot land = HomeFinds.spot(seed, cx, cz, 100000, 100000), wet = HomeFinds.sea(seed, land), cave = HomeFinds.caveSpot(seed, cx, cz);
+                s.merge(wet.kind(), 1, Integer::sum);
+                c.merge(cave.kind(), 1, Integer::sum);
+                kinds &= wet.kind().layer == HomeFinds.Layer.SEA && cave.kind().layer == HomeFinds.Layer.CAVE && land.kind().layer == HomeFinds.Layer.LAND;
+                placed &= wet.key().equals(land.key()) && wet.x() == land.x() && wet.z() == land.z();
+                inCell &= Math.floorDiv(cave.chunkX(), HomeFinds.CAVE_SPACING) == cx && Math.floorDiv(cave.chunkZ(), HomeFinds.CAVE_SPACING) == cz;
+            }
+            sea &= s.getOrDefault(Kind.SUNKEN_RIBS, 0) == 4 && s.getOrDefault(Kind.SHELL_FIELD, 0) == 3 && s.getOrDefault(Kind.CHIMNEY_RING, 0) == 3;
+            caves &= c.getOrDefault(Kind.BONE_PIT, 0) == 4 && c.getOrDefault(Kind.CRYSTAL_CHAMBER, 0) == 3 && c.getOrDefault(Kind.PAINTED_WALL, 0) == 3;
+        }
+        check("the sea deals 4 sunken ribs, 3 shell fields and 3 chimney rings", sea);
+        check("the caves deal 4 bone pits, 3 crystal chambers and 3 painted walls", caves);
+        check("each grid deals its own layer's finds", kinds);
+        check("a cell that is sea has its find in the same place", placed);
+        check("a cave find's middle lies in its own cell", inCell);
+        boolean under = true;
+        for (int i = 0; i < 400; i++) for (int ground : new int[]{40, 63, 90, 160}) {
+            HomeFinds.Spot s = HomeFinds.caveSpot(seed, i, -i);
+            int y = HomeFinds.caveY(seed, s, ground).orElse(999);
+            under &= y >= HomeFinds.CAVE_LOW && y <= ground - HomeFinds.CAVE_COVER;
+        }
+        check("a hollow lies well under the ground and above the lava", under);
+        check("thin rock holds none", HomeFinds.caveY(seed, HomeFinds.caveSpot(seed, 0, 0), -10).isEmpty());
+        HomeFinds.Spot one = HomeFinds.caveSpot(seed, 3, -4);
+        check("a cave find is near itself", HomeFinds.nearCaves(seed, one.x(), one.z(), 0).stream().anyMatch(s -> s.key().equals(one.key())));
+        check("you come upon a cave find at its own height only", HomeFinds.level(Kind.BONE_PIT, 5) && !HomeFinds.level(Kind.BONE_PIT, 40)
+                && HomeFinds.level(Kind.BONE_FIELD, 40) && !HomeFinds.level(Kind.SHELL_FIELD, 30));
+        double land = mean(HomeFinds.DECK), wet = mean(HomeFinds.SEA_DECK), deep = mean(HomeFinds.CAVE_DECK);
+        check("unguarded finds pay less than the land's (" + land + ", " + wet + ", " + deep + ")", wet < land && deep < land && wet > land * 0.6 && deep > land * 0.6);
+        check("a painted wall tells one of its tales", HomeFinds.tale(-5) >= 1 && HomeFinds.tale(-5) <= HomeFinds.TALES);
+    }
+
+    private static double mean(List<Kind> deck) {
+        return deck.stream().mapToInt(HomeFinds::dna).average().orElse(0);
+    }
+
+    /** A hollow is whole: every working block has room beside it that joins its middle, and its ways in run out past its wall. */
+    static void hollows() {
+        for (Kind k : HomeFinds.Kind.values()) {
+            if (k.layer != HomeFinds.Layer.CAVE) continue;
+            boolean reached = true, out = true, within = true;
+            for (long seed = 1; seed <= 40; seed++) {
+                int turn = (int) (seed % 4);
+                Map<List<Integer>, dev.primordia.core.galaxy.SiteShapes.Role> put = new java.util.HashMap<>();
+                dev.primordia.core.home.HomeFindShapes.build(k, seed * 7919, turn, (x, y, z, role) -> put.put(List.of(x, y, z), role));
+                var works = dev.primordia.core.home.HomeFindShapes.works(k, seed * 7919, "c0,0", turn);
+                for (var w : works) put.put(List.of(w.x(), w.y(), w.z()), dev.primordia.core.galaxy.SiteShapes.Role.WALL);
+                for (var at : put.keySet()) within &= Math.abs(at.get(0)) <= k.reach() + 1 && Math.abs(at.get(2)) <= k.reach() + 1;
+                java.util.Set<List<Integer>> seen = new java.util.HashSet<>();
+                java.util.ArrayDeque<List<Integer>> next = new java.util.ArrayDeque<>();
+                List<Integer> from = List.of(0, 2, 0);
+                for (int y = 1; y < 6 && put.get(from) != dev.primordia.core.galaxy.SiteShapes.Role.AIR; y++) from = List.of(0, y, 0);
+                next.add(from);
+                seen.add(from);
+                int far = 0;
+                while (!next.isEmpty()) {
+                    List<Integer> a = next.poll();
+                    if (put.get(a) == dev.primordia.core.galaxy.SiteShapes.Role.AIR) far = (int) Math.max(far, Math.hypot(a.get(0), a.get(2)));
+                    for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                        List<Integer> n = List.of(a.get(0) + d[0], a.get(1) + d[1], a.get(2) + d[2]);
+                        if (seen.contains(n)) continue;
+                        for (var w : works) if (n.equals(List.of(w.x(), w.y(), w.z()))) seen.add(n);
+                        if (put.get(n) == dev.primordia.core.galaxy.SiteShapes.Role.AIR && seen.add(n)) next.add(n);
+                    }
+                }
+                for (var w : works) reached &= seen.contains(List.of(w.x(), w.y(), w.z()));
+                out &= far >= k.radius + 6;
+            }
+            check(k.id() + ": every working block can be reached from its middle", reached);
+            check(k.id() + ": its ways in run out past its wall", out);
+            check(k.id() + ": its blocks lie within its reach", within);
+        }
+    }
+
     static void pay() {
         check("the bone field pays 45", HomeFinds.dna(Kind.BONE_FIELD) == 45);
         check("the empty nest pays 30", HomeFinds.dna(Kind.EMPTY_NEST) == 30);
@@ -193,6 +274,8 @@ public final class HomeFindTests {
         campPlacing();
         deck();
         grid();
+        seaAndCaves();
+        hollows();
         pay();
         bits();
         heap();

@@ -18,17 +18,33 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 
 ## The Nest screen
 
-- Five tabs: Nest, Work, Creatures, Stores and Nests. At a camp (a founded Totem stands on the Nest) the frame wears
-  the Totem's style, and the Totem and its Nest share one row of nine tabs that never moves (`NestFrame.campButtons`): Tribe,
-  Members, Jobs, Huts, Rivals, Nest, Creatures, Stores and Nests. Opened from a Town Hall
-  they are the town's: its Nest tab opens them in one click, with the town's frame, name, tabs and cards (`TownTabs`,
-  `NestFrame.town`, colours through `NestFrame.skin`). `client/NestFrame` holds
-  the frame, the tabs and the shared pieces; each tab is its own screen, and the server sends each one's payload.
-- `NestScreen` (`OpenNestPayload`), `CreaturesScreen` (`OpenCreaturesPayload`), `NestsScreen` (`OpenNestsPayload`).
-  Work is `NestWorkScreen` (`OpenWorkPayload`, built by `nest/NestWorkTab`, buttons sent as `NestWorkPayload`). Stores
-  is a container, `NestStoresMenu` and `NestStoresScreen`; `NestBlock.action` closes it when another tab opens.
-- The skin comes from `tools/art/make_ui_nest.py`: panel, cards, wells, slates, role medals, the dusk scene in a back
-  and a front layer (creatures are drawn live between them), and one small picture for each kind of country.
+Its pages are the real Nest with small words over the picture, and no panel. Sky picked this from drawings (27 Dec 2026). The game goes
+on meanwhile, the player stays where they are, and being hit closes the page.
+
+| Page | What it looks at | What is there to do |
+| --- | --- | --- |
+| Nest | The Nest with up to six who live there round it, you before it, and what the last dawn brought on the ground | Evolve, sleep, New Generation (two presses), Make Home, grow it; a click on somebody opens them on Creatures |
+| Work | The Nest's ground from above, each resident with what it does | Pick one of the seven roles, click somebody to give it to them or to let them choose again, bring somebody from the pack or storage, let them all choose |
+| Creatures | The picked creature on a stage | Move it, let it go |
+| Stores | The Nest close by with what it keeps lying before it, and both sets of slots at the foot | Take and put; at a camp these are the Totem's three rows |
+| Nests | The picked Nest: the real place where you are, else a scene of its land with those who live there | Travel, Make Home, open or close it to the team |
+
+- The words for the pages stay in one place at the top (`NestFrame.words`). At a camp (a founded Totem stands on the Nest) the Totem and its
+  Nest share one row of nine: Tribe, Members, Jobs, Huts, Rivals, Nest, Creatures, Stores and Nests. Opened from a Town Hall there is only
+  the way back to the town's sheet (`TownTabs`). Each page is its own screen, and the server sends each one's payload.
+- `NestScreen` (`OpenNestPayload`), `NestWorkScreen` (`OpenWorkPayload`, built by `nest/NestWorkTab`, answers sent as `NestWorkPayload`) and
+  `NestsScreen` (`OpenNestsPayload`) are `NestSceneScreen`s, which share the camera, the names over things and the shelf with the Totem's
+  screens (`PlaceScreen`, `CampView`, docs/tribe-screens.md). `CreaturesScreen` (`OpenCreaturesPayload`) has a stage of its own.
+- Stores is a container: `NestStoresMenu` and `NestStoresScreen`, or `TotemStoresScreen` at a camp, both `StoresScreen`s. It places the
+  menu's slots by the size of the window: side by side, or one over the other in a narrow one. `NestBlock.action` closes the container when
+  another page opens, and the view goes on from where it was (`CampView.end`).
+- `core/nest/NestShots` says where the view stands and where everybody and everything is in it. `client/NestView` tries it from eight
+  sides and several heights and takes the one that shows the most, so it also works in a Den or among trees.
+- While a page with this view is open the player's own body doesn't show, and nobody who stands large between the viewer and what is looked
+  at does (`CampShots.inTheWay`), so a big creature by its Nest can't block it.
+- A far Nest's scene is the editor's stage (`EditorStage.guests`): on the sea floor or in a cave where the Nest lies that deep.
+- The role medals and the small picture of each kind of country come from `tools/art/make_ui_nest.py`. The rest of what it makes was for the
+  panel these pages had before, and only `Theme.NEST` still uses some of it.
 - `nest/Resident` is what a Nest remembers of each creature living there: id, name and body. `NestKeeping.check`
   refreshes it while the creature is loaded, the Nest block saves it, and `NestLedger` keeps a copy, so the Nests tab
   can show a far Nest without loading it.
