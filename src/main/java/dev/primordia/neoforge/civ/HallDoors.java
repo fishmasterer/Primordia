@@ -68,6 +68,7 @@ public final class HallDoors {
             case PLAYERS -> { Roles.citizens(p); return; }
             case PLANNER -> { Planner.open(p, hall.getBlockPos()); return; }
             case TOWNS -> { Diplomacy.list(p); return; }
+            case ARMY -> { dev.primordia.neoforge.civ.war.PartyOrders.open(p); return; }
             case WAR_MAP -> { dev.primordia.neoforge.civ.rival.Atlas.open(p, true); return; }
             case OFFERS -> { dev.primordia.neoforge.tribe.TribeOffers.open(p, hall.getBlockPos()); return; }
             default -> {}
@@ -81,7 +82,7 @@ public final class HallDoors {
         }
         OPENED.get().put(p.getUUID(), new Opened(hall.getBlockPos().immutable(), totemPos.immutable(), tribe.get().totem().dim(), anchor.immutable()));
         switch (key) {
-            case CITIZENS, ARMY, TRIBE, JOBS -> Tribes.openScreen(p, totem);
+            case CITIZENS, TRIBE, JOBS -> Tribes.openScreen(p, totem);
             case ITEMS -> {
                 if (totem.canOpen(p)) p.openMenu(totem);
             }

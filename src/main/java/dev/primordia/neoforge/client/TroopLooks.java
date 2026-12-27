@@ -51,7 +51,7 @@ final class TroopLooks {
     /** Draws a {@link #card} in a box. */
     static void portrait(GuiGraphics g, Genome of, Troop troop, int side, int x, int y, int w, int h) {
         Look l = card(of, troop, side);
-        CreaturePortrait.draw(g, l.genome(), l.rig(), l.body(), x + 1, y + 1, x + w - 1, y + h - 1, CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, of.name().hashCode(), false, true));
+        CreaturePortrait.fill(g, l.genome(), l.rig(), l.body(), x + 1, y + 1, x + w - 1, y + h - 1, new FaceInput(0, 0, of.name().hashCode(), false, true));
     }
 
     /** How a creature is drawn now: its own body, unless it is a town's. Null while its design hasn't come. */

@@ -340,7 +340,7 @@ public final class Meetings {
     }
 
     private static double strength(MinecraftServer server, Party p) {
-        return Armies.units(server, p).stream().mapToDouble(u -> u.squad().rank().strength() * u.fit().stream().mapToDouble(id -> worth(Armies.body(server, id).orElse(null))).sum()).sum();
+        return Armies.units(server, p).stream().mapToDouble(u -> u.squad().rank().strength() * u.fit() * worth(Garrisons.look(server, u.squad()).orElse(null))).sum();
     }
 
     /** What a body brings to a fight before any training: its health times its blow, as a rank's strength is both together. */
@@ -371,7 +371,7 @@ public final class Meetings {
             if (troop == null || u.fit() <= 0) continue;
             Squad q = u.squad();
             squads.put(q.id(), q.troop().isPresent() ? q : new Squad(q.id(), q.rank(), Optional.of(troop), q.size(), q.hurt(), q.species(), q.home(), q.xp(), q.unpaid()));
-            units.add(new FieldForce.Unit(troop, u.fit(), u.fit() >= FieldForce.CAPTAINED, u.squad().id(), List.of()));
+            units.add(new FieldForce.Unit(troop, u.fit(), u.fit() >= FieldForce.CAPTAINED, u.squad().id()));
         }
         double bold = c.trait() == RivalTrait.MARTIAL ? 0.8 : 0.45;
         return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, Civilizations.colour(server, c), Plan.Nature.city(Math.min(5, c.level()), bold), units, new Rival(a.id(), body, Civilizations.colour(server, c), squads)));
@@ -380,7 +380,7 @@ public final class Meetings {
     /** Where a rival city's army is written down. */
     private record Rival(UUID army, Genome body, int colour, Map<UUID, Squad> squads) implements FieldLedger {
         @Override
-        public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit, @Nullable UUID member) {
+        public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
             Squad s = squads.get(unit.squad());
             return s == null ? Optional.empty() : Armies.fighter(level, army, s, body, colour);
         }
@@ -391,7 +391,7 @@ public final class Meetings {
         }
 
         @Override
-        public void fell(MinecraftServer server, FieldForce.Unit unit, @Nullable UUID member, boolean killed) {
+        public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
             RivalArmies.fell(server, army, unit.squad(), killed);
         }
 

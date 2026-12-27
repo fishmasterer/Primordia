@@ -28,10 +28,15 @@ final class ArmyWalk {
      * @param level whether the place's height is known; if not it goes to the ground there
      */
     void to(@Nullable Vec3 to, boolean level, double speed) {
+        to(to, level, speed, PartyRules.CLOSE);
+    }
+
+    /** The same, to within {@code close} blocks of it. */
+    void to(@Nullable Vec3 to, boolean level, double speed, double close) {
         creature.setTarget(null);
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
-        creature.restrictTo(to == null || far <= PartyRules.CLOSE ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
-        if (far <= PartyRules.CLOSE) {
+        creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
+        if (far <= close) {
             creature.getNavigation().stop();
             still = 0;
             return;

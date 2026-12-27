@@ -36,7 +36,7 @@ public final class TestGuides {
 
     private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
 
     private static Step step(String action, String expect) { return new Step(action, expect); }
 
@@ -158,6 +158,14 @@ public final class TestGuides {
                             step("Beat the chief, then hold the bell rope for 5 seconds.", "The city joins your town as Occupied.")),
                     List.of(new Shortcut("Camp ready", "test town camp", "The assault can be sounded now"), GOD, new Shortcut("Heal all", "test heal", "You and your companions"),
                             new Shortcut("To my banner", "test go banner", "Takes you back to your siege camp"), new Shortcut("Call it off", "test clear", "Ends every raid and removes what the menu spawned"))),
+            new Guide("party", "Your troops and party", WAR, ARMIES, "Troops at home and on the road are stacks on one screen, as in Bannerlord.",
+                    "A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.",
+                    List.of(step("Press the Party key (O).", "The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows."),
+                            step("Click the arrow on a row, then try it with Shift and Ctrl held.", "One, five or all of them move across, and the numbers at the bottom change."),
+                            step("Click a gold arrow, then press Done.", "One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you."),
+                            step("Walk 100 blocks away and use one of those troops.", "The Party screen opens with orders on the left: follow, camp or go home."),
+                            step("Press Next dawn.", "The party has eaten, and wages have left the town's fund.")),
+                    List.of(HALL, DAWN, STOCK)),
             new Guide("raid", "Town raids", WAR, NEXT, "A rival city raids your town by night.",
                     "A town with a Barracks and a Watchtower. Night falls and a raid starts.",
                     List.of(step("Stay near your Hall.", "Raiders come from outside the wall, and a bar shows how the raid goes."),
