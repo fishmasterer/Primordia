@@ -148,10 +148,10 @@ public final class PoolWater {
         }));
     }
 
-    /** A white picture that is as solid as {@code alpha} says. */
-    private static ResourceLocation picture(String name, int w, int h, boolean soft, IntBinaryOperator alpha) {
+    /** A grey picture as bright as {@code light} says. Solid all over: the game's shader drops what is fainter than a tenth. */
+    private static ResourceLocation picture(String name, int w, int h, boolean soft, IntBinaryOperator light) {
         NativeImage n = new NativeImage(w, h, true);
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) n.setPixelRGBA(x, y, alpha.applyAsInt(x, y) << 24 | 0xFFFFFF);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) n.setPixelRGBA(x, y, 0xFF000000 | light.applyAsInt(x, y) * 0x010101);
         ResourceLocation at = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "made/" + name);
         DynamicTexture made = new DynamicTexture(n);
         Minecraft.getInstance().getTextureManager().register(at, made);
@@ -219,8 +219,9 @@ public final class PoolWater {
         }
     }
 
+    /** Light is added to what is behind it, so how strong it is goes into its colour ({@link #corner}). */
     private static void adds() {
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
     }
 
     private static void finish(BufferBuilder b) {
@@ -277,7 +278,7 @@ public final class PoolWater {
                 for (int k = 0; k < 4; k++) {
                     int cx = k >> 1, cz = k == 1 || k == 2 ? 1 : 0;
                     double far = Math.sqrt((x + cx) * (x + cx) + y * y + (z + cz) * (z + cz)), a = lit * (layer == 0 ? 0.6 : 0.4) * PoolLight.through(far, Math.min(s.murk, RANGE));
-                    b.addVertex(x + cx, y, z + cz).setUv((float) (u + cx * one), (float) (v + cz * one)).setColor(s.water.sun()[0], s.water.sun()[1], s.water.sun()[2], (float) Mth.clamp(a, 0, 1));
+                    corner(b, x + cx, y, z + cz, u + cx * one, v + cz * one, s.water.sun(), a);
                 }
             }
         }
@@ -329,7 +330,7 @@ public final class PoolWater {
                     int cx = k >> 1, cz = k == 1 || k == 2 ? 1 : 0;
                     double far = Math.sqrt((x + cx) * (x + cx) + y * y + (z + cz) * (z + cz)), sky = PoolLight.window(y / far);
                     double a = (0.15 + 0.85 * s.sun) * (layer == 0 ? 0.55 : 0.45) * (0.5 + 0.5 * sky) * Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.3, RANGE)));
-                    b.addVertex(x + cx, y, z + cz).setUv((float) (u + cx * one), (float) (v + cz * one)).setColor(s.water.sun()[0], s.water.sun()[1], s.water.sun()[2], (float) Mth.clamp(a, 0, 1));
+                    corner(b, x + cx, y, z + cz, u + cx * one, v + cz * one, s.water.sun(), a);
                 }
             }
         }
@@ -369,7 +370,12 @@ public final class PoolWater {
         finish(b);
     }
 
-    private static void corner(BufferBuilder b, Vec3 at, float u, float v, float[] c, double a) {
-        b.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(u, v).setColor(c[0], c[1], c[2], (float) a);
+    private static void corner(BufferBuilder b, Vec3 at, double u, double v, float[] c, double a) {
+        corner(b, (float) at.x, (float) at.y, (float) at.z, u, v, c, a);
+    }
+
+    private static void corner(BufferBuilder b, float x, float y, float z, double u, double v, float[] c, double a) {
+        float strong = (float) Mth.clamp(a, 0, 1);
+        b.addVertex(x, y, z).setUv((float) u, (float) v).setColor(c[0] * strong, c[1] * strong, c[2] * strong, 1);
     }
 }

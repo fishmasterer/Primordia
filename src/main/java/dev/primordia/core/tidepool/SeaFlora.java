@@ -5,8 +5,7 @@ import java.util.List;
 
 /**
  * The micro-flora of the seabed at Spawnling scale: algae that tower over a hatchling, anemones, corals, fans, tube
- * sponges, stones, shells and the odd
- * bubbling vent, growing on the top of seabed blocks under water. They are drawn only for Spawnlings (to anything
+ * sponges, stones, shells and the odd bubbling vent, growing on the top of seabed blocks under water. They are drawn only for Spawnlings (to anything
  * bigger they would be dust), are never blocks, and come from the block position alone, so every player sees the
  * same garden and it never changes as you swim past. Cell-stage research, point 4: the world should look worth
  * exploring at your own size.
@@ -16,7 +15,7 @@ public final class SeaFlora {
 
     public enum Kind {
         /** A few long green or red blades that sway. */
-        FROND(0.16, 0.95),
+        FROND(0.24, 1.0),
         /** A soft cup with short tentacles, in pink, orange or violet. */
         ANEMONE(0.08, 0.20),
         /** A branching coral twig. */
@@ -31,7 +30,7 @@ public final class SeaFlora {
         SHELL(0.04, 0.07);
 
         /** The kinds that grow in patches of their own; the others lie among them. */
-        static final Kind[] PATCHES = {FROND, FROND, CORAL, SPONGE, ANEMONE};
+        static final Kind[] PATCHES = {FROND, FROND, FROND, CORAL, SPONGE, ANEMONE};
 
         /** Height range in blocks. */
         public final double minHeight, maxHeight;
@@ -86,9 +85,11 @@ public final class SeaFlora {
         Kind main = Kind.PATCHES[(int) (unit(Math.floorDiv(x, 4), 0, Math.floorDiv(z, 4), 2) * Kind.PATCHES.length)];
         int n = 1 + (int) (unit(x, y, z, 3) * MAX_PER_BLOCK);
         for (int i = 0; i < n; i++) {
-            Kind k = unit(x, y, z, 10 + i) < 0.7 ? main : Kind.values()[(int) (unit(x, y, z, 20 + i) * Kind.values().length)];
+            // Algae stand among everything else, so no patch is bare of something taller than a hatchling.
+            double which = unit(x, y, z, 10 + i);
+            Kind k = which < 0.5 ? main : which < 0.75 ? Kind.FROND : Kind.values()[(int) (unit(x, y, z, 20 + i) * Kind.values().length)];
             // Most stay low; a few stand tall.
-            double grown = unit(x, y, z, 30 + i), h = k.minHeight + grown * grown * (k.maxHeight - k.minHeight);
+            double h = k.minHeight + Math.pow(unit(x, y, z, 30 + i), k == Kind.FROND ? 1.4 : 2) * (k.maxHeight - k.minHeight);
             int[] palette = switch (k) {
                 case FROND -> FROND_COLORS;
                 case ANEMONE -> ANEMONE_COLORS;
