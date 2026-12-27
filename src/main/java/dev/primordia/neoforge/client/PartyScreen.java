@@ -231,6 +231,11 @@ public final class PartyScreen extends Screen {
                 hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr(mine ? "party.row.move_left" : "party.row.move_right", muchSaid(s.size()), name(s)), Tidepool.tr("party.much.keys")));
                 x -= BUTTON + 1;
             }
+            if (picked.equals(id) && s.troop().isPresent()) {
+                addRenderableWidget(TidepoolButton.of(Component.literal("?"), b -> TroopScreen.open(s.troop().get(), body(s.species()).orElse(null), view.numbers().colour()), x, y, BUTTON, BUTTON).theme(T));
+                hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr("troops.about", name(s))));
+                x -= BUTTON + 1;
+            }
             if (picked.equals(id) && (mine || moves())) {
                 addRenderableWidget(TidepoolButton.of(Component.literal(sure ? "!" : "\u00d7"), b -> {
                     if (sure) step(new Step(What.DISMISS, mine, s.species(), PartyDraft.kind(s), "", much()));

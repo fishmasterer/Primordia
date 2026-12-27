@@ -111,6 +111,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |
 | Party | The troops and companions who travel with a player | army, warband |
+| Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
+| Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
 | Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |
 | Experience (of a stack) | What a stack has learnt from fights and drill towards the next tier | xp, points, wins |

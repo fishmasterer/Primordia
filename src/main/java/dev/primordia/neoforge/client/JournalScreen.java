@@ -1165,6 +1165,7 @@ public class JournalScreen extends Screen {
             y += 10;
         }
         if (pageScroll + pageFit < pageLines) g.drawString(font, Tidepool.tr("journal.more"), pageX(), frame().bottom() - 16, T.muted(), false);
+        else if (p.id().equals("squad_upgrades") || p.id().equals("recruits")) link(g, Tidepool.tr("troops.all") + " >", pageX(), frame().bottom() - 16, false, TroopScreen::openAll);
         else if (p.id().equals("shipyard")) {
             if (shipAgain) g.drawString(font, Tidepool.tr("journal.guide.shipyard.replayed"), pageX(), frame().bottom() - 16, T.muted(), false);
             else link(g, Tidepool.tr("journal.guide.shipyard.replay") + " >", pageX(), frame().bottom() - 16, false, () -> {

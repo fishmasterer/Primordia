@@ -177,6 +177,7 @@ public final class RecruitsScreen extends Screen {
         Tidepool.Rect f = frame(), right = column(true);
         int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         button("hire", right.right() - w, by, w, this::hire).primary().active = !cart.isEmpty();
+        addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.recruits.troops"), b -> troops(), f.right() - 55, f.y() + 3, 48, 16).theme(T));
         button("cancel", right.right() - 2 * w - 2, by, w, this::onClose);
         button("all", right.right() - 3 * w - 4, by, w, () -> {
             for (int i = 0; i < view.voices().size(); i++) for (int k = 0; k < view.voices().get(i).slots().size(); k++) {
@@ -189,6 +190,12 @@ public final class RecruitsScreen extends Screen {
 
     private TidepoolButton button(String key, int x, int y, int w, Runnable press) {
         return addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.recruits." + key), b -> press.run(), x, y, w, 18).theme(T));
+    }
+
+    /** The page of the one last put in the cart, or of the first who is offered here. */
+    private void troops() {
+        Slot s = cart.isEmpty() ? view.voices().stream().flatMap(v -> v.slots().stream()).filter(x -> !x.troop().isEmpty()).findFirst().orElse(null) : slot(List.copyOf(cart).getLast());
+        if (s != null) TroopScreen.open(Troop.byId(s.troop()).orElseThrow(), body(s.species()).orElse(null), view.numbers().colour());
     }
 
     /** The place stays on the screen, so that whoever was hired is seen in the party. */
@@ -351,6 +358,16 @@ public final class RecruitsScreen extends Screen {
         String stop = cart.contains(p) ? "" : stop(s);
         out.add(stop.isEmpty() ? Tidepool.tr(cart.contains(p) ? "recruits.out" : "recruits.in") : "\u00a7c" + Tidepool.tr("recruits.stop." + stop, view.town()));
         return out;
+    }
+
+    /** The other mouse button opens a recruit's page. */
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 1) for (Tile t : tiles) if (t.card().isMouseOver(mx, my) && offers(slot(t.pick()))) {
+            TroopScreen.open(Troop.byId(slot(t.pick()).troop()).orElseThrow(), body(slot(t.pick()).species()).orElse(null), view.numbers().colour());
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
     }
 
     @Override

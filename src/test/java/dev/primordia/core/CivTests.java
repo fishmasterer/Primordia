@@ -48,6 +48,7 @@ import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Offers;
+import dev.primordia.core.civ.war.TroopTree;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -2787,6 +2788,10 @@ public final class CivTests {
         check("after two days without, one in ten leaves", RosterRules.leaves(ten, 2) == ten && RosterRules.leaves(ten, 3).size() == 9 && RosterRules.leaves(ten.withSize(1), 3).size() == 0);
         check("one of the worst leaves a party that is too big", RosterRules.crowded(raised, 9, 5).left().size() == 9 && RosterRules.crowded(raised, 9, 5).left().stacks().get(1).size() == 2 && RosterRules.crowded(raised, 10, 5).left() == raised);
         check("one in five of the hurt mends on the road", RosterRules.mended(RosterRules.marching(ten, 5), 5, false).fit(5) == RosterRules.marching(ten, 5).fit(5) + 1 && RosterRules.marching(ten, 5).fit(99) == 8 && RosterRules.resting(ten, 5).fit(6) == 10);
+        check("every land shows its twenty troops, five rows deep", TroopTree.lands().size() == 10 && TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().size() == 20 && TroopTree.of(l).depth() == 5));
+        check("no two of a tier share a place", TroopTree.lands().stream().allMatch(l -> TroopTree.of(l).rows().entrySet().stream().map(e -> e.getKey().tier() + " " + e.getValue()).distinct().count() == 20));
+        Troop pike = Troop.byId("hornguard").orElseThrow(), shot = Troop.all().stream().filter(t -> t.role().id().equals("sniper")).findFirst().orElseThrow();
+        check("shots are good against all who have no shield", TroopTree.beats(shot).contains(Troop.Group.SHOCK) && !TroopTree.losesTo(shot).isEmpty() && TroopTree.losesTo(pike).contains(Troop.Group.SHOCK));
         List<Troop> starts = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty()).toList();
         List<String> speak = List.of("chief", "captain");
         Offers fresh = Offers.NONE.on(100, 7, speak, starts, Troop::next, Offers.TOP);
