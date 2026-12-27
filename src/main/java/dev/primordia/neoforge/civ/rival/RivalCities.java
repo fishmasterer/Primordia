@@ -79,6 +79,12 @@ public final class RivalCities {
      * The players who live in a town: its leader, and their teammates who lead no town of their own, unless an older
      * town of the team has them. Read through {@link Teams#membersWith}, so a server on scoreboard teams gets the same.
      */
+    /** Tells every town that holds a city something about it. */
+    static void tellHolder(MinecraftServer server, RivalCity c, String key, Object... args) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(c.id()))
+            if (s.holds()) TownSavedData.get(server).get(s.town()).ifPresent(t -> Notify.eventAll(server, members(server, t), "town", key, args));
+    }
+
     public static List<UUID> members(MinecraftServer server, Town t) {
         TownSavedData data = TownSavedData.get(server);
         List<UUID> out = new ArrayList<>();

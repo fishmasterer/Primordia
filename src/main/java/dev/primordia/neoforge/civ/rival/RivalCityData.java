@@ -55,6 +55,7 @@ public final class RivalCityData extends SavedData {
     /** The ground each place was laid on, from its middle. One laid before this was kept has the width all cities had then. */
     private final Map<UUID, dev.primordia.core.civ.rival.Extent> halves = new HashMap<>();
     @org.jetbrains.annotations.Nullable private dev.primordia.core.civ.rival.Rings rings;
+    private final Map<UUID, BigCityWorld.Work> works = new HashMap<>();
     private final java.util.Set<UUID> settled = new java.util.HashSet<>();
     /** Nodes a town's members surveyed with the Atlas, marked on its map. */
     private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
@@ -247,6 +248,17 @@ public final class RivalCityData extends SavedData {
         if (settled.add(city)) setDirty();
     }
 
+    /** How far a city on a plan is with growing. */
+    public BigCityWorld.Work work(UUID city) {
+        return works.getOrDefault(city, BigCityWorld.Work.NONE);
+    }
+
+    void setWork(UUID city, BigCityWorld.Work w) {
+        if (w.equals(BigCityWorld.Work.NONE)) works.remove(city);
+        else works.put(city, w);
+        setDirty();
+    }
+
     /** How wide this world's rings are. */
     public dev.primordia.core.civ.rival.Rings rings() {
         return rings == null ? dev.primordia.core.civ.rival.Rings.USUAL : rings;
@@ -318,6 +330,7 @@ public final class RivalCityData extends SavedData {
     public void forgetCity(UUID city) {
         cities.remove(city);
         settled.remove(city);
+        works.remove(city);
         castles.remove(city);
         lords.remove(city);
         lords.values().removeIf(city::equals);
@@ -416,6 +429,17 @@ public final class RivalCityData extends SavedData {
         ListTag asked = new ListTag();
         for (UUID id : settled) asked.add(StringTag.valueOf(id.toString()));
         tag.put("Settled", asked);
+        CompoundTag wk = new CompoundTag();
+        works.forEach((city, w) -> {
+            CompoundTag t = new CompoundTag();
+            w.to().ifPresent(size -> t.putString("To", size.name()));
+            t.putInt("Part", w.part());
+            t.putLong("Due", w.due());
+            t.putBoolean("Read", w.read());
+            t.putLongArray("Kept", w.kept().stream().mapToLong(Long::longValue).toArray());
+            wk.put(city.toString(), t);
+        });
+        tag.put("Works", wk);
         if (rings != null) tag.putString("Rings", rings.name()); // without it, the usual ones
         tag.putInt("Version", 1);
         tag.putInt(GARRISONS, 2);
@@ -489,6 +513,14 @@ public final class RivalCityData extends SavedData {
             d.metTowns.put(UUID.fromString(k), set);
         }
         for (Tag t : tag.getList("Settled", Tag.TAG_STRING)) d.settled.add(UUID.fromString(t.getAsString()));
+        CompoundTag wk = tag.getCompound("Works");
+        for (String k : wk.getAllKeys()) {
+            CompoundTag t = wk.getCompound(k);
+            java.util.Set<Long> kept = new java.util.HashSet<>();
+            for (long chunk : t.getLongArray("Kept")) kept.add(chunk);
+            d.works.put(UUID.fromString(k), new BigCityWorld.Work(t.contains("To") ? Optional.of(dev.primordia.core.civ.CitySize.valueOf(t.getString("To"))) : Optional.empty(),
+                    t.getInt("Part"), t.getLong("Due"), t.getBoolean("Read"), java.util.Set.copyOf(kept)));
+        }
         if (tag.contains("Rings")) d.rings = dev.primordia.core.civ.rival.Rings.valueOf(tag.getString("Rings"));
         CompoundTag hv = tag.getCompound("Halves");
         for (String k : hv.getAllKeys()) if (hv.getIntArray(k).length == 2) d.halves.put(UUID.fromString(k), new dev.primordia.core.civ.rival.Extent(hv.getIntArray(k)[0], hv.getIntArray(k)[1]));

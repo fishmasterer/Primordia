@@ -45,7 +45,8 @@ final class SiteSurvey {
         for (int[] o : RivalCityLayout.sampleOffsets(now))
             if (on(o[0], o[1])) offsets.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x + o[0] >> 4, z + o[1] >> 4), k -> new ArrayList<>()).add(o);
         List<long[]> all = new ArrayList<>();
-        for (var ch : RivalCityWorld.outline(c, max)) all.add(new long[] {ch.x(), ch.z()});
+        for (var ch : RivalCityWorld.claimed(c, max)) // of a city on a plan the ground round it too, for its quay or its drop
+            all.add(new long[] {ch.x(), ch.z()});
         all.sort(Comparator.comparingLong(at -> Math.max(Math.abs(at[0] - (x >> 4)), Math.abs(at[1] - (z >> 4)))));
         left.addAll(all);
     }

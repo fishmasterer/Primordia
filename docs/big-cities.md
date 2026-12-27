@@ -83,6 +83,23 @@ world's with `wide`, or a distance here into the rules' with `usual`. Neighbours
 (`Rings.neighbours`). What is reckoned from a city's middle, such as meeting it, goes by `RivalCity.within`, which counts from
 the edge of a city on a plan.
 
+## Building one
+
+`BigCityWorld.grow` lays a city a strip at a time: 96 blocks of one row, then the next, then the slope round it. After each
+strip where it is is saved (`Shown` and `Works` in `primordia_rival_cities`), so a restart goes on from there. Its plan is
+drawn off the server's thread, as that takes up to half a second. All the blocks of one city take about 2 s in all, spread over
+its strips, at most 4 ms a go.
+
+- **The quay or the drop** is looked at once, when the city is laid and before its first block, and saved (`Open`). Half of
+  the ground before it must be water near the city's level, or lie well under it. Else the wall goes all the way round.
+- **Growing** begins the day after its holder is told, and not while anybody besieges it or for two days after a defeat. Where
+  the city stood already only the blocks that differ between the two sizes change, and only where the old block is still
+  there: what somebody else put there stays. New ground is looked over first, and a chunk somebody has built on is left out.
+- **Nobody is built over**: a strip waits while a player stands where one of its blocks goes.
+- **The colosseum** (`Colosseum`) stands in the plan's own place, built with the rest. `Colosseums.of` answers for it, turned
+  as the city is.
+- Its citizens' looks don't change with who holds it yet: `CityLooks.dress` works on the pieces of the square city.
+
 ## Checks
 
 `./gradlew bigCityTests` builds 36 cities and walks each on foot from the great gate. Every door, the square, the keep and
@@ -94,5 +111,5 @@ blocks for `tools/town-preview/render.py`.
 
 ## Still to come
 
-Building piece by piece, sieges at this size, and measuring the server.
+Sieges at this size, and measuring the server.
 Cities that already stand in a world keep their size for good.

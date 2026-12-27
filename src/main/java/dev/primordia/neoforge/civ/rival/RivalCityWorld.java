@@ -388,6 +388,12 @@ public final class RivalCityWorld {
         RivalCityLayout.Site site = RivalCityLayout.judge(survey.samples());
         if (!RivalCityLayout.accepts(site, tried)) return site;
         int y = survey.y();
+        if (c.ground().planned()) {
+            // The quay or the drop is looked at once, and what it was is saved with the city as it is laid.
+            BigCityWorld.Edge edge = BigCityWorld.edge(level, c, y);
+            c = c.seenOpen(edge.open());
+            y = edge.y();
+        }
         if (survey.built() != null) {
             LOG.info("Rival city {} not laid at {}, {}: {}", c.name(), c.x(), c.z(), survey.built());
             return RivalCityLayout.Site.BUILT;
@@ -497,6 +503,10 @@ public final class RivalCityWorld {
 
     /** As above, {@code per} rows of it. */
     static void grow(ServerLevel level, RivalCity c, int per) {
+        if (c.ground().planned()) {
+            for (int i = 0; i < per; i++) BigCityWorld.grow(level, c);
+            return;
+        }
         RivalCityData data = RivalCityData.get(level.getServer());
         int[] s = data.shown(c.id());
         CitySize size = c.size();
@@ -555,7 +565,7 @@ public final class RivalCityWorld {
     }
 
     /** Whether all the ground from {@code x0, z0} to {@code x1, z1} is loaded; what isn't is asked for. A block more each way, as fences there look at their neighbours. */
-    private static boolean ask(ServerLevel level, int x0, int x1, int z0, int z1) {
+    static boolean ask(ServerLevel level, int x0, int x1, int z0, int z1) {
         boolean all = true;
         for (int x = x0 - 1 >> 4; x <= x1 + 1 >> 4; x++) for (int z = z0 - 1 >> 4; z <= z1 + 1 >> 4; z++) all &= ask(level, x, z);
         return all;
@@ -884,7 +894,7 @@ public final class RivalCityWorld {
         for (int tried = 0; tried < 4; ) {
             RivalCity c = data.get(id).orElseThrow();
             if (!c.placed() && !c.dwelling().buildable()) return Optional.empty();
-            if (!c.placed() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
+            if (!c.placed() && !c.ground().planned() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
                 if (resite(level, c).isEmpty()) return Optional.empty();
                 continue;
             }
@@ -1472,6 +1482,7 @@ public final class RivalCityWorld {
         Civilizations.forget(server, city);
         CityLooks.Data.get(server).remove(city);
         Colosseums.forget(server, city);
+        BigCityWorld.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
     }
