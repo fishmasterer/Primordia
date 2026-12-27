@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 /**
  * The order, job and action wheels on a controller: either stick points (whichever is pushed further), and the wheel
  * gives what is pointed at when the button that opened it is let go, or on A. B closes it with nothing, as on any
- * screen.
+ * screen. The bumpers and the top button turn what a wheel shows, for those with more than fits.
  */
 final class WheelScreenProcessor<T extends Screen & PadWheel> extends ScreenProcessor<T> {
     private final InputBindingSupplier held;
@@ -50,10 +50,20 @@ final class WheelScreenProcessor<T extends Screen & PadWheel> extends ScreenProc
     }
 
     @Override
+    protected void handleTabNavigation(ControllerEntity controller) {
+        if (ControlifyBindings.GUI_NEXT_TAB.on(controller).justPressed()) screen.padStep(1);
+        else if (ControlifyBindings.GUI_PREV_TAB.on(controller).justPressed()) screen.padStep(-1);
+    }
+
+    @Override
     protected boolean handleComponentButtonOverride(ControllerEntity controller) {
         if (ControlifyBindings.GUI_PRESS.on(controller).justPressed()) {
             playClackSound();
             screen.padConfirm();
+            return true;
+        }
+        if (ControlifyBindings.GUI_ABSTRACT_ACTION_2.on(controller).justPressed()) {
+            screen.padMore();
             return true;
         }
         return super.handleComponentButtonOverride(controller);
