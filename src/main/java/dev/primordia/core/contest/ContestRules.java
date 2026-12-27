@@ -22,6 +22,8 @@ public final class ContestRules {
     public static final int RING = 12, LEFT = 24;
     /** Ticks before the first bout and between two, and what a bout lasts before it is settled on points. */
     public static final int PAUSE = 100, BOUT = 90 * 20;
+    /** A rival who has been out of reach this many ticks, below a pillar or behind a runner, is put back beside the player. */
+    public static final int APART = 200;
     /** A fighter who would be left with this share of their health yields instead, and nobody dies. */
     public static final double YIELD = .3;
 
@@ -46,8 +48,8 @@ public final class ContestRules {
     /** A blow that leaves this much or less ends the bout. */
     public static boolean yields(double health, double blow, double max) { return health - blow <= max * YIELD; }
 
-    /** When time is up the one with the greater share of health left wins; the rival, if it is the same. */
-    public static boolean onPoints(double yours, double theirs) { return yours > theirs; }
+    /** When time is up the player wins with the greater share of health left, if the rival has also lost half of theirs: one blow and a long run win nothing. */
+    public static boolean onPoints(double yours, double theirs) { return yours > theirs && theirs <= .5; }
 
     /** Someone who could come: their tribe, and their species. */
     public record Guest(String from, UUID species, String speciesName) {}

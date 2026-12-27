@@ -93,7 +93,7 @@ public final class ContestTests {
 
     private static void bouts() {
         check(ContestRules.yields(100, 70, 100) && !ContestRules.yields(100, 69, 100) && ContestRules.yields(31, 500, 100), "a blow that leaves 30% ends it");
-        check(ContestRules.onPoints(.6, .5) && !ContestRules.onPoints(.5, .5), "the rival wins a draw");
+        check(ContestRules.onPoints(.6, .5) && !ContestRules.onPoints(.5, .5) && !ContestRules.onPoints(1, .98), "on points one must be ahead and have fought");
         for (int g = 2; g <= ContestRules.GRADES; g++) {
             var a = ContestRules.strength(g - 1);
             var b = ContestRules.strength(g);
@@ -127,7 +127,7 @@ public final class ContestTests {
                     }
                 }
             }
-            return mine / health > theirs / foe.health();
+            return ContestRules.onPoints(mine / health, theirs / foe.health());
         }
 
         /** Share of championships won, of many. */

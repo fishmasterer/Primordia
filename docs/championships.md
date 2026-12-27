@@ -10,8 +10,10 @@ Part of the weapons' design: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. 
 - The prize is of tier II and at least plain, or one time in four of tier I and at least fine. If it can, it has a piece the chief doesn't know.
 - Seven fighters come from the rival tribes near. The chief meets one of grade 1, then one of grade 2, then whoever comes through the other half of the draw.
 - The chief enters from the Totem, within 12 blocks of it, and fights in their own body with their own weapon and armour. Their health is full at the start of each bout.
-- Whoever would be left with 30% of their health yields. After 90 seconds the one with the greater share of health wins.
-- Nobody else can hurt a fighter, and a fighter hurts nobody but the chief.
+- Whoever would be left with 30% of their health yields. After 90 seconds the chief wins with the greater share of health, if the rival has lost half of theirs.
+- A rival who can't reach the chief for 10 seconds is put beside them, on a pillar too. The weapon a rival carries is only for show.
+- Nobody else can hurt a fighter, and a fighter hurts nobody but the chief. Other players can't hurt the chief meanwhile. Hitting a fighter costs no standing.
+- Nobody enters in creative mode, or without room for the prize.
 - There is one try. Yielding, going 24 blocks away, being knocked out by something else and logging out all lose it. After a crash it is still open.
 
 ## Where it is

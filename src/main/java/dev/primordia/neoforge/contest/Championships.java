@@ -10,6 +10,7 @@ import dev.primordia.core.species.Species;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Weapon;
+import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.influence.Games;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -76,7 +77,7 @@ public final class Championships {
         final Contest contest;
         final ServerLevel level;
         final BlockPos middle;
-        int round, pause = ContestRules.PAUSE, time;
+        int round, pause = ContestRules.PAUSE, time, apart;
         CreatureEntity rival;
         Bout bout = Bout.ON;
 
@@ -167,6 +168,8 @@ public final class Championships {
         if (ContestsData.get(p.server).get().open(p.getUUID()).isEmpty() || Weapons.openTier(p) == 0) return "none";
         Tribe t = TribeSavedData.get(p.server).ledBy(p.getUUID()).orElse(null);
         if (t == null || Tribes.levelOf(p.server, t) != p.level() || !p.blockPosition().closerThan(Tribes.totemPos(t), ContestRules.RING)) return "totem";
+        if (p.isCreative()) return "creative";
+        if (Weapons.book(p.server, p.getUUID()).weapons().size() >= WeaponBook.MOST_WEAPONS) return "full";
         return !p.isAlive() || Forms.isDowned(p) || p.isSpectator() || p.isPassenger() || Forms.genome(p).isEmpty() ? "body" : "";
     }
 
@@ -200,9 +203,12 @@ public final class Championships {
             next(p, s);
             return;
         }
-        if (!s.rival.blockPosition().closerThan(s.middle, ContestRules.LEFT)) {
-            BlockPos at = Games.ring(s.level, s.middle);
+        s.apart = SparGoal.reaches(s.rival, p) ? 0 : s.apart + LOOK;
+        if (s.apart >= ContestRules.APART) {
+            BlockPos at = Games.ring(s.level, p.blockPosition());
+            if (at.getY() != p.getBlockY()) at = p.blockPosition(); // no floor beside them: onto their own
             s.rival.teleportTo(at.getX() + .5, at.getY(), at.getZ() + .5);
+            s.apart = 0;
         }
         s.time += LOOK;
         if (s.time < ContestRules.BOUT) return;
@@ -226,7 +232,7 @@ public final class Championships {
         c.goalSelector.addGoal(0, new SparGoal(c, () -> s.rival == c && s.bout == Bout.ON, () -> p.isAlive() && p.level() == c.level() ? p : null));
         s.level.addFreshEntity(c);
         s.rival = c;
-        s.time = 0;
+        s.time = s.apart = 0;
         s.bout = Bout.ON;
         p.setHealth(p.getMaxHealth());
         s.level.playSound(null, s.middle, PrimordiaSounds.TRIBE_HORN.get(), SoundSource.NEUTRAL, 1.2f, 1);
@@ -251,7 +257,7 @@ public final class Championships {
         // Those who are any good carry a weapon of their own. How strong they are is their grade's all the same.
         if (f.grade() > 1 && Weapons.hasArms(Optional.of(body))) {
             Random random = new Random(s.contest.seed() + s.round);
-            c.showWeapon(new Weapon(UUID.randomUUID(), CarvingRules.prize(f.grade() > 2 ? 2 : 1, java.util.Set.of(), random), dev.primordia.core.weapon.Quality.PLAIN, f.name(), false, Optional.empty()));
+            c.showWeaponOnly(CarvingRules.prize(f.grade() > 2 ? 2 : 1, java.util.Set.of(), random));
         }
         return c;
     }
@@ -267,7 +273,7 @@ public final class Championships {
         return null;
     }
 
-    /** Only the two in a bout can hurt one another, and once one has yielded neither can. */
+    /** Only the two in a bout can hurt one another, and once one has yielded neither can. Other players can't hurt the chief until it is all over. */
     private static void struck(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide) return;
         Entity by = e.getSource().getEntity();
@@ -277,7 +283,7 @@ public final class Championships {
         } else if (by != null && isFighter(by)) {
             Session s = of(by);
             if (s == null || s.bout != Bout.ON || SESSIONS.get().get(e.getEntity().getUUID()) != s) e.setCanceled(true);
-        }
+        } else if (by instanceof ServerPlayer && by != e.getEntity() && SESSIONS.get().containsKey(e.getEntity().getUUID())) e.setCanceled(true); // no other player spoils it
     }
 
     /** The last word on a blow, when armour and all else have had theirs: one that would go too far ends the bout and does no harm. */

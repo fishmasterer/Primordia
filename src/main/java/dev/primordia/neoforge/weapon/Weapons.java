@@ -10,7 +10,6 @@ import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
-import dev.primordia.neoforge.contest.Championships;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlock;
@@ -116,7 +115,7 @@ public final class Weapons {
      */
     public static void refresh(CreatureEntity c) {
         MinecraftServer server = c.getServer();
-        if (server == null || Championships.isFighter(c)) return; // who carries one of nobody's
+        if (server == null) return;
         UUID owner = c.ownCompanion() ? c.getOwnerUUID() : null;
         WeaponsData.get(server).get().books().forEach((p, b) -> { if (!p.equals(owner) && b.wornBy(c.getUUID()).isPresent()) change(server, p, x -> x.takeOff(c.getUUID()), "", null); });
         c.showWeapon(worn(c).orElse(null));

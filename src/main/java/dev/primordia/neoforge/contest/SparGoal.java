@@ -28,6 +28,8 @@ public final class SparGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.TARGET));
     }
 
+    public static boolean reaches(CreatureEntity c, LivingEntity foe) { return c.distanceTo(foe) <= c.getBbWidth() / 2 + foe.getBbWidth() / 2 + 1.5; }
+
     @Override
     public boolean canUse() { return c.isAlive() && in.getAsBoolean(); }
 
@@ -44,8 +46,7 @@ public final class SparGoal extends Goal {
         if (at == null) return;
         c.getLookControl().setLookAt(at, 30, 30);
         if (c.getNavigation().isDone() || Ticks.every(c, 10)) c.getNavigation().moveTo(at, 1.15);
-        double reach = c.getBbWidth() / 2 + at.getBbWidth() / 2 + 1.5;
-        if (cooldown == 0 && c.distanceTo(at) <= reach) {
+        if (cooldown == 0 && reaches(c, at)) {
             c.swing(InteractionHand.MAIN_HAND);
             c.doHurtTarget(at);
             cooldown = 20;

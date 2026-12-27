@@ -11006,6 +11006,8 @@
   "primordia.msg.contest.no.already": "You're in the ring already.",
   "primordia.msg.contest.no.none": "No championship is open.",
   "primordia.msg.contest.no.totem": "Stand by your Totem to enter.",
+  "primordia.msg.contest.no.creative": "You can't enter in creative mode.",
+  "primordia.msg.contest.no.full": "You have no room for the prize. Take a weapon apart first.",
   "primordia.msg.contest.no.body": "You can't fight like this.",
   "primordia.msg.contest.round.0": "First bout: %s of the %s. Stay inside the ring of fire.",
   "primordia.msg.contest.round.1": "Second bout: %s of the %s.",

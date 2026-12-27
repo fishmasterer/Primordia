@@ -117,7 +117,14 @@ public final class ChampionshipGameTests {
             float whole = other.getHealth();
             other.hurt(foe.damageSources().mobAttack(foe), 5);
             helper.assertTrue(other.getHealth() == whole, "Nor do they hurt anyone else");
+            p.invulnerableTime = 0;
+            float mine = p.getHealth();
+            p.hurt(p.damageSources().playerAttack(other), 5);
+            helper.assertTrue(p.getHealth() == mine, "No other player hurts the chief");
+            helper.assertTrue(foe.weapon().isEmpty(), "What a fighter carries is only for show");
+            int standing = dev.primordia.neoforge.faction.Relations.standing(p, dev.primordia.neoforge.social.Social.species(foe));
             strike(p, foe, 5);
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, dev.primordia.neoforge.social.Social.species(foe)) == standing, "A bout costs no friends");
             helper.assertTrue(foe.getHealth() < full && Championships.round(p) == 0, "The chief can");
             p.invulnerableTime = 0;
             p.hurt(foe.damageSources().mobAttack(foe), 1000);
@@ -140,6 +147,32 @@ public final class ChampionshipGameTests {
         helper.assertTrue(Championships.enter(p), "By the Totem");
         p.moveTo(here.add(0, 60, 0));
         helper.succeedWhen(() -> helper.assertTrue(Championships.round(p) < 0 && Championships.open(p).isEmpty(), "Lost"));
+    }
+
+    @GameTest(template = "floor", batch = "contest_far", timeoutTicks = 500)
+    public static void aRivalFollowsOntoAPillar(GameTestHelper helper) {
+        ServerPlayer p = chief(helper);
+        helper.assertTrue(Championships.enter(p), "In");
+        BlockPos top = helper.absolutePos(new BlockPos(3, 6, 3));
+        helper.getLevel().setBlockAndUpdate(top.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        p.moveTo(top.getX() + .5, top.getY(), top.getZ() + .5);
+        helper.onEachTick(() -> {
+            Championships.forTestsHurry(p);
+            p.setHealth(p.getMaxHealth());
+        });
+        helper.succeedWhen(() -> helper.assertTrue(Championships.rival(p) != null && Championships.rival(p).getY() > top.getY() - .5, "It is put up there too"));
+    }
+
+    @GameTest(template = "floor", batch = "contest_full")
+    public static void noRoomForThePrizeNoContest(GameTestHelper helper) {
+        ServerPlayer p = chief(helper);
+        Weapons.forTest(p.server, p.getUUID(), b -> {
+            while (b.weapons().size() < dev.primordia.core.weapon.WeaponBook.MOST_WEAPONS)
+                b = b.with(new dev.primordia.core.weapon.Weapon(UUID.randomUUID(), dev.primordia.core.weapon.Design.FIRST, dev.primordia.core.weapon.Quality.PLAIN, "", true, Optional.empty()));
+            return b;
+        });
+        helper.assertTrue(!Championships.enter(p) && Championships.open(p).isPresent(), "Not entered, and it waits");
+        helper.succeed();
     }
 
     /** A championship is saved and sent whole, and one that can't be read takes no other with it. */
