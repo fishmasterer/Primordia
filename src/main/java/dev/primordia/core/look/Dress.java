@@ -25,9 +25,7 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
         /** In no tribe: wears nothing. */
         NONE,
         /** Between jobs, or in one with no clothes of its own. */
-        PLAIN, GATHERER, HUNTER, BUILDER, GUARD, TRADER, HEALER, CHIEF,
-        /** Who leads a city's troops on the roads, and who rules a civilization: iron and gold, not hide and bone. */
-        LORD, RULER;
+        PLAIN, GATHERER, HUNTER, BUILDER, GUARD, TRADER, HEALER, CHIEF;
 
         /** By a role's id; anything without clothes of its own is dressed plainly. */
         public static Job of(String role) {
@@ -68,9 +66,6 @@ public record Dress(Job job, int skill, boolean war, int cloth, int paint, int f
 
     /** How big they are drawn beside their kin: up to a twelfth smaller or bigger. Only drawn so; their body is their species'. */
     public double size() { return face == 0 ? 1 : 0.92 + 0.04 * trait(4); }
-
-    /** Whether they wear plate and a cloak, as lords and rulers do. */
-    public boolean noble() { return job == Job.LORD || job == Job.RULER; }
 
     public boolean on() { return job != Job.NONE; }
 

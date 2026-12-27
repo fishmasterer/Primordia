@@ -17,8 +17,7 @@ RAMPS = {  # light to dark
     "stone": ("C2C6C0", "9EA39F", "7A807E", "585E5F"), "flint": ("8F98A0", "69727C", "4C545F", "343A45"),
     "bone": ("FAF3DF", "E8DDBF", "CDBE98", "A08F70"), "hide": ("B5834F", "95653A", "774C2B", "583620"),
     "cord": ("F0D488", "DDB65E", "BC9040", "8F682C"), "leaf": ("B4CF63", "8DB04A", "678D3A", "476A31"),
-    "red": ("DB6A44", "BE4A30", "973325", "6C2320"), "teal": ("7FDCCB", "3BA39A", "28797A", "1B555C"),
-    "iron": ("F1F4F5", "C3CCD1", "93A0A8", "66727C"), "gold": ("FFF3A8", "FAD64A", "DFA526", "A96D1A"), "steel": ("8A97A2", "66727F", "4A5562", "343D49")}
+    "red": ("DB6A44", "BE4A30", "973325", "6C2320"), "teal": ("7FDCCB", "3BA39A", "28797A", "1B555C")}
 ORDER = list(RAMPS)
 
 
@@ -95,35 +94,6 @@ TOOLS = {
         el((5.9, 16.6, 5.6), (1.4, 1.4, .4), "dark"), el((8.7, 16.6, 5.6), (1.4, 1.4, .4), "dark"), el((3.4, 17, 7.2), (2.2, 1.4, 1.4), "bone"), el((10.4, 17, 7.2), (2.2, 1.4, 1.4), "bone"), el((2.6, 17.6, 7.3), (1.1, 3.4, 1.1), "bone"), el((12.3, 17.6, 7.3), (1.1, 3.4, 1.1), "bone"),
         el((7.7, 20.4, 7.8), (.7, 5, 1.8), "red"), el((6, 20, 8), (.6, 4, 1.6), "teal", ("z", 22.5, (6, 20, 8))), el((9.4, 20, 8), (.6, 4, 1.6), "teal", ("z", -22.5, (9.4, 20, 8)))],
 }
-
-
-
-def great(m, trim):
-    """The weapons of lords (iron) and rulers (gold): one for each kind of city, so that they are told apart from afar."""
-    haft = shaft(-9, 16, "dark", 1.8)
-    knob = [el((6.4, -11, 6.4), (3.2, 2.4, 3.2), trim)]
-    ring = lambda y, w=2.8: wrap(y, 1.3, trim, w)
-    axe = haft + knob + [wrap(1, 5, "hide", 2.3), ring(8), ring(17.5, 3)]
-    for s in (-1, 1):
-        at = lambda x, w: 8 + x if s > 0 else 8 - x - w
-        axe += [el((at(.8, 3), 10.5, 7), (3, 6, 2), "steel"), el((at(3.6, 2.4), 8.6, 7.2), (2.4, 9.8, 1.6), m), el((at(5.8, 1.6), 6.8, 7.4), (1.6, 13.4, 1.2), m), el((at(7.2, .9), 5.6, 7.6), (.9, 15.8, .8), "bone" if m == "iron" else "gold")]
-    axe += [el((7.2, 18.6, 7.2), (1.6, 4, 1.6), m)]
-    sabre = shaft(-3, 4, "dark", 1.7) + [el((6.7, -5, 6.7), (2.6, 2.4, 2.6), trim), wrap(-2, 4, "hide", 2.2), el((3.8, 4, 6.9), (8, 1.5, 2.2), trim), el((3, 5, 7.3), (1.4, 1.6, 1.4), trim)]
-    for i, (x, w) in enumerate(((6.7, 2.6), (6.3, 2.9), (5.6, 3.3), (4.5, 3.7), (3.1, 4), (1.7, 3.6), (.6, 2.6))):
-        sabre += [el((x, 5.5 + i * 2.7, 7.5), (w, 2.72, 1), m), el((x - .6, 5.5 + i * 2.7, 7.7), (.7, 2.72, .6), "bone")]
-    y = 21
-    sun = haft + knob + [wrap(1, 5, "red", 2.3), ring(10), ring(15.4, 3), el((4.4, y - 3.6, 7.2), (7.2, 7.2, 1.6), trim), el((5.6, y - 2.4, 6.6), (4.8, 4.8, 2.8), "red")]
-    for a in (0, 45, -45): sun += [el((7.2, y + 3, 7.5), (1.6, 4.4, 1), m, ("z", a, (8, y, 8))), el((7.2, y - 7.4, 7.5), (1.6, 4.4, 1), m, ("z", a, (8, y, 8)))][:1 if a == 0 else 2]
-    sun += [el((11, y - .8, 7.5), (4.4, 1.6, 1), m), el((.6, y - .8, 7.5), (4.4, 1.6, 1), m)]
-    hammer = haft + knob + [wrap(1, 5, "hide", 2.3), ring(8), el((3, 13, 5.6), (10, 5, 4.8), "steel"), el((1.2, 12.4, 5), (2.4, 6.2, 6), m), el((12.4, 12.4, 5), (2.4, 6.2, 6), m), el((6.7, 12.6, 5.2), (2.6, 5.8, 5.6), trim), el((7, 18, 7), (2, 2.6, 2), m)]
-    glaive = shaft(-10, 14, "dark", 1.7) + knob + [wrap(2, 5, "leaf", 2.2), ring(12, 3)]
-    for i, (x, w) in enumerate(((6.6, 2.8), (5.6, 4.2), (4.8, 4.8), (4.6, 4.4), (4.9, 3.4), (5.6, 2))):
-        glaive += [el((x, 14 + i * 2.6, 7.4), (w, 2.62, 1.2), m), el((x - .7, 14 + i * 2.6, 7.65), (.8, 2.62, .7), "bone")]
-    glaive += [el((9.4, 15.4, 7.5), (3, 1.4, 1), m), el((11.6, 16.2, 7.6), (1.2, 2.4, .8), m)] + tassel(12.6, "red")
-    return {"axe": axe, "sabre": sabre, "sun": sun, "hammer": hammer, "glaive": glaive}
-
-
-GREAT = {f"{who}_{k}": v for who, m, trim in (("lord", "iron", "gold"), ("ruler", "gold", "steel")) for k, v in great(m, trim).items()}
 
 
 def main():
