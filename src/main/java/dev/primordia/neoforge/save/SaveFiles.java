@@ -142,6 +142,7 @@ public final class SaveFiles {
         world("primordia_town_raids", SaveFormats.TOWN_RAIDS, dev.primordia.neoforge.civ.war.TownRaids.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.AllianceSavedData.NAME, SaveFormats.ALLIANCES, dev.primordia.neoforge.tribe.AllianceSavedData.FACTORY);
         world(dev.primordia.neoforge.tribe.RivalSavedData.NAME, SaveFormats.RIVALS, dev.primordia.neoforge.tribe.RivalSavedData.FACTORY);
+        world(dev.primordia.neoforge.tribe.MeetingStones.Data.NAME, SaveFormats.MEETING_STONES, dev.primordia.neoforge.tribe.MeetingStones.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeCards.NAME, SaveFormats.TRIBE_CARDS, dev.primordia.neoforge.tribe.TribeCards.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeSavedData.NAME, SaveFormats.TRIBES, dev.primordia.neoforge.tribe.TribeSavedData.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeUpgradeData.NAME, SaveFormats.TRIBE_UPGRADES, dev.primordia.neoforge.tribe.TribeUpgradeData.FACTORY);

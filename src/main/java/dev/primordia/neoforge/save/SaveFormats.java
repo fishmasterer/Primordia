@@ -205,6 +205,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_meeting_stones} (MeetingStones.Data): where each tribe of the sea and the caves comes to trade. */
+    public static final Migrations<CompoundTag> MEETING_STONES = Versioned.nbt("meeting_stones")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())
