@@ -2028,6 +2028,9 @@ public class CreatureEntity extends TamableAnimal {
 
     PartMoves partMoves() { return partMoves; }
 
+    /** Sets these moves recharging as if it had just made them, so that a test can watch another. */
+    public void spendMoves(dev.primordia.core.companion.MoveRules.Kind... kinds) { for (var k : kinds) partMoves.spend(k); }
+
     AllyMoves allyMoves() { return allyMoves; }
 
     private final PackFight packFight = new PackFight(this);

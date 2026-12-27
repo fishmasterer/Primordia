@@ -51,6 +51,9 @@ final class PartMoves {
         return at == null || c.level().getGameTime() - at >= dev.primordia.core.companion.ApexMoves.cooldown(k);
     }
 
+    /** Sets {@code k} recharging as if it had just been made. */
+    void spend(Kind k) { lastUsed.put(k, c.level().getGameTime()); }
+
     /** Starts a part move's tell; the strike lands on whatever is in its shape when the tell ends. */
     void start(Kind k, LivingEntity at) {
         if (!c.combat().slotFree(at)) return; // two others are already winding up on its target
