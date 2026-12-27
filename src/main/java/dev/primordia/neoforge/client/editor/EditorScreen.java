@@ -2101,7 +2101,7 @@ public class EditorScreen extends Screen {
      */
     private dev.primordia.neoforge.client.look.CreatureLooks.Entry washed(Genome shown, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, List<OrientedBox> boxes) {
         if (look.look() == null || stage == null) return look;
-        var skin = look.look().atlas();
+        var skin = look.skin() == null ? look.look().atlas() : look.skin().atlas();
         long now = Util.getMillis();
         if (wore != null && wore != shown && !wore.paint().equals(shown.paint())) {
             boolean same = GenomeEdits.withPaint(wore, shown.paint()).parts().equals(shown.parts()) && wore.segments().equals(shown.segments())
