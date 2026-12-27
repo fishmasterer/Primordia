@@ -21,8 +21,10 @@ import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.util.ClearView;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -107,11 +110,19 @@ final class TribeShots {
         DevShots.shot(mc, "tribe-" + name);
     }
 
-    /** Stands the player {@code dx, dy, dz} from a spot, looking at it a little above the ground. */
+    /**
+     * Puts the player {@code dx, dy, dz} from a spot, looking at it a little above the ground. A picture from the ground is taken
+     * from the nearest open place with a clear view of the spot, as the land there may be higher or lower.
+     */
     private static void look(Minecraft mc, BlockPos at, double dx, double dy, double dz) {
         if (at == null) return;
-        cmd(mc, String.format(java.util.Locale.ROOT, "tp @s %.1f %.1f %.1f facing %.1f %.1f %.1f",
-                at.getX() + 0.5 + dx, at.getY() + dy, at.getZ() + 0.5 + dz, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5));
+        server(mc, p -> {
+            Vec3 want = new Vec3(at.getX() + 0.5 + dx, at.getY() + dy, at.getZ() + 0.5 + dz), to = Vec3.atBottomCenterOf(at).add(0, 1.5, 0);
+            Vec3 from = dy > 3 ? want : ClearView.of(p.serverLevel(), want, to).orElse(want);
+            if (from != want) LOG.info("Tribe shots: stands at {} for {}", from, want);
+            p.teleportTo(from.x, from.y, from.z);
+            p.lookAt(EntityAnchorArgument.Anchor.EYES, to);
+        });
     }
 
     private static void onFoot(Minecraft mc, boolean hud) {

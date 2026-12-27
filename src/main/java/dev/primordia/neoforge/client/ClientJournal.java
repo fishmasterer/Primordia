@@ -61,6 +61,7 @@ public final class ClientJournal {
             case "stance" -> PlayerFormClient.STANCE;
             case "team" -> PlayerFormClient.TEAM;
             case "heavy" -> PlayerFormClient.HEAVY;
+            case "burrow" -> PlayerFormClient.BURROW;
             case "testmenu" -> PlayerFormClient.TEST_MENU;
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];

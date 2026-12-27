@@ -2,7 +2,7 @@
 
 Weapons for a creature's arms, mouth, tail and the part it shoots from, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
 other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, the Tribe championship, and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Selling to orders, city championships and horns are still to come.
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons too. Giving weapons to troops, city championships and horns are still to come.
 
 ## The rules (`core/weapon`, no Minecraft)
 
@@ -51,7 +51,7 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 - **A championship** gives the one weapon it has on show (`docs/championships.md`).
 - **A battle** (`docs/loot.md`): `CarvingRules.spoils(beaten, fits, known, random)` takes the tier of each troop beaten and gives designs with qualities,
   one for each 8 and 6 at most. Troops of tier I and II leave tier I, III and IV leave II, V and VI leave III. It changes no book: the leader
-  chooses from them on the won field, and `Weapons.take` gives each. A market buys them (`Weapons.sold`).
+  chooses from them on the won field, and `Weapons.take` gives each. A market buys them (`Weapons.sold`), and pays more for one its city ordered (`docs/city-prices.md`).
 
 Three prizes in four are of a family the winner's body can wear. A prize has pieces the winner doesn't know yet, so that taking it apart teaches something.
 
