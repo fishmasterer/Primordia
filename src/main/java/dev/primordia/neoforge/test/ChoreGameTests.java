@@ -149,6 +149,16 @@ public final class ChoreGameTests {
     /** An idle member with nothing to carry loads the camp's furnace from the Totem's stores: the ore and real fuel. */
     @GameTest(template = "floor", batch = "chores_kin", timeoutTicks = 1200)
     public static void kinLoadTheCampFurnace(GameTestHelper helper) {
+        loadsTheFurnace(helper, false);
+    }
+
+    /** Something lying where nobody can get to it is left there, and the furnace still gets its ore. */
+    @GameTest(template = "floor", batch = "chores_kin_drop", timeoutTicks = 1200)
+    public static void kinLeaveADropOutOfReachAndLoadTheFurnace(GameTestHelper helper) {
+        loadsTheFurnace(helper, true);
+    }
+
+    private static void loadsTheFurnace(GameTestHelper helper, boolean dropOutOfReach) {
         for (int x = 0; x < 8; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 8; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(TOTEM)).inflate(64),
                 e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.Mob)) e.discard();
@@ -176,6 +186,18 @@ public final class ChoreGameTests {
         totem.setItem(1, new ItemStack(Items.COAL, 4));
         helper.setBlock(SPOT, Blocks.FURNACE);
         AbstractFurnaceBlockEntity f = (AbstractFurnaceBlockEntity) helper.getBlockEntity(SPOT);
+        if (dropOutOfReach) {
+            BlockPos top = new BlockPos(6, 6, 6);
+            for (int y = 1; y < top.getY(); y++) helper.setBlock(new BlockPos(6, y, 6), Blocks.STONE);
+            var drop = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(Items.STICK));
+            var old = drop.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            old.putShort("Age", (short) 700); // it has lain there long enough for a helper to come for it
+            drop.load(old);
+            drop.setNoGravity(true);
+            drop.setDeltaMovement(0, 0, 0);
+            drop.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(top)));
+            helper.getLevel().addFreshEntity(drop);
+        }
         helper.succeedWhen(() -> {
             boolean loaded = f.getItem(0).is(Items.RAW_IRON) || f.getItem(2).is(Items.IRON_INGOT);
             helper.assertTrue(loaded, "The furnace was loaded: " + f.getItem(0) + " / " + f.getItem(2) + ", doing " + Activities.of(c.getUUID()));
@@ -184,6 +206,7 @@ public final class ChoreGameTests {
             // Done: the tribe goes, so its Totem doesn't hold land in the arenas next door.
             TribeSavedData.get(helper.getLevel().getServer()).remove(id);
             totem.setTribe(null);
+            if (dropOutOfReach) for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(6, y, 6), Blocks.AIR);
         });
     }
 }
