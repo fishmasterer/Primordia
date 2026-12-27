@@ -180,6 +180,8 @@ public final class Roamers {
         final Map<String, Long> walked;
         final List<RivalRoads.Out> roads;
         long fed;
+        /** The usual gap between neighbouring cities here, which every distance is weighed against. */
+        final double gap;
 
         Work(MinecraftServer server) {
             this.server = server;
@@ -192,6 +194,7 @@ public final class Roamers {
             walked = new HashMap<>(k.walked());
             roads = RivalRoads.enabled() ? RivalRoads.out(server) : List.of();
             fed = k.day();
+            gap = RoamRules.gap(RivalCityData.get(server).all().stream().filter(c -> c.placed() && c.dim().equals("minecraft:overworld")).map(c -> new double[]{c.x(), c.z()}).toList());
         }
 
         void keep() {
@@ -446,8 +449,8 @@ public final class Roamers {
                 .min(Comparator.comparingDouble(c -> r.from(c.x(), c.z()))).ifPresent(c -> {
                     double far = r.from(c.x(), c.z());
                     double[] g = gate(c, r.x(), r.z());
-                    out.add(new Want(Goal.SUPPLY, c.id(), g[0], g[1], RoamRules.supply(r.food(), far)));
-                    out.add(new Want(Goal.RECRUIT, c.id(), g[0], g[1], RoamRules.recruit(troops, full, far)));
+                    out.add(new Want(Goal.SUPPLY, c.id(), g[0], g[1], RoamRules.supply(r.food(), RoamRules.far(far, w.gap))));
+                    out.add(new Want(Goal.RECRUIT, c.id(), g[0], g[1], RoamRules.recruit(troops, full, RoamRules.far(far, w.gap))));
                 });
         double[] door = gate(home, r.x(), r.z());
         out.add(new Want(Goal.HOME, home.id(), door[0], door[1], RoamRules.home(w.day - r.setOut())));
@@ -457,11 +460,11 @@ public final class Roamers {
             // Raiders on their way to a city of their ruler's.
             if (o.kind() == RoadParties.Kind.RAID && realm.contains(o.to()) && stands(server, to)) {
                 double[] g = gate(to, from.x(), from.z());
-                out.add(new Want(Goal.DEFEND, to.id(), g[0], g[1], RoamRules.defend(Math.hypot(g[0] - r.x(), g[1] - r.z()), pace, o.arrives() - w.now, Civilizations.isSeat(server, to.id()))));
+                out.add(new Want(Goal.DEFEND, to.id(), g[0], g[1], RoamRules.defend(Math.hypot(g[0] - r.x(), g[1] - r.z()), RoamRules.far(Math.hypot(g[0] - r.x(), g[1] - r.z()), w.gap), pace, o.arrives() - w.now, Civilizations.isSeat(server, to.id()), own / RoamRules.RAIDERS)));
             }
             // Their ruler's traders, out on a road that had trouble.
             if (o.kind() == RoadParties.Kind.TRADE && realm.contains(o.from()) && o.at() != null)
-                out.add(new Want(Goal.ESCORT, o.from(), o.at().x(), o.at().z(), RoamRules.escort(r.from(o.at().x(), o.at().z()), w.troubleAgo(o.from(), o.to()))));
+                out.add(new Want(Goal.ESCORT, o.from(), o.at().x(), o.at().z(), RoamRules.escort(RoamRules.far(r.from(o.at().x(), o.at().z()), w.gap), w.troubleAgo(o.from(), o.to()))));
         }
         // Robbers somebody saw on a road of their ruler's.
         for (Trouble t : w.trouble) {
@@ -470,7 +473,7 @@ public final class Roamers {
             boolean seen = band.from(r.x(), r.z()) <= RoamRules.SEES * 2;
             double x = seen ? band.x() : t.x(), z = seen ? band.z() : t.z();
             long chased = r.purpose().same(Goal.HUNT, band.id()) ? w.now - r.purpose().since() : 0;
-            out.add(new Want(Goal.HUNT, band.id(), x, z, RoamRules.hunt(own, strength(server, band), r.from(x, z), seen ? 0 : w.now - t.tick(), chased, pace / (pace(band) * FLEES))));
+            out.add(new Want(Goal.HUNT, band.id(), x, z, RoamRules.hunt(own, strength(server, band), RoamRules.far(r.from(x, z), w.gap), seen ? 0 : w.now - t.tick(), chased, pace / (pace(band) * FLEES))));
         }
         // And the roads of their own city, walked from whichever end they are nearer to the other.
         for (RivalCity n : neighbours(server, home)) {
@@ -478,7 +481,7 @@ public final class Roamers {
             RivalCity end = toHome <= toThere ? n : home;
             double[] g = gate(end, r.x(), r.z());
             long since = w.walked.containsKey(road(home.id(), n.id())) ? w.day - w.walked.get(road(home.id(), n.id())) : 4;
-            out.add(new Want(Goal.PATROL, end.id(), g[0], g[1], RoamRules.patrol(Math.min(toHome, toThere), since, w.troubleAgo(home.id(), n.id()),
+            out.add(new Want(Goal.PATROL, end.id(), g[0], g[1], RoamRules.patrol(RoamRules.far(Math.min(toHome, toThere), w.gap), since, w.troubleAgo(home.id(), n.id()),
                     (int) w.out.values().stream().filter(o -> o.lord() && !o.id().equals(r.id()) && o.purpose().goal() == Goal.PATROL && (o.city().equals(home.id()) || o.city().equals(n.id()))
                             && (o.purpose().target().equals(home.id()) || o.purpose().target().equals(n.id()))).count())));
         }
@@ -572,7 +575,7 @@ public final class Roamers {
             for (Roamer band : List.copyOf(w.out.values())) {
                 Roamer l = w.out.get(lord.id());
                 if (band.lord() || !w.out.containsKey(band.id()) || !band.dim().equals(l.dim()) || band.from(l.x(), l.z()) > RoamRules.CATCH) continue;
-                double own = strength(w.server, l), theirs = strength(w.server, band);
+                double own = strength(w.server, l) + friends(w, l, false), theirs = strength(w.server, band) + RoamRules.THEIR_FRIENDS * friends(w, band, true);
                 if (!UnseenFight.dares(own, theirs)) continue; // too few to try it: they pass each other by
                 UnseenFight fight = UnseenFight.of(own, theirs, l.roster().size(), band.roster().size(), w.server.overworld().getRandom().nextDouble());
                 w.out.put(l.id(), l.with(fewer(l.roster(), fight.own())));
@@ -588,6 +591,17 @@ public final class Roamers {
                 } else w.out.put(band.id(), band.with(left));
             }
         }
+    }
+
+    /** The strength of a party's friends near enough to count in its fight: lords of the same ruler for a lord, other robbers for robbers. */
+    private static double friends(Work w, Roamer r, boolean band) {
+        List<UUID> realm = band ? List.of() : realm(w.server, r.city());
+        double sum = 0;
+        for (Roamer o : w.out.values()) {
+            if (o.id().equals(r.id()) || o.lord() == band || !o.dim().equals(r.dim()) || o.inside(w.now) || !band && !realm.contains(o.city())) continue;
+            sum += strength(w.server, o) * RoamRules.beside(o.from(r.x(), r.z()));
+        }
+        return sum;
     }
 
     /**

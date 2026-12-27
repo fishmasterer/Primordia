@@ -28,13 +28,14 @@ rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can
 ## What a lord does
 
 Every 10 seconds, and whenever they arrive, a lord scores everything they could do (`Roamers.wants`, `RoamRules`). Each score falls with
-distance (halved at 300 blocks), and what they are about already counts 1.3 times.
+distance, halved at the usual gap between neighbouring cities in that world (each city's way to its nearest, on average, held
+between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 
 | Purpose | When | Worth |
 | --- | --- | --- |
 | Food | No food left: 12. One day left: 6. A lord carries 3 days and eats at dawn; with none, one troop leaves each dawn | highest |
 | Troops | Under half their full number: 8. Under three quarters: 1 | |
-| Defend | Raiders are on the road to a city of their ruler's and the lord can be there before them: 9 for the ruler's own city, else 7 | |
+| Defend | Raiders are on the road to a city of their ruler's and the lord can be there before them: 4.5 for the ruler's own city, else 3.5, times the lord's strength over the raiders' (up to 2) | |
 | Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 10 while they are in sight, else 5 and less the staler the sighting; down to half if the lord is slower than they run. Given up after 90 seconds of chasing | |
 | Escort | Their city's traders are out on a road that had trouble in the last 2 days: 3.5 | |
 | Home | After 4 days out: 5, and 1 more each day | |
@@ -46,7 +47,7 @@ distance (halved at 300 blocks), and what they are about already counts 1.3 time
 - Home, they go in. Their city sends nobody for a day after.
 - A lord who sees robbers (64 blocks) thinks again at that step, not at the next look, so nobody walks past them: only hunger and a
   city to defend come first. Robbers a lord sees are known to every lord. A lord who comes within 12 blocks of robbers and dares (`UnseenFight`)
-  fights them: robbers who lose, or of whom fewer than 4 are left, are gone, and the towns that know the lord's city hear of it.
+  fights them, each side counting its friends within 36 blocks (whole within 12, the robbers' at nine tenths): robbers who lose, or of whom fewer than 4 are left, are gone, and the towns that know the lord's city hear of it.
 - **Raiders.** When a city's raiders (`docs/rivals-act.md`) arrive and a lord of the victim's ruler stands within 80 blocks of its
   wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
 
@@ -79,6 +80,5 @@ Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|ro
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
 there is war; tours of 4 days with 3 days of food, so that ten parties take turns; robbers wait by one road; no town patrols yet.
-Still to follow, before civilizations fight: distance measured in the usual gap between neighbouring cities and not a flat 300 blocks;
-friends nearby counting for both sides of a fight; lords running from what is stronger; defending weighed by strength; and recruits
-taken from the city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.
+Still to follow: lords running from what is stronger, which comes with war between civilizations; and recruits taken from the
+city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.

@@ -104,11 +104,52 @@ public final class RoamRules {
         return daysOut < TOUR ? 0 : 5 + (daysOut - TOUR);
     }
 
-    /** Standing at a city raiders are coming to, if the lord can be there first; the ruler's own city matters more. */
-    public static double defend(double far, double pace, long ticksUntilTheyCome, boolean capital) {
-        if (far / Math.max(0.1, pace) * 20 > ticksUntilTheyCome) return 0; // a lord who comes after the raiders stops nothing
-        return (capital ? 9 : 7) * near(far);
+    /**
+     * Standing at a city raiders are coming to, if the lord can be there first; the ruler's own city matters more. It counts by the
+     * lord's strength over the raiders', up to twice: a thin party thinks twice. {@code blocks} is the real way there, for the time it
+     * takes, and {@code far} the same as every score counts it ({@link #far}).
+     */
+    public static double defend(double blocks, double far, double pace, long ticksUntilTheyCome, boolean capital, double odds) {
+        if (blocks / Math.max(0.1, pace) * 20 > ticksUntilTheyCome) return 0; // a lord who comes after the raiders stops nothing
+        return (capital ? 4.5 : 3.5) * Math.max(0, Math.min(2, odds)) * near(far);
     }
+
+    /** The least and most the usual gap between neighbouring cities counts as. */
+    public static final double GAP_LEAST = 150, GAP_MOST = 1500;
+
+    /**
+     * The usual gap between neighbouring cities: for each, how far its nearest neighbour is, on average. Distances are weighed
+     * against it, as Bannerlord weighs its own against the gap between towns, so that next door is as near on a wide map as on a small one.
+     */
+    public static double gap(List<double[]> cities) {
+        double sum = 0;
+        int n = 0;
+        for (double[] a : cities) {
+            double least = Double.MAX_VALUE;
+            for (double[] b : cities) if (a != b) least = Math.min(least, Math.hypot(a[0] - b[0], a[1] - b[1]));
+            if (least < Double.MAX_VALUE) {
+                sum += least;
+                n++;
+            }
+        }
+        return n == 0 ? HALVES : Math.max(GAP_LEAST, Math.min(GAP_MOST, sum / n));
+    }
+
+    /** A way of so many blocks as the scores count it, where cities stand {@code gap} apart: one gap halves a score. */
+    public static double far(double blocks, double gap) {
+        return Math.max(0, blocks) * HALVES / Math.max(GAP_LEAST, Math.min(GAP_MOST, gap));
+    }
+
+    /**
+     * How much of a friend's strength counts for a party in a fight, by how far off the friend is: all of it within {@link #CATCH}
+     * blocks, fading to nothing at three times that.
+     */
+    public static double beside(double far) {
+        return Math.max(0, Math.min(1, (3 * CATCH - far) / (2.0 * CATCH)));
+    }
+
+    /** What friends beside the other side count for: a little less than one's own. */
+    public static final double THEIR_FRIENDS = 0.9;
 
     /**
      * Going after robbers seen so long ago, so far off. A lord too weak for them leaves them be, one who has chased long enough gives up,

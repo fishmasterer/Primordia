@@ -85,11 +85,11 @@ final class RoamTests {
     }
 
     private static void threats() {
-        Want raid = new Want(Goal.DEFEND, SISTER, 0, 0, RoamRules.defend(400, 4.3, 3000, false));
+        Want raid = new Want(Goal.DEFEND, SISTER, 0, 0, RoamRules.defend(400, 400, 4.3, 3000, false, 2));
         check("raiders coming to a city of their ruler's call a lord there", does(lord(3, 24, 0, raid)) == Goal.DEFEND);
         check("even one who has lost some troops, but not one with half of them gone or one who starves", does(lord(3, 13, 0, raid)) == Goal.DEFEND && does(lord(3, 11, 0, raid)) == Goal.RECRUIT && does(lord(0, 24, 0, raid)) == Goal.SUPPLY);
-        check("a lord who can't be there in time doesn't try", RoamRules.defend(300, 4.3, 600, false) == 0 && RoamRules.defend(120, 4.3, 600, false) > 0);
-        check("the ruler's own city comes first", RoamRules.defend(300, 4.3, 3000, true) > RoamRules.defend(300, 4.3, 3000, false));
+        check("a lord who can't be there in time doesn't try", RoamRules.defend(300, 300, 4.3, 600, false, 2) == 0 && RoamRules.defend(120, 120, 4.3, 600, false, 2) > 0);
+        check("the ruler's own city comes first", RoamRules.defend(300, 300, 4.3, 3000, true, 2) > RoamRules.defend(300, 300, 4.3, 3000, false, 2));
         Want robbers = new Want(Goal.HUNT, BAND, 0, 0, RoamRules.hunt(24, 6, 250, 100, 0, 1));
         check("robbers somebody saw are gone after", does(lord(3, 24, 0, robbers)) == Goal.HUNT);
         check("raiders come before robbers", does(lord(3, 24, 0, robbers, raid)) == Goal.DEFEND);
@@ -109,6 +109,13 @@ final class RoamTests {
                 RoamRules.hunt(24, 6, 100, 0, 0, 0.8) < RoamRules.hunt(24, 6, 100, 0, 0, 1) && RoamRules.hunt(24, 6, 100, 0, 0, 0.1) >= RoamRules.hunt(24, 6, 100, 0, 0, 1) / 2 && RoamRules.hunt(24, 6, 100, 0, 0, 1.4) == RoamRules.hunt(24, 6, 100, 0, 0, 1));
         check("no lord walks past robbers in sight: at 64 blocks they come before a patrol under way on a troubled road unwalked for days",
                 RoamRules.hunt(24, 6, 64, 0, 0, 0.9) > RoamRules.patrol(0, 4, 0, 0) * RoamRules.KEEPS && RoamRules.hunt(24, 6, 64, 0, 0, 1) < RoamRules.supply(0, 150) * RoamRules.KEEPS);
+        check("a thin party thinks twice about defending: half as strong as the raiders, it counts a quarter of what a lord twice as strong does",
+                RoamRules.defend(100, 100, 4.3, 3000, false, 0.5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2) / 4 && RoamRules.defend(100, 100, 4.3, 3000, false, 5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2));
+        check("distance is weighed against the usual gap between cities: next door is as near on a wide map as on a small one",
+                RoamRules.gap(List.of(new double[]{0, 0}, new double[]{600, 0}, new double[]{600, 900})) == 700 && RoamRules.far(700, 700) == RoamRules.HALVES && RoamRules.near(RoamRules.far(1000, 1000)) == 0.5
+                        && RoamRules.gap(List.of(new double[]{0, 0})) == RoamRules.HALVES && RoamRules.gap(List.of(new double[]{0, 0}, new double[]{9000, 0})) == RoamRules.GAP_MOST);
+        check("a friend close by counts whole in a fight, one further off for less, and none beyond three times the reach",
+                RoamRules.beside(RoamRules.CATCH) == 1 && RoamRules.beside(2 * RoamRules.CATCH) == 0.5 && RoamRules.beside(3 * RoamRules.CATCH) == 0);
         check("a patrol is always worth something, so no lord is ever without a reason", RoamRules.patrol(RoamRules.REACH, 0, Long.MAX_VALUE, 0) > 0);
         // What a party is about counts for more, so it doesn't turn round at every look.
         Want a = new Want(Goal.PATROL, HOME, 0, 0, 1.0), b = new Want(Goal.PATROL, SISTER, 0, 0, 1.2);
