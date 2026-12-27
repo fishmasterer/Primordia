@@ -217,7 +217,10 @@ final class PartMoves {
     java.util.List<LivingEntity> area(Kind k) { return area(k, e -> false); }
 
     /** The same, but for whoever is {@code spared}. */
-    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) {
+    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) { return area(k, spared, 1); }
+
+    /** As above, {@code harder} times as hard. */
+    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared, double harder) {
         var hit = new java.util.ArrayList<LivingEntity>();
         var tail = k == Kind.TAIL_SLAM ? c.tail().orElse(null) : null;
         var most = shape(k);
@@ -228,7 +231,7 @@ final class PartMoves {
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, 2, r + most.reach() + 1), this::isFoe)) {
             if (spared.test(e)) continue;
             var shape = tail == null ? most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
-            double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
+            double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if ((k == Kind.STOMP || k == Kind.AVALANCHE || k == Kind.SHELL_DROP || k == Kind.HEAVY_STOMP) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar

@@ -226,7 +226,15 @@ public final class MoveRules {
         /** The Keeper: plunges its hot hammers into the ground, and steam hides everything for a while. */
         QUENCH(Weight.HEAVY, Pose.HEAD_LOW),
         /** The Keeper: beats its hammers white hot, to fight as three other apexes do. Harms nobody. */
-        REFORGE(Weight.LIGHT, Pose.REAR_UP);
+        REFORGE(Weight.LIGHT, Pose.REAR_UP),
+        /** Dunesting Tyrant ({@link ApexMoves}): its sting hangs over you and stabs. Step aside, and it sticks in the ground. */
+        STING(Weight.HEAVY, Pose.TAIL_HIGH),
+        /** Dunesting Tyrant: a quick snap, and then the real one. Parry that and its jaws stay open. */
+        CLAMP(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Dunesting Tyrant: sinks into the sand, and bursts up under whoever it was after. Stand on rock, or keep moving. */
+        SAND_SWIM(Weight.HEAVY, Pose.CROUCH),
+        /** Dunesting Tyrant: the ground slides towards its jaws. Climb onto a fallen pillar. Harms nobody by itself. */
+        SINKHOLE(Weight.LIGHT, Pose.CROUCH);
 
         public final Weight weight;
         public final Pose pose;
@@ -330,7 +338,10 @@ public final class MoveRules {
             case HAMMERS -> new Shape(Area.CONE, 90, 2.0, 0.7, 0.3, 0, false); // each of three
             case FORGE_LINE -> new Shape(Area.LINE, 0, ApexMoves.CRACK_REACH, 1.2, 0.4, 0.35, true, false);
             case QUENCH -> new Shape(Area.RING, 360, 3.0, 1.0, 1.2, 0.2, false);
-            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
+            case STING -> new Shape(Area.CONE, 360, ApexMoves.STING_REACH, 1.5, 0.3, 0.1, true, false);
+            case CLAMP -> new Shape(Area.CONE, 90, 1.9, 0.6, 0.3, 0, false); // the second does ApexMoves.CLAMP_HARDER times as much
+            case SAND_SWIM -> new Shape(Area.RING, 360, 1.1, 1.4, 0.8, 0.45, true, false);
+            case BLACKOUT, FADE, WHITEOUT, FALSE_LIGHTS, REFORGE, SINKHOLE -> new Shape(Area.RING, 360, 0, 0, 0, 0, false);
             case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
             case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
             case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
@@ -344,7 +355,7 @@ public final class MoveRules {
         return switch (k) {
             case GORE_SWEEP, DOUBLE_SWIPE, TAIL_SLAM, STOMP, QUAKE, CHARGE, FURY, PULL, CLEAVE, STUN_SWEEP, FURROW, WHIRL, DROP, SNARE, RAKE, AVALANCHE, REAP,
                     STILTS, LANTERN, DUST_STEP, TAIL_WAVE, EMBERS, LAVA_TRAIL, SHELL_DROP, ERUPT, PLOUGH, BLAST, HEAVY_STOMP, HERD,
-                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH -> true;
+                    LURE, SPORES, GALE, FEATHERS, HAMMERS, FORGE_LINE, QUENCH, STING, CLAMP, SAND_SWIM -> true;
             default -> false;
         };
     }
@@ -411,7 +422,7 @@ public final class MoveRules {
     public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
             Kind.TAIL_SLAM, Kind.STOMP, Kind.CLEAVE, Kind.HAMMER, Kind.STUN_JAB, Kind.STUN_SWEEP, Kind.WHIRL, Kind.FURROW, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.HUG, Kind.REAP,
             Kind.STILTS, Kind.LANTERN, Kind.TAIL_WAVE, Kind.DEATH_ROLL, Kind.LAVA_TRAIL, Kind.SHELL_DROP, Kind.PLOUGH, Kind.BLAST, Kind.HEAVY_STOMP,
-            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH);
+            Kind.HOOD, Kind.GALE, Kind.FEATHERS, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH, Kind.STING, Kind.CLAMP);
 
     /** The creature stops turning this many ticks before a light strike: its aim is locked. */
     public static final int AIM_LOCK_LIGHT = 4;

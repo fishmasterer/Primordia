@@ -208,6 +208,9 @@ HudAnim.flash("dna");                                           // milestone glo
 HudAnim.reset("dna");                                           // next value snaps (a new level starts empty)
 ```
 
+Anything drawn over the whole view, such as the dark edge under a roof at night, goes through `core.anim.Ebb` as well: a
+bar may drop at once, but an edge that did would blink out, so it fades.
+
 ## Toasts
 
 Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is

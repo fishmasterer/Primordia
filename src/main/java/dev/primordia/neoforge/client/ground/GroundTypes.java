@@ -27,7 +27,7 @@ final class GroundTypes extends RenderType {
     /** The pictures on bodies repeat after this many pixels. */
     static final int REPEAT = 64;
 
-    private static ResourceLocation plain, prints, pool, grime, scratches, worn, things;
+    private static ResourceLocation plain, prints, grime, scratches, worn, things;
 
     /** One white pixel: a shadow's pieces are cut to the pixel already. */
     static ResourceLocation plain() {
@@ -79,15 +79,6 @@ final class GroundTypes extends RenderType {
             case '#' -> -1;
             case '+' -> 0xFFB4B4B4;
             default -> 0;
-        }));
-    }
-
-    /** Light on the ground round a glowing body, in five steps. */
-    static ResourceLocation pool() {
-        return pool != null ? pool : (pool = picture("ground_pool", 32, 32, (x, y) -> {
-            double d = Math.hypot(x - 15.5, y - 15.5) / 16;
-            int a = (int) (Math.ceil(Math.max(0, 1 - d) * 5) / 5 * 255);
-            return a << 24 | 0xFFFFFF;
         }));
     }
 
@@ -143,12 +134,6 @@ final class GroundTypes extends RenderType {
         Minecraft.getInstance().getTextureManager().register(at, new DynamicTexture(n));
         return at;
     }
-
-    /** Light added to the ground. */
-    static final Function<ResourceLocation, RenderType> LIGHT = Util.memoize(t -> create("primordia_ground_light", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
-            CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_SHADOW_SHADER).setTextureState(new TextureStateShard(t, false, false)).setTransparencyState(LIGHTNING_TRANSPARENCY)
-                    .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(COLOR_WRITE).setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .setLayeringState(VIEW_OFFSET_Z_LAYERING).createCompositeState(false)));
 
     /**
      * A second coat over a body that was just drawn: the same shader as the body's, so the same depth to the last bit, and only
