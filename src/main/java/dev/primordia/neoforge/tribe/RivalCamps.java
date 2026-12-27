@@ -404,6 +404,14 @@ public final class RivalCamps {
     /** guard → the one of the player's kin it has taken. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<CreatureEntity, CreatureEntity>>> pairs = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight in progress
 
+    /** Everyone of a camp who is out and alive, its chief too. */
+    static List<CreatureEntity> folk(MinecraftServer server, UUID rival) {
+        List<CreatureEntity> out = guards(server, rival);
+        CreatureEntity chief = chief(server, rival);
+        if (chief != null && chief.isAlive()) out.add(chief);
+        return out;
+    }
+
     static List<CreatureEntity> guards(MinecraftServer server, UUID rival) {
         List<CreatureEntity> out = new ArrayList<>();
         for (UUID id : shown.get().getOrDefault(rival, List.of()))

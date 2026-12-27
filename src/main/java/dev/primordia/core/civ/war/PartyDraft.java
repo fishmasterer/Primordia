@@ -31,7 +31,9 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
         /** Captives go free, those who would serve last. */
         FREE,
         /** Beaten troops of a city that was just taken become the captives of the player's party. */
-        CAPTURE;
+        CAPTURE,
+        /** Given one of the player's crafted weapons to learn from: {@code to} is its id and {@code n} what it teaches. */
+        ARM;
 
         /** Whether it is done to captives. */
         public boolean captives() {
@@ -44,7 +46,7 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
      *
      * @param mine whether it is done to one of the player's own stacks
      * @param kind what they are ({@link #kind})
-     * @param to   the troop they are raised to, or ""
+     * @param to   the troop they are raised to, the weapon they are given, or ""
      */
     public record Step(What what, boolean mine, UUID species, String kind, String to, int n) {}
 
@@ -107,6 +109,10 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
                 Roster.Split split = from.take(s.id(), step.n(), day);
                 return new PartyDraft(party, split.left(), road, held.with(CaptiveRules.captive(split.taken().orElseThrow())), jail, and(step));
             }
+            case ARM -> {
+                if (!SquadRules.learns(s) || armed(step.to())) return this;
+                from = from.change(s.id(), x -> SquadRules.learnt(x, step.n()));
+            }
             default -> from = from.change(s.id(), x -> RosterRules.fewer(x, step.n()));
         }
         return new PartyDraft(step.mine() ? from : to, step.mine() ? to : from, road, held, jail, and(step));
@@ -142,6 +148,11 @@ public record PartyDraft(Roster party, Roster other, boolean road, Captives held
         int n = before.stacks().stream().filter(s -> s.species().equals(species) && kind(s).equals(kind)).mapToInt(Squad::size).sum();
         for (Step s : steps) if (!s.mine() && s.species().equals(species) && s.kind().equals(kind) && (s.what() == What.CAPTURE || s.what() == What.DISMISS)) n -= Math.min(n, s.n());
         return n;
+    }
+
+    /** Whether somebody has been given this weapon already. */
+    public boolean armed(String weapon) {
+        return steps.stream().anyMatch(s -> s.what() == What.ARM && s.to().equals(weapon));
     }
 
     public boolean changed() {

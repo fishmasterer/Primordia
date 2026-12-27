@@ -566,7 +566,15 @@ public final class DebugTools {
         if (flat.lengthSqr() < 1e-4) flat = new Vec3(0, 0, 1);
         flat = flat.normalize().scale(distance);
         int x = (int) Math.floor(p.getX() + flat.x), z = (int) Math.floor(p.getZ() + flat.z);
-        return new BlockPos(x, p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        ServerLevel level = p.serverLevel();
+        // Under rock or water the ground in front is at about the player's own height, not on the surface over them.
+        if (dev.primordia.neoforge.wild.spawn.SpawnProbe.inCave(level, p.blockPosition()))
+            for (int up = 0; up <= 4; up++) for (int y : new int[]{p.getBlockY() + up, p.getBlockY() - up}) {
+                BlockPos at = new BlockPos(x, y, z);
+                if (level.isEmptyBlock(at) && level.isEmptyBlock(at.above()) && level.getBlockState(at.below()).blocksMotion()) return at;
+            }
+        if (p.isUnderWater()) return new BlockPos(x, Math.max(level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) + 1, p.getBlockY()), z);
+        return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
     // ---- relations ---------------------------------------------------------------------------------------------

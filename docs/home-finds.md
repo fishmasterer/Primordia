@@ -20,6 +20,28 @@ Code: rules in `core/home` (`HomeFinds`, `HomeFindBook`, `HomeFindShapes`, teste
   of their footprint.
 - Testing: `/primordia homefind place <kind> [turn]` puts one down whole; `/primordia homefind near` lists the nearest.
 
+## Under the sea and in the caves
+
+Six more kinds (`HomeFinds.Layer`), none guarded, so they pay a little less than the land's.
+
+- **Sea.** A cell of the same grid whose ground turns out to be sea floor (all 25 samples under at least 8 blocks of
+  water, an ocean biome, as flat as the land's) holds a sea find under the same key: of ten, 4 sunken ribs, 3 shell
+  fields, 3 rings of warm chimneys. Shells and chimneys follow the sea floor column by column; soul sand on each chimney
+  sends up a column of bubbles that shows from above.
+- **Caves.** A grid of their own, one to 160 blocks, keys beginning `c`: of ten, 4 bone pits, 3 crystal chambers, 3
+  painted walls. The floor's height is worked out from the seed, from -44 to 28 under the ground above, never in the deep
+  dark. Each hollows a room of its own, with three ways in that run 14 blocks past its wall to meet a cave if one is
+  there. Only what a cave could have worn through is dug (`overworld_carver_replaceables` and ores), and water, lava and
+  loose ground round it are shut out.
+- **Noticing.** Within 56 blocks, and 14 up or down, a message says which way it lies, once a visit. It counts as found
+  only at its own height, and only where its blocks really stand: land from before this release has none.
+- **Pay.** Found 10. Ribs and skulls as at a bone field (30 and a part; no Great Bone). Shells, crusts and crystals 10
+  each, once a player: a shell also feeds you, and a crust heals. A painted wall 20. The water in a ring of chimneys heals.
+- **Founding.** Homes keep 48 blocks from a sea find as from the land's, but only 8 from a hollow.
+- **Fossils.** `seabed_fossil` puts them in gravel and sand on the ocean floor, `deep_fossil` in rock from -56 to 0.
+- Testing: `/primordia test find <kind>`, or the Test menu's guide Finds below. `./gradlew runClient -Pshots=below` goes to the
+  nearest of each kind in an ordinary world, then wakes the giants and apexes of both layers.
+
 ## What each player has
 
 Every working block (rib, skull, nest, hatch, console, plate, bone, cache) is one block, `primordia:home_find`, that

@@ -78,7 +78,8 @@ public final class CitySheets {
     static List<Shown> rows(MinecraftServer server, Town t, RivalCity c, CityStanding s, long online, long today) {
         // A sleeping city's day does nothing, and the calm of a grand act holds it still.
         boolean still = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id());
-        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1);
+        double tribes = dev.primordia.neoforge.tribe.Villages.share(server, c.id());
+        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, false, tribes);
         RivalCity next = step.city();
         List<Shown> out = new ArrayList<>();
 
@@ -90,8 +91,12 @@ public final class CitySheets {
         long food = c.amount(Resource.FOOD), then = next.amount(Resource.FOOD);
         List<Cause> stores = new ArrayList<>();
         if (!still) {
-            long in = RivalCityRules.income(c).getOrDefault(Resource.FOOD, 0L), eat = RivalCityRules.upkeep(c);
-            stores.add(Cause.of("city.food.fields", in));
+            long in = RivalCityRules.income(c, tribes).getOrDefault(Resource.FOOD, 0L), eat = RivalCityRules.upkeep(c);
+            // What its own land gives, and what its tribes bring on top; one with no tribes at all has fields enough of its own.
+            int villages = dev.primordia.neoforge.tribe.Villages.of(server, c.id()).size();
+            long fields = villages == 0 ? in : Math.min(in, RivalCityRules.income(c, dev.primordia.neoforge.tribe.Villages.own(server, c.id())).getOrDefault(Resource.FOOD, 0L));
+            stores.add(Cause.of("city.food.fields", fields));
+            if (villages > 0) stores.add(Cause.of("city.food.tribes", in - fields));
             stores.add(Cause.of("food.people", -eat, c.citizens()));
             long rest = then - food - in + eat;
             if (rest != 0) stores.add(Cause.of(rest < 0 ? "city.food.full" : "city.food.short", rest));
@@ -119,10 +124,12 @@ public final class CitySheets {
         }
 
         int guards = c.guards(today), after = c.guards(today + 1), needed = Security.needed(c.citizens());
-        double safe = Security.target(guards, 0, c.citizens());
-        SheetRow security = SheetRules.security(safe, guards, 0, c.citizens());
-        List<Cause> watch = security.causes().stream().map(x -> x.key().equals("security.posted") ? new Cause("city.security.guards", x.n(), x.args()) : x).toList();
-        out.add(new Shown(new SheetRow(Kind.SECURITY, safe, Security.target(after, 0, next.citizens()) - safe, SheetRow.NOWHERE, watch), 100,
+        int raided = dev.primordia.neoforge.tribe.Villages.unsafe(server, c.id(), 0), later = dev.primordia.neoforge.tribe.Villages.unsafe(server, c.id(), 1);
+        double whole = Security.target(guards, 0, c.citizens()), safe = Math.max(0, whole - raided);
+        SheetRow security = SheetRules.security(whole, guards, 0, c.citizens());
+        List<Cause> watch = security.causes().stream().map(x -> x.key().equals("security.posted") ? new Cause("city.security.guards", x.n(), x.args()) : x).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        if (raided > 0) watch.add(Cause.of("city.security.raided", safe - whole));
+        out.add(new Shown(new SheetRow(Kind.SECURITY, safe, Math.max(0, Security.target(after, 0, next.citizens()) - later) - safe, SheetRow.NOWHERE, watch), 100,
                 guards >= needed ? "security.enough" : "security.few", needed - guards, "city.security", 0));
 
         int militia = GuardRules.militia(guards);

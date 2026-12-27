@@ -236,6 +236,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Loyalty, Security and Militia. Security is how well its guards watch a town, 0 to 100. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
+| Tribe of a city | One of the two or three tribes round a rival city that feed it, and go with it when it changes hands (`docs/villages.md`) | village (that is a small city) |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; who leads them all from there, and on the roads. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
 | War map; plan | The Atlas's War page, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
 | Voice (of a city) | One of the four people who speak for a rival city: governor, market keeper, captain, speaker | notable, faction |
@@ -480,6 +481,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Crashed ship | A home find: a wreck with a den of meat-eaters; find its three plates to open the hatch | UFO, crash site |
 | Giant's bone heap | A home find: a sleeping giant by its heap; take three bones without waking it, or fell it | boss lair, hoard |
 | Guards | The creatures that keep a bone field or crashed ship; won over or beaten, never both | mobs, defenders |
+| Sunken ribs, Shell field, Warm chimneys | Home finds on the sea floor: great bones to dig, three shells to open, three crusts to break off in warm water that heals | shipwreck, vents |
+| Crystal chamber, Bone pit, Painted wall | Home finds in the caves, each in a hollow with three ways in: three ripe crystals, great bones to dig, a wall that tells an old tale | geode, dungeon, the Deep |
 | Old camp | A home find for the Tribe stage: two near each tribe, with a band of outcasts and a cache that is the tribe's once (an armoury or a larder) | ruins, abandoned village |
 | Outcast | One of the three creatures at an old camp; won over with food or a call, or driven off | bandit, exile |
 | Spice cave | The cave deep under a Spice wellspring, with a store of its own. A rival city that holds the wellspring digs a ramp to it | spice root, mine |

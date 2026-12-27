@@ -1207,7 +1207,7 @@ public final class Interiors {
             case LARDER -> {
                 if (furnishes(p, p.blockPosition())) Lockers.openLarder(p, plot);
             }
-            case STOVE -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.galley", Math.round(dev.primordia.core.voyage.ship.RoomKind.GALLEY_FILLS * 100));
+            case STOVE -> Galleys.open(p);
             case BENCH -> bench(p, plot);
             case MEDIC -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY) ? "voyage.inside.sick_bay" : "voyage.inside.room_cut",
                     dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS, dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS);

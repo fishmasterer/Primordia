@@ -139,6 +139,11 @@ public final class Wars {
      * @param luck    0 to 1, asked for every throw
      */
     public static Dawn dawn(State state, List<Realm> realms, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, long day, DoubleSupplier luck) {
+        return dawn(state, realms, border, dislike, (a, b) -> 1, day, luck);
+    }
+
+    /** The same. {@code gain}: how much of what the first side could win from the second counts, 1 for all of it. */
+    public static Dawn dawn(State state, List<Realm> realms, ToDoubleBiFunction<UUID, UUID> border, ToDoubleBiFunction<UUID, UUID> dislike, ToDoubleBiFunction<UUID, UUID> gain, long day, DoubleSupplier luck) {
         State now = state;
         List<Event> events = new ArrayList<>();
         int all = realms.stream().mapToInt(Realm::cities).sum();
@@ -154,7 +159,7 @@ public final class Wars {
                         && at.war(us.id(), o.id()).isEmpty() && !at.truce(us.id(), o.id(), day)).toList();
                 if (!near.isEmpty()) {
                     Realm them = near.get(Math.min(near.size() - 1, (int) (luck.getAsDouble() * near.size())));
-                    double score = WarRules.war(us.side(), them.side(), others(now, realms, us.id(), null), border.applyAsDouble(us.id(), them.id()), dislike.applyAsDouble(us.id(), them.id()), us.valour(), us.caution());
+                    double score = WarRules.war(us.side(), them.side(), others(now, realms, us.id(), null), border.applyAsDouble(us.id(), them.id()), dislike.applyAsDouble(us.id(), them.id()), us.valour(), us.caution(), gain.applyAsDouble(us.id(), them.id()));
                     if (WarRules.declares(them.side(), score) && luck.getAsDouble() < WarRules.GOES_AHEAD) {
                         now = now.with(new War(us.id(), them.id(), day, us.troops() + them.troops(), 0, 0, 0, 0, 0, 0));
                         events.add(new Event(Event.Kind.WAR, us.id(), them.id()));
