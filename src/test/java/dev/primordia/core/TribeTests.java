@@ -725,12 +725,12 @@ public final class TribeTests {
         check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
         check("fully trained kin have 120%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) - 0.20) < 1e-9);
         var spear = java.util.Optional.of(dev.primordia.core.tribe.Weapon.SPEAR);
-        check("a skilled hunter with a spear hits 40% harder",
-                Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, spear) - 0.40) < 1e-9);
+        check("a skilled hunter with a spear in the hand hits 30% harder",
+                Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, spear) - 0.30) < 1e-9);
         check("an unskilled guard hits 25% softer", Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("guard", 0.5, java.util.Optional.empty()) + 0.25) < 1e-9);
         check("gatherers get no skill bonus, only a weapon's",
                 dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, java.util.Optional.empty()) == 0
-                        && Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, spear) - 0.15) < 1e-9);
+                        && Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, spear) - 0.05) < 1e-9);
         check("the shield gives guards armour only", dev.primordia.core.tribe.TribeCombatRules.armour("guard", true) == 4
                 && dev.primordia.core.tribe.TribeCombatRules.armour("guard", false) == 0 && dev.primordia.core.tribe.TribeCombatRules.armour("hunter", true) == 0);
         Tribe t = fresh(0);
