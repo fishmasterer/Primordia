@@ -295,7 +295,7 @@ public final class TestGuides {
                             step("Walk 100 blocks away and use one of those troops.", "The Party screen opens with orders on the left: follow, camp or go home."),
                             step("Press Next dawn.", "The party has eaten, and wages have left the town's fund.")),
                     List.of(HALL, DAWN, STOCK)),
-            new Guide("arm_troops", "Weapons for your troops", WAR, SPOILS, "Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.",
+            new Guide("arm_troops", "Weapons for your troops", WAR, "0.43.0", "Troops learn from the crafted weapons you give them, as with Bannerlord's quartermaster.",
                     "A town with a Barracks and a dozen troops. You stand at its Hall with five won weapons.",
                     List.of(step("Press the Party key (O), click a row of the garrison, then its +.", "A small panel lists your weapons with the experience each gives."),
                             step("Click two weapons, then Give.", "The panel said how many could be upgraded, and that many now have a gold arrow."),
