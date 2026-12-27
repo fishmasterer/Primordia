@@ -141,7 +141,7 @@ public final class WarRules {
      * @param theirScore what peace is worth to them, by the same sum
      */
     public static boolean granted(Side us, Side them, double ourScore, double theirScore, long days) {
-        double gap = wantsPeace(them, theirScore) ? theirScore - ourScore : ENOUGH * them.land() - theirScore;
+        double gap = theirScore > 0 ? theirScore - ourScore : ENOUGH * them.land() - theirScore;
         return days > EARLY || gap <= us.land();
     }
 }

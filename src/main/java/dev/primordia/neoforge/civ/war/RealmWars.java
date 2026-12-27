@@ -317,7 +317,7 @@ public final class RealmWars {
         Wars.Realm us = realms.stream().filter(r -> r.id().equals(town)).findFirst().orElse(null), them = realms.stream().filter(r -> r.id().equals(other)).findFirst().orElse(null);
         if (w == null || us == null) return false;
         if (them == null) return true;
-        return Wars.grants(state(server), realms, w, us, them, v::border, (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
+        return Wars.grants(Wars.moving(state(server), v.players(server)), realms, w, us, them, v::border, (a, b) -> v.dislike(server, a, b), WorldClock.day(server));
     }
 
     // ---- what happens in a war --------------------------------------------------------------------------------------

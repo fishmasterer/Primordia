@@ -857,7 +857,7 @@ public final class CivTests {
         MinecraftServer server = p.server;
         Town t = anyTown(p);
         RivalCityData data = RivalCityData.get(server);
-        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
+        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
         dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
         // As rich as the town, which is what a ruler looks at most.
         for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id())) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));

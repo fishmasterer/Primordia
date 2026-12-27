@@ -187,7 +187,7 @@ public final class Wars {
                         && at.war(us.id(), o.id()).isEmpty() && !at.truce(us.id(), o.id(), day) && (!towns.is(o.id()) || towns.open(us.id(), o.id()))).toList();
                 if (!near.isEmpty()) {
                     Realm them = near.get(Math.min(near.size() - 1, (int) (luck.getAsDouble() * near.size())));
-                    double score = WarRules.war(us.side(), them.side(), others(now, realms, us.id(), null), border.applyAsDouble(us.id(), them.id()), dislike.applyAsDouble(us.id(), them.id()), us.valour(), us.caution(), gain.applyAsDouble(us.id(), them.id()));
+                    double score = WarRules.war(us.side(), them.side(), others(moving(now, towns), realms, us.id(), null), border.applyAsDouble(us.id(), them.id()), dislike.applyAsDouble(us.id(), them.id()), us.valour(), us.caution(), gain.applyAsDouble(us.id(), them.id()));
                     if (WarRules.declares(them.side(), score) && luck.getAsDouble() < WarRules.GOES_AHEAD) {
                         now = now.with(new War(us.id(), them.id(), towns.is(them.id()) ? day + TownWarRules.WARNING : day, us.troops() + them.troops(), 0, 0, 0, 0, 0, 0));
                         events.add(new Event(Event.Kind.WAR, us.id(), them.id()));
@@ -205,7 +205,7 @@ public final class Wars {
                 }
                 if (towns.is(them.id())) {
                     // Players answer for themselves: the peace is offered to them.
-                    if (WarRules.wantsPeace(us.side(), peace(now, realms, w, us, them, border, dislike, day))) events.add(new Event(Event.Kind.OFFER, us.id(), them.id()));
+                    if (WarRules.wantsPeace(us.side(), peace(moving(now, towns), realms, w, us, them, border, dislike, day))) events.add(new Event(Event.Kind.OFFER, us.id(), them.id()));
                     continue;
                 }
                 // Two that no longer border each other: the war is over as soon as either asks.
@@ -214,7 +214,7 @@ public final class Wars {
                     events.add(new Event(Event.Kind.PEACE, us.id(), them.id()));
                     continue;
                 }
-                double ours = peace(now, realms, w, us, them, border, dislike, day), theirs = peace(now, realms, w, them, us, border, dislike, day);
+                double ours = peace(moving(now, towns), realms, w, us, them, border, dislike, day), theirs = peace(moving(now, towns), realms, w, them, us, border, dislike, day);
                 if (WarRules.wantsPeace(us.side(), ours) && WarRules.granted(us.side(), them.side(), ours, theirs, day - w.began())) {
                     now = now.peace(w.a(), w.b(), day);
                     events.add(new Event(Event.Kind.PEACE, us.id(), them.id()));
@@ -222,6 +222,11 @@ public final class Wars {
             }
         }
         return new Dawn(now, events);
+    }
+
+    /** The wars that go on: one that stands still holds nobody back from another, and nobody is weighed down by it. Ours. */
+    public static State moving(State state, Towns towns) {
+        return new State(state.wars().stream().filter(w -> !towns.still(w)).toList(), state.truces());
     }
 
     /** What peace in a war is worth to one side of it. */

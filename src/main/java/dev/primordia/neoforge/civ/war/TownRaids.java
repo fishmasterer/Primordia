@@ -512,6 +512,11 @@ public final class TownRaids {
         Plan p = Data.get(server).of(t.id());
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
+        // In a war between the two, what happened here counts for it.
+        if (r.city != null) {
+            RealmWars.count(server, r.city, t.id(), killed, 0, 0);
+            if (outcome == Outcome.LOST || outcome == Outcome.LOST_AWAY) RealmWars.count(server, t.id(), r.city, 0, 0, 1);
+        }
         switch (outcome) {
             case DEFENDED, HELD_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, true); Garrisons.fought(server, t, true, r.count, outcome == Outcome.DEFENDED); }
             case LOST, LOST_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, false); Garrisons.fought(server, t, false, r.count, outcome == Outcome.LOST); }

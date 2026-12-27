@@ -137,7 +137,7 @@ public final class TownSides {
         return TownSavedData.get(server).get(side).isPresent();
     }
 
-    /** As a dawn sees it: 2 of land for each town and its cities' worth, and everyone who would stand guard in them. */
+    /** As a dawn sees it: 2 of land for each town and its cities' worth, everyone who would stand guard in them, and their parties in the field. */
     static Wars.Realm realm(MinecraftServer server, Side s) {
         long day = WorldClock.day(server);
         double land = 0, strength = 0;
@@ -149,13 +149,22 @@ public final class TownSides {
             strength += g.roster().strength(Garrisons.day(server, t.id())) + Math.max(0, guards - posted) * Squad.Rank.GUARD.strength();
             troops += guards;
         }
+        // Their troops in the field, with players and captains, count whole.
+        Set<UUID> ours = new java.util.HashSet<>();
+        s.towns().forEach(t -> ours.add(t.id()));
+        double field = 0;
+        for (dev.primordia.core.civ.war.Party p : Armies.all(server)) {
+            if (!ours.contains(p.town())) continue;
+            field += p.roster().strength(Garrisons.day(server, p.town()));
+            troops += p.roster().fit(Garrisons.day(server, p.town()));
+        }
         for (RivalCity c : s.held()) {
             land += WarRules.city(c.level());
             var home = HeldCities.roster(server, c, RivalActs.holder(server, c.id()).map(Town::id).orElse(s.id()));
             strength += home.strength(day);
             troops += home.fit(day);
         }
-        return new Wars.Realm(s.id(), land, strength, strength, troops, s.towns().size() + s.held().size(), 0, 0);
+        return new Wars.Realm(s.id(), land, strength + field, strength, troops, s.towns().size() + s.held().size(), 0, 0);
     }
 
     // ---- who is there -----------------------------------------------------------------------------------------------

@@ -9,7 +9,8 @@ Code: `core/civ/rival/TownWarRules`, `Wars.Towns`, `neoforge/civ/war/TownSides`.
 - A side is a town **with the towns allied to it**: war on one is war on all, and their land and strength add up. The town with the
   lowest id names the side. A city a town holds fights on its side, not on its old civilization's.
 - For the sums a town is 2 of land, and each city it holds its own worth (1 at level 1 to 1.5 at level 5). Its strength is everyone
-  who would stand guard: its garrison, its citizens who guard, and the troops at home in its cities. All of it counts as behind walls.
+  who would stand guard (its garrison, its citizens who guard, the troops at home in its cities), which counts as behind walls, and
+  its parties in the field with players and captains, which count whole.
 - It borders a rival whose city lies within reach of its Hall or of a city it holds.
 
 ## Rivals declare war
@@ -53,7 +54,10 @@ not hold in the first day after the players declared it themselves, so that nobo
 Rival cities raid a town and the cities it holds **only in a war that goes on**. The old raids for dislike alone are gone, and so is
 the nemesis's raid outside a war. Everything else that bounds a raid still does (`docs/rivals-act.md`).
 
-Not yet: lords besieging the cities a town holds, a lord coming to the town itself, and peace terms on the bargaining table.
+What happens in such a war counts for it as between rivals: raiders who fall at a town, a raid that gets through to a town or a city,
+and a city the town's siege takes. A war that stands still weighs on nobody: it holds its rival back from no other war.
+
+Not yet: a siege by players beginning a war by itself, money paid for peace by the side that is behind, lords besieging the cities a town holds, a lord coming to the town itself, and peace terms on the bargaining table.
 
 ## Different from Bannerlord
 
