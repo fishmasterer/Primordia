@@ -1,0 +1,14 @@
+{
+    DataVersion: 1,
+    Stories: {
+        "00000001-0000-0002-0000-000300000004": [
+            {About: "", Day: 6L, Kind: "hatched"},
+            {About: "Redfang", Day: 11L, Kind: "named_weapon"},
+            {About: "Ashra", Day: 17L, Kind: "beat_chief"}
+        ],
+        "00000005-0000-0006-0000-000700000008": [
+            {About: "guard", Day: 9L, Kind: "master"},
+            {About: "Orun", Day: 12L, Kind: "held_camp"}
+        ]
+    }
+}
