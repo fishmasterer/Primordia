@@ -4,6 +4,7 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
+import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
@@ -12,12 +13,14 @@ import dev.primordia.core.civ.roam.Roamer.Goal;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.rival.Caravans;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.war.Roamers;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.species.SpeciesRegistry;
@@ -235,6 +238,102 @@ public final class RoamGameTests {
             at.leave();
         }
         helper.succeed();
+    }
+
+    /** A caravan sells what is dear where it comes, buys what is cheap there, and goes on to a city of its own choice. */
+    @GameTest(template = "floor", batch = "roam_caravan")
+    public static void aCaravanTradesItsWayRound(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 4);
+        String sand = "minecraft:sand";
+        try {
+            Markets.forTestsStock(at.server, at.a, LEATHER, 30);
+            Markets.forTestsStock(at.server, at.b, LEATHER, 0.5);
+            Markets.forTestsStock(at.server, at.a, sand, 0.5);
+            Markets.forTestsStock(at.server, at.b, sand, 60);
+            Caravans.forTestsNorms();
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 200, at.a.z(), Map.of(LEATHER, 6));
+            helper.assertTrue(caravan.purpose().same(Goal.TRADE, at.b.id()) && caravan.roster().size() == CaravanRules.guards(at.a.level()), "On its way, with guards: " + caravan.purpose());
+            int purse = Markets.purse(at.server, at.b);
+            for (int i = 0; i < 40 && at.get(caravan).inside() == 0; i++) ticks(at, 1);
+            Roamer in = at.get(caravan);
+            Caravans.Trade sold = Caravans.trade(at.server, caravan.id());
+            int left = sold.crates().getOrDefault(LEATHER, 0), kept = Markets.purse(at.server, at.b);
+            helper.assertTrue(in.inside() != 0 && left < 6 && sold.money() > CaravanRules.START, "There, it sells what is dear: " + sold);
+            helper.assertTrue(kept < purse && kept >= purse / 2 - 1, "The keeper paid, and half the purse is left for players: " + purse + " to " + kept);
+            helper.assertTrue(Math.abs(Markets.stock(at.server, at.b, LEATHER) - (0.5 + 6 - left)) < 1e-6, "The crates are on its shelves: " + Markets.stock(at.server, at.b, LEATHER));
+            // It leaves with what is cheap here, for a city it has chosen.
+            Roamers.forTestsPut(at.server, in.withInside(1));
+            ticks(at, 1);
+            Roamer out = at.get(caravan);
+            int crates = Caravans.trade(at.server, caravan.id()).crates().getOrDefault(sand, 0);
+            helper.assertTrue(out.inside() == 0 && out.purpose().goal() == Goal.TRADE && !out.purpose().target().equals(at.b.id()), "Then it goes on: " + out.purpose());
+            helper.assertTrue(crates > 0 && Math.abs(Markets.stock(at.server, at.b, sand) - (60 - crates)) < 1e-6, "With what was cheap there: " + crates);
+            helper.assertTrue(Roamers.forTestsReadsBack(at.server), "Kept as written");
+            var registries = helper.getLevel().registryAccess();
+            var saved = Markets.Data.get(at.server).save(new net.minecraft.nbt.CompoundTag(), registries);
+            helper.assertTrue(saved.getCompound("Caravans").contains(caravan.id().toString()) && Markets.Data.FACTORY.deserializer().apply(saved, registries).save(new net.minecraft.nbt.CompoundTag(), registries).equals(saved), "And so are its goods");
+            // It doesn't turn round for a better price, only from a city that wouldn't let it in.
+            Roamer bound = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z(), Map.of(LEATHER, 6));
+            Markets.forTestsStock(at.server, at.b, LEATHER, 90);
+            ticks(at, 2);
+            helper.assertTrue(at.get(bound).purpose().same(Goal.TRADE, at.b.id()), "It keeps to its way: " + at.get(bound).purpose());
+            Sieges.forTestsDeclared(at.server, at.b.id(), UUID.randomUUID(), at.b.dim(), new BlockPos(at.b.x(), 64, at.b.z() - 60));
+            ticks(at, 1);
+            Sieges.forTestsForget(at.server, at.b.id());
+            helper.assertTrue(!at.get(bound).purpose().same(Goal.TRADE, at.b.id()), "A besieged city lets nobody in: " + at.get(bound).purpose());
+        } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** Robbers take a caravan whose guards they can beat, and leave one alone whose guards they can't. */
+    @GameTest(template = "floor", batch = "roam_caravan_robbed")
+    public static void robbersTakeACaravanTheyCanBeat(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 5);
+        try {
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z(), Map.of(LEATHER, 6, "minecraft:sand", 2));
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 155, at.a.z() + 6);
+            var home = band.roster().stacks().get(0).home();
+            Roamers.forTestsPut(at.server, band.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 4, at.a.species(), home)))));
+            ticks(at, 1);
+            helper.assertTrue(at.get(band).purpose().goal() == Goal.LURK && at.out(caravan), "Too few for its guards, they let it by: " + at.get(band).purpose());
+            Roamers.forTestsPut(at.server, at.get(band).with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), home)))));
+            for (int i = 0; i < 10 && at.out(caravan); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(caravan) && at.get(band).purpose().goal() == Goal.CARRY && at.get(band).loot().filter(l -> l.item().equals(LEATHER) && l.crates() == 6).isPresent(), "Enough of them take it: " + at.get(band));
+            helper.assertTrue(Caravans.trade(at.server, caravan.id()).crates().isEmpty(), "And it carries nothing any more");
+        } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** Near a player a caravan is a cart with its crew. Stopped, its goods lie on the road. */
+    @GameTest(template = "floor", batch = "roam_caravan_seen", timeoutTicks = 200)
+    public static void aCaravansCartCanBeStopped(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Land at = land(helper, p, 400, 1);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 8.5, 0, 0);
+        Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), by.getX() + 0.5, by.getZ() + 0.5, Map.of(LEATHER, 3));
+        helper.startSequence().thenExecute(() -> {
+            RivalRoads.forTestsTick(at.server);
+            var cart = RivalRoads.forTestsVehicle(RoadParties.Kind.TRADE, at.a.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there to be seen"));
+            helper.assertTrue(cart.getPassengers().size() == 2 && cart.getFirstPassenger().getName().getString().contains(at.b.name()), "Its crew say where it is going: " + cart.getFirstPassenger().getName().getString());
+            cart.invulnerableTime = 0;
+            cart.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
+        }).thenIdle(25).thenExecute(() -> {
+            RivalRoads.forTestsTick(at.server);
+            helper.assertTrue(!at.out(caravan) && !RivalRoads.forTestsOut(RoadParties.Kind.TRADE, at.a.id()), "Stopped, it is off the roads");
+            int hides = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(by).inflate(24)).stream()
+                    .filter(i -> i.getItem().is(net.minecraft.world.item.Items.LEATHER)).mapToInt(i -> i.getItem().getCount()).sum();
+            helper.assertTrue(hides == 48, "And its three crates lie there: " + hides);
+            helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(by).inflate(24)).forEach(net.minecraft.world.entity.Entity::discard);
+            at.leave();
+        }).thenSucceed();
     }
 
     /** Near a player a party is there to be seen, its leader saying what they are about. Away from every player there is nobody. */
