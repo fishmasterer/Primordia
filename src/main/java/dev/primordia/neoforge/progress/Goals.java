@@ -129,8 +129,10 @@ public final class Goals {
         var hunts = d.goals().hunts().withDealt(land.name());
         Evolution.set(player, d.withGoals(d.goals().withHunts(hunts)));
         pays(player, apex, how, StageGoals.HUNT_DNA, StageGoals.HUNT_SAMPLES);
+        var body = dev.primordia.neoforge.dwell.PlayerElements.body(player);
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
-        Notify.event(player, "creature", "progress.goals.hunt_done", how, land.where, hunts.dealt().size(), ApexDesigns.Lair.values().length);
+        Notify.event(player, "creature", "progress.goals.hunt_done", how, land.where, hunts.dealt().size(),
+                java.util.Arrays.stream(ApexDesigns.Lair.values()).filter(l -> l.open(body) || hunts.dealt().contains(l.name())).count()); // out of those they can get to
     }
 
     /**
@@ -172,10 +174,10 @@ public final class Goals {
     }
 
     /** Whether a fossil or a rumour may hold a lair map for them: the stage's own, or, with that dealt with, the next land's. */
-    public static boolean mapDue(EvolutionData d) {
+    public static boolean mapDue(EvolutionData d, dev.primordia.core.dwell.Elements.Body body) {
         var g = d.goals();
         if (d.level() < StageGoals.LAIR_MAP_LEVEL) return false;
-        return g.apexDealt() ? !g.hunts().on() && g.hunts().dealt().size() < ApexDesigns.Lair.values().length : !g.hasLair();
+        return g.apexDealt() ? !g.hunts().on() && java.util.Arrays.stream(ApexDesigns.Lair.values()).anyMatch(l -> l.open(body) && !g.hunts().dealt().contains(l.name())) : !g.hasLair();
     }
 
     /**
@@ -188,7 +190,7 @@ public final class Goals {
             return;
         }
         EvolutionData d = Evolution.get(player);
-        if (!mapDue(d) || d.goals().apexDealt() && player.getRandom().nextInt(StageGoals.HUNT_MAP_EVERY) != 0) return;
+        if (!mapDue(d, dev.primordia.neoforge.dwell.PlayerElements.body(player)) || d.goals().apexDealt() && player.getRandom().nextInt(StageGoals.HUNT_MAP_EVERY) != 0) return;
         giveLairMap(player);
     }
 
@@ -205,7 +207,8 @@ public final class Goals {
             if (old != null) hunts = hunts.withDealt(old.name());
         }
         var past = hunts;
-        var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null && !past.dealt().contains(ApexDesigns.Lair.of(b).name()), player.blockPosition(), 6400, 32, 64);
+        var body = dev.primordia.neoforge.dwell.PlayerElements.body(player);
+        var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null && ApexDesigns.Lair.of(b).open(body) && !past.dealt().contains(ApexDesigns.Lair.of(b).name()), player.blockPosition(), 6400, 32, 64);
         if (found == null) {
             player.displayClientMessage(Notify.text("progress.goals.fossil_shows_lair_map"), true);
             return false;
@@ -248,7 +251,9 @@ public final class Goals {
         apex.setGenome(land == null ? ApexDesigns.forLair(level, centre) : ApexDesigns.load(level, land.design));
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
-        LairSites.settle(level, apex, centre, centre, centre, lair.ring());
+        // The one in the reef wakes on its floor.
+        BlockPos wakes = level.getFluidState(centre.below()).is(net.minecraft.tags.FluidTags.WATER) ? centre.below(ArenaRules.REEF_DEEP) : centre;
+        LairSites.settle(level, apex, wakes, wakes, centre, lair.ring());
         level.addFreshEntity(apex);
         Notify.alert(player, "progress.goals.something_huge_stirs_in");
     }
@@ -274,6 +279,7 @@ public final class Goals {
             LairSites.openRing(level, old, StageGoals.OLD_LAIR_RADIUS, Arenas.ringStone(level, old));
             return new Lair(old, StageGoals.OLD_LAIR_RADIUS);
         }
+        if (land == ApexDesigns.Lair.REEF) return new Lair(ReefArena.build(level, ReefArena.near(level, x, z, LAIR_SEARCH)), ArenaRules.RADIUS);
         BlockPos site = LairSites.near(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS, true);
         return new Lair(land == null ? Arenas.build(level, site) : Arenas.build(level, site, land), ArenaRules.RADIUS);
     }

@@ -404,6 +404,16 @@ public final class JournalScenes {
                     step("Design at the Vehicle Workshop.", "A body, a bench and wheels, then a job.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
                     step("Pay the materials in person.", "Ready in 20 seconds, or 40 if heavy.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
                     step("Heavy needs pulling power.", "A large body or an engine.", you(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:redstone", Spot.RIGHT)))),
+            new Scene("own_vehicles", List.of(
+                    step("Set down a Field Workshop.", "Clear ground before it, 9 by 11 blocks.", you(Spot.LEFT), item("primordia:field_workshop", Spot.MID)),
+                    step("Build up to 2 of your own.", "They cost nothing a day.", you(Spot.LEFT), item("primordia:field_workshop", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
+                    step("Your town and team may drive them.", "Only you can change them.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("They carry no weapons.", "Only a town at war with yours can hurt them.", you(Spot.LEFT), item("minecraft:shield", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("hauling", List.of(
+                    step("Drive on roads.", "2 faster, and up to 10 with crates.", you(Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:cobblestone", Spot.RIGHT)),
+                    step("A Loading Post by a chest.", "Park within 7 blocks of it.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("Use it to turn it round.", "It fills holds or empties them.", you(Spot.LEFT), item("primordia:loading_post", Spot.MID), item("minecraft:wheat", Spot.RIGHT)),
+                    step("Your crew runs the loop.", "Whistle, then pick two posts.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),

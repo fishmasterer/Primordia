@@ -160,7 +160,8 @@ public final class JournalGuide {
                     "A school that sees a hunter balls up, and half the bites at it miss. Pick off one at its edge, or go for a sheller before it closes.",
                     "With an empty hand, a plant eater bites off kelp, seagrass and sea pickles. A mouth that bites cracks a Shell Bed on the seabed for meat. The shells fill again in a day.",
                     "A current runs along every coast and carries you the way its streaks go. Sneak to hold your place. Swim with a school along one at dawn or dusk and it counts as a migration.",
-                    "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.")),
+                    "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.",
+                    "If you can stay under water, the map to an apex may lead to the Tidecrown Elder, on a reef in the open sea. If it surges into a sandbar it lies stranded and open. Strike its bubbles first. Get up on a sandbar when it draws the water in.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
@@ -289,7 +290,7 @@ public final class JournalGuide {
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
-                    "The arrows by its name go to the cities you hold. For any other city press Its numbers in Towns: you see as much as you have learned.",
+                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns: you see as much as you have learned.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
@@ -507,7 +508,8 @@ public final class JournalGuide {
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
                     "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
-                    "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.")),
+                    "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
+                    "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
@@ -556,6 +558,15 @@ public final class JournalGuide {
                     "Each vehicle costs 50 [money] a day. A city you hold makes room for 6, a house for 1, up to 24, and for 2 harvesters. Your cities save a quarter: Martial on war vehicles, Devout on preachers, Merchant on traders, Builder on harvesters.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.",
                     "A wrecked vehicle can be built again. Its cargo and half its parts wait in the wreck for 7 days, and the Atlas or a compass in your hand shows where. A Builder's Mallet mends a vehicle on the road with what it is made of.")),
+            new Page("own_vehicles", "Vehicles of your own", List.of(
+                    "In the Civilization stage a Field Workshop lets you build up to 2 vehicles of your own. It needs no town. Set it down where the 9 by 11 blocks before it are clear, and use it as you would a Vehicle Workshop.",
+                    "Your own vehicles cost nothing a day and take none of your town's room, but they can't carry weapons. Your town and your team may drive one and open its hold. Only you can change it, scrap it or empty its wreck.",
+                    "Nobody can hurt your vehicle unless their town is at war with yours, and on your own land not even then, outside a siege. If you live in no town, no other player can hurt it at all.")),
+            new Page("hauling", "Hauling", List.of(
+                    "Vehicles are quickest on a road: paths, gravel, stone and planks add 2 to their speed. With crates aboard one goes 10 at most on a road and 6 off it, and rough ground slows it further, so a road between two places that trade pays.",
+                    "A Loading Post moves goods between the chests that touch it and a vehicle parked within 7 blocks. It empties the hold until you use it with an empty hand, then it fills it. An arrow on it shows which.",
+                    "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it with empty hands to have it move anything. It serves the vehicles that whoever set it down may use.",
+                    "A guard crew can run between two posts by itself, 18 blocks apart or more. Use the Bone Whistle on your town's crewed vehicle, pick Run between two loading posts, then where to load and where to unload. It waits at each.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -1039,7 +1050,7 @@ public final class JournalGuide {
                     new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "primordia:block/field_workshop_side",
+    "up": "primordia:block/field_workshop_top",
+    "down": "primordia:block/town_chest_bottom",
+    "north": "primordia:block/field_workshop_front",
+    "south": "primordia:block/field_workshop_side",
+    "east": "primordia:block/field_workshop_side",
+    "west": "primordia:block/field_workshop_side"
+  }
+}

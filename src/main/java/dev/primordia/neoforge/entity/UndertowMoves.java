@@ -28,6 +28,9 @@ final class UndertowMoves {
     private double wave = -1;
     private final Set<LivingEntity> passed = new HashSet<>();
     private boolean wet;
+    /** A giant's sweep that sends out a second wave, and whom that has reached. */
+    private boolean twice;
+    private final Set<LivingEntity> passedAgain = new HashSet<>();
 
     UndertowMoves(CreatureEntity boss) {
         this.boss = boss;
@@ -41,6 +44,8 @@ final class UndertowMoves {
         switch (k) {
             case TAIL_WAVE -> {
                 wave = 0;
+                twice = boss.brain().secondRing();
+                passedAgain.clear();
                 wet = boss.isInWater();
                 passed.clear();
                 boss.playSound(PrimordiaSounds.TIDE_SPLASH.get(), 1.6f, 0.6f);
@@ -66,20 +71,31 @@ final class UndertowMoves {
     void hurt(DamageSource source, float amount) { jaws.hurt(source, amount); }
 
     private void roll(ServerLevel level) {
-        wave = Math.min(wave + ApexMoves.WAVE_SPEED, ApexMoves.WAVE_REACH);
-        double front = boss.getBbWidth() / 2 + wave, half = Math.toRadians(MoveRules.shape(Kind.TAIL_WAVE).angle() / 2), yaw = Math.toRadians(boss.combat().lockedYaw());
-        // It reaches each of them once, whether it caught them or not. In a pool it runs under whoever stands on dry ground.
-        boss.partMoves().area(Kind.TAIL_WAVE, e -> Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) - e.getBbWidth() / 2 > front || !passed.add(e)
+        wave += ApexMoves.WAVE_SPEED;
+        crest(level, wave, passed);
+        // A giant's second follows close behind.
+        double end = ApexMoves.WAVE_REACH + (twice ? ApexMoves.SECOND_WAVE_BEHIND : 0);
+        if (twice && wave > ApexMoves.SECOND_WAVE_BEHIND) crest(level, wave - ApexMoves.SECOND_WAVE_BEHIND, passedAgain);
+        if (wave < end) return;
+        wave = -1;
+        boss.combat().strikeDone();
+    }
+
+    /** One crest, {@code out} blocks past its body: whoever it reaches it reaches once, whether it caught them or not. */
+    private void crest(ServerLevel level, double out, Set<LivingEntity> reached) {
+        if (out > ApexMoves.WAVE_REACH) return;
+        double front = boss.getBbWidth() / 2 + out, half = Math.toRadians(MoveRules.shape(Kind.TAIL_WAVE).angle() / 2), yaw = Math.toRadians(boss.combat().lockedYaw());
+        // In a pool it runs under whoever stands on dry ground.
+        boss.partMoves().area(Kind.TAIL_WAVE, e -> Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) - e.getBbWidth() / 2 > front || !reached.add(e)
                 || (wet ? !e.isInWater() : !e.onGround() && e.getY() - boss.getY() >= MoveRules.STOMP_JUMP_CLEARANCE));
         int n = (int) Math.round(front * 5);
         for (int i = 0; i <= n; i++) {
             double a = yaw - half + 2 * half * i / n, x = boss.getX() - Math.sin(a) * front, z = boss.getZ() + Math.cos(a) * front;
-            level.sendParticles(ParticleTypes.SPLASH, x, boss.getY() + 0.6, z, 4, 0.2, 0.3, 0.2, 0.1);
+            if (boss.isGiant() && wet) // as tall as it is
+                level.sendParticles(ParticleTypes.BUBBLE, x, boss.getY(0.5), z, 8, 0.2, (boss.getBbHeight() / 2 + dev.primordia.core.progress.GiantRules.WAVE_TALL) / 2, 0.2, 0.05);
+            level.sendParticles(boss.isUnderWater() ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH, x, boss.getY() + 0.6, z, 4, 0.2, 0.3, 0.2, 0.1);
             if (i % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, x, boss.getY() + 0.8, z, 1, 0.1, 0.1, 0.1, 0.01);
         }
-        if (wave < ApexMoves.WAVE_REACH) return;
-        wave = -1;
-        boss.combat().strikeDone();
     }
 
     /** Under until its back is level with the water, and a wake where its sail cuts the surface. */

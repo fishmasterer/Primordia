@@ -178,9 +178,16 @@ public final class BossThreat {
 
     boolean fighting(LivingEntity who) { return fighters.containsKey(who); }
 
+    /** Whether anyone it fights is in the water with it. */
+    boolean anySwims() {
+        return fighters.keySet().stream().anyMatch(e -> e.isInWater() && e.isAlive() && !e.isRemoved() && e.level() == boss.level() && e.distanceTo(boss) <= RANGE && !BossRecovery.down(e) && boss.canAttack(e));
+    }
+
     /** Up, near, in sight of its nose, and someone it may attack at all. */
     boolean canFight(LivingEntity e) {
         if (!e.isAlive() || e.isRemoved() || e.level() != boss.level() || e.distanceTo(boss) > RANGE || BossRecovery.down(e) || !boss.canAttack(e)) return false;
+        // A Drifting Giant leaves whoever climbs out for someone still in the water.
+        if (boss.isGiant() && boss.isAquatic() && !e.isInWater() && !boss.inStrikeReach(e, 0) && anySwims()) return false;
         return !(e instanceof ServerPlayer p && (Stealth.lostTo(boss, p) || NetherParts.lostTrack(boss, p) || boss.impress().isWith(p)));
     }
 
