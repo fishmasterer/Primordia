@@ -5,9 +5,13 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.look.LivingSkin;
+import dev.primordia.neoforge.client.CreatureRenderer;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
@@ -55,18 +59,31 @@ final class Coat {
     /** All bodies' coats, kept until every body is drawn: a change of buffers for each body would cost more than the coats do. */
     private static MultiBufferSource.BufferSource own;
 
+    private static final java.util.function.Supplier<RenderType> SHINE = () -> RenderType.eyes(GroundTypes.plain());
+
+    private static MultiBufferSource.BufferSource own() {
+        if (own == null) {
+            var kept = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
+            for (var p : List.of(GroundTypes.grime(), GroundTypes.scratches())) kept.put(GroundTypes.COAT.apply(p), new ByteBufferBuilder(1 << 16));
+            kept.put(SHINE.get(), new ByteBufferBuilder(1 << 12));
+            own = MultiBufferSource.immediateWithBuffers(kept, new ByteBufferBuilder(256));
+        }
+        return own;
+    }
+
+    /** An eye's pupil lit up from within, in a colour that is added to what is there. */
+    static void shine(OrientedBox eye, List<LivingSkin.Spot> pupil, PoseStack.Pose pose, int colour) {
+        VertexConsumer vc = own().getBuffer(SHINE.get());
+        for (LivingSkin.Spot s : pupil) CreatureRenderer.eyePixel(vc, pose, eye, s, 0.5f, 0.5f, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
+    }
+
     /** Draws what was put on this frame's bodies. */
     static void flush() { if (own != null) own.endBatch(); }
 
     /** Puts a coat on a body, to be drawn at {@link #flush}. */
     static void draw(List<OrientedBox> boxes, int count, PoseStack.Pose pose, net.minecraft.resources.ResourceLocation picture,
                      int rgb, int light, int overlay, Cover cover) {
-        if (own == null) {
-            var kept = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
-            for (var p : List.of(GroundTypes.grime(), GroundTypes.scratches())) kept.put(GroundTypes.COAT.apply(p), new ByteBufferBuilder(1 << 16));
-            own = MultiBufferSource.immediateWithBuffers(kept, new ByteBufferBuilder(256));
-        }
-        VertexConsumer vc = own.getBuffer(GroundTypes.COAT.apply(picture));
+        VertexConsumer vc = own().getBuffer(GroundTypes.COAT.apply(picture));
         // Where the camera is in the body's own space: only what faces it needs a coat.
         Vector3f eye = pose.pose().invert(new Matrix4f()).transformPosition(new Vector3f());
         Vec3[] corners = new Vec3[8];

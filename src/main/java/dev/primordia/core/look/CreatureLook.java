@@ -181,6 +181,17 @@ public final class CreatureLook {
     /** Full-bright layer, premultiplied, same size as the atlas; black where nothing glows. */
     public Img glow() { return glow; }
 
+    /** Where the eyes' sheets are in the atlas: x, y, width, height, and how far apart their frames sit across and down. */
+    List<int[]> eyeSheets() {
+        List<int[]> out = new ArrayList<>();
+        for (var e : arts.entrySet()) {
+            if (!e.getKey().contains("eyes")) continue;
+            int[] pos = sheetAt.get(e.getKey()), stride = frameStride(e.getValue());
+            out.add(new int[]{pos[0], pos[1], e.getValue().texture().w(), e.getValue().texture().h(), stride[0], stride[1]});
+        }
+        return out;
+    }
+
     public boolean hasGlow() { return anyGlow; }
 
     public List<Piece> pieces() { return pieces; }
@@ -781,7 +792,7 @@ public final class CreatureLook {
                         : Quirks.Eye.OPEN;
                 int[] stride = frameStride(art);
                 int rows = pupilRows(art);
-                int row = pupilRow < rows ? pupilRow : 0;
+                int row = pupilRow < rows && !face.dark() ? pupilRow : 0; // the first is round and wide
                 // Sheets with several eye styles stack them in threes (round, bar, slit pupils); the placement's
                 // shape picks the style.
                 if (rows >= 6 && rows % 3 == 0) row += Math.min(eyeStyle(p.shape()), rows / 3 - 1) * 3;

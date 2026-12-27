@@ -132,6 +132,14 @@ tasks.register('groundTests', JavaExec) {
     mainClass = 'dev.primordia.core.GroundTests'
 }
 tasks.named('check') { dependsOn 'groundTests' }
+
+tasks.register('livingSkinTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the shading where body parts meet and the light in eyes.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LivingSkinTests'
+}
+tasks.named('check') { dependsOn 'livingSkinTests' }
 tasks.register('vanillaBridgeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the vanilla bridges borrowed from other mods.'
