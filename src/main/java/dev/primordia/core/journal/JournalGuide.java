@@ -345,14 +345,14 @@ public final class JournalGuide {
                     "Citizens rebuild one building a day when a style changes, so a town or a city you won looks mixed for a while. Rival cities from before this was added keep their old style until a town holds them.",
                     "It matters in a siege. A swamp city stands on a deck with steps at its gates. Desert and Hermit towns have stone walls, so their gates take longer to break.")),
             new Page("town_planner", "The town planner", List.of(
-                    "Press Plan on the town sheet for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
+                    "Press Plan on the town sheet to see your town from above. Pick a building at the bottom. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
                     "Click a building that stands to change it. Raise costs what the Blueprint says. Move and Turn are free, but the builders put it up again first. Take down pays you back.",
-                    "The Draft page lets you pencil buildings in for free, even on the plots of your town's next size. The numbers are the order they go up in, and the arrows change it.",
-                    "Start building sets the builders to work through the draft. Each building is paid for only when they start on it. If they stop, the page says what they wait for.",
+                    "The pencil at the bottom right starts a draft: buildings you pencil in for free, even on the plots of your town's next size. The numbers are the order they go up in. Click one to change its turn.",
+                    "Start building sets the builders to work through the draft. Each building is paid for only when they start on it. If they stop, the planner says what they wait for.",
                     "Try this: pencil in a House with a Works beside it, and read what each would do there before you pay. Cities you hold are here too: plan their wards, or leave that to the governor.",
                     "To use a design of your own for a kind of building, build it by hand on a plot and copy it with the Town Blueprint.")),
             new Page("wards", "Wards", List.of(
-                    "Four plots together are a ward. On the planner's Wards page, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
+                    "Four plots together are a ward. In the planner, press the four squares at the bottom right, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
                     "I choose leaves a ward to you. Citizens fill it has them put up what suits it, at the usual prices. They never touch the reserve: 100 materials and 1,000 [money], unless you change it.",
                     "They fill the ward nearest the Hall first, and only on natural ground. What you place yourself stays. Take something down, and that ward is left to you.",
                     "A painted ward counts as a district once a building that suits it stands, and districts make your town grow in size. Decorations don't count, so a Green ward never does.",
@@ -365,7 +365,7 @@ public final class JournalGuide {
                     "Its land grows to 9 by 9 chunks round the Hall. The new wall goes up first, then the old one comes down. Your own blocks are never touched, and a Great City never shrinks back.",
                     "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.")),
             new Page("own_buildings", "Raising town buildings", List.of(
-                    "Get a Town Blueprint from the Hall's Planner, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
+                    "Get a Town Blueprint from the town sheet, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",
                     "Or build one by hand on a free plot, with a door and a roof, and set its work block down inside. It counts at once, and mends and moves like the others. It takes no materials, only the money that kind costs.",
                     "Work blocks: a bed for a House, composter for a Granary, fletching table for a Watchtower, cartography table for a Market, smithing table for a Barracks, anvil for a Workshop, jukebox for a Playhouse, blast furnace for a Works.",
@@ -533,8 +533,8 @@ public final class JournalGuide {
                     "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge, a cutting or, with a Shaper's Hall, a tunnel. Or build it by hand, or walk a new line with a Survey Flag.",
                     "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
             new Page("vehicles", "Vehicles", List.of(
-                    "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
-                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
+                    "Build a Workshop from its Blueprint at the Town Hall. Then place a Vehicle Workshop on your town's land. The 9 by 11 blocks before it are its pad: vehicles are built, changed and scrapped there. Boats need a pad on water to sail from.",
+                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Chests by the pad and your town's wood help pay. Try it drives it first.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
                     "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your garage keeps your designs. Share one with your town's shelf.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
@@ -641,7 +641,7 @@ public final class JournalGuide {
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out. Its crew mends it in a minute, but not during the assault.",
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. Before the assault the crews shoot only at vehicles and at what your camp builds, which sets the work back. Knock out what you can with catapults.",
                     "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Leave the square for 30 seconds and half of a wave's beaten guards get up, unless your crewed war vehicle stands there.",
-                    "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
+                    "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
             new Page("last_stand", "A city's last stand", List.of(
                     "With three waves beaten, the city's chief makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
                     "No vehicle hurts a city's chief, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",

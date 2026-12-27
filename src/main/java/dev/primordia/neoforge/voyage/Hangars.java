@@ -115,6 +115,7 @@ public final class Hangars {
         t.putString("Rebuild", c.rebuild().id());
         t.putString("Furnish", c.furnish().id());
         t.putString("CrewIn", c.crew().id());
+        t.putString("Hold", c.hold().id());
         if (c.locked()) t.putBoolean("Locked", true);
         ListTag named = new ListTag();
         c.named().forEach((id, name) -> {
@@ -135,7 +136,8 @@ public final class Hangars {
         return new CrewRights(CrewRights.Access.byId(t.getString("Fly")).orElse(CrewRights.Access.ME),
                 CrewRights.Access.byId(t.getString("Rebuild")).orElse(CrewRights.Access.ME),
                 CrewRights.Access.byId(t.getString("Furnish")).orElse(CrewRights.Access.TEAM),
-                CrewRights.Access.byId(t.getString("CrewIn")).orElse(CrewRights.Access.TEAM), t.getBoolean("Locked"), named);
+                CrewRights.Access.byId(t.getString("CrewIn")).orElse(CrewRights.Access.TEAM),
+                CrewRights.Access.byId(t.getString("Hold")).orElse(CrewRights.Access.ME), t.getBoolean("Locked"), named); // the hold was only ever its owner's
     }
 
     // ---- in and out -------------------------------------------------------------------------------------------
@@ -330,6 +332,12 @@ public final class Hangars {
         return c.mayFurnish(who, owner, together(server, owner, who));
     }
 
+    /** Whether a player may open a ship's hold: its owner, and whoever the owner lets. */
+    public static boolean mayHold(ServerPlayer p, ShipEntity ship) {
+        UUID owner = ship.owner();
+        return owner != null && rights(p.server, ship).mayHold(p.getUUID(), owner, together(p.server, owner, p.getUUID()));
+    }
+
     /** Whether a player may change a ship in the Shipyard: its owner, and whoever the owner lets. */
     public static boolean mayRebuild(ServerPlayer p, UUID owner) {
         CrewRights c = Voyage.Data.get(p.server).ship(owner).map(ShipRecord::crew).orElse(CrewRights.MINE);
@@ -448,6 +456,7 @@ public final class Hangars {
             case "rebuild" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withRebuild(a)));
             case "furnish" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withFurnish(a)));
             case "crew" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withCrew(a)));
+            case "hold" -> CrewRights.Access.byId(msg.text()).ifPresent(a -> setCrew(p, c.withHold(a)));
             case "lock" -> setCrew(p, c.withLocked(!c.locked()));
             case "name" -> addNamed(p, msg.text());
             case "unname" -> c.named().entrySet().stream().filter(e -> e.getValue().equals(msg.text())).findFirst().ifPresent(e -> setCrew(p, c.without(e.getKey())));

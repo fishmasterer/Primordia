@@ -256,7 +256,8 @@ public final class SiegeGameTests {
     @GameTest(template = "floor", batch = "siege_knockout", timeoutTicks = 200)
     public static void aVehicleBeatenInASiegeIsTowedHomeAndMended(GameTestHelper helper) {
         Field f = Field.of(helper, 7800);
-        BlockPos workshop = new BlockPos(5, 1, 5);
+        BlockPos workshop = new BlockPos(3, 40, 3); // where its pad has room and is in no other test's way
+        for (BlockPos b : BlockPos.betweenClosed(workshop.offset(-6, -1, -14), workshop.offset(6, -1, 4))) helper.setBlock(b, net.minecraft.world.level.block.Blocks.STONE);
         helper.setBlock(workshop, Vehicles.WORKSHOP.get().defaultBlockState());
         helper.runAfterDelay(5, () -> {
             VehicleEntity v = f.vehicle(f.before(20), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
@@ -273,13 +274,14 @@ public final class SiegeGameTests {
 
             KnockOuts.forTestsTow(f.level, v);
             helper.assertTrue(v.blockPosition().closerThan(new BlockPos(f.town.hall().x(), v.getBlockY(), f.town.hall().z()), 8), "Towed home: " + v.blockPosition());
-            v.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+            v.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 40, 6.5)));
             helper.assertTrue(!KnockOuts.repair(f.p, v), "Mending needs its materials");
             f.p.getInventory().add(new ItemStack(Items.OAK_PLANKS, 6));
             f.p.getInventory().add(new ItemStack(Items.STICK, 3));
             f.p.getInventory().add(new ItemStack(Items.CHEST, 1));
             helper.assertTrue(KnockOuts.repair(f.p, v) && Vehicles.count(f.p, "#minecraft:planks") == 1 && Vehicles.count(f.p, "minecraft:stick") == 0,
                     "A quarter of its cost is taken");
+            helper.assertTrue(v.blockPosition().equals(helper.absolutePos(workshop.north(6))), "It is winched on to the pad: " + v.position());
             helper.assertTrue(v.refitTicksLeft() == EngineRules.vehicleRepairTicks(v.design()), "It takes a while");
             v.finishRefit();
             helper.assertTrue(!v.knockedOut() && v.getHealth() == v.getMaxHealth(), "Whole again");

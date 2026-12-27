@@ -24,6 +24,9 @@ final class PieceLook {
     /** The line for the block at this place, if it is a piece with one. */
     static Optional<Component> line(Minecraft mc, BlockPos at, BlockState state) {
         if (mc.level == null || mc.player == null || mc.player.isSpectator()) return Optional.empty();
+        if (state.getBlock() instanceof Interiors.WallBlock) // a locker or a screen, seen from its own room
+            return !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getDirection() != state.getValue(Interiors.PanelBlock.FACING) ? Optional.empty()
+                    : PieceHints.use(state.getValue(Interiors.STYLE), state.getValue(Interiors.WallBlock.DETAIL)).map(k -> Component.translatable(k, mc.options.keyUse.getTranslatedKeyMessage()));
         return looked(mc, at, state).map(p -> Component.translatable(PieceHints.use(p), mc.options.keyUse.getTranslatedKeyMessage()));
     }
 

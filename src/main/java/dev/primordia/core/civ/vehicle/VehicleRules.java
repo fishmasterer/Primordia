@@ -204,6 +204,15 @@ public final class VehicleRules {
 
     // ---- cost -------------------------------------------------------------------------------------------------
 
+    /** Everything that any vehicle may cost, by item or tag. */
+    public static java.util.Set<String> materials() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (VehiclePart p : VehiclePart.values()) out.addAll(p.cost.keySet());
+        for (VehicleLooks.Trim t : VehicleLooks.Trim.values()) out.addAll(t.cost.keySet());
+        for (String id : VehicleParts.ids()) VehicleParts.get(id).ifPresent(p -> out.addAll(p.look().cost().keySet()));
+        return out;
+    }
+
     /** Everything the build takes, merged by item or tag, in part order. */
     public static Map<String, Integer> cost(VehicleDesign d) {
         if (d.frame() != null) return FrameStats.cost(d.frame().layout());
@@ -216,10 +225,8 @@ public final class VehicleRules {
 
     // ---- refits -----------------------------------------------------------------------------------------------
 
-    /** How near the Workshop one of the town's vehicles must stand to be changed or sold there: anywhere about the town. */
-    public static final int EDIT_RANGE = 64;
-    /** How near it a knocked out one must lie to be mended. */
-    public static final int REFIT_RANGE = 8;
+    /** How near a Workshop a knocked out vehicle must lie to be winched on to its pad and mended. */
+    public static final int REFIT_RANGE = 16;
 
     /**
      * Why a built vehicle can't be refitted to a new design, if it can't (vehicle-design-review.md 3.5): the chassis

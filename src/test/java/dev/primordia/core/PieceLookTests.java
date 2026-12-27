@@ -1,7 +1,9 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.PieceHints;
 import dev.primordia.core.voyage.ship.Rooms;
+import dev.primordia.core.voyage.ship.ShipBoards;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +21,7 @@ public final class PieceLookTests {
         seats();
         words();
         shelf();
+        walls();
         System.out.println("Piece look tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -38,6 +41,25 @@ public final class PieceLookTests {
         check("how full it is", Math.abs(some.full() - 6 / 7.0) < 1e-9);
     }
 
+    /** What is fixed to a wall says what Use does, and only where it does something and can be seen. */
+    static void walls() throws Exception {
+        String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        for (Inside.Detail d : Inside.Detail.values()) for (Inside i : Inside.values()) {
+            Optional<String> use = PieceHints.use(i, d);
+            use.ifPresent(k -> check(d + "'s words are there", lang.contains("\"" + k + "\": \"%s: ")));
+            check(d + " by " + i + " answers to Use or not", use.isPresent() == (d == Inside.Detail.CARGO || d == Inside.Detail.OUTSIDE || d == Inside.Detail.LOCKER && i != Inside.PLAIN));
+        }
+        for (var h : dev.primordia.core.voyage.Hazard.values()) check(h + " has what keeps it off, for the door's screen", lang.contains("\"primordia.ui.voyage.panel.outside.need." + h.id + "\"") && lang.contains("\"primordia.ui.voyage.hazard." + h.id + "\""));
+        for (var p : dev.primordia.core.voyage.ship.PowerSystem.values()) check(p + " has its words for the Engine room", lang.contains("\"primordia.ui.voyage.panel.board.out." + p.id() + "\""));
+
+        var health = java.util.stream.IntStream.range(0, 9).mapToObj(i -> new ShipBoards.Health("n" + i, 90 - i * 10)).toList();
+        var stops = java.util.stream.IntStream.range(0, 5).mapToObj(i -> new ShipBoards.Stop("w" + i, i)).toList();
+        ShipBoards b = new ShipBoards("Hush", false, java.util.List.of(), dev.primordia.core.voyage.ship.LarderShelf.EMPTY, stops, 3, 1, 5, java.util.List.of("a", "b", "c"), health, java.util.List.of(0, 2, 0, 0, 1), java.util.List.of());
+        check("the worst hurt come first, as many as fit", b.crew().size() == ShipBoards.CREW && b.crew().get(0).share() == 10);
+        check("the last worlds are kept, the newest last", b.journey().size() == ShipBoards.STOPS && b.journey().getLast().world().equals("w4"));
+        check("the first system without power is named", b.out().equals(Optional.of(dev.primordia.core.voyage.ship.PowerSystem.SHIELD)) && ShipBoards.EMPTY.out().isEmpty());
+    }
+
     static void pieces() {
         for (Rooms.Piece p : PieceHints.spoken())
             check(p + " is found again by its block", PieceHints.piece(PieceHints.block(p)).equals(Optional.of(p)));
@@ -55,7 +77,7 @@ public final class PieceLookTests {
         java.util.Set<Rooms.Piece> quiet = java.util.EnumSet.of(Rooms.Piece.WALL, Rooms.Piece.WALL_LOW, Rooms.Piece.WALL_HIGH, Rooms.Piece.DECK,
                 Rooms.Piece.DECK_COCKPIT, Rooms.Piece.DECK_CABIN, Rooms.Piece.DECK_HOLD, Rooms.Piece.DECK_ENGINE, Rooms.Piece.LIGHT, Rooms.Piece.WINDOW,
                 Rooms.Piece.LADDER, Rooms.Piece.CORE, Rooms.Piece.FREE,
-                Rooms.Piece.STEP, Rooms.Piece.SCREENS, Rooms.Piece.OVERHEAD, Rooms.Piece.PILLAR, Rooms.Piece.RAIL, Rooms.Piece.COUNTER, Rooms.Piece.CABINET, Rooms.Piece.TABLE, Rooms.Piece.COUCH);
+                Rooms.Piece.STEP, Rooms.Piece.SCREENS, Rooms.Piece.OVERHEAD, Rooms.Piece.PILLAR, Rooms.Piece.RAIL);
         for (Rooms.Piece p : Rooms.Piece.values()) check(p + " is either spoken or known to be quiet", PieceHints.has(p) != quiet.contains(p));
     }
 

@@ -316,7 +316,7 @@ public final class JournalScenes {
                     step("Reach town level 5.", "The Hall lists what is missing.", item("primordia:town_hall", Spot.LEFT), item("minecraft:diamond", Spot.ABOVE_LEFT), you(Spot.RIGHT)),
                     step("A new wall goes up.", "20 more wards lie inside it.", item("minecraft:stone_bricks", Spot.LEFT), kin(Spot.MID), item("minecraft:stone_bricks", Spot.RIGHT)))),
             new Scene("own_buildings", List.of(
-                    step("Take a Town Blueprint.", "From the Planner, or use paper on the Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:paper", Spot.ABOVE_LEFT)),
+                    step("Take a Town Blueprint.", "From the town sheet, or use paper on the Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:paper", Spot.ABOVE_LEFT)),
                     step("Use it on a plot.", "Your Builders raise it.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Or build it by hand.", "Its work block makes it count.", you(Spot.LEFT), item("minecraft:oak_door", Spot.MID), item("minecraft:composter", Spot.RIGHT)),
                     step("Raise it to level 2 and 3.", "With iron, then diamonds.", item("primordia:town_blueprint", Spot.LEFT), item("minecraft:iron_ingot", Spot.MID), item("minecraft:diamond", Spot.RIGHT)))),

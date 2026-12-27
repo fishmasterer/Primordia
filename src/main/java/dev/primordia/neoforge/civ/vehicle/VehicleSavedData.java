@@ -57,6 +57,10 @@ public final class VehicleSavedData extends SavedData {
 
     /** Where each vehicle is that a crew is out with, so that it can be loaded and go on. */
     private final Map<UUID, GlobalPos> out = new LinkedHashMap<>();
+    /** Where each vehicle was last seen, to within {@link #SEEN_WITHIN} blocks, and those on their way home. */
+    private final Map<UUID, GlobalPos> seen = new LinkedHashMap<>();
+    private final Map<UUID, Tows.Tow> tows = new LinkedHashMap<>();
+    private static final int SEEN_WITHIN = 8;
 
     public static VehicleSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -204,6 +208,39 @@ public final class VehicleSavedData extends SavedData {
         Set<UUID> h = harvesters.get(town);
         if (h != null && h.remove(vehicle)) setDirty();
         setOut(vehicle, null);
+        if (seen.remove(vehicle) != null) setDirty();
+        setTow(vehicle, null);
+    }
+
+    /** Which town has a vehicle. */
+    public Optional<UUID> townOf(UUID vehicle) {
+        return fleets.entrySet().stream().filter(e -> e.getValue().containsKey(vehicle)).map(Map.Entry::getKey).findFirst();
+    }
+
+    /** Where a vehicle was when it was last loaded. */
+    public Optional<GlobalPos> seen(UUID vehicle) {
+        return Optional.ofNullable(seen.get(vehicle));
+    }
+
+    /** Notes where one of the town's vehicles is, once it has gone some way. */
+    public void see(UUID town, UUID vehicle, GlobalPos at) {
+        GlobalPos was = seen.get(vehicle);
+        if (!fleets.getOrDefault(town, Map.of()).containsKey(vehicle) || was != null && was.dimension().equals(at.dimension()) && was.pos().closerThan(at.pos(), SEEN_WITHIN)) return;
+        seen.put(vehicle, at);
+        setDirty();
+    }
+
+    /** The vehicles on their way home. */
+    public Map<UUID, Tows.Tow> tows() {
+        return Map.copyOf(tows);
+    }
+
+    public Optional<Tows.Tow> tow(UUID vehicle) {
+        return Optional.ofNullable(tows.get(vehicle));
+    }
+
+    void setTow(UUID vehicle, @Nullable Tows.Tow tow) {
+        if (!java.util.Objects.equals(tow == null ? tows.remove(vehicle) : tows.put(vehicle, tow), tow)) setDirty();
     }
 
     /** Notes whether one of the town's vehicles harvests. */
@@ -260,6 +297,12 @@ public final class VehicleSavedData extends SavedData {
                 if (craft.adopt()) e.putBoolean("Adopt", true);
                 e.putBoolean("Harvests", harvesters.getOrDefault(id, Set.of()).contains(v));
                 if (out.containsKey(v)) e.put("Out", pos(out.get(v)));
+                if (seen.containsKey(v)) e.put("Seen", pos(seen.get(v)));
+                if (tows.containsKey(v)) {
+                    CompoundTag tow = pos(tows.get(v).workshop());
+                    tow.putLong("At", tows.get(v).at());
+                    e.put("Tow", tow);
+                }
                 f.add(e);
             });
             c.put("Fleet", f);
@@ -344,6 +387,8 @@ public final class VehicleSavedData extends SavedData {
                 if (!v.hasUUID("Id")) continue;
                 f.put(v.getUUID("Id"), new Craft(v.getString("Name"), v.hasUUID("Design") ? v.getUUID("Design") : null, v.getBoolean("Adopt")));
                 pos(v.getCompound("Out")).ifPresent(at -> d.out.put(v.getUUID("Id"), at));
+                pos(v.getCompound("Seen")).ifPresent(at -> d.seen.put(v.getUUID("Id"), at));
+                pos(v.getCompound("Tow")).ifPresent(at -> d.tows.put(v.getUUID("Id"), new Tows.Tow(at, v.getCompound("Tow").getLong("At"))));
                 if (v.getBoolean("Harvests")) d.harvesters.computeIfAbsent(id, k -> new HashSet<>()).add(v.getUUID("Id"));
             }
             if (!f.isEmpty()) d.fleets.put(id, f);

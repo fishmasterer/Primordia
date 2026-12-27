@@ -953,6 +953,24 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** With all the work they can take, the planner says the builders are busy, not that something is in the way. */
+    @GameTest(template = "floor", batch = "town_planner_busy", timeoutTicks = 200)
+    public static void thePlannerSaysTheBuildersAreBusy(GameTestHelper helper) {
+        Place at = place(helper, 15000);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 1000));
+        var board = WorkData.get(at.server()).board();
+        for (int i = 0; i < dev.primordia.core.work.JobRules.ORDERS_PER_OWNER; i++)
+            helper.assertTrue(board.add(new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.settlement(id), "none", at.town.hall().dim(),
+                    at.hall.getX() + 40 + 8 * i, at.hall.getY(), at.hall.getZ() + 40, 0, true), 3).isEmpty(), "Work " + i);
+        String says = Planner.build(at.leader, data.get(id).orElseThrow(), TownBuilding.HOUSE, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1)).getString();
+        helper.assertTrue(data.buildings(id).isEmpty() && says.equals(dev.primordia.neoforge.util.Notify.text("civ.planner.builders_full", dev.primordia.core.work.JobRules.ORDERS_PER_OWNER).getString()), "Said: " + says);
+        board.open(dev.primordia.core.ownership.Owner.settlement(id)).forEach(dev.primordia.core.work.WorkOrder::retire);
+        done(helper, at);
+    }
+
     /** Citizens fill a painted ward one building after the other, keep the reserve, and leave alone what a player placed or took away. */
     @GameTest(template = "floor", batch = "town_wards", timeoutTicks = 200)
     public static void citizensFillAPaintedWard(GameTestHelper helper) {
