@@ -1,0 +1,109 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        291ab599-7975-41ea-a0c5-2f7f7120bde7: {
+            Next: 0L,
+            Open: {
+                Prize: "fangs.96/ridge_brow.101/broad_jaw.105/disc_hinge.97",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 1,
+                        Name: "Sheebreeg",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 2,
+                        Name: "Heez",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 2,
+                        Name: "Ziapu",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 4,
+                        Name: "Kroup",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 1,
+                        Name: "Drat",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Zazeeg",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 3,
+                        Name: "Keesh",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    }
+                ],
+                Seed: 1579736263054388606L
+            }
+        },
+        754cf289-bd0c-49f4-a150-6b1267a585d2: {
+            Next: 0L,
+            Open: {
+                Prize: "hooked_rake.100/wrapped_cuff.110/forearm.108/stub_spur.109",
+                Quality: "fine",
+                Rivals: [
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 1,
+                        Name: "Shiash",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 2,
+                        Name: "Vewak",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 2,
+                        Name: "Brouhal",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 1,
+                        Name: "Zaiz",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 4,
+                        Name: "Driwo",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Lashia",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Vap",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    }
+                ],
+                Seed: 8377314110185939666L
+            }
+        }
+    }
+}
