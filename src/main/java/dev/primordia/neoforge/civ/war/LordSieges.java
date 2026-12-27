@@ -146,7 +146,18 @@ public final class LordSieges {
 
     /** What stands against whoever besieges a city: those inside behind their walls, and lords of its side who are near. */
     static double against(Roamers.Work w, RivalCity c) {
-        return LordSiegeRules.against(inside(w.server, c), wall(w.server, c), 1, near(w, c).stream().mapToDouble(o -> Roamers.strength(w.server, o)).sum());
+        return LordSiegeRules.against(inside(w.server, c), wall(w.server, c), 1, near(w, c).stream().mapToDouble(o -> Roamers.strength(w.server, o)).sum() + parties(w.server, c));
+    }
+
+    /** For a city players hold: what their parties near it are worth, with players and captains. */
+    private static double parties(MinecraftServer server, RivalCity c) {
+        UUID side = RivalActs.holder(server, c.id()).map(t -> TownSides.id(server, t.id())).orElse(null);
+        if (side == null) return 0;
+        double sum = 0;
+        for (dev.primordia.core.civ.war.Party p : Armies.all(server))
+            if (c.dim().equals(p.dim()) && Math.hypot(p.x() - c.x(), p.z() - c.z()) <= c.reach() + RoamRules.DEFENDS && TownSides.id(server, p.town()).equals(side))
+                sum += p.roster().strength(dev.primordia.neoforge.civ.war.Garrisons.day(server, p.town()));
+        return sum;
     }
 
     private static List<Roamer> near(Roamers.Work w, RivalCity c) {

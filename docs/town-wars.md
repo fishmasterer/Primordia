@@ -58,7 +58,10 @@ What happens in such a war counts for it as between rivals: raiders who fall at 
 and a city the town's siege takes. A war that stands still weighs on nobody: it holds its rival back from no other war.
 
 **Lords besiege the cities a town holds** in such a war, as they do a rival's (`docs/sieges.md`): the camp against the city's
-garrison, with nobody of the old civilization coming to help. The holder is told when the camp is set. A town's only city is not
+garrison, with nobody of the old civilization coming to help. A lord counts the players' and captains' parties near the city
+against themselves, and still needs twice that to begin. The holder is told when the camp is set, and can break the siege by bringing
+troops into the garrison (the Party screen in the city): a garrison that is strong enough comes out and beats the besiegers off.
+Players can't fight the besiegers themselves yet. A town's only city is not
 spared, since the town itself remains. When the war stands still the siege is over as at a peace, and the lord goes. A city that
 falls leaves the town and joins the lord's side. Lords raid a held city and its tribes in the same war.
 
