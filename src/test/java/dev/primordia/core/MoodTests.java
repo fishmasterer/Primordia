@@ -209,6 +209,41 @@ public final class MoodTests {
             }
             check("the map of " + rings + " rings fits, and each plot is found where it is drawn", apart && found);
         }
+        overhead();
+    }
+
+    /** The planner's view from above: the pointer finds the ground that is drawn under it, and a town fits however its player's screen and view distance are. */
+    private static void overhead() {
+        var v = new dev.primordia.core.civ.PlanView(100, 64, -40, 135, 48, 90, 45);
+        double[] eye = v.eye(), middle = v.onScreen(100, 64, -40, 1.8);
+        check("the planner's eye stands above the town, south-east of it", eye[0] > 100 && eye[1] > 64 && eye[2] > -40);
+        check("what it looks at is in the middle", Math.abs(middle[0]) < 1e-9 && Math.abs(middle[1]) < 1e-9);
+        double[] east = v.onScreen(120, 64, -40, 1.8), north = v.onScreen(100, 64, -60, 1.8), high = v.onScreen(100, 74, -40, 1.8);
+        check("east is right and nearer, north is right and further off, and up is up", east[0] > 0 && east[1] < 0 && north[0] > 0 && north[1] > 0 && high[1] > 0);
+        boolean same = true;
+        for (double x = -0.9; x <= 0.9; x += 0.3) for (double y = -0.9; y <= 0.9; y += 0.3) {
+            double[] d = v.ray(x, y, 1.8);
+            double far = (64 - eye[1]) / d[1];
+            double[] back = v.onScreen(eye[0] + d[0] * far, 64, eye[2] + d[2] * far, 1.8);
+            same &= Math.abs(back[0] - x) < 1e-9 && Math.abs(back[1] - y) < 1e-9;
+        }
+        check("the pointer finds what is drawn under it", same);
+        check("what is behind the eye is nowhere", v.onScreen(eye[0] + 50, eye[1] + 50, eye[2] + 50, 1.8) == null);
+        for (int rings = 1; rings <= CityPlan.MAX_RINGS; rings++) for (double aspect : new double[]{4 / 3.0, 16 / 9.0, 21 / 9.0}) {
+            int edge = CityPlan.edge(rings) + 2;
+            var w = dev.primordia.core.civ.PlanView.whole(0, 64, 0, edge, aspect, 192);
+            boolean fits = w != null;
+            for (int i = 0; fits && i < 4; i++) {
+                double[] s = w.onScreen((i & 1) == 0 ? -edge : edge, 64, (i & 2) == 0 ? -edge : edge, aspect);
+                fits = s != null && Math.abs(s[0]) <= 1 && s[1] <= 1 && s[1] >= -0.7;
+            }
+            check("a town of " + rings + " rings fits a screen " + Math.round(aspect * 100) + " wide, clear of the buildings to pick from", fits);
+        }
+        int edge = CityPlan.edge(4) + 2;
+        var far = dev.primordia.core.civ.PlanView.whole(0, 64, 0, edge, 16 / 9.0, 256);
+        var near = dev.primordia.core.civ.PlanView.whole(0, 64, 0, edge, 16 / 9.0, far.reach(0, 0, edge) - 8);
+        check("a shorter view distance looks further down", near != null && near.pitch() > far.pitch() && near.reach(0, 0, edge) < far.reach(0, 0, edge));
+        check("one too short for the town shows none of it", dev.primordia.core.civ.PlanView.whole(0, 64, 0, edge, 16 / 9.0, 32) == null);
     }
 
     /** A draft keeps its order, refuses what can't stand, and hands the builders the first building the town is large enough for. */

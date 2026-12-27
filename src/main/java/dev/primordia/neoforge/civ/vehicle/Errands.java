@@ -227,7 +227,7 @@ public final class Errands {
         else travel(level, v, t, town);
     }
 
-    private static void hold(ServerLevel level, BlockPos at) {
+    static void hold(ServerLevel level, BlockPos at) {
         ChunkPos c = new ChunkPos(at);
         level.getChunkSource().addRegionTicket(OUT, c, 2, c);
     }
@@ -613,7 +613,7 @@ public final class Errands {
         Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, key, args);
     }
 
-    /** Sets out for home: its Workshop, or for a boat the water it left from. */
+    /** Sets out for home: its Workshop's pad, or for a boat the water it left from. */
     private static boolean goHome(ServerLevel level, VehicleEntity v, @Nullable Trip from) {
         double[] at = homeOf(level, v, from);
         if (at == null) {
@@ -628,6 +628,11 @@ public final class Errands {
     private static double[] homeOf(ServerLevel level, VehicleEntity v, @Nullable Trip from) {
         if (sea(v)) return from == null ? null : new double[]{from.fromX, from.fromZ};
         return KnockOuts.home(level.getServer(), v).filter(h -> h.dimension().equals(level.dimension())).map(h -> {
+            if (level.getBlockState(h.pos()).is(Vehicles.WORKSHOP.get())) { // on to its pad, or beside that where it is taken
+                var pad = Pads.of(level, h.pos());
+                var c = Pads.blocked(level, h.pos(), v).isEmpty() ? pad.middle() : Pads.beside(pad, v);
+                return new double[]{c.x() + 0.5, c.z() + 0.5};
+            }
             double a = Math.floorMod(v.getUUID().hashCode(), 8) * Math.PI / 4;
             return new double[]{h.pos().getX() + 0.5 + Math.cos(a) * 5, h.pos().getZ() + 0.5 + Math.sin(a) * 5};
         }).orElse(null);

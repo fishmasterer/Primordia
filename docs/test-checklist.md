@@ -271,17 +271,19 @@ Two armies on a field of their own, with you in the middle.
 
 ### Vehicles
 
-Build a vehicle from parts and drive it.
+Build a vehicle from parts on the Workshop's pad and drive it.
 
 **Set it up:** A town with a Workshop, a Vehicle Workshop to place, and what a cart takes.
 
-- [ ] Place the Vehicle Workshop on your town's land and use it.
-  - **Should happen:** The builder opens with ready vehicles to start from.
+- [ ] Hold the Vehicle Workshop, then place it on your town's land and use it.
+  - **Should happen:** An outline shows its pad, 9 by 11 blocks. The builder opens with ready vehicles to start from.
+- [ ] Pick the Cart and press Try it. Get off after a while.
+  - **Should happen:** You drive it for a minute at most and pay nothing. Then you are back at the Workshop with the design on the screen.
 - [ ] Pick the Cart, change one part and build it.
-  - **Should happen:** What it costs leaves your bags, and the cart stands by the Workshop.
-- [ ] Get in and drive it over a road, then over grass.
-  - **Should happen:** It steers well, and is faster on the road.
-- [ ] Get out, and use the Bone Whistle on it.
+  - **Should happen:** What it costs leaves your bags. The cart goes up on the pad in four stages, and stands there when it is done.
+- [ ] Drive it 30 blocks over road and grass and get out. Then press it twice in the Workshop's list.
+  - **Should happen:** It is faster on the road. It is towed home to the pad in 10 seconds, the only place to change or scrap it.
+- [ ] Use the Bone Whistle on it.
   - **Should happen:** One of your town's guards climbs aboard.
 
 ### First flights
@@ -558,18 +560,18 @@ The ground is checked before a Town Hall goes down.
 
 ### Town planner
 
-A map of your town for placing, moving and changing buildings.
+Your town from above, for placing, moving and changing buildings.
 
 **Set it up:** A town with full stores. You stand at its Hall.
 
 - [ ] Use the Hall, then open Plan.
-  - **Should happen:** A map with north at the top: streets, square, wall, Hall and every building.
+  - **Should happen:** The view rises over your town. Drag moves it, right-drag turns it, scrolling comes closer.
 - [ ] Pick a House, then point at free plots.
-  - **Should happen:** Plots turn green where it is worth more and red where less, with a line to each neighbour that matters.
+  - **Should happen:** Plots turn green where it is worth more and red where less. A see-through House shows on the plot.
 - [ ] Click a green plot.
-  - **Should happen:** The House is ordered. It stands pale on the map until the builders finish.
+  - **Should happen:** The House is ordered, and the builders start on it.
 - [ ] Click a finished building.
-  - **Should happen:** You can Raise, Move, Turn or Take down. Take down asks once.
+  - **Should happen:** A small menu beside it: Raise, Move, Turn or Take down. Take down asks once. Escape closes it.
 
 ### Town drafts
 
@@ -577,14 +579,14 @@ Pencil in the town to come, and the builders work through it.
 
 **Set it up:** The same town as the Town planner.
 
-- [ ] Use the Hall, open Plan, then Draft. Pencil in three buildings.
+- [ ] Use the Hall, open Plan, then press the pencil. Pencil in three buildings.
   - **Should happen:** Each shows a number, its place in the order. Your stores don't change.
-- [ ] Move one up with the arrow.
+- [ ] Click one of them, then Build sooner.
   - **Should happen:** The numbers change places.
 - [ ] Press Start building.
   - **Should happen:** They start one by one, at least 5 seconds apart. Each is paid for when it starts.
 - [ ] Pencil in more than you can pay for.
-  - **Should happen:** It waits, and the page says what for.
+  - **Should happen:** It waits, and says what for at the top left.
 
 ### Wards
 
@@ -592,12 +594,12 @@ Say what each block of four plots is for, and let citizens fill it.
 
 **Set it up:** The same town as the Town planner. It has empty wards round the middle.
 
-- [ ] Use the Hall, open Plan, then Wards. Pick Homes and Citizens fill it, then click an empty ward.
-  - **Should happen:** The ward takes the colour of Homes, and says what they raise next.
+- [ ] Use the Hall, open Plan, then press the four squares. Pick Homes and Citizens fill it, then click an empty ward.
+  - **Should happen:** The ward takes the colour of Homes. Point at it and it says what they raise next.
 - [ ] Wait a few seconds.
   - **Should happen:** Citizens start a House there by themselves, two plans at once at most.
 - [ ] Raise the reserve above what your town has.
-  - **Should happen:** They stop starting buildings, and the page says they are saving up.
+  - **Should happen:** They stop starting buildings, and the ward says they are saving up.
 - [ ] Take down something they built there.
   - **Should happen:** The ward is left to you: they don't put it back.
 
@@ -612,7 +614,7 @@ A fourth size, for your own town only.
 - [ ] Walk out to the old wall.
   - **Should happen:** A bigger wall goes up further out, then the old one comes down. New streets are laid between them.
 - [ ] Use the Hall, then open Plan.
-  - **Should happen:** The map has 32 wards, with a new ring of them outside.
+  - **Should happen:** The town has 32 wards, with a new ring of them outside.
 - [ ] Watch the game's speed with everybody out by day.
   - **Should happen:** No stutter as you walk about.
 
