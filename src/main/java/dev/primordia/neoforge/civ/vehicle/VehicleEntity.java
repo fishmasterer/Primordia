@@ -472,7 +472,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         player.startRiding(this);
         if (getFirstPassenger() == player) dev.primordia.neoforge.civ.Anthems.horn(this);
-        if (getFirstPassenger() == player && !VehicleRules.canDrive(design, player.getBbHeight()))
+        if (getFirstPassenger() == player && !VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(player)))
             Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
         else if (getFirstPassenger() == player && sails())
             Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", net.minecraft.network.chat.Component.keybind("key.jump"));
@@ -609,7 +609,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     protected void tickRidden(Player p, Vec3 in) {
         boolean rolls = railed() && getDeltaMovement().horizontalDistanceSqr() > 1e-4; // the rails steer it
-        if (knockedOut() || !VehicleRules.canDrive(design, p.getBbHeight())) return;
+        if (knockedOut() || !VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p))) return;
         if (!isControlledByLocalInstance()) { // the server hears from its pilot's game where it heads
             yBodyRot = yHeadRot = getYRot();
             p.setYBodyRot(getYRot());
@@ -649,13 +649,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (railCar) ground = sampleGround();
         double target = 0;
         if (knockedOut()) target = 0;
-        else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
+        else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p))) {
             double perTick = VehicleRules.speedOn(design, ground) / 20.0;
             if (sails()) target = perTick * Handling.underSail(entityData.get(DATA_SAIL), input.z, rowed());
             else if (input.z > 0) target = perTick;
             else if (input.z < 0) target = -perTick * Handling.BACK;
         } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
-                && driver() instanceof LivingEntity d && !(d instanceof Player) && VehicleRules.canDrive(design, d.getBbHeight())) {
+                && driver() instanceof LivingEntity d && !(d instanceof Player) && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(d))) {
             target = VehicleRules.speedOn(design, ground) / 20.0 * crewThrottle();
         }
         float yaw = getYRot() * Mth.DEG_TO_RAD;
@@ -847,7 +847,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** One tick in the air, or of leaving the ground. Returns false for one that stays on it. */
     private boolean fly(Vec3 input) {
-        boolean helm = getControllingPassenger() instanceof Player p && !knockedOut() && VehicleRules.canDrive(design, p.getBbHeight());
+        boolean helm = getControllingPassenger() instanceof Player p && !knockedOut() && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p));
         boolean storm = level().isThundering(), closed = AirRules.shut(shut, getX(), getZ());
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), v = getDeltaMovement();
@@ -1052,7 +1052,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** Server: whoever has the helm sets the sails, a crew sails under full, and a boat nobody has the helm of is furled. */
     private void trim() {
-        if (getControllingPassenger() instanceof ServerPlayer p && !knockedOut() && VehicleRules.canDrive(design, p.getBbHeight())) {
+        if (getControllingPassenger() instanceof ServerPlayer p && !knockedOut() && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(p))) {
             int now = sails.tick(p.zza, p.jumping);
             if (now == sail()) return;
             entityData.set(DATA_SAIL, now);

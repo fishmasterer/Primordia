@@ -75,6 +75,9 @@ public final class ElementsClient {
         return !(o instanceof Player) || !o.isInvisible() && !o.isCrouching();
     }
 
+    /** For pictures: the next echo comes now. */
+    static void echoSoon() { untilEcho = 1; }
+
     private static void quiet() {
         echoed.clear();
         showing = 0;

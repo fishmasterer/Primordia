@@ -129,6 +129,11 @@ public final class JournalScenes {
                     step("Eat the right food.", "It fills you up and pays DNA.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), glyph("gem_dna", Spot.ABOVE_LEFT)),
                     step("Herbivores can graze.", "Sneak close to a plant-eating herd.", you(Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("Stay a while.", "The herd takes you in as a friend.", you(Spot.MID), wild(Spot.RIGHT), bar(0.8, Spot.ABOVE_RIGHT)))),
+            new Scene("elements", List.of(
+                    step("Water is hard on a land body.", "Your breath lasts 30 seconds, or 2 minutes with fins.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.RIGHT), bar(0.4, Spot.ABOVE_LEFT)),
+                    step("Grow Gill slits.", "You stay under for good, and still live on land.", you(Spot.LEFT), item("minecraft:water_bucket", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)),
+                    step("The dark hides hunters.", "Any light helps. So do eyes for the night.", you(Spot.LEFT), item("minecraft:torch", Spot.MID), wild(Spot.RIGHT)),
+                    step("Find the parts.", "Fossils in the sea, on shores, in swamps and caves.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)))),
             new Scene("abilities", List.of(
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),

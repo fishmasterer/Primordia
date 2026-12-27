@@ -72,7 +72,7 @@ public final class PlayerElements {
 
     public static boolean on() { return PrimordiaConfig.get(PrimordiaConfig.ELEMENTS); }
 
-    private static boolean relaxed() { return PrimordiaConfig.get(PrimordiaConfig.RELAXED_ELEMENTS); }
+    public static boolean relaxed() { return PrimordiaConfig.get(PrimordiaConfig.RELAXED_ELEMENTS); }
 
     /** A player's body as the elements see it, on either side. */
     public static Elements.Body body(Player p) { return new Elements.Body(Forms.get(p).born(), Forms.abilities(p)); }
@@ -84,11 +84,20 @@ public final class PlayerElements {
 
     /** Runs on the client too, so the bubbles don't jump between the server's word and its own count. */
     private static void breathe(LivingBreatheEvent e) {
+        if (e.getEntity() instanceof CreatureEntity c && !e.canBreathe() && on() && c.isEyeInFluid(FluidTags.WATER)) {
+            hold(e, c.elements().body().breathSeconds(relaxed()));
+            return;
+        }
         if (!(e.getEntity() instanceof Player p) || e.canBreathe() || !p.isEyeInFluid(FluidTags.WATER) || !feels(p)) return;
         int seconds = body(p).breathSeconds(relaxed());
         if (seconds == 0) e.setCanBreathe(true);
-        // The last bubble gone, it drowns at Minecraft's own pace.
-        else if (p.getAirSupply() > 0 && p.tickCount % Elements.breathEvery(seconds) != 0) e.setConsumeAirAmount(0);
+        else hold(e, seconds);
+    }
+
+    /** Makes the breath last so many seconds. The last bubble gone, it drowns at Minecraft's own pace. */
+    private static void hold(LivingBreatheEvent e, int seconds) {
+        LivingEntity who = e.getEntity();
+        if (seconds > 0 && who.getAirSupply() > 0 && who.tickCount % Elements.breathEvery(seconds) != 0) e.setConsumeAirAmount(0);
     }
 
     // ---- wet, dark and glare -------------------------------------------------------------------------------------
@@ -173,7 +182,7 @@ public final class PlayerElements {
         by.values().removeIf(until -> until <= now);
         boolean first = by.put(c.getUUID(), now + Elements.SURPRISE_SECONDS * 20L) == null;
         if (!first) return false;
-        Elements.Body body = new Elements.Body(c.dwelling(), c.abilities());
+        Elements.Body body = c.elements().body();
         return switch (sense(p)) {
             case DARK -> body.seesInDark();
             case GLARE -> body.bearsGlare();

@@ -16,6 +16,7 @@ import java.util.EnumSet;
 public final class HerdFleeGoal extends Goal {
     private final CreatureEntity c;
     private int repath;
+    private static final int TRIES = 4;
 
     public HerdFleeGoal(CreatureEntity c) {
         this.c = c;
@@ -33,7 +34,7 @@ public final class HerdFleeGoal extends Goal {
     public void start() {
         repath = 0;
         Vec3 to = c.foodChain().fleeTo;
-        if (to == null || !c.getNavigation().moveTo(to.x, to.y, to.z, FoodChain.FLEE_SPEED)) away();
+        if (to == null || !c.elements().canStayAt(net.minecraft.core.BlockPos.containing(to)) || !c.getNavigation().moveTo(to.x, to.y, to.z, FoodChain.FLEE_SPEED)) away();
     }
 
     @Override
@@ -59,7 +60,11 @@ public final class HerdFleeGoal extends Goal {
     private void away() {
         LivingEntity threat = c.foodChain().threat();
         if (threat == null) return;
-        Vec3 to = DefaultRandomPos.getPosAway(c, 16, 7, threat.position());
+        Vec3 to = null;
+        for (int i = 0; i < TRIES && to == null; i++) { // not up the beach, nor out to sea
+            to = DefaultRandomPos.getPosAway(c, 16, 7, threat.position());
+            if (to != null && !c.elements().canStayAt(net.minecraft.core.BlockPos.containing(to))) to = null;
+        }
         if (to != null) c.getNavigation().moveTo(to.x, to.y, to.z, FoodChain.FLEE_SPEED);
     }
 }
