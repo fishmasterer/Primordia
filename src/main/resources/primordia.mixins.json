@@ -16,12 +16,15 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "EntityLightMixin",
     "HorizonMixin",
     "InventoryPreviewMixin",
+    "LevelLightMixin",
     "LivingShadowMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
     "TabButtonMixin",
+    "VignetteMixin",
     "WorldListEntryMixin"
   ],
   "injectors": {
