@@ -12,7 +12,8 @@ import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=atlas}: a town founded in fresh, natural land, a walk to three of its rival cities, one of them won, and
- * then the Atlas: as it opens, dragged and zoomed with the game's own mouse input, a city's card and the key.
+ * then the Atlas: as it opens, dragged and zoomed with the game's own mouse input, beside a city, in the smallest window,
+ * with its wars, and from as far off as it goes.
  */
 final class AtlasShots {
     private AtlasShots() {}
@@ -38,29 +39,50 @@ final class AtlasShots {
         }
         if (tick == walked) server(mc, AtlasShots::win);
         if (tick == walked + 20) server(mc, Atlas::open);
-        if (tick == walked + 50) DevShots.shot(mc, "atlas-1-open");
-        if (!(mc.screen instanceof AtlasScreen s)) {
+        if (tick > walked + 20 && !(mc.screen instanceof AtlasScreen)) {
             if (tick > walked + 200) mc.stop();
             return;
         }
+        int t = tick - walked;
+        if (t < 100) return;
+        AtlasScreen s = (AtlasScreen) mc.screen;
         double x = s.width / 2.0, y = s.height / 2.0;
-        if (tick == walked + 60) for (int i = 0; i < 3; i++) s.mouseScrolled(x, y, 0, 1);
-        if (tick == walked + 65) {
-            s.mouseClicked(x, y, 0);
-            s.mouseDragged(x - 40, y - 20, 0, -40, -20);
-            s.mouseReleased(x - 40, y - 20, 0);
+        switch (t) {
+            case 100 -> DevShots.shot(mc, "atlas-1-open");
+            case 105 -> { for (int i = 0; i < 4; i++) s.mouseScrolled(x, y, 0, 1); }
+            case 125 -> {
+                s.mouseClicked(x, y, 0);
+                s.mouseDragged(x - 40, y - 20, 0, -40, -20);
+                s.mouseReleased(x - 40, y - 20, 0);
+            }
+            case 170 -> DevShots.shot(mc, "atlas-2-closer");
+            case 175 -> s.show(true);
+            case 250 -> DevShots.shot(mc, "atlas-3-beside");
+            case 255 -> small(mc, true);
+            case 290 -> DevShots.shot(mc, "atlas-4-beside-small");
+            case 295 -> s.show(false);
+            case 340 -> DevShots.shot(mc, "atlas-5-small");
+            case 345 -> small(mc, false);
+            case 350 -> server(mc, p -> {
+                WarMaps.pin(p, p.getBlockX() + 150, p.getBlockZ() - 120, "Siege here at dusk");
+                Atlas.open(p, true);
+            });
+            case 420 -> DevShots.shot(mc, "atlas-6-war");
+            case 425 -> { for (int i = 0; i < 12; i++) s.mouseScrolled(x, y, 0, -1); }
+            case 500 -> DevShots.shot(mc, "atlas-7-far");
+            case 505 -> {
+                org.slf4j.LoggerFactory.getLogger("Primordia").info("Shots: the Atlas at {} frames a second", mc.getFps());
+                mc.stop();
+            }
+            default -> {}
         }
-        if (tick == walked + 80) DevShots.shot(mc, "atlas-2-zoomed");
-        if (tick == walked + 85) s.show(true);
-        if (tick == walked + 100) DevShots.shot(mc, "atlas-3-card");
-        if (tick == walked + 105) s.show(false);
-        if (tick == walked + 120) DevShots.shot(mc, "atlas-4-key");
-        if (tick == walked + 125) server(mc, p -> {
-            WarMaps.pin(p, p.getBlockX() + 150, p.getBlockZ() - 120, "Siege here at dusk");
-            Atlas.open(p, true);
-        });
-        if (tick == walked + 145) DevShots.shot(mc, "atlas-5-war");
-        if (tick == walked + 150) mc.stop();
+    }
+
+    /** The smallest window there is, and back. */
+    private static void small(Minecraft mc, boolean on) {
+        mc.getWindow().setWindowed(on ? 640 : 1280, on ? 480 : 720);
+        mc.options.guiScale().set(on ? 2 : 3);
+        mc.resizeDisplay();
     }
 
     /** Eight steps out to each of the first three cities. */

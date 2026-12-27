@@ -2,7 +2,7 @@ package dev.primordia.neoforge.network;
 
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.core.civ.rival.AtlasLand;
-import dev.primordia.core.civ.rival.AtlasPainter;
+import dev.primordia.core.civ.rival.atlas.Realm;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,7 +21,7 @@ import java.util.function.Function;
 public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
                                List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes, List<Wreck> wrecks,
-                               List<AtlasPainter.Realm> realms, AtlasLand.Grid land, List<String> sheet,
+                               List<Realm> realms, AtlasLand.Grid land, List<String> sheet,
                                War war, boolean onWar)
         implements CustomPacketPayload {
     public static final Type<OpenAtlasPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_atlas"));
@@ -252,7 +252,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
                 buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readInt(), buf.readInt()));
         List<TribeMark> tribes = list(b, buf -> new TribeMark(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(512)));
         List<Wreck> wrecks = list(b, buf -> new Wreck(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(512)));
-        List<AtlasPainter.Realm> realms = list(b, buf -> new AtlasPainter.Realm(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
+        List<Realm> realms = list(b, buf -> new Realm(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
         AtlasLand.Grid land = AtlasLand.Grid.unpack(b.readInt(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readByteArray());
         List<String> sheet = list(b, bb -> bb.readUtf(512));
         War war = new War(list(b, buf -> new Nation(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), list(buf, bb -> bb.readUtf(512)))),

@@ -197,15 +197,15 @@ public final class Atlas {
      * The nations whose borders the map draws: the town with every city that answers to it, other towns it has met with
      * theirs, and each civilization or city alone. Only met cities show one, so a border gives no rumour away.
      */
-    static List<dev.primordia.core.civ.rival.AtlasPainter.Realm> realms(net.minecraft.server.MinecraftServer server, Town t, String dim) {
+    static List<dev.primordia.core.civ.rival.atlas.Realm> realms(net.minecraft.server.MinecraftServer server, Town t, String dim) {
         RivalCityData data = RivalCityData.get(server);
         TownSavedData towns = TownSavedData.get(server);
         long online = towns.onlineDays(t.id());
         Map<UUID, Integer> numbers = new HashMap<>();
-        List<dev.primordia.core.civ.rival.AtlasPainter.Realm> out = new ArrayList<>();
+        List<dev.primordia.core.civ.rival.atlas.Realm> out = new ArrayList<>();
         List<Town> halls = new ArrayList<>(List.of(t));
         for (UUID other : data.metTowns(t.id())) towns.get(other).filter(o -> o.hall().dim().equals(dim)).ifPresent(halls::add);
-        for (Town h : halls) out.add(new dev.primordia.core.civ.rival.AtlasPainter.Realm(h.hall().x(), h.hall().z(),
+        for (Town h : halls) out.add(new dev.primordia.core.civ.rival.atlas.Realm(h.hall().x(), h.hall().z(),
                 dev.primordia.core.civ.rival.AtlasLand.reach("city"), numbers.computeIfAbsent(h.id(), k -> numbers.size()), colour(server, h)));
         for (UUID id : data.citiesOf(t.id())) {
             Optional<RivalCity> found = data.get(id).filter(c -> c.dim().equals(dim));
@@ -218,7 +218,7 @@ public final class Atlas {
                 nation = holder.get().id();
                 colour = colour(server, holder.get());
             }
-            out.add(new dev.primordia.core.civ.rival.AtlasPainter.Realm(c.x(), c.z(), dev.primordia.core.civ.rival.AtlasLand.reach(c.size().displayName.toLowerCase()),
+            out.add(new dev.primordia.core.civ.rival.atlas.Realm(c.x(), c.z(), dev.primordia.core.civ.rival.AtlasLand.reach(c.size().displayName.toLowerCase()),
                     numbers.computeIfAbsent(nation, k -> numbers.size()), colour));
         }
         return out;

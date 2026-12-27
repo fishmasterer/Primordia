@@ -167,6 +167,33 @@ public final class AtlasView {
         return "Belongs to " + city + ", " + size + (size == 1 ? " member." : " members.") + (gives.isEmpty() ? " It has nothing to give now." : " Brings it food and " + gives + ".");
     }
 
+    // ---- close by a city ---------------------------------------------------------------------------------------------
+
+    /** What a city is in one line: "A village of 24, under Aurmark". */
+    public static String who(String size, int people, String under) {
+        return "A " + size.toLowerCase(java.util.Locale.ROOT) + " of " + people + (under.isEmpty() ? "" : ", under " + under);
+    }
+
+    public static String guards(int many) { return many == 0 ? "No guards" : many + (many == 1 ? " guard" : " guards"); }
+
+    /** Its garrison as it looks from outside. */
+    public static String garrison(String strength) { return cap(strength) + " garrison"; }
+
+    /** What fills a bar next, short enough to stand under it. */
+    public static String next(Bar bar, CityStanding s, int people) {
+        return switch (bar) {
+            case TRADE -> s.progress(TradeRoute.ROUTE, TradeRoute.OPEN) <= 0 ? "Open a route at its market"
+                    : s.progress(TradeRoute.ROUTE, TradeContracts.TIER) > 0 ? "A contract waits at its market" : "Deliver crates to its market";
+            case SWAY -> s.bar(Bar.SWAY) <= 0 ? "Preach there, or hold a festival" : PreachRules.citizens(s.bar(Bar.SWAY), people) + " of its " + people + " lean to you";
+            case FORCE -> s.progress(FORCE, SIEGE) > 0 ? "Your siege is declared" : "Plant a War Banner at its gate";
+        };
+    }
+
+    /** Why its bars stop short. */
+    public static String limit(int cap, int relation) {
+        return "Stops at " + cap + (relation <= RivalCityRules.HOSTILE ? " while it is Hostile" : " while another town holds it");
+    }
+
     /** The three bars in one line: "Trade 40, Influence 10, Force 0". */
     public static String bars(Bars bars) {
         List<String> parts = new ArrayList<>();
