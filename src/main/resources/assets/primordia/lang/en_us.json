@@ -685,7 +685,7 @@
   "primordia.ui.after_battle.done": "Done",
   "primordia.ui.after_battle.party": "Party",
   "primordia.ui.after_battle.won": "What you won",
-  "primordia.ui.after_battle.money": "Town fund",
+  "primordia.ui.after_battle.money": "To %s's fund",
   "primordia.ui.after_battle.food": "Food",
   "primordia.ui.after_battle.lost": "Lost",
   "primordia.ui.after_battle.foes": "Foes fallen",

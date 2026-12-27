@@ -160,7 +160,7 @@ public final class AfterBattleScreen extends Screen {
     private void brought(GuiGraphics g, Tidepool.Rect c) {
         T.heading(g, font, Tidepool.fitTitle(font, Tidepool.tr("after_battle.won"), c.w()), c.x(), c.y(), c.w());
         int half = c.w() / 2;
-        stat(g, c.x(), c.y() + HEADS, half, "money", "+" + Tidepool.number(view.money()), PartyKit.ADDED, () -> List.of(Tidepool.tr("after_battle.money.what", view.town())));
+        hovers.add(new Hover(PartyKit.stat(g, font, c.x(), c.y() + HEADS, half, Tidepool.tr("after_battle.money", view.town()), "+" + Tidepool.number(view.money()), PartyKit.ADDED), () -> List.of(Tidepool.tr("after_battle.money.what", view.town()))));
         stat(g, c.x() + half, c.y() + HEADS, half + 2, "food", "+" + view.food(), PartyKit.ADDED, () -> List.of(Tidepool.tr("after_battle.food.what")));
         List<Squad> all = captives();
         int fits = fits(true), top = top(true);
