@@ -1,5 +1,9 @@
 package dev.primordia.core.weapon;
 
+import dev.primordia.core.weapon.Piece.Family;
+import dev.primordia.core.weapon.Piece.Slot;
+import dev.primordia.core.weapon.Piece.Way;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -37,10 +41,21 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
 
     // ---- what is known ------------------------------------------------------------------------------------------
 
-    public boolean knows(Piece p) { return points.getOrDefault(p, 0.0) >= CarvingRules.needed(p); }
+    public boolean knows(Piece p) { return points.getOrDefault(p, 0.0) >= needed(p); }
+
+    /** Points it takes this player to learn a piece: fewer once they have learned the one in its place in another family. */
+    public double needed(Piece p) { return needed(points, p); }
+
+    private static double needed(Map<Piece, Double> points, Piece p) {
+        double full = CarvingRules.needed(p);
+        if (full == 0 || p.slot == Slot.BLADE) return full;
+        // Only one learned in full counts, so that two halves never make each other whole.
+        for (Family f : Family.values()) if (f != p.family && points.getOrDefault(p.at(f, p.tier), 0.0) >= full) return full * CarvingRules.SHARED;
+        return full;
+    }
 
     /** 0 to 1. */
-    public double learned(Piece p) { return knows(p) ? 1 : points.getOrDefault(p, 0.0) / CarvingRules.needed(p); }
+    public double learned(Piece p) { return knows(p) ? 1 : points.getOrDefault(p, 0.0) / needed(p); }
 
     public Set<Piece> known() {
         Set<Piece> out = EnumSet.noneOf(Piece.class);
@@ -50,7 +65,7 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
 
     /**
      * After learning {@code gained} points: they go to a piece of {@code from} it doesn't know, the blade first, and what is left over, or all of
-     * it when it knows them all, to one of the lowest tier it hasn't finished. Nothing over {@code openTier} is learned yet.
+     * it when it knows them all, to one of the same family and the lowest tier it hasn't finished. Nothing over {@code openTier} is learned yet.
      */
     private WeaponBook learn(double gained, Design from, int openTier, RandomGenerator random) {
         Map<Piece, Double> now = new EnumMap<>(Piece.class);
@@ -59,15 +74,15 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
         while (left > 1e-9) {
             Piece p = next(now, from, openTier, random);
             if (p == null) break;
-            double had = now.getOrDefault(p, 0.0), takes = Math.min(left, CarvingRules.needed(p) - had);
-            now.put(p, takes < left ? CarvingRules.needed(p) : had + takes);
+            double had = now.getOrDefault(p, 0.0), needs = needed(now, p), takes = Math.min(left, needs - had);
+            now.put(p, takes < left ? needs : had + takes);
             left -= takes;
         }
         return new WeaponBook(now, CarvingRules.skillAfter(skill, gained), stamina, weapons, designs);
     }
 
     private static Piece next(Map<Piece, Double> points, Design from, int openTier, RandomGenerator random) {
-        List<Piece> open = Arrays.stream(Piece.values()).filter(p -> p.tier <= openTier && points.getOrDefault(p, 0.0) < CarvingRules.needed(p)).toList();
+        List<Piece> open = Arrays.stream(Piece.values()).filter(p -> p.family == from.family() && p.tier <= openTier && points.getOrDefault(p, 0.0) < needed(points, p)).toList();
         for (Piece p : from.pieces()) if (open.contains(p)) return p;
         int lowest = open.stream().mapToInt(p -> p.tier).min().orElse(0);
         List<Piece> of = open.stream().filter(p -> p.tier == lowest).toList();
@@ -131,7 +146,10 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
 
     public Optional<Weapon> weapon(UUID id) { return weapons.stream().filter(w -> w.id().equals(id)).findFirst(); }
 
-    public Optional<Weapon> wornBy(UUID who) { return weapons.stream().filter(w -> w.wearer().filter(who::equals).isPresent()).findFirst(); }
+    /** All a body has on: one for each {@link Way} at most. */
+    public List<Weapon> wornBy(UUID who) { return weapons.stream().filter(w -> w.wearer().filter(who::equals).isPresent()).toList(); }
+
+    public Optional<Weapon> wornBy(UUID who, Way way) { return wornBy(who).stream().filter(w -> w.family().way == way).findFirst(); }
 
     /** With one more, or this one in place of the same weapon as it was. */
     public WeaponBook with(Weapon w) {
@@ -142,10 +160,14 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
 
     public WeaponBook without(UUID id) { return withWeapons(weapons.stream().filter(w -> !w.id().equals(id)).toList()); }
 
-    /** {@code who} wears this one now, and nothing else. A weapon someone else wore comes off them. */
-    public WeaponBook wear(UUID id, UUID who) {
-        if (weapon(id).isEmpty()) return this;
-        return each(w -> w.id().equals(id) ? w.wornBy(who) : w.wearer().filter(who::equals).isPresent() ? w.wornBy(null) : w);
+    /**
+     * {@code who} wears this one now, in place of any other for the same {@link Way}, or of all others when they may have only {@code one}, as a
+     * companion may. A weapon someone else wore comes off them.
+     */
+    public WeaponBook wear(UUID id, UUID who, boolean one) {
+        Weapon on = weapon(id).orElse(null);
+        if (on == null) return this;
+        return each(w -> w.id().equals(id) ? w.wornBy(who) : w.wearer().filter(who::equals).isPresent() && (one || w.family().way == on.family().way) ? w.wornBy(null) : w);
     }
 
     /** Whatever {@code who} wore is only kept now. */

@@ -9,7 +9,7 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 - **Money:** a fifth of the recruit prices of the foes who fell (`MONEY`), dead or knocked out, before the money scale. It goes to the town's
   fund as the fight ends. Those who ran took theirs with them.
 - **Captives:** half of the knocked out are caught (`docs/captives.md`).
-- **Weapons:** one for every 8 beaten, 6 at most, of a tier that fits who carried them (`CarvingRules.spoils`).
+- **Weapons:** one for every 8 beaten, 6 at most, of a tier that fits who carried them, mostly of a kind the leader's body can wear (`CarvingRules.spoils`).
 - **Food:** 2 for each who fell (`FOOD`).
 - **Goods:** the good the beaten city is known for, one for every 2 who fell (`GOODS`).
 - **Not** from an army made up to try a battle, and between two players only captives change hands, so that nothing is made from nothing.
@@ -34,8 +34,8 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 - **The view** glides from all of it to the captives, then to the spoils. It is drawn at about half the player's GUI scale.
 - **The screens:** what is there on the left, what is taken on the right, and in the world between them the picked captive, or the spoils on
   the ground. A click picks, the arrow or
-  a second click moves one, Shift 5, Ctrl all. Pointing at a weapon compares it with what
-  the player fights with now.
+  a second click moves one, Shift 5, Ctrl all. Pointing at a weapon compares it with the one
+  the player wears for the same way of attacking (`WeaponCompare`, as at a market).
 - The choice goes to the server in one message as the last screen closes, and it is held to the same rules there. One that breaks them gets the best load.
 
 Tests: `GarrisonGameTests.aWonFieldIsChosenFrom`, `captivesAreTakenHeldAndSold`. Pictures: `./gradlew runClient -Pshots=won`.
