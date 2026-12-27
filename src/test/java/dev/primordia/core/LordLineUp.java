@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.anim.ArmyFlag;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.Cloak;
 import dev.primordia.core.anim.CreatureRig;
@@ -29,6 +30,8 @@ import java.util.List;
 public final class LordLineUp {
     private static final PartLookup PARTS = TroopParts.with(RealParts.PARTS);
     private static final double PHASE = Double.parseDouble(System.getProperty("phase", "0")), MOVING = Double.parseDouble(System.getProperty("moving", "0")), ROLL = Double.parseDouble(System.getProperty("roll", "0"));
+    /** The number on an army's flag that each of them carries, or none. */
+    private static final int FLAG = Integer.getInteger("flag", 0);
     static final double LORD = 1.2, RULER = 1.4;
 
     private record Group(List<OrientedBox> boxes, Img skin) {}
@@ -106,6 +109,13 @@ public final class LordLineUp {
             Cloak cloak = Cloak.cut(stands, plain.subList(0, look.bodyBoxes()), plain, size);
             out.add(new Group(turned(cloak.cloth(now, still, size, Boolean.getBoolean("far")), size, yaw), tint(LookPreview.png("/assets/primordia/textures/entity/cloak.png"), muted(colour))));
             for (OrientedBox b : cloak.clasp(now, size)) out.add(new Group(turned(List.of(flat(b)), size, yaw), plain(b.paint() == OrientedBox.Paint.ACCENT ? 0xC79A45 : mix(muted(colour), 0, 0.35))));
+        }
+        if (FLAG > 0) {
+            CreatureRig.Pose stands = rig.pose(rest, CreatureRig.FLAT), now = rig.pose(still, CreatureRig.FLAT);
+            ArmyFlag flag = ArmyFlag.cut(stands, look.mesh(PARTS, rig, stands, rest, 0, FaceInput.NONE).boxes(), look.bodyBoxes(), size);
+            for (OrientedBox b : flag.pole(now, size, noble)) out.add(new Group(turned(List.of(flat(b)), size, yaw), plain(ArmyFlag.pole(b.paint()))));
+            Vec3 top = BodyMesher.rotate(flag.top(now, size), Vec3.UP, Math.toRadians(yaw)).scale(size);
+            for (OrientedBox b : ArmyFlag.cloth(FLAG, 0)) out.add(new Group(List.of(flat(new OrientedBox(b.center().add(top), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz(), b.paint()))), plain(ArmyFlag.cloth(colour, b.paint()))));
         }
         if (!s[2].equals("-")) out.add(new Group(turned(held(s[2], BodyMesher.holdPoint(on, PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), KinWear.toolSize(on.maxRadius()) * 1.25), size, yaw),
                 LookPreview.png("/assets/primordia/textures/item/tribe_tools.png")));

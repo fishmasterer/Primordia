@@ -333,7 +333,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
         }
         boolean cloaked = entity instanceof CreatureEntity c && cloak(c, genome, rig, pose, motion, tier, look, scale, last, buffers, packedLight, overlay);
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, rig, pose, scale, cloaked, last, buffers, packedLight);
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, genome, rig, look, pose, scale, cloaked, last, buffers, packedLight);
         if (entity instanceof net.minecraft.world.entity.LivingEntity living && !cloaked) {
             ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
             if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
@@ -373,12 +373,22 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         return true;
     }
 
+    /** Each body's belt for an army's flag, fitted once. Render thread only. */
+    private static final java.util.Map<CreatureRig, dev.primordia.core.anim.ArmyFlag> FLAGS = new java.util.WeakHashMap<>();
+
     /** The army's flag: its pole on the body, and the cloth turned to whoever looks, so that the number reads from every side. */
-    private static void armyFlag(CreatureEntity c, CreatureRig rig, CreatureRig.Pose pose, float scale, boolean cloaked, PoseStack.Pose body, MultiBufferSource buffers, int light) {
+    private static void armyFlag(CreatureEntity c, Genome genome, CreatureRig rig, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose, float scale, boolean cloaked, PoseStack.Pose body, MultiBufferSource buffers, int light) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
         int none = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
-        for (OrientedBox box : dev.primordia.core.anim.ArmyFlag.pole(rig, pose, scale)) if (!cloaked || box.paint() != OrientedBox.Paint.DETAIL) drawBox(vc, body, box, dev.primordia.core.anim.ArmyFlag.pole(box.paint()), light, none);
-        Vec3 top = dev.primordia.core.anim.ArmyFlag.top(rig, pose, scale);
+        var belt = FLAGS.computeIfAbsent(rig, r -> {
+            var drawn = look == null ? null : look.look();
+            CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
+            CreatureRig.Pose stands = r.pose(rest, CreatureRig.FLAT, drawn == null ? 0 : drawn.lift());
+            List<OrientedBox> all = BodyMesher.build(genome, PARTS, r, stands, rest, 0, drawn, dev.primordia.core.look.FaceInput.NONE);
+            return dev.primordia.core.anim.ArmyFlag.cut(stands, all, drawn == null ? all.size() : drawn.bodyBoxes(), scale);
+        });
+        for (OrientedBox box : belt.pole(pose, scale, cloaked)) drawBox(vc, body, box, dev.primordia.core.anim.ArmyFlag.pole(box.paint()), light, none);
+        Vec3 top = belt.top(pose, scale);
         org.joml.Vector3f at = body.pose().transformPosition(new org.joml.Vector3f((float) top.x(), (float) top.y(), (float) top.z())); // from the camera
         PoseStack flag = new PoseStack();
         flag.translate(at.x, at.y, at.z);

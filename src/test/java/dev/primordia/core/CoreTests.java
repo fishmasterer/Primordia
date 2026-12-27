@@ -232,6 +232,7 @@ public final class CoreTests {
         EyePlacesTests.run();
         SeaFaceTests.run();
         FaceClearTests.run();
+        ArmyFlagTests.run();
         dev.primordia.core.fx.FxTests.run(CoreTests::check);
         VoiceTests.run();
         PlacesTests.run();
