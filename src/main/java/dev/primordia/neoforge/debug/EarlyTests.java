@@ -165,10 +165,12 @@ final class EarlyTests {
         return n == 0 ? NO + "there is no room for them here" : n + " wild " + design.name() + " are in front of you";
     }
 
-    /** One of the wild's events, round the player now. */
     /** What {@link #find} puts down: the finds of the sea and the caves, and the cave apex's hall with nobody in it. */
     static final List<String> FINDS = java.util.stream.Stream.concat(java.util.Arrays.stream(HomeFinds.Kind.values())
             .filter(k -> k.layer != HomeFinds.Layer.LAND).map(HomeFinds.Kind::id), java.util.stream.Stream.of("hall")).toList();
+
+    /** What a flat world says: it has no rock to hold a cave. */
+    static final String THIN = "the rock is too thin here. A flat world has no caves, so use an ordinary one";
 
     /** Puts a find on the sea floor under the player, or in the rock under them, and them inside it. */
     static String find(ServerPlayer p, String what) {
@@ -185,7 +187,7 @@ final class EarlyTests {
             return "On the sea floor under you";
         }
         int floor = ground - HomeFinds.CAVE_COVER - 2;
-        if (floor < level.getMinBuildHeight() + 8) return SpaceTests.NO + "the rock is too thin here";
+        if (floor < level.getMinBuildHeight() + 8) return SpaceTests.NO + THIN;
         BlockPos at = new BlockPos(x, floor, z);
         if (kind.isPresent()) HomeFindsWorld.placeForTest(level, kind.get(), at, 0);
         else at = dev.primordia.neoforge.progress.Arenas.forTestsHall(level, at).above();
@@ -194,6 +196,7 @@ final class EarlyTests {
         return "In the rock under where you stood";
     }
 
+    /** One of the wild's events, round the player now. */
     static String event(ServerPlayer p, String what) {
         if (!EVENTS.contains(what)) return NO + "use one of " + String.join(", ", EVENTS);
         WildEventKind kind = WildEventKind.valueOf(what.toUpperCase(Locale.ROOT));
