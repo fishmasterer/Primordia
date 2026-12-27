@@ -243,7 +243,8 @@ public final class YardView {
         if (on() && e.usedConfiguredFov()) e.setFOV(Mth.lerp(gone(), e.getFOV(), PadCamera.FOV));
     }
 
-    @SubscribeEvent
+    /** Before PlayerFormClient, which draws a creature's own limb in the hand's place. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hand(RenderHandEvent e) {
         if (on()) e.setCanceled(true);
     }

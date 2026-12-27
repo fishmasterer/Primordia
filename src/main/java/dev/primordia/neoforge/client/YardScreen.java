@@ -501,8 +501,14 @@ public class YardScreen extends Screen implements YardView.Over {
         y += 3 * YardDraw.LINE + 4;
         Map<String, Integer> cost = cost(i);
         if (cost.isEmpty()) return null;
-        f.say(YardDraw.text(Tidepool.tr("vehicle.yard.costs")), x, y, YardDraw.SOFT, 0);
-        return YardDraw.cost(f, open, cost, x, y + 11, Math.clamp((int) (w * 0.45 / YardDraw.ITEM), 2, 4), false, mx, my);
+        int across = Math.clamp((int) (w * 0.45 / YardDraw.ITEM), 2, 4);
+        boolean right = y + 11 + YardDraw.ITEMS * ((cost.size() + across - 1) / across) > foot() - 2; // it says so much that they go under the words at the right
+        if (right) {
+            x = w - YardDraw.EDGE;
+            y = words.isEmpty() ? 34 : words.getLast().top() + YardDraw.WORD + 3;
+        }
+        f.say(YardDraw.text(Tidepool.tr("vehicle.yard.costs")), x, y, YardDraw.SOFT, right ? 1 : 0);
+        return YardDraw.cost(f, open, cost, x, y + 11, across, right, mx, my);
     }
 
     /** How one of the town's vehicles stands, or where a design is from. */
