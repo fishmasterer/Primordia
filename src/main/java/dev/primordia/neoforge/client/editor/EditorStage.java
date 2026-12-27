@@ -637,7 +637,7 @@ public final class EditorStage {
         }
     }
 
-    private static void corner(BufferBuilder b, Matrix4f view, OrientedBox box, int face, int corner, int k, CreatureLooks.Entry look, int argb) {
+    static void corner(BufferBuilder b, Matrix4f view, OrientedBox box, int face, int corner, int k, CreatureLooks.Entry look, int argb) {
         Vec3 c = box.corner(corner);
         float u = k == 1 || k == 2 ? 1 : 0, v = k >= 2 ? 1 : 0;
         if (box.skin() != null) {
@@ -784,11 +784,11 @@ public final class EditorStage {
 
     // ---- drawing helpers ---------------------------------------------------------------------------------------
 
-    private static BufferBuilder begin() {
+    static BufferBuilder begin() {
         return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
-    private static void end(BufferBuilder b) {
+    static void end(BufferBuilder b) {
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }

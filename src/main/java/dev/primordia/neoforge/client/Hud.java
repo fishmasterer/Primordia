@@ -221,7 +221,7 @@ public final class Hud {
         f.alpha(alpha);
         f.bar(6, x + 16, y + 10, PACK_BAR, hurt ? Fine.THEM : Fine.YOU, HudAnim.of("hp:" + m.entityId(), hp).shown());
         var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
-        if (entity instanceof CreatureEntity c && c.genome().isPresent()) f.medal(FaceStills.Who.of(TroopLooks.of(c).genome()), x, y, false);
+        if (entity instanceof CreatureEntity c && c.genome().isPresent()) f.medal(FaceStills.Who.of(TroopLooks.of(c).face()), x, y, false);
         else {
             f.sprite("ring_us", x, y, 38, 40);
             f.icon("parts", x + 6, y + 6);
@@ -493,7 +493,7 @@ public final class Hud {
             var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
             if (m.downed()) Tidepool.icon(g, "downed", mx + 8, y + 8);
             else if (entity instanceof CreatureEntity c && c.genome().isPresent())
-                CreaturePortrait.draw(g, TroopLooks.of(c).genome(), mx + 4, y + 4, mx + 20, y + 20, CreaturePortrait.FRONT, 10, false,
+                CreaturePortrait.draw(g, TroopLooks.of(c).face(), mx + 4, y + 4, mx + 20, y + 20, CreaturePortrait.FRONT, 10, false,
                         new FaceInput(0, 0, c.getId(), false, false));
             else Tidepool.glyph(g, "pack", mx + 4, y + 4);
             Tidepool.medallionRim(g, mx, y, m.downed());

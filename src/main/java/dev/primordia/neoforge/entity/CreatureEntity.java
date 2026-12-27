@@ -303,6 +303,8 @@ public class CreatureEntity extends TamableAnimal {
     /** That weapon (server). Its owner's book is what counts; this is what it said when last asked. */
     private Optional<dev.primordia.core.weapon.Weapon> weapon = Optional.empty();
     private static final EntityDataAccessor<Integer> SQUAD_MARKS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /** What a tribe's kin or a rival's people wear ({@link dev.primordia.core.look.Dress#pack}), 0 for nothing: only a look. */
+    private static final EntityDataAccessor<Integer> DRESS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** How many march behind the flag it carries; 0 for no flag. */
     private static final EntityDataAccessor<Integer> ARMY_FLAG = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /**
@@ -316,6 +318,7 @@ public class CreatureEntity extends TamableAnimal {
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** Where the given name is saved on the entity's tag. */
     public static final String TAG_GIVEN_NAME = "PrimordiaGivenName";
+    private static final String TAG_DRESS = "PrimordiaDress";
     /** The longest name a player may give. */
     public static final int MAX_GIVEN_NAME = 24;
     /** An apex's health bar, shown to players nearby. */
@@ -360,6 +363,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(TRAINING, 0);
         builder.define(WEAPON, "");
         builder.define(SQUAD_MARKS, 0);
+        builder.define(DRESS, 0);
         builder.define(ARMY_FLAG, 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
@@ -443,6 +447,25 @@ public class CreatureEntity extends TamableAnimal {
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
     }
 
+    /** Whose copy this is, for one that only stands in for it in a fight, and the player the original belongs to. */
+    public record StandsFor(java.util.UUID id, java.util.UUID owner) {}
+
+    @Nullable private StandsFor standsFor;
+
+    /**
+     * Makes this a copy of someone for one fight, such as a hero on a battlefield. What is kept by the original's id counts for the copy too, such
+     * as the weapon it wears, and the copy's end changes none of it. Never saved, as a copy isn't.
+     */
+    public void standFor(java.util.UUID original, java.util.UUID owner) {
+        standsFor = new StandsFor(original, owner);
+        dev.primordia.neoforge.weapon.Weapons.refresh(this);
+    }
+
+    public Optional<StandsFor> standsFor() { return Optional.ofNullable(standsFor); }
+
+    /** The id others know this one by: its own, or the original's of a copy. */
+    public java.util.UUID knownAs() { return standsFor == null ? getUUID() : standsFor.id(); }
+
     /** For a weapon that is there to be seen and changes nothing about how it fights. */
     public void showWeaponOnly(dev.primordia.core.weapon.Design d) { entityData.set(WEAPON, d.code()); }
 
@@ -452,10 +475,23 @@ public class CreatureEntity extends TamableAnimal {
         return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
     }
 
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        double less = weapon.map(w -> dev.primordia.neoforge.weapon.WeaponBlows.tooFar(w, target)).orElse(0.0);
+        return super.isWithinMeleeAttackRange(target) && (less == 0 || getAttackBoundingBox().inflate(-less, 0, -less).intersects(target.getHitbox()));
+    }
+
     public int squadMarks() { return entityData.get(SQUAD_MARKS); }
 
     public void setSquadMarks(int marks) {
         if (marks != squadMarks()) entityData.set(SQUAD_MARKS, marks);
+    }
+
+    /** What it wears, packed ({@link dev.primordia.core.look.Dress}); 0 for nothing. */
+    public int dress() { return entityData.get(DRESS); }
+
+    public void setDress(int dress) {
+        if (dress != dress()) entityData.set(DRESS, dress);
     }
 
     public void setTribeTool(String tool) {
@@ -1199,6 +1235,7 @@ public class CreatureEntity extends TamableAnimal {
                 groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT && getServer() != null
                         && dev.primordia.neoforge.tribe.TribeSavedData.get(getServer()).get(o.id()).isPresent()).isPresent());
         if (b.ordinal() != entityData.get(BELONGS)) entityData.set(BELONGS, (byte) b.ordinal());
+        if (b == dev.primordia.core.tribe.Belonging.NONE) setDress(0); // it left its clothes with its tribe
     }
 
     /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
@@ -1271,12 +1308,14 @@ public class CreatureEntity extends TamableAnimal {
         super.addAdditionalSaveData(tag);
         toRecord().write(tag, registryAccess());
         if (!givenName().isEmpty()) tag.putString(TAG_GIVEN_NAME, givenName());
+        if (dress() != 0) tag.putInt(TAG_DRESS, dress());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(GIVEN_NAME, tag.getString(TAG_GIVEN_NAME)); // before the record, whose design shows the name
+        setDress(tag.getInt(TAG_DRESS));
         applyRecord(CreatureRecord.read(tag, registryAccess()));
         // Vanilla read the health while the bond's bonus was still off, and cut it to the lower limit.
         if (tag.contains("Health", 99) && tag.getFloat("Health") > getHealth()) setHealth(tag.getFloat("Health"));

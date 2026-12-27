@@ -19,15 +19,14 @@ import java.util.Map;
  * @param friends      what each of its friends takes off the relation when it pays
  * @param embargoDays  online days a city that agreed doesn't trade with the town's enemy
  * @param embargoPays  what it asks for that
- * @param embargoFree  how likely it is to do it for nothing instead
  * @param enemyDays    online days a named enemy stays named
  * @param enemyThinks  what naming it takes off the relation with it for that long
  * @param enemysFoes   what it adds with its enemies
  * @param stand        how likely one of those is, at least, to stand with the town against it
  */
 public record DemandTuning(double stockShare, double tributeLeast, double tributeMost, double tributeSure, double martial, int sparedDays, int restDays, int tributeSteps, int friends,
-                           int embargoDays, double embargoPays, double embargoFree, int enemyDays, int enemyThinks, int enemysFoes, double stand) {
-    public static final DemandTuning USUAL = new DemandTuning(0.2, 0.3, 0.9, 0.25, 0.6, 3, 6, -1, -5, 5, 2000, 0.5, 6, -20, 10, 0.4);
+                           int embargoDays, double embargoPays, int enemyDays, int enemyThinks, int enemysFoes, double stand) {
+    public static final DemandTuning USUAL = new DemandTuning(0.2, 0.3, 0.9, 0.25, 0.6, 3, 6, -1, -5, 5, 2000, 6, -20, 10, 0.4);
     private static volatile DemandTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -37,7 +36,7 @@ public record DemandTuning(double stockShare, double tributeLeast, double tribut
         DemandTuning t = new DemandTuning(of(left, "stock_share", u.stockShare, 0, 1), of(left, "tribute_least", u.tributeLeast, 0, 1), of(left, "tribute_most", u.tributeMost, 0, 1),
                 of(left, "tribute_sure", u.tributeSure, 0, 0.7), of(left, "martial", u.martial, 0, 1), (int) of(left, "spared_days", u.sparedDays, 0, 1000),
                 (int) of(left, "rest_days", u.restDays, 1, 1000), (int) of(left, "tribute_steps", u.tributeSteps, -20, 0), (int) of(left, "friends", u.friends, -100, 0),
-                (int) of(left, "embargo_days", u.embargoDays, 1, 1000), of(left, "embargo_pays", u.embargoPays, 0, 1e6), of(left, "embargo_free", u.embargoFree, 0, 1),
+                (int) of(left, "embargo_days", u.embargoDays, 1, 1000), of(left, "embargo_pays", u.embargoPays, 0, 1e6),
                 (int) of(left, "enemy_days", u.enemyDays, 1, 1000), (int) of(left, "enemy_thinks", u.enemyThinks, -100, 0), (int) of(left, "enemys_foes", u.enemysFoes, 0, 100),
                 of(left, "stand", u.stand, 0, 1));
         for (String id : left.keySet()) problems.add("unknown demands number " + id);

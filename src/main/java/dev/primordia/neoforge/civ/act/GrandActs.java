@@ -528,7 +528,7 @@ public final class GrandActs {
             case STONEFALL -> {
                 int fell = CityLooks.wreck(server, c.id(), n.whole("stonefall_buildings"));
                 // Half its guards, so a siege that opens tonight still has a fight in it, and no lasting gloom: that is the Dark Sky's.
-                RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(x.withGuards(x.guardBonus(), today + 1, x.guards(today) / 2, x.lastDefeatDay())));
+                RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(x.withHurt(x.guards(today) / 2, today + 1, today)));
                 RivalRoads.recall(c.id());
                 area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), n.get("stonefall_giant")));
                 RivalCities.addRelation(server, c.id(), t.id(), RoadParties.ATTACKED, "you brought Stonefall on it");

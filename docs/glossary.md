@@ -77,6 +77,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
+| Trade rank | How much a player has made in cities' markets, 0 to 4; it shows them more prices and gets them a little more | trading level, reputation |
 | Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
@@ -257,7 +258,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Mark; Aimed fire | The ship your pilot has picked out, and stepping the aim to one of its systems to knock pips out instead of breaking the hull | lock, target |
 | Fighter, Bomber, Raider | The kinds of Corsair ship, after Spore's raids: fighters hunt ships, bombers hit buildings, raiders steal spice | drone, thief |
 | Inside (of a ship); Room | The place behind the bay door that players furnish and that travels with the ship: a room for each cockpit, cabin, hold and so on. `docs/ship-interiors.md` | interior, cabin (that is a module) |
-| Ship door | The bay door, hatch or helm you go through between a ship and its rooms; the screen goes dark for a moment | loading, teleport, portal |
+| Ship door | The bay door, hatch or helm you go through between a ship and its rooms. An open bay door is a doorway you see and walk through; elsewhere the screen goes dark for a moment | loading, teleport, portal |
 | Docking collar; Hatch; Dock | The module that joins two ships, the way through it, and joining them. Not the dry dock, which builds ships | airlock, port |
 | Crew (of a ship) | Who else may fly or rebuild your ship, and the screen that sets it | permissions, access list |
 | Flight check | The Shipyard's list of what stops a ship from flying and what it could do better | validation, problems |

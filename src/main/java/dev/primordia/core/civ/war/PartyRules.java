@@ -6,7 +6,7 @@ import java.util.List;
 public final class PartyRules {
     private PartyRules() {}
 
-    /** The most squads a rival city sends out together. */
+    /** The most full squads' worth of troops a rival city sends out together. */
     public static final int MOST = 3;
     /** Its place moves this often, in ticks. */
     public static final int STEP = 40;
@@ -64,14 +64,15 @@ public final class PartyRules {
         return new double[]{x + Math.cos(way) * go, z + Math.sin(way) * go};
     }
 
-    /** Which squads a city sends to bring this many: its strongest, never more than {@link #MOST}, and one stays at home if it has two. */
+    /** Which squads a city sends to bring this many: its strongest, never more troops than {@link #MOST} full ones have, and one stays at home if it has two. */
     public static List<Squad> sent(List<Squad> garrison, int want, long day) {
         List<Squad> fit = garrison.stream().filter(s -> s.fit(day) > 0)
                 .sorted(java.util.Comparator.comparing(Squad::rank).reversed().thenComparing(s -> -s.fit(day))).toList();
         List<Squad> out = new java.util.ArrayList<>();
         int have = 0;
         for (Squad s : fit) {
-            if (have >= want || out.size() >= Math.min(MOST, Math.max(1, garrison.size() - 1))) break;
+            if (have >= want || out.size() >= Math.max(1, garrison.size() - 1)) break;
+            if (!out.isEmpty() && have + s.fit(day) > MOST * SquadTuning.now().size()) continue;
             out.add(s);
             have += s.fit(day);
         }

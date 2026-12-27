@@ -358,6 +358,7 @@ public final class ShapeScreen extends Screen {
     /** Why the design can't be made now, as the server would say it; "" when it can. */
     private String why() {
         WeaponBook.Bar bar = book().canMake(design, ClientWeapons.openTier());
+        if (bar == WeaponBook.Bar.TIER_CLOSED && design.topTier() >= CarvingRules.CITY_WON_TIER) return tr("bar.tier_closed_4");
         if (bar != WeaponBook.Bar.NONE) return tr("bar." + bar.name().toLowerCase(Locale.ROOT));
         if (minecraft.player.hasInfiniteMaterials()) return "";
         boolean enough = has(Items.CHARCOAL) >= CarvingRules.CHARCOAL;
@@ -617,7 +618,7 @@ public final class ShapeScreen extends Screen {
             g.drawString(font, tr("learned", (int) Math.floor(book().learned(p) * CarvingRules.needed(p)), CarvingRules.needed(p)), tx, y + 28, Hide.TEAL, true);
         }
         List<String> lines = new ArrayList<>();
-        if (p != null && p.tier > ClientWeapons.openTier()) lines.add(tr("bar.tier_closed"));
+        if (p != null && p.tier > ClientWeapons.openTier()) lines.add(tr(p.tier >= CarvingRules.CITY_WON_TIER ? "bar.tier_closed_4" : "bar.tier_closed"));
         else if (w == null) lines.add(tr("no_teacher"));
         else {
             if (step == Step.LEARN) lines.add(tr("has_piece", WeaponDrawing.title(w)));

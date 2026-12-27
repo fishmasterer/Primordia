@@ -37,10 +37,14 @@ public final class SaveCorpus {
     public static final String PROPERTY = "primordia.saveCorpus";
 
     /**
-     * Loads that knowingly drop something that carries no information. Each entry says what it drops; anything else a
+     * Loads that knowingly drop something that carries no information, or that they put elsewhere. Each entry says what it drops; anything else a
      * load drops is a problem.
      */
     private static final java.util.Map<String, java.util.function.Consumer<CompoundTag>> KNOWN_TRIMS = java.util.Map.of(
+            // A city from before squads: its guards who were down are the hurt of the squads it is given (SaveGameTests.oldGarrisonsAreWhoTheyWere).
+            "primordia_rival_cities", tag -> tag.getList("Cities", Tag.TAG_COMPOUND).forEach(t -> {
+                if (t instanceof CompoundTag c && !c.contains("Garrison")) for (String key : List.of("GuardsDown", "GuardsDownUntil")) c.remove(key);
+            }),
             // A town that has no vehicle, design, build or lost vehicle left is saved with empty lists and not read back.
             "primordia_vehicles", tag -> tag.getList("Towns", Tag.TAG_COMPOUND).removeIf(t -> t instanceof CompoundTag c
                     && java.util.stream.Stream.of("Shelf", "Fleet", "Builds", "Lost").allMatch(k -> c.getList(k, Tag.TAG_COMPOUND).isEmpty())));

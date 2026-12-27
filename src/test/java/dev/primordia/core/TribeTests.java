@@ -25,6 +25,7 @@ public final class TribeTests {
     private static final String DIM = "minecraft:overworld";
 
     public static void main(String[] args) {
+        kinDress();
         givenNames();
         kinTalent();
         populationAndFood();
@@ -715,5 +716,34 @@ public final class TribeTests {
         check("a Den alone gives no healer now", dev.primordia.core.tribe.TribeCombatRules.healers(withDens(t, 1)).isEmpty());
         check("the healers are the members in the Healer job",
                 dev.primordia.core.tribe.TribeCombatRules.healers(t.withRole(younger, "healer")).equals(java.util.List.of(younger)));
+    }
+
+    /** What kin wear: it survives the network, stands out on any hide, grows with practice, and every piece of it has its art. */
+    static void kinDress() {
+        boolean same = true, seen = true;
+        for (var j : dev.primordia.core.look.Dress.Job.values())
+            for (int skill = 0; skill <= 3; skill++) {
+                var d = dev.primordia.core.look.Dress.unpack(dev.primordia.core.look.Dress.pack(j, skill, skill == 2, 0xF9801D), 0x5E7C16);
+                same &= j == dev.primordia.core.look.Dress.Job.NONE ? !d.on() : d.job() == j && d.skill() == skill && d.war() == (skill == 2) && Math.abs((d.cloth() >> 16) - 0xF9) < 8;
+            }
+        check("a dress is the same after the network", same);
+        for (int hide : new int[]{0xFFFFFF, 0x000000, 0x5E7C16, 0xB02E26, 0xF9D02A, 0x808080, 0x3C44AA})
+            for (int tribe : new int[]{hide, 0x808080, 0x169C9C}) seen &= apart(hide, dev.primordia.core.look.Dress.of(dev.primordia.core.look.Dress.Job.HUNTER, 1, false, tribe, hide).paint()) > 90;
+        check("paint shows on any hide", seen);
+        long day = 24_000;
+        check("marks of skill come with practice", dev.primordia.core.tribe.KinTalent.marks(0) == 0 && dev.primordia.core.tribe.KinTalent.marks(day) == 1
+                && dev.primordia.core.tribe.KinTalent.marks(3 * day) == 2 && dev.primordia.core.tribe.KinTalent.marks(5 * day) == 3);
+        check("a job nobody sewed clothes for is dressed plainly", dev.primordia.core.look.Dress.Job.of("musician") == dev.primordia.core.look.Dress.Job.PLAIN);
+        String bare = "";
+        var parts = dev.primordia.core.look.TroopParts.with(RealParts.PARTS);
+        for (String id : dev.primordia.core.look.KinWear.ids()) if (parts.get(id).isEmpty()) bare += id + " ";
+        check("every worn piece is a part" + (bare.isEmpty() ? "" : ": not " + bare), bare.isEmpty());
+        var g = RealParts.species(51, 4, 0);
+        var look = dev.primordia.core.look.KinWear.dressed(g, dev.primordia.core.look.Dress.of(dev.primordia.core.look.Dress.Job.GUARD, 3, true, 0x169C9C, g.paint().base()));
+        check("dressing leaves the body's own parts first, and the genome alone", look.genome().parts().subList(0, g.parts().size()).equals(g.parts()) && look.genome().parts().size() > g.parts().size());
+    }
+
+    private static int apart(int a, int b) {
+        return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
     }
 }

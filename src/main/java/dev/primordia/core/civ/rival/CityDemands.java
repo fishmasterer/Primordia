@@ -22,8 +22,6 @@ public final class CityDemands {
     public static final String GRUDGE = "grudge";
     /** Progress by the city that speaks for the other side: the online day until which this city doesn't trade with it. */
     public static final String EMBARGO = "embargo";
-    /** The day a city named its price for that, plus one. */
-    public static final String QUOTED = "embargoQuoted";
 
     private static DemandTuning t() {
         return DemandTuning.now();
@@ -90,16 +88,6 @@ public final class CityDemands {
     }
 
     // ---- an embargo ---------------------------------------------------------------------------------------------
-
-    /** The day whose price holds on this one: the day it was named, for as long as an embargo lasts, and then a new one. */
-    public static long quoteDay(int kept, long onlineDay) {
-        return kept > 0 && onlineDay < kept - 1 + t().embargoDays() ? kept - 1 : onlineDay;
-    }
-
-    /** What a city that named its price on this day asks to stop its trade with the town's enemy: nothing one time in two. */
-    public static int embargo(UUID town, UUID city, long onlineDay) {
-        return RivalAims.roll(town, city, -2 * onlineDay - 2, 10000) < t().embargoFree() * 10000 ? 0 : CivTuning.money(t().embargoPays());
-    }
 
     public static int embargoDays() {
         return t().embargoDays();
