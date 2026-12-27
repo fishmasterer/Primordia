@@ -599,7 +599,7 @@ public final class TownLookGameTests {
 
     @GameTest(template = "floor", batch = "town_look_land_savanna", timeoutTicks = 200)
     public static void aCityInTheSavannaDoesTooUnderThatch(GameTestHelper helper) {
-        landCity(helper, 36000, net.minecraft.world.level.biome.Biomes.SAVANNA, "savanna"); // clear of the town ground tests at 28400 and 29200
+        landCity(helper, 56000, net.minecraft.world.level.biome.Biomes.SAVANNA, "savanna"); // thousands of blocks from any other test
     }
 
     @GameTest(template = "floor", batch = "town_look_land_jungle", timeoutTicks = 200)
