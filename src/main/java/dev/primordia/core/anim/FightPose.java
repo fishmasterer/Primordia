@@ -45,7 +45,9 @@ public record FightPose(double[] of, int key) {
         /** Its front feet lifted off the ground, and a hind foot kicked out behind, 0 to 1. */
         FEET, KICK,
         /** A club's tail brought over the back to come down ahead, 0 to 1. */
-        OVER
+        OVER,
+        /** Both arms swung forward and up, the right one further than the left, the elbows folded, and both held out to the sides: radians. */
+        ARMS, SWAY, ELBOW, WIDE
     }
 
     private static final int N = Ch.values().length;
@@ -96,7 +98,7 @@ public record FightPose(double[] of, int key) {
     /** The same pose by {@code k}, all but how far the body turns and its parts work, which go as far as they must. */
     FightPose bolder(double k) {
         double[] out = of.clone();
-        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK && c != Ch.KEEL && c != Ch.FEET && c != Ch.KICK && c != Ch.OVER) out[c.ordinal()] *= k;
+        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK && c != Ch.KEEL && c != Ch.FEET && c != Ch.KICK && c != Ch.OVER && c.compareTo(Ch.ARMS) < 0) out[c.ordinal()] *= k;
         return new FightPose(out, key);
     }
 
@@ -108,7 +110,7 @@ public record FightPose(double[] of, int key) {
     /** The same to the other side. */
     FightPose mirrored() {
         double[] out = of.clone();
-        for (Ch c : new Ch[]{Ch.SPIN, Ch.TWIST, Ch.YAW, Ch.ROLL, Ch.CURL, Ch.KEEL}) out[c.ordinal()] = -out[c.ordinal()];
+        for (Ch c : new Ch[]{Ch.SPIN, Ch.TWIST, Ch.YAW, Ch.ROLL, Ch.CURL, Ch.KEEL, Ch.SWAY}) out[c.ordinal()] = -out[c.ordinal()];
         return new FightPose(out, key);
     }
 
