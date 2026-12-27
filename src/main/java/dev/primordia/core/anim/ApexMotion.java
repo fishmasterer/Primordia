@@ -18,10 +18,10 @@ public final class ApexMotion {
     private ApexMotion() {}
 
     /** One held pose. {@code at} runs from -1, the start of the tell, to 0, the blow, and then on in ticks. */
-    private record Beat(double at, FightPose pose) {}
+    record Beat(double at, FightPose pose) {}
 
     /** @param held it keeps the pose of the blow for as long as the strike lasts, and only then goes on */
-    private record Clip(boolean held, Beat... beats) {
+    record Clip(boolean held, Beat... beats) {
         FightPose at(double t) {
             if (t <= beats[0].at) return beats[0].pose;
             for (int i = 1; i < beats.length; i++) {
@@ -34,9 +34,9 @@ public final class ApexMotion {
         }
     }
 
-    private static Beat beat(double at, Object... v) { return new Beat(at, FightPose.of(v).with(ON, 1)); }
+    static Beat beat(double at, Object... v) { return new Beat(at, FightPose.of(v).with(ON, 1)); }
 
-    private static final Beat READY = new Beat(-1, FightPose.NONE);
+    static final Beat READY = new Beat(-1, FightPose.NONE);
 
     private static Beat over(double at) { return new Beat(at, FightPose.NONE); }
 
@@ -672,6 +672,51 @@ public final class ApexMotion {
                     beat(42, SINK, 0.2, HEAD, 0.2, JAW, 0.3),
                     over(58))));
 
+    /** Goldenreap: sways like grass, and between two sways it has already cut. */
+    private static final Map<Kind, Clip> MANTIS = new EnumMap<>(Map.of(
+            // Folded up tight, then out and back before you see it.
+            Kind.SCYTHE, new Clip(false, READY,
+                    beat(-0.6, LEAN, 0.1, REACH, -0.1, ARMS, 1.5, ELBOW, -1.2, HEAD, 0.1),
+                    beat(-0.2, LEAN, 0.16, REACH, -0.16, ARMS, 1.9, ELBOW, -1.5, HEAD, 0.15, FEET, 0.3),
+                    beat(0, LEAN, -0.22, REACH, 0.3, ARMS, 1.3, ELBOW, 0.3, HEAD, 0.2, JAW, 0.7),
+                    beat(3, LEAN, -0.16, REACH, 0.22, ARMS, 0.7, ELBOW, 0.1, HEAD, 0.2, JAW, 0.4),
+                    beat(8, ARMS, 1.3, ELBOW, -1.1, HEAD, 0.1),
+                    over(16)),
+            // Upright, its scythes swinging across: left, right, left.
+            Kind.MOW, new Clip(false, READY,
+                    beat(-0.6, LEAN, 0.16, ARMS, 1.4, SWAY, -0.4, ELBOW, -0.4, TWIST, 0.12),
+                    beat(-0.15, LEAN, 0.2, ARMS, 1.5, SWAY, -0.8, ELBOW, -0.2, TWIST, 0.25, SPIN, 24, HEAD, 0.1),
+                    beat(0, LEAN, -0.06, REACH, 0.12, ARMS, 1.0, SWAY, 0.5, TWIST, -0.12, SPIN, -14, HEAD, 0.2, JAW, 0.4),
+                    beat(3, REACH, 0.08, ARMS, 1.0, SWAY, 0.8, TWIST, -0.24, SPIN, -26, HEAD, 0.15),
+                    beat(8, LEAN, 0.12, ARMS, 1.4, SWAY, 0.8, TWIST, -0.25, SPIN, -24, HEAD, 0.1),
+                    beat(11, LEAN, -0.06, REACH, 0.12, ARMS, 1.0, SWAY, -0.5, TWIST, 0.12, SPIN, 14, HEAD, 0.2, JAW, 0.4),
+                    beat(14, REACH, 0.08, ARMS, 1.0, SWAY, -0.8, TWIST, 0.24, SPIN, 26, HEAD, 0.15),
+                    beat(19, LEAN, 0.12, ARMS, 1.4, SWAY, -0.8, TWIST, 0.25, SPIN, 24, HEAD, 0.1),
+                    beat(22, LEAN, -0.14, REACH, 0.16, ARMS, 0.9, SWAY, 0.5, TWIST, -0.12, SPIN, -14, HEAD, 0.25, JAW, 0.7),
+                    beat(26, LEAN, -0.1, REACH, 0.12, ARMS, 0.7, SWAY, 0.8, TWIST, -0.24, SPIN, -26, HEAD, 0.25),
+                    over(44)),
+            // Down, up and over with its arms spread; lands folded, and opens like a trap.
+            Kind.HUSK, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.22, ARMS, 1.0, ELBOW, -0.8, HEAD, 0.15),
+                    beat(-0.1, SINK, 0.34, LEAN, 0.06, ARMS, 0.8, ELBOW, -1.0, HEAD, -0.2),
+                    beat(0, LEAN, 0.4, ARMS, 1.6, WIDE, 0.8, FEET, 0.6, HEAD, -0.1),
+                    beat(8, LEAN, 0.1, ARMS, 1.4, WIDE, 1.4, FEET, 1, HEAD, 0.2),
+                    beat(15, LEAN, -0.1, ARMS, 1.5, WIDE, 0.8, FEET, 0.6, HEAD, 0.2),
+                    beat(17, SINK, 0.3, ARMS, 1.4, ELBOW, -1.3, HEAD, 0.3),
+                    beat(25, SINK, 0.26, ARMS, 1.5, ELBOW, -1.4, SPIN, -20, HEAD, 0.2),
+                    beat(28, SINK, 0.08, ARMS, 1.1, WIDE, 1.5, ELBOW, 0.2, SPIN, 200, JAW, 0.7),
+                    beat(33, SINK, 0.1, ARMS, 1.0, WIDE, 1.2, SPIN, 350, JAW, 0.2),
+                    new Beat(48, FightPose.of(SPIN, 360))),
+            // Raises both scythes and rocks once, twice, and stops.
+            Kind.STILLNESS, new Clip(false, READY,
+                    beat(-0.75, LEAN, 0.12, ARMS, 1.4, ELBOW, -0.9, SWAY, 0.2, TWIST, 0.08),
+                    beat(-0.5, LEAN, 0.2, ARMS, 2.0, ELBOW, -1.1, SWAY, -0.2, TWIST, -0.08),
+                    beat(-0.25, LEAN, 0.26, ARMS, 2.4, ELBOW, -1.2, SWAY, 0.1, TWIST, 0.04),
+                    beat(0, LEAN, 0.28, ARMS, 2.5, ELBOW, -1.2, HEAD, 0.1),
+                    beat(33, LEAN, 0.28, ARMS, 2.5, ELBOW, -1.2, HEAD, 0.1),
+                    beat(36, LEAN, -0.2, REACH, 0.12, SINK, 0.1, ARMS, 0.6, ELBOW, 0, HEAD, 0.3),
+                    over(60))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
@@ -692,6 +737,7 @@ public final class ApexMotion {
             case "dune" -> DUNE.get(k);
             case "hart" -> HART.get(k);
             case "mire" -> MIRE.get(k);
+            case "mantis" -> MANTIS.get(k);
             default -> null;
         };
     }

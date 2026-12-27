@@ -316,6 +316,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
 
+### Caravans that choose their road
+
+A city's caravan sells where goods are dear, buys where they are cheap, and picks its next city by that.
+
+**Set it up:** A town that has met two cities. You stand outside one by day, and its caravan has just set out before you. The cities take a while to build the first time.
+
+- [ ] Look at the cart before you, and at the names over its crew.
+  - **Should happen:** They say which city it is from and which it is going to.
+- [ ] Walk beside it for a while.
+  - **Should happen:** It drives towards the city it named, and doesn't turn round.
+- [ ] Press Robbers here, a little ahead of it.
+  - **Should happen:** If they are more than its guards they go for it, and the caravan is gone. Otherwise they let it by.
+- [ ] Press Caravan here, then hit the cart until it breaks.
+  - **Should happen:** Its crates lie on the road. Its city holds it against you.
+
 ### Raids at dawn
 
 Your garrison raids a city for captives and loot.
@@ -919,7 +934,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Scroll down your own list, click a weapon and press its arrow. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the chief, by the bell, then pick News.
@@ -964,7 +979,7 @@ Take a city by force: camp, assault, square, chief.
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
 - [ ] Use the War Banner, press Build and order Ladders.
-  - **Should happen:** A frame grows on a plot of the camp. It takes a minute, or press Camp ready.
+  - **Should happen:** A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.

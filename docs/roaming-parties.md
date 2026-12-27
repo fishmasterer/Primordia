@@ -18,7 +18,7 @@ A party is a record with a roster of stacks (`docs/squads.md`), a place and a pu
 anyone is there. Bodies, a banner bearer and a short column, stand only within 56 blocks of a player and are put away beyond 80, as a
 rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
 
-- At most **10** parties in a world: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
+- At most **10** parties in a world besides caravans: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
   of robbers. At most one sets out every 10 seconds.
 - A lord has 8 + 4 for each level of their city troops, 8 more for a ruler, between 12 and 40, mostly of the lowest tier. They are the
   lord's own, not taken from the city's garrison (that waits for the garrison work of release 3).
@@ -62,6 +62,24 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 - A stronger lord within 64 blocks: they **run**, a tenth faster than they walk.
 - A band that has taken nothing is gone after a day, and so is one driven more than 220 blocks from its hideout.
 
+## Caravans
+
+A city's caravan carries goods to wherever they pay best (`CaravanRules`, `neoforge/civ/rival/Caravans`, tested by `CaravanTests`). It follows Bannerlord's own sums.
+
+- At most **6** in a world, one for each city, Merchant cities first. Cities a town holds have them too. One that is lost is made up for with a 75% chance each dawn.
+- It sets out with 2,000 and room for 12 crates, and 4 guards and 1 more for each level of its city.
+- **Where to.** As it leaves a city it scores every other: what its goods would bring there over the average of all cities, plus the bargains it could buy,
+  over the days to get there. Its home counts for more the longer it has been away, and a city its own trades with counts twice. It never goes to a city that is besieged, or that is at war with
+  its own or refuses its trade. On the road it keeps to its choice, unless that city would no longer let it in.
+- **In a city** it sells what is dear there, stays about 3 hours, buys up to five goods that are cheap, and leaves. Each dawn its owner takes a fifth of what it has over 2,000.
+- **Robbers** go for it only if they are the stronger, and its guards fight. It goes on its way and runs from nobody.
+- **Players** see it as a trade cart (`RivalRoads`), whose crew say where they are going. Stop the cart and its crates lie on the road, its city thinks 40 less of the town and the city it was going to 20 less.
+- A caravan of a town with nobody on waits where it is, and nobody can touch it.
+
+Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its money isn't lost to whoever stops it, only its goods; the gap between two cities counts as 0.6 days however long it takes here,
+and each day away from home as 3, as trips are about that much shorter; its guards aren't paid; only the city its own trades with counts twice, not every city of a friendly civilization;
+it doesn't dodge robbers; and how safe a city is doesn't count yet (at most a twentieth there).
+
 ## Multiplayer, saves and cost
 
 - Everything is the world's, not a player's: one file, the same parties for everybody. Messages go to the towns that know the city.
@@ -71,9 +89,9 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
   Bodies: at most 5 for each party near a player.
 - A party, a stack or a report that can't be read is left out alone, and the file is backed up first. A body is never saved; one
   that was, by a crash, is dropped when it loads (`Armies`).
-- On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`).
+- On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`).
 
-Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers>`.
+Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers|caravan>`.
 
 ## Against Bannerlord
 

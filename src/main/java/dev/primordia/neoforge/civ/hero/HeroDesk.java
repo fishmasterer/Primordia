@@ -29,6 +29,7 @@ import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.HeroPayload;
 import dev.primordia.neoforge.network.PartyPayload;
 import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.tribe.KinStories;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.network.Net;
@@ -122,7 +123,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                Heroes.cost(h.pay()), 0, points(h.points()), h.perks().stream().map(HeroPerk::id).toList(), outfit(c)));
+                Heroes.cost(h.pay()), 0, points(h.points()), h.perks().stream().map(HeroPerk::id).toList(), outfit(c), KinStories.of(server, id).deeds()));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();
@@ -130,7 +131,7 @@ public final class HeroDesk {
         String why = t == null ? "no_town" : c.isBaby() ? "young" : kin && member.get().newcomer() ? "newcomer"
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
         return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
-                points(Map.of()), List.of(), outfit(c)));
+                points(Map.of()), List.of(), outfit(c), KinStories.of(server, id).deeds()));
     }
 
     /** A player's heroes for the Party screen: those who go with them first. One nobody knows the whereabouts of isn't shown. */
@@ -222,7 +223,7 @@ public final class HeroDesk {
             return;
         }
         Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", "", 0,
-                Heroes.cost(HeroRules.PAY), w.price(), points(w.knows()), List.of(), outfit(null)));
+                Heroes.cost(HeroRules.PAY), w.price(), points(w.knows()), List.of(), outfit(null), List.of()));
     }
 
     /** Hires whoever waits: the town's fund pays, and they go with the player from then on. */

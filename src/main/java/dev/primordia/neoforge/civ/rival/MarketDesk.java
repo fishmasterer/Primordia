@@ -71,9 +71,10 @@ public final class MarketDesk {
             CityGoods.Good g = m.good(id);
             markUp = g.markUp();
             Optional<Markets.Place> best = Markets.best(news, c, id).or(() -> Markets.best(p, c, id));
-            rows.add(new MarketPayload.Row(id, g.stock(), g.need(), g.usual(), count(slots, item(id)) / TradeRoute.CRATE,
+            CityGoods.Held then = rank >= TradeRank.TREND ? Markets.tomorrow(p.server, c, id) : new CityGoods.Held(-1, -1);
+            rows.add(new MarketPayload.Row(id, g.stock(), g.supply(), g.need(), g.usual(), count(slots, item(id)) / TradeRoute.CRATE,
                     best.map(Markets.Place::city).orElse(""), best.map(Markets.Place::pays).orElse(0), best.map(Markets.Place::blocks).orElse(0), best.map(Markets.Place::daysAgo).orElse(0),
-                    rank >= TradeRank.TREND ? Markets.tomorrow(p.server, c, id) : -1));
+                    then.stock(), then.supply()));
         }
         return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), (int) profit, rows);
     }
