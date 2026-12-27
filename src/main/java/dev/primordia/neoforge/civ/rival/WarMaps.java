@@ -9,9 +9,12 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.WarMap;
+import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.hero.Captains;
+import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.PlayerSieges;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownRaids;
@@ -36,7 +39,7 @@ import java.util.UUID;
 /**
  * The war map ({@code docs/civilizations.md}): the Atlas's War page, which the Hall opens. It shows every civilization the town has
  * met, the sieges and raids that are due, where the members are, and the plans they pin on it, which the others hear of at once or
- * when they next log in. It orders nothing.
+ * when they next log in. The heroes who lead a party are told there where to go ({@code Duties}).
  */
 public final class WarMaps {
     private WarMaps() {}
@@ -200,7 +203,22 @@ public final class WarMaps {
             if (o != null && o != p && !o.isSpectator() && o.level().dimension().location().toString().equals(dim)) fellows.add(new OpenAtlasPayload.Fellow(o.getGameProfile().getName(), o.getBlockX(), o.getBlockZ()));
         }
         return new OpenAtlasPayload.War(nations(server, t, dim), due(server, t, dim), fellows,
-                pins(server, t.id()).stream().filter(x -> x.dim().equals(dim)).map(x -> new OpenAtlasPayload.Pin(x.id(), x.x(), x.z(), x.text(), x.byName(), mayRemove(p, t, x))).toList());
+                pins(server, t.id()).stream().filter(x -> x.dim().equals(dim)).map(x -> new OpenAtlasPayload.Pin(x.id(), x.x(), x.z(), x.text(), x.byName(), mayRemove(p, t, x))).toList(), bands(p, t, dim));
+    }
+
+    /** The town's own parties: the players', and those their heroes lead. */
+    private static List<OpenAtlasPayload.Band> bands(ServerPlayer p, Town t, String dim) {
+        MinecraftServer server = p.server;
+        List<OpenAtlasPayload.Band> out = new ArrayList<>();
+        for (Party x : Armies.all(server)) {
+            if (!x.town().equals(t.id()) || !x.dim().equals(dim)) continue;
+            var hero = Captains.of(server, x).orElse(null);
+            ServerPlayer leads = server.getPlayerList().getPlayer(x.leader().id());
+            if (hero == null && leads == null) continue; // on its way home with nobody at its head
+            out.add(new OpenAtlasPayload.Band(hero == null ? new UUID(0, 0) : hero.id(), hero == null ? leads.getGameProfile().getName() : hero.name(), (int) x.x(), (int) x.z(), Armies.number(server, x),
+                    hero == null ? "" : x.state() == Party.State.HOME ? "returns" : hero.duty().kind().id(), hero != null && hero.owner().equals(p.getUUID())));
+        }
+        return out;
     }
 
     /** Every civilization the town has met a city of, those that still stand first. */

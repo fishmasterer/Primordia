@@ -9,6 +9,8 @@ import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
+import dev.primordia.core.civ.hero.Duty;
+import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.WarMapPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,8 +23,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The Atlas: a painted map of the town's world, north up. Land the town's members have explored is drawn in colour
@@ -45,11 +50,18 @@ public class AtlasScreen extends Screen {
     /** A plan being pinned: choosing its place, then writing it at (pinX, pinZ). */
     private boolean placing, writing;
     private int pinX, pinZ;
+    /** The captain a place is chosen for instead of a plan. {@code waiting} is one for whom the map is on its way. */
+    @Nullable private UUID captain;
+    @Nullable private static UUID waiting;
     private EditBox plan;
     private TidepoolButton pinIt, notNow;
     private String draft = "";
-    /** The rows of the war list as they were drawn: where each is on the map, and the plan its cross takes down (-1: none). */
-    private record Row(Tidepool.Rect at, int x, int z, int unpin) {}
+    /** The rows of the war list as they were drawn: where each is on the map, the plan its cross takes down (-1: none), and the captain it asks for a duty. */
+    private record Row(Tidepool.Rect at, int x, int z, int unpin, @Nullable UUID hero) {
+        Row(Tidepool.Rect at, int x, int z, int unpin) {
+            this(at, x, z, unpin, null);
+        }
+    }
     private final List<Row> rows = new ArrayList<>();
     private int scroll, contentH, cardScroll, cardH;
     /** What is on show; fitted to the marks when the Atlas opens. */
@@ -79,6 +91,22 @@ public class AtlasScreen extends Screen {
             s.dirty = true;
             if (msg.onWar()) s.war(true);
         } else mc.setScreen(new AtlasScreen(msg));
+        if (waiting != null && mc.screen instanceof AtlasScreen s) s.placeFor(waiting);
+        waiting = null;
+    }
+
+    /** Opens the war map to choose a spot for a captain to guard. */
+    static void openPlacing(UUID hero) {
+        waiting = hero;
+        PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
+    }
+
+    /** The next click on the map is where a captain is to stand guard. */
+    void placeFor(UUID hero) {
+        captain = hero;
+        placing = true;
+        selected = -1;
+        key = false;
     }
 
     private Tidepool.Rect frame() {
@@ -224,6 +252,7 @@ public class AtlasScreen extends Screen {
         }
         if (code == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (writing || placing)) {
             placing = false;
+            captain = null;
             writing(false);
             return true;
         }
@@ -281,9 +310,15 @@ public class AtlasScreen extends Screen {
         if (war) {
             for (var d : atlas.war().due()) out.add(new AtlasPainter.Mark("due", d.x() + (int) (9 * scale), d.z() - (int) (7 * scale), WAR, CREAM));
             for (var f : atlas.war().members()) out.add(new AtlasPainter.Mark("member", f.x(), f.z(), ALLIED, CREAM));
+            for (var b : bands()) out.add(new AtlasPainter.Mark("band", b.x(), b.z(), PartyKit.NAVY, CREAM));
             for (var p : atlas.war().pins()) out.add(new AtlasPainter.Mark("pin", p.x(), p.z(), GOLD, CREAM));
         }
         return out;
+    }
+
+    /** The parties that heroes lead; a player's own is where the player is. */
+    private List<OpenAtlasPayload.Band> bands() {
+        return war ? atlas.war().bands().stream().filter(b -> !b.task().isEmpty()).toList() : List.of();
     }
 
     /** What the War page leaves out. */
@@ -293,6 +328,7 @@ public class AtlasScreen extends Screen {
         for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
         for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
                 switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
+        for (var w : atlas.wrecks()) out.add(new AtlasPainter.Mark("wreck", w.x(), w.z(), 0xB0703C, CREAM));
         for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
     }
 
@@ -402,6 +438,7 @@ public class AtlasScreen extends Screen {
         if (!war) return;
         for (var p : atlas.war().pins()) name(g, m, taken, font.plainSubstrByWidth(p.text(), 90), p.x(), p.z(), 5, T.cardHead());
         for (var f : atlas.war().members()) name(g, m, taken, f.name(), f.x(), f.z(), 5, ALLIED);
+        for (var b : bands()) name(g, m, taken, b.name(), b.x(), b.z(), 5, PartyKit.NAVY);
     }
 
     private int[] box(int x, int z, int r) {
@@ -502,12 +539,13 @@ public class AtlasScreen extends Screen {
         if (tool(2).contains(mouseX, mouseY)) tip.add(Tidepool.tr("atlas.key"));
         if (war && tool(3).contains(mouseX, mouseY)) tip.add(Tidepool.tr("atlas.war.pin_tool"));
         if (placing && onMap(mouseX, mouseY)) {
-            T.tooltip(g, font, List.of(Tidepool.tr("atlas.war.place")), mouseX, mouseY, width, height);
+            T.tooltip(g, font, List.of(Tidepool.tr(captain == null ? "atlas.war.place" : "atlas.war.guard")), mouseX, mouseY, width, height);
             return;
         }
         if (war && tip.isEmpty() && onMap(mouseX, mouseY)) {
             for (var p : atlas.war().pins()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) tip(tip, p.text(), p.x(), p.z(), Tidepool.tr("atlas.war.by", p.by()));
             for (var f : atlas.war().members()) if (over(f.x(), f.z(), 4, mouseX, mouseY)) tip(tip, f.name(), f.x(), f.z(), "");
+            for (var b : bands()) if (over(b.x(), b.z(), 5, mouseX, mouseY)) tip(tip, b.name(), b.x(), b.z(), band(b));
         }
         if (tip.isEmpty() && onMap(mouseX, mouseY)) {
             int city = cityAt(mouseX, mouseY);
@@ -537,6 +575,7 @@ public class AtlasScreen extends Screen {
         if (war) return;
         for (var t : atlas.tribes()) if (over(t.x(), t.z(), 4, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
         for (var w : atlas.springs()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, w.name(), w.x(), w.z(), w.line()); return; }
+        for (var w : atlas.wrecks()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, Tidepool.tr("atlas.wreck", w.name()), w.x(), w.z(), w.line()); return; }
         for (var p : atlas.posts()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) {
             tip(tip, Tidepool.tr("atlas.post", p.kind()), p.x(), p.z(), p.daysLeft() > 0 ? Tidepool.tr("atlas.post.line", p.yield(), p.daysLeft()) : Tidepool.tr("atlas.post.faded"));
             return;
@@ -622,6 +661,16 @@ public class AtlasScreen extends Screen {
             rows.add(new Row(new Tidepool.Rect(x, at, w, y - at), d.x(), d.z(), -1));
         }
         y += 5;
+        T.heading(g, font, Tidepool.tr("atlas.war.parties"), x, y, w);
+        y += 13;
+        if (in.bands().isEmpty()) y = wrap(g, Tidepool.tr("atlas.war.parties.none"), x, y, w, T.cardMuted());
+        for (var b : in.bands()) {
+            int at = y;
+            y = wrap(g, b.name(), x, y, w, T.cardHead());
+            y = wrap(g, band(b), x + 5, y, w - 5, T.cardText());
+            rows.add(new Row(new Tidepool.Rect(x, at, w, y - at), b.x(), b.z(), -1, b.yours() ? b.hero() : null));
+        }
+        y += 5;
         T.heading(g, font, Tidepool.tr("atlas.war.plans"), x, y, w);
         y += 13;
         if (in.pins().isEmpty()) y = wrap(g, Tidepool.tr("atlas.war.plans.none"), x, y, w, T.cardMuted());
@@ -659,6 +708,12 @@ public class AtlasScreen extends Screen {
         }
     }
 
+    /** How many a party has, and what its captain does. */
+    private static String band(OpenAtlasPayload.Band b) {
+        String many = Tidepool.tr("atlas.war.troops", b.troops());
+        return b.task().isEmpty() ? many : many + ". " + Tidepool.tr("hero.task." + b.task()) + (b.yours() ? ". " + Tidepool.tr("atlas.war.duty") : "");
+    }
+
     /** The slip a plan is written on. */
     private void renderPlan(GuiGraphics g, Tidepool.Rect s) {
         T.card(g, s.x(), s.y(), s.w(), 80);
@@ -671,7 +726,8 @@ public class AtlasScreen extends Screen {
         Tidepool.Rect s = card();
         if (my < s.y() + 5 || my > s.bottom() - 6) return;
         for (Row r : rows) if (r.at().contains(mx, my)) {
-            if (r.unpin() >= 0) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.UNPIN, r.unpin(), 0, ""));
+            if (r.hero() != null) HeroPickScreen.ask(r.hero());
+            else if (r.unpin() >= 0) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.UNPIN, r.unpin(), 0, ""));
             else {
                 scale = Math.min(scale, 4);
                 viewX = r.x() + (CARD_W + 4) / 2.0 * scale;
@@ -706,6 +762,7 @@ public class AtlasScreen extends Screen {
             y = keyRow(g, "due", WAR, CREAM, "due", x, y);
             y = keyRow(g, "pin", GOLD, CREAM, "pin", x, y);
             y = keyRow(g, "member", ALLIED, CREAM, "member", x, y);
+            y = keyRow(g, "band", PartyKit.NAVY, CREAM, "band", x, y);
         } else y = lesserKey(g, x, y);
         g.fill(x + 1, y - 4, x + 17, y + 4, 0xFF38608C);
         g.fill(x + 2, y - 3, x + 16, y + 3, 0xFFA9B890);
@@ -833,6 +890,7 @@ public class AtlasScreen extends Screen {
         for (int i = 0; i < tools(); i++)
             if (tool(i).contains(mx, my)) {
                 writing(false);
+                captain = null;
                 if (i == 3) placing = !placing;
                 else if (i == 2) {
                     key = picked() || !key;
@@ -883,9 +941,19 @@ public class AtlasScreen extends Screen {
             placing = false;
             selected = -1;
             key = false;
-            writing(true);
+            if (captain == null) writing(true);
+            else {
+                PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.DUTY, captain, Duty.guard(pinX, pinZ).asked()));
+                PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.AGAIN, 0, 0, ""));
+                captain = null;
+            }
         } else if (!dragged) {
             writing(false);
+            for (var b : bands()) if (b.yours() && over(b.x(), b.z(), 5, (int) pressX, (int) pressY)) {
+                HeroPickScreen.ask(b.hero());
+                pressed = false;
+                return true;
+            }
             pick(cityAt(pressX, pressY));
         }
         pressed = dragged = false;

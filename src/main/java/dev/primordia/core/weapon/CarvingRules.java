@@ -1,5 +1,6 @@
 package dev.primordia.core.weapon;
 
+import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Slot;
 
 import java.util.ArrayList;
@@ -62,7 +63,10 @@ public final class CarvingRules {
 
     // ---- learning -----------------------------------------------------------------------------------------------
 
-    /** Points it takes to learn a piece; none for the nine that everyone knows. */
+    /** What is left of the points for a piece that isn't a blade when the one in its place in another family is learned in full. */
+    static final double SHARED = .5;
+
+    /** Points it takes to learn a piece; none for the nine of each family that everyone knows. {@link WeaponBook#needed} is what it takes someone. */
     public static int needed(Piece p) {
         return switch (p.tier) {
             case 1 -> 0;
@@ -78,19 +82,32 @@ public final class CarvingRules {
 
     // ---- prizes -------------------------------------------------------------------------------------------------
 
+    /** One prize in this many is of a family the winner's own body can't wear. */
+    private static final int UNFIT = 4;
+
+    /** The family of a prize: mostly one of those the winner's body {@code fits}, and any when it fits none or nobody in particular wins it. */
+    static Family prizeFamily(Set<Family> fits, RandomGenerator random) {
+        List<Family> all = List.of(Family.values()), own = all.stream().filter(fits::contains).toList(), others = all.stream().filter(f -> !fits.contains(f)).toList();
+        if (own.isEmpty() || others.isEmpty()) return pick(all, random);
+        return pick(random.nextInt(UNFIT) == 0 ? others : own, random);
+    }
+
+    /** {@link #prize(Family, int, Set, RandomGenerator)} of a family for someone whose body {@code fits} these. */
+    public static Design prize(Set<Family> fits, int tier, Set<Piece> known, RandomGenerator random) { return prize(prizeFamily(fits, random), tier, known, random); }
+
     /**
      * A design a foe of this tier would carry: its blade and most other pieces are of the tier, the rest one below. When it can, it has a
      * piece of that tier that isn't {@code known}, so a prize teaches something.
      */
-    public static Design prize(int tier, Set<Piece> known, RandomGenerator random) {
+    public static Design prize(Family family, int tier, Set<Piece> known, RandomGenerator random) {
         List<Piece> pieces = new ArrayList<>();
         for (Slot slot : Slot.values()) {
             int t = slot == Slot.BLADE || random.nextInt(3) > 0 ? tier : Math.max(1, tier - 1);
-            pieces.add(pick(Piece.of(slot).stream().filter(p -> p.tier == t).toList(), random));
+            pieces.add(pick(Piece.of(family, slot).stream().filter(p -> p.tier == t).toList(), random));
         }
         Design d = new Design(pieces.get(0), pieces.get(1), pieces.get(2), pieces.get(3));
         if (known.containsAll(d.pieces())) {
-            List<Piece> lacking = java.util.Arrays.stream(Piece.values()).filter(p -> p.tier == tier && !known.contains(p)).toList();
+            List<Piece> lacking = java.util.Arrays.stream(Piece.values()).filter(p -> p.family == family && p.tier == tier && !known.contains(p)).toList();
             if (!lacking.isEmpty()) d = d.with(pick(lacking, random));
         }
         for (Slot slot : Slot.values()) d = d.withSize(slot, Design.MIN_SIZE + random.nextInt(Design.MAX_SIZE - Design.MIN_SIZE + 1));
@@ -114,12 +131,13 @@ public final class CarvingRules {
      *
      * @param beaten the tier of each troop beaten, 1 to 6, one entry for each. A last few under {@link #BEATEN_EACH} have that much of a chance
      * @param known  the pieces the winner knows, so a weapon can teach something new; empty when nobody in particular gets them
+     * @param fits   the families the winner's body can wear, which most of them are of; empty when nobody in particular gets them
      */
-    public static List<Prize> spoils(List<Integer> beaten, Set<Piece> known, RandomGenerator random) {
+    public static List<Prize> spoils(List<Integer> beaten, Set<Family> fits, Set<Piece> known, RandomGenerator random) {
         int n = beaten.size() / BEATEN_EACH + (random.nextInt(BEATEN_EACH) < beaten.size() % BEATEN_EACH ? 1 : 0);
         List<Prize> out = new ArrayList<>();
         for (int i = 0; i < Math.min(MOST_SPOILS, n); i++) {
-            Design d = prize(spoilTier(pick(beaten, random)), known, random);
+            Design d = prize(fits, spoilTier(pick(beaten, random)), known, random);
             out.add(new Prize(d, prizeQuality(d, random)));
         }
         return out;

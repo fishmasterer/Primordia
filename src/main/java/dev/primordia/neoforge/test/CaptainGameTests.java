@@ -1,0 +1,276 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.hero.Duty;
+import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.PartyDraft;
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.civ.war.UnseenFight;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.hero.Captains;
+import dev.primordia.neoforge.civ.hero.Duties;
+import dev.primordia.neoforge.civ.hero.HeroDesk;
+import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.PartyOrders;
+import dev.primordia.neoforge.civ.war.RivalArmies;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.nest.CreatureStorage;
+import dev.primordia.neoforge.nest.Fainting;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Heroes away on a duty: {@link Captains} who lead a party of their own, and governors. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class CaptainGameTests {
+    private CaptainGameTests() {}
+
+    private static final Troop FOOT = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.role().group() == Troop.Group.LINE).findFirst().orElseThrow();
+
+    /** A player at their Hall with so many troops around them and a hero beside them. */
+    private record Place(GameTestHelper helper, ServerPlayer p, Town town, CreatureEntity hero) {
+        UUID id() {
+            return hero.getUUID();
+        }
+
+        MinecraftServer server() {
+            return p.server;
+        }
+
+        Hero now() {
+            return Heroes.get(p.server, id()).orElseThrow();
+        }
+
+        Optional<Party> party() {
+            return Captains.party(p.server, id());
+        }
+
+        int own() {
+            return Armies.of(p).map(x -> x.roster().size()).orElse(0);
+        }
+
+        /** Hands the captain so many of the player's troops. */
+        boolean hand(int n) {
+            Squad s = Armies.of(p).orElseThrow().roster().stacks().getFirst();
+            return PartyOrders.settle(p, town, id(), List.of(new PartyDraft.Step(PartyDraft.What.MOVE, true, s.species(), PartyDraft.kind(s), "", n)));
+        }
+
+        RivalCity foes(int citizens) {
+            UUID species = UUID.randomUUID();
+            SpeciesRegistry.get(p.server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Foes", "civilization");
+            RivalCity c = new RivalCity(UUID.randomUUID(), "Foeholm", species, 0xC83A32, RivalTrait.BUILDER, town.hall().dim(), town.hall().x() + 4000, town.hall().y(), town.hall().z(), 1, 1, citizens,
+                    List.of(TownBuilding.HOUSE), Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+            RivalCityData.get(p.server).put(c);
+            return c;
+        }
+
+        RivalArmies.Army send(RivalCity c, double x, double z) {
+            UUID a = RivalArmies.forTestsSend(p.server, c.id(), town.id(), x, z);
+            return RivalArmies.near(helper.getLevel(), x, z, 8).stream().filter(o -> o.id().equals(a)).findFirst().orElseThrow();
+        }
+
+        void done(UUID... cities) {
+            for (UUID c : cities) RivalCityData.get(p.server).forgetCity(c);
+            Garrisons.forget(p.server, town.id());
+            HeroGameTests.done(helper, p, hero);
+        }
+    }
+
+    private static Place place(GameTestHelper helper, String name, int troops) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        Town t = HeroGameTests.town(helper, p, name);
+        CreatureEntity c = HeroGameTests.companion(helper, p);
+        helper.assertTrue(Heroes.name(p, c), "A hero");
+        p.moveTo(t.hall().x() + 3, t.hall().y(), t.hall().z() + 3);
+        c.moveTo(p.position());
+        if (troops > 0) {
+            var body = Presets.ALL.get("starter").apply(p.getUUID());
+            Garrisons.look(p.server, body);
+            Squad s = Squad.levies(UUID.randomUUID(), troops, body.id(), new Claimant(Claimant.SETTLEMENT, t.id())).withTroop(FOOT);
+            Garrisons.forTestsPut(p.server, t.id(), Roster.NONE.with(s));
+            helper.assertTrue(PartyOrders.settle(p, t, List.of(new PartyDraft.Step(PartyDraft.What.MOVE, false, s.species(), PartyDraft.kind(s), "", troops))), "They set out");
+        }
+        return new Place(helper, p, t, c);
+    }
+
+    /** A hero takes some of their player's troops and leads them: nobody is lost or made on the way there or back, and the hero is in one place only. */
+    @GameTest(template = "floor", batch = "captain_lead", timeoutTicks = 200)
+    public static void aHeroLeadsASecondParty(GameTestHelper helper) {
+        Place at = place(helper, "Captainton", 12);
+        var server = at.server();
+        int food = Armies.of(at.p).orElseThrow().food();
+        helper.assertTrue(at.hand(5), "Five go with them");
+        Party theirs = at.party().orElseThrow();
+        helper.assertTrue(theirs.roster().size() == 5 && at.own() == 7, "Five and seven: " + theirs.roster().size() + " and " + at.own());
+        helper.assertTrue(theirs.food() + Armies.of(at.p).orElseThrow().food() == food, "They share the food, and none is made");
+        helper.assertTrue(at.now().duty().equals(Duty.FOLLOW) && at.hero.isRemoved() && CreatureStorage.get(server).stored(at.p.getUUID(), at.id()).isPresent(), "The hero is away at the head of them");
+        helper.assertTrue(Heroes.forTestsAgain(server).equals(Heroes.book(server)) && Armies.forTestsReads(server), "Both are kept by a save");
+        helper.assertTrue(HeroDesk.view(at.p, at.id()).isPresent(), "Their page still opens");
+
+        CreatureEntity second = HeroGameTests.companion(helper, at.p);
+        second.moveTo(at.p.position());
+        helper.assertTrue(Heroes.name(at.p, second), "Another hero");
+        Squad s = Armies.of(at.p).orElseThrow().roster().stacks().getFirst();
+        helper.assertTrue(!PartyOrders.settle(at.p, at.town, second.getUUID(), List.of(new PartyDraft.Step(PartyDraft.What.MOVE, true, s.species(), PartyDraft.kind(s), "", 1))) && at.own() == 7, "Only one leads a party");
+        ServerPlayer other = TestPlayers.mock(helper);
+        helper.assertTrue(!Duties.give(other, at.id(), Duty.guard(0, 0).asked()) && at.now().duty().equals(Duty.FOLLOW), "Nobody else tells them what to do");
+
+        // Whoever is far away changes no troops with them.
+        Armies.forTestsPut(server, theirs.at(at.p.getX() + 500, at.p.getZ()));
+        helper.assertTrue(!at.hand(1) && at.own() == 7, "Not from far off");
+        Armies.forTestsPut(server, theirs);
+        s = theirs.roster().stacks().getFirst();
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, at.id(), List.of(new PartyDraft.Step(PartyDraft.What.MOVE, false, s.species(), PartyDraft.kind(s), "", 5))), "All five come back");
+        helper.assertTrue(at.own() == 12 && at.party().isEmpty() && Armies.all(server).stream().noneMatch(x -> x.leader().id().equals(at.id())), "Twelve again, and no party without troops");
+        helper.assertTrue(at.now().duty().equals(Duty.NONE) && helper.getLevel().getEntity(at.id()) instanceof CreatureEntity, "The hero walks beside their player again");
+        second.discard();
+        helper.getLevel().getEntity(at.id()).discard();
+        at.done();
+    }
+
+    /** They go where they are told, whether or not anyone is near, come home when told, and taking them out of Storage calls them back. */
+    @GameTest(template = "floor", batch = "captain_go", timeoutTicks = 200)
+    public static void captainsGoWhereTheyAreTold(GameTestHelper helper) {
+        Place at = place(helper, "Taskton", 12);
+        var server = at.server();
+        helper.assertTrue(at.hand(6), "Six go");
+        int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
+        helper.assertTrue(Duties.give(at.p, at.id(), Duty.guard(x, z).asked()) && at.now().duty().equals(Duty.guard(x, z)), "Guard a spot");
+        helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.PATROL, UUID.randomUUID()).asked()), "No road to nowhere");
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(1, 0));
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().orElseThrow().x() < x - 1_000, "With no food left they walk home for more");
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(100, 0));
+        for (int i = 0; i < 40; i++) Armies.forTestsTick(server);
+        double left = at.party().orElseThrow().from(x, z);
+        helper.assertTrue(left < 1_000 && at.now().points(HeroSkill.SCOUTING) > 0, "They walk there by themselves and learn the way: " + left);
+        helper.assertTrue(Duties.give(at.p, at.id(), "home") && at.party().isEmpty(), "Home");
+        int serve = Garrisons.of(server, at.town.id()).roster().size();
+        Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).findFirst().ifPresent(q -> Armies.forTestsPut(server, q.at(at.town.hall().x() + 1, at.town.hall().z() + 1)));
+        Armies.forTestsTick(server);
+        helper.assertTrue(Garrisons.of(server, at.town.id()).roster().size() == serve + 6 || serve == 6, "Their troops are the garrison's: " + Garrisons.of(server, at.town.id()).roster().size());
+        helper.assertTrue(at.now().duty().equals(Duty.NONE), "and they are free: " + at.now().duty());
+
+        CreatureEntity back = helper.getLevel().getEntity(at.id()) instanceof CreatureEntity c ? c : CreatureStorage.release(at.p, at.id(), helper.getLevel(), at.p.blockPosition().below());
+        back.moveTo(at.p.position());
+        helper.assertTrue(at.hand(4), "Out again with four");
+        CreatureEntity out = CreatureStorage.release(at.p, at.id(), helper.getLevel(), at.p.blockPosition().below());
+        Heroes.forTestsStep(at.p);
+        helper.assertTrue(at.now().duty().equals(Duty.NONE) && at.party().isEmpty(), "Taken out of Storage, they lead nobody");
+        helper.assertTrue(Armies.all(server).stream().filter(q -> q.town().equals(at.town.id())).mapToInt(q -> q.roster().size()).sum() + Garrisons.of(server, at.town.id()).roster().size() == 12, "Nobody is lost by it");
+        out.discard();
+        at.done();
+    }
+
+    /** A captain who keeps a place goes for a weaker army near it, leaves a stronger one alone, and beaten is hurt for a day but never lost. */
+    @GameTest(template = "floor", batch = "captain_fight", timeoutTicks = 200)
+    public static void captainsFightByThemselves(GameTestHelper helper) {
+        Place at = place(helper, "Guardton", 20);
+        var server = at.server();
+        helper.assertTrue(at.hand(14), "Fourteen go");
+        int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
+        Duties.give(at.p, at.id(), Duty.guard(x, z).asked());
+        Armies.forTestsPut(server, at.party().orElseThrow().at(x, z));
+        RivalCity weak = at.foes(4);
+        RivalArmies.Army raid = at.send(weak, x + 10, z);
+        int there = RivalArmies.number(server, raid.id());
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, raid.id()) < there, "They fight whoever comes there: " + RivalArmies.number(server, raid.id()) + " of " + there);
+        helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0 && at.party().orElseThrow().roster().stacks().getFirst().xp() > 0, "and learn from it, all of them");
+
+        RivalCity strong = at.foes(200);
+        RivalArmies.Army host = at.send(strong, x - 10, z);
+        there = RivalArmies.number(server, host.id());
+        helper.assertTrue(there > 20, "A host: " + there);
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, host.id()) == there, "They start no fight they would lose");
+        int before = at.party().orElseThrow().roster().size();
+        Captains.forTestsFight(server, at.id(), host, 0);
+        helper.assertTrue(at.party().isEmpty() && at.now().duty().equals(Duty.NONE), "Beaten, their troops go home");
+        helper.assertTrue(Fainting.recovers(server, at.p.getUUID(), at.id()) && CreatureStorage.get(server).stored(at.p.getUUID(), at.id()).isEmpty(), "and the hero is hurt for a day");
+        int now = Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).mapToInt(q -> q.roster().size()).sum();
+        helper.assertTrue(now <= before && now >= before * (1 - UnseenFight.LOSERS_FALL), "Most of those who fell are only hurt: " + now + " of " + before);
+        at.done(weak.id(), strong.id());
+    }
+
+    /** A hero governs the town they live in or a city it holds: that place alone has something of it, and loses it with them. */
+    @GameTest(template = "floor", batch = "captain_govern", timeoutTicks = 200)
+    public static void heroesGovernPlaces(GameTestHelper helper) {
+        Place at = place(helper, "Governton", 0);
+        var server = at.server();
+        UUID town = at.town.id();
+        Heroes.forTestsPut(server, at.now().withPoints(HeroSkill.GOVERNING, HeroRules.pointsFor(80)));
+        helper.assertTrue(Heroes.choose(at.p, at.id(), HeroPerk.BOOKKEEPER), "One who keeps the books");
+        RivalCity city = at.foes(30), free = at.foes(30);
+        RivalCityData data = RivalCityData.get(server);
+        for (RivalCity c : List.of(city, free)) data.addToAtlas(town, c.id());
+        data.put(data.standing(city.id(), town, 0).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+        helper.assertTrue(data.existing(city.id(), town).filter(CityStanding::holds).isPresent(), "The town holds a city");
+        String there = Duty.of(Duty.Kind.GOVERN, city.id()).asked();
+        helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, free.id()).asked()), "Not a city that isn't theirs");
+        helper.assertTrue(!Duties.give(at.p, at.id(), Duty.of(Duty.Kind.GOVERN, town).asked()), "nor the town, unless they live in it");
+        helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) == 0 && Heroes.income(server, at.town, city.id()) == 0, "Nothing before");
+        helper.assertTrue(Duties.give(at.p, at.id(), there) && Heroes.governorOf(server, at.town, city.id()).orElseThrow().id().equals(at.id()), "They govern it");
+        helper.assertTrue(Heroes.loyalty(server, at.town, city.id()) > 0 && Heroes.income(server, at.town, city.id()) > 0, "It has something of it");
+        helper.assertTrue(Heroes.loyalty(server, at.town, town) == 0 && Heroes.income(server, at.town, town) == 0, "and nowhere else");
+        helper.assertTrue(at.hero.isRemoved(), "They are away there");
+
+        CreatureEntity kin = HeroGameTests.member(helper, at.p, TribeMember.Kind.KIN, false);
+        helper.assertTrue(Heroes.raise(at.p, kin.getUUID()) && Duties.give(at.p, kin.getUUID(), Duty.of(Duty.Kind.GOVERN, town).asked()), "One who lives in the town governs that");
+        helper.assertTrue(Heroes.governorOf(server, at.town, town).orElseThrow().id().equals(kin.getUUID()) && !kin.isRemoved(), "and stays in it");
+
+        Heroes.forTestsPut(server, Heroes.get(server, kin.getUUID()).orElseThrow().withPoints(HeroSkill.GOVERNING, HeroRules.pointsFor(100)));
+        helper.assertTrue(dev.primordia.neoforge.civ.Moods.rows(server, at.town).stream().filter(r -> r.source() == dev.primordia.core.civ.mood.TownMood.Source.GOVERNOR).anyMatch(r -> r.value() == 2), "The town is happier");
+        data.put(data.standing(city.id(), town, 0).released(0));
+        helper.assertTrue(Heroes.governorOf(server, at.town, city.id()).isEmpty() && Heroes.loyalty(server, at.town, city.id()) == 0, "A lost city has none");
+        Heroes.forTestsStep(at.p);
+        helper.assertTrue(at.now().duty().equals(Duty.NONE), "They are free again");
+        kin.discard();
+        at.done(city.id(), free.id());
+    }
+
+    /** A captain on a road drives off the robbers who come for its caravans; on another road they don't. */
+    @GameTest(template = "floor", batch = "captain_patrol", timeoutTicks = 200)
+    public static void aPatrolDrivesRobbersOff(GameTestHelper helper) {
+        Place at = place(helper, "Roadton", 30);
+        var server = at.server();
+        helper.assertTrue(at.hand(16), "Sixteen go");
+        RivalCity one = at.foes(30), two = at.foes(30);
+        Heroes.forTestsPut(server, at.now().on(Duty.of(Duty.Kind.PATROL, one.id())));
+        helper.assertTrue(!Captains.drivesOff(server, at.town, two.id()), "Nobody keeps that road");
+        helper.assertTrue(Captains.drivesOff(server, at.town, one.id()), "This one is kept");
+        helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0, "They learn from it");
+        double before = at.party().orElseThrow().x();
+        for (int i = 0; i < 40; i++) Armies.forTestsTick(server);
+        helper.assertTrue(TownSavedData.get(server).get(at.town.id()).isPresent() && at.party().orElseThrow().x() != before, "They walk it");
+        at.done(one.id(), two.id());
+    }
+}

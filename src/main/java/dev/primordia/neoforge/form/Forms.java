@@ -170,7 +170,7 @@ public final class Forms {
 
     static SyncFormPayload payload(ServerPlayer p) {
         return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step(), get(p).born().id(),
-                dev.primordia.neoforge.weapon.Weapons.worn(p).map(w -> w.design().code()).orElse(""));
+                dev.primordia.core.weapon.Design.codes(dev.primordia.neoforge.weapon.Weapons.worn(p).stream().map(dev.primordia.core.weapon.Weapon::design).toList()));
     }
 
     /** Hears each body and stage told to clients; for tests, whose players have no client. */

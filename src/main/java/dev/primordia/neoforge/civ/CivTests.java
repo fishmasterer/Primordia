@@ -96,6 +96,8 @@ public final class CivTests {
                 case "claws" -> claws(p);
                 case "contest" -> contest(p);
                 case "diamond" -> diamond(p);
+                case "tails" -> tails(p);
+                case "jaws" -> jaws(p);
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
@@ -114,6 +116,10 @@ public final class CivTests {
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
+                case "captains" -> {
+                    String had = heroes(p);
+                    yield had.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) ? had : party(p) + ", and a hero is beside you";
+                }
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
@@ -121,6 +127,7 @@ public final class CivTests {
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
+                case "vehicle_wrecks" -> vehicleWrecks(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -494,7 +501,7 @@ public final class CivTests {
         Town t = anyTown(p);
         claws(p);
         give(p, net.minecraft.world.item.Items.DIAMOND, 8);
-        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), dev.primordia.core.weapon.CarvingRules.TOWN_TIER, "Redcrag");
+        won(p, dev.primordia.core.weapon.Piece.Family.CLAW, dev.primordia.core.weapon.CarvingRules.TOWN_TIER);
         return ready(p, t) + ". One of your three won weapons is of diamond";
     }
 
@@ -502,14 +509,37 @@ public final class CivTests {
         if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
         if (dev.primordia.neoforge.weapon.Weapons.openTier(p) == 0) throw new Refused("finish the Creature stage first");
         var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(() -> new Refused("you need a body first"));
-        if (!dev.primordia.neoforge.weapon.Weapons.hasArms(Optional.of(body)))
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.CLAW))
             dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
         if (!dev.primordia.neoforge.entity.NestBlock.nestNear(p.level(), p.blockPosition())) give(p, Primordia.NEST_ITEM.get(), 1);
         give(p, net.minecraft.world.item.Items.BONE, 16);
         give(p, net.minecraft.world.item.Items.IRON_INGOT, 8);
         give(p, net.minecraft.world.item.Items.CHARCOAL, 4);
-        for (int tier = 1; tier <= 2; tier++) dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), tier, "Redcrag");
+        for (int tier = 1; tier <= 2; tier++) won(p, dev.primordia.core.weapon.Piece.Family.CLAW, tier);
         return "You have two won weapons and what two more take";
+    }
+
+    /** A won weapon of the family the entry is about; a real prize is now and then of another. */
+    private static void won(ServerPlayer p, dev.primordia.core.weapon.Piece.Family family, int tier) {
+        var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
+        var design = dev.primordia.core.weapon.CarvingRules.prize(family, tier, dev.primordia.neoforge.weapon.Weapons.book(p.server, p.getUUID()).known(), random);
+        dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), design, dev.primordia.core.weapon.CarvingRules.prizeQuality(design, random), "Redcrag");
+    }
+
+    private static String jaws(ServerPlayer p) {
+        claws(p);
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(dev.primordia.neoforge.form.Forms.genome(p), dev.primordia.core.weapon.Piece.Family.JAW)) throw new Refused("your body needs a mouth that doesn't shoot");
+        won(p, dev.primordia.core.weapon.Piece.Family.JAW, 2);
+        return "You have a won pair of jaws and two won pairs of claws";
+    }
+
+    private static String tails(ServerPlayer p) {
+        claws(p);
+        var body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        if (!dev.primordia.neoforge.weapon.Weapons.fits(Optional.of(body), dev.primordia.core.weapon.Piece.Family.TAIL))
+            dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:detail_tail_club").orElseThrow())));
+        won(p, dev.primordia.core.weapon.Piece.Family.TAIL, 2);
+        return "You have a won tail and two won pairs of claws";
     }
 
     private static String battle(ServerPlayer p) {
@@ -529,6 +559,32 @@ public final class CivTests {
         give(p, Items.WHITE_WOOL, 16);
         give(p, Primordia.BONE_WHISTLE.get(), 1);
         return ready(p, t) + ". You carry a Vehicle Workshop";
+    }
+
+    /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
+    private static String vehicleWrecks(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos hall = Towns.hallOf(t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.WAGON_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p)));
+        level.getChunk(hall.offset(40, 0, 0));
+        var lost = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, hall.offset(40, 0, 0), design.withName("Old Reliable"), t.id(), 0);
+        var hurt = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, hall.offset(5, 0, 5), design, t.id(), 0);
+        if (lost == null || hurt == null) throw new Refused("there is no room for a wagon by your Hall");
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.addVehicle(t.id(), lost.getUUID(), "Old Reliable");
+        data.addVehicle(t.id(), hurt.getUUID(), design.name());
+        lost.hold().setItem(0, new ItemStack(Items.WHEAT, 40));
+        lost.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+        hurt.setHealth(hurt.getMaxHealth() / 2);
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_mallet"), 1);
+        give(p, Items.COMPASS, 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.OAK_LOG, 32);
+        give(p, Items.IRON_INGOT, 32);
+        p.getInventory().add(dev.primordia.neoforge.civ.rival.Atlas.stack());
+        return ready(p, t) + ". A wagon of yours lies wrecked 40 blocks east, and a damaged one stands here";
     }
 
     private static String greatCity(ServerPlayer p) {

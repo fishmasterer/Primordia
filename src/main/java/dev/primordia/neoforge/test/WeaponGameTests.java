@@ -47,6 +47,13 @@ import dev.primordia.neoforge.stage.Stages;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
+import dev.primordia.core.companion.HeavyMoves;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.neoforge.form.PlayerHeavy;
+import dev.primordia.neoforge.form.PlayerShots;
+import dev.primordia.neoforge.weapon.TailBlows;
+import net.minecraft.world.effect.MobEffects;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -58,7 +65,7 @@ public final class WeaponGameTests {
 
     private static Genome armed() {
         Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
-        return Weapons.hasArms(Optional.of(g)) ? g : GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
+        return Weapons.fits(Optional.of(g), Piece.Family.CLAW) ? g : GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
     }
 
     /** Someone who has finished the creature stage, at their Nest. */
@@ -357,6 +364,218 @@ public final class WeaponGameTests {
         dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC.encode(buf, msg);
         var back = dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC.decode(buf);
         helper.assertTrue(back.born().equals("water") && back.weapon().equals(Design.FIRST.code()) && buf.readableBytes() == 0, "Each in its own place");
+        helper.succeed();
+    }
+
+    // ---- tails ----------------------------------------------------------------------------------------------------------
+
+    /** {@link #carver}, with a tail club of its own, facing south in the middle of the floor and wearing a crafted tail with this tip. */
+    private static ServerPlayer slammer(GameTestHelper helper, Piece tip, String... parts) {
+        ServerPlayer p = carver(helper);
+        Genome g = armed();
+        g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:detail_tail_club").orElseThrow());
+        for (String part : parts) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:" + part).orElseThrow());
+        Forms.set(p, Optional.of(g));
+        PlayerHeavy.resetForTest(p);
+        PlayerShots.resetForTest(p);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        Weapon w = new Weapon(UUID.randomUUID(), Design.first(Piece.Family.TAIL).with(tip), Quality.PLAIN, "test", true, Optional.empty());
+        Weapons.forTest(p.server, p.getUUID(), b -> b.with(w));
+        helper.assertTrue(Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), ""), "Worn");
+        return p;
+    }
+
+    private static LivingEntity target(GameTestHelper helper, double x, double z) {
+        LivingEntity e = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(0, 1, 0));
+        e.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        e.setHealth(100);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, z));
+        e.moveTo(at.x, at.y, at.z, 0, 0);
+        return e;
+    }
+
+    private static void slam(GameTestHelper helper, ServerPlayer p) {
+        long now = helper.getLevel().getGameTime();
+        helper.assertTrue(PlayerHeavy.use(p), "The slam started");
+        PlayerHeavy.tick(p, now + HeavyMoves.WINDUP_TICKS);
+    }
+
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aTailChangesTheSlamAndNothingElse(GameTestHelper helper) {
+        ServerPlayer p = slammer(helper, Piece.FIN_BLADE);
+        double rate = p.getAttributeValue(Attributes.ATTACK_SPEED);
+        Weapon tail = TailBlows.of(p).orElseThrow(), claw = give(p, Piece.LONG_HOOK);
+        helper.assertTrue(Weapons.inUse(p).isEmpty(), "The plain blow is still the body's");
+        helper.assertTrue(Weapons.act(p, Act.WEAR, claw.id(), p.getUUID(), ""), "Claws go on as well");
+        helper.assertTrue(TailBlows.of(p).isPresent() && Weapons.inUse(p).orElseThrow().id().equals(claw.id()) && Weapons.worn(p).size() == 2, "Both are worn");
+        helper.assertTrue(p.getAttributeValue(Attributes.ATTACK_SPEED) != rate, "And the claws set the plain blow");
+
+        LivingEntity back = target(helper, 4, 3.2), front = target(helper, 4, 6.8);
+        slam(helper, p);
+        double took = 100 - back.getHealth();
+        helper.assertTrue(front.getHealth() == 100, "Nothing in front is hit");
+        helper.assertTrue(PlayerHeavy.cooldownLeft(p) == tail.tail().recharge(), "Its own recharge: " + PlayerHeavy.cooldownLeft(p));
+
+        back.discard();
+        Weapons.act(p, Act.TAKE_OFF, tail.id(), Util.NIL_UUID, "");
+        PlayerHeavy.resetForTest(p);
+        LivingEntity again = target(helper, 4, 3.2);
+        slam(helper, p);
+        double bare = 100 - again.getHealth(), over = tail.tail().damage();
+        helper.assertTrue(Math.abs(took / bare - over) < .02, "It hits " + took / bare + " times as hard as the body's own, not " + over);
+        helper.assertTrue(PlayerHeavy.cooldownLeft(p) == HeavyMoves.COOLDOWN_TICKS, "And that recharges as ever");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aTailNeedsATail(GameTestHelper helper) {
+        ServerPlayer p = slammer(helper, Piece.FIN_BLADE);
+        Forms.set(p, Optional.of(armed()));
+        helper.assertTrue(TailBlows.of(p).isEmpty() && book(p).weapons().size() == 1, "A body without one wears nothing there, and the weapon is still theirs");
+        Weapon w = book(p).weapons().get(0);
+        Weapons.act(p, Act.TAKE_OFF, w.id(), Util.NIL_UUID, "");
+        helper.assertFalse(Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), ""), "It can't be put on");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aPiercingSlamSlowsButNotForSomeoneWhoShoots(GameTestHelper helper) {
+        ServerPlayer p = slammer(helper, Piece.STING, "mouth_spitter");
+        LivingEntity a = target(helper, 4, 3.2);
+        slam(helper, p);
+        helper.assertTrue(a.getHealth() < 100 && a.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "It slows");
+        helper.assertTrue(PlayerShots.strain(p).at(helper.getLevel().getGameTime()) == 0, "And costs no heat");
+        a.discard();
+
+        PlayerHeavy.resetForTest(p);
+        PlayerShots.trigger(p, true, true, false);
+        PlayerShots.trigger(p, false, false, false);
+        PlayerShots.fireForTest(p);
+        long now = helper.getLevel().getGameTime();
+        double hot = PlayerShots.strain(p).at(now);
+        helper.assertTrue(hot > 0, "Setup: it has shot");
+        LivingEntity b = target(helper, 4, 3.2);
+        slam(helper, p);
+        helper.assertTrue(b.getHealth() < 100 && !b.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "No slow while the mouth is warm");
+        helper.assertTrue(Math.abs(PlayerShots.strain(p).at(now) - hot - .25) < .02, "A quarter of full heat: " + hot + " to " + PlayerShots.strain(p).at(now));
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aBluntSlamKnocksOutOneOnly(GameTestHelper helper) {
+        ServerPlayer p = slammer(helper, Piece.TAIL_KNOT);
+        List<CreatureEntity> troops = new java.util.ArrayList<>();
+        for (double x : new double[]{3.4, 4.6, 4}) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 3));
+            c.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            c.setNoAi(true);
+            c.enterBattle(1, false, false);
+            c.setHealth(1);
+            var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, x == 4 ? 3.5 : 3.1));
+            c.moveTo(at.x, at.y, at.z, 0, 0);
+            troops.add(c);
+        }
+        slam(helper, p);
+        helper.assertTrue(troops.get(2).isKnockedOut(), "The nearest is knocked out");
+        helper.assertTrue(troops.stream().filter(CreatureEntity::isKnockedOut).count() == 1 && troops.stream().allMatch(CreatureEntity::isAlive), "The others stay up, on their last legs");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aCompanionWearsOneWeaponAndSlamsWithATail(GameTestHelper helper) {
+        ServerPlayer p = slammer(helper, Piece.FIN_BLADE);
+        Weapon tail = book(p).weapons().get(0), claw = give(p, Piece.LONG_HOOK);
+        CreatureEntity c = companion(helper, p);
+        c.setGenome(Forms.genome(p).orElseThrow());
+        helper.assertTrue(Weapons.act(p, Act.WEAR, claw.id(), c.getUUID(), "") && c.claw().isPresent(), "Claws on");
+        helper.assertTrue(Weapons.act(p, Act.WEAR, tail.id(), c.getUUID(), ""), "Then the tail, off its chief");
+        helper.assertTrue(c.tail().isPresent() && c.claw().isEmpty() && TailBlows.of(p).isEmpty(), "One weapon at a time");
+        helper.assertTrue(book(p).weapon(claw.id()).orElseThrow().wearer().isEmpty(), "The claws are free again");
+        CreatureEntity foe = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 2));
+        foe.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        foe.setNoAi(true);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4));
+        c.moveTo(at.x, at.y, at.z, 0, 0);
+        var there = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 2.4));
+        foe.moveTo(there.x, there.y, there.z, 0, 0);
+        c.setTarget(foe);
+        float before = foe.getHealth();
+        c.landForTest(MoveRules.Kind.TAIL_SLAM);
+        helper.assertTrue(foe.getHealth() < before, "It slams with it");
+        helper.succeed();
+    }
+
+    // ---- jaws -----------------------------------------------------------------------------------------------------------
+
+    private static Weapon jaws(ServerPlayer p, Piece teeth) {
+        Weapon w = new Weapon(UUID.randomUUID(), Design.first(Piece.Family.JAW).with(teeth), Quality.PLAIN, "test", true, Optional.empty());
+        Weapons.forTest(p.server, p.getUUID(), b -> b.with(w));
+        return w;
+    }
+
+    /** {@code Player.attack} as the game calls it, with the blow as ready as it can be, or not at all. */
+    private static void bite(ServerPlayer p, LivingEntity at, boolean ready) {
+        try { // a mock player isn't ticked, which is what readies a blow
+            var f = LivingEntity.class.getDeclaredField("attackStrengthTicker");
+            f.setAccessible(true);
+            f.setInt(p, ready ? 40 : 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        at.invulnerableTime = 0;
+        p.attack(at);
+    }
+
+    @GameTest(template = "floor", batch = "weapon_jaw")
+    public static void jawsTakeTheClawsPlaceAndBiteHarder(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        double reach = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), bare = struck(helper, p);
+        Weapon claw = give(p, Piece.LONG_HOOK), jaw = jaws(p, Piece.NIPPERS);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, claw.id(), p.getUUID(), "") && Weapons.act(p, Act.WEAR, jaw.id(), p.getUUID(), ""), "Worn one after the other");
+        helper.assertTrue(Weapons.worn(p).size() == 1 && Weapons.inUse(p).orElseThrow().id().equals(jaw.id()) && book(p).weapon(claw.id()).orElseThrow().wearer().isEmpty(), "The claws came off");
+        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - jaw.stats().rate()) < 1e-6 && p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) == reach, "Their own pace, and no more reach");
+        double worn = struck(helper, p), over = jaw.stats().over(bare(p));
+        helper.assertTrue(over > 1 && Math.abs(worn / bare - over) < .02, "They hit " + worn / bare + " times as hard, not " + over);
+
+        Genome spits = GenomeEdits.addPart(armed().withParts(armed().parts().stream().filter(x -> !x.partId().contains("mouth_")).toList()), PartDataLoader.INSTANCE.get("primordia:mouth_spitter").orElseThrow());
+        Forms.set(p, Optional.of(spits));
+        helper.assertTrue(Weapons.worn(p).isEmpty(), "A mouth that shoots wears none");
+        helper.assertFalse(Weapons.act(p, Act.WEAR, jaw.id(), p.getUUID(), ""), "And can't put them on");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_jaw")
+    public static void onlyAFullBiteHoldsAndNotAgainForAWhile(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        Weapon jaw = jaws(p, Piece.FANGS);
+        Weapons.act(p, Act.WEAR, jaw.id(), p.getUUID(), "");
+        LivingEntity a = target(helper, 4, 3);
+        bite(p, a, false);
+        helper.assertFalse(a.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "A hasty bite holds nothing");
+        bite(p, a, true);
+        var held = a.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        helper.assertTrue(held != null && held.getDuration() <= 10 && a.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "A full one holds it still: " + held);
+        a.removeAllEffects();
+        bite(p, a, true);
+        helper.assertFalse(a.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "But not again at once");
+
+        ServerPlayer other = TestPlayers.survival(helper);
+        other.moveTo(a.position());
+        bite(p, other, true);
+        helper.assertFalse(other.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Nor another player, with no war on");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_jaw")
+    public static void aCompanionsJawsHold(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        CreatureEntity c = companion(helper, p);
+        Weapon jaw = jaws(p, Piece.GRINDERS);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, jaw.id(), c.getUUID(), "") && c.claw().isPresent(), "Worn");
+        LivingEntity foe = target(helper, 5, 4);
+        c.doHurtTarget(foe);
+        helper.assertTrue(foe.getHealth() < 100 && foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Its bite holds");
         helper.succeed();
     }
 }

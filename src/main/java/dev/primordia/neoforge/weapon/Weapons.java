@@ -7,6 +7,8 @@ import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Piece.Family;
+import dev.primordia.core.weapon.Piece.Way;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
@@ -37,9 +39,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
@@ -108,25 +113,36 @@ public final class Weapons {
 
     // ---- who wears what -------------------------------------------------------------------------------------
 
-    /** Whether a body has arms to wear one on. */
-    public static boolean hasArms(Optional<Genome> g) { return g.filter(x -> WeaponLook.arms(x, PartDataLoader.INSTANCE) >= 0).isPresent(); }
+    /** Whether a body has what a weapon of this family is worn on. */
+    public static boolean fits(Optional<Genome> g, Family family) { return g.filter(x -> WeaponLook.place(x, family, PartDataLoader.INSTANCE) >= 0).isPresent(); }
 
-    /** The weapon on a player's body, whatever is in their hand. */
-    public static Optional<Weapon> worn(ServerPlayer p) {
-        if (Stages.isSpawnling(p)) return Optional.empty();
-        return book(p.server, p.getUUID()).wornBy(p.getUUID()).filter(w -> hasArms(Forms.genome(p)));
+    /** The families a body can wear. */
+    public static Set<Family> fits(Optional<Genome> g) {
+        Set<Family> out = EnumSet.noneOf(Family.class);
+        for (Family f : Family.values()) if (fits(g, f)) out.add(f);
+        return out;
     }
 
-    /** The weapon a player strikes with: the one they wear, while they hold nothing. */
-    public static Optional<Weapon> inUse(ServerPlayer p) { return p.getMainHandItem().isEmpty() ? worn(p) : Optional.empty(); }
+    /** The weapons on a player's body, whatever is in their hand. */
+    public static List<Weapon> worn(ServerPlayer p) {
+        if (Stages.isSpawnling(p)) return List.of();
+        List<Weapon> all = book(p.server, p.getUUID()).wornBy(p.getUUID());
+        return all.isEmpty() ? all : all.stream().filter(w -> fits(Forms.genome(p), w.family())).toList();
+    }
+
+    /** The one among them for a way of attacking. */
+    public static Optional<Weapon> worn(ServerPlayer p, Way way) { return worn(p).stream().filter(w -> w.family().way == way).findFirst(); }
+
+    /** The weapon a player strikes a plain blow with: the one they wear, while they hold nothing. */
+    public static Optional<Weapon> inUse(ServerPlayer p) { return p.getMainHandItem().isEmpty() ? worn(p, Way.BLOW) : Optional.empty(); }
 
     /** The weapon on a creature: one of its own player's, and only while it is theirs alone. {@link CreatureEntity#weapon} remembers it. */
     static Optional<Weapon> worn(CreatureEntity c) {
         CreatureEntity.StandsFor of = c.standsFor().orElse(null);
-        if (of != null) return c.getServer() == null ? Optional.empty() : book(c.getServer(), of.owner()).wornBy(of.id()).filter(w -> hasArms(c.genome()));
+        if (of != null) return c.getServer() == null ? Optional.empty() : book(c.getServer(), of.owner()).wornBy(of.id()).stream().filter(w -> fits(c.genome(), w.family())).findFirst();
         UUID owner = c.getOwnerUUID();
         if (owner == null || !c.ownCompanion() || c.getServer() == null) return Optional.empty();
-        return book(c.getServer(), owner).wornBy(c.getUUID()).filter(w -> hasArms(c.genome()));
+        return book(c.getServer(), owner).wornBy(c.getUUID()).stream().filter(w -> fits(c.genome(), w.family())).findFirst();
     }
 
     /**
@@ -137,7 +153,7 @@ public final class Weapons {
         MinecraftServer server = c.getServer();
         if (server == null) return;
         UUID owner = c.ownCompanion() ? c.getOwnerUUID() : null;
-        WeaponsData.get(server).get().books().forEach((p, b) -> { if (!p.equals(owner) && b.wornBy(c.getUUID()).isPresent()) change(server, p, x -> x.takeOff(c.getUUID()), "", null); });
+        WeaponsData.get(server).get().books().forEach((p, b) -> { if (!p.equals(owner) && !b.wornBy(c.getUUID()).isEmpty()) change(server, p, x -> x.takeOff(c.getUUID()), "", null); });
         c.showWeapon(worn(c).orElse(null));
     }
 
@@ -210,6 +226,15 @@ public final class Weapons {
         return "";
     }
 
+    /** What a body has to have for it. */
+    private static String needs(Family f) {
+        return switch (f) {
+            case CLAW -> "arms";
+            case TAIL -> "tail";
+            case JAW -> "mouth";
+        };
+    }
+
     private static String wear(ServerPlayer p, UUID weapon, UUID wearer) {
         String closed = closed(p);
         if (!closed.isEmpty()) return closed;
@@ -218,9 +243,9 @@ public final class Weapons {
         if (!wearer.equals(p.getUUID())) {
             if (!(p.serverLevel().getEntity(wearer) instanceof CreatureEntity c) || !c.isAlive() || !c.ownCompanion() || !p.getUUID().equals(c.getOwnerUUID())
                     || c.distanceTo(p) > HAND_OVER) return "companion";
-            if (!hasArms(c.genome())) return "arms";
-        } else if (!hasArms(Forms.genome(p))) return "arms";
-        change(p.server, p.getUUID(), b -> b.wear(weapon, wearer), "worn", weapon);
+            if (!fits(c.genome(), w.family())) return needs(w.family());
+        } else if (!fits(Forms.genome(p), w.family())) return needs(w.family());
+        change(p.server, p.getUUID(), b -> b.wear(weapon, wearer, !wearer.equals(p.getUUID())), "worn", weapon);
         w.wearer().filter(was -> !was.equals(wearer)).ifPresent(was -> shown(p.server, was));
         shown(p.server, wearer);
         return "";
@@ -275,7 +300,8 @@ public final class Weapons {
     /** A weapon taken from a foe goes to {@code player}, here or not. */
     public static Weapon win(MinecraftServer server, UUID player, int tier, String from) {
         var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
-        Design d = CarvingRules.prize(tier, book(server, player).known(), random);
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        Design d = CarvingRules.prize(p == null ? Set.of() : fits(Forms.genome(p)), tier, book(server, player).known(), random);
         return win(server, player, d, CarvingRules.prizeQuality(d, random), from);
     }
 

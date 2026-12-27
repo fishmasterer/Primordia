@@ -1,5 +1,6 @@
 package dev.primordia.core.weapon;
 
+import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Slot;
 
 import java.util.List;
@@ -15,9 +16,25 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
     /** What anyone can make from the start, and what the numbers of every other design are measured against. */
     public static final Design FIRST = new Design(Piece.HOOKED_RAKE, Piece.PLAIN_CUFF, Piece.FOREARM, Piece.NO_SPUR);
 
+    /** The same for a tail. */
+    public static final Design FIRST_TAIL = new Design(Piece.FIN_BLADE, Piece.PLAIN_COLLAR, Piece.WHIP_TAIL, Piece.PLAIN_ROOT);
+
+    /** The same for jaws. */
+    public static final Design FIRST_JAW = new Design(Piece.NIPPERS, Piece.PLAIN_BROW, Piece.BROAD_JAW, Piece.PLAIN_HINGE);
+
+    public static Design first(Family family) {
+        return switch (family) {
+            case CLAW -> FIRST;
+            case TAIL -> FIRST_TAIL;
+            case JAW -> FIRST_JAW;
+        };
+    }
+
     public Design {
         if (blade.slot != Slot.BLADE || knuckle.slot != Slot.KNUCKLE || bone.slot != Slot.BONE || spur.slot != Slot.SPUR)
             throw new IllegalArgumentException("Pieces in the wrong places: " + List.of(blade, knuckle, bone, spur));
+        if (knuckle.family != blade.family || bone.family != blade.family || spur.family != blade.family)
+            throw new IllegalArgumentException("Pieces of two kinds of weapon: " + List.of(blade, knuckle, bone, spur));
         bladeSize = size(bladeSize);
         knuckleSize = size(knuckleSize);
         boneSize = size(boneSize);
@@ -27,6 +44,8 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
     public Design(Piece blade, Piece knuckle, Piece bone, Piece spur) { this(blade, knuckle, bone, spur, 100, 100, 100, 100); }
 
     private static int size(int percent) { return Math.max(MIN_SIZE, Math.min(MAX_SIZE, percent)); }
+
+    public Family family() { return blade.family; }
 
     public List<Piece> pieces() { return List.of(blade, knuckle, bone, spur); }
 
@@ -86,6 +105,12 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
         return out.toString();
     }
 
+    /** Several as one line: all that a body has on. */
+    public static String codes(List<Design> designs) { return String.join(";", designs.stream().map(Design::code).toList()); }
+
+    /** The designs of {@link #codes}, without any that can't be read. */
+    public static List<Design> parseAll(String codes) { return codes.isEmpty() ? List.of() : java.util.Arrays.stream(codes.split(";")).flatMap(c -> parse(c).stream()).toList(); }
+
     /** The design a {@link #code} stands for; empty for anything else, such as a piece of a later version. */
     public static Optional<Design> parse(String code) {
         String[] parts = code.split("/", -1);
@@ -96,7 +121,7 @@ public record Design(Piece blade, Piece knuckle, Piece bone, Piece spur, int bla
             int dot = parts[i].indexOf('.');
             if (dot < 0 || !parts[i].substring(dot + 1).matches("\\d{1,3}")) return Optional.empty();
             Piece p = Piece.byId(parts[i].substring(0, dot)).orElse(null);
-            if (p == null || p.slot != Slot.values()[i]) return Optional.empty();
+            if (p == null || p.slot != Slot.values()[i] || i > 0 && p.family != pieces[0].family) return Optional.empty();
             pieces[i] = p;
             sizes[i] = Integer.parseInt(parts[i].substring(dot + 1));
         }

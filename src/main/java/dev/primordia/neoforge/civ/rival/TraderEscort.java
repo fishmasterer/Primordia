@@ -232,7 +232,7 @@ public final class TraderEscort {
         if (from.isEmpty() || home > Math.hypot(from.get().x() - t.hall().x(), from.get().z() - t.hall().z()) / 2) return;
         if (!CityAsks.swap(server, t.id(), m, m.spring())) return;
         if (!TownRaids.enabled(server)) return;
-        TownRaids.raider(server, t).filter(r -> !r.id().equals(m.giver())).ifPresent(r -> ambush(level, t, r, w));
+        TownRaids.raider(server, t).filter(r -> !r.id().equals(m.giver()) && !dev.primordia.neoforge.civ.hero.Captains.sees(server, t, m.giver(), e.blockPosition())).ifPresent(r -> ambush(level, t, r, w));
     }
 
     /** Robbers of a city spring from a little way off. */

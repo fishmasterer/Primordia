@@ -107,7 +107,7 @@ def quads(block, st):
     if plain:
         a, b, c = plain
         for f in DIRS:
-            res.append((corners(a, b, f), c, None, False, f, False))
+            res.append((corners(a, b, f), c, None, None, f, False))
         _parts[key] = res
         return res
     bs = load('blockstates', block, 'json')
@@ -151,7 +151,7 @@ def quads(block, st):
                 facing = None if r else next(k for k, w in DIRS.items() if w == d)
                 cull = face.get('cullface') is not None
                 turns = face.get('rotation', 0) // 90
-                res.append((cs[turns:] + cs[:turns], tex(name), uv, 'tintindex' in face, facing, cull))
+                res.append((cs[turns:] + cs[:turns], tex(name), uv, face.get('tintindex'), facing, cull))
     _parts[key] = res
     return res
 
@@ -181,21 +181,22 @@ def corners(a, b, f):
 def full(b):
     qs = quads(*b)
     n = b[0]
-    if any(s in n for s in ('glass', 'leaves', 'slab', 'stairs', '_fence')):
+    if any(s in n for s in ('glass', 'leaves', 'slab', 'stairs', '_fence', 'hut_rail')):
         return False
-    return sum(1 for q in qs if q[5]) >= 6 and all(q[4] for q in qs)
+    whole = lambda cs: sum(max(c[i] for c in cs) - min(c[i] for c in cs) >= 16 for i in range(3)) == 2
+    return len({q[4] for q in qs if q[5] and whole(q[0])}) == 6 and all(q[4] for q in qs)
 
 
 def joined(world, p, name, st):
     n = name.split(':')[1]
-    fence, wall, pane = n.endswith('_fence'), n.endswith('_wall'), n.endswith('_pane') or n == 'iron_bars'
+    fence, wall, pane = n.endswith('_fence') or n == 'hut_rail', n.endswith('_wall'), n.endswith('_pane') or n == 'iron_bars'
     if not (fence or wall or pane):
         return st
     st = dict(st)
     for s in SIDES:
         d = DIRS[s]
         o = world.get((p[0] + d[0], p[1], p[2] + d[2]))
-        yes = o is not None and (full(o) or fence and ('_fence' in o[0]) or (wall or pane) and (o[0].endswith('_wall') or o[0].endswith('_pane') or o[0].endswith('_bars')))
+        yes = o is not None and (full(o) or fence and ('_fence' in o[0] or o[0].endswith('hut_rail')) or (wall or pane) and (o[0].endswith('_wall') or o[0].endswith('_pane') or o[0].endswith('_bars')))
         st[s] = ('low' if yes else 'none') if wall else str(yes).lower()
     if wall:
         st['up'] = 'true'
@@ -204,9 +205,11 @@ def joined(world, p, name, st):
 
 SHADE = {'up': 1.0, 'down': .5, 'north': .8, 'south': .8, 'east': .62, 'west': .62, None: .9}
 GRASS = np.array([0x8E, 0xB9, 0x5C]) / 255
+GLOW = np.array([0xFF, 0xE9, 0xA8]) / 255
 
 
-def render(cells, path):
+def render(cells, path, paints=None):
+    """paints: the two colours of a tribe's camp, for the blocks that wear them."""
     world = {}
     for x, y, z, b in cells:
         m = re.match(r'([^\[]+)(?:\[(.*)\])?', b)
@@ -244,7 +247,10 @@ def render(cells, path):
             # Nearer is a larger x, a smaller z and a larger y.
             depth = w[:, 0] - w[:, 2] + w[:, 1]
             sx = (-w[:, 0] - w[:, 2]) * c * S
-            faces.append((np.stack([sx, sy, depth], 1), t, uv, tint, f))
+            shade = None if tint is None else GRASS
+            if tint is not None and paints and b[0].startswith('primordia:') and 'trodden' not in b[0]:
+                shade = GLOW if tint == 1 and 'totem' in b[0] else paints[1 if tint in (1, 4) else 0]
+            faces.append((np.stack([sx, sy, depth], 1), t, uv, shade, f))
     allp = np.concatenate([f[0] for f in faces])
     lo = allp.min(0) - 4
     W, H = (np.ceil(allp.max(0) - lo) + 6).astype(int)[:2]
@@ -265,7 +271,7 @@ def render(cells, path):
         inside = (a >= -1e-3) & (a <= 1.001) & (b >= -1e-3) & (b <= 1.001)
         d = o[2] + a * u[2] + b * v[2]
         zz = zb[y0:y1, x0:x1]
-        inside &= d > zz + 1e-4
+        inside &= d > zz - 1e-4  # of two faces in one place the later is painted over the first
         if not inside.any():
             continue
         if uv is None:
@@ -277,22 +283,25 @@ def render(cells, path):
             px = t[ty, tx]
             inside &= px[..., 3] > 100
             col = px[..., :3] / 255
-        if tint:
-            col = col * GRASS
+        if tint is not None:
+            col = col * tint
         img[y0:y1, x0:x1][inside] = (col * SHADE[f])[inside]
         zz[inside] = d[inside]
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(path)
 
 
 os.makedirs(out, exist_ok=True)
-sections, cur = {}, None
+sections, paints, cur = {}, {}, None
 for line in open(src):
     if line.startswith('# '):
-        cur = sections.setdefault(line[2:].strip(), [])
+        name = line[2:].strip()
+        cur = sections.setdefault(name, [])
+    elif line.startswith('! '):  # the section's two tribe colours
+        paints[name] = [np.array(list(bytes.fromhex(c.zfill(6)))) / 255 for c in line[2:].split()]
     elif cur is not None and line[0] in '-0123456789':
         x, y, z, b = line.strip().split(' ', 3)
         cur.append((int(x), int(y), int(z), b))
 for n, cells in sections.items():
     if want in n and cells:
-        render(cells, os.path.join(out, n + '.png'))
+        render(cells, os.path.join(out, n + '.png'), paints.get(n))
         print(n, len(cells))

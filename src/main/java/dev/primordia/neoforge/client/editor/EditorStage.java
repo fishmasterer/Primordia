@@ -764,6 +764,34 @@ public final class EditorStage {
         RenderSystem.disableBlend();
     }
 
+    /**
+     * The creature in one colour on another over the whole screen, to judge its outline alone.
+     *
+     * @param view the creature's own space to the screen
+     */
+    static void outline(GuiGraphics g, int w, int h, Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, int ground, int ink) {
+        g.fill(0, 0, w, h, ground);
+        g.flush();
+        // The ground is behind all of the creature, however far back its tail reaches.
+        RenderSystem.clear(256, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        for (boolean skinned : new boolean[]{false, true}) {
+            // Takes only the cut-out from the texture, and the colour from the corners.
+            RenderSystem.setShader(GameRenderer::getRendertypeOutlineShader);
+            RenderSystem.setShaderTexture(0, skinned ? look.atlas() : CreatureRenderer.SKIN);
+            BufferBuilder b = begin();
+            for (OrientedBox box : boxes) {
+                if (box.skin() != null != skinned) continue;
+                for (int f = 0; f < 6; f++) for (int k = 0; k < 4 && (box.skin() == null || !box.skin().bare(f)); k++) corner(b, view, box, f, OrientedBox.FACES.get(f)[k], k, look, ink);
+            }
+            end(b);
+        }
+        RenderSystem.enableCull();
+    }
+
     /** Boxes in the creature's own colours with no light on them, all tinted alike. */
     private static void flatCreature(Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, Genome genome, int tint) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);

@@ -60,7 +60,7 @@ public final class PlanetCompass {
         }
     }
 
-    /** Server → client: what is on the strip. {@code on} is false off a planet, where there is no strip. */
+    /** Server → client: what is on the strip. {@code on} is false off a planet, where the strip is only for whoever holds a compass while a wreck of their town waits. */
     public record Payload(boolean on, List<Entry> entries) implements CustomPacketPayload {
         public static final Type<Payload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_compass"));
         public static final StreamCodec<ByteBuf, Payload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Payload::on,
@@ -99,7 +99,11 @@ public final class PlanetCompass {
     static Payload marks(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         var here = Deep.is(level) ? Optional.<Map.Entry<String, dev.primordia.core.voyage.Planet>>empty() : Planets.entryAt(level);
-        if (here.isEmpty() || p.isSpectator()) return Payload.OFF;
+        if (p.isSpectator()) return Payload.OFF;
+        if (here.isEmpty()) { // off a planet the strip is there for a compass in the hand, and only while a wreck waits
+            List<Entry> wrecks = p.isHolding(net.minecraft.world.item.Items.COMPASS) ? wrecks(p) : List.of();
+            return wrecks.isEmpty() ? Payload.OFF : new Payload(true, wrecks);
+        }
         String id = here.get().getKey();
         Voyage.Data data = Voyage.Data.get(p.server);
         Set<String> firsts = data.firsts(p.getUUID(), id);
@@ -139,7 +143,13 @@ public final class PlanetCompass {
         GlobalPos ship = ships.get().get(p.getUUID());
         if (ship != null && ship.dimension() == level.dimension()) out.add(new Entry(Mark.SHIP, "", ship.pos()));
         out.addAll(FindWork.marks(p));
+        out.addAll(wrecks(p));
         return new Payload(true, out);
+    }
+
+    /** The wrecks of the player's town's vehicles in this world. */
+    private static List<Entry> wrecks(ServerPlayer p) {
+        return dev.primordia.neoforge.civ.vehicle.Wrecks.near(p).stream().map(w -> new Entry(Mark.WRECK, w.name(), flat(w.pos()))).toList();
     }
 
     /** Where a player's ship was last seen, if that was in the world they are in. */
