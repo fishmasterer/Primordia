@@ -207,6 +207,14 @@ public final class Fine implements AutoCloseable {
         g.pose().popPose();
     }
 
+    /** Dark words on something light, with no line round them. {@code align} as in {@link #say}. */
+    public void ink(Component text, double x, double y, double align) {
+        Font font = Tidepool.font();
+        g.setColor(1, 1, 1, 1);
+        text(font, text, Math.round(x - font.width(text) * align), y, Math.round(alpha * 255) << 24 | 0x33200F);
+        g.setColor(1, 1, 1, alpha);
+    }
+
     /** A row of small round pips, {@code lit} of {@code of} in a colour. Returns its width. */
     public double pips(int lit, int of, String colour, double x, double y) {
         for (int i = 0; i < of; i++) sprite("pip_" + (i < lit ? colour : OFF), x + i * 5, y, 8, 10);
