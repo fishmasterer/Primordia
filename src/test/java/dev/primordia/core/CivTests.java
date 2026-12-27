@@ -1716,7 +1716,7 @@ public final class CivTests {
         }
         check("every city shows from any distance, and no camp stands in another place's way", cities && !crowded);
         var empty = new Ground(AtlasLand.Grid.EMPTY, java.util.List.of(), java.util.List.of(), java.util.List.of()).tile(0, 0, 0);
-        check("land nobody has seen is clouds", empty.faces() == 64 * 5);
+        check("land nobody has seen is clouds", empty.faces() == 16 * 16 * 5);
         long t = System.nanoTime();
         var hills = new Ground(high, java.util.List.of(), java.util.List.of(), java.util.List.of());
         check("land with heights stands as high as it is", hills.high(0, 70, 0) > hills.high(0, 10, 0) + 5 && hills.high(0, -40, 0) == 0);
