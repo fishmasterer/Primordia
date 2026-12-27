@@ -3,7 +3,6 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalActRules;
@@ -413,8 +412,9 @@ public final class RivalActs {
         RivalCity p = partner.get();
         RivalCities.payStock(server, c.id(), Resource.WEALTH, RivalActRules.routeWealth(c.citizens()));
         RivalCities.payStock(server, p.id(), Resource.WEALTH, RivalActRules.routeWealth(p.citizens()));
-        // Its caravan races yours to the first want. What it carries besides is not reckoned: the partner's food store stays as it is.
-        if (!p.wants().isEmpty()) cities.move(p, p.wants().get(0), CityPrices.RIVAL_CARAVAN, WorldClock.day(server));
+        // Its caravan carries what makes the most there, out of its own stock, and the partner's brings something back.
+        Markets.send(server, c, p);
+        Markets.send(server, p, c);
     }
 
     // ---- Devout -----------------------------------------------------------------------------------------------------
