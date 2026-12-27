@@ -72,10 +72,10 @@ public final class JournalGuide {
                     "Teammates can use your Nest, get you up when you are down and answer a creature with you. Players of other teams can't open your chests or build on your land.")),
             new Page("trying", "Trying things out", List.of(
                     "To learn a system without playing up to it, make a new world with cheats on and press [key:testmenu]. Nothing you do there touches your other worlds. On a server only operators can.",
-                    "The Try it page lists the newest systems. Pick one and press Set it up: you are taken to it, with the steps to try on your screen and what should happen at each.",
-                    "The Set up page takes you straight to any stage. Give has DNA, parts and goods, Fight has bosses and raids, and Time brings on dawn or night.",
+                    "Pick something from the list and press Start this test. You get all it needs and are taken there. The card on your screen says what to do now, and in blue what should happen.",
+                    "Under the list, Jump to a stage takes you straight to any stage, Give me things has DNA, parts and goods, and Bosses and raids sends them after you. Night, dawn and healing are along the bottom.",
                     "To try a battle, type /primordia battlefield fight. You lead one army against another on a real battlefield. Add a number for how many troops: /primordia battlefield fight 40. Go back with /primordia battlefield leave.",
-                    "Reset cleans up after a test. If something goes wrong, Bug report on the Show page writes down what happened.")),
+                    "Clean up clears away after a test. If a step goes wrong, press [key:testmenu], mark it Broken, then press Write bug report.")),
             new Page("ask_creature", "Your creature", List.of(
                     "Why does food make me sick? Your mouth can't take it. The icon by your hunger bar shows plants, meat or both. Change your mouth at the Nest to change your diet.",
                     "Why won't my new friend follow me? Your pack is full, so it waits at your Nest. Sneak and right-click the Nest to call it out when there is room. A higher level gives you more room.",
@@ -529,7 +529,7 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Designs you save go in your town's blueprint book.",
+                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your garage keeps your designs. Share one with your town's shelf.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.")),
             new Page("charters", "Charter cities", List.of(
@@ -581,7 +581,8 @@ public final class JournalGuide {
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.",
+                    "When a fight is won and you are back in the world, a screen shows what it cost each stack and what you won: captives, a fifth of what recruiting the fallen costs, and the food they carried. The money is in your town's fund already.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
                     "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",

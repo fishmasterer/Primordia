@@ -79,7 +79,7 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
-Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`).
+Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
 
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
@@ -320,8 +320,8 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 "Sporepedia" equivalent: export/import creature files, server gallery later.
 
 ## Commands (op level 2)
-**The Test menu** (`U`, or `/primordia test`) puts every test command on buttons: `docs/test-tools.md`.
-Its first page has a one-tap setup and steps for each new system (`core/debug/TestGuides`). A pull request that adds a system a player
+**The Test menu** (`U`, or `/primordia test`) is one screen: a list of guided tests from the first creature to Space, each with a one-tap
+setup and one step at a time to mark as working or broken (`core/debug/TestGuides`), and tools for everything else: `docs/test-tools.md`. A pull request that adds a system a player
 can try adds its entry there; `./gradlew testChecklist` writes the release checklist `docs/test-checklist.md` from the same list.
 `/primordia spawn starter|biped|hexapod|crawler`, `/primordia edit`, `/primordia dna add <n>`,
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.

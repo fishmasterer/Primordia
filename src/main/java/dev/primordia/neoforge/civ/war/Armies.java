@@ -587,6 +587,11 @@ public final class Armies {
         get(server, army).ifPresent(p -> Data.get(server).put(p.with(p.captives().with(more))));
     }
 
+    /** A party finds food. */
+    public static void feed(MinecraftServer server, UUID army, int more) {
+        get(server, army).ifPresent(p -> Data.get(server).put(p.withFood(p.food() + more, p.hungry())));
+    }
+
     /** What one of its stacks has learnt, in {@link SquadRules#lesson}'s measure. */
     public static void learnt(MinecraftServer server, Party army, UUID stack, double xp) {
         change(server, army, p -> p.with(p.roster().change(stack, s -> {

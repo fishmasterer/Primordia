@@ -109,10 +109,24 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
+                case "loot" -> loot(p);
                 case "raid" -> raid(p);
+                case "battle" -> battle(p);
+                case "vehicles" -> vehicles(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
+        } catch (Refused r) {
+            return Optional.of(r.getMessage());
+        }
+    }
+
+    /** Sees that the player leads a tribe or a town, for a tool that needs one. Empty if they do now, else why not. */
+    public static Optional<String> need(ServerPlayer p, String stage) {
+        try {
+            if (stage.equals(Stage.CIVILIZATION)) anyTown(p);
+            else if (!Stages.leadsTribe(p)) foundOn(p, Stage.TRIBE, "tribe");
+            return Optional.empty();
         } catch (Refused r) {
             return Optional.of(r.getMessage());
         }
@@ -140,8 +154,18 @@ public final class CivTests {
         for (int x = at.getX() - reach >> 4; x <= at.getX() + reach >> 4; x++) for (int z = at.getZ() - reach >> 4; z <= at.getZ() + reach >> 4; z++) level.getChunk(x, z);
     }
 
+    /** Back to their tribe's Totem, if they lead a tribe and are far from it. */
+    private static void toTotem(ServerPlayer p) {
+        Tribes.ledBy(p).ifPresent(t -> {
+            ServerLevel home = Tribes.levelOf(p.server, t);
+            BlockPos totem = Tribes.totemPos(t);
+            if (home != null && (p.level() != home || !p.blockPosition().closerThan(totem, 24))) to(p, home, totem.offset(0, 0, 3));
+        });
+    }
+
     /** Skips the player on to a stage. Without a tribe that founds one, so it tries the best spots round about in turn. */
     private static void foundOn(ServerPlayer p, String stage, String what) {
+        toTotem(p); // a tribe's town goes on its own land, wherever the player has wandered off to
         ServerLevel level = p.serverLevel();
         List<BlockPos> spots = Stages.leadsTribe(p) ? List.of(p.blockPosition()) : openLand(level, p.blockPosition());
         for (BlockPos at : spots) {
@@ -150,7 +174,30 @@ public final class CivTests {
             if (StageSkip.run(p, stage) == 1) return;
             if (Stages.leadsTribe(p)) break; // the tribe is there now, so its town has to be too
         }
-        throw new Refused("no " + what + " could be founded here (see the message above your hotbar). Try open land, or From scratch");
+        throw new Refused("no " + what + " could be founded here (see the message above your hotbar). Try open land, or Start as a new player");
+    }
+
+    /** Takes a player who stands in a wood, in water or on a steep slope to open land near, where what a test brings in has room. */
+    public static void toOpen(ServerPlayer p) {
+        if (!crowded(p)) return;
+        ServerLevel level = p.serverLevel();
+        BlockPos from = p.blockPosition();
+        for (BlockPos at : openLand(level, from)) {
+            load(level, new BlockPos(at.getX(), 0, at.getZ()), 32);
+            to(p, level, at);
+            if (!crowded(p)) return;
+        }
+    }
+
+    private static boolean crowded(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        int bad = 0;
+        for (int dx = -12; dx <= 12; dx += 4) for (int dz = -12; dz <= 12; dz += 4) {
+            BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(dx, 0, dz));
+            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, ground.getX(), ground.getZ()) > ground.getY() || !level.getFluidState(ground.below()).isEmpty()
+                    || level.getBlockState(ground.below()).is(BlockTags.LOGS) || Math.abs(ground.getY() - p.getBlockY()) > 5) bad++;
+        }
+        return bad > 8; // of 49
     }
 
     /**
@@ -236,7 +283,7 @@ public final class CivTests {
         fill(server, t, want.citizens);
         while (Towns.sizeState(server, t).citizens() < want.citizens && raise(server, t, TownBuilding.HOUSE).isPresent()) fill(server, t, want.citizens);
         List<String> short_ = want == CitySize.GREAT_CITY ? List.of() : want.blockers(Towns.sizeState(server, t));
-        if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try From scratch, which looks for flatter land");
+        if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try Start as a new player, which looks for flatter land");
         stock(server, t);
         t = data.get(t.id()).orElseThrow();
         TownWallLayer.finish(server, t);
@@ -297,6 +344,18 @@ public final class CivTests {
         return true;
     }
 
+    /** The middle of a free plot of the town, levelled, for something that isn't one of its buildings. */
+    public static Optional<BlockPos> openPlot(MinecraftServer server, Town t) {
+        ServerLevel level = Towns.levelOf(server, t);
+        if (level == null) return Optional.empty();
+        BlockPos hall = Towns.hallOf(t);
+        load(level, hall, CityPlan.edge(Towns.size(server, t).rings) + 16);
+        Set<CityPlan.Plot> taken = new HashSet<>();
+        TownSavedData.get(server).buildings(t.id()).forEach(b -> taken.addAll(b.plots()));
+        return CityPlan.plots(Towns.size(server, t).rings).stream().filter(q -> !taken.contains(q) && level(level, t, q)).findFirst()
+                .map(q -> hall.offset(q.minX() + CityPlan.PLOT / 2, 0, q.minZ() + CityPlan.PLOT / 2));
+    }
+
     private static boolean natural(BlockState s) {
         return s.isAir() || s.canBeReplaced() || !s.getFluidState().isEmpty() || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND)
                 || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SNOW) || s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES)
@@ -330,9 +389,14 @@ public final class CivTests {
     }
 
     /** Tame creatures of the player's beside them, tagged so that {@code test clear} takes them away. */
-    private static List<CreatureEntity> friends(ServerPlayer p, int n) {
+    public static List<CreatureEntity> friends(ServerPlayer p, int n) {
+        return friends(p, n, "starter", "biped", "hexapod");
+    }
+
+    /** The same, of these bodies in turn. */
+    public static List<CreatureEntity> friends(ServerPlayer p, int n, String... kinds) {
         List<CreatureEntity> out = new ArrayList<>();
-        List<String> bodies = List.of("starter", "biped", "hexapod");
+        List<String> bodies = List.of(kinds);
         for (int i = 0; i < n; i++) {
             CreatureEntity c = Primordia.CREATURE.get().create(p.serverLevel());
             if (c == null) break;
@@ -374,7 +438,7 @@ public final class CivTests {
             Optional<RivalCity> c = built(server, t, near(server, t, friend, i), size);
             if (c.isPresent()) return c.get();
         }
-        throw new Refused("no city near found ground to stand on. Try From scratch");
+        throw new Refused("no city near found ground to stand on. Try Start as a new player");
     }
 
     private static Optional<RivalCity> built(MinecraftServer server, Town t, RivalCity c, CitySize size) {
@@ -399,10 +463,11 @@ public final class CivTests {
     // ---- the setups ----------------------------------------------------------------------------------------------------
 
     private static String founding(ServerPlayer p) {
-        if (Towns.ledBy(p).isPresent()) throw new Refused("you lead a town already. Use From scratch");
+        if (Towns.ledBy(p).isPresent()) throw new Refused("you lead a town already. Use Start as a new player");
         if (!Stages.leadsTribe(p)) {
             foundOn(p, Stage.TRIBE, "tribe");
         }
+        toTotem(p);
         if (Stage.TRIBE.equals(Stages.current(p))) Stages.completeCurrent(p);
         if (!Towns.readyToFound(p)) throw new Refused("the Tribe stage could not be finished");
         give(p, Primordia.TOWN_HALL_ITEM.get(), 1);
@@ -413,7 +478,7 @@ public final class CivTests {
         claws(p);
         if (!dev.primordia.neoforge.contest.Championships.announceNow(p)) throw new Refused("you need a tribe of your own");
         var totem = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).ledBy(p.getUUID()).map(dev.primordia.neoforge.tribe.Tribes::totemPos).orElseThrow();
-        if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) throw new Refused("go to your Totem first");
+        if (!p.blockPosition().closerThan(totem, dev.primordia.core.contest.ContestRules.RING)) to(p, dev.primordia.neoforge.tribe.Tribes.levelOf(p.server, dev.primordia.neoforge.tribe.Tribes.ledBy(p).orElseThrow()), totem.offset(0, 0, 3));
         return "A championship is open. Use your Totem";
     }
 
@@ -431,12 +496,31 @@ public final class CivTests {
         return "You have two won weapons and what two more take";
     }
 
+    private static String battle(ServerPlayer p) {
+        if (dev.primordia.neoforge.civ.field.FieldGuard.fight(p, 24, 2, null) == 0) throw new Refused("no battlefield could be made now (see the message above your hotbar)");
+        return "The field is being made. You go there in a few seconds";
+    }
+
+    private static String vehicles(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.civ.vehicle.Vehicles.WORKSHOP_ITEM.get(), 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.STICK, 32);
+        give(p, Items.IRON_INGOT, 32);
+        give(p, Items.COPPER_INGOT, 16);
+        give(p, Items.CHEST, 4);
+        give(p, Items.WHITE_WOOL, 16);
+        give(p, Primordia.BONE_WHISTLE.get(), 1);
+        return ready(p, t) + ". You carry a Vehicle Workshop";
+    }
+
     private static String greatCity(ServerPlayer p) {
         Town t = town(p, CitySize.GREAT_CITY);
         toHall(p, t);
         if (t.great()) return t.name() + " is a Great City already";
         List<String> missing = CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, t));
-        if (!missing.isEmpty()) throw new Refused("the land has no room for all of it. Still short: " + String.join(", ", missing) + ". Try From scratch on flatter land");
+        if (!missing.isEmpty()) throw new Refused("the land has no room for all of it. Still short: " + String.join(", ", missing) + ". Try Start as a new player on flatter land");
         return ready(p, t) + ". It grows into a Great City within 5 seconds";
     }
 
@@ -557,7 +641,7 @@ public final class CivTests {
         Town t = town(p, CitySize.TOWN);
         byDay(server);
         List<RivalCity> two = pair(server, t);
-        RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try From scratch"));
+        RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try Start as a new player"));
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         for (RivalCity x : two) {
@@ -622,6 +706,22 @@ public final class CivTests {
         return ready(p, t) + ". You have 6 captives from " + c.name() + " with you, and 4 are in the Jail";
     }
 
+    private static String loot(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        RivalCity c = city(server, t, false, CitySize.VILLAGE);
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        int out = 110;
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + out, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, c.id(), t.id(), at.getX() + 30, at.getZ());
+        return "An army of " + c.name() + " is 30 blocks east of you";
+    }
+
     private static String recruits(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -648,10 +748,13 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
+        if (!PLACES.contains(where)) return NO + "use one of " + String.join(", ", PLACES);
+        if (where.equals("ship")) return SpaceTests.toShip(p);
+        if (where.equals("empire")) return SpaceTests.hail(p);
         if (where.equals("valley")) { // no town needed
             ServerLevel home = p.server.overworld();
             var f = dev.primordia.neoforge.start.StartWorld.valley(home);
@@ -660,8 +763,9 @@ public final class CivTests {
             dev.primordia.neoforge.start.StartWorld.stand(p, home, f.get());
             return "On the ledge this world began on, before dawn";
         }
+        Optional<String> no = need(p, Stage.CIVILIZATION);
+        if (no.isPresent()) return no.get();
         Optional<Town> t = Towns.ledBy(p);
-        if (t.isEmpty()) return NO_TOWN;
         ServerLevel level = Towns.levelOf(p.server, t.get());
         if (level == null) return NO + "your town's world isn't open";
         try {

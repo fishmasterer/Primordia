@@ -168,6 +168,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> PartyScreen.got(msg));
     }
 
+    public static void afterBattle(dev.primordia.neoforge.network.AfterBattlePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> AfterBattleScreen.got(msg));
+    }
+
     public static void recruits(dev.primordia.neoforge.network.RecruitsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> RecruitsScreen.got(msg));
     }

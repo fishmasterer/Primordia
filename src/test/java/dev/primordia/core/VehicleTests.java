@@ -16,6 +16,7 @@ import dev.primordia.core.civ.vehicle.PreachSets;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.civ.vehicle.DesignEntry;
 import dev.primordia.core.civ.vehicle.VehicleBook;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
@@ -625,29 +626,58 @@ public final class VehicleTests {
                 .map(x -> !VehicleRules.valid(x)).orElse(false));
     }
 
-    /** The blueprint book never loses a design. */
+    private static DesignEntry entry(VehicleDesign d) {
+        return new DesignEntry(java.util.UUID.randomUUID(), d.name(), d.encode(), "Ann", java.util.Optional.empty(), 3, 3, false);
+    }
+
+    private static List<String> names(List<DesignEntry> book) {
+        return book.stream().map(DesignEntry::name).toList();
+    }
+
+    /** A garage and a town's shelf never lose a design that wasn't given up. */
     static void book() {
         var one = d(CART, WHEELS).withName("Cart");
         var two = d(CART, WHEELS, CARGO_CRATE).withName("cart");
-        var kept = VehicleBook.keep(List.of(one), two);
-        check("a design with a taken name gets a number", kept.as().map(b -> b.name().equals("cart 2")).orElse(false)
-                && kept.book().equals(List.of(two.withName("cart 2"), one)));
-        check("the same vehicle again only moves to the front", VehicleBook.keep(kept.book(), one).book().equals(List.of(one, two.withName("cart 2"))));
-        check("so does one that got a number", VehicleBook.keep(List.of(one, two.withName("cart 2")), two).book().equals(kept.book()));
-        check("a free name is kept as it is given", VehicleBook.keep(kept.book(), one.withName("Cart 7")).as().get().name().equals("Cart 7"));
-        check("a numbered name counts on", VehicleBook.keep(kept.book(), d(WAGON, WHEELS).withName("Cart 2")).as().get().name().equals("Cart 3"));
+        int most = 60;
+        var kept = VehicleBook.keep(List.of(entry(one)), most, entry(two));
+        check("a design with a taken name gets a number", names(kept.book()).equals(List.of("cart 2", "Cart")) && kept.as().get().design().get().equals(two.withName("cart 2")));
+        check("the same vehicle again only moves to the front", names(VehicleBook.keep(kept.book(), most, entry(one)).book()).equals(List.of("Cart", "cart 2")));
+        check("so does one that got a number", VehicleBook.keep(kept.book(), most, entry(two)).book().equals(kept.book()));
+        check("a free name is kept as it is given", VehicleBook.keep(kept.book(), most, entry(one.withName("Cart 7"))).as().get().name().equals("Cart 7"));
+        check("a numbered name counts on", VehicleBook.keep(kept.book(), most, entry(d(WAGON, WHEELS).withName("Cart 2"))).as().get().name().equals("Cart 3"));
         String wide = "W".repeat(VehicleDesign.MAX_NAME);
-        var cut = VehicleBook.keep(List.of(one.withName(wide)), two.withName(wide));
+        var cut = VehicleBook.keep(List.of(entry(one.withName(wide))), most, entry(two.withName(wide)));
         check("a long name is cut to fit its number", cut.as().get().name().equals("W".repeat(VehicleDesign.MAX_NAME - 2) + " 2")
-                && VehicleBook.keep(cut.book(), two.withName(wide)).book().size() == 2);
-        List<VehicleDesign> full = new java.util.ArrayList<>();
-        for (int i = 0; i < VehicleRules.BOOK_SIZE; i++) full.add(one.withName("No " + i));
-        var no = VehicleBook.keep(full, two);
-        check("a full book takes no more and keeps all it has", no.as().isEmpty() && no.book().equals(full));
-        check("a full book still finds what it has", VehicleBook.keep(full, full.get(99)).as().isPresent());
-        List<VehicleDesign> all = List.of();
-        for (int i = 0; i < 40; i++) all = VehicleBook.keep(all, one.withLooks(new VehicleLooks(i, 0, false, List.of()))).book();
-        check("forty of one name are forty designs", all.size() == 40 && all.stream().map(VehicleDesign::name).distinct().count() == 40);
+                && VehicleBook.keep(cut.book(), most, entry(two.withName(wide))).book().size() == 2);
+        List<DesignEntry> full = new java.util.ArrayList<>();
+        for (int i = 0; i < most; i++) full.add(entry(one.withName("No " + i)));
+        var no = VehicleBook.keep(full, most, entry(two));
+        check("a full one takes no more and keeps all it has", no.as().isEmpty() && no.book().equals(full));
+        check("a full one still finds what it has", VehicleBook.keep(full, most, entry(full.get(50).design().get())).as().get().equals(full.get(50)));
+        List<DesignEntry> all = List.of();
+        for (int i = 0; i < 40; i++) all = VehicleBook.keep(all, most, entry(one.withLooks(new VehicleLooks(i, 0, false, List.of())))).book();
+        check("forty of one name are forty designs", all.size() == 40 && names(all).stream().distinct().count() == 40);
+
+        check("another vehicle of the same name is asked about", VehicleBook.clash(kept.book(), "CART", d(WAGON, WHEELS).encode()).get().equals(kept.book().get(1)));
+        check("the same one isn't, nor a free name", VehicleBook.clash(kept.book(), "Cart", one.encode()).isEmpty() && VehicleBook.clash(kept.book(), "Van", two.encode()).isEmpty());
+        var first = kept.book().get(1);
+        var over = VehicleBook.replace(kept.book(), first.id(), d(WAGON, WHEELS).withName("Cart"), 9);
+        check("one put in its place keeps its id, author and first day", over.book().size() == 2 && over.as().get().id().equals(first.id()) && over.as().get().author().equals("Ann")
+                && over.as().get().created() == 3 && over.as().get().updated() == 9 && over.as().get().design().get().chassis() == WAGON);
+        check("and takes no name from a third", names(VehicleBook.replace(kept.book(), first.id(), one.withName("cart 2"), 9).book()).equals(List.of("cart 3", "cart 2")));
+        var swap = VehicleBook.swap(full, most, full.get(3).id(), entry(two));
+        check("one let go makes room for another", swap.book().size() == most && swap.as().isPresent() && !swap.book().contains(full.get(3)) && swap.book().containsAll(full.subList(4, most)));
+        check("nothing goes for a design that isn't there", VehicleBook.swap(full, most, java.util.UUID.randomUUID(), entry(two)).book().equals(full));
+        var locked = VehicleBook.lock(kept.book(), first.id(), true);
+        check("a locked design is neither changed nor deleted", VehicleBook.delete(locked, first.id()).equals(locked) && VehicleBook.replace(locked, first.id(), two, 9).as().isEmpty()
+                && VehicleBook.swap(locked, most, first.id(), entry(two)).as().isEmpty());
+        check("an open one is deleted", names(VehicleBook.delete(kept.book(), first.id())).equals(List.of("cart 2")));
+
+        var later = new DesignEntry(java.util.UUID.randomUUID(), "Later", "v9|Later|from a later version", "", java.util.Optional.empty(), 0, 0, false);
+        check("one that can't be read has its name and stays", later.design().isEmpty() && DesignEntry.nameIn(later.code()).equals("Later")
+                && VehicleBook.keep(List.of(later), most, entry(one)).book().contains(later) && VehicleBook.keep(List.of(later), most, entry(one.withName("Later"))).as().get().name().equals("Later 2"));
+        String framed = VehicleDesign.framed(one.layout().withName("Van")).encode();
+        check("a design of parts has its name in its line too", DesignEntry.nameIn(framed).equals("Van") && entry(one).same(one.withName("Other").encode()) && !entry(one).same(two.encode()));
     }
 
     static void check(String name, boolean ok) {

@@ -224,6 +224,7 @@ public final class CivTests {
         squads();
         marches();
         captives();
+        loot();
         rivalArmies();
         wounds();
         townRaidRules();
@@ -2500,7 +2501,7 @@ public final class CivTests {
         check("nobody without room, or with nobody down", dev.primordia.core.civ.war.CaptiveRules.taken(List.of(9), List.of(1), 0, new java.util.Random(1)).equals(List.of(0)) && dev.primordia.core.civ.war.CaptiveRules.taken(List.of(), List.of(), 5, new java.util.Random(1)).isEmpty());
         check("sixteen troops guard eight", dev.primordia.core.civ.war.CaptiveRules.party(16) == 8 && dev.primordia.core.civ.war.CaptiveRules.party(1) == 0);
         check("only a raised Barracks has a Jail", dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1)) == 0 && dev.primordia.core.civ.war.CaptiveRules.jail(List.of(1, 2, 3)) == 32);
-        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == 50 && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == 25);
+        check("their own city pays the whole recruit price and any other half", dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), city.id()) == dev.primordia.core.civ.war.SquadTuning.now().price(2) && dev.primordia.core.civ.war.CaptiveRules.ransom(of.apply(2, 1), new java.util.UUID(0, 8)) == dev.primordia.core.civ.war.SquadTuning.now().price(2) * 0.5);
         dev.primordia.core.civ.war.Captives some = dev.primordia.core.civ.war.Captives.NONE.with(of.apply(1, 6)).with(of.apply(3, 4));
         check("they are well, and have nothing learnt and nothing owed", some.size() == 10 && some.held().stacks().stream().allMatch(s -> s.hurt().isEmpty() && s.xp() == 0 && s.unpaid() == 0));
         dev.primordia.core.civ.war.Captives later = some;
@@ -2522,6 +2523,11 @@ public final class CivTests {
         var joined = draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.ENLIST, 5), 0);
         check("only those who would serve can be taken in: " + joined.party().size(), joined.party().size() == 10 && joined.held().size() == 10 && joined.held().willing().isEmpty());
         check("those let go are gone", draft.with(step.apply(dev.primordia.core.civ.war.PartyDraft.What.FREE, 8), 0).held().size() == 4);
+    }
+
+    private static void loot() {
+        check("a fifth of the recruit prices is found on the fallen", dev.primordia.core.civ.war.LootRules.money(Map.of(1, 4, 3, 2)) == (4 * dev.primordia.core.civ.war.SquadTuning.now().price(1) + 2 * dev.primordia.core.civ.war.SquadTuning.now().price(3)) * 0.2 && dev.primordia.core.civ.war.LootRules.money(Map.of()) == 0);
+        check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
     }
 
     private static void marches() {

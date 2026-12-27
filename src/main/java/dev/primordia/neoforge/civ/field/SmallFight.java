@@ -212,16 +212,25 @@ final class SmallFight {
             f.body.setTarget(null);
             if (f.side == won && !f.down && f.body.isAlive()) f.body.celebrate();
         }
-        if (won != null) knocked.forEach((side, down) -> {
-            if (side != won) Captured.won(level.getServer(), forces.get(won), down.entrySet().stream().map(e -> new Captured.Down(forces.get(side), e.getKey(), e.getValue())).toList());
-        });
         forces.forEach((side, force) -> {
             for (FieldForce.Unit u : force.units()) {
                 Double xp = u.squad() == null ? null : lessons.remove(u.squad());
                 if (xp != null) force.learnt(level.getServer(), u.squad(), xp, forces.get(side == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH));
             }
+        });
+        if (won != null) {
+            FieldSide lost = won == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH;
+            Map<FieldForce.Unit, Integer> all = new java.util.LinkedHashMap<>();
+            for (Fighter f : fighters) if (f.side == lost && f.down) all.merge(f.unit, 1, Integer::sum);
+            AfterBattle.won(level.getServer(), forces.get(won), down(lost, knocked.getOrDefault(lost, Map.of())), down(lost, all));
+        }
+        forces.forEach((side, force) -> {
             force.fought(level.getServer(), won == null ? Outcome.DRAWN : won == side ? Outcome.WON : Outcome.LOST);
         });
+    }
+
+    private List<Captured.Down> down(FieldSide side, Map<FieldForce.Unit, Integer> n) {
+        return n.entrySet().stream().map(e -> new Captured.Down(forces.get(side), e.getKey(), e.getValue())).toList();
     }
 
     boolean decided() {

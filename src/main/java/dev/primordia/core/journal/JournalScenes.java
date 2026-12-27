@@ -79,8 +79,8 @@ public final class JournalScenes {
                     step("Their tribe is yours too.", "You need no Totem.", you(Spot.LEFT), item("primordia:totem", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("trying", List.of(
                     step("Make a world with cheats on.", "Then press [key:testmenu].", you(Spot.LEFT), key("testmenu", Spot.MID)),
-                    step("Pick a system.", "Set it up takes you there.", you(Spot.LEFT), item("minecraft:writable_book", Spot.MID)),
-                    step("Follow the steps.", "Each says what should happen.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+                    step("Pick a test.", "Start this test takes you there.", you(Spot.LEFT), item("minecraft:writable_book", Spot.MID)),
+                    step("Do what the card says.", "The blue line should happen.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("ask_creature", List.of(
                     step("Check what you can eat.", "The icon by the hunger bar.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), item("minecraft:beef", Spot.RIGHT)),
                     step("Friends wait at the Nest.", "If your pack is full.", item("primordia:nest", Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),

@@ -627,19 +627,8 @@ public final class VehicleGameTests {
             Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, cart.encode(), null);
             helper.assertTrue(be.building().filter(cart::equals).isPresent() && Vehicles.count(p, "#minecraft:planks") == 0, "Built from its code, and paid for");
             helper.assertTrue(Vehicles.startBuild(friend, be, t.id(), cart).isPresent(), "One build at a time");
-            helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).contains(cart), "It is in the town's book");
-            // One of the same name later, and a book from before the numbers: both keep all they had.
-            VehicleSavedData book = new VehicleSavedData();
-            for (int i = 0; i < 24; i++) book.saveDesign(t.id(), cart.withName("Old " + i));
-            var file = book.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
-            var lines = file.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getList("Book", net.minecraft.nbt.Tag.TAG_STRING);
-            lines.add(net.minecraft.nbt.StringTag.valueOf("v9|from a later version"));
-            book = VehicleSavedData.load(file, level.registryAccess());
-            helper.assertTrue(book.book(t.id()).size() == 24 && book.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()).equals(file), "A line it can't read stays in the file");
-            book.saveDesign(t.id(), cart);
-            book.saveDesign(t.id(), parts(design(VehiclePart.CART, VehiclePart.WHEELS)).withName("Hauler"));
-            var names = book.book(t.id()).stream().map(VehicleDesign::name).toList();
-            helper.assertTrue(names.size() == 26 && names.get(0).equals("Hauler 2") && names.get(1).equals("Hauler") && names.contains("Old 0"), "Nothing falls out of the book: " + names);
+            VehicleSavedData data = VehicleSavedData.get(level.getServer());
+            helper.assertTrue(data.garage(p.getUUID()).size() == 1 && data.garage(p.getUUID()).get(0).design().get().equals(cart) && data.shelf(t.id()).isEmpty(), "It is in their own garage");
             var saved = be.saveWithoutMetadata(level.registryAccess());
             be.loadWithComponents(saved, level.registryAccess());
             helper.assertTrue(be.building().filter(cart::equals).isPresent(), "The build is saved");
@@ -647,7 +636,7 @@ public final class VehicleGameTests {
             var crowded = cart.layout();
             for (int i = 0; crowded.modules().size() < 41; i++) if (crowded.at(i % 5, i / 35, i / 5 % 7).isEmpty()) crowded = crowded.place(at("v_beam", i % 5, i / 35, i / 5 % 7));
             Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.SAVE, VehicleDesign.framed(crowded.withName("Crowded")).encode(), null);
-            helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).size() == 1, "41 parts are refused by the server");
+            helper.assertTrue(data.garage(p.getUUID()).size() == 1, "41 parts are refused by the server");
 
             VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, t.id(), 0);
             helper.assertTrue(v.getMaxHealth() == 20 && v.holdSlots() == 18 && v.getBbWidth() == 1.4f, "Its numbers and its box come from its parts");
@@ -671,6 +660,106 @@ public final class VehicleGameTests {
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    /** The garage and the town's shelf, as the Workshop's screen asks for them. */
+    @GameTest(template = "floor", batch = "vehicle_garage")
+    public static void savedDesignsGoOnlyWhenToldTo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        BlockPos where = new BlockPos(4, 1, 4), at = helper.absolutePos(where);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
+        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
+        Town t = town(helper, p, true);
+        try {
+            var data = VehicleSavedData.get(level.getServer());
+            VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS)).withName("Cart"), other = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Cart");
+            Vehicles.action(p, at, WorkshopPayloads.Action.SAVE, cart.encode(), null);
+            Vehicles.action(p, at, WorkshopPayloads.Action.SAVE, other.encode(), null);
+            var garage = data.garage(p.getUUID());
+            helper.assertTrue(garage.size() == 2 && garage.get(0).name().equals("Cart 2") && garage.get(1).design().get().equals(cart), "Saved twice under one name, both stay: " + garage);
+            Vehicles.action(p, at, WorkshopPayloads.Action.REPLACE, other.withName("Van").encode(), garage.get(1).id());
+            helper.assertTrue(data.garage(p.getUUID()).size() == 2 && data.garage(p.getUUID()).get(0).id().equals(garage.get(1).id()) && data.garage(p.getUUID()).get(0).name().equals("Van"), "Replaced only when asked to");
+            for (int i = 0; data.garage(p.getUUID()).size() < VehicleRules.GARAGE_SIZE; i++) data.keep(p.getUUID(), VehicleSavedData.entry(cart.withName("Filler " + i), "", null, 0));
+            var full = data.garage(p.getUUID());
+            Vehicles.action(p, at, WorkshopPayloads.Action.SAVE, cart.withName("One more").encode(), null);
+            helper.assertTrue(data.garage(p.getUUID()).equals(full), "A full garage takes no more and drops nothing");
+            Vehicles.action(p, at, WorkshopPayloads.Action.SWAP, cart.withName("One more").encode(), garage.get(0).id());
+            helper.assertTrue(data.garage(p.getUUID()).size() == VehicleRules.GARAGE_SIZE && data.garage(p.getUUID()).get(0).name().equals("One more") && data.garage(p.getUUID()).stream().noneMatch(e -> e.id().equals(garage.get(0).id())), "The one that was picked made room");
+            Vehicles.action(p, at, WorkshopPayloads.Action.DELETE, "", garage.get(1).id());
+            helper.assertTrue(data.garage(p.getUUID()).size() == VehicleRules.GARAGE_SIZE - 1, "Deleted");
+
+            Vehicles.action(p, at, WorkshopPayloads.Action.SHARE, cart.encode(), null);
+            UUID shared = data.shelf(t.id()).get(0).id();
+            Vehicles.action(p, at, WorkshopPayloads.Action.LOCK, "", shared);
+            Vehicles.action(p, at, WorkshopPayloads.Action.DELETE, "", shared);
+            Vehicles.action(p, at, WorkshopPayloads.Action.REPLACE, other.encode(), shared);
+            helper.assertTrue(data.shelf(t.id()).size() == 1 && data.shelf(t.id()).get(0).design().get().equals(cart), "A locked one on the shelf is neither deleted nor changed");
+            Vehicles.action(stranger, at, WorkshopPayloads.Action.LOCK, "", shared);
+            helper.assertTrue(data.shelf(t.id()).get(0).locked(), "Nor unlocked by someone from elsewhere");
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            var open = Vehicles.view(p, at);
+            WorkshopPayloads.Open.STREAM_CODEC.encode(buf, open);
+            helper.assertTrue(WorkshopPayloads.Open.STREAM_CODEC.decode(buf).equals(open) && open.garage().size() == VehicleRules.GARAGE_SIZE - 1 && open.shelf().get(0).locked() && !open.shelf().get(0).mine() && open.leads(), "The screen is told of them");
+            Vehicles.action(p, at, WorkshopPayloads.Action.LOCK, "", shared);
+            Vehicles.action(p, at, WorkshopPayloads.Action.DELETE, "", shared);
+            helper.assertTrue(data.shelf(t.id()).isEmpty(), "Unlocked, it is deleted");
+        } finally {
+            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** A wreck is remembered with its design, and built again from there. */
+    @GameTest(template = "floor", batch = "vehicle_lost", timeoutTicks = 200)
+    public static void aLostVehicleIsBuiltAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos where = new BlockPos(4, 1, 4), at = helper.absolutePos(where);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
+        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
+        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(where);
+        Town t = town(helper, p, true);
+        var data = VehicleSavedData.get(server);
+        VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Hauler");
+        for (int i = 0; i < 2; i++) VehicleRules.cost(cart).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
+        Vehicles.action(p, at, WorkshopPayloads.Action.BUILD, cart.encode(), null);
+        be.finishNow(level.getGameTime());
+        UUID design = data.garage(p.getUUID()).get(0).id();
+        UUID[] first = {null};
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(data.fleet(t.id()).size() == 1, "The first is built")).thenExecute(() -> {
+            first[0] = data.fleet(t.id()).keySet().iterator().next();
+            helper.assertTrue(data.designOf(t.id(), first[0]).equals(java.util.Optional.of(design)) && data.built(t.id()).equals(java.util.Map.of(design, 1)), "It knows its design");
+            VehicleEntity v = (VehicleEntity) level.getEntity(first[0]);
+            v.hold().setItem(0, new ItemStack(Items.WHEAT, 40));
+            v.hurt(level.damageSources().genericKill(), 1000);
+            var lost = data.lost(t.id());
+            helper.assertTrue(lost.size() == 1 && lost.get(0).id().equals(first[0]) && lost.get(0).name().equals("Hauler") && lost.get(0).design().equals(java.util.Optional.of(design))
+                    && lost.get(0).cargo().equals(List.of("40 Wheat")) && lost.get(0).how().contains("Hauler"), "It is remembered: " + lost);
+            helper.assertTrue(data.garage(p.getUUID()).size() == 1, "Its design is still in the garage");
+        }).thenWaitUntil(() -> helper.assertTrue(data.fleet(t.id()).isEmpty(), "It is no longer in the fleet")).thenExecute(() -> {
+            var lost = data.lost(t.id());
+            // Even with the design deleted.
+            Vehicles.action(p, at, WorkshopPayloads.Action.DELETE, "", design);
+            var file = data.save(new CompoundTag(), level.registryAccess());
+            helper.assertTrue(VehicleSavedData.load(file, level.registryAccess()).lost(t.id()).equals(lost), "And after a restart");
+            Vehicles.action(p, at, WorkshopPayloads.Action.BUILD, Vehicles.view(p, at).lost().get(0).code(), first[0]);
+            helper.assertTrue(be.building().isPresent() && Vehicles.count(p, "#minecraft:planks") == 0, "Paid for in full");
+            be.loadWithComponents(be.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            be.finishNow(level.getGameTime());
+        }).thenWaitUntil(() -> helper.assertTrue(data.fleet(t.id()).size() == 1, "Built again")).thenExecute(() -> {
+            UUID now = data.fleet(t.id()).keySet().iterator().next();
+            VehicleEntity v = (VehicleEntity) level.getEntity(now);
+            helper.assertTrue(v.design().equals(cart) && v.plate().rebuilt() == 1 && data.lost(t.id()).isEmpty(), "With its name and its record, and no longer lost");
+            for (int i = 0; i < 25; i++) data.lose(t.id(), new dev.primordia.neoforge.civ.vehicle.LostVehicle(new UUID(0, i), java.util.Optional.empty(), cart.encode(), v.plate(), net.minecraft.core.GlobalPos.of(level.dimension(), at), "", i, List.of()));
+            helper.assertTrue(data.lost(t.id()).size() == 20 && data.lost(t.id()).get(0).day() == 24, "The oldest are forgotten first");
+            v.discard();
+            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            cleanUp(helper, t);
+        }).thenSucceed();
     }
 
     @GameTest(template = "floor", batch = "vehicle_parts_decks", timeoutTicks = 100)
