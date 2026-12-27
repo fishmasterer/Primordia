@@ -7,7 +7,7 @@ import java.util.Optional;
  * How a part is unlocked in survival.
  *
  * @param type   where it comes from
- * @param where  for FOSSIL: a biome tag such as "minecraft:is_badlands"; for LOOT: a loot table such as
+ * @param where  for FOSSIL: a biome tag such as "minecraft:is_badlands", {@link #AT_DAWN} or {@link #DEEP_DOWN}; for LOOT: a loot table such as
  *               "minecraft:chests/desert_pyramid"; empty otherwise
  * @param chance for LOOT: the chance per chest that a sample of this part is added
  */
@@ -36,6 +36,9 @@ public record UnlockRule(Type type, String where, double chance) {
         }
     }
 
+    /** Places a FOSSIL's {@code where} may name that are no biome: under the open sky about dawn, and deep underground. */
+    public static final String AT_DAWN = "primordia:at_dawn", DEEP_DOWN = "primordia:deep_down";
+
     public static final UnlockRule NONE = new UnlockRule(Type.NONE, "", 0);
     public static final UnlockRule ALIEN = new UnlockRule(Type.ALIEN, "", 0);
     public static final UnlockRule SPACE = new UnlockRule(Type.SPACE, "", 0);
@@ -53,7 +56,8 @@ public record UnlockRule(Type type, String where, double chance) {
     public String hint() {
         return switch (type) {
             case STARTER -> "Starter part";
-            case FOSSIL -> "Dig up fossils in " + prettyTag(where);
+            case FOSSIL -> where.equals(AT_DAWN) ? "Dig up fossils under the open sky at dawn"
+                    : where.equals(DEEP_DOWN) ? "Dig up fossils in caves, below height 0" : "Dig up fossils in " + prettyTag(where);
             case LOOT -> "Find a sample in " + prettyTag(where) + " chests";
             case REFINE -> dev.primordia.core.part.PartTiers.tierOf(where) >= dev.primordia.core.part.PartTiers.FOUND_MAX
                     ? "Win a rival city whose species wears it" : "Find " + prettyPart(where) + " again";
@@ -77,6 +81,6 @@ public record UnlockRule(Type type, String where, double chance) {
         if (s.contains("/")) s = s.substring(s.lastIndexOf('/') + 1);
         if (s.startsWith("is_")) s = s.substring(3);
         s = s.replace('_', ' ');
-        return s.endsWith("ocean") ? "oceans" : s.endsWith("mountain") ? "mountains" : s;
+        return s.endsWith("ocean") ? "oceans" : s.endsWith("mountain") ? "mountains" : s.equals("shore") ? "beaches and rivers" : s;
     }
 }

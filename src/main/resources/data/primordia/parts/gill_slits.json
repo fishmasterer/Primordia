@@ -1,0 +1,16 @@
+{
+ "model": "primordia:parts/gill_slits",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 120,
+ "reach": 0.15,
+ "abilities": [
+  "primordia:gills"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_ocean"
+ }
+}

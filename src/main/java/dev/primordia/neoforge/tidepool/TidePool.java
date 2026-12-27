@@ -238,7 +238,7 @@ public final class TidePool {
                 && team.get().pos().closerThan(nest, TidePoolRules.TEAM_POOL_RANGE)) pool = Optional.of(team.get().pos());
         if (pool.isEmpty()) return false;
         Genome g = SwimParts.starter(p.getUUID(), p.getName().getString());
-        p.setData(Primordia.FORM, new PlayerForm(Optional.of(g), Stage.TIDE_POOL, Optional.of(g.id()), Optional.of(g)));
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(g), Stage.TIDE_POOL, Optional.of(g.id()), Optional.of(g), dev.primordia.core.dwell.Dwelling.LAND));
         set(p, SpawnlingData.NONE.withPool(Optional.of(GlobalPos.of(p.serverLevel().dimension(), pool.get()))));
         EvolutionData d = Evolution.get(p);
         for (String part : SwimParts.unlockedAt(0)) d = d.unlock(part);
@@ -308,7 +308,7 @@ public final class TidePool {
             }
         }
         Genome hatchling = NewGeneration.hatchling(parent);
-        p.setData(Primordia.FORM, new PlayerForm(Optional.of(hatchling), Stage.TIDE_POOL, form.speciesId(), form.founderGenome()));
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(hatchling), Stage.TIDE_POOL, form.speciesId(), form.founderGenome(), form.born()));
         set(p, SpawnlingData.NONE.withPool(Optional.of(GlobalPos.of(p.serverLevel().dimension(), pool.get()))).withParent(Optional.of(parent)));
         EvolutionData d = Evolution.get(p);
         for (String part : SwimParts.unlockedAt(0)) d = d.unlock(part);
@@ -343,7 +343,7 @@ public final class TidePool {
             // A new generation whose pool is gone: it never grew up, so the parent's body simply carries on.
             PlayerForm form = Forms.get(p);
             set(p, SpawnlingData.NONE);
-            p.setData(Primordia.FORM, new PlayerForm(parent, Stage.CREATURE, form.speciesId(), form.founderGenome()));
+            p.setData(Primordia.FORM, new PlayerForm(parent, Stage.CREATURE, form.speciesId(), form.founderGenome(), form.born()));
             Stages.recordSpecies(p);
             Forms.applyStats(p);
             p.refreshDimensions();
@@ -661,7 +661,7 @@ public final class TidePool {
         EvolutionData ev = Evolution.get(p);
         for (String part : SwimToLand.partsAdded(swim, land)) ev = ev.unlock(part);
         Evolution.set(p, ev);
-        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), Optional.of(land)));
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), Optional.of(land), form.born()));
         dev.primordia.neoforge.stage.Lineage.tidePoolDone(p, d.food()); // the Tide Pool's mark, before the food log goes
         set(p, SpawnlingData.NONE);
         Stages.completeCurrent(p); // tide pool finished: on to the creature stage
@@ -694,7 +694,7 @@ public final class TidePool {
         EvolutionData ev = Evolution.get(p);
         for (String part : SwimToLand.partsAdded(parent, land)) ev = ev.unlock(part);
         Evolution.set(p, ev);
-        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), form.founderGenome()));
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), form.founderGenome(), form.born()));
         set(p, SpawnlingData.NONE);
         Stages.completeCurrent(p); // the Tide Pool is already finished: this only moves them back to their land stage
         Stages.restoreFurthest(p); // a Starseed generation finished far more than the creature stage
