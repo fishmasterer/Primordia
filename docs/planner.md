@@ -1,38 +1,45 @@
 # The planner
 
-One screen at the Hall for the town and every city it decides for, as Spore has one for each city. The Hall's **Planner**
-button opens it. The Town Blueprint, the Vehicle Workshop, the Anthem Stand and the Hall's own pages do all they did.
+The town seen from above, and nothing over it but its name and one strip of buildings to pick from. **Plan** on the town sheet
+(`docs/town-sheet.md`) opens it, for the town and every city it decides for. The Town Blueprint does all it did. The Vehicle Workshop, the
+anthem, the town's look and a new blueprint are on the town sheet.
 
-- The map shows the town as it lies, north at the top: streets, square, wall, the Hall with its name on it, and a picture and
-  colour for each building. One still going up is pale; gold dots at its foot are its level. `core/civ/PlanMap` fits any size of
-  town into the same card, reading `CityPlan`. `<` and `>` turn from place to place.
-- Pick a building on the right. Free plots turn green where its neighbours would make it worth more, red where less. Each plot you
-  point at tells what it would do there, with a line to each neighbour that matters: gold for good, red for bad. Click to order it.
-  A leader or a steward may; any member may look. The box is see-through and never covers the Hall or the plot.
+- **The view** (`core/civ/PlanView`, `client/PlannerView`) rises from the player's eyes to over the town, from the south-east. The player stays at
+  the Hall, where they can be seen. Drag or the walking keys move it, dragging with the right button turns it, the wheel comes closer. It ends with the
+  screen. `PlanView` turns places in the world into places on the screen and back, so the pointer finds the building that is drawn under it.
+- It stands as near as shows the whole town clear of the strip. The game draws land in a circle round the eye, so with a short view distance it looks
+  further down and wider. **Where the town can't be seen whole** (a view distance under 8 for a town or city, under 10 for a Great City) it is a drawn map instead, north at
+  the top (`core/civ/PlanMap`). So are the cities the town holds, which are too far away to be loaded. Everything works the same on both.
+- Pick a building from the strip. Free plots turn green where its neighbours would make it worth more, red where less. The plot under the pointer shows
+  the finished building see-through, with a line to each neighbour that matters: gold for good, red for bad. Click to order it. A leader or a steward
+  may; any member may look.
 - **In the town** it places the same buildings, at the same prices, as the Town Blueprint. The builders raise them.
-- What the people want stands under the list: homes, jobs, fun, decorations, days of food and guards, as Loyalty on the town sheet counts them.
-- Click a building of the town's to change it (`civ/TownChanges`). **Raise** costs what the blueprint costs. **Move** and **Turn**
+- What the people want is under Loyalty on the town sheet.
+- Click a building of the town's for a small menu beside it (`civ/TownChanges`). **Raise** costs what the blueprint costs. **Move** and **Turn**
   are free, but the builders put it up again, and it counts for nothing until then; it keeps its level and its hand-built shape.
   **Take down** asks once and pays back what the Hall gives for a packed building, or the whole price of one still going up.
   Everything is checked first, so a building is never lost to a plot that won't take it. The Unity Spire stays where it is.
-- The bottom row leads to the Hall, the Vehicle Workshop nearest it, the anthem and the town's look, and hands out a Town
-  Blueprint.
+- Right-click or Escape lets go of what is picked or open. Escape again closes the planner.
 
-## The Draft page
+## A draft
+
+The pencil at the end of the strip.
 
 A plan of the town to come (`core/civ/TownDraft`, `civ/TownDrafts`). Pencilling is free, and reaches onto plots of the size the
 town grows to next.
 
-- Pick a picture, then a plot. Each plot tells what the building would do there once all the draft stands. Click a pencilled
-  plot to rub it out. The numbers are the order things go up in; the arrows move a building, or a run of one kind, up or down.
+- Pick a building, then a plot. Each plot tells what the building would do there once all the draft stands. The numbers are the order
+  things go up in. Click a pencilled plot to build it, or its run of one kind, sooner or later, or to rub it out.
 - **Start building** sets the builders to work through it. Each building is paid for when they start on it: materials from the
   stockpile and money from the town's fund, never from a player's purse. A new one starts every 5 seconds at most, and none
   while the builders have 4 plans open, so there is room for a building placed by hand and for repairs.
-- Nothing overtakes a building that is too dear yet, and the page says what it waits for: its price, a block in the way, the
+- Nothing overtakes a building that is too dear yet, and the planner says what it waits for: its price, a block in the way, the
   builders, or somebody near enough for the land to be loaded. Only a building the town must grow for is passed over.
 - What something else has been built on is rubbed out by itself.
 
-## The Wards page
+## Wards
+
+The four squares at the end of the strip.
 
 What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and whether you or your citizens fill it.
 
@@ -52,7 +59,7 @@ What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and 
   each material. They save up for the next building instead of taking a cheaper one.
 - They fill the ward nearest the Hall first, and start nothing while two plans are open or a draft is being built. Pencilled
   plots are left free.
-- They build on natural ground only, never on a floor or a roof somebody laid. Where something is in the way they go on to the next ward, look again a minute later, and the page says what it is.
+- They build on natural ground only, never on a floor or a roof somebody laid. Where something is in the way they go on to the next ward, look again a minute later, and the ward says what it is.
 - What you place by hand stays, whether it suits the ward or not. Take something down or move it out of a ward, and the
   citizens leave that ward to you.
 - **Complete wards** (`WardPlan.complete`, `civ/WardLife`): with a finished building on all four plots, each suited to the
@@ -108,4 +115,5 @@ The room for Works, the 3 loyalty and the governor's wards are ours.
 `primordia_city_plans`: for each planned city its orders (ward, building, the holder's day it is finished) and what of them
 the world shows. A city nobody has planned has no entry, and is as it was before this. Rules: `core/civ/rival/CityPlans`.
 
-`./gradlew runClient -Pshots=planner` takes pictures of the planner over a made-up town, from the title screen (`PlannerShots`).
+`./gradlew runClient -Pshots=town_plan` takes pictures of the planner over a town that stands (`TownPlanShots`), and `-Pshots=planner` of the drawn map
+of a made-up one, from the title screen (`PlannerShots`).

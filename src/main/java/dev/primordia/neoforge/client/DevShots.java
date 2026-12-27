@@ -59,6 +59,8 @@ public final class DevShots {
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=town_sheet}: a town's sheet and what it leads to ({@link TownSheetShots}). */
     static final boolean TOWN_SHEET = "town_sheet".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=town_plan}: the planner over a town that stands ({@link TownPlanShots}). */
+    static final boolean TOWN_PLAN = "town_plan".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=people}: a town's people ({@link PeopleShots}). */
     static final boolean PEOPLE = "people".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
@@ -263,6 +265,10 @@ public final class DevShots {
         }
         if (TOWN_SHEET) {
             if (TownSheetShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (TOWN_PLAN) {
+            if (TownPlanShots.run(mc, tick)) mc.stop();
             return;
         }
         if (PEOPLE) {

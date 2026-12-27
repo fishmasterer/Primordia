@@ -345,14 +345,14 @@ public final class JournalGuide {
                     "Citizens rebuild one building a day when a style changes, so a town or a city you won looks mixed for a while. Rival cities from before this was added keep their old style until a town holds them.",
                     "It matters in a siege. A swamp city stands on a deck with steps at its gates. Desert and Hermit towns have stone walls, so their gates take longer to break.")),
             new Page("town_planner", "The town planner", List.of(
-                    "Press Plan on the town sheet for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
+                    "Press Plan on the town sheet to see your town from above. Pick a building at the bottom. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
                     "Click a building that stands to change it. Raise costs what the Blueprint says. Move and Turn are free, but the builders put it up again first. Take down pays you back.",
-                    "The Draft page lets you pencil buildings in for free, even on the plots of your town's next size. The numbers are the order they go up in, and the arrows change it.",
-                    "Start building sets the builders to work through the draft. Each building is paid for only when they start on it. If they stop, the page says what they wait for.",
+                    "The pencil at the bottom right starts a draft: buildings you pencil in for free, even on the plots of your town's next size. The numbers are the order they go up in. Click one to change its turn.",
+                    "Start building sets the builders to work through the draft. Each building is paid for only when they start on it. If they stop, the planner says what they wait for.",
                     "Try this: pencil in a House with a Works beside it, and read what each would do there before you pay. Cities you hold are here too: plan their wards, or leave that to the governor.",
                     "To use a design of your own for a kind of building, build it by hand on a plot and copy it with the Town Blueprint.")),
             new Page("wards", "Wards", List.of(
-                    "Four plots together are a ward. On the planner's Wards page, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
+                    "Four plots together are a ward. In the planner, press the four squares at the bottom right, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
                     "I choose leaves a ward to you. Citizens fill it has them put up what suits it, at the usual prices. They never touch the reserve: 100 materials and 1,000 [money], unless you change it.",
                     "They fill the ward nearest the Hall first, and only on natural ground. What you place yourself stays. Take something down, and that ward is left to you.",
                     "A painted ward counts as a district once a building that suits it stands, and districts make your town grow in size. Decorations don't count, so a Green ward never does.",
@@ -365,7 +365,7 @@ public final class JournalGuide {
                     "Its land grows to 9 by 9 chunks round the Hall. The new wall goes up first, then the old one comes down. Your own blocks are never touched, and a Great City never shrinks back.",
                     "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.")),
             new Page("own_buildings", "Raising town buildings", List.of(
-                    "Get a Town Blueprint from the Hall's Planner, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
+                    "Get a Town Blueprint from the town sheet, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",
                     "Or build one by hand on a free plot, with a door and a roof, and set its work block down inside. It counts at once, and mends and moves like the others. It takes no materials, only the money that kind costs.",
                     "Work blocks: a bed for a House, composter for a Granary, fletching table for a Watchtower, cartography table for a Market, smithing table for a Barracks, anvil for a Workshop, jukebox for a Playhouse, blast furnace for a Works.",
