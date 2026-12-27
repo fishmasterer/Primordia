@@ -63,6 +63,15 @@ public final class CreatureElements {
         return !PlayerElements.on() || body().canStay(layer) || layer == Dwelling.WATER && c.isAmphibious();
     }
 
+    /** Whether it can live on the seabed. With the elements off, whatever has a fin can. */
+    public boolean breathesInWater() {
+        if (!PlayerElements.on()) return c.has(Abilities.SWIM) || c.dwelling() == Dwelling.WATER;
+        return body().canStay(Dwelling.WATER) || c.wades();
+    }
+
+    /** Whether it can live at a Nest in this layer. Anyone can on land and in a Den. */
+    public boolean canLiveAt(Dwelling place) { return place != Dwelling.WATER || breathesInWater(); }
+
     /** The layer something is in, or null in the shallows, where everyone can go. */
     @Nullable
     private static Dwelling layer(Entity e) {

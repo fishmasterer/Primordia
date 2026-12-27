@@ -143,6 +143,7 @@ public class NestWorkScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         for (var b : NestFrame.buttons(font, frame(), NestFrame.TAB_WORK, view.pos())) addRenderableWidget(b);
         Tidepool.Rect c = roleCard();
         for (int i = 0; i < BUTTONS; i++) {
@@ -185,6 +186,7 @@ public class NestWorkScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         if (NestFrame.clickTab(font, frame(), mx, my, NestFrame.TAB_WORK, view.pos())) return true;
         for (int i = 0; i < NestRoles.ALL.size(); i++) {
             if (!roleRow(i).contains(mx, my)) continue;
@@ -214,6 +216,7 @@ public class NestWorkScreen extends Screen {
         Tidepool.scrim(g, width, height);
         Tidepool.Rect f = frame();
         NestFrame.camp = view.shell().camp();
+        NestFrame.at(view.pos());
         makeHome.visible = view.owner() && !view.shell().home();
         NestFrame.draw(g, font, f, view.shell().ownerName(), NestFrame.TAB_WORK, view.shell().home(), mouseX, mouseY);
         for (int i = 0; i < NestRoles.ALL.size(); i++) drawRole(g, i, mouseX, mouseY);

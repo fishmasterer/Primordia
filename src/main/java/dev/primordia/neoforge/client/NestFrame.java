@@ -167,7 +167,23 @@ public final class NestFrame {
     }
 
     static String title(String owner) {
-        return owner.isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.title", owner);
+        String kind = camp ? "" : switch (look()) {
+            case LAND -> "";
+            case REEF -> ".reef";
+            case DEN -> ".den";
+        };
+        return owner.isEmpty() ? Tidepool.tr("nest.title_none" + kind) : Tidepool.tr("nest.title" + kind, owner);
+    }
+
+    /** The Nest whose screens are open. */
+    private static BlockPos open = BlockPos.ZERO;
+
+    static void at(BlockPos nest) { open = nest; }
+
+    private static dev.primordia.neoforge.entity.NestBlock.Look look() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        return level != null && level.getBlockState(open) instanceof net.minecraft.world.level.block.state.BlockState s && s.hasProperty(dev.primordia.neoforge.entity.NestBlock.LOOK)
+                ? s.getValue(dev.primordia.neoforge.entity.NestBlock.LOOK) : dev.primordia.neoforge.entity.NestBlock.Look.LAND;
     }
 
     static String tabName(int tab) {
