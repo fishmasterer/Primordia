@@ -377,6 +377,17 @@ public final class SaveGameTests {
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertTrue(saved.getInt(Versioned.TAG) == 7 && !saved.toString().contains("Wounds:") && !saved.toString().contains("GuardsDown"), "and nothing else counts them");
         helper.assertTrue(loader.apply(saved, registries).all().equals(data.all()), "They come back as they are");
+        // From before squads: the guards who were down are hurt, until the day they were to be back.
+        int down = 0;
+        CompoundTag older = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-cities/world/primordia_rival_cities.snbt"));
+        var then = loader.apply(older.copy(), registries);
+        for (Tag t : older.getList("Cities", Tag.TAG_COMPOUND)) {
+            CompoundTag was = (CompoundTag) t;
+            var hurt = then.get(was.getUUID("Id")).orElseThrow().roster().garrison().stream().flatMap(s -> s.hurt().stream()).toList();
+            helper.assertTrue(hurt.equals(java.util.Collections.nCopies(was.getInt("GuardsDown"), was.getLong("GuardsDownUntil"))), was.getString("Name") + "'s hurt: " + hurt);
+            down += hurt.size();
+        }
+        helper.assertTrue(down > 0, "Some were down");
         helper.succeed();
     }
 

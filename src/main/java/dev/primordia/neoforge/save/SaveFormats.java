@@ -773,12 +773,12 @@ public final class SaveFormats {
     /**
      * v7 (real garrisons): a city's squads say who it has, and no longer follow a number worked out from its size. They were
      * saved in line with that number, with everyone who was down or whose place was empty in their {@code Hurt}, so the
-     * counts beside them ({@code GuardsDown}, {@code GuardsDownUntil}, {@code Wounds}) go. A city from before squads keeps its own if anybody was down, and is read by them.
+     * counts beside them ({@code GuardsDown}, {@code GuardsDownUntil}, {@code Wounds}) go. A city from before squads keeps its own: the loader makes them the hurt of the squads it is given.
      */
     static CompoundTag squadsAreWhoTheyAre(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Cities", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            if (c.contains("Garrison") || c.getInt("GuardsDown") == 0) for (String key : java.util.List.of("GuardsDown", "GuardsDownUntil", "Wounds")) c.remove(key);
+            if (c.contains("Garrison")) for (String key : java.util.List.of("GuardsDown", "GuardsDownUntil", "Wounds")) c.remove(key);
         }
         return in;
     }
