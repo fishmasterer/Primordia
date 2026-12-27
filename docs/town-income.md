@@ -25,6 +25,7 @@ vehicles, gifts and grand acts. Numbers are in the `income` section of `data/pri
 | Buildings, besides their materials | Market and Barracks 500, Workshop 1,000, Temple 1,500, Shaper's Hall 2,000, Unity Spire 3,000 |
 | Town levels 2 to 5 | 250, 500, 1,000, 1,500 |
 | Each vehicle and each Claim Post, a day | 50 |
+| Eight Levies | 600 to recruit, 120 a day (`docs/squads.md`, "Army cost"). A town with one Works by one House keeps more than half its income |
 | A festival, a trade route, a new look, a held city's new type | 500, 250, 2,000 (500 for a colour), 400 a level |
 
 All ours: Spore's buildings cost money alone (a house 1,600, a factory 1,200, entertainment 800), and ours cost materials for

@@ -157,6 +157,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientTribes.update(msg));
     }
 
+    public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> HeroScreen.got(msg));
+    }
+
     public static void townPeople(dev.primordia.neoforge.network.TownPeoplePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.townPeople = msg);
     }

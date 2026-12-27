@@ -104,6 +104,12 @@ public final class BossPhases {
         PULL_BITE(WaterAndAir.PULL_REACH, Kind.PULL, Kind.SNAP),
         /** Highwing: a dive, then its talons. */
         DIVE_RAKE(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.DOUBLE_SWIPE),
+        /** Stillwarden: its lantern goes dark, and flashes for each of the legs that come down, twice over. */
+        LIGHTS_OUT(ApexMoves.STILT_RANGE, Kind.BLACKOUT, Kind.STILTS, Kind.STILTS),
+        /** Cinderback: seals its vents and bursts, and lies open afterwards. */
+        ERUPTION(ApexMoves.ERUPT_RINGS[2], Kind.ERUPT),
+        /** Old Rime: its herd runs past in lanes, and then it does. */
+        HERD_MEMORY(StageGoals.CHARGE_MAX, Kind.HERD, Kind.CHARGE),
         /** Any other apex: the heaviest move its parts give it, twice. */
         HEAVIEST(0);
 
