@@ -1,0 +1,46 @@
+{
+  "name": "Armoury",
+  "palette": {
+    "L": "minecraft:stripped_spruce_log[axis=y]",
+    "W": "minecraft:spruce_log[axis=x]",
+    "S": "minecraft:cobblestone",
+    "F": "minecraft:spruce_fence",
+    "D": "primordia:painted_planks",
+    "H": "minecraft:hay_block[axis=y]",
+    "N": "primordia:tribe_pennant",
+    "T": "minecraft:smithing_table",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "SLSLS",
+      "S...S",
+      "D..TD",
+      "L...L"
+    ],
+    [
+      "FLFLF",
+      ".....",
+      ".....",
+      "L...L"
+    ],
+    [
+      "WWWWW",
+      ".....",
+      ".....",
+      "WWWWW"
+    ],
+    [
+      "HHHHH",
+      "HHHHH",
+      "HHHHH",
+      "HHHHH"
+    ],
+    [
+      "N   N",
+      "     ",
+      "     ",
+      "     "
+    ]
+  ]
+}

@@ -6,6 +6,7 @@ import dev.primordia.core.tribe.CampShots.Page;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.core.tribe.TribeUpgrades;
+import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.work.Blueprint;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.FaceStills;
@@ -375,7 +376,7 @@ public class CampScreen extends Screen implements CampView.Shown {
             case MENDER -> new ItemStack(Items.WHITE_WOOL);
             case DRUM_CIRCLE -> new ItemStack(Items.NOTE_BLOCK);
             case RACK_CLUB -> new ItemStack(TribeHuts.tool("tribe_club"));
-            case RACK_AXE -> new ItemStack(TribeHuts.tool("tribe_axe"));
+            case ARMOURY, RACK_AXE -> new ItemStack(TribeHuts.tool("tribe_axe"));
             case RACK_SPEAR -> new ItemStack(TribeHuts.tool("tribe_war_spear"));
             case STAND_DRUM -> new ItemStack(Goods.HIDE_DRUM.get());
             case STAND_FLUTE -> new ItemStack(Goods.REED_FLUTE.get());
@@ -540,6 +541,12 @@ public class CampScreen extends Screen implements CampView.Shown {
             high.add(less);
             high.add(FinePress.word("+", () -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() + 1))));
             if (tabs().auto() && r.locked()) low.add(tip(FinePress.word(tr("hand_back"), () -> send(TotemActionPayload.UNLOCK_JOB, r.role())), Component.translatable("primordia.ui.jobs.lock_tip")));
+        }
+        var weapon = Weapon.parse(r.weapon());
+        if (r.unlocked() && weapon.isPresent()) { // which of the Armoury's weapons the job takes; a click takes the next
+            String next = Weapon.values()[(weapon.get().ordinal() + 1) % Weapon.values().length].id();
+            low.add(tip(FinePress.word(Tidepool.tr("jobs.weapon", Component.translatable("primordia.msg.tribe.tools.weapon." + weapon.get().id()).getString()), () -> send(TotemActionPayload.WEAPON, r.role() + "|" + next)),
+                    Component.translatable("primordia.ui.jobs.weapon_tip." + weapon.get().id())));
         }
         int at = tabs().roles().indexOf(r);
         if (at > 0) low.add(tip(FinePress.word(tr("sooner"), () -> send(TotemActionPayload.MOVE_JOB, r.role() + "|-1")), Component.literal(tr("order_tip"))));

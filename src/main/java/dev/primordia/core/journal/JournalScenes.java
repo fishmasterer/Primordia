@@ -182,7 +182,7 @@ public final class JournalScenes {
                     step("Set jobs on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
                     step("Give an order.", "Work, Rally or Defend.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT), glyph("order_rally", Spot.ABOVE_MID)))),
             new Scene("jobs", List.of(
-                    step("Open the Jobs tab.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
+                    step("Open the Work page.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),
                     step("Each job has its tasks.", "Builders fetch wood when there is nothing to build.", kin(Spot.LEFT), item("minecraft:oak_log", Spot.MID), item("minecraft:oak_sapling", Spot.RIGHT)),
                     step("The tribe keeps a day.", "Work, a midday break, the fire, then sleep.", kin(Spot.LEFT), item("minecraft:campfire", Spot.MID), kin(Spot.RIGHT)),
                     step("In a town, hang tools on boards.", "Up to six per board, one citizen each.", item("primordia:job_board", Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:note_block", Spot.RIGHT)))),
@@ -192,7 +192,7 @@ public final class JournalScenes {
                     step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("tribe_tools", List.of(
-                    step("Stake a weapon rack.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Stake an Armoury.", "Your hunters and guards arm themselves.", item("minecraft:iron_axe", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Raise the Chief's Staff.", "Use it on the Totem once.", you(Spot.LEFT), item("primordia:tribe_chief_staff", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)),
                     step("Strike the Alarm Drum.", "Everyone takes up arms.", item("primordia:alarm_drum", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("camp_rooms", List.of(

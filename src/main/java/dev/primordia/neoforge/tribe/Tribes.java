@@ -905,7 +905,7 @@ public final class Tribes {
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
                     TribeUpgradeData.of(server, t.id()).rank(r.role()),
                     dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id())),
-                    r.icon(), r.locked(), dev.primordia.neoforge.job.JobToday.of(server, t.id(), r.role())));
+                    r.icon(), r.locked(), dev.primordia.neoforge.job.JobToday.of(server, t.id(), r.role()), r.weapon()));
         List<TribeRoles.Worker> ws = TribeRoles.workers(server, t, rows.stream().map(TribeRoles.RoleRow::role).toList());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workers = new ArrayList<>();
         for (TribeRoles.Worker w : ws)
@@ -1096,6 +1096,10 @@ public final class Tribes {
                 if (bar <= 0) return;
                 try { TribeRoles.pin(p, id, UUID.fromString(text.substring(0, bar)), text.substring(bar + 1)); }
                 catch (IllegalArgumentException ignored) {}
+            });
+            case dev.primordia.neoforge.network.TotemActionPayload.WEAPON -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id)).ifPresent(t -> {
+                int bar = text.indexOf('|'); // "job|weapon"
+                if (bar > 0) dev.primordia.core.tribe.Weapon.parse(text.substring(bar + 1)).ifPresent(w -> TribeTools.pick(p, t, text.substring(0, bar), w));
             });
             case dev.primordia.neoforge.network.TotemActionPayload.MOVE_JOB -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|'); // "job|-1"

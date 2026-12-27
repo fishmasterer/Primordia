@@ -7,7 +7,7 @@ The player stays where they are, the game goes on, and being hit closes the scre
 | --- | --- | --- |
 | Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, rename, disband (two presses) |
 | Kin | Everyone in two rows by the fire; those too far off are named as away | Pick somebody, meet them (their own page), hatch, train kin |
-| Work | The camp from above, each kin with what it does | Pick a job on the shelf, click a kin to give it, set how many, order, master, let kin choose |
+| Work | The camp from above, each kin with what it does | Pick a job on the shelf, click a kin to give it, set how many, its weapon, order, master, let kin choose |
 | Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
 | Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
 

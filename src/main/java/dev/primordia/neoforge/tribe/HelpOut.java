@@ -156,7 +156,12 @@ public final class HelpOut {
         }
 
         private int age() {
-            return job ? HAULER_ITEM_AGE : ITEM_AGE;
+            return job || hauls() ? HAULER_ITEM_AGE : ITEM_AGE;
+        }
+
+        /** A tribe has no Haulers: its builders with nothing to build do that work. */
+        private boolean hauls() {
+            return TribeGoals.tribe(c).filter(t -> TribeRoles.folds(c.getServer(), t.id()) && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.BUILDER)).isPresent();
         }
 
         @Override

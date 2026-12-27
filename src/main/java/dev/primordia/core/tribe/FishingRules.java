@@ -15,6 +15,8 @@ public final class FishingRules {
     public static final int POOL = 3, DEPTH = 2;
     /** How far from the Totem a fisher looks for water. */
     public static final int REACH = 32;
+    /** How far a gatherer goes for water, from where it stands (Tribe plan, step 6). */
+    public static final int GATHERER_REACH = 24;
     /** Spots are counted in squares of this many blocks, so one pond is one spot whichever bank a fisher stands on. */
     public static final int CELL = 8;
     /** Food points one spot gives in a day, and per catch before skill. */

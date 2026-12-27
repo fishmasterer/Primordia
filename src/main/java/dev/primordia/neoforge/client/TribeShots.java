@@ -233,7 +233,7 @@ final class TribeShots {
         });
         step(100, () -> shot(mc, "04-first-kin-and-a-bare-totem"));
         // ---- a camp: the huts a chief has by the middle of the stage, each on the first spot the game suggests -----
-        for (String kind : List.of("den", "larder", "watch_post", "drum_circle", "rack_spear", "mender", "stand_drum")) {
+        for (String kind : List.of("den", "larder", "watch_post", "drum_circle", "armoury", "mender")) {
             step(20, () -> hut(mc, kind));
             step(140, () -> { });
         }
