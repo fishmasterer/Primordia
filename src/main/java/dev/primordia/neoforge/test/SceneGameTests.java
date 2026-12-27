@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -136,6 +137,34 @@ public final class SceneGameTests {
             helper.assertTrue(TownScenes.playing(w.town.id()).isEmpty() && props.get().isEmpty(), "It goes on");
             w.done(helper);
             helper.succeed();
+        });
+    }
+
+    /** Whoever is pushed to the far side of a scene's barrel walks round it to their place, not through it. */
+    @GameTest(template = "floor", batch = "scene_round", timeoutTicks = 700)
+    public static void theyWalkRoundTheBarrel(GameTestHelper helper) {
+        Place w = place(helper, "Roundhold");
+        CreatureEntity[] pushed = new CreatureEntity[1];
+        int[] since = new int[1], inside = new int[1];
+        Vec3 middle = new Vec3(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() + 0.5);
+        helper.runAfterDelay(60, () -> helper.assertTrue(play(w, "primordia:mending", w.at), "It is played"));
+        helper.onEachTick(() -> {
+            w.hold(helper);
+            var now = TownScenes.playing(w.town.id());
+            if (now.isEmpty() || !now.get(0).begun() || since[0] > 60) return;
+            if (pushed[0] == null) {
+                pushed[0] = w.kin.stream().filter(c -> TownScenes.holds(c.getUUID())).findFirst().orElseThrow();
+                Vec3 off = pushed[0].position().subtract(middle), far = off.scale(2 / off.horizontalDistance()).yRot((float) Math.toRadians(150)); // beside the other one
+                pushed[0].moveTo(middle.x + far.x, middle.y, middle.z + far.z);
+                for (CreatureEntity c : w.kin) if (!TownScenes.holds(c.getUUID())) c.moveTo(middle.x, middle.y, middle.z - 4); // who isn't in it is out of the way
+            }
+            since[0]++;
+            if (Math.hypot(pushed[0].getX() - middle.x, pushed[0].getZ() - middle.z) < (Scenes.PROP + pushed[0].getBbWidth()) / 2 - 0.1) inside[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(since[0] > 60, "It hasn't begun");
+            helper.assertTrue(inside[0] <= 2, "They went through it for so many ticks: " + inside[0]);
+            w.done(helper);
         });
     }
 
