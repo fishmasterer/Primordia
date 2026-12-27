@@ -798,6 +798,9 @@ public final class SaveFormats {
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
             .step(6, SaveFormats::squadsAreWhoTheyAre)
+            // v8 (big cities): a city laid on a plan has a {@code Ground}. One without is the square city every city was, so the
+            // step changes nothing: it warns an older release, which would build a square city into the middle of a big one.
+            .step(7, tag -> tag)
             .build();
 
     /**
@@ -1447,6 +1450,7 @@ public final class SaveFormats {
             .step(1, SaveFormats::rivalTradePoints)
             .step(2, tag -> tag)
             .step(3, SaveFormats::rivalMeetings)
+            .step(4, tag -> tag) // v5: the first tribes of the sea and the caves (Dwelling), which an older game would put on land
             .build();
 
     /**

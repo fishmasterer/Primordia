@@ -842,7 +842,9 @@ public final class JournalGuide {
                     "Use a ship's bay door to go inside. In your seat, press [key:inside] to get up, even in flight. Cockpits, cabins, holds, pens, reactors and engine stations are rooms. You hear and feel the ship fly around you.",
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
                     "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
-                    "If the ship is crippled, everyone and everything inside stays where it is. Clear the rooms before you scrap a ship, and any room that a new design changes.")),
+                    "If the ship is crippled, everyone and everything inside stays where it is. A new design takes the furniture along with its room, and a room you remove leaves it in a crate. Clear the rooms before you scrap a ship.",
+                    "At the Galley's stove, cook a meal from the hold: it slows one danger on your next landing. Aboard, a Spice Rack lets two meals count together, a Cold Box makes them last two landings and a Stock Pot halves what they take.",
+                    "Furnish a ship and it gets comfortable: sleep or eat aboard, and you heal faster and get hungry slower for a while. Use a ceiling lamp with an empty hand to set its light. Allies' pennants and plates of beaten ships go up by themselves.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",
                     "At the helm, press [key:dock] to ask. The other pilot presses [key:dock] to agree. Neither ship can move until one of you presses it again to undock.",
@@ -1005,7 +1007,9 @@ public final class JournalGuide {
                     "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
                     "A free tribe hunts nobody. Strike it and it defends itself, but it won't chase you far from its camp. When you found your own tribe close by, it may become one of your rivals.",
                     "City folk don't want a wild creature in their streets. They walk up and shove you toward the edge. It never hurts. Once your team has a town, they leave you be.",
-                    "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.")),
+                    "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.",
+                    "Two more live out of sight, if your world has room for them: one on the sea floor, one in the caves. Pass near above and you hear their drums, and which way they are.",
+                    "The sea tribe's camp lies under one great shell, round a vent whose bubbles you can breathe. The cave tribe lives in a hall with a carved face, at the end of a dug way.")),
             new Page("handy", "Handy tools and blocks", List.of(
                     "Use a compass on a sign and it becomes a Way Sign: how far and which way your Nest, Totem and town lie, then rival camps and cities you have met. Use the compass again to bring it up to date.",
                     "Craft a Seam Pick from an iron ingot, a stick and any planet mineral. Tap stone with it to learn where the nearest mineral seam lies within 32 blocks. Hold a map in your other hand to mark it there.",

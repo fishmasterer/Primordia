@@ -1476,4 +1476,93 @@ public class InteriorGameTests {
             y.cleanUp();
         });
     }
+
+    /** An ally's pennant and a plate for each of the last twelve ships beaten hang on the walls, are saved, and stand clear of what a player puts there. */
+    @GameTest(template = "floor", batch = "interiors_trophies", timeoutTicks = 200, skyAccess = true)
+    public static void theWallsShowAlliesAndBeatenShips(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        var server = p.server;
+        var empire = dev.primordia.neoforge.voyage.EmpireRealms.everyone(server).entrySet().stream().filter(e -> !e.getValue().name().isEmpty()).findFirst().orElseThrow();
+        var town = dev.primordia.core.faction.Side.town(y.town.id());
+        var them = dev.primordia.core.voyage.Empire.side(empire.getKey());
+        try {
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            java.util.function.Supplier<dev.primordia.core.voyage.ship.Trophies> walls = () -> dev.primordia.neoforge.voyage.Shelves.trophies(server, p.getUUID(), plot);
+            helper.assertTrue(walls.get().hung().isEmpty(), "Bare at first");
+            dev.primordia.neoforge.faction.Relations.restore(server, town, them, new dev.primordia.core.faction.Relation(80, dev.primordia.core.faction.Stance.ALLIED, 1, 0, 0));
+            var one = walls.get().hung();
+            helper.assertTrue(one.size() == 1 && one.getFirst().pennant() && one.getFirst().things().getFirst().name().equals(empire.getValue().name()), "The ally's pennant: " + one);
+            for (int i = 0; i < 14; i++) dev.primordia.neoforge.voyage.Shelves.forTestsBeat(p, y.ship, i == 13 ? "" : empire.getKey());
+            var saved = dev.primordia.neoforge.voyage.Shelves.forTestsSavedPlates(server, p.getUUID());
+            helper.assertTrue(saved.size() == 12 && saved.getLast().colour() != saved.getFirst().colour() && saved.getLast().name().equals(y.ship.design().name()), "The last twelve are saved: " + saved);
+            var all = walls.get();
+            helper.assertTrue(all.hung().stream().filter(h -> !h.pennant()).mapToInt(h -> h.things().size()).sum() == Math.min(12, 4 * (int) all.hung().stream().filter(h -> !h.pennant()).count())
+                    && all.hung().size() > 1, "On boards of four: " + all);
+            var wire = io.netty.buffer.Unpooled.buffer();
+            var sent = new dev.primordia.neoforge.voyage.VoyagePayloads.Trophies(3, all);
+            dev.primordia.neoforge.voyage.VoyagePayloads.Trophies.STREAM_CODEC.encode(wire, sent);
+            helper.assertTrue(dev.primordia.neoforge.voyage.VoyagePayloads.Trophies.STREAM_CODEC.decode(wire).equals(sent) && !wire.isReadable(), "The same after the network");
+            var first = all.hung().getFirst();
+            Rooms.Corner c = Rooms.corner(plot);
+            BlockPos before = new BlockPos(c.x() + first.at().x() + first.side().x, c.y() + first.at().y(), c.z() + first.at().z() + first.side().z);
+            helper.assertTrue(rooms(p).getBlockState(before).isAir(), "Nothing before it");
+            rooms(p).setBlockAndUpdate(before, Blocks.CHEST.defaultBlockState());
+            boolean moved = walls.get().hung().stream().noneMatch(h -> h.at().equals(first.at()) && h.side() == first.side());
+            rooms(p).removeBlock(before, false);
+            helper.assertTrue(moved && walls.get().equals(all), "It is never behind what a player put there, and comes back");
+            dev.primordia.neoforge.faction.Relations.restore(server, town, them, new dev.primordia.core.faction.Relation(0, dev.primordia.core.faction.Stance.NEUTRAL, 1, 0, 0));
+            helper.assertTrue(walls.get().hung().stream().noneMatch(dev.primordia.core.voyage.ship.Trophies.Hung::pennant), "Taken down with the alliance");
+            helper.succeed();
+        } finally {
+            y.cleanUp();
+        }
+    }
+
+    /** Using a lamp sets all of its room's, and only those. They stay so when the rooms are mended, and go with their room in a refit. */
+    @GameTest(template = "floor", batch = "interiors_lamps", timeoutTicks = 200, skyAccess = true)
+    public static void theLampsOfARoomAreSetByHand(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            ShipLayout dart = y.ship.design(), big = ShipyardGameTests.wayfarer();
+            helper.assertTrue(Interiors.enter(p, y.ship), "In");
+            int plot = record(p).plot();
+            ServerLevel in = rooms(p);
+            Rooms.Corner c = Rooms.corner(plot);
+            java.util.function.Function<ShipLayout, java.util.Map<BlockPos, dev.primordia.core.voyage.ship.Lamps>> lamps = l -> {
+                java.util.Map<BlockPos, dev.primordia.core.voyage.ship.Lamps> all = new java.util.HashMap<>();
+                for (Rooms.Spot s : Rooms.of(l).all(Rooms.Piece.LIGHT)) {
+                    BlockPos at = new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z());
+                    all.put(at, in.getBlockState(at).getValue(Interiors.LampBlock.LAMPS));
+                }
+                return all;
+            };
+            java.util.function.Function<BlockPos, dev.primordia.core.voyage.ship.Zone> room = at -> in.getBlockState(at.below(Rooms.UP)).getValue(Interiors.DeckBlock.ZONE);
+            var ROOM = dev.primordia.core.voyage.ship.Lamps.ROOM;
+            var LOW = dev.primordia.core.voyage.ship.Lamps.LOW;
+            helper.assertTrue(lamps.apply(dart).values().stream().allMatch(l -> l == ROOM), "As the rooms are at first");
+            BlockPos one = lamps.apply(dart).keySet().stream().filter(at -> room.apply(at) == dev.primordia.core.voyage.ship.Zone.BRIDGE).findFirst().orElseThrow();
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(one).add(0, -0.5, 0), net.minecraft.core.Direction.DOWN, one, false);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+            in.getBlockState(one).useWithoutItem(in, p, hit);
+            helper.assertTrue(lamps.apply(dart).get(one) == ROOM, "With something in hand it is only a ceiling");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            for (int i = 0; i < LOW.ordinal(); i++) in.getBlockState(one).useWithoutItem(in, p, hit);
+            var set = lamps.apply(dart);
+            helper.assertTrue(set.get(one) == LOW && in.getBlockState(one).getLightEmission(in, one) == 11, "Turned low: " + set);
+            set.forEach((at, l) -> helper.assertTrue(l == ROOM || room.apply(at) == dev.primordia.core.voyage.ship.Zone.BRIDGE, "And no other room's: " + room.apply(at)));
+            Interiors.forTestsRedraw(p.server, plot, dart);
+            helper.assertTrue(lamps.apply(dart).equals(set), "Mending the rooms leaves them");
+            Interiors.forTestsRedraw(p.server, plot, big);
+            var after = lamps.apply(big);
+            helper.assertTrue(after.entrySet().stream().allMatch(e -> e.getValue() == ROOM || room.apply(e.getKey()) == dev.primordia.core.voyage.ship.Zone.BRIDGE), "A refit gives them to no other room: " + after);
+            boolean same = dev.primordia.core.voyage.ship.Moves.of(dart, big).keySet().stream().anyMatch(m -> dev.primordia.core.voyage.ship.Moves.kind(m.id()).orElse("").equals("cockpit"));
+            helper.assertTrue(after.containsValue(LOW) == same, "They go with their room: " + after);
+            helper.succeed();
+        } finally {
+            y.cleanUp();
+        }
+    }
 }

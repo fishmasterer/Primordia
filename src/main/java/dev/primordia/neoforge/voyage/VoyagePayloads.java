@@ -505,6 +505,22 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: the pennants and plates on the walls of the ship you are inside, or plot 0 for none ({@link dev.primordia.neoforge.voyage.Shelves}). */
+    public record Trophies(int plot, dev.primordia.core.voyage.ship.Trophies all) implements CustomPacketPayload {
+        public static final Type<Trophies> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_trophies"));
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.Trophies.Thing> THING = StreamCodec.composite(ByteBufCodecs.BOOL, dev.primordia.core.voyage.ship.Trophies.Thing::ally,
+                ByteBufCodecs.STRING_UTF8, dev.primordia.core.voyage.ship.Trophies.Thing::name, ByteBufCodecs.INT, dev.primordia.core.voyage.ship.Trophies.Thing::colour,
+                ByteBufCodecs.VAR_INT, dev.primordia.core.voyage.ship.Trophies.Thing::day, dev.primordia.core.voyage.ship.Trophies.Thing::new);
+        private static final StreamCodec<ByteBuf, dev.primordia.core.voyage.ship.Trophies.Hung> HUNG = StreamCodec.composite(Shelf.NICHE, h -> new dev.primordia.core.voyage.ship.FindShelf.Niche(h.at(), h.side()),
+                THING.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.Trophies.EACH)), dev.primordia.core.voyage.ship.Trophies.Hung::things,
+                (n, things) -> new dev.primordia.core.voyage.ship.Trophies.Hung(n.at(), n.side(), things));
+        public static final StreamCodec<ByteBuf, Trophies> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Trophies::plot,
+                HUNG.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.Trophies.MOST)), t -> t.all().hung(), (plot, hung) -> new Trophies(plot, new dev.primordia.core.voyage.ship.Trophies(hung)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: what the screens in the rooms of the ship you are inside show ({@link dev.primordia.neoforge.voyage.Boards}). */
     public record Boards(dev.primordia.core.voyage.ship.ShipBoards boards) implements CustomPacketPayload {
         public static final Type<Boards> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_boards"));

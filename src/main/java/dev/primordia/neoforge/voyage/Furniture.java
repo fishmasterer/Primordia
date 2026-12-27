@@ -169,6 +169,8 @@ final class Furniture {
         private final List<CompoundTag> crates = new ArrayList<>();
         private final List<Along> along = new ArrayList<>();
         private final Set<Placed> fresh = new java.util.LinkedHashSet<>();
+        /** How the lamps were set, by a place under each in the new rooms. */
+        final Map<Rooms.Spot, dev.primordia.core.voyage.ship.Lamps> lamps = new LinkedHashMap<>();
 
         boolean anything() {
             return !to.isEmpty() || !gone.isEmpty() || !crates.isEmpty() || !along.isEmpty();
@@ -191,6 +193,13 @@ final class Furniture {
         Map<Placed, Pack> packs = new HashMap<>();
         java.util.function.Function<Placed, Pack> pack = p -> packs.computeIfAbsent(p, k -> new Pack(k.id(), Moves.kind(k.id()).orElse("")));
         Rooms.Corner c = Rooms.corner(plot);
+
+        for (Rooms.Spot s : was.all(Rooms.Piece.LIGHT)) {
+            Rooms.Spot under = new Rooms.Spot(s.x(), s.y() - 1, s.z());
+            Placed p = moves.get(owners.get(under));
+            if (p != null) level.getBlockState(Interiors.place(plot, s)).getOptionalValue(Interiors.LampBlock.LAMPS).filter(l -> l != dev.primordia.core.voyage.ship.Lamps.ROOM)
+                    .ifPresent(l -> out.lamps.put(Moves.placed(p, Moves.local(owners.get(under), under)), l));
+        }
 
         // Things first: a frame must not fall as its wall goes.
         for (Entity e : level.getEntities((Entity) null, Interiors.bounds(plot), e -> !(e instanceof Player) && !(e instanceof Perch) && !e.isPassenger())) {
