@@ -40,12 +40,13 @@ import java.util.stream.LongStream;
  * types.
  *
  * <p>{@code dwelling} (a {@link dev.primordia.core.dwell.Dwelling} id, "" for land) needs no step in the chain: a
- * creature saved without it lives on land, or where its wild mark says.
+ * creature saved without it lives on land, or where its wild mark says. Nor does {@code elements}, without which a
+ * creature is as if it had never left its element. New fields go into that one: the record's own codec is full.
  */
 public record CreatureRecord(Optional<CompoundTag> genome, String order, Optional<Long> keptAt, long moultDay,
                              boolean fedSinceMoult, Optional<Integer> growTicks, boolean heatproof, String groupOwner,
                              String tribeTool, Optional<Integer> colourVariant, Combat combat, Wild wild,
-                             Optional<Bond> bond, Optional<Work> work, NestLife nest, String dwelling) {
+                             Optional<Bond> bond, Optional<Work> work, NestLife nest, Place place) {
 
     private static final Logger LOG = LogUtils.getLogger();
 
@@ -88,6 +89,19 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
         public static final NestLife NONE = new NestLife("", "", java.util.Map.of());
     }
 
+    /**
+     * Where it is at home and how it fares out of there. Not a group of its own in the save: {@code dwelling} was a field
+     * of the record before {@code elements} came.
+     */
+    public record Place(String dwelling, Elements elements) {
+        public static final Place NONE = new Place("", Elements.NONE);
+    }
+
+    /** What water and dry land do to it: {@code clock}, how much of its time out of its element is used up (0 to 1). */
+    public record Elements(double clock) {
+        public static final Elements NONE = new Elements(0);
+    }
+
     // The sub-records' codecs live here, not in the nested records, so the classes initialise in one order: a nested
     // record's static codec that called back into this class could otherwise see this class's codecs still null.
     private static final Codec<Combat> COMBAT_CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -123,6 +137,14 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("days", java.util.Map.of()).forGetter(NestLife::days)
     ).apply(i, NestLife::new));
 
+    private static final Codec<Elements> ELEMENTS_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.lenientOptionalFieldOf("clock", 0.0).forGetter(Elements::clock)
+    ).apply(i, Elements::new));
+    private static final MapCodec<Place> PLACE_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.STRING.lenientOptionalFieldOf("dwelling", "").forGetter(Place::dwelling),
+            ELEMENTS_CODEC.lenientOptionalFieldOf("elements", Elements.NONE).forGetter(Place::elements)
+    ).apply(i, Place::new));
+
     private static final Codec<CreatureRecord> BASE = RecordCodecBuilder.create(i -> i.group(
             CompoundTag.CODEC.lenientOptionalFieldOf("genome").forGetter(CreatureRecord::genome),
             Codec.STRING.lenientOptionalFieldOf("order", "").forGetter(CreatureRecord::order),
@@ -139,7 +161,7 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             BOND_CODEC.lenientOptionalFieldOf("bond").forGetter(CreatureRecord::bond),
             WORK_CODEC.lenientOptionalFieldOf("work").forGetter(CreatureRecord::work),
             NEST_CODEC.lenientOptionalFieldOf("nest", NestLife.NONE).forGetter(CreatureRecord::nest),
-            Codec.STRING.lenientOptionalFieldOf("dwelling", "").forGetter(CreatureRecord::dwelling)
+            PLACE_CODEC.forGetter(CreatureRecord::place)
     ).apply(i, CreatureRecord::new));
 
     /** The record's codec: writes {@code data_version} and upgrades older records before reading. */
@@ -186,7 +208,7 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     /** What a creature with nothing saved reads as (the defaults every field falls back to). */
     public static CreatureRecord empty() {
         return new CreatureRecord(Optional.empty(), "", Optional.empty(), -1, false, Optional.empty(), false, "", "",
-                Optional.empty(), Combat.NONE, Wild.NONE, Optional.empty(), Optional.empty(), NestLife.NONE, "");
+                Optional.empty(), Combat.NONE, Wild.NONE, Optional.empty(), Optional.empty(), NestLife.NONE, Place.NONE);
     }
 
     /**
