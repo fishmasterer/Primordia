@@ -72,6 +72,7 @@ final class TroopMotion {
 
     /** How much bigger a part is drawn for what fills it. */
     static double swell(String partId, FightPose f) {
+        if (!partId.startsWith(TroopParts.PREFIX)) return 1;
         String n = partId.substring(TroopParts.PREFIX.length());
         double by = n.startsWith("sac") ? 0.28 : n.startsWith("gland") || n.startsWith("stack") ? 0.18 : n.startsWith("hump") ? 0.08 : 0;
         return 1 + by * f.get(FightPose.Ch.FLARE);

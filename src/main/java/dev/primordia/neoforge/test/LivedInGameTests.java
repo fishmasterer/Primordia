@@ -4,6 +4,7 @@ import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.CrewRights;
 import dev.primordia.core.voyage.ship.Inside;
+import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipBoards;
 import dev.primordia.core.voyage.ship.ShipClass;
@@ -11,6 +12,7 @@ import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.Side;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Boards;
+import dev.primordia.neoforge.voyage.BurstPanels;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Perch;
@@ -276,4 +278,50 @@ public class LivedInGameTests {
     }
 
     private static final String MODULE_COUCH = "dome_galley";
+
+    /** A system a hit knocked out bursts a panel; held Use with an ingot of the hold's brings all of its power back, and nothing less does. */
+    @GameTest(template = "floor", batch = "lived_burst", timeoutTicks = 200, skyAccess = true)
+    public static void aBurstPanelIsFixedByHand(GameTestHelper helper) {
+        Home h = new Home(helper, "hold");
+        PowerSystem sys = PowerSystem.ENGINES;
+        helper.assertTrue(h.ship.knock(sys), "Knocked out");
+        h.ship.knock(sys);
+        int out = h.ship.knocked(sys);
+        BlockPos at = BurstPanels.forTestsAt(h.p.server, h.plot, sys).orElseThrow(() -> new AssertionError("A panel burst"));
+        Direction face = h.in.getBlockState(at).getValue(Interiors.PanelBlock.FACING);
+        helper.assertTrue(h.in.getBlockState(at).getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.BURST, "It looks it");
+        h.p.getInventory().clearContent();
+        h.ship.bay().clearContent();
+        for (int i = 0; i < 20; i++) helper.runAfterDelay(1 + i * 4, () -> h.use(h.p, at, face));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(h.ship.knocked(sys) == out, "Not without iron");
+            h.ship.bay().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+        });
+        for (int i = 0; i < 8; i++) helper.runAfterDelay(84 + i * 4, () -> h.use(h.p, at, face));
+        helper.runAfterDelay(113, () -> helper.assertTrue(h.ship.knocked(sys) == out && h.ship.bay().getItem(0).getCount() == 3, "Not in half the time, and nothing is spent yet"));
+        for (int i = 0; i < 17; i++) helper.runAfterDelay(130 + i * 4, () -> h.use(h.p, at, face)); // let go for a while: it starts again
+        helper.runAfterDelay(196, () -> {
+            helper.assertTrue(h.ship.knocked(sys) == 0, "The power is back, all of it");
+            helper.assertTrue(h.ship.bay().getItem(0).getCount() == 2, "For one ingot");
+            helper.assertTrue(h.in.getBlockState(at).getValue(Interiors.WallBlock.DETAIL) == Rooms.of(h.ship.design()).looks().get(new Rooms.Spot(at.getX() - Rooms.corner(h.plot).x(), at.getY() - Rooms.corner(h.plot).y(), at.getZ() - Rooms.corner(h.plot).z())).detail(), "The wall is as it was");
+            h.cleanUp();
+            helper.succeed();
+        });
+    }
+
+    /** Nobody has to: the power comes back in its own time as ever, and then the panel closes. */
+    @GameTest(template = "floor", batch = "lived_burst_mends", timeoutTicks = 100, skyAccess = true)
+    public static void aBurstPanelClosesByItself(GameTestHelper helper) {
+        Home h = new Home(helper, "hold");
+        PowerSystem sys = PowerSystem.ENGINES;
+        h.ship.knock(sys);
+        BlockPos at = BurstPanels.forTestsAt(h.p.server, h.plot, sys).orElseThrow(() -> new AssertionError("A panel burst"));
+        Interiors.forTestsRedraw(h.p.server, h.plot, h.ship.design());
+        BurstPanels.forTestsAt(h.p.server, h.plot, sys);
+        helper.assertTrue(h.in.getBlockState(at).getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.BURST, "Someone else coming in doesn't close it");
+        h.ship.forTestsMendKnocks();
+        helper.assertTrue(BurstPanels.forTestsAt(h.p.server, h.plot, sys).isEmpty() && h.in.getBlockState(at).getValue(Interiors.WallBlock.DETAIL) != Inside.Detail.BURST, "It closes");
+        h.cleanUp();
+        helper.succeed();
+    }
 }

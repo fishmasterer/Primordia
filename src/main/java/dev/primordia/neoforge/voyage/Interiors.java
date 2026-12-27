@@ -89,7 +89,7 @@ public final class Interiors {
     public static final Word<Inside> STYLE = new Word<>("style", Inside.class, Inside.values()), OTHER = new Word<>("other", Inside.class, Inside.values());
 
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
-    public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new WallBlock(shell()));
+    public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new WallBlock(shell().lightLevel(s -> s.getValue(WallBlock.DETAIL) == Inside.Detail.BURST ? 9 : 0)));
     public static final DeferredBlock<Block> WALL_LOW = Voyage.BLOCKS.register("ship_wall_low", () -> new WallBlock(shell()));
     public static final DeferredBlock<Block> WALL_HIGH = Voyage.BLOCKS.register("ship_wall_high", () -> new WallBlock(shell()));
     public static final DeferredBlock<Block> DECK = Voyage.BLOCKS.register("ship_deck", () -> new DeckBlock(shell()));
@@ -102,7 +102,7 @@ public final class Interiors {
             .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
-    public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new PieceBlock(Rooms.Piece.DOOR, shell()));
+    public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new DoorBlock(shell().noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
     public static final DeferredBlock<PieceBlock> DISPLAY = Voyage.BLOCKS.register("ship_display", () -> new PieceBlock(Rooms.Piece.DISPLAY, shell().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> HELM = Voyage.BLOCKS.register("ship_helm", () -> new PanelBlock(Rooms.Piece.HELM, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> DASH = Voyage.BLOCKS.register("ship_dash", () -> new PanelBlock(Rooms.Piece.DASH, shell().noOcclusion().lightLevel(s -> 5)));
@@ -210,10 +210,12 @@ public final class Interiors {
         Docking.register();
         Boarding.register();
         Rides.register();
+        Doorways.register();
         Outlook.register();
         Charted.register();
         LarderShown.register();
         Boards.register();
+        BurstPanels.register();
         Perch.register();
         Tops.register();
         WorldClock.everyPlayer(20, Interiors::second);
@@ -343,7 +345,7 @@ public final class Interiors {
     }
 
     /** The rooms of a plot as they stand. */
-    private static Rooms.Shell shellOf(MinecraftServer server, int plot) {
+    static Rooms.Shell shellOf(MinecraftServer server, int plot) {
         String prize = Boarding.design(plot);
         if (prize != null) return shellOf(prize); // a boarding's: never in the saved plots
         Plot x = Voyage.Data.get(server).plots.get(plot);
@@ -358,7 +360,7 @@ public final class Interiors {
         return shellOf(server, plot).at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z());
     }
 
-    private static BlockPos place(int plot, Rooms.Spot s) {
+    static BlockPos place(int plot, Rooms.Spot s) {
         Rooms.Corner c = Rooms.corner(plot);
         return new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z());
     }
@@ -459,7 +461,7 @@ public final class Interiors {
     }
 
     /** Why someone can't go inside a ship, as a message. */
-    private static Optional<String> refusal(ServerPlayer p, ShipEntity ship) {
+    static Optional<String> refusal(ServerPlayer p, ShipEntity ship) {
         Optional<ShipRecord> rec = ShipTools.record(ship);
         return Voyage.strangerRefusal(p, ship).or(() -> rec.isEmpty() || rec.get().design().of(dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR).isEmpty()
                 ? Optional.of("voyage.inside.no_door") : Optional.empty());
@@ -504,10 +506,41 @@ public final class Interiors {
         return level(p.server).noCollision(p, body) ? Optional.of(e) : Optional.empty();
     }
 
+    /** Gives a ship its plot if it has none yet, with nothing drawn in it. Returns the ship's record as it is now. */
+    static ShipRecord plotted(MinecraftServer server, ShipRecord r) {
+        Voyage.Data d = Voyage.Data.get(server);
+        if (r.plot() == 0) d.putShip(r = r.withPlot(d.lastPlot = dev.primordia.core.voyage.fight.BoardRules.nextShipPlot(d.lastPlot))); // never a boarding's plot
+        return r;
+    }
+
+    /** Every chunk the rooms of a design lie in, in this plot. */
+    static List<ChunkPos> chunksOf(int plot, ShipLayout design) {
+        return shellOf(design.encode()).pieces().keySet().stream().map(s -> new ChunkPos(place(plot, s))).distinct().toList();
+    }
+
+    /**
+     * Takes someone who walked in through the open doorway ({@link Doorways}) to where that put them in the rooms, which are
+     * drawn already. All that going in by the door does is done, but they are not stopped and not told.
+     */
+    static void stepIn(ServerPlayer p, ShipEntity ship, int plot, double[] to, float yaw) {
+        ShipTools.record(ship).ifPresent(r -> Lockers.handBack(p.server, r.owner(), plot));
+        Docking.forget(p);
+        Jumps.forget(p);
+        p.teleportTo(level(p.server), to[0], to[1], to[2], net.minecraft.util.Mth.wrapDegrees(yaw), p.getXRot());
+        p.resetFallDistance();
+    }
+
+    /** Takes someone who walked out through the open doorway to where that put them by the ship. */
+    static void stepOut(ServerPlayer p, ShipEntity ship, double[] to, float yaw) {
+        waiting.get().remove(p.getUUID());
+        p.teleportTo((ServerLevel) ship.level(), to[0], to[1], to[2], net.minecraft.util.Mth.wrapDegrees(yaw), p.getXRot());
+        p.resetFallDistance();
+    }
+
     /** Gives a ship its plot if it has none yet and draws its rooms as they should be. Returns the plot. */
     static int prepare(MinecraftServer server, ShipEntity ship, ShipRecord r) {
         Voyage.Data d = Voyage.Data.get(server);
-        if (r.plot() == 0) d.putShip(r = r.withPlot(d.lastPlot = dev.primordia.core.voyage.fight.BoardRules.nextShipPlot(d.lastPlot))); // never a boarding's plot
+        r = plotted(server, r);
         seen(d, r.plot(), r.owner(), ship);
         draw(server, r.plot(), r.design());
         return r.plot();
@@ -554,7 +587,7 @@ public final class Interiors {
     // ---- the rooms --------------------------------------------------------------------------------------------
 
     /** Setting a block of the shell tells no neighbour: nothing of a player's falls off a wall that is only being mended. */
-    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     /** A block of the shell as it looks at its place: which way it faces, and as the room's maker fits it out. */
     private static BlockState dressed(BlockState as, Rooms.Shell now, Rooms.Spot s) {
@@ -687,6 +720,10 @@ public final class Interiors {
         if (at == null || at.open() || at == Rooms.Piece.STEP) return at != null;
         Vec3 in = feet.subtract(on.getX(), on.getY() - 0.02, on.getZ());
         return level(server).getBlockState(on).getCollisionShape(level(server), on).toAabbs().stream().noneMatch(b -> b.contains(in));
+    }
+
+    public static AABB forTestsBounds(int plot) {
+        return bounds(plot);
     }
 
     public static Optional<String> forTestsRefitRefusal(MinecraftServer server, int plot, ShipLayout to) {
@@ -860,7 +897,7 @@ public final class Interiors {
         keep(p.server, d.plots.get(plot));
         // The ship was refitted round them, or they were inside as the server last stopped and an update has new pieces.
         if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || !drawn.get().contains(plot)) draw(p.server, plot, r.get().design());
-        if (!p.isSpectator() && !(p.getVehicle() instanceof Perch) && !inRoom(p.server, p.position())) toDoor(p, plot);
+        if (!p.isSpectator() && !(p.getVehicle() instanceof Perch) && !inRoom(p.server, p.position()) && !Doorways.inDoorway(p)) toDoor(p, plot);
         if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> workshop(p, s));
         if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
@@ -1388,6 +1425,7 @@ public final class Interiors {
             if (player instanceof ServerPlayer p) {
                 if (d == Inside.Detail.OUTSIDE) click(p, Rooms.Piece.DISPLAY);
                 else if (d == Inside.Detail.CARGO) click(p, Rooms.Piece.BAY);
+                else if (d == Inside.Detail.BURST) BurstPanels.use(p, at);
                 else locker(p, at.relative(hit.getDirection()));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -1445,6 +1483,27 @@ public final class Interiors {
         /** What using this one does. */
         Rooms.Piece piece(BlockState state, Level level, BlockPos pos) {
             return piece;
+        }
+    }
+
+    /**
+     * The door in the wall. While its ship's doorway stands open ({@link Doorways}) it is no wall to the players who see
+     * through it, and is not drawn for them: nothing of that is a state of the block, so nothing of it is saved.
+     */
+    public static class DoorBlock extends PieceBlock {
+        DoorBlock(Properties props) {
+            super(Rooms.Piece.DOOR, props);
+        }
+
+        @Override
+        protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos pos, CollisionContext c) {
+            return c instanceof net.minecraft.world.phys.shapes.EntityCollisionContext e && e.getEntity() instanceof Player p && Doorways.passable(p, pos)
+                    ? net.minecraft.world.phys.shapes.Shapes.empty() : super.getCollisionShape(s, l, pos, c);
+        }
+
+        @Override
+        protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState s) {
+            return Doorways.clientOpen || Thread.currentThread() == Doorways.meshing ? net.minecraft.world.level.block.RenderShape.INVISIBLE : net.minecraft.world.level.block.RenderShape.MODEL;
         }
     }
 

@@ -1,0 +1,175 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Jeen"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 18.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.0d,
+        -0.0784000015258789d,
+        0.0d
+    ],
+    NeoForgeData: {
+        PrimordiaPractice: {
+            builder: 83L
+        },
+        PrimordiaPracticeAt: 11400L,
+        PrimordiaServedDay: 0L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697490.757847867d,
+        -19.0d,
+        7758906.5d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:mutton",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 33206L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "2efcbacd-ba6c-41cc-ad10-51b554941918",
+            format: 1,
+            id: "0b22c45f-db7d-471a-a509-109dd570bb7a",
+            name: "Starter",
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.25d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    seg: 1.0d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    seg: 0.95d
+                }
+            ],
+            spine: {
+                length: 1.2d,
+                segments: [
+                    {
+                        radius: 0.25d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -5.0d,
+                        radius: 0.4d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 10.0d,
+                        radius: 0.25d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:e889c0e6-92ab-4a88-97fe-8bbd2ebb3f64",
+        order: "follow",
+        tribe_tool: "tribe_mallet",
+        work: {
+            job: "builder",
+            post: [I; -7697493, -19, 7758906]
+        }
+    },
+    PrimordiaGivenName: "Jeen",
+    Rotation: [
+        270.0f,
+        -15.002879f
+    ],
+    Sitting: 0b,
+    UUID: [I; -1613085590, 732841801, -1113653681, 1564135071],
+    attributes: [
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 4.0d,
+            id: "minecraft:generic.armor"
+        }
+    ],
+    id: "primordia:creature"
+}

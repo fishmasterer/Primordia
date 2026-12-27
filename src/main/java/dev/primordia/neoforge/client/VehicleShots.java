@@ -451,7 +451,7 @@ final class VehicleShots {
         RivalCity c = rival(p);
         var data = RivalCityData.get(p.server);
         if (c.size().ordinal() < CitySize.TOWN.ordinal()) {
-            c = c.grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.PLAYHOUSE), c.stock());
+            c = c.grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.PLAYHOUSE), c.stock()).mustered();
             data.put(c);
         }
         if (c.placed() && RivalCityWorld.builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= CitySize.TOWN.ordinal()).isPresent()) {

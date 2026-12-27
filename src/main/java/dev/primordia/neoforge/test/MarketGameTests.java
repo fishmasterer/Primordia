@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.CityMarket;
 import dev.primordia.neoforge.civ.rival.MarketDesk;
 import dev.primordia.neoforge.civ.rival.Markets;
@@ -93,12 +94,12 @@ public final class MarketGameTests {
         MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(CLAY, Integer.MAX_VALUE), 0, 0));
         helper.assertTrue(Money.balance(p) == purse && p.getInventory().countItem(Items.WHEAT) == 32, "A trade that can't be is refused");
 
-        // A keeper with nothing left to spend buys nothing, and has a full purse the next day.
+        // A keeper with nothing left to spend buys nothing, and has half a purse the next day.
         Markets.forTestsPurse(server, city, 10);
         MarketDesk.trade(p, MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(WHEAT, -1)));
         helper.assertTrue(Money.balance(p) == purse && Markets.purse(server, city) == 10, "An empty purse buys nothing");
         Markets.forTestsAge(server, city, 1);
-        helper.assertTrue(Markets.purse(server, city) == Markets.full(city), "Full again in the morning");
+        helper.assertTrue(Math.abs(Markets.purse(server, city) - (10 + Markets.full(city)) / 2.0) <= 1, "Half the gap to full in the morning");
 
         // With a route open, a crate sold counts as a delivery. One bought there wins no Trade when it comes back.
         Money.earnFund(server, town.id(), 5_000, "debug");
@@ -109,12 +110,26 @@ public final class MarketGameTests {
 
         // The screen: what the player has at hand, and the best price seen elsewhere, only once it was seen.
         RivalCity other = city(server, ring.get(1), at.offset(900, 0, 0));
+        // Clay bought and sold back makes no profit, and wheat from home counts for a sixth of what it brought.
+        double made = Markets.profit(server, p.getUUID());
+        helper.assertTrue(made > 0 && made <= offer.gets() / 6.0 + 1e-6, "Profit: " + made);
         MarketPayload look = MarketDesk.forTestsLook(p, city, town, keeper.getId());
         var row = look.rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
         helper.assertTrue(row.mine() == 2 && row.place().isEmpty(), "Two crates of wheat, and no other price known: " + row);
         MarketDesk.forTestsSaw(p, other, town);
         row = MarketDesk.forTestsLook(p, city, town, keeper.getId()).rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
         helper.assertTrue(row.place().equals(other.name()) && row.pays() == CityMarket.of(server, other, town.id()).pays(WHEAT) && row.blocks() == 900 && row.daysAgo() == 0, "Now it is: " + row);
+        helper.assertTrue(row.tomorrow() < 0, "A new trader can't tell tomorrow's price");
+        // At the second rank a trader knows today's prices in a city the town has met, though they changed since.
+        Markets.forTestsProfit(server, p.getUUID(), 2_500);
+        RivalCityData data = RivalCityData.get(server);
+        data.put(data.standing(other.id(), town.id(), 0).metNow());
+        Markets.forTestsStock(server, other, WHEAT, 1);
+        row = MarketDesk.forTestsLook(p, city, town, keeper.getId()).rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
+        helper.assertTrue(row.tomorrow() > 0 && row.pays() >= CityMarket.of(server, other, town.id()).pays(WHEAT), "The second rank knows both: " + row);
+        // The top rank is paid a twentieth more, but not for what was bought in that city the same day.
+        Markets.forTestsProfit(server, p.getUUID(), 12_000);
+        helper.assertTrue(Heroes.sold(p, other.id(), 1_000, 0) == 50 && Heroes.sold(p, other.id(), 0, 600) == 0 && Heroes.sold(p, other.id(), 1_000, 0) == 20, "Rank 4 brings 5% more");
         var buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         MarketPayload.STREAM_CODEC.encode(buf, look);
         helper.assertTrue(MarketPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "The screen's numbers arrive whole");
@@ -145,6 +160,7 @@ public final class MarketGameTests {
         long day = helper.getLevel().getDayTime();
         helper.getLevel().setDayTime(day - Math.floorMod(day, 24000L) + 1000);
 
+        Markets.forTestsProfit(server, p.getUUID(), 700);
         Markets.Load load = Markets.forTestsSend(server, from, to).orElseThrow();
         helper.assertTrue(load.item().equals(LEATHER) && load.crates() == 3 && Markets.stock(server, from, LEATHER) == 11 && Markets.stock(server, to, LEATHER) == 1, "Three crates set out: " + load);
         helper.assertTrue(Markets.forTestsSend(server, from, to).isEmpty(), "One caravan at a time");
@@ -161,8 +177,14 @@ public final class MarketGameTests {
         prices.put("not a city", new CompoundTag());
         broken.getCompound("Seen").put("not a player", new CompoundTag());
         broken.getCompound("Seen").put(p.getUUID().toString(), prices);
+        broken.getCompound("Traders").put("not a player", new CompoundTag());
+        CompoundTag lots = broken.getCompound("Traders").getCompound(p.getUUID().toString()).getCompound("Lots"), gone = new CompoundTag();
+        gone.putInt("Crates", 2);
+        gone.putDouble("Paid", 50);
+        lots.put("gone:item", gone);
+        lots.put(LEATHER, new CompoundTag());
         CompoundTag read = Markets.Data.FACTORY.deserializer().apply(broken, registries).save(new CompoundTag(), registries);
-        helper.assertTrue(read.getCompound("Cities").equals(saved.getCompound("Cities")) && read.get("Loads").equals(saved.get("Loads"))
+        helper.assertTrue(read.getCompound("Cities").equals(saved.getCompound("Cities")) && read.get("Loads").equals(saved.get("Loads")) && read.get("Traders").equals(saved.get("Traders"))
                 && !read.getCompound("Seen").contains("not a player") && read.getCompound("Seen").getCompound(p.getUUID().toString()).isEmpty(), "A broken entry is skipped and the rest is read");
         Markets.forTestsTick(server);
         helper.assertTrue(Markets.load(server, from.id(), to.id()).isPresent(), "Still on the road in the morning");

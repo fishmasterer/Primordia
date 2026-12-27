@@ -340,6 +340,30 @@ public final class TribeToolsGameTests {
         });
     }
 
+
+    /** Kin are dressed for their job, paint for war under the alarm, and wear nothing of the tribe's once they leave it. */
+    @GameTest(template = "floor", batch = "tribe_tools")
+    public static void kinAreDressedForTheirJob(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        TribeRoles.recheck(server, t);
+        CreatureEntity c = kin.get(0);
+        TribeRoles.forTestsPractice(c, Roles.HUNTER, dev.primordia.core.tribe.KinTalent.PRACTICE_FULL_TICKS);
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        dev.primordia.neoforge.tribe.KinDress.forTestsDress(server, now);
+        var dress = dev.primordia.core.look.Dress.unpack(c.dress(), 0);
+        helper.assertTrue(dress.job() == dev.primordia.core.look.Dress.Job.HUNTER && dress.skill() == 3 && !dress.war(), "a master hunter at peace: " + dress);
+        var d = TribeWorkData.get(server);
+        d.put(d.of(t).withGear(d.of(t).gear().sounded(TribeOrder.WORK)));
+        dev.primordia.neoforge.tribe.KinDress.forTestsDress(server, now);
+        helper.assertTrue(dev.primordia.core.look.Dress.unpack(c.dress(), 0).war(), "war paint under the alarm");
+        TribeSavedData.get(server).remove(t.id());
+        c.refreshBelonging();
+        helper.assertTrue(c.dress() == 0, "no clothes outside the tribe");
+        helper.succeed();
+    }
+
     /** Under the alarm a member out of a fighting job takes a weapon too; standing down puts it back. */
     @GameTest(template = "floor", batch = "tribe_tools")
     public static void alarmArmsEveryone(GameTestHelper helper) {

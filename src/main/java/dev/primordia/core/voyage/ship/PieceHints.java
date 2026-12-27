@@ -62,6 +62,7 @@ public final class PieceHints {
             case LOCKER -> style == Inside.PLAIN ? Optional.empty() : Optional.of("primordia.ui.voyage.look.cabinet");
             case CARGO -> Optional.of("primordia.ui.voyage.look.bay");
             case OUTSIDE -> Optional.of("primordia.ui.voyage.look.display");
+            case BURST -> Optional.of("primordia.ui.voyage.look.burst");
             default -> Optional.empty();
         };
     }

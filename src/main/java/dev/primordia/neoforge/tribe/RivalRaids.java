@@ -277,6 +277,7 @@ public final class RivalRaids {
             c.getPersistentData().putBoolean(TAG_RAID, true);
             c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival.id());
             c.refreshBelonging();
+            KinDress.fighter(rival, c, i == 0);
             if (i == 0) {
                 c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));

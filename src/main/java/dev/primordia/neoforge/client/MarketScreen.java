@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.rival.CityGoods;
+import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
@@ -220,7 +221,22 @@ public class MarketScreen extends Screen {
         String why = trouble();
         if (!why.isEmpty() && trade.isMouseOver(mx, my) || !why.isEmpty() && mx >= trade.getX() && mx < trade.getX() + trade.getWidth() && my >= trade.getY() && my < trade.getY() + 18)
             T.tooltip(g, font, List.of(why), mx, my, width, height);
+        else if (mx >= left(true) && mx < left(true) + (compact ? cw : 92) && my >= top() + 13 && my < top() + 34) T.tooltip(g, font, rankLines(), mx, my, width, height);
         else if (stepButton.isHovered()) T.tooltip(g, font, List.of(Tidepool.tr("market.step", STEPS[step])), mx, my, width, height);
+    }
+
+    private int rank() { return TradeRank.rank(market.profit()); }
+
+    /** What your trade rank does for you, and what the next one takes. */
+    private List<String> rankLines() {
+        List<String> out = new ArrayList<>(List.of(Tidepool.tr("market.rank", rank())));
+        for (int r = 1; r <= rank(); r++) if (r != TradeRank.BETTER || rank() == TradeRank.BETTER) out.add("+ " + Tidepool.tr("market.rank." + r));
+        int next = TradeRank.next(rank());
+        if (next > 0) {
+            out.add(Tidepool.tr("market.rank.next", Tidepool.number(market.profit()), Tidepool.number(next), rank() + 1));
+            out.add(Tidepool.tr("market.rank." + (rank() + 1)));
+        }
+        return out;
     }
 
     private void side(GuiGraphics g, boolean mine, int mx, int my) {
@@ -239,7 +255,7 @@ public class MarketScreen extends Screen {
         String spends = Tidepool.tr("market.spends", Tidepool.number(Math.max(0, market.keeper())));
         String route = Tidepool.tr(market.deliveries() < 0 ? "market.no_route" : market.deliveries() == 0 ? "market.route_full" : "market.route_left", market.deliveries());
         String room = Tidepool.tr("market.room", Math.max(0, market.free() - crates(false) + crates(true)));
-        hero(g, lx, ly + 13, compact ? cw : 92, face, mine ? mc.getUser().getName() : Tidepool.tr("market.keeper"), mine ? compact ? room : market.town() : compact ? spends : market.city());
+        hero(g, lx, ly + 13, compact ? cw : 92, face, mine ? mc.getUser().getName() : Tidepool.tr("market.keeper"), mine ? compact ? room : rank() == 0 ? market.town() : Tidepool.tr("market.rank", rank()) : compact ? spends : market.city());
         if (!compact) {
             int tx = lx + 98, tw = cw - 98;
             if (mine) {
@@ -301,7 +317,11 @@ public class MarketScreen extends Screen {
 
         int gx = lx + (compact ? 98 : 104), gw = compact ? 62 : 84;
         say(g, name(r.item()), lx + 32, dy + 5, NAVY, gx - lx - 36);
-        say(g, Tidepool.tr("market.usually", Tidepool.number(r.usual())), lx + 32, dy + 14, MUTED, gx - lx - 34);
+        if (r.tomorrow() < 0) say(g, Tidepool.tr("market.usually", Tidepool.number(r.usual())), lx + 32, dy + 14, MUTED, gx - lx - 34);
+        else {
+            CityGoods.Good then = new CityGoods.Good(r.item(), r.tomorrow(), r.need(), r.usual(), market.markUp());
+            say(g, Tidepool.tr(compact ? "market.tomorrow_short" : "market.tomorrow", Tidepool.number(pickedMine ? then.pays(0) : then.asks(0))), lx + 32, dy + 14, MUTED, gx - lx - 34);
+        }
         int now = pickedMine ? c.pays(0) : c.asks(0), after = pickedMine ? c.pays(-n) : c.asks(n);
         double ratio = c.ratioAt(0);
         int colour = pickedMine ? ratio > DEAR ? GOOD : TEXT : ratio < CHEAP ? GOOD : TEXT;

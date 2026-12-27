@@ -767,7 +767,21 @@ public final class SaveFormats {
             // v6 (rival armies): a city may have an {@code Army} out, and {@code Wounds} its squads took in the field. An older
             // one has neither, so the step changes nothing: it warns an older release before it drops them.
             .step(5, tag -> tag)
+            .step(6, SaveFormats::squadsAreWhoTheyAre)
             .build();
+
+    /**
+     * v7 (real garrisons): a city's squads say who it has, and no longer follow a number worked out from its size. They were
+     * saved in line with that number, with everyone who was down or whose place was empty in their {@code Hurt}, so the
+     * counts beside them ({@code GuardsDown}, {@code GuardsDownUntil}, {@code Wounds}) go. A city from before squads keeps its own: the loader makes them the hurt of the squads it is given.
+     */
+    static CompoundTag squadsAreWhoTheyAre(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Cities", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            if (c.contains("Garrison")) for (String key : java.util.List.of("GuardsDown", "GuardsDownUntil", "Wounds")) c.remove(key);
+        }
+        return in;
+    }
 
     /** v5: each squad of a city's has learnt as much of what its rank takes as it had won or drilled towards the next one. */
     static CompoundTag squadsLearn(CompoundTag in) {
@@ -1123,6 +1137,9 @@ public final class SaveFormats {
     /** World data {@code primordia_city_markets} (Markets): each rival city's stock and purse, the caravans on the road and the prices each player saw. */
     public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")
             .step(0, Versioned.introduced())
+            // v2 (trade rank): optional {@code Traders}, each player's profit and the crates they bought. An older world has
+            // none, so the step changes nothing: it warns an older release before it drops them.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */

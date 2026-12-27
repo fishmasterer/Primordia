@@ -293,7 +293,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             poseStack.translate(0, -mid, 0);
         }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !c.tribeTool().isEmpty())
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
             renderTribeTool(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
         // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
         // back-face culling, so the flipped winding is harmless.
@@ -306,7 +306,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
                 scale, bodyYaw, x, y, z, camera);
         // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0) {
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0 && c.dress() == 0) { // in clothes, it is told by the marks of skill
             VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
             for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
                 drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
@@ -514,23 +514,55 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.popPose();
     }
 
+    /** What a creature is seen to carry: its tool, unless its clothes have it already, and a rival's fighter the arms of its trade. */
+    private static String toolShown(dev.primordia.neoforge.entity.CreatureEntity c) {
+        String tool = c.tribeTool();
+        var job = dev.primordia.core.look.Dress.unpack(c.dress(), 0).job();
+        if (!tool.isEmpty() && !dev.primordia.core.look.KinWear.wears(job, tool)) return tool;
+        return c.belonging() == dev.primordia.core.tribe.Belonging.RIVAL ? dev.primordia.core.look.KinWear.tool(job) : "";
+    }
+
+    /** A sculpted tool, stood in the hand or the jaw ({@link dev.primordia.core.look.KinWear#grip}). */
+    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, BodyMesher.Hold hold,
+                                       PoseStack poseStack, MultiBufferSource buffers, int light) {
+        Vec3[] lie = dev.primordia.core.look.KinWear.grip(hold.forward());
+        poseStack.pushPose();
+        poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
+        // The rig's +x is -x here. Turning the third axis round as well keeps the turn a turn: the tools are the same on both sides.
+        poseStack.mulPose(new org.joml.Matrix4f(
+                (float) -lie[0].x(), (float) lie[0].y(), (float) lie[0].z(), 0,
+                (float) -lie[1].x(), (float) lie[1].y(), (float) lie[1].z(), 0,
+                (float) lie[2].x(), (float) -lie[2].y(), (float) -lie[2].z(), 0,
+                0, 0, 0, 1));
+        poseStack.scale((float) size, (float) size, (float) size);
+        Vec3 grip = dev.primordia.core.look.KinWear.GRIP;
+        poseStack.translate(0.5 - grip.x() / 16, 0.5 - grip.y() / 16, 0.5 - grip.z() / 16); // an item is drawn about its middle
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack, net.minecraft.world.item.ItemDisplayContext.NONE, false,
+                poseStack, buffers, entity.level(), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        poseStack.popPose();
+    }
+
     /**
      * A tribe member's role tool (design list, "Members"): the basket or pack sits on the back, the shield on the left
      * flank, and the mallet or spear is held where the creature holds items, unless it already holds one.
      */
     static void renderTribeTool(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
                                 CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
-        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(entity.tribeTool().equals("water_bucket") ? "minecraft" : dev.primordia.neoforge.Primordia.MODID, entity.tribeTool());
+        String tool = toolShown(entity);
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(tool.equals("water_bucket") ? "minecraft" : dev.primordia.neoforge.Primordia.MODID, tool);
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
-        String tool = entity.tribeTool();
-        boolean weapon = dev.primordia.core.tribe.Weapon.ofTool(tool).isPresent();
         // The design from the Armoury is drawn on the arm itself.
-        if (weapon && !entity.weaponDesign().isEmpty() && dev.primordia.core.look.WeaponLook.arms(genome, PARTS) >= 0) return;
-        boolean held = weapon || tool.equals("tribe_fishing_spear") || tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign") || tool.equals("tribe_chief_staff") || tool.equals("water_bucket");
+        if (dev.primordia.core.tribe.Weapon.ofTool(tool).isPresent() && !entity.weaponDesign().isEmpty() && dev.primordia.core.look.WeaponLook.arms(genome, PARTS) >= 0) return;
+        boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
+        boolean held = sculpted || tool.equals("protest_sign") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
+        if (sculpted) {
+            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), poseStack, buffers, light);
+            return;
+        }
         poseStack.pushPose();
         if (held) {
             BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);

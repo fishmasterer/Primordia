@@ -482,6 +482,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (changed) syncKnocks();
     }
 
+    /** Someone aboard mended a system by hand: all the power knocked out of it is back (server). */
+    void fix(PowerSystem sys) {
+        if (knocks.remove(sys) != null) syncKnocks();
+    }
+
     private void syncKnocks() {
         int packed = 0;
         for (var e : knocks.entrySet()) packed |= Math.min(7, e.getValue().size()) << 3 * e.getKey().ordinal();
@@ -1785,6 +1790,15 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** The tick energy was last spent, and the tank as it was last second, in hundredths (-1 at first): the reactor refills only after a quiet spell. Not saved. */
     int spentAt = 0, energyWas = -1;
+
+    /** As if it had stood on the ground for a while: landed, at rest, its ramp down. */
+    public void forTestsLanded() {
+        setOnGround(true);
+        setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        setOldPosAndRot();
+        entityData.set(DATA_LANDED, true);
+        ramp = rampWas = 0;
+    }
 
     /** As if the last hit were long ago, so the shield refills from the next second. */
     public void forTestsCalm() {

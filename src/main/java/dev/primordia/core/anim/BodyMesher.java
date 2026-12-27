@@ -200,7 +200,7 @@ public final class BodyMesher {
     }
 
     /** Where along the spine (0 = tail end, 1 = head end) the point lies closest, by polyline length. */
-    static double spineParam(List<Vec3> spine, Vec3 p) {
+    public static double spineParam(List<Vec3> spine, Vec3 p) {
         double total = 0, bestAt = 0, bestD = Double.MAX_VALUE, run = 0;
         for (int i = 0; i + 1 < spine.size(); i++) total += spine.get(i).distanceTo(spine.get(i + 1));
         if (total <= 1e-9) return 0.5;
