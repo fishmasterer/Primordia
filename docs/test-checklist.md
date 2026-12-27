@@ -333,6 +333,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
 
+### A leader falls in battle
+
+A lord or ruler can die in a battle, and somebody else then leads their city.
+
+**Set it up:** The capital of the lords test. You stand outside it by day, and its ruler has just set out beside you. The cities take a while to build the first time.
+
+- [ ] Read the name above the bearer before you.
+  - **Should happen:** It names the ruler and what they are doing.
+- [ ] Press Leader falls.
+  - **Should happen:** Two gold lines in chat: who has fallen, and who leads in their place, of the family or not.
+- [ ] Look at the bearer again.
+  - **Should happen:** The party goes on under the new leader's name.
+- [ ] Press Lord here.
+  - **Should happen:** A new party sets out, under the same new name.
+
 ### Civilizations at war
 
 Rival sides go to war and make peace by themselves, and their lords fight it on the roads.

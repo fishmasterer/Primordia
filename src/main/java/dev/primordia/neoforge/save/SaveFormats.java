@@ -1002,6 +1002,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> ROAMERS = Versioned.nbt("roamers")
             .step(0, Versioned.introduced())
             .build();
+    /** The leader of each rival city (docs/leaders.md). */
+    public static final Migrations<CompoundTag> LEADERS = Versioned.nbt("leaders")
+            .step(0, Versioned.introduced())
+            .build();
     /** War and peace between rival civilizations (docs/wars.md). */
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
             .step(0, Versioned.introduced())

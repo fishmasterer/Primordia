@@ -777,7 +777,12 @@ public final class Roamers {
                 RealmWars.count(server, won.city(), lost.city(), won.roster().size() - wonLeft.size(), 0, 0);
                 RealmWars.count(server, lost.city(), won.city(), lost.roster().size() - lostLeft.size(), 0, 0);
                 w.out.put(won.id(), won.with(wonLeft));
-                if (lostLeft.size() < RoamRules.BROKEN) {
+                // Either leader may have gone down in it, and one who goes down may die (docs/leaders.md). The beaten one who went down is off the roads.
+                var luck = server.overworld().getRandom();
+                Component winner = who(server, won), loser = who(server, lost);
+                Leaders.fought(server, won, false, won.roster().size(), wonLeft.size(), false, loser, luck::nextDouble);
+                Leaders.Fate fate = Leaders.fought(server, lost, true, lost.roster().size(), lostLeft.size(), lostLeft.size() < RoamRules.BROKEN, winner, luck::nextDouble);
+                if (lostLeft.size() < RoamRules.BROKEN || fate != Leaders.Fate.UNHURT) {
                     w.out.remove(lost.id());
                     w.rested.put(lost.city(), w.day);
                 } else {
@@ -788,7 +793,7 @@ public final class Roamers {
                 Set<UUID> heard = new java.util.HashSet<>();
                 for (UUID city : List.of(won.city(), lost.city()))
                     for (var t : RivalActs.townsKnowing(server, city))
-                        if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.beat", who(server, won), who(server, lost)).withStyle(ChatFormatting.GRAY));
+                        if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.beat", winner, loser).withStyle(ChatFormatting.GRAY));
             }
         }
     }
@@ -830,7 +835,7 @@ public final class Roamers {
         MinecraftServer server = w.server;
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> next = data.all().stream().filter(c -> stands(server, c) && RivalCities.level(server, c.dim()).isPresent() && Sieges.on(server, c.id()).isEmpty()
-                        && w.out.values().stream().noneMatch(r -> r.lord() && r.city().equals(c.id())) && w.day - w.rested.getOrDefault(c.id(), -100L) > RoamRules.REST
+                        && w.out.values().stream().noneMatch(r -> r.lord() && r.city().equals(c.id())) && !Leaders.hiding(server, c.id()) && w.day - w.rested.getOrDefault(c.id(), -100L) > RoamRules.REST
                         && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id())) && !neighbours(server, c).isEmpty())
                 .min(Comparator.comparingLong((RivalCity c) -> w.rested.getOrDefault(c.id(), -100L)).thenComparing(RivalCity::id));
         if (next.isPresent()) {
@@ -853,8 +858,7 @@ public final class Roamers {
 
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {
         boolean ruler = Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1;
-        String species = SpeciesRegistry.get(server).find(c.species()).map(s -> s.name()).orElse(c.name());
-        String name = GivenNames.pick(species, c.id().getMostSignificantBits() ^ c.id().getLeastSignificantBits(), List.of());
+        String name = Leaders.name(server, c.id());
         return new Roamer(UUID.randomUUID(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
                 c.dim(), x, z, c.x() + 0.5, c.z() + 0.5, RoamRules.FOOD, day, 0, 0, Optional.empty());
     }
@@ -1046,7 +1050,8 @@ public final class Roamers {
         if (!r.lord()) return Notify.text("civ.roam.band", r.name());
         Optional<RivalCity> c = RivalCityData.get(server).get(r.city());
         boolean ruler = c.filter(x -> Civilizations.isSeat(server, x.id()) && realm(server, x.id()).size() > 1).isPresent();
-        return ruler ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
+        String name = c.isPresent() ? Leaders.name(server, r.city()) : r.name(); // whoever leads the city now: an heir takes over a party on the road
+        return ruler ? Notify.text("civ.roam.ruler", name, Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", name, c.map(RivalCity::name).orElse("?"));
     }
 
     /** What it is about, in words. */

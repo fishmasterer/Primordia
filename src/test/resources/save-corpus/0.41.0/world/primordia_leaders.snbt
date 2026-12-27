@@ -1,0 +1,15 @@
+{
+    DataVersion: 1,
+    Leaders: [
+        {
+            Id: [I; -971412623, 759514618, -1828619129, -1981240425],
+            City: [I; -1699869145, -1377220750, -1864958367, 1496880294],
+            Name: "Dreeg",
+            LookSeed: 4411223344556677L,
+            ParentSeed: 99887766554433L,
+            Trait: "MARTIAL",
+            Since: 9L,
+            Hiding: 1b
+        }
+    ]
+}

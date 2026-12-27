@@ -1,0 +1,47 @@
+# Leaders who fall in battle
+
+Each rival city has one **leader**: its lord, or its ruler if it is a capital. A leader is a saved person with a name and a look of
+their own. They can die in a battle, and then somebody else leads the city. Nobody dies of age.
+
+Rules: `core/civ/roam/Leader` and `LeaderRules`, tested by `RoamTests` in `./gradlew civTests`. In the world: `neoforge/civ/war/Leaders`,
+saved in `primordia_leaders`, tested by `RoamGameTests`. None of the numbers is playtested.
+
+The server setting **`leadersFallInBattle`** (on) is Bannerlord's "death in battle". Theirs has three choices: nobody, everyone but the
+player, everyone. A player here comes back anyway, so ours is on or off. Theirs offers no death in battle without aging; ours does.
+
+## A saved person
+
+`Leaders.of(server, city)` gives a city's leader: id, name, `lookSeed`, `parentSeed`, temperament, the day they took over, and whether
+they are in hiding. A city's first leader is made when first asked for, with the name its id always gave and a look seed from its id
+(`LeaderRules.firstSeed`), so worlds from before have the same leaders and need no migration. The look itself is drawn from the two
+seeds by `core/look`; nothing else of it is saved.
+
+## Going down, and dying
+
+After a fight nobody sees between two lords (`docs/wars.md`), each leader may have **gone down**: for certain if their party lost and
+is broken, else with a chance of the share of their own troops who fell.
+
+- One who went down **dies** with a chance of 1 in 51 x S, where S is 1 plus a tenth for each level of their city: 1.8 in 100 for a
+  village's lord, 1.3 for a great city's ruler. In Bannerlord S comes from level, armour, age and the party's surgeon, which ours
+  don't have; the 51 is theirs. It is rare on purpose.
+- One who went down, lived and **lost** goes into **hiding**: their party is off the roads and their city sends nobody until they
+  are back, a chance of 3 in 10 each dawn. In Bannerlord they would be captured for certain; rivals take no captives from each other yet.
+- One who went down and won stays with their party.
+- Fights with robbers and raiders don't bring a leader down yet.
+
+## Who follows
+
+Somebody follows at once, with a new id, a name of their own and their own look.
+
+- Three times in four the heir is **of the family**: they keep the temperament, and their look keeps something of the one before
+  (`parentSeed`). In Bannerlord an heir is picked by points that kin nearly always win.
+- Otherwise they are no kin and bring a **temperament of their own** (never a hermit's), which is the city's from then.
+- Towns keep **seven tenths** of what they thought of the city, good and bad, as in Bannerlord. Who killed them changes nothing.
+- A party of theirs on the road goes on under the heir.
+- The towns that know the city hear who fell, against whom, and who leads now.
+- Ours: a capital's heir is the ruler. In Bannerlord the leaders of the three strongest clans stand for the crown, so it can move to
+  another city; here it stays. And a line never runs out: there is always somebody to follow.
+
+## Trying it
+
+Test menu, "A leader falls in battle": `test roam fall`.

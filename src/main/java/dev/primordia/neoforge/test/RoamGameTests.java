@@ -19,6 +19,7 @@ import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -431,6 +432,36 @@ public final class RoamGameTests {
             helper.assertTrue(at.out(other) && at.get(other).roster().size() == other.roster().size() && at.get(other).purpose().goal() != Goal.FLEE, "At peace lords leave each other be");
         } finally {
             RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** A leader who goes down in a fight nobody sees may die of it: then another leads the city, and towns keep most of what they thought of it. */
+    @GameTest(template = "floor", batch = "roam_leaders")
+    public static void aLeaderFallsAndAnotherFollows(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 7);
+        try {
+            var first = Leaders.of(at.server, at.a.id()).orElseThrow();
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+            helper.assertTrue(lord.name().equals(first.name()) && first.lookSeed() == dev.primordia.core.civ.roam.LeaderRules.firstSeed(at.a.id()) && Leaders.of(at.server, at.a.id()).orElseThrow().equals(first),
+                    "A city's leader is who its id always named, and stays that");
+            var by = net.minecraft.network.chat.Component.literal("robbers");
+            // Lost nobody: nothing. Went down and lived: in hiding, and the city sends nobody.
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 20, false, by, () -> 0.5) == Leaders.Fate.UNHURT, "One whose party lost nobody is unhurt");
+            double[] lives = {0, 0.9};
+            int[] n = {0};
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 3, true, by, () -> lives[n[0]++ % 2]) == Leaders.Fate.DOWN && Leaders.hiding(at.server, at.a.id()), "One who went down and lost hides");
+            // Went down and died: an heir of the family, with their own name and look.
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 3, true, by, () -> 0) == Leaders.Fate.FELL, "With the worst luck they fall");
+            var heir = Leaders.of(at.server, at.a.id()).orElseThrow();
+            helper.assertTrue(!heir.id().equals(first.id()) && !heir.name().equals(first.name()) && heir.parentSeed() == first.lookSeed() && heir.lookSeed() != first.lookSeed() && !heir.hiding(),
+                    "An heir follows, with their own name and look: " + heir);
+            helper.assertTrue(Roamers.who(at.server, lord).getString().contains(heir.name()), "A party on the road is the heir's from then");
+            helper.assertTrue(Leaders.forTestsReadsBack(at.server), "Kept as written");
+        } finally {
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
             at.leave();
         }
         helper.succeed();

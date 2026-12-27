@@ -117,6 +117,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars" -> wars(p);
+                case "leaders" -> lords(p);
                 case "caravans" -> caravans(p);
                 case "siege" -> siege(p);
                 case "dawn_raid" -> dawnRaid(p);
@@ -829,13 +830,20 @@ public final class CivTests {
             else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
             return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
         }
+        if (what.equals("fall")) {
+            var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(dev.primordia.core.civ.roam.Roamer::lord).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
+            if (lord == null) return NO + "no lord is on the roads. Press Lord here first";
+            String was = dev.primordia.neoforge.civ.war.Leaders.name(server, lord.city());
+            return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
+                    .orElse(NO + "that city has no leader");
+        }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "fall");
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
