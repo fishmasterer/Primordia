@@ -269,7 +269,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         var wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
         int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;
-        drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), wear.glow());
+        drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), wear.glow(), wear.light());
         dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
                 scale, bodyYaw, x, y, z, camera);
         // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
@@ -315,7 +315,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double yaw = Math.toRadians(Mth.wrapDegrees(Mth.rotLerp(pt, l.yHeadRotO, l.yHeadRot) - bodyYaw));
         double pitch = Math.toRadians(Mth.lerp(pt, l.xRotO, l.getXRot()));
         long seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits();
-        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false);
+        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));
     }
 
     /**
@@ -336,11 +336,21 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** As above. {@code glowing}: how bright the glow is, as a grey (white: full). */
     public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
                                 PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint, int glowing) {
+        drawLook(boxes, genome, look, last, buffers, light, overlay, tint, glowing, null);
+    }
+
+    /** As above. {@code sun}: the way to the light that shows in the eyes, in the space it is drawn in, or null: from ahead and above on one side. */
+    public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
+                                PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint, int glowing, @javax.annotation.Nullable org.joml.Vector3f sun) {
         VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
         for (OrientedBox box : boxes) if (box.skin() == null) drawBox(plain, last, box,
                 box.paint() == OrientedBox.Paint.WHITE ? colour(genome, box.paint()) : dev.primordia.core.genome.ColourMorph.apply(colour(genome, box.paint()), tint), light, overlay);
         VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
         for (OrientedBox box : boxes) if (box.skin() != null) drawSkinned(skinned, last, box, look.width(), look.height(), light, overlay, tint);
+        if (look.skin() != null) for (OrientedBox box : boxes) {
+            var pupil = look.skin().pupil(box);
+            if (!pupil.isEmpty()) glint(skinned, last, box, pupil, look, light, overlay, sun);
+        }
         if (look.glow() != null) {
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(look.glow()));
             for (OrientedBox box : boxes) {
@@ -348,6 +358,32 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                     drawSkinned(glow, last, box, look.width(), look.height(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay, glowing);
                 }
             }
+        }
+    }
+
+    /** The light in an eye: one of its pixels, white, on the side the light is on. */
+    private static void glint(VertexConsumer vc, PoseStack.Pose last, OrientedBox eye, List<dev.primordia.core.look.LivingSkin.Spot> pupil,
+                              dev.primordia.neoforge.client.look.CreatureLooks.Entry look, int light, int overlay, @javax.annotation.Nullable org.joml.Vector3f sun) {
+        Vec3 way = SIDE_LIGHT;
+        if (sun != null) { // turned back into the body's own space; only its sides matter, so a scaled body needs no care
+            org.joml.Vector3f v = last.pose().transformDirection(new org.joml.Vector3f((float) eye.ax().x(), (float) eye.ax().y(), (float) eye.ax().z())),
+                    w = last.pose().transformDirection(new org.joml.Vector3f((float) eye.ay().x(), (float) eye.ay().y(), (float) eye.ay().z()));
+            way = eye.ax().scale(v.dot(sun)).add(eye.ay().scale(w.dot(sun)));
+        }
+        eyePixel(vc, last, eye, dev.primordia.core.look.LivingSkin.glint(pupil, way.dot(eye.ax()), way.dot(eye.ay())),
+                dev.primordia.core.look.LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(), light, overlay, -1);
+    }
+
+    private static final Vec3 SIDE_LIGHT = new Vec3(0.5, 1, 0.5);
+
+    /** One pixel of an eye's front, just before it. */
+    public static void eyePixel(VertexConsumer vc, PoseStack.Pose last, OrientedBox eye, dev.primordia.core.look.LivingSkin.Spot s, float u, float v, int light, int overlay, int colour) {
+        Vec3 n = eye.az(), o = eye.center().add(n.scale(eye.hz() + 0.003)).add(eye.ax().scale(s.x() * eye.hx())).add(eye.ay().scale(s.y() * eye.hy()));
+        Vec3 x = eye.ax().scale(s.halfX() * eye.hx()), y = eye.ay().scale(s.halfY() * eye.hy());
+        for (int k = 0; k < 4; k++) {
+            Vec3 c = o.add(x.scale(k == 1 || k == 2 ? 1 : -1)).add(y.scale(k > 1 ? 1 : -1));
+            vc.addVertex(last, (float) c.x(), (float) c.y(), (float) c.z()).setColor(colour).setUv(u, v).setOverlay(overlay).setLight(light)
+                    .setNormal(last, (float) n.x(), (float) n.y(), (float) n.z());
         }
     }
 

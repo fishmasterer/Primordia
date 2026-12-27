@@ -1,0 +1,109 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.Img;
+import dev.primordia.core.look.LivingSkin;
+import dev.primordia.core.look.Quirks;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * Shading where parts meet and the light in creatures' eyes: run with {@code ./gradlew livingSkinTests}. With a path as its argument
+ * it draws bodies before and after instead.
+ */
+public final class LivingSkinTests {
+    private static final CreatureRig.Motion STILL = new CreatureRig.Motion(0, 0, 0, 0);
+    private static int passed, failed;
+
+    private static void check(String what, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAILED: " + what);
+        }
+    }
+
+    /** A design's look and what the world makes of it. */
+    private record Made(Genome genome, CreatureRig rig, CreatureLook look, LivingSkin skin) {
+        static Made of(Genome g) {
+            CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+            CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, LookPreview.classpathArt());
+            Made m = new Made(g, rig, look, null);
+            return new Made(g, rig, look, LivingSkin.of(look, m.mesh(FaceInput.NONE)));
+        }
+
+        CreatureLook.Mesh mesh(FaceInput face) { return look.mesh(LookPreview.PARTS, rig, rig.pose(STILL, CreatureRig.FLAT), STILL, 0, face); }
+    }
+
+    private static int sum(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length > 0) {
+            preview(args[0]);
+            return;
+        }
+        for (Genome g : List.of(LookPreview.starter(Paint.DEFAULT), LookPreview.grazer(Paint.DEFAULT), LookPreview.withPart("arm_claw", Paint.DEFAULT), LookPreview.withPart("eyes_stalk", Paint.DEFAULT))) {
+            Made m = Made.of(g);
+            Img was = m.look.atlas(), is = m.skin.atlas();
+            int all = 0, darker = 0, lighter = 0, cleared = 0, deepest = 0;
+            for (int i = 0; i < was.argb().length; i++) {
+                int a = was.argb()[i], b = is.argb()[i];
+                if (Img.alpha(a) != Img.alpha(b)) cleared++;
+                if (Img.alpha(a) < 128) continue;
+                all++;
+                if (sum(b) < sum(a)) darker++;
+                if (sum(b) > sum(a)) lighter++;
+                if (sum(a) > 200) deepest = Math.max(deepest, 100 - 100 * sum(b) / sum(a));
+            }
+            check(g.name() + ": some of the hide is shaded, and most isn't: " + darker + " of " + all, darker > all / 50 && darker < all / 2);
+            check(g.name() + ": nothing gets lighter or changes shape", lighter == 0 && cleared == 0);
+            check(g.name() + ": the last row is white", is.h() == was.h() + 1 && is.get(0, was.h()) == 0xFFFFFFFF);
+            List<OrientedBox> eyes = m.mesh(FaceInput.NONE).boxes().stream().filter(b -> !m.skin.pupil(b).isEmpty()).toList();
+            check(g.name() + ": both open eyes have a pupil: " + eyes.size(), eyes.size() == 2);
+            for (OrientedBox b : eyes) for (LivingSkin.Spot s : m.skin.pupil(b)) check(g.name() + ": a pupil is on its eye", Math.abs(s.x()) < 1 && Math.abs(s.y()) < 1);
+            check(g.name() + ": a closed eye has none",
+                    m.mesh(new FaceInput(0, 0, 0, false, false, Quirks.Eye.CLOSED)).boxes().stream().allMatch(b -> m.skin.pupil(b).isEmpty()));
+            if (eyes.isEmpty()) continue;
+            var pupil = m.skin.pupil(eyes.get(0));
+            LivingSkin.Spot right = LivingSkin.glint(pupil, 1, 0.2), left = LivingSkin.glint(pupil, -1, 0.2);
+            check(g.name() + ": the highlight goes to the side the light is on", right.x() > left.x());
+        }
+        System.out.println("Living skin tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    private static void preview(String path) throws IOException {
+        Paint tan = new Paint(0xD98A55, 0xF0D9A8, 0x8A3B2B, "solid");
+        List<Genome> all = List.of(LookPreview.starter(tan), LookPreview.grazer(tan), LookPreview.withPart("arm_claw", tan), LookPreview.withPart("body_plates", tan));
+        LookPreview r = new LookPreview(480 * all.size(), 960);
+        for (int i = 0; i < all.size(); i++) {
+            long began = System.nanoTime();
+            Made m = Made.of(all.get(i));
+            long made = System.nanoTime();
+            var rest = m.mesh(FaceInput.NONE);
+            for (int k = 0; k < 20; k++) LivingSkin.of(m.look, rest);
+            System.out.println(all.get(i).name() + ": look and skin " + (made - began) / 1000 + " us, skin alone " + (System.nanoTime() - made) / 20_000 + " us");
+            for (int after = 0; after < 2; after++) {
+                LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, 0.55, 0.1), 205, 14, 4.2, 480 * i, 480 * after, 480, 480);
+                r.clear(0x9CC4F0, 0xDCE8D0, c);
+                r.ground(c);
+                for (OrientedBox b : rest.boxes()) {
+                    r.box(c, b, after == 0 ? m.look.atlas() : m.skin.atlas(), 0xFFFFFF, false);
+                    var pupil = m.skin.pupil(b);
+                    if (after == 0 || pupil.isEmpty()) continue;
+                    var s = LivingSkin.glint(pupil, new Vec3(1, 1, 0.3).dot(b.ax()), new Vec3(1, 1, 0.3).dot(b.ay()));
+                    Vec3 o = b.center().add(b.az().scale(b.hz() + 0.002)).add(b.ax().scale(s.x() * b.hx())).add(b.ay().scale(s.y() * b.hy()));
+                    r.box(c, new OrientedBox(o, b.ax(), b.ay(), b.az(), s.halfX() * b.hx(), s.halfY() * b.hy(), 0.001, OrientedBox.Paint.WHITE), null, 0xFFFFFF, false);
+                }
+            }
+        }
+        r.save(path);
+    }
+}

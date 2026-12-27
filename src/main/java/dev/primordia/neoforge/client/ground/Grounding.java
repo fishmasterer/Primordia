@@ -12,6 +12,7 @@ import dev.primordia.core.ground.FootStamp;
 import dev.primordia.core.ground.ShadowMask;
 import dev.primordia.core.ground.SunSlant;
 import dev.primordia.core.look.Img;
+import dev.primordia.core.look.LivingSkin;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
@@ -40,6 +41,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
@@ -51,6 +54,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +81,8 @@ public final class Grounding {
     static final double COARSE = 14;
     /** A body this wide shakes the ground. */
     static final double GIANT = 2.2;
+    /** Eyes shine at night up to this far off. */
+    static final double SHINE_FAR = 40;
     /** Glowing bodies that light the ground at once. */
     static final int POOLS = 8;
 
@@ -85,6 +91,7 @@ public final class Grounding {
     private static final List<Touch> SHADOWS = new ArrayList<>();
     private static final List<double[]> LIGHTS = new ArrayList<>();
     private static ClientLevel world;
+    private static boolean was = true;
     private static int casts;
     /** Ticks a shadow has to be kept before it is made anew: more while there are too many to make, so that each body gets its turn. */
     private static double patience;
@@ -119,16 +126,45 @@ public final class Grounding {
         return t;
     }
 
-    /** What a body is drawn with, from what it carries: a tint over it all, and how bright its glow is (0xAARRGGBB, greys). */
-    public record Wear(int tint, int glow) {
-        public static final Wear NONE = new Wear(-1, -1);
+    /** What a body is drawn with: a tint over it all from what it carries, how bright its glow is (0xAARRGGBB, greys), and the way to the light, or null. */
+    public record Wear(int tint, int glow, @Nullable Vector3f light) {
+        public static final Wear NONE = new Wear(-1, -1, null);
     }
 
     public static Wear wear(Entity e, float partial) {
         if (!on() || !(e instanceof LivingEntity)) return Wear.NONE;
         Touch t = TOUCHES.get(e.getId());
         int k = t == null ? 255 : (int) (255 * (1 - 0.36 * Math.min(1, t.marks.wet() * 1.4)));
-        return new Wear(0xFF000000 | k << 16 | Math.min(255, k + (255 - k) / 8) << 8 | Math.min(255, k + (255 - k) / 4), grey(breath(e, partial)));
+        return new Wear(0xFF000000 | k << 16 | Math.min(255, k + (255 - k) / 8) << 8 | Math.min(255, k + (255 - k) / 4), grey(breath(e, partial)), sun(e.level()));
+    }
+
+    /** The way to the sun, or to the moon at night. */
+    private static Vector3f sun(Level level) {
+        double a = level.getSunAngle(1), up = Math.cos(a), k = up < 0 ? -1 : 1;
+        return new Vector3f((float) (-Math.sin(a) * k), (float) (up * k), (float) SunSlant.TILT);
+    }
+
+    /** How light it is at a body, from 0 to 1. The level's own reckoning for this isn't kept up on a client. */
+    private static double lit(Level level, BlockPos at) {
+        double sky = level instanceof ClientLevel c ? Mth.clamp((c.getSkyDarken(1) - 0.2) / 0.8, 0, 1) : 1;
+        return Math.max(level.getBrightness(LightLayer.BLOCK, at) / 15.0, level.getBrightness(LightLayer.SKY, at) / 15.0 * sky);
+    }
+
+    /** Whether it is dark enough here for wide pupils. */
+    public static boolean dark(LivingEntity e) { return on() && lit(e.level(), BlockPos.containing(e.getX(), e.getEyeY(), e.getZ())) < 0.35; }
+
+    /** At night an open eye that looks this way throws light back. */
+    private static void shine(LivingEntity e, List<OrientedBox> boxes, LivingSkin skin, PoseStack.Pose last, double far) {
+        double strength = 0.75 * Mth.clamp((far - 3) / 4, 0, 1) * Mth.clamp((SHINE_FAR - far) / 8, 0, 1);
+        if (strength < 0.03 || !dark(e)) return;
+        for (OrientedBox b : boxes) {
+            var pupil = skin.pupil(b);
+            if (pupil.isEmpty()) continue;
+            Vector3f at = last.pose().transformPosition(new Vector3f((float) b.center().x(), (float) b.center().y(), (float) b.center().z())),
+                    out = last.pose().transformDirection(new Vector3f((float) b.az().x(), (float) b.az().y(), (float) b.az().z())).normalize();
+            double facing = -at.dot(out) / Math.max(0.01, at.length()), k = strength * Mth.clamp((facing - 0.6) / 0.3, 0, 1);
+            if (k > 0.03) Coat.shine(b, pupil, last, 0xFF000000 | (int) (190 * k) << 16 | (int) (240 * k) << 8 | (int) (150 * k));
+        }
     }
 
     /** A glow swells and sinks slowly, each body in its own time, and flares while it is hurt or strikes. */
@@ -163,6 +199,7 @@ public final class Grounding {
         t.feet(genome, PartDataLoader.INSTANCE, pose, boxes);
         boolean rides = e.isPassenger(), swims = swims(e);
         if (tier != MeshLod.Tier.KEYFRAME) coat(l, t, cam.distanceToSqr(x, y, z) < COARSE * COARSE * Math.max(1, scale), rig, boxes, bodyBoxes, last, light, overlay);
+        if (look != null && look.skin() != null && !e.isInvisible()) shine(l, boxes, look.skin(), last, Math.sqrt(cam.distanceToSqr(x, y, z)));
         long coated = System.nanoTime();
         if (look != null && look.look() != null && look.glow() != null) glow(e, t, look, level, x, y, z, scale, cam);
         if (!rides && !swims) {
@@ -462,6 +499,10 @@ public final class Grounding {
         if (mc.level != world) {
             forget();
             world = mc.level;
+        }
+        if (was != on()) { // skins are painted for one of the two
+            was = on();
+            CreatureLooks.clear();
         }
         if (mc.level == null || mc.player == null) return;
         if (!on()) {
