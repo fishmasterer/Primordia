@@ -978,10 +978,11 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
+        // Not while it waits at the edge of its element: a stroll along the bank would have it slip back in.
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
+                return !elements().waits() && !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -2946,7 +2947,10 @@ public class CreatureEntity extends TamableAnimal {
         boolean hurt = super.hurt(source, amount);
         if (side != null) bossSides.after(side);
         if (hurt && !onField()) HitSides.feedback(this, hit, source);
-        if (hurt && !level().isClientSide) combat.hurt(amount);
+        if (hurt && !level().isClientSide) {
+            combat.hurt(amount);
+            brain.kit().hurt(source, amount);
+        }
         if (hurt && hit != null && isAlive()) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
                     * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less
@@ -3246,6 +3250,13 @@ public class CreatureEntity extends TamableAnimal {
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
     }
 
+    /** The kind of blow a troop makes on a battlefield; null for any other move. */
+    @Nullable
+    public BlowKind combatBlow() {
+        int blow = entityData.get(COMBAT) >> 24;
+        return blow <= 0 || blow > BlowKind.values().length ? null : BlowKind.values()[blow - 1];
+    }
+
     /** Client: the move it makes now, and how far along its warning is. */
     public dev.primordia.core.anim.RigAnimator.Combat combatCue() {
         var phase = combatPhase();
@@ -3253,9 +3264,9 @@ public class CreatureEntity extends TamableAnimal {
             return new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Phase.TELL, 0.5);
         if (phase == dev.primordia.core.companion.MoveRules.Phase.NONE) return dev.primordia.core.anim.RigAnimator.Combat.NONE;
         var kind = combatKind();
-        int length = entityData.get(COMBAT) >> 12 & 0xFFF, blow = entityData.get(COMBAT) >> 24;
+        int length = entityData.get(COMBAT) >> 12 & 0xFFF;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
-        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, blow <= 0 || blow > BlowKind.values().length ? null : BlowKind.values()[blow - 1]);
+        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, combatBlow());
     }
 
     /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */

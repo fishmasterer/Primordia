@@ -1616,6 +1616,12 @@ public class ShipEntity extends LivingEntity implements Decked {
         ramp = net.minecraft.util.Mth.approach(ramp, landed ? 0 : 1, tickCount <= 1 ? 1 : GEAR_SPEED);
     }
 
+    /** Whether it neither moves nor turns: only then is a door a place that stays where it is. */
+    public boolean atRest() {
+        return getDeltaMovement().lengthSqr() < dev.primordia.core.voyage.ShipDoor.STILL * dev.primordia.core.voyage.ShipDoor.STILL
+                && Math.abs(net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO)) < 0.01f && position().distanceToSqr(xo, yo, zo) < dev.primordia.core.voyage.ShipDoor.STILL * dev.primordia.core.voyage.ShipDoor.STILL;
+    }
+
     /** Whether it stands on the ground. */
     public boolean landed() {
         return entityData.get(DATA_LANDED);

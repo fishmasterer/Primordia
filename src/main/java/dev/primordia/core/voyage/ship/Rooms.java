@@ -31,6 +31,8 @@ public final class Rooms {
     private static final int IN = 4;
     /** A cell's size with one of each two walls: the next cell begins where this one ends. */
     public static final int ACROSS = 5, UP = 4;
+    /** How many blocks high the bay door is in its wall: a doorway of {@link dev.primordia.core.voyage.ShipDoor#HIGH} with a lintel over it. */
+    public static final int DOOR_HIGH = 3;
     /**
      * The cell a plot's corner is at. Never change these: what players put in their rooms stands where it was put, so a build space
      * that grows goes out before the corner, to {@link #LOW_X} and {@link #LOW_Z}.
@@ -282,7 +284,7 @@ public final class Rooms {
         Entry entry = null;
         for (Cell c : doors) {
             Side s = c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT);
-            Entry in = way(out, c, s, Piece.DOOR);
+            Entry in = way(out, c, s, Piece.DOOR, DOOR_HIGH);
             out.put(c.by(s, 0, 4, 2), Piece.DISPLAY);
             if (entry == null) entry = in;
         }
@@ -290,7 +292,7 @@ public final class Rooms {
         Map<Spot, RoomKind> kinds = new HashMap<>();
         for (Cell c : cells.values()) if (c.room != null) kinds.put(c.at(0, 0, 0), c.room);
         Entry hatch = null;
-        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
+        for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH, 2);
         return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console), Map.copyOf(looks(cells, out, facing)), Map.copyOf(kinds));
     }
 
@@ -565,8 +567,8 @@ public final class Rooms {
     }
 
     /** Puts a way out, two wide and two high, in a wall of a room. Returns where someone who comes in by it stands. */
-    private static Entry way(Map<Spot, Piece> out, Cell c, Side s, Piece piece) {
-        for (int along = 2; along <= 3; along++) for (int up = 1; up <= 2; up++) out.put(c.by(s, 0, along, up), piece);
+    private static Entry way(Map<Spot, Piece> out, Cell c, Side s, Piece piece, int high) {
+        for (int along = 2; along <= 3; along++) for (int up = 1; up <= high; up++) out.put(c.by(s, 0, along, up), piece);
         Spot a = c.by(s, 1, 2, 1), b = c.by(s, 1, 3, 1);
         return new Entry((a.x + b.x) / 2.0 + 0.5, a.y, (a.z + b.z) / 2.0 + 0.5, switch (s) {
             case FRONT -> 180;

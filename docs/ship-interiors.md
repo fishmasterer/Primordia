@@ -37,8 +37,8 @@ go from round someone has a line in the table below and a check in `InteriorGame
 
 | Piece | Where | Use it to |
 | --- | --- | --- |
-| Bay Door | bay door | go out |
-| Ship Display | beside the door | read where the ship is. It also says so by itself when the ship lands, lifts off or gets somewhere new |
+| Bay Door | bay door, two blocks wide and three high in its wall | go out |
+| Ship Display | beside the door | read where the ship is, and whether the door stands open or why it is shut (`Interiors.doorState`). It also says so by itself when the ship lands, lifts off or gets somewhere new |
 | Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out. Its screen shows speed, height, heading, hull and energy |
 | Dashboard | beside the helm, where the cockpit has a windscreen | sit down beside the pilot. Its screen is a map of the land and the ships round this one, with its nose up |
 | Engine Console | engine station | sit down as the engineer. Its screen shows thrust, the warp's charge, hull and energy |
@@ -168,6 +168,12 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
   hovers within 6 blocks of the ground you step down onto it. Between the stars, with nobody at the helm, you float out. Otherwise the
   door stays shut and says to land first. The door never puts anyone in a seat: the helm and the console do that.
 - Sneak and use the door to come out at the pad of the ship's owner instead, so there always is a way out.
+- **The doorway** (`core/voyage/ShipDoor`): a bay door is 2 blocks wide and 2.6 high, the same on the hull and in the wall, so
+  that a doorway to walk through can stand in it (not built yet: the door
+  still takes you through as above). `ShipDoor.state` is the one rule for when it stands open: a player's ship with a bay door, on
+  the ground and landed, at rest, its ramp all the way down, not docked, not crippled, not in space and not in the dry dock's
+  hands. Otherwise it gives the first reason that holds, and the display reads it. It is worked out from the ship each time
+  and never saved, so rooms that were not loaded when the ship took off can't keep a door open.
 
 ## How it feels to be aboard
 
