@@ -79,6 +79,16 @@ public final class RivalTests {
             same &= s.equals(LowTribeRules.spot(seed, home, n, 100, -60));
         }
         check("low tribes are looked for near spawn, then further out, the same for the same seed", near && far && same);
+        boolean ring = true;
+        var c = dev.primordia.core.tribe.RivalsConfig.DEFAULT;
+        for (long seed = 1; seed <= 50; seed++) for (int n = 0; n < 20; n++) {
+            RivalRules.Spot s = LowTribeRules.rivalSpot(c, seed, n, 20, 40, -9);
+            double d = Math.hypot(s.x() - 40, s.z() + 9);
+            ring &= n < 10 ? d >= c.minDistance() && d <= c.maxDistance() : d >= c.maxDistance() && d <= 2 * c.maxDistance();
+        }
+        check("a rival below settles in the rivals' ring, or up to twice as far out", ring);
+        check("people of the sea and of the land don't get at each other, those of the caves come up", LowTribeRules.meet(Dwelling.WATER, Dwelling.WATER) && LowTribeRules.meet(Dwelling.LAND, Dwelling.UNDERGROUND)
+                && !LowTribeRules.meet(Dwelling.WATER, Dwelling.LAND) && !LowTribeRules.meet(Dwelling.UNDERGROUND, Dwelling.WATER));
         for (Dwelling home : LowTribeRules.HOMES) for (RivalKind kind : RivalKind.values()) {
             var plan = CampPlan.low(home, "cyan", 7, kind);
             String what = home + " " + kind + ": ";

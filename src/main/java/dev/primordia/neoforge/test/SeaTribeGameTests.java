@@ -12,6 +12,7 @@ import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.ReefHut;
+import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeRules;
@@ -26,6 +27,8 @@ import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.tribe.CampGround;
+import dev.primordia.neoforge.tribe.LowTribes;
+import dev.primordia.neoforge.tribe.RivalRaids;
 import dev.primordia.neoforge.tribe.SeaCamp;
 import dev.primordia.neoforge.tribe.TotemBlock;
 import dev.primordia.neoforge.tribe.TotemBlockEntity;
@@ -266,6 +269,41 @@ public final class SeaTribeGameTests {
             level.removeBlock(far.above(), false);
             level.removeBlock(far, false);
             done(helper, now);
+        });
+    }
+
+    /** Rivals of the sea swim in from every side and reach the food; those of the land and the caves don't come down. */
+    @GameTest(template = "floor", batch = "sea_tribe_raid", timeoutTicks = 1200)
+    public static void raidersSwimIn(GameTestHelper helper) {
+        BlockPos at = sea(helper);
+        ServerLevel level = helper.getLevel();
+        level.setDayTime(6000);
+        level.setBlock(at, Primordia.TOTEM.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(at.above(), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        ServerPlayer chief = TestPlayers.mock(helper);
+        chief.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        chief.moveTo(at.getX() - 1.5, at.getY(), at.getZ() - 1.5);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), at, 1, kin);
+        kin.get(0).discard(); // nobody stands in the raiders' way here
+        RivalTribe land = LowTribes.forTestsTribe(level, dev.primordia.core.dwell.Dwelling.UNDERGROUND, at.offset(-200, 0, 0), 5).adoptedBy(t.id(), 1, 4),
+                sea = LowTribes.forTestsTribe(level, dev.primordia.core.dwell.Dwelling.WATER, at.offset(200, 0, 0), 6).adoptedBy(t.id(), 0, 4).placedAt(at.getY());
+        helper.assertTrue(LowTribes.forTestsComes(level, t, sea) && !LowTribes.forTestsComes(level, t, land), "Only those of the sea come here");
+        dev.primordia.neoforge.tribe.RivalSavedData.get(level.getServer()).remove(land.id());
+        dev.primordia.neoforge.tribe.RivalSavedData.get(level.getServer()).put(sea);
+        RivalRaids.reset();
+        var raid = RivalRaids.start(level.getServer(), t, sea, 0);
+        boolean[] swam = {true};
+        helper.onEachTick(() -> {
+            for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(40), RivalRaids::isRaider)) swam[0] &= c.livesInWater() && c.getY() < at.getY() + DEEP + 1;
+        });
+        helper.succeedWhen(() -> {
+            chief.moveTo(at.getX() - 1.5, at.getY(), at.getZ() - 1.5);
+            helper.assertTrue(TribeSavedData.get(level.getServer()).get(t.id()).orElseThrow().food() < 200, "They reached the food: " + raid.standing(at));
+            helper.assertTrue(swam[0], "All of them swam");
+            RivalRaids.reset();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(level.getServer()).remove(sea.id());
+            done(helper, t);
         });
     }
 }
