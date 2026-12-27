@@ -163,6 +163,7 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
 - `Fine.open(g)` scales the drawing so that every dot is whole. Lay out by `Fine.from(width)`, never by GUI pixels: at an
   odd GUI scale the thin units are smaller. The smallest window is 320x240 of them.
 - `Fine`: `say`, bars, `frame` and `framed` (square faces), `plaque`, `pips`, `rule`, `icon`. `FaceStills` draws the faces.
+- `Fine.key` is a key of the keyboard, `rim` the bone line round a picture, and `shade` a darker edge for words to stand on.
 - `FinePress` is the button: `plaque` for the one likeliest thing to do, `word` for the rest.
 - The sprites are made by `tools/art/make_ui_fine.py`; change that, not the pictures.
 - One page, one row of words at most. A word may change what is on the page, never open another set of tabs.
