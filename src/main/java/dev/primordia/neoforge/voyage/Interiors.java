@@ -217,6 +217,7 @@ public final class Interiors {
         Outlook.register();
         Charted.register();
         LarderShown.register();
+        Shelves.register();
         Boards.register();
         BurstPanels.register();
         Perch.register();
@@ -1479,6 +1480,7 @@ public final class Interiors {
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
             Inside.Detail d = s.getValue(DETAIL);
+            if (player instanceof ServerPlayer sp ? Shelves.used(sp, hit) : dev.primordia.neoforge.client.ShelfClient.use(hit)) return InteractionResult.sidedSuccess(level.isClientSide); // a globe on the shelf of finds
             if (!is(level) || hit.getDirection() != s.getValue(PanelBlock.FACING) || dev.primordia.core.voyage.ship.PieceHints.use(s.getValue(STYLE), d).isEmpty()) return InteractionResult.PASS;
             if (player instanceof ServerPlayer p) {
                 if (d == Inside.Detail.OUTSIDE) click(p, Rooms.Piece.DISPLAY);

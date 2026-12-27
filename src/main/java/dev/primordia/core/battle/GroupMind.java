@@ -14,7 +14,7 @@ final class GroupMind {
     /** What leaving its place for a friend, or after whoever runs, is worth. They are ours: just enough to beat a job it has settled in. */
     private static final double FRIEND = 1.3;
     /** Blocks from its foe within which the line has to be before riders go in. */
-    private static final double BACKED = 45;
+    private static final double BACKED = 30;
     /** Riders on guard ride at a foe within so many blocks of their post, turn back so many from it, and are on guard again so near to it. */
     private static final double GUARD_COMES = 36, GUARD_LEAVES = 43, GUARD_POST = 20;
 

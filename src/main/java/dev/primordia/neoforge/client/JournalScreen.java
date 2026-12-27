@@ -130,6 +130,16 @@ public class JournalScreen extends Screen {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
     }
 
+    /** The next opening's world, set by {@link #requestWorld}. Cleared once used. */
+    private static String pendingWorld;
+
+    /** Asks the server for the journal and opens it on a planet's page, or on Home's for {@link dev.primordia.core.voyage.ship.FindShelf#HOME}. */
+    static void requestWorld(String id) {
+        boolean home = id.equals(dev.primordia.core.voyage.ship.FindShelf.HOME);
+        pendingWorld = home ? null : id;
+        request(home ? Tab.HOME : Tab.PLANETS);
+    }
+
     /** The next opening's Guide page, set by {@link #requestLesson}. Cleared once used. */
     private static String pendingLesson;
 
@@ -151,7 +161,13 @@ public class JournalScreen extends Screen {
         if (pendingTab != null && mc.screen instanceof JournalScreen s) {
             Tab t = pendingTab;
             pendingTab = null;
-            s.select(t, t == Tab.PACK ? s.packItems().size() - 1 : 0);
+            int row = t == Tab.PACK ? s.packItems().size() - 1 : 0;
+            if (t == Tab.PLANETS && pendingWorld != null) { // someone else's ship may show a world you never saw
+                var all = ShipClient.planets().planets();
+                for (int i = 0; i < all.size(); i++) if (all.get(i).id().equals(pendingWorld)) row = i;
+                pendingWorld = null;
+            }
+            if (s.tabs().contains(t)) s.select(t, row);
         }
         if (pendingLesson != null && mc.screen instanceof JournalScreen s) {
             String id = pendingLesson;
