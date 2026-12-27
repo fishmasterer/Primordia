@@ -16,7 +16,7 @@ kept in `primordia_trade_agreements`, tested by `RoamGameTests` and `TownGameTes
 
 | What | Adds |
 | --- | --- |
-| Alike in wealth: `d` is how far apart the average prosperity of their cities is, 1,000 for each city or town level | 45 x (2,500 - d) / 2,500 |
+| Alike in wealth: `d` is how far apart the average prosperity of their cities is, 1,000 for each city or town level | 45 x (2,500 - d) / 2,500, and nothing from 2,500 apart |
 | Shared border: the share of all foreign cities near its own that are the other's | share x 50, 30 at most |
 | How safe the other's cities are, 0 to 100 | (safety - 85) x 0.4, from -5 to 0 |
 | What its ruler thinks of the other, -100 to 100 | a tenth |

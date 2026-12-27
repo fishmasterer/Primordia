@@ -34,7 +34,7 @@ final class TradePactTests {
         check("the border counts for 30 at most", TradePacts.score(a, b, 1, 0) == 77.5);
         check("wealth 1,250 apart takes half of its part, either way", TradePacts.score(a, land(B, 2, 3_250), 0.2, 0) == 35 && TradePacts.score(land(B, 2, 3_250), a, 0.2, 0) == 35);
         check("friendship counts for 10, and unsafe cities take 5 at most", TradePacts.score(a, b, 0.2, 100) == 67.5 && TradePacts.score(a, new Land(B, 2, 2_000, 0, false), 0.2, 0) == 52.5);
-        check("never under 0", TradePacts.score(a, land(B, 2, 9_000), 0.2, -100) == 0);
+        check("wealth further apart than 2,500 adds nothing and takes nothing, and the sum is never under 0", TradePacts.score(a, land(B, 2, 9_000), 0.2, 0) == 12.5 && TradePacts.score(a, land(B, 2, 9_000), 0, -100) == 0);
 
         State one = State.NONE.with(A, B, 10), two = one.with(A, C, 10);
         check("two each, one with the same land, and only with a neighbour", TradePacts.allowed(one, a, land(C, 2, 0), 0.5) && !TradePacts.allowed(two, a, land(D, 2, 0), 0.5) && !TradePacts.allowed(two, land(D, 2, 0), a, 0.5)

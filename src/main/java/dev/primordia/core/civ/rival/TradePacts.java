@@ -110,7 +110,7 @@ public final class TradePacts {
      * @param relation what our ruler thinks of them, -100 to 100
      */
     public static double score(Land us, Land them, double border, double relation) {
-        double alike = 45 * (2_500 - Math.abs(us.wealth() - them.wealth())) / 2_500, safe = Math.max(-5, Math.min(0, (them.safety() - 85) * 0.4));
+        double alike = 45 * Math.max(0, 2_500 - Math.abs(us.wealth() - them.wealth())) / 2_500, safe = Math.max(-5, Math.min(0, (them.safety() - 85) * 0.4));
         return Math.max(0, Math.min(100, alike + Math.min(30, border * 50) + safe + relation * 0.1 + 2.5));
     }
 
