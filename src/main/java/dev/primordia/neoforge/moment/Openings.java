@@ -217,7 +217,9 @@ public final class Openings {
             if (!t.swapped && s >= t.cut.clock(Opening.LIGHT) && s < t.cut.clock(Opening.LIFT)) takeAlong(server, p, t);
             if ((now - t.start) % 5 == 0 && film < Opening.LIFT + 10) hush(p, t);
             if (!t.swapped && s >= t.cut.clock(Opening.SWAP)) swap(p, t);
-            if (s >= t.cut.clock(Opening.FREE)) all.remove(id);
+            if (s < t.cut.clock(Opening.FREE)) continue;
+            all.remove(id);
+            if (t.swapped && Forms.isEvolved(p)) TidePool.firstWords(p);
         }
     }
 

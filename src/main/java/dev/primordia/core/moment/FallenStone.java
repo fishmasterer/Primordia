@@ -1,18 +1,10 @@
 package dev.primordia.core.moment;
 
 /**
- * The seed ship's shapes, as plain corners: a seed pod of dark stone in nine gores, whose keel seam can part, and the stone
- * it drops. The pictures they wear are made by {@code tools/art/make_seed_ship.py}. Built once; the front end colours and
- * draws them.
+ * The stone the ship drops, as plain corners. The pictures it wears are made by {@code tools/art/make_fallen_stone.py}.
  */
-public final class SeedShip {
-    private SeedShip() {}
-
-    /** As in the picture: strips between two seams. */
-    static final int GORES = 9;
-    private static final int PLATES = 6, ALONG = 72, ACROSS = GORES * 6;
-    /** Half its length, width and height, in blocks. */
-    public static final double LONG = 29.9, WIDE = 17.2, HIGH = 8.8, LOW = 8.3;
+public final class FallenStone {
+    private FallenStone() {}
 
     /**
      * Four corners each, in order round the outside.
@@ -25,31 +17,7 @@ public final class SeedShip {
      */
     public record Mesh(int faces, float[] at, float[] normal, float[] uv, float[] reach, float[] part) {}
 
-    public static final Mesh HULL = hull(), STONE = stone();
-
-    /** The mouth inside the keel: half its width and length, and how far under the middle of the hull it lies. */
-    public static final double MOUTH_WIDE = 5.7, MOUTH_LONG = 9.6, MOUTH_DOWN = 3.5;
-
-    private static Mesh hull() {
-        double[][][] p = new double[ALONG + 1][ACROSS + 1][], d = new double[ALONG + 1][ACROSS + 1][];
-        for (int i = 0; i <= ALONG; i++) {
-            double u = (double) i / ALONG, f = Math.max(Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 1.16))), 0.86), 0.012);
-            for (int j = 0; j <= ACROSS; j++) {
-                double v = (double) j / ACROSS, a = -Math.PI / 2 + v * 2 * Math.PI;
-                int gore = Math.min((int) (v * GORES), GORES - 1);
-                double in = v * GORES - gore, edge = Math.min(in, 1 - in);
-                double seam = 1 - 0.075 * Math.exp(-(edge / 0.055) * (edge / 0.055)) + 0.055 * Math.sin(Math.PI * in);
-                double plate = u * PLATES + gore * 0.37 % 1, r = f * seam * (1 + 0.030 * (plate - Math.floor(plate) - 0.5));
-                double sag = -4.4 * Math.pow(Math.max(0, u - 0.62), 2) * 12 + 1.7 * Math.sin(Math.PI * u);
-                p[i][j] = new double[]{WIDE * r * Math.cos(a), (Math.sin(a) > 0 ? HIGH : LOW) * r * Math.sin(a) + sag, (u - 0.5) * 2 * LONG};
-                double w = Math.min(v, 1 - v), out = (u - 0.5) / 0.17;
-                double lens = Math.pow(Math.max(0, 1 - out * out), 0.8) * Math.pow(Math.max(0, 1 - w * GORES / 1.6), 0.7);
-                d[i][j] = new double[]{(v < 0.5 ? 1 : -1) * lens * 6, -lens * 1.3, 0};
-            }
-        }
-        // The tail's sag is part of the shape; the first and last gores meet at the keel, so opening pulls them apart there.
-        return mesh(p, d, ALONG, ACROSS);
-    }
+    public static final Mesh STONE = stone();
 
     private static Mesh stone() {
         int along = 14, across = 20;

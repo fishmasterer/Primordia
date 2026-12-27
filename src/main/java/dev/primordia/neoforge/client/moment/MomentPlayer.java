@@ -75,6 +75,7 @@ public final class MomentPlayer {
             before = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             if (mc.screen instanceof AbstractContainerScreen<?>) mc.player.closeContainer();
+            mc.getToasts().clear(); // one already up would hang over the whole scene
         }
         return true;
     }
@@ -205,7 +206,7 @@ public final class MomentPlayer {
 
     @SubscribeEvent
     public static void hand(RenderHandEvent e) {
-        if (holding()) e.setCanceled(true);
+        if (now != null && now.holds()) e.setCanceled(true);
     }
 
     @SubscribeEvent

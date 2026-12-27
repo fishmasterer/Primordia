@@ -14,7 +14,9 @@ import dev.primordia.core.moment.Ease;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.SeedShip;
+import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ShipClient;
 import dev.primordia.neoforge.client.moment.OpeningClient.Show;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -48,10 +50,30 @@ import static dev.primordia.neoforge.client.moment.OpeningMoment.art;
 public final class OpeningArt {
     private OpeningArt() {}
 
-    private static final RenderType HULL = RenderType.entityCutoutNoCull(art("seed_ship")), SEAMS = RenderType.eyes(art("seed_ship_glow")), MOUTH = RenderType.eyes(art("seed_ship_mouth")),
+    private static final RenderType MOUTH = RenderType.eyes(art("seed_ship_mouth")),
             STONE = RenderType.entityCutoutNoCull(art("fallen_stone")), STONE_SEAMS = RenderType.eyes(art("fallen_stone_glow"));
     private static final ResourceLocation[] WOMB = {art("womb_0"), art("womb_1"), art("womb_2")};
     private static final float TAU = Mth.TWO_PI;
+
+    /**
+     * One of the game's own ships, as the opening flies it.
+     *
+     * @param size  how much larger than life
+     * @param under blocks from its feet to its belly, before that
+     */
+    public record Hull(ShipLayout layout, float size, float under) {
+        static Hull of(String code, float size, float under) { return new Hull(ShipLayout.decode(code).orElseThrow(), size, under); }
+    }
+
+    /** The Gloam's raider with all of their own parts in it, and the largest ship we have in their colours. Neither carries weapons here. */
+    public static final Hull RAIDER = Hull.of("m1|x|5c595f,9a3a4a||landing_gear=201,203;tool_mount=202;gloam_ember_engine=111,311;star_drive=211;wing=1124,312;gloam_reactor=212;gloam_hold=213;"
+            + "bay_door=313;cockpit=214;docking_collar=314;fin=221;gloam_tank=222;gloam_plating=223;gloam_ward_shield=232", 3, 1.2f),
+            LARGE = Hull.of("m1|x|4a474e,9a3a4a||heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;great_reactor=211;wing=9124,512;"
+            + "great_hold=112,312;cabin=212,213,214,215,216;docking_collar=0144;pen=114;bay_door=314;bridge=217;long_tank=221;gloam_plating=223;engine_station=224;fin=232;gloam_ward_shield=234", 1.8f, 1.6f);
+    static Hull hull = RAIDER;
+
+    /** Which ship to draw, for the pictures that compare them. */
+    public static void fly(Hull h) { hull = h; }
 
     /** How far off the ship may come from here: near the edge of what this client sees. */
     private static double reach() { return Minecraft.getInstance().gameRenderer.getRenderDistance() * 0.9; }
@@ -91,20 +113,22 @@ public final class OpeningArt {
         ps.mulPose(Axis.YP.rotation((float) (place.turn() + ship.yaw())));
         ps.mulPose(Axis.XP.rotation((float) ship.pitch()));
         ps.mulPose(Axis.ZP.rotation((float) ship.roll()));
-        // Lit by the sky wherever it hangs, and a little by its own seams, so it is never a hole in the night.
-        mesh(buffers.getBuffer(HULL), ps.last(), SeedShip.HULL, (float) ship.open(), LightTexture.pack(ship.reveal() > 0 ? 6 : 4, 15), 0, null);
-        if (ship.reveal() > 0) mesh(buffers.getBuffer(SEAMS), ps.last(), SeedShip.HULL, (float) ship.open(), LightTexture.FULL_BRIGHT, (float) ship.reveal(), scaled(ship.rgb(), ship.seam()));
+        Hull h = hull;
+        ps.pushPose();
+        ps.translate(0, -Opening.KEEL - h.under * h.size, 0);
+        ps.scale(h.size, h.size, h.size);
+        // Lit by the sky wherever it hangs, and a little by its own lamps, so it is never a hole in the night.
+        ShipClient.ShipRenderer.staged(h.layout, ps, buffers, LightTexture.pack(5 + (int) (6 * Math.min(1, ship.reveal())), 15), scaled(ship.rgb(), Math.max(0.6, ship.seam())), (float) ship.reveal());
+        ps.popPose();
         if (ship.core() > 0.01) {
-            float w = (float) SeedShip.MOUTH_WIDE, l = (float) SeedShip.MOUTH_LONG, y = (float) -SeedShip.MOUTH_DOWN;
+            // The door in its belly slides open.
+            float w = 3.6f * (float) ship.open(), l = 3.6f, y = (float) -Opening.KEEL - 0.08f;
             float[] c = scaled(ship.rgb(), ship.core());
             VertexConsumer v = buffers.getBuffer(MOUTH);
-            float[][] at = {{-w, -l, 0, 0}, {w, -l, 1, 0}, {w, l, 1, 1}, {-w, l, 0, 1}};
-            for (int i = 0; i < 4; i++) v.addVertex(ps.last(), at[i][0], y, at[i][1]).setColor(c[0], c[1], c[2], 1).setUv(at[i][2], at[i][3])
+            for (float[] at : new float[][]{{-w, -l, 0, 0}, {w, -l, 1, 0}, {w, l, 1, 1}, {-w, l, 0, 1}}) v.addVertex(ps.last(), at[0], y, at[1]).setColor(c[0], c[1], c[2], 1).setUv(at[2], at[3])
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(ps.last(), 0, -1, 0);
         }
-        buffers.endBatch(HULL);
-        buffers.endBatch(MOUTH);
-        buffers.endBatch(SEAMS);
+        buffers.endBatch();
     }
 
     private static void stone(MultiBufferSource.BufferSource buffers, Vec3 cam, Show s, double t) {
@@ -127,7 +151,7 @@ public final class OpeningArt {
         return out;
     }
 
-    /** @param reveal how far the light has run from amidships, if {@code glow} is given: brightest at its edge */
+    /** @param reveal how far the light has run, if {@code glow} is given */
     private static void mesh(VertexConsumer v, PoseStack.Pose pose, SeedShip.Mesh m, float part, int light, float reveal, float[] glow) {
         for (int f = 0, n = 0; f < m.faces(); f++) {
             float nx = m.normal()[f * 3], ny = m.normal()[f * 3 + 1], nz = m.normal()[f * 3 + 2];
@@ -167,10 +191,10 @@ public final class OpeningArt {
         if (beam > 0.01) {
             // From below and inside, less of it, or it is all there is to see.
             double k = beam * (s.mine() && t > Opening.LIFT + 1 ? 0.30 : 0.75);
-            float top = (float) (ship.y() - 4.6 - p.y());
+            float top = (float) (ship.y() - Opening.KEEL - p.y());
             column(v, x, y, z, top, 2.3f, 2.9f, warm, (float) k, t);
             column(v, x, y, z, top, 1.25f, 1.6f, warm, (float) (k * 0.8), t + 7);
-            disc(v, x, y + 0.13f, z, 0, 2.3f, warm, (float) (0.5 * beam), (float) (0.35 * beam));
+            disc(v, x, y + 0.12f, z, 0, 2.3f, warm, (float) (0.5 * beam), (float) (0.35 * beam));
             disc(v, x, y + 0.12f, z, 2.3f, 6, warm, (float) (0.35 * beam), 0);
         }
         float px = (float) (p.poolX() - cam.x), py = (float) (p.water() + 0.04 - cam.y), pz = (float) (p.poolZ() - cam.z);
@@ -232,7 +256,7 @@ public final class OpeningArt {
     }
 
     /** A soft point of light that faces the view. */
-    private static void glint(VertexConsumer v, Camera camera, Vec3 at, float size, float[] rgb, float k) {
+    static void glint(VertexConsumer v, Camera camera, Vec3 at, float size, float[] rgb, float k) {
         Vector3f l = camera.getLeftVector(), u = camera.getUpVector();
         for (int i = 0; i < 12; i++) {
             float a = TAU * i / 12, b = TAU * (i + 1) / 12;

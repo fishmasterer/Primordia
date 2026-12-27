@@ -81,6 +81,12 @@ public final class OpeningClient {
         return p == null ? null : shows.get(p.getId());
     }
 
+    /** The film second the local player's own opening is at, or -1. For the screenshots. */
+    public static double playing() {
+        Show s = mine();
+        return s == null ? -1 : s.film(0);
+    }
+
     /** Friends who go together share a ship: whether this show is the one that draws it and sounds it here. */
     static boolean leads(Show s) {
         Show own = mine();
@@ -170,10 +176,13 @@ public final class OpeningClient {
         else mc.level.playLocalSound(where[0], where[1], where[2], sound, SoundSource.AMBIENT, volume * 4, 1, true);
     }
 
+    /** To one side or the other, never right before the eyes. */
+    private static double spread(RandomSource r) { return (0.8 + r.nextDouble() * 1.4) * (r.nextBoolean() ? 1 : -1); }
+
     private static void fly(ClientLevel level, Show s, double t, boolean mine) {
         RandomSource r = level.random;
         Place p = s.place;
-        if (t > Opening.LIGHT + 0.2 && t < 24.6) for (int i = 0; i < 3; i++) {
+        if (t > Opening.LIGHT + 0.2 && t < 24.6 && s.ticks % 2 == 0) {
             double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * 2, up = s.open ? Math.max(0, t - Opening.LIFT) * r.nextDouble() * 3 : r.nextDouble();
             level.addAlwaysVisibleParticle(ParticleTypes.END_ROD, p.x() + Math.cos(a) * d, p.y() + 0.2 + up, p.z() + Math.sin(a) * d, 0, 0.12 + r.nextDouble() * 0.2, 0);
         }
@@ -185,9 +194,9 @@ public final class OpeningClient {
         }
         double under = t - Opening.SPLASH;
         if (under < 0 || under > 6) return;
-        int n = under < 0.8 ? 24 : under < 3 ? 6 : 2;
+        int n = under < 0.8 ? 14 : under < 3 ? 3 : 1;
         double at = Math.max(p.bed() + 0.4, p.water() - 1 - under * 1.5);
-        for (int i = 0; i < n; i++) level.addParticle(i % 2 == 0 ? ParticleTypes.BUBBLE : ParticleTypes.BUBBLE_COLUMN_UP, p.poolX() + r.nextGaussian() * 0.8,
-                Math.min(p.water() - 0.3, at + r.nextDouble() * 1.6), p.poolZ() + r.nextGaussian() * 0.8, r.nextGaussian() * 0.05, 0.05 + r.nextDouble() * 0.1, r.nextGaussian() * 0.05);
+        for (int i = 0; i < n; i++) level.addParticle(i % 2 == 0 ? ParticleTypes.BUBBLE : ParticleTypes.BUBBLE_COLUMN_UP, p.poolX() + spread(r),
+                Math.min(p.water() - 0.3, at + r.nextDouble() * 1.6), p.poolZ() + spread(r), r.nextGaussian() * 0.05, 0.05 + r.nextDouble() * 0.1, r.nextGaussian() * 0.05);
     }
 }

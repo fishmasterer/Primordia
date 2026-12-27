@@ -39,8 +39,8 @@ public final class Opening {
 
     /** How high the middle of the hull hangs over the Nest, and over the pool. */
     static final double OVER_NEST = 36.3, OVER_POOL = 26.3;
-    /** Down from the middle of the hull to the mouth in its keel. */
-    static final double MOUTH = 6;
+    /** Down from the middle of the hull to the door in its belly. */
+    public static final double KEEL = 6;
     static final double[] AMBER = {1, 0.58, 0.20}, SEA = {0.26, 0.95, 0.78};
 
     /** @param reveal how far the light has run along the seams, 0 to 1.15; {@code open} how far the keel has parted; angles in radians, on top of {@link Place#turn} */
@@ -130,13 +130,13 @@ public final class Opening {
     /** The stone's height as it falls from the ship, or NaN when it isn't in the air. */
     public static double stone(double t, Place p) {
         if (t < DROP || t >= SPLASH) return Double.NaN;
-        double f = t - DROP, y = p.water() + OVER_POOL - MOUTH - 3 - f * 7 - f * f * 22;
+        double f = t - DROP, y = p.water() + OVER_POOL - KEEL - 3 - f * 7 - f * f * 22;
         return y < p.water() - 1 ? Double.NaN : y;
     }
 
     /** When the stone meets the water, seen from outside. */
     public static double hit() {
-        double fall = OVER_POOL - MOUTH - 3;
+        double fall = OVER_POOL - KEEL - 3;
         return DROP + (-7 + Math.sqrt(49 + 88 * fall)) / 44;
     }
 
@@ -286,7 +286,7 @@ public final class Opening {
 
     private static double[] height(double t, Place p, double eye) {
         double k = clamp((t - 19) / 5.3);
-        return p.at(0.15 * Math.sin(t * 0.7), eye + mix(2.2, OVER_NEST - MOUTH - 1.5, k * k * (1.9 - 0.9 * k)), -0.3);
+        return p.at(0.15 * Math.sin(t * 0.7), eye + mix(2.2, OVER_NEST - KEEL - 1.5, k * k * (1.9 - 0.9 * k)), -0.3);
     }
 
     /** Shot 6: dark water, your hands, and walls that rush away. The view turns down as the port opens. */

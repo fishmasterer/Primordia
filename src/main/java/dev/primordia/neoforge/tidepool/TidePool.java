@@ -255,10 +255,15 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
+        if (!dev.primordia.neoforge.moment.Openings.taken(p)) firstWords(p); // the ship's opening says them at its end
+        return true;
+    }
+
+    /** What a new Spawnling is told. */
+    public static void firstWords(ServerPlayer p) {
         dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.tide_pool.hatched_as_spawnling_eat")
                 .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
-        return true;
     }
 
     // ---- a new generation ----------------------------------------------------------------------------------------
