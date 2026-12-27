@@ -56,6 +56,11 @@ public record StartLand(ChunkGenerator gen, RandomState random, LevelHeightAcces
     }
 
     @Override
+    public boolean wet(int x, int z, int deep) {
+        return exact(x, z) <= seaLevel() - deep && gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random) == seaLevel();
+    }
+
+    @Override
     public int seaLevel() {
         return gen.getSeaLevel();
     }

@@ -45,6 +45,7 @@ import java.util.stream.IntStream;
  * Development only: the start valleys many worlds would get (docs/start-valley.md).
  * {@code ./gradlew runGameTestServer -PvalleySamples=20} finds the valley of twenty world seeds, writes them to
  * build/valley-samples/valleys.tsv with how long each took, and the shape of the land round the first four. No game test runs.
+ * {@code -PvalleySamples=nests:12} makes only the land round the Nest spot of twelve seeds, and says whether the sea can be begun in there.
  * {@code -PvalleySamples=made:1000,8919} makes the land of those seeds for real instead, checks the Nest spot, and saves
  * every block round the start.
  */
@@ -64,6 +65,7 @@ public final class ValleySampler {
             try {
                 Path to = Path.of(System.getProperty("primordia.valleySamples.to"));
                 if (asked.startsWith("made:")) made(e.getServer(), to, asked.substring(5).split(","));
+                else if (asked.startsWith("nests:")) nests(e.getServer(), Integer.parseInt(asked.substring(6)));
                 else sample(e.getServer(), to, Integer.parseInt(asked));
             } catch (IOException x) {
                 throw new java.io.UncheckedIOException(x);
@@ -93,11 +95,8 @@ public final class ValleySampler {
 
     private static void made(MinecraftServer server, Path dir, String[] seeds) throws IOException {
         Files.createDirectories(dir);
-        var access = server.registryAccess();
-        var gen = generator(server);
         for (String s : seeds) {
-            making = Long.parseLong(s);
-            ServerLevel level = new Made(server, new LevelStem(access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD), gen));
+            ServerLevel level = level(server, Long.parseLong(s));
             var found = StartWorld.find(level);
             if (found.isEmpty()) continue;
             var f = found.get();
@@ -125,6 +124,26 @@ public final class ValleySampler {
                     f.start(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, f.start().x(), f.start().z()), f.nest(), nest.getY(),
                     TidePool.findPool(level, nest).isPresent(), level.canSeeSky(nest), f.path().size());
         }
+    }
+
+    private static ServerLevel level(MinecraftServer server, long seed) {
+        making = seed;
+        return new Made(server, new LevelStem(server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD), generator(server)));
+    }
+
+    private static void nests(MinecraftServer server, int count) {
+        int good = 0;
+        for (int n = 0; n < count; n++) {
+            ServerLevel level = level(server, 500_000 + n * 104_729L);
+            var f = StartWorld.find(level);
+            if (f.isEmpty()) continue;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) level.getChunk((f.get().nest().x() >> 4) + dx, (f.get().nest().z() >> 4) + dz);
+            BlockPos nest = new BlockPos(f.get().nest().x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, f.get().nest().x(), f.get().nest().z()), f.get().nest().z());
+            boolean sea = TidePool.findPool(level, nest).isPresent(), sky = level.canSeeSky(nest);
+            if (sea && sky) good++;
+            LOG.info("ValleySampler: {} nest {}, ground there {}, water to begin in {}, open sky {}", level.getSeed(), f.get().nest(), nest.getY(), sea, sky);
+        }
+        LOG.info("ValleySampler: {} of {} Nest spots will do", good, count);
     }
 
     private static NoiseBasedChunkGenerator generator(MinecraftServer server) {

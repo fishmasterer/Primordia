@@ -10,14 +10,14 @@ path down to it. The land itself is what the seed makes: nothing is carved, only
 - Once, on `LevelEvent.CreateSpawnPosition`, before any chunk is made. Only in an overworld of the game's own noise settings. The server
   setting `startValley` turns it off. A world made before this, a flat world and one with no such place keep the game's own spawn.
 - The land is read from the world's noise (`StartLand`), so no chunk is loaded. First one rough reading every 16 blocks, out to 640 blocks from
-  0, 0, scored in 16 directions. Then the best few are read closely. It takes 2 to 6 seconds.
+  0, 0, scored in 16 directions. Then the best few are read closely. It takes a few seconds.
 - Green land first (biome tag `primordia:start_valley`), any dry land if there is none.
 
 | Spot | What it is |
 | --- | --- |
 | Start | A level ledge 13 to 48 blocks over the water, nothing before it higher than the feet |
 | Water | Open water at least 5 deep, 40 to 112 blocks out, in the middle of the view |
-| Nest | Level shore with water 3 deep within 9 blocks (Begin in the sea needs it within 12) and the bones in view |
+| Nest | Level shore with water 3 deep within 9 blocks (Begin in the sea needs it within 12), with the bones in view where the land allows |
 | Path | The easiest dry way from the start to the Nest spot |
 | Beach | A low bank where the first herd stands |
 | Bones | The most level open ground in view beyond the water |

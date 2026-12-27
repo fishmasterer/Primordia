@@ -35,6 +35,11 @@ public final class StartValley {
             return ground(x, z);
         }
 
+        /** Whether open water stands at least this deep here, up to the sea's height: a cave mouth or a dry pit is low ground too. As slow as {@link #exact}. */
+        default boolean wet(int x, int z, int deep) {
+            return ground(x, z) <= seaLevel() - deep;
+        }
+
         /** The first height above still water. */
         int seaLevel();
 
@@ -153,7 +158,7 @@ public final class StartValley {
     private static Optional<Found> kept(Land land, Found f) {
         int sea = land.seaLevel();
         Found e = new Found(exact(land, f.start), f.yaw, exact(land, f.water), exact(land, f.nest), exact(land, f.beach), exact(land, f.site), f.path, f.score);
-        return e.start.y >= sea + LOW - 3 && e.water.y <= sea - DEEP && e.nest.y >= sea && e.nest.y <= sea + 3
+        return e.start.y >= sea + LOW - 3 && e.water.y <= sea - DEEP && land.wet(e.water.x, e.water.z, DEEP) && e.nest.y >= sea && e.nest.y <= sea + 3
                 && e.beach.y >= sea && e.beach.y <= sea + 3 && e.site.y > sea ? Optional.of(e) : Optional.empty();
     }
 
@@ -320,7 +325,7 @@ public final class StartValley {
 
     /**
      * The way down from the start, to the first place on the shore that will do for a Nest: level, beside deep enough
-     * water, with the bones in view. It keeps to dry ground a player can walk. Empty if no such place can be walked to.
+     * water, and with the bones in view if one such can be walked to. It keeps to dry ground. Empty if there is none.
      */
     private static Optional<Found> down(Land land, Found f) {
         int sea = land.seaLevel(), half = 40, size = half * 2 + 1; // 160 blocks each way
@@ -329,7 +334,7 @@ public final class StartValley {
         Arrays.fill(h, Integer.MIN_VALUE);
         Arrays.fill(cost, Double.POSITIVE_INFINITY);
         PriorityQueue<Step> next = new PriorityQueue<>(Comparator.comparingDouble(Step::guess).thenComparingInt(Step::i).thenComparingInt(Step::j));
-        int middle = half * size + half;
+        int middle = half * size + half, blind = -1;
         cost[middle] = 0;
         h[middle] = f.start.y;
         from[middle] = -1;
@@ -339,11 +344,10 @@ public final class StartValley {
             int n = s.i * size + s.j, x = f.start.x + (s.i - half) * PACE, z = f.start.z + (s.j - half) * PACE;
             if (s.cost > cost[n]) continue;
             Spot here = new Spot(x, h[n], z);
-            if (shore(land, f, here, sea)) {
-                List<Spot> path = new ArrayList<>();
-                for (int k = n; k >= 0; k = from[k]) path.add(new Spot(f.start.x + (k / size - half) * PACE, h[k], f.start.z + (k % size - half) * PACE));
-                Collections.reverse(path);
-                return Optional.of(new Found(f.start, f.yaw, f.water, here, f.beach, f.site, path, f.score));
+            boolean bones = seen(land, here, f.site.x, f.site.y + 12, f.site.z);
+            if ((bones || blind < 0) && shore(land, f, here, sea)) {
+                if (bones) return Optional.of(led(f, n, from, h, size, half));
+                blind = n;
             }
             for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
                 int i = s.i + di, j = s.j + dj, m = i * size + j;
@@ -358,27 +362,40 @@ public final class StartValley {
                 next.add(new Step(i, j, c, c));
             }
         }
-        return Optional.empty();
+        return blind < 0 ? Optional.empty() : Optional.of(led(f, blind, from, h, size, half)); // a good shore, though the bones don't show from it
+    }
+
+    /** The valley with the way walked to one column of {@link #down}'s, its Nest spot there. */
+    private static Found led(Found f, int to, int[] from, int[] h, int size, int half) {
+        List<Spot> path = new ArrayList<>();
+        for (int k = to; k >= 0; k = from[k]) path.add(new Spot(f.start.x + (k / size - half) * PACE, h[k], f.start.z + (k % size - half) * PACE));
+        Collections.reverse(path);
+        return new Found(f.start, f.yaw, f.water, path.get(path.size() - 1), f.beach, f.site, path, f.score);
     }
 
     /** Whether a Nest does well here: see {@link #down}. */
     private static boolean shore(Land land, Found f, Spot at, int sea) {
         if (at.y > sea + 2 || at.distance(f.start) < 24 || at.distance(f.site) < SITE_HALF + 12) return false;
+        for (int dx = -3; dx <= 3; dx += 3) for (int dz = -3; dz <= 3; dz += 3)
+            if (Math.abs(land.ground(at.x + dx, at.z + dz) - at.y) > 2) return false;
         boolean deep = false;
         for (int k = 0; k < 8 && !deep; k++) {
             int x = (int) Math.round(at.x + StrictMath.cos(angle(k * 2)) * NEST_WATER), z = (int) Math.round(at.z + StrictMath.sin(angle(k * 2)) * NEST_WATER);
-            deep = land.ground(x, z) <= sea - NEST_DEEP - 1 && land.thawed(x, z);
+            deep = land.ground(x, z) <= sea - NEST_DEEP - 1 && land.thawed(x, z) && pool(land, x, z);
         }
-        if (!deep) return false;
-        for (int dx = -3; dx <= 3; dx += 3) for (int dz = -3; dz <= 3; dz += 3)
-            if (Math.abs(land.ground(at.x + dx, at.z + dz) - at.y) > 2) return false;
-        return seen(land, at, f.site.x, f.site.y + 12, f.site.z);
+        return deep;
     }
 
     /** Whether nothing close by stands in the way of the view: no bank higher than the feet, from one side to the other. */
     private static boolean lip(Land land, int x, int y, int z, double a) {
         for (int k = -2; k <= 2; k++) for (int far = 3; far <= 9; far += 3)
             if (land.ground((int) Math.round(x + StrictMath.cos(a + k * 0.45) * far), (int) Math.round(z + StrictMath.sin(a + k * 0.45) * far)) > y + (far < 9 ? 0 : 1)) return false;
+        return true;
+    }
+
+    /** Whether real water lies here and a little way round, enough to begin in. */
+    private static boolean pool(Land land, int x, int z) {
+        for (int[] d : new int[][]{{0, 0}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}}) if (!land.wet(x + d[0], z + d[1], NEST_DEEP)) return false;
         return true;
     }
 
