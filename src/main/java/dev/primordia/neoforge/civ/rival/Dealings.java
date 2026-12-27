@@ -290,7 +290,6 @@ public final class Dealings {
         if (!Civilizations.isSeat(server, c.id())) return Optional.of(askRuler(server, c, t));
         List<RivalCity> all = targets(server, c, t, false);
         if (CityDealings.pactChance(RivalCities.trueRelation(server, c, t)) <= 0 && all.stream().noneMatch(o -> pactChance(server, c, t, o) > 0)) return Optional.of(Notify.text("civ.dealings.not_liked", c.name()));
-        if (CityDealings.done(get(server, c.id(), t.id(), CityDealings.PACT_DAY), online(server, t.id()))) return Optional.of(Notify.text("civ.dealings.asked_today", c.name()));
         if (all.isEmpty()) return Optional.of(Notify.text("civ.dealings.no_target", c.name()));
         return Optional.empty();
     }
@@ -300,20 +299,6 @@ public final class Dealings {
         Optional<RivalCity> seat = RivalCityData.get(server).get(Civilizations.seat(server, c.id())).filter(o -> Civilizations.knows(RivalCityData.get(server), o.id(), t));
         String name = Civilizations.label(server, c);
         return seat.isPresent() ? Notify.text("civ.dealings.ask_ruler", name, seat.get().name()) : Notify.text("civ.dealings.ask_ruler_unmet", name);
-    }
-
-    /** The leader or a steward asks the city to stand with the town against another. It pays the town's fund and goes to war. */
-    public static Optional<ChiefTalk.Reply> askPact(ServerPlayer p, RivalCity c, Town t, UUID target) {
-        var server = p.server;
-        if (!open(server, c, t) || pact(server, c.id(), t.id()).isPresent()) return Optional.empty();
-        Optional<Component> no = pactRefusal(p, c, t);
-        if (no.isPresent()) { Notify.bar(p, no.get()); return Optional.empty(); }
-        Optional<RivalCity> on = pactTargets(server, c, t).stream().filter(o -> o.id().equals(target)).findFirst();
-        if (on.isEmpty()) return Optional.empty();
-        long day = online(server, t.id());
-        put(server, c.id(), t.id(), CityDealings.PACT_DAY, (int) day + 1);
-        if (!CityDealings.agrees(t.id(), c.id(), day, pactChance(server, c, t, on.get()))) return Optional.of(ChiefTalk.Reply.NO_PACT);
-        return Optional.of(joinPact(p, c, t, on.get(), pactPays(server)));
     }
 
     /** The city stands with the town against another from now on, and pays its fund so much, or nothing for a pact bargained for at the table. */
@@ -360,7 +345,7 @@ public final class Dealings {
     }
 
     /** What is agreed with a ruler and holds for all its cities, besides the treaty: whom a pact is against, and tribute. */
-    private static final List<String> RULERS = List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED,
+    private static final List<String> RULERS = List.of(CityDealings.SPARED, CityDealings.REFUSED,
             CityDemands.ASKED, CityDemands.LEFT_BE, CityDemands.ENEMY, CityDemands.GRUDGE);
 
     /**

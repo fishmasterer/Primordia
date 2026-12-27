@@ -195,6 +195,26 @@ public final class Bargains {
 
     // ---- tests ------------------------------------------------------------------------------------------------------
 
+    /** Sits a player down with a chief, wherever they stand. Returns whether that was one, of a city that deals. */
+    public static boolean forTestsOpen(ServerPlayer p, Entity e) {
+        if (!RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return false;
+        Optional<RivalCity> c = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (c.isEmpty() || t.isEmpty() || !open(p, c.get(), t.get())) return false;
+        p.teleportTo(e.getX() + 2, e.getY(), e.getZ());
+        show(p, c.get(), t.get(), e);
+        return true;
+    }
+
+    /** The nearest chief's city demands tribute. */
+    public static void forTestsDemand(ServerPlayer p) {
+        RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> p.serverLevel().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(8), e -> RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)))
+                .stream().findFirst().flatMap(RivalCityWorld::cityOf).ifPresent(id -> {
+                    Dealings.put(p.server, id, t.id(), CityDealings.DEMAND, 1800);
+                    Dealings.put(p.server, id, t.id(), CityDealings.DEMAND_LEFT, 3);
+                }));
+    }
+
     /** What this player's table would show. */
     public static BargainPayload forTestsLook(ServerPlayer p, RivalCity c, Town t) {
         return look(p, c, t, 0);

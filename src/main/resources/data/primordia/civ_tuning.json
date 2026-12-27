@@ -312,7 +312,6 @@
     "friends": -5,
     "embargo_days": 5,
     "embargo_pays": 2000,
-    "embargo_free": 0.5,
     "enemy_days": 6,
     "enemy_thinks": -20,
     "enemys_foes": 10,

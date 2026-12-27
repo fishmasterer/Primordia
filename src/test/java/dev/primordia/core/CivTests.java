@@ -1912,20 +1912,17 @@ public final class CivTests {
         check("the weaker, the likelier it pays", CityDemands.pays(RivalTrait.BUILDER, 14, 20) < CityDemands.pays(RivalTrait.BUILDER, 10, 20) && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 5, 20) - 0.9) < 1e-9
                 && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 1, 20) - 0.9) < 1e-9 && CityDemands.pays(RivalTrait.BUILDER, 14, 20) >= 0.3);
         check("a Martial city refuses more, and a Hermit is never asked", CityDemands.pays(RivalTrait.MARTIAL, 5, 20) < 0.6 && CityDemands.pays(RivalTrait.HERMIT, 1, 20) == 0);
-        int paid = 0, free = 0;
+        int paid = 0;
         boolean steady = true;
         for (int day = 0; day < 2000; day++) {
             var town = new java.util.UUID(day, 4);
             var city = new java.util.UUID(9, day);
             boolean a = CityDemands.answers(town, city, day, 0.6);
-            steady &= a == CityDemands.answers(town, city, day, 0.6) && CityDemands.embargo(town, city, day) == CityDemands.embargo(town, city, day);
+            steady &= a == CityDemands.answers(town, city, day, 0.6);
             if (a) paid++;
-            if (CityDemands.embargo(town, city, day) == 0) free++;
-            else steady &= CityDemands.embargo(town, city, day) == dev.primordia.core.civ.CivTuning.money(2000);
         }
-        check("the answer is the day's and as likely as it says, and an embargo is free one day of two: " + paid + ", " + free, steady && Math.abs(paid - 1200) < 90 && Math.abs(free - 1000) < 100);
+        check("the answer is the day's and as likely as it says: " + paid, steady && Math.abs(paid - 1200) < 90);
         check("asked on day 0, again on day 6", !CityDemands.rested(1, 0) && !CityDemands.rested(1, 5) && CityDemands.rested(1, 6) && CityDemands.rested(0, 0));
-        check("a price once named holds for five days", CityDemands.quoteDay(0, 7) == 7 && CityDemands.quoteDay(8, 7) == 7 && CityDemands.quoteDay(8, 11) == 7 && CityDemands.quoteDay(8, 12) == 12);
         check("one that thinks ill of you never stands with you, any other of its enemies may", CityDemands.stands(-1) == 0 && CityDemands.stands(0) == 0.4 && CityDemands.stands(80) == 0.95);
         check("naming an enemy: 20 less, and 10 more with its enemies", CityDemands.named().amount() == -20 && CityDemands.against("X").amount() == 10);
         var me = new java.util.UUID(5, 5);
@@ -1943,7 +1940,7 @@ public final class CivTests {
             var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("demands");
             var section = new java.util.HashMap<String, Double>();
             o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
-            check("the mod's own file says the usual numbers", DemandTuning.read(section, problems).equals(DemandTuning.USUAL) && problems.isEmpty() && section.size() == 16);
+            check("the mod's own file says the usual numbers", DemandTuning.read(section, problems).equals(DemandTuning.USUAL) && problems.isEmpty() && section.size() == 15);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -2004,8 +2001,8 @@ public final class CivTests {
         boolean steady = true;
         for (int day = 0; day < 1000; day++) {
             var city = new java.util.UUID(day, 9);
-            boolean a = CityDealings.agrees(town, city, day, 40);
-            steady &= a == CityDealings.agrees(town, city, day, 40);
+            boolean a = CityDealings.agrees(town, city, day, CityDealings.pactChance(40));
+            steady &= a == CityDealings.agrees(town, city, day, CityDealings.pactChance(40));
             if (a) yes++;
         }
         check("the answer is the same all day and comes out near its chance: " + yes, steady && Math.abs(yes / 1000.0 - CityDealings.pactChance(40)) < 0.06);

@@ -468,6 +468,23 @@ Five numbers for your town, why each moves, and work for idle builders.
 - [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
 
+### The bargaining table
+
+Sit down with a chief: credits and goods one way, credits, goods, a war or an end to trade the other.
+
+**Set it up:** You by the bell of a city that likes you and trades with your enemy, with 8 crates of goods and money in your town's fund.
+
+- [ ] Use the chief, by the bell, and press Bargain.
+  - **Should happen:** A hall with a table, you on the left and the chief on the right, both alive.
+- [ ] Press Ask for, then An end to trade, and pick the city.
+  - **Should happen:** A paper lies on the table, the scales tip to the chief's side and it leans back.
+- [ ] Press Make it fair.
+  - **Should happen:** Credits lie on your side, the scales are level and the chief leans in.
+- [ ] Press Offer.
+  - **Should happen:** The chief agrees, your fund went down by that much, and those two cities stop trading.
+- [ ] Press Bargain again.
+  - **Should happen:** It has bargained enough for now and only takes a gift. After three dawns it bargains again.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.
@@ -691,7 +708,7 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 - [ ] Press Trade, then look at what the city asks for one of its own goods and what it pays.
   - **Should happen:** Your purse went up by what it said and the keeper has less to spend. It always asks more than it pays.
 - [ ] Press Next dawn, then open the market again.
-  - **Should happen:** The keeper's purse is full again, and the price of what you sold has begun to climb back.
+  - **Should happen:** The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back.
 - [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] In the Market, point at your own name on the right.
@@ -706,9 +723,9 @@ Rival cities stand in groups of two or three under one ruler.
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
 - [ ] Use the chief, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, and Stand together can be asked here.
+  - **Should happen:** It is called Ruler of the civilization, and Bargain can ask it for a war.
 - [ ] Press Its other city, then use the chief there.
-  - **Should happen:** It is called Chief of its city. Point at Stand together: the ruler decides that, in the capital.
+  - **Should happen:** It is called Chief of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and click both cities.
   - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.

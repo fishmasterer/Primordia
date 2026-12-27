@@ -178,28 +178,6 @@ public final class Demands {
         return out;
     }
 
-    /** What the city asks to stop trading with the town's enemy: nothing one time in two. Once named it holds for some days. */
-    static int price(MinecraftServer server, RivalCity c, Town t) {
-        long day = CityDemands.quoteDay(Dealings.get(server, c.id(), t.id(), CityDemands.QUOTED), online(server, t));
-        if (Dealings.get(server, c.id(), t.id(), CityDemands.QUOTED) != day + 1) Dealings.put(server, c.id(), t.id(), CityDemands.QUOTED, (int) day + 1);
-        return CityDemands.embargo(t.id(), c.id(), day);
-    }
-
-    /** The leader, a steward or the Envoy asks the city to stop its trade with an enemy of the town's. */
-    public static Optional<ChiefTalk.Reply> embargo(ServerPlayer p, RivalCity c, Town t, UUID target) {
-        MinecraftServer server = p.server;
-        Optional<RivalCity> on = partners(server, c, t).stream().filter(o -> o.id().equals(target)).findFirst();
-        if (on.isEmpty()) return Optional.empty();
-        if (!Dealings.may(p, t)) return Dealings.notAllowed(p, t);
-        int price = price(server, c, t);
-        if (price > 0 && !Money.payForTown(p, t.id(), price, MoneyRules.PACT)) return Dealings.refuse(p, "civ.dealings.no_money", Money.text(price));
-        stopTrading(server, c, t, target);
-        String about = Civilizations.label(server, on.get());
-        if (price > 0) Dealings.news(p, t, Notify.Tone.NEWS, "civ.dealings.embargo_paid", c.name(), Money.text(price), about, CityDemands.embargoDays());
-        else Dealings.news(p, t, Notify.Tone.NEWS, "civ.dealings.embargo", c.name(), about, CityDemands.embargoDays());
-        return Optional.of(ChiefTalk.Reply.EMBARGO);
-    }
-
     /** The city keeps its trade away from the other for the town, for some days. */
     static void stopTrading(MinecraftServer server, RivalCity c, Town t, UUID target) {
         RivalCities.putProgress(server, c.id(), t.id(), CityDemands.EMBARGO, Civilizations.seat(server, target).toString(), CityDemands.until(online(server, t), CityDemands.embargoDays()));

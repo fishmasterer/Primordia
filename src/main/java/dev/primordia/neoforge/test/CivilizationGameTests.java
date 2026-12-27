@@ -177,13 +177,9 @@ public final class CivilizationGameTests {
             for (RivalCity c : List.of(a, b, x, y)) RivalActs.Data.get(server).putNemesis(c.id(), null, 100, 1);
 
             RivalCities.addRelation(server, b.id(), t.id(), 200, "test");
-            helper.assertTrue(Dealings.askPact(p, b, t, x.id()).isEmpty() && Dealings.pact(server, b.id(), t.id()).isEmpty(), "A city that isn't the capital makes no pact");
-            // The town's online day decides the answer, so ask on days until the ruler agrees.
-            for (int i = 0; i < 30 && Dealings.pact(server, a.id(), t.id()).isEmpty(); i++) {
-                RivalCities.addRelation(server, a.id(), t.id(), 200, "test");
-                Dealings.askPact(p, a, t, x.id());
-                TownSavedData.get(server).tickOnlineDay(t.id());
-            }
+            helper.assertTrue(!war(p, b, t, x) && Dealings.pact(server, b.id(), t.id()).isEmpty(), "A city that isn't the capital makes no pact");
+            RivalCities.addRelation(server, a.id(), t.id(), 200, "test");
+            helper.assertTrue(war(p, a, t, x), "The ruler agrees");
             helper.assertTrue(Dealings.pact(server, b.id(), t.id()).filter(o -> o.id().equals(x.id())).isPresent() && Dealings.treaty(server, b.id(), t.id()), "What the ruler agrees holds for its other city");
             RivalCities.join(server, x.id(), t.id(), HeldKind.JOINED, 60);
             helper.assertTrue(Dealings.pact(server, a.id(), t.id()).filter(o -> o.id().equals(y.id())).isPresent(), "The pact goes on against the cities that are left");
@@ -304,14 +300,14 @@ public final class CivilizationGameTests {
             for (RivalCity o : List.of(c, m)) acts.putNemesis(o.id(), null, 100, 1);
             setRelation(helper, c, t, 0);
             setRelation(helper, m, t, 0);
-            helper.assertTrue(Demands.embargo(p, c, t, m.id()).isEmpty() && acts.trades(c.id(), m.id()), "Only against an enemy of the town's");
+            helper.assertTrue(!ends(p, c, t, m) && acts.trades(c.id(), m.id()), "Only against an enemy of the town's");
             setRelation(helper, m, t, -40);
             setRelation(helper, c, t, -20);
-            helper.assertTrue(Demands.embargo(p, c, t, m.id()).isEmpty(), "Not by a city that dislikes the town");
+            helper.assertTrue(!ends(p, c, t, m), "Not by a city that dislikes the town");
             setRelation(helper, c, t, 0);
             Money.earnFund(server, t.id(), 5000, "test");
-            int fund = Money.fund(server, t.id()), price = CityDemands.embargo(t.id(), c.id(), 0);
-            helper.assertTrue(Demands.embargo(p, c, t, m.id()).isPresent() && !acts.trades(c.id(), m.id()) && Money.fund(server, t.id()) == fund - price, "It stops, for " + price);
+            int fund = Money.fund(server, t.id()), price = CityBargain.embargo(0);
+            helper.assertTrue(ends(p, c, t, m) && !acts.trades(c.id(), m.id()) && Money.fund(server, t.id()) == fund - price, "It stops, for " + price);
             RivalActs.act(server, m, WorldClock.day(server));
             helper.assertFalse(acts.trades(c.id(), m.id()), "The Merchant finds no way back to it");
             for (int d = 0; d < CityDemands.embargoDays(); d++) TownSavedData.get(server).tickOnlineDay(t.id());
@@ -322,6 +318,20 @@ public final class CivilizationGameTests {
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    /** Asks for a war beside the town at the table, at the city's price. */
+    static boolean war(ServerPlayer p, RivalCity c, Town t, RivalCity on) {
+        return promise(p, c, t, "war:" + on.id());
+    }
+
+    /** The same for an end to its trade with another. */
+    private static boolean ends(ServerPlayer p, RivalCity c, Town t, RivalCity with) {
+        return promise(p, c, t, "embargo:" + with.id());
+    }
+
+    private static boolean promise(ServerPlayer p, RivalCity c, Town t, String id) {
+        return Bargains.forTestsLook(p, c, t).promises().stream().filter(x -> x.id().equals(id)).anyMatch(x -> Bargains.forTestsDeal(p, c, t, Math.max(0, x.price()), 0, Map.of(), List.of(id)));
     }
 
     /** The bargaining table: a fair deal changes hands whole, an unfair one not at all, and a promise binds the city. */
@@ -390,7 +400,7 @@ public final class CivilizationGameTests {
             for (RivalCity c : List.of(a, none)) acts.putNemesis(c.id(), null, 100, 1);
             acts.putNemesis(foe.id(), a.id(), 100, 1);
             for (RivalCity c : List.of(a, b, foe, none)) setRelation(helper, c, t, -5);
-            helper.assertTrue(Dealings.askPact(p, foe, t, a.id()).isEmpty(), "Nobody goes to war for a town it thinks little of");
+            helper.assertTrue(!war(p, foe, t, a), "Nobody goes to war for a town it thinks little of");
             // By the chief's own buttons, asked twice.
             var stand = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
             helper.getLevel().addFreshEntity(stand);
@@ -410,7 +420,7 @@ public final class CivilizationGameTests {
             boolean stands = false;
             for (int i = 0; i < CityDemands.enemyDays(); i++) {
                 helper.assertTrue(Demands.named(server, t).isPresent(), "Still named on day " + i);
-                if (!stands) stands = Dealings.askPact(p, foe, t, a.id()).filter(r -> r == ChiefTalk.Reply.PACT || r == ChiefTalk.Reply.NO_PACT).isPresent();
+                if (!stands) stands = Bargains.forTestsLook(p, foe, t).promises().stream().anyMatch(x -> x.war() && x.with().equals(a.name()));
                 TownSavedData.get(server).tickOnlineDay(t.id());
             }
             helper.assertTrue(stands, "Its enemy hears the town out, though it has no love for it");
@@ -433,7 +443,7 @@ public final class CivilizationGameTests {
             helper.assertTrue(Demands.arrange(server, t, "tribute").filter(s -> s.startsWith("Fernhaven at")).isPresent() && Demands.canDemand(server, RivalCityData.get(server).get(a.id()).orElseThrow(), t), "Tribute");
             helper.assertTrue(Demands.arrange(server, t, "embargo").isPresent(), "Embargo");
             Money.earnFund(server, t.id(), 5000, "test");
-            helper.assertTrue(Demands.embargo(p, a, t, b.id()).isPresent(), "It can be asked for");
+            helper.assertTrue(ends(p, a, t, b), "It can be asked for");
             helper.assertTrue(Demands.arrange(server, t, "enemy").filter(s -> s.startsWith("Oldmoor at")).isPresent() && Demands.canName(server, b, t), "Enemy");
             int was = relation(helper, a, t);
             helper.assertTrue(Demands.name(p, b, t).isPresent() && relation(helper, a, t) == was + 10, "Its enemy likes that");

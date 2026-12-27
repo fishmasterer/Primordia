@@ -104,6 +104,7 @@ public final class CivTests {
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
+                case "bargain" -> bargain(p);
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
@@ -625,6 +626,22 @@ public final class CivTests {
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
         give(p, want, 4 * TradeRoute.CRATE);
         return "You are in " + c.name() + " with 4 crates of " + new ItemStack(want).getHoverName().getString();
+    }
+
+    private static String bargain(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY), enemy = near(server, t, true, 1);
+        relation(server, t, c, 40);
+        meet(server, t, enemy);
+        relation(server, t, enemy, -40);
+        dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).forTestsPartner(enemy.id(), c.id());
+        Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        give(p, net.minecraft.world.item.Items.OAK_LOG, 4 * TradeRoute.CRATE);
+        give(p, net.minecraft.world.item.Items.WHEAT, 4 * TradeRoute.CRATE);
+        return "You are in " + c.name() + ", which trades with your enemy " + enemy.name();
     }
 
     /** The seat of the nearest civilization of more than one city that is still all its own, and another city of it. */
