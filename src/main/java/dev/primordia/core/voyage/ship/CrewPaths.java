@@ -70,12 +70,17 @@ public final class CrewPaths {
         return out;
     }
 
+    /** Whether a place to stand is plain floor, and not on a ladder or a stair. */
+    public static boolean floor(Rooms.Shell shell, Rooms.Spot s) {
+        Rooms.Piece under = shell.pieces().get(up(s, -1));
+        return shell.pieces().get(s) == Rooms.Piece.FREE && under != Rooms.Piece.LADDER && under != Rooms.Piece.STEP;
+    }
+
     /** The nearest place of these to one of the pieces that no other creature stands at, on the same deck if there is one. Never on a ladder or in the bay door's way. */
     public static Optional<Rooms.Spot> beside(Rooms.Shell shell, Collection<Rooms.Spot> places, Rooms.Spot piece, Collection<Rooms.Spot> taken) {
         Rooms.Entry door = shell.entry();
         return places.stream()
-                .filter(s -> !taken.contains(s) && shell.pieces().get(s) == Rooms.Piece.FREE && shell.pieces().get(up(s, -1)) != Rooms.Piece.LADDER
-                        && shell.pieces().get(up(s, -1)) != Rooms.Piece.STEP)
+                .filter(s -> !taken.contains(s) && floor(shell, s))
                 .filter(s -> door == null || Math.abs(s.x() + 0.5 - door.x()) + Math.abs(s.z() + 0.5 - door.z()) > 1.6 || Math.abs(s.y() - door.y()) > 1)
                 .min(Comparator.<Rooms.Spot>comparingInt(s -> Math.abs(s.x() - piece.x()) + Math.abs(s.z() - piece.z()) + 6 * Math.max(0, Math.abs(s.y() - piece.y()) - 1))
                         .thenComparingInt(Rooms.Spot::x).thenComparingInt(Rooms.Spot::y).thenComparingInt(Rooms.Spot::z));

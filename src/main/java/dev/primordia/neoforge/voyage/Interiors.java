@@ -958,7 +958,7 @@ public final class Interiors {
                 // Creatures in the rooms mend too: once a second for the plot, whoever of its players comes first.
                 if (SickBays.firstThisSecond(p.server, plot))
                     for (net.minecraft.world.entity.LivingEntity c : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, bounds(plot),
-                            c -> !(c instanceof Player) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)))
+                            c -> !(c instanceof Player) && !mate(c) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)))
                         SickBays.tend(s, c);
             });
         sweep(p.serverLevel(), plot);
@@ -1199,7 +1199,7 @@ public final class Interiors {
                 if (door != dev.primordia.core.voyage.ShipDoor.State.NONE) line.append("  ·  ").append(Notify.text(Notify.Tone.NOTE, door.key()));
                 Notify.bar(p, line);
             }
-            case NEST -> Berths.open(p, 0);
+            case NEST -> Berths.open(p);
             case BUNK -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.bunk", ship.stats().bunks());
             case LARDER -> {
                 if (furnishes(p, p.blockPosition())) Lockers.openLarder(p, plot);

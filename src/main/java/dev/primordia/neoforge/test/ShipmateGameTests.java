@@ -40,6 +40,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 
@@ -111,6 +112,13 @@ public class ShipmateGameTests {
             helper.assertTrue(has(p, pip) && has(p, moss) && CreatureStorage.get(p.server).size(p.getUUID()) == 3, "They are still in storage, once");
             var jobs = Berths.mates(p.server, plot).stream().map(Berths.Mate::job).toList();
             helper.assertTrue(jobs.get(0).isPresent() && jobs.get(1).isPresent() && !jobs.get(0).equals(jobs.get(1)), "Each has a job of its own: " + jobs);
+
+            // A full ship: one from ashore takes a job, and whoever had it goes home for the bunk. Two aboard trade.
+            Job first = jobs.get(0).orElseThrow(), other = jobs.get(1).orElseThrow();
+            helper.assertTrue(Berths.forTestsGive(p, third, first).isEmpty() && crew(p, plot).equals(List.of(moss, third)) && has(p, pip), "Fern takes Pip's job and bunk: " + crew(p, plot));
+            helper.assertTrue(Berths.forTestsGive(p, moss, first).isEmpty() && Berths.mates(p.server, plot).stream().map(Berths.Mate::job).toList().equals(List.of(Optional.of(first), Optional.of(other))), "Moss and Fern trade");
+            helper.assertTrue(Berths.forTestsGive(p, moss, first).isPresent() && Berths.forTestsGive(p, UUID.randomUUID(), first).isPresent() && crew(p, plot).equals(List.of(moss, third)), "Nothing changes for one that has it, or that isn't theirs");
+            helper.assertTrue(Berths.forTestsHome(p, third).isEmpty() && Berths.forTestsAdd(p, pip).isEmpty() && CreatureStorage.get(p.server).size(p.getUUID()) == 3, "Pip is back, and everyone is in storage, once");
 
             // Saved with the ship.
             Voyage.Data again = Voyage.forTestsReload(p.server);
@@ -189,6 +197,7 @@ public class ShipmateGameTests {
             helper.assertTrue(Berths.forTestsAdd(p, pip).isEmpty() && Berths.forTestsAdd(p, moss).isEmpty(), "Two aboard");
             Berths.forTestsJob(p.server, plot, pip, "cook");
             Berths.forTestsJob(p.server, plot, moss, "medic");
+            Berths.forTestsFed(p.server, plot, true);
             int cook = Berths.pips(s, Job.COOK), medic = Berths.pips(s, Job.MEDIC);
             helper.assertTrue(cook > 1 && medic > 1 && Berths.pips(s, Job.LOADER) == 0, "Practised hands: " + cook + ", " + medic);
             Berths.forTestsJob(p.server, plot, moss, "cook");
@@ -196,7 +205,7 @@ public class ShipmateGameTests {
             Berths.forTestsJob(p.server, plot, moss, "medic");
 
             // A new day with nothing to eat: each works as the least would, and nothing worse. Then the cook brings food from the hold.
-            Berths.forTestsHungry(p.server, plot);
+            Berths.forTestsFed(p.server, plot, false);
             helper.assertTrue(Berths.pips(s, Job.COOK) == 1 && Berths.pips(s, Job.MEDIC) == 1, "Hungry, but at work");
             s.bay().setItem(0, new ItemStack(Items.GOLDEN_APPLE, 5));
             s.bay().setItem(1, new ItemStack(Items.BREAD, 40));

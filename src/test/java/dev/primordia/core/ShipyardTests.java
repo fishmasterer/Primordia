@@ -1845,12 +1845,14 @@ public final class ShipyardTests {
         r.put(dev.primordia.core.sim.Roles.BUILDER, new dev.primordia.core.nest.NestRoles.Rating(dev.primordia.core.sim.Roles.BUILDER, 1, 0));
         List<CrewWork.Job> all = List.of(CrewWork.Job.values());
         check("the better of a guard and a hunter is the gunner's", CrewWork.pips(CrewWork.Job.GUNNER, r) == 3 && CrewWork.best(all, r).orElseThrow() == CrewWork.Job.GUNNER);
-        check("what its body can't do is never offered", CrewWork.pips(CrewWork.Job.ENGINEER, r) == 0 && CrewWork.next(java.util.Optional.empty(), all, List.of(), r).orElseThrow() == CrewWork.Job.GUNNER);
-        List<java.util.Optional<CrewWork.Job>> round = new java.util.ArrayList<>();
-        java.util.Optional<CrewWork.Job> at = java.util.Optional.empty();
-        for (int i = 0; i < 6; i++) round.add(at = CrewWork.next(at, all, List.of(CrewWork.Job.COOK), r));
-        check("the button goes round the free jobs and off duty", round.equals(List.of(java.util.Optional.of(CrewWork.Job.GUNNER), java.util.Optional.of(CrewWork.Job.LOADER), java.util.Optional.of(CrewWork.Job.LOOKOUT),
-                java.util.Optional.of(CrewWork.Job.MEDIC), java.util.Optional.empty(), java.util.Optional.of(CrewWork.Job.GUNNER))));
+        check("what its body can't do is never offered", CrewWork.pips(CrewWork.Job.ENGINEER, r) == 0);
+        java.util.Optional<CrewWork.Job> none0 = java.util.Optional.empty(), cook = java.util.Optional.of(CrewWork.Job.COOK), engineer = java.util.Optional.of(CrewWork.Job.ENGINEER), medic = java.util.Optional.of(CrewWork.Job.MEDIC);
+        List<CrewWork.Hand> crew = List.of(new CrewWork.Hand("a", cook, r), new CrewWork.Hand("b", medic, r), new CrewWork.Hand("c", engineer, r), new CrewWork.Hand("d", none0, r));
+        check("a job changes hands", CrewWork.change(crew, 4, CrewWork.Job.COOK, "b") == CrewWork.Change.SWAPS && CrewWork.change(crew, 4, CrewWork.Job.COOK, "c") == CrewWork.Change.RESTS
+                && CrewWork.change(crew, 4, CrewWork.Job.COOK, "d") == CrewWork.Change.RESTS && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "d") == CrewWork.Change.TAKES
+                && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "a") == CrewWork.Change.MOVES);
+        check("one from ashore needs a bunk", CrewWork.change(crew, 4, CrewWork.Job.COOK, "z") == CrewWork.Change.REPLACES && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "z") == CrewWork.Change.FULL
+                && CrewWork.change(crew, 6, CrewWork.Job.COOK, "z") == CrewWork.Change.COMES_RESTS && CrewWork.change(crew, 6, CrewWork.Job.LOADER, "z") == CrewWork.Change.COMES);
         check("hungry is one pip, never none", CrewWork.works(3, false) == 1 && CrewWork.works(3, true) == 3 && CrewWork.works(0, false) == 0);
         boolean more = true, none = CrewWork.mends(0) == 0 && CrewWork.volley(0) == 1 && CrewWork.carries(0) == 0 && CrewWork.fills(0) == 0 && CrewWork.sees(0) == 1 && CrewWork.calls(0) == 0 && CrewWork.heals(0) == 1;
         for (int p = 1; p < 3; p++) more &= CrewWork.mends(p + 1) > CrewWork.mends(p) && CrewWork.volley(p + 1) < CrewWork.volley(p) && CrewWork.carries(p + 1) > CrewWork.carries(p)
@@ -1884,6 +1886,24 @@ public final class ShipyardTests {
                 steps &= was.equals(s);
             }
             check("one step at a time, never through a wall, in a " + h, steps);
+            // The view of the crew screen: inside the rooms, with the whole crew or whoever works in plain sight.
+            List<Rooms.Spot> floor = reach.keySet().stream().filter(s -> CrewPaths.floor(shell, s)).sorted(CrewPaths.ORDER).toList();
+            dev.primordia.core.voyage.ship.CrewShots.Sight sight = (a, b) -> {
+                for (int i = 0; i <= 60; i++) {
+                    Rooms.Piece in = shell.pieces().get(new Rooms.Spot((int) Math.floor(a[0] + (b[0] - a[0]) * i / 60), (int) Math.floor(a[1] + (b[1] - a[1]) * i / 60), (int) Math.floor(a[2] + (b[2] - a[2]) * i / 60)));
+                    if (in != Rooms.Piece.FREE && in != Rooms.Piece.LADDER) return false;
+                }
+                return true;
+            };
+            int many = CrewWork.most(l.shipClass());
+            var group = dev.primordia.core.voyage.ship.CrewShots.gather(floor, shell.all(Rooms.Piece.TABLE)).flatMap(m -> dev.primordia.core.voyage.ship.CrewShots.group(floor, m, many, null, dev.primordia.core.voyage.ship.CrewShots.side(4 / 3.0), sight));
+            check("the whole crew of a " + h + " is in one picture: " + group.map(g -> g.stands().size()) + " of " + many, group.isPresent() && group.get().stands().size() == many);
+            for (CrewWork.Job j : CrewWork.Job.values()) {
+                var piece = CrewPaths.station(shell, j);
+                if (piece.isEmpty()) continue;
+                var work = CrewPaths.beside(shell, floor, piece.get(), List.of()).flatMap(at0 -> dev.primordia.core.voyage.ship.CrewShots.work(floor, at0, piece.get(), sight));
+                check("the " + j + " of a " + h + " is seen at work", work.isPresent());
+            }
         }
     }
 

@@ -100,7 +100,7 @@ public final class Boards {
         List<ShipBoards.Health> crew = new ArrayList<>();
         if (ship.stats().has(RoomKind.SICK_BAY)) {
             List<LivingEntity> aboard = new ArrayList<>(p.serverLevel().getEntitiesOfClass(LivingEntity.class, Interiors.bounds(plot),
-                    c -> !c.isSpectator() && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)));
+                    c -> !c.isSpectator() && !Interiors.mate(c) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)));
             ship.getPassengers().forEach(e -> {
                 if (e instanceof Player r && !r.isSpectator()) aboard.add(r);
             });

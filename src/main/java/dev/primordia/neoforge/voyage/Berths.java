@@ -65,8 +65,8 @@ public final class Berths {
 
     /** How long what is known of a ship's shipmates is good for, in ticks. Every change here forgets it at once. */
     private static final int KNOWN = 60;
-    /** Rows on one page of the screen's list. */
-    public static final int ROWS = 6;
+    /** How many step up at once to be chosen from. */
+    public static final int LINE = 4;
 
     private static final ServerScoped<Map<Integer, Known>> known = ServerScoped.of(HashMap::new); // memory-only: worked out from the notes
     private static final ServerScoped<Map<Integer, Long>> seconds = ServerScoped.of(HashMap::new); // memory-only: the second each plot was last looked after
@@ -160,11 +160,16 @@ public final class Berths {
 
     // ---- what they do -------------------------------------------------------------------------------------------
 
-    /** How well a job is done aboard this ship by a creature, in pips: none if nobody has it, or a player has taken its station. */
+    /** How well a job is done aboard this ship by a creature, in pips: none if nobody has it, a player has taken its station, or no player is aboard. */
     public static int pips(ShipEntity ship, Job job) {
         if (relieved(ship, job)) return 0;
         int plot = ShipTools.record(ship).map(ShipRecord::plot).orElse(0);
-        return plot == 0 ? 0 : mate(ship.getServer(), plot, job).map(Mate::works).orElse(0);
+        return plot == 0 || !manned(ship, plot) ? 0 : mate(ship.getServer(), plot, job).map(Mate::works).orElse(0);
+    }
+
+    /** Whether a player rides this ship or is in its rooms: an empty one's creatures do nothing. */
+    private static boolean manned(ShipEntity ship, int plot) {
+        return ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer) || Interiors.anyone(ship.getServer(), plot);
     }
 
     private static Optional<Mate> mate(MinecraftServer server, int plot, Job job) {
@@ -287,19 +292,31 @@ public final class Berths {
 
     // ---- the screen ---------------------------------------------------------------------------------------------
 
-    /** Opens the shipmates' screen for someone at the Ship's Nest, on a page of who else could come. */
-    static void open(ServerPlayer p, int page) {
+    /** Opens the shipmates' screen for someone at the Ship's Nest. */
+    static void open(ServerPlayer p) {
+        send(p, NOBODY, 0, true);
+    }
+
+    /** Whom the screen lists besides the crew: nobody, whoever could come aboard, or (a job's id) whoever could do that job. */
+    public static final String NOBODY = "", ANYONE = "any";
+
+    /** Sends what the screen shows. {@code rooms}: with the floors and the stations too, which only a screen that opens needs. */
+    private static void send(ServerPlayer p, String list, int page, boolean rooms) {
         int plot = Interiors.plotOf(p);
         Optional<ShipRecord> r = Interiors.record(p.server, plot);
         if (r.isEmpty() || BoardRules.hostilePlot(plot)) return;
         ShipEntity ship = Interiors.body(p.server, plot).orElse(null);
         List<Job> open = open(r.get());
+        List<Mate> mates = mates(p.server, plot);
         CompoundTag t = new CompoundTag();
+        t.putString("Ship", r.get().design().name());
         t.putInt("Places", places(r.get()));
+        t.putInt("Open", open.stream().mapToInt(j -> 1 << j.ordinal()).sum());
+        t.putInt("Food", Voyage.Data.get(p.server).rooms(plot).larder().stream().mapToInt(s -> plain(s) ? s.getCount() : 0).sum());
         boolean may = Hangars.mayCrew(p.server, p.getUUID(), r.get().owner());
         t.putBoolean("May", may);
         ListTag crew = new ListTag();
-        for (Mate m : mates(p.server, plot)) {
+        for (Mate m : mates) {
             CompoundTag e = row(m.id, m.name, m.body, m.job, m.pips);
             e.putBoolean("Hungry", !m.fed);
             e.putBoolean("Relieved", ship != null && m.job.filter(j -> relieved(ship, j)).isPresent());
@@ -308,15 +325,32 @@ public final class Berths {
             crew.add(e);
         }
         t.put("Crew", crew);
-        List<Could> could = may ? could(p, plot, open) : List.of();
-        int pages = Math.max(1, (could.size() + ROWS - 1) / ROWS), at = Math.max(0, Math.min(pages - 1, page));
-        t.putInt("Page", at);
-        t.putInt("Pages", pages);
-        ListTag list = new ListTag();
-        for (Could c : could.subList(Math.min(could.size(), at * ROWS), Math.min(could.size(), (at + 1) * ROWS)))
-            list.add(row(c.id, c.seen.name, c.seen.body, c.best, c.best.map(j -> CrewWork.pips(j, c.seen.ratings)).orElse(0)));
-        t.put("Could", list);
+        if (rooms) t.put("Rooms", AboardBodies.rooms(p.serverLevel(), plot));
+        Optional<Job> job = Job.byId(list).filter(open::contains);
+        if (may && (job.isPresent() || list.equals(ANYONE))) {
+            List<Could> could = could(p, plot, open);
+            List<CompoundTag> rows = new ArrayList<>();
+            if (job.isEmpty()) for (Could c : could) rows.add(row(c.id, c.seen.name, c.seen.body, c.best, c.best.map(j -> CrewWork.pips(j, c.seen.ratings)).orElse(0)));
+            else {
+                for (Mate m : mates) if (m.job.filter(j -> j == job.get()).isEmpty()) rows.add(row(m.id, m.name, m.body, m.job, CrewWork.pips(job.get(), m.ratings)));
+                for (Could c : could) rows.add(row(c.id, c.seen.name, c.seen.body, Optional.empty(), CrewWork.pips(job.get(), c.seen.ratings)));
+                rows.removeIf(e -> e.getInt("Pips") == 0);
+                rows.sort(Comparator.comparingInt(e -> -e.getInt("Pips"))); // equals stay: the crew before those ashore
+                for (CompoundTag e : rows) e.putString("How", CrewWork.change(crewOf(mates), places(r.get()), job.get(), e.getUUID("Id").toString()).name().toLowerCase(java.util.Locale.ROOT));
+            }
+            int pages = Math.max(1, (rows.size() + LINE - 1) / LINE), at = Math.floorMod(page, pages);
+            ListTag some = new ListTag();
+            some.addAll(rows.subList(Math.min(rows.size(), at * LINE), Math.min(rows.size(), (at + 1) * LINE)));
+            t.put("Could", some);
+            t.putInt("Page", at);
+            t.putInt("Pages", pages);
+        }
+        t.putString("List", job.map(Job::id).orElse(may && list.equals(ANYONE) ? ANYONE : NOBODY));
         Net.send(p, new VoyagePayloads.Shipmates(t));
+    }
+
+    private static List<CrewWork.Hand> crewOf(List<Mate> mates) {
+        return mates.stream().map(m -> new CrewWork.Hand(m.id.toString(), m.job, m.ratings)).toList();
     }
 
     private static CompoundTag row(UUID id, String name, Genome body, Optional<Job> job, int pips) {
@@ -364,19 +398,19 @@ public final class Berths {
                 c -> c.isAlive() && !c.isDowned() && !c.isBaby() && c.isTame() && c.isOwnedBy(p) && c.groupOwner().isEmpty() && c.order().inPack() && !c.isVehicle() && !c.isPassenger());
     }
 
-    /** Something done on the screen: who comes aboard, another job, who goes home, another page. Refusals are told; the screen is sent again either way. */
+    /** Something done on the screen: one comes aboard, is given a job (the list's) or goes home, or others are to step up. Refusals are told; the screen is sent again either way. */
     static void act(ServerPlayer p, VoyagePayloads.MateAct msg) {
         int plot = Interiors.plotOf(p);
         Optional<ShipRecord> r = Interiors.record(p.server, plot);
         if (r.isEmpty() || BoardRules.hostilePlot(plot) || !p.isAlive() || p.isSpectator()) return;
         String no = switch (msg.act()) {
             case "add" -> add(p, plot, r.get(), msg.who());
-            case "job" -> job(p, plot, r.get(), msg.who());
+            case "give" -> Job.byId(msg.list()).map(j -> give(p, plot, r.get(), msg.who(), j)).orElse(null);
             case "home" -> home(p, plot, r.get(), msg.who());
             default -> null;
         };
         if (no != null) Notify.bar(p, Notify.Tone.DANGER, no);
-        open(p, msg.page());
+        send(p, msg.act().equals("list") ? msg.list() : NOBODY, msg.page(), false);
     }
 
     private static String add(ServerPlayer p, int plot, ShipRecord r, UUID id) {
@@ -400,21 +434,38 @@ public final class Berths {
         d.rooms.forEach((n, there) -> {
             if (there.berths.removeIf(b -> b.id().equals(id))) forget(n);
         });
-        d.rooms(plot).berths.add(new RoomStore.Berth(id, p.getUUID(), CrewWork.best(free, s.get().ratings).map(Job::id).orElse(""), day(p.server)));
+        d.rooms(plot).berths.add(new RoomStore.Berth(id, p.getUUID(), CrewWork.best(free, s.get().ratings).map(Job::id).orElse(""), day(p.server) - 1)); // its first meal is from this ship's Larder
         changed(p.server, plot, d);
         return null;
     }
 
-    private static String job(ServerPlayer p, int plot, ShipRecord r, UUID id) {
+    /** Gives a creature a job, from ashore too. Whoever had it takes the other's job, rests, or goes home for the bunk ({@link CrewWork#change}). */
+    private static String give(ServerPlayer p, int plot, ShipRecord r, UUID id, Job job) {
         if (!Hangars.mayCrew(p.server, p.getUUID(), r.owner())) return "voyage.mate.not_yours";
         List<Mate> mates = mates(p.server, plot);
-        Mate m = mates.stream().filter(x -> x.id.equals(id)).findFirst().orElse(null);
-        if (m == null) return "voyage.mate.away";
-        Set<Job> taken = EnumSet.noneOf(Job.class);
-        mates.forEach(x -> x.job.ifPresent(taken::add));
+        Mate m = mates.stream().filter(x -> x.id.equals(id)).findFirst().orElse(null), had = mates.stream().filter(x -> x.job.filter(j -> j == job).isPresent()).findFirst().orElse(null);
+        if (!open(r).contains(job) || had != null && had.id.equals(id) || m != null && CrewWork.pips(job, m.ratings) == 0) return "voyage.mate.away";
+        CrewWork.Change change = CrewWork.change(crewOf(mates), places(r), job, id.toString());
+        if (change == CrewWork.Change.FULL) return "voyage.mate.full";
         Voyage.Data d = Voyage.Data.get(p.server);
-        String next = CrewWork.next(m.job, open(r), taken, m.ratings).map(Job::id).orElse("");
-        d.rooms(plot).berths.replaceAll(b -> b.id().equals(id) ? new RoomStore.Berth(id, b.owner(), next, b.fed()) : b);
+        List<RoomStore.Berth> berths = d.rooms(plot).berths;
+        if (m == null) {
+            // One from ashore that can't do it stays there, and so does whoever is asked for by someone else's screen.
+            if (could(p, plot, open(r)).stream().noneMatch(c -> c.id.equals(id) && CrewWork.pips(job, c.seen.ratings) > 0)) return "voyage.mate.away";
+            RoomStore.Berth gone = change == CrewWork.Change.REPLACES ? berths.stream().filter(b -> b.id().equals(had.id)).findFirst().orElse(null) : null;
+            if (gone != null) {
+                String no = home(p, plot, r, had.id);
+                if (no != null) return no;
+            }
+            String no = add(p, plot, r, id);
+            if (no != null) {
+                if (gone != null) berths.add(gone);
+                changed(p.server, plot, d);
+                return no;
+            }
+        }
+        String others = change == CrewWork.Change.SWAPS ? m.job.map(Job::id).orElse("") : "";
+        berths.replaceAll(b -> b.id().equals(id) ? new RoomStore.Berth(id, b.owner(), job.id(), b.fed()) : had != null && b.id().equals(had.id) ? new RoomStore.Berth(b.id(), b.owner(), others, b.fed()) : b);
         changed(p.server, plot, d);
         return null;
     }
@@ -462,9 +513,15 @@ public final class Berths {
         changed(server, plot, d);
     }
 
-    /** As if each had last eaten the day before. */
-    public static void forTestsHungry(MinecraftServer server, int plot) {
-        Voyage.Data.get(server).rooms(plot).berths.replaceAll(b -> new RoomStore.Berth(b.id(), b.owner(), b.job(), day(server) - 1));
+    /** Gives one a job as the screen does, from ashore too. */
+    public static Optional<String> forTestsGive(ServerPlayer p, UUID id, Job job) {
+        int plot = Interiors.plotOf(p);
+        return Optional.ofNullable(give(p, plot, Interiors.record(p.server, plot).orElseThrow(), id, job));
+    }
+
+    /** As if each had eaten today, or last the day before. */
+    public static void forTestsFed(MinecraftServer server, int plot, boolean fed) {
+        Voyage.Data.get(server).rooms(plot).berths.replaceAll(b -> new RoomStore.Berth(b.id(), b.owner(), b.job(), day(server) - (fed ? 0 : 1)));
         forget(plot);
     }
 

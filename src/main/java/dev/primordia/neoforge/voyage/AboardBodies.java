@@ -2,6 +2,7 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.anim.Activity;
 import dev.primordia.core.voyage.ship.CrewPaths;
+import dev.primordia.core.voyage.ship.CrewShots;
 import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.CrewWork.Hour;
 import dev.primordia.core.voyage.ship.CrewWork.Job;
@@ -12,6 +13,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -91,6 +93,37 @@ public final class AboardBodies {
                 level.addFreshEntity(b);
             }
         }
+    }
+
+    private static boolean clear(ServerLevel level, int plot, Rooms.Spot s) {
+        BlockPos at = Interiors.place(plot, s);
+        BlockState there = level.getBlockState(at);
+        if (there.isAir() || there.getBlock() instanceof DoorBlock || Interiors.isShell(there)) return true;
+        VoxelShape shape = there.getCollisionShape(level, at);
+        return shape.isEmpty() || shape.max(Direction.Axis.Y) <= 0.13;
+    }
+
+    /** Most floor places the screen is told of: the nearest to where the crew gathers. */
+    private static final int FLOOR = 900;
+
+    /** Where things are, for the view of the shipmates' screen: every floor place that can be walked to, where the crew gathers, and for each job where it is done and where one stands for it. */
+    static CompoundTag rooms(ServerLevel level, int plot) {
+        CompoundTag t = new CompoundTag();
+        Rooms.Shell shell = Interiors.shellOf(level.getServer(), plot);
+        if (shell.entry() == null) return t;
+        Rooms.Spot door = new Rooms.Spot(Mth.floor(shell.entry().x()), Mth.floor(shell.entry().y()), Mth.floor(shell.entry().z()));
+        List<Rooms.Spot> floor = CrewPaths.from(shell, door, s -> clear(level, plot, s)).keySet().stream().filter(s -> CrewPaths.floor(shell, s) && clear(level, plot, s)).sorted(CrewPaths.ORDER).toList();
+        Rooms.Spot middle = CrewShots.gather(floor, shell.all(Rooms.Piece.TABLE)).orElse(null);
+        if (middle == null) return t;
+        t.putLong("Gather", Interiors.place(plot, middle).asLong());
+        t.putLongArray("Floor", floor.stream().sorted(java.util.Comparator.comparingInt((Rooms.Spot s) -> Math.abs(s.x() - middle.x()) + 4 * Math.abs(s.y() - middle.y()) + Math.abs(s.z() - middle.z())))
+                .limit(FLOOR).mapToLong(s -> Interiors.place(plot, s).asLong()).toArray());
+        List<Rooms.Spot> taken = new ArrayList<>();
+        for (Job j : Job.values()) CrewPaths.station(shell, j).ifPresent(piece -> CrewPaths.beside(shell, floor, piece, taken).ifPresent(at -> {
+            taken.add(at);
+            t.putLongArray(j.id(), new long[]{Interiors.place(plot, piece).asLong(), Interiors.place(plot, at).asLong()});
+        }));
+        return t;
     }
 
     /** One of them has its meal. */
@@ -205,11 +238,7 @@ public final class AboardBodies {
 
         /** Whether nothing of a player's stands in a place: it walks over a carpet and through a door, and round the rest. */
         private boolean clear(ServerLevel level, Rooms.Spot s) {
-            BlockPos at = Interiors.place(plot, s);
-            BlockState there = level.getBlockState(at);
-            if (there.isAir() || there.getBlock() instanceof DoorBlock || Interiors.isShell(there)) return true;
-            VoxelShape shape = there.getCollisionShape(level, at);
-            return shape.isEmpty() || shape.max(Direction.Axis.Y) <= 0.13;
+            return AboardBodies.clear(level, plot, s);
         }
 
         /** One tick (server). */

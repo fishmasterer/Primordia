@@ -1,34 +1,28 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
-import dev.primordia.core.voyage.ship.PowerSystem;
+import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.nest.CreatureStorage;
-import dev.primordia.neoforge.voyage.AboardBodies;
 import dev.primordia.neoforge.voyage.Berths;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** {@code -Pshots=mates}: creatures that crew a ship: their screen, each at its station, one asleep, and what they do when the ship is hit. */
+/** {@code -Pshots=mates}: the screen of the creatures that crew a ship, page by page, also in the smallest window. */
 final class MatesShots {
     private MatesShots() {}
 
@@ -50,68 +44,43 @@ final class MatesShots {
                 LogUtils.getLogger().error("Shots: shipmates", e);
             }
         });
-        int t = tick < 153 ? tick : tick < 453 ? -1 : tick - 300; // after the screen they get to where they work
-        switch (t) {
-            case 40 -> on.accept(MatesShots::build);
-            case 120 -> on.accept(p -> Interiors.forTestsUse(p, Rooms.Piece.NEST));
-            case 150 -> DevShots.shot(mc, "mates-screen");
-            case 152 -> mc.setScreen(null);
-            case 155 -> on.accept(p -> see(p, "cook"));
-            case 185 -> DevShots.shot(mc, "mates-cook");
-            case 190 -> on.accept(p -> see(p, "medic"));
-            case 220 -> DevShots.shot(mc, "mates-medic");
-            case 225 -> on.accept(p -> see(p, "lookout"));
-            case 255 -> DevShots.shot(mc, "mates-lookout");
-            case 260 -> on.accept(p -> {
-                p.server.overworld().setDayTime(18000);
-                Berths.forTestsSecond(p.server, plot);
-            });
-            case 640 -> on.accept(p -> see(p, "cook"));
-            case 670 -> DevShots.shot(mc, "mates-asleep");
-            case 675 -> on.accept(p -> {
-                ship.knock(PowerSystem.ENGINES);
-                ship.forTestsHit();
-                Berths.forTestsSecond(p.server, plot);
-                see(p, "engineer");
-            });
-            case 690 -> DevShots.shot(mc, "mates-run");
-            case 790 -> on.accept(p -> see(p, "engineer"));
-            case 815 -> DevShots.shot(mc, "mates-engineer");
-            case 830 -> mc.stop();
-            default -> {}
+        if (tick == 30) window(mc, 1708, 960);
+        if (tick == 40) on.accept(MatesShots::build);
+        if (tick == 140) on.accept(p -> Interiors.forTestsUse(p, Rooms.Piece.NEST));
+        if (mc.screen instanceof ShipmatesScreen s) {
+            page(mc, s, tick - 160, "");
+            if (tick == 600) window(mc, 640, 480);
+            page(mc, s, tick - 620, "-small");
         }
+        if (tick == 1080) mc.stop();
     }
 
-    /** Stands where the one with this job is seen, looking at it. */
-    private static void see(ServerPlayer p, String job) {
-        UUID id = Berths.mates(p.server, plot).stream().filter(m -> m.job().filter(j -> j.id().equals(job)).isPresent()).findFirst().orElseThrow().id();
-        CreatureEntity b = AboardBodies.forTestsIn(plot).stream().filter(x -> x.aboard().forTestsId().equals(id)).findFirst().orElseThrow();
-        LogUtils.getLogger().info("Shots: {} at {}: {}", job, b.position(), b.aboard().forTestsSays());
-        ServerLevel in = p.serverLevel();
-        Vec3 at = b.position().add(0, 0.8, 0), best = at.add(2, 1, 0);
-        double score = -1;
-        for (int a = 0; a < 48; a++) for (double r = 1.8; r < 5; r += 0.4) {
-            Vec3 eye = at.add(Math.cos(a * Math.PI / 24) * r, 0.8, Math.sin(a * Math.PI / 24) * r);
-            if (!in.getBlockState(net.minecraft.core.BlockPos.containing(eye)).isAir()
-                    || b.getBoundingBox().inflate(0.4).contains(eye) || !clear(in, p, eye, at.add(0.5, 0, 0)) || !clear(in, p, eye, at.add(-0.5, 0, 0)) || !clear(in, p, eye, at.add(0, 0, 0.5)) || !clear(in, p, eye, at.add(0, 0, -0.5))
-                    || in.clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) continue;
-            double front = eye.subtract(at).normalize().dot(Vec3.directionFromRotation(0, b.getYRot() + 60));
-            double s = 4 - Math.abs(r - 3.2) + front;
-            if (s > score) {
-                score = s;
-                best = eye;
+    private static void window(Minecraft mc, int wide, int high) {
+        mc.getWindow().setWindowed(wide, high);
+        mc.options.guiScale().set(2);
+        mc.resizeDisplay();
+    }
+
+    /** Every page in turn, 40 ticks each. */
+    private static void page(Minecraft mc, ShipmatesScreen s, int t, String size) {
+        CrewWork.Job[] all = CrewWork.Job.values();
+        if (t < 0 || t >= 40 * (all.length + 4)) return;
+        int n = t / 40;
+        if (t % 40 == 0) {
+            if (n == 0) s.show(null);
+            else if (n <= all.length) s.show(all[n - 1]);
+            else if (n <= all.length + 2) {
+                s.show(n == all.length + 1 ? CrewWork.Job.COOK : CrewWork.Job.LOOKOUT);
+                s.choose(0);
             }
+            else s.show(null);
         }
-        Vec3 to = at.subtract(best);
-        p.teleportTo(in, best.x, best.y - p.getEyeHeight(), best.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
-    }
-
-    private static boolean clear(ServerLevel in, ServerPlayer p, Vec3 from, Vec3 to) {
-        return in.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
+        if (t % 40 == 32) DevShots.shot(mc, "crew-" + (n == 0 ? "all" : n <= all.length ? all[n - 1].id() : n == all.length + 1 ? "choose-cook" : n == all.length + 2 ? "choose-lookout" : "again") + size);
     }
 
     private static void build(ServerPlayer p) {
         p.server.overworld().setDayTime(6000);
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // the world is used again, and a spectator changes nothing
         ShipLayout l = ShipLayout.decode("m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
                 + "great_reactor=211;wing=9124,512;great_hold=112,312;quarters=212;galley=213;sick_bay=214;bunk_room=215,216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234;docking_collar=0144").orElseThrow();
         ship = ShipTools.forTestsShip(p, p.server.overworld(), p.blockPosition().offset(6, 0, 6), l.withName("Curlew"));
@@ -133,7 +102,6 @@ final class MatesShots {
         String[] jobs = {"cook", "medic", "engineer", "lookout", "gunner", "loader"};
         for (int i = 0; i < CREW.size(); i++) Berths.forTestsJob(p.server, plot, CREW.get(i), "");
         for (int i = 0; i < CREW.size(); i++) Berths.forTestsJob(p.server, plot, CREW.get(i), jobs[i % jobs.length]);
-        p.setGameMode(GameType.SPECTATOR);
         for (var m : Berths.mates(p.server, plot)) LogUtils.getLogger().info("Shots: {} is {} with {}", m.name(), m.job(), m.pips());
     }
 }

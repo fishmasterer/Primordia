@@ -256,7 +256,7 @@ public final class Prompts {
     private static void greet(ServerPlayer p, int[] c) {
         if (retired(p, Prompt.GREET)) return;
         boolean near = !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(InstinctPrompts.GREET_RANGE),
-                w -> !w.isTame() && w.genome().isPresent() && w.getTarget() != p && !w.isApex() && !w.isDowned()
+                w -> !w.isTame() && w.aboard() == null && w.genome().isPresent() && w.getTarget() != p && !w.isApex() && !w.isDowned()
                         && !dev.primordia.neoforge.civ.influence.Visitors.isVisitor(w) && !dev.primordia.neoforge.civ.war.Armies.madeHere(w)).isEmpty();
         c[0] = near ? c[0] + 1 : 0;
         if (InstinctPrompts.greetStuck(c[0], Social.inStance(p), everBefriended(p))) show(p, Prompt.GREET);
@@ -272,7 +272,7 @@ public final class Prompts {
         if (retired(p, Prompt.STEALTH) || !can) { c[1] = 0; return; }
         boolean prey = p.isShiftKeyDown() && !dev.primordia.neoforge.form.Stealth.isHidden(p)
                 && !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(InstinctPrompts.STEALTH_PREY_RANGE),
-                w -> !w.isTame() && w.genome().isPresent()).isEmpty();
+                w -> !w.isTame() && w.aboard() == null && w.genome().isPresent()).isEmpty();
         c[1] = prey ? c[1] + 10 : 0;
         if (c[1] >= InstinctPrompts.STEALTH_TICKS) show(p, Prompt.STEALTH);
     }

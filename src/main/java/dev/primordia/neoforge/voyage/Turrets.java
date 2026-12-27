@@ -59,11 +59,11 @@ public final class Turrets {
         if (ship instanceof Voids.CorsairEntity || ship.crippled() || !ship.isAlive()) return;
         long now = level.getGameTime();
         if (now < ship.turretsReady || (now + ship.getId()) % 5 != 0) return;
-        volley(level, ship, now);
+        volley(level, ship, now, (now + ship.getId()) % 20 == 0);
     }
 
-    /** The turrets fire now, if they can. Whether they did. */
-    private static boolean volley(ServerLevel level, ShipEntity ship, long now) {
+    /** The turrets fire now, if they can. Whether they did. {@code look}: a creature at the guns looks round for a foe now. */
+    private static boolean volley(ServerLevel level, ShipEntity ship, long now, boolean look) {
         // Someone must be at the helm or the gunner's seat: an empty ship's turrets are still.
         ServerPlayer gunner = null, pilot = ship.getControllingPassenger() instanceof ServerPlayer sp ? sp : null;
         for (Entity e : ship.getPassengers()) if (e instanceof ServerPlayer sp && ship.seatOf(sp) == BeltRules.GUNNER && BeltRules.GUNNER != ship.stationSeat() && ship.works(BeltRules.GUNNER) && sp != pilot) gunner = sp;
@@ -71,9 +71,9 @@ public final class Turrets {
         if (by == null) return false;
         if (ship.power().of(PowerSystem.WEAPONS) > 0 && ship.running().of(PowerSystem.WEAPONS) == 0) return false; // its weapons have no power
         Optional<LivingEntity> mark = target(level, ship, by, gunner, now);
-        // With nobody at the guns and nothing marked, a creature that is the gunner fires back, slower than a player's turrets.
+        // With nobody at the guns and nothing marked, a creature that is the gunner looks once a second for whom to fire back at.
         double slow = 1;
-        int mate = mark.isEmpty() && gunner == null ? Berths.pips(ship, CrewWork.Job.GUNNER) : 0;
+        int mate = mark.isEmpty() && gunner == null && look ? Berths.pips(ship, CrewWork.Job.GUNNER) : 0;
         if (mate > 0) {
             mark = Berths.foe(level, ship, by, mounts(ship).stream().mapToDouble(m -> m.gun().numbers().range()).max().orElse(0));
             slow = CrewWork.volley(mate);
@@ -127,7 +127,7 @@ public final class Turrets {
     /** The turrets fire at once, ready or not. Whether they did. */
     public static boolean forTestsVolley(ShipEntity ship) {
         ship.turretsReady = 0;
-        return !(ship instanceof Voids.CorsairEntity) && !ship.crippled() && volley((ServerLevel) ship.level(), ship, ship.level().getGameTime());
+        return !(ship instanceof Voids.CorsairEntity) && !ship.crippled() && volley((ServerLevel) ship.level(), ship, ship.level().getGameTime(), true);
     }
 
     /** As if the mark were older than {@link Combat#MARK_TICKS}. */

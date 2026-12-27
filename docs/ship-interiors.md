@@ -142,8 +142,20 @@ Galley, a Bunk room and a Workshop in that order, each put where it can be walke
 ### Shipmates
 
 Two to six of a player's own creatures crew the ship (`CrewWork`, pure; `Berths`; `AboardBodies`): one to a bunk, up to 2, 4 or 6 by the
-ship's class. Use the Ship's Nest in the Quarters to bring one aboard, change its job or send it home (`ShipmatesScreen`). They never fly,
-trade or explore, and a player at a station always takes the place of the creature there.
+ship's class. They never fly, trade or explore, and a player at a station always takes the place of the creature there.
+
+**The screen** (`ShipmatesScreen`, opened at the Ship's Nest in the Quarters) is the ship's own rooms with small words over them and no
+panel. Sky picked it from drawings (27 Dec 2026). It uses the Totem's camera (`CampView`, `docs/tribe-screens.md`).
+
+| Page | What it looks at | What is there to do |
+| --- | --- | --- |
+| Crew | everyone at the longest table, or where the floor is widest | pick one, see it work, send it home, bring one aboard |
+| Each of the six jobs | whoever does it, where it is done; what the ship lacks if it can't be done | choose one, or another |
+| Choosing | the four best for the job of the rest of the crew and of your own ashore step up; Others brings the next four | pick one. The words say what becomes of whoever had the job (`CrewWork.change`): they trade, it rests, or it goes home for the bunk |
+
+`CrewShots` (pure) finds the view: always from a floor somebody could stand on, with everybody in plain sight, as `ShipyardTests.shipmates`
+checks for every starter ship. The server sends the floors once, as the screen opens. The likenesses and the pack are left out of the picture,
+and one too large for the rooms is shown as large as they take. `-Pshots=mates` takes every page, also in the smallest window.
 
 **How it is saved.** One that comes aboard goes into its owner's storage (`CreatureStorage`) as at any Nest and stays there. The ship keeps
 only a note (`RoomStore.Berth`): which creature, whose, its job and the day it last ate. A note counts only while that creature is in that
@@ -159,7 +171,7 @@ storage. So a ship can't lose, hurt or double one, and an old save has no notes 
 | Medic | Healer | Medic's Station; needs a Sick bay | the Sick bay mends 1.25, 1.5 and 1.75 health at a time |
 
 One creature has each job. A creature is as good at it as at the same work at a Nest, long service there included (`docs/nest.md`).
-Each eats one plain meal from the Larder on a day someone is aboard. A hungry one works as if it had one pip, and nothing worse.
+Each eats one plain meal from the Larder on a day someone is aboard, and one that has just come too. A hungry one works as if it had one pip, and nothing worse.
 
 **What walks the rooms** is a likeness, there only while a player is inside. It is never saved, can't be hurt, led, pushed or carried, and Use
 says who it is. In the morning they stand at the stove, by day at their stations, in the evening by a bench, a table or a window, at night by
@@ -188,7 +200,7 @@ may do all five.
 | Rebuild | only me | change the ship in the Shipyard |
 | Furnish | team | place and break in the rooms' free space, open chests placed there, open a Locker, use the Larder, lay things on tables |
 | Hold | only me | open the ship's hold, at its block, at a locker on the wall or from outside |
-| Crew | team | berth creatures of their own aboard and set the crew's jobs (comes with the crew, brief R3) |
+| Crew | team | berth creatures of their own aboard and set the crew's jobs |
 
 Ships from before these rights were saved get Team for Furnish and Crew. **Lock furnishing** turns furnishing off for everyone
 but the owner, whatever Furnish says. It leaves the Hold right as it is. Someone without the right who tries is told so once for each ship. The last 200 blocks placed

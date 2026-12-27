@@ -148,11 +148,11 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, job, home or page, and the page of the list shown. */
-    public record MateAct(String act, java.util.UUID who, int page) implements CustomPacketPayload {
+    /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, give, home or list, whom to list (a job's id, or {@link Berths#ANYONE}) and the page of them. */
+    public record MateAct(String act, java.util.UUID who, String list, int page) implements CustomPacketPayload {
         public static final Type<MateAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmate_act"));
         public static final StreamCodec<ByteBuf, MateAct> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(16), MateAct::act,
-                net.minecraft.core.UUIDUtil.STREAM_CODEC, MateAct::who, ByteBufCodecs.VAR_INT, MateAct::page, MateAct::new);
+                net.minecraft.core.UUIDUtil.STREAM_CODEC, MateAct::who, ByteBufCodecs.stringUtf8(16), MateAct::list, ByteBufCodecs.VAR_INT, MateAct::page, MateAct::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

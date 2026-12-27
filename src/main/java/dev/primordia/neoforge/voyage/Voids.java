@@ -625,9 +625,9 @@ public final class Voids {
             return corsair() || p != null && EmpireFleets.fights(this, p);
         }
 
-        /** Whether it is after this very ship: it hunts its pilot, or goes for it as a ship under escort. */
+        /** Whether it is after this very ship: it hunts its pilot, or goes for it as a ship under escort. Not one that was calmed, gave up or lies adrift. */
         boolean hunts(ShipEntity ship, ServerPlayer pilot) {
-            return pilot.getUUID().equals(prey) || ship.getUUID().equals(quarry);
+            return !ShipPowers.calm(this) && !gaveUp && !adrift() && (pilot.getUUID().equals(prey) || ship.getUUID().equals(quarry));
         }
 
         /** Once a second for an empire's ship: the nearest ship it has a quarrel with, a pilot's or one of their fleet. */

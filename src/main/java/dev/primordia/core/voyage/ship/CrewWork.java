@@ -92,13 +92,26 @@ public final class CrewWork {
         return Optional.ofNullable(best);
     }
 
-    /** The job after this one that the creature can do and nobody else has; none, for off duty, once after the last. */
-    public static Optional<Job> next(Optional<Job> now, List<Job> open, Collection<Job> taken, Map<String, NestRoles.Rating> ratings) {
-        for (int i = now.map(j -> j.ordinal() + 1).orElse(0); i < Job.values().length; i++) {
-            Job j = Job.values()[i];
-            if (open.contains(j) && !taken.contains(j) && pips(j, ratings) > 0) return Optional.of(j);
-        }
-        return Optional.empty();
+    /** One that crews the ship, as far as handing out jobs goes. */
+    public record Hand(String id, Optional<Job> job, Map<String, NestRoles.Rating> ratings) {}
+
+    /** What becomes of the others when a creature is given a job. */
+    public enum Change {
+        /** It is aboard without a job, or leaves its own, and nobody has this one. */
+        TAKES, MOVES,
+        /** It is aboard, and whoever has the job takes its job, or can't do that and rests. */
+        SWAPS, RESTS,
+        /** It comes from ashore: nobody has the job, whoever has it rests, or whoever has it goes home so that there is a bunk. */
+        COMES, COMES_RESTS, REPLACES,
+        /** It comes from ashore for a job nobody has, and there is no bunk. */
+        FULL
+    }
+
+    public static Change change(List<Hand> crew, int places, Job job, String id) {
+        Hand in = crew.stream().filter(h -> h.id.equals(id)).findFirst().orElse(null), had = crew.stream().filter(h -> h.job.equals(Optional.of(job))).findFirst().orElse(null);
+        if (in == null) return crew.size() < places ? had == null ? Change.COMES : Change.COMES_RESTS : had == null ? Change.FULL : Change.REPLACES;
+        if (had == null) return in.job.isEmpty() ? Change.TAKES : Change.MOVES;
+        return in.job.isPresent() && pips(in.job.get(), had.ratings) > 0 ? Change.SWAPS : Change.RESTS;
     }
 
     /** What a creature works at: its pips, or one when it had nothing to eat today. It never does worse than that. */
