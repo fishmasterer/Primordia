@@ -206,7 +206,7 @@ public final class Caravans {
 
     /** Whether a city lets a caravan in: not one under siege, or at odds with its owner's. */
     public static boolean open(MinecraftServer server, RivalCity owner, RivalCity c) {
-        return owns(server, c) && c.dim().equals(owner.dim()) && Sieges.on(server, c.id()).isEmpty() && (c.id().equals(owner.id()) || !Dealings.atWar(server, owner, c) && !Demands.embargoed(server, owner, c));
+        return owns(server, c) && c.dim().equals(owner.dim()) && Sieges.on(server, c.id()).isEmpty() && dev.primordia.neoforge.civ.war.LordSieges.on(server, c.id()).isEmpty() && (c.id().equals(owner.id()) || !Dealings.atWar(server, owner, c) && !Demands.embargoed(server, owner, c));
     }
 
     /** The same for this caravan, which may be a player's. */

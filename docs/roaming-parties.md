@@ -38,6 +38,7 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 | Defend | Raiders are on the road to a city of their ruler's and the lord can be there before them: 4.5 for the ruler's own city, else 3.5, times the lord's strength over the raiders' (up to 2) | |
 | Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 10 while they are in sight, else 5 and less the staler the sighting; down to half if the lord is slower than they run. Given up after 90 seconds of chasing | |
 | Escort | Their city's traders are out on a road that had trouble in the last 2 days: 3.5 | |
+| Garrison | A city of their ruler's has far fewer troops than it should and the lord more than half of theirs: up to 8 for an empty one, falling fast with each troop that is there (`LordSiegeRules.leave`). They leave a fair share, at least 8 stay with them | |
 | Home | After 4 days out: 5, and 1 more each day | |
 | Patrol | Always: 1, plus 0.5 for each day since the road was last walked (up to 4), plus 1 if it had trouble. Halved for each other lord walking it already | lowest |
 
@@ -51,7 +52,7 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 - **Raiders.** When a city's raiders (`docs/rivals-act.md`) arrive and a lord of the victim's ruler stands within 80 blocks of its
   wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
 
-In a war a lord also hunts enemy lords, raids enemy cities and runs home from the stronger: `docs/wars.md`.
+In a war a lord also hunts enemy lords, raids or besieges enemy cities and runs home from the stronger: `docs/wars.md`.
 
 ## What robbers do
 

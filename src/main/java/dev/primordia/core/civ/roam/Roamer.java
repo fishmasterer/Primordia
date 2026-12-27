@@ -52,7 +52,11 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         /** A caravan goes to a city to trade. */
         TRADE,
         /** A lord goes to raid a city of a side theirs is at war with. */
-        RAID;
+        RAID,
+        /** A lord goes to besiege such a city, or stands before it. */
+        BESIEGE,
+        /** A lord takes troops to a city of their ruler's that has too few. */
+        GARRISON;
 
         public static Optional<Goal> byId(String id) {
             for (Goal g : values()) if (g.name().equalsIgnoreCase(id)) return Optional.of(g);
