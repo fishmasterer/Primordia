@@ -36,12 +36,17 @@ import java.util.Optional;
 public class TestMenuScreen extends Screen {
     static final int GOLD = 0xFFF0D08C, LIT = 0xFFFFE29A, SOFT = 0xFFD9C9A4, DIM = 0xFFA08A6C, WHITE = 0xFFFFFAEA, EXPECT = 0xFF9FE6D6, OK = 0xFF8FE07C, BAD = 0xFFFF8A6A;
     private static final int INK = 0xFF33200F, LINE = 0xFF140D0B, RULE = 0x59C8B18A;
-    private static final int ROW = 12, TEXT = 10, BUTTON = 14, TOP = 25;
+    private static final int TEXT = 10, BUTTON = 14, TOP = 25;
     private static final String TRY = "primordia test try ", REPORT = "primordia report", AGAIN = "Click again";
     /** What the buttons along the bottom are called where there is little room. */
     private static final Map<String, String> SHORT = Map.of("God mode", "God", "Heal all", "Heal", "Next dawn", "Dawn", "Finish builds", "Finish");
-    /** What a tool's page says over its buttons. */
-    private static final String TOOL = "Press one and it comes to you. If it needs a town or a tribe, you get one first.";
+    /** What a tool's page says over its buttons, by its title. */
+    private static final Map<String, String> TOOLS = Map.of("Jump to a stage", "Press one and you are there, with what that stage starts with.",
+            "Bosses and raids", "Press one and it comes to you. If it needs a town or a tribe, you get one first.",
+            "Go somewhere", "Press one and you are taken there. If it needs a town, you get one first.",
+            "Change your town", "Press one and your town changes. Without a town, a size gives you one.",
+            "Give me things", "Press one and it is yours.", "Time and weather", "Night and the next dawn are at the bottom.",
+            "Numbers on screen", "What the game counts, for a closer look. Press one again to hide it.");
 
     /** Kept between openings, so testing goes on where it left off: the test or tool that is shown, the open group, and the search. */
     private static String chosen = "", open = "", search = "";
@@ -50,6 +55,8 @@ public class TestMenuScreen extends Screen {
     private TestMenuPayload menu;
     private EditBox box;
     private int scroll, tall, listTall;
+    /** How far apart the lines of the list are: a little closer when that makes it fit. */
+    private int row = 12;
     /** The button waiting for a second click, by its command; "" for none. */
     private String asked = "";
     private String tip = "";
@@ -120,7 +127,7 @@ public class TestMenuScreen extends Screen {
     /** Shows a test, by its id, or a tool, by its title. */
     void choose(String what) {
         chosen = what;
-        guide().ifPresent(g -> open = g.group());
+        open = guide().map(Guide::group).orElse(""); // a tool closes the group, so all the tools are in sight
         scroll = 0;
         asked = "";
         if (box != null) {
@@ -159,6 +166,8 @@ public class TestMenuScreen extends Screen {
         box.render(g, mx, my, pt);
 
         clip(g, TOP - 2, height - 3);
+        long lines = menu.guides().stream().map(Guide::group).distinct().count() + menu.guides().stream().filter(q -> q.group().equals(open)).count() + menu.tabs().size();
+        row = lines * 12 + 8 > clipBottom - clipTop ? 11 : 12;
         listScroll = Math.clamp(listScroll, 0, Math.max(0, listTall - (clipBottom - clipTop)));
         listTall = list(g, 9, TOP - listScroll, w) - (TOP - listScroll) + 2;
         bar(g, w + 13, listScroll, listTall);
@@ -202,11 +211,11 @@ public class TestMenuScreen extends Screen {
                 String name = group;
                 List<Guide> all = menu.guides().stream().filter(o -> o.group().equals(name)).toList();
                 long done = all.stream().filter(o -> known(o).filter(TestMarks::done).isPresent()).count();
-                boolean hot = press(x, y - 2, w, ROW, () -> open = open.equals(name) ? "" : name);
+                boolean hot = press(x, y - 2, w, row, () -> open = open.equals(name) ? "" : name);
                 say(g, font, name, x, y, hot || open.equals(name) ? WHITE : SOFT);
                 String count = done + "/" + all.size();
                 say(g, font, count, x + w - font.width(count), y, done == 0 ? DIM : OK);
-                y += ROW;
+                y += row;
             }
             if (!group.equals(open)) continue;
             row(g, q.title(), x, y, w, q.id(), 6);
@@ -215,23 +224,23 @@ public class TestMenuScreen extends Screen {
                 if (TestMarks.anyBroken(k)) cross(g, right, at + 1);
                 else if (TestMarks.done(k)) tick(g, right, at + 1);
             });
-            y += ROW;
+            y += row;
         }
         half(g, x * 2, y * 2 + 3, w * 2, 1, RULE);
         y += 6;
         for (Tab t : menu.tabs()) {
             row(g, t.title(), x, y, w, t.title(), t.title().equals(chosen) ? 6 : 0);
-            y += ROW;
+            y += row;
         }
         return y;
     }
 
     private void row(GuiGraphics g, String title, int x, int y, int w, String what, int in) {
-        boolean on = what.equals(chosen) && search.isBlank(), hot = press(x, y - 2, w, ROW, () -> choose(what));
+        boolean on = what.equals(chosen) && search.isBlank(), hot = press(x, y - 2, w, row, () -> choose(what));
         if (on) {
-            g.fill(x, y - 2, x + w, y + ROW - 2, 0x38F0D08C);
-            g.fill(x, y - 2, x + 1, y + ROW - 2, GOLD);
-        } else if (hot) g.fill(x, y - 2, x + w, y + ROW - 2, 0x20F0D08C);
+            g.fill(x, y - 2, x + w, y + row - 2, 0x38F0D08C);
+            g.fill(x, y - 2, x + 1, y + row - 2, GOLD);
+        } else if (hot) g.fill(x, y - 2, x + w, y + row - 2, 0x20F0D08C);
         say(g, font, Tidepool.fit(font, title, w - in - 12), x + in, y, on ? LIT : in > 0 || hot ? WHITE : SOFT);
     }
 
@@ -307,7 +316,7 @@ public class TestMenuScreen extends Screen {
 
     private int tool(GuiGraphics g, Tab t, int x, int y, int w) {
         title(g, t.title(), x, y);
-        y = text(g, TOOL, x, y + 15, w, SOFT) + 6;
+        y = text(g, TOOLS.getOrDefault(t.title(), "Press a button and it happens to you."), x, y + 15, w, SOFT) + 6;
         return sections(g, t.sections(), x, y, w);
     }
 
@@ -333,12 +342,12 @@ public class TestMenuScreen extends Screen {
             say(g, font, "Tests", x, y, GOLD);
             y += 12;
             for (Guide q : tests) {
-                boolean hot = press(x, y - 2, w, ROW, () -> choose(q.id()));
-                if (hot) g.fill(x, y - 2, x + w, y + ROW - 2, 0x20F0D08C);
+                boolean hot = press(x, y - 2, w, row, () -> choose(q.id()));
+                if (hot) g.fill(x, y - 2, x + w, y + row - 2, 0x20F0D08C);
                 say(g, font, Tidepool.fit(font, q.title(), w), x + 6, y, WHITE);
                 int from = x + 12 + font.width(q.title());
                 if (from < x + w - 40) say(g, font, Tidepool.fit(font, q.about().get(0), x + w - from), from, y, DIM);
-                y += ROW;
+                y += row;
             }
             y += 5;
         }

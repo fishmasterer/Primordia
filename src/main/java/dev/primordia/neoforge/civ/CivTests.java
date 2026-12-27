@@ -177,6 +177,29 @@ public final class CivTests {
         throw new Refused("no " + what + " could be founded here (see the message above your hotbar). Try open land, or Start as a new player");
     }
 
+    /** Takes a player who stands in a wood, in water or on a steep slope to open land near, where what a test brings in has room. */
+    public static void toOpen(ServerPlayer p) {
+        if (!crowded(p)) return;
+        ServerLevel level = p.serverLevel();
+        BlockPos from = p.blockPosition();
+        for (BlockPos at : openLand(level, from)) {
+            load(level, new BlockPos(at.getX(), 0, at.getZ()), 32);
+            to(p, level, at);
+            if (!crowded(p)) return;
+        }
+    }
+
+    private static boolean crowded(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        int bad = 0;
+        for (int dx = -12; dx <= 12; dx += 4) for (int dz = -12; dz <= 12; dz += 4) {
+            BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(dx, 0, dz));
+            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, ground.getX(), ground.getZ()) > ground.getY() || !level.getFluidState(ground.below()).isEmpty()
+                    || level.getBlockState(ground.below()).is(BlockTags.LOGS) || Math.abs(ground.getY() - p.getBlockY()) > 5) bad++;
+        }
+        return bad > 8; // of 49
+    }
+
     /**
      * The most level, open and dry spots for a town within some 900 blocks, best first. Read from the world's noise, so
      * no ground is made on the way: a rough look at many, then a close one at the best of them.

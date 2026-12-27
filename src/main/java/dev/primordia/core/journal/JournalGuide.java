@@ -72,10 +72,10 @@ public final class JournalGuide {
                     "Teammates can use your Nest, get you up when you are down and answer a creature with you. Players of other teams can't open your chests or build on your land.")),
             new Page("trying", "Trying things out", List.of(
                     "To learn a system without playing up to it, make a new world with cheats on and press [key:testmenu]. Nothing you do there touches your other worlds. On a server only operators can.",
-                    "The Try it page lists the newest systems. Pick one and press Set it up: you are taken to it, with the steps to try on your screen and what should happen at each.",
-                    "The Set up page takes you straight to any stage. Give has DNA, parts and goods, Fight has bosses and raids, and Time brings on dawn or night.",
+                    "Pick something from the list and press Start this test. You get all it needs and are taken there. The card on your screen says what to do now, and in blue what should happen.",
+                    "Under the list, Jump to a stage takes you straight to any stage, Give me things has DNA, parts and goods, and Bosses and raids sends them after you. Night, dawn and healing are along the bottom.",
                     "To try a battle, type /primordia battlefield fight. You lead one army against another on a real battlefield. Add a number for how many troops: /primordia battlefield fight 40. Go back with /primordia battlefield leave.",
-                    "Reset cleans up after a test. If something goes wrong, Bug report on the Show page writes down what happened.")),
+                    "Clean up clears away after a test. If a step goes wrong, press [key:testmenu], mark it Broken, then press Write bug report.")),
             new Page("ask_creature", "Your creature", List.of(
                     "Why does food make me sick? Your mouth can't take it. The icon by your hunger bar shows plants, meat or both. Change your mouth at the Nest to change your diet.",
                     "Why won't my new friend follow me? Your pack is full, so it waits at your Nest. Sneak and right-click the Nest to call it out when there is room. A higher level gives you more room.",

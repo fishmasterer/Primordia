@@ -38,13 +38,14 @@ final class TryShots {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
         var c = mc.player.connection;
+        if (tick == 20) mc.getWindow().setWindowed(1920, 1080);
         if (tick == 40) {
             c.sendCommand("difficulty normal");
             c.sendCommand("primordia test");
         }
         if (tick < 80) return;
         int page = (tick - 80) / PAGE;
-        if (page <= PAGES + 1) {
+        if (page <= PAGES + 2) {
             if (mc.screen instanceof TestMenuScreen s) menu(mc, s, page, (tick - 80) % PAGE);
             return;
         }
@@ -70,12 +71,12 @@ final class TryShots {
     private static final int PAGES = SEEN.size();
 
     private static void menu(Minecraft mc, TestMenuScreen s, int page, int step) {
-        if (page == PAGES + 1) { // the window halved, as in split screen
-            if (step == 1) mc.getWindow().setWindowed(mc.getWindow().getScreenWidth() / 2, mc.getWindow().getScreenHeight());
-            if (step == 5) DevShots.shot(mc, "try-menu-narrow");
-            if (step == 6) s.choose("Bosses and raids");
-            if (step == 9) DevShots.shot(mc, "try-menu-narrow-tool");
-            if (step == 10) mc.getWindow().setWindowed(mc.getWindow().getScreenWidth() * 2, mc.getWindow().getScreenHeight());
+        if (page > PAGES) { // half the window, as in split screen; it takes a while to change
+            if (page == PAGES + 1 && step == 1) mc.getWindow().setWindowed(960, 1080);
+            if (page == PAGES + 1 && step == 12) DevShots.shot(mc, "try-menu-narrow");
+            if (page == PAGES + 2 && step == 1) s.choose("Bosses and raids");
+            if (page == PAGES + 2 && step == 8) DevShots.shot(mc, "try-menu-narrow-tool");
+            if (page == PAGES + 2 && step == 9) mc.getWindow().setWindowed(1920, 1080);
             return;
         }
         if (page == PAGES) { // a search from its box

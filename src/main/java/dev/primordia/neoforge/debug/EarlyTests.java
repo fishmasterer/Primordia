@@ -94,8 +94,7 @@ final class EarlyTests {
             });
             case "eggs" -> then(creature(p, 1), () -> eggs(p));
             case "nest_raid" -> then(nest(p), () -> TestTools.raid(p, "nest"));
-            case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player"
-                    : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
+            case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
             case "rivals" -> then(tribe(p), () -> rivals(p));
             default -> null;
@@ -114,28 +113,18 @@ final class EarlyTests {
     /** A creature on land, of at least this evolution level. */
     private static String creature(ServerPlayer p, int level) {
         if ((!Forms.isEvolved(p) || Stages.isSpawnling(p)) && StageSkip.run(p, Stage.CREATURE) == 0) return NO + "the Creature stage could not be reached here";
-        ashore(p);
+        if (!Stages.leadsTribe(p)) CivTests.toOpen(p); // a tribe's player stays by their own people
         return Evolution.get(p).level() < level ? TestTools.level(p, level) : "";
     }
 
     private static String nest(ServerPlayer p) {
+        if (TestOverlay.nearest(p).filter(n -> n.getBlockPos().closerThan(p.blockPosition(), 48)).isPresent()) return TestTools.nest(p, 3); // the one there is
         return then(creature(p, 3), () -> TestTools.nest(p, 3));
-    }
-
-    /** Out of the water, if there is dry ground near. */
-    private static void ashore(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
-        if (level.getFluidState(p.blockPosition()).isEmpty()) return;
-        for (int r = 4; r <= 48; r += 4) for (int i = 0; i < 8; i++) {
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset((int) (r * Math.cos(i * Math.PI / 4)), 0, (int) (r * Math.sin(i * Math.PI / 4))));
-            if (!level.getFluidState(at.below()).isEmpty()) continue;
-            stand(p, level, at);
-            return;
-        }
     }
 
     private static String hatching(ServerPlayer p) {
         if (needsFresh(p, "hatching")) return NO + "you have hatched already. Use Start as a new player";
+        CivTests.toOpen(p);
         give(p, Primordia.NEST_ITEM.get(), 1);
         give(p, Items.BREAD, 8);
         give(p, Items.BEEF, 8);
@@ -144,6 +133,7 @@ final class EarlyTests {
 
     private static String tidePool(ServerPlayer p) {
         if (Stages.leadsTribe(p)) return NO + "you lead a tribe. Use Start as a new player";
+        CivTests.toOpen(p);
         if (StageSkip.run(p, Stage.TIDE_POOL) == 0) return NO + "there is no room for a pool here";
         Evolution.set(p, Evolution.get(p).addDna(100));
         return "You are a Spawnling in a pool";

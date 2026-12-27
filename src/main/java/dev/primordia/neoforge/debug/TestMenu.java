@@ -70,7 +70,8 @@ final class TestMenu {
             Button fresh = sure("Start as a new player", "test try " + g.id() + " fresh", "Forgets your progress, then sets it up. Items and buildings stay");
             // A test of a beginning that is behind the player can only be started that way.
             List<Button> buttons = new ArrayList<>(EarlyTests.needsFresh(p, g.id()) ? List.of(fresh) : List.of(go("Start this test", "test try " + g.id(), "Gives you all it needs and takes you there"), fresh));
-            for (TestGuides.Shortcut s : g.shortcuts()) buttons.add(STAYS.contains(s.command()) ? stay(s.label(), s.command(), s.tip()) : go(s.label(), s.command(), s.tip()));
+            Set<String> below = always(p).stream().map(Button::label).collect(java.util.stream.Collectors.toSet()); // those are there anyway
+            for (TestGuides.Shortcut s : g.shortcuts()) if (!below.contains(s.label())) buttons.add(STAYS.contains(s.command()) ? stay(s.label(), s.command(), s.tip()) : go(s.label(), s.command(), s.tip()));
             out.add(new Guide(g.id(), g.title(), g.group(), List.of(g.what(), g.setup()), g.steps().stream().map(x -> new Step(x.action(), x.expect())).toList(), buttons));
         }
         return out;
