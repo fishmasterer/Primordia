@@ -46,10 +46,10 @@ The editor says where a body is "At home in", and warns when a change takes away
 
 ## Glow light
 
-A body that glows (your own, another player's or a creature's) lights what is round it: 11 at the body, evenly down to 4 at 8 blocks, where the Dark ends, and nothing from about 12.5 (`core/dwell/GlowLight`). A torch is 14. It is the same under water. Night eyes still see further, as they brighten the whole view.
+A body that glows (your own, another player's or a creature's) lights what is round it, the ground and other bodies alike. The light comes from the parts that glow (`core/dwell/GlowLamps`): a lure lights the ground before the face, a glowing tail the ground behind, at most 3 lights on a body. The more of a part glows, the stronger its light, up to 10; a few lit dots, such as an eye's, shine but light nothing. A Lure Light is 11 at the lure, evenly down to 4 at 8 blocks, where the Dark ends, and nothing from about 12.5 (`core/dwell/GlowLight`); weaker ones fall off as fast and end sooner. A torch is 14. It is the same under water. Night eyes still see further, as they brighten the whole view.
 
 - **It is only drawn** (`neoforge/client/GlowLightClient`). Spawning, plants and the Dark go by the world's own light and by who glows within 8 blocks, on the server, so nothing depends on what a client drew.
-- **What it costs:** at most the 8 nearest glowing bodies within 32 blocks give light. A light moves a whole block at a time, and only the chunk sections it lights or lit are drawn again. By day, where it wouldn't show, there is none.
+- **What it costs:** at most the 8 nearest glowing bodies within 32 blocks give light, with 12 lights between them. A light moves a whole block at a time, and only the chunk sections it lights or lit are drawn again. By day, where it wouldn't show, there is none.
 - `glowLight` in the client settings turns it off. With another renderer, such as Sodium, blocks may stay dark, but names and aim come back all the same.
 
 ## Fins

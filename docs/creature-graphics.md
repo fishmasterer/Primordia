@@ -13,7 +13,7 @@ creature stage graphics too? Not just the creature editor".
 - **Rings and splashes** in shallow water, and silt on the bed under deep water.
 - **Hides that show where they have been**: dark and dripping from water or rain, mud to the knees, dust from sand, snow on the
   back, and scratches on a body that has lost more than a quarter of its health. Water washes the rest off.
-- **A glow that breathes**, flares when the body is hurt or strikes, and lights the ground round it at night.
+- **A glow that breathes**, flares when the body is hurt or strikes, and gives real light from the parts that glow ([Glow light](elements.md#glow-light)).
 - **Shade where parts meet**: under a jaw, behind a leg, round the foot of a spike.
 - **Living eyes**: the highlight sits on the side the sun or moon is on, pupils go wide in the dark, and at night an open eye that
   looks your way shines back from 3 to 40 blocks off.
