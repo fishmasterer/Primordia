@@ -364,6 +364,8 @@ public final class RivalGameTests {
         var server = helper.getLevel().getServer();
         var level = helper.getLevel();
         var p = TestPlayers.mock(helper);
+        // Alone in its batch: camps that finished tests left near here would keep their grass.
+        for (RivalTribe left : java.util.List.copyOf(RivalSavedData.get(server).all())) RivalSavedData.get(server).forgetTribe(left.tribe());
         Tribe t = led(helper, p, 0);
         BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
         RivalTribe r = rivalAt(helper, t, new BlockPos(5, 1, 1));
