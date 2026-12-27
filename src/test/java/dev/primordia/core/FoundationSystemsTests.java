@@ -263,7 +263,7 @@ public final class FoundationSystemsTests {
         check("someone shooting the Colossus gets ice back", BossMoves.answer(colossus, 15, k -> true) == Kind.BOULDER);
         check("the snare and the snow go under a jump and the ice can be parried", dev.primordia.core.companion.EvadeRules.hopClears(Kind.SNARE) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.AVALANCHE)
                 && !MoveRules.hits(Kind.AVALANCHE, 0, 0, 4, 0.6, 1, 0.3, false) && !MoveRules.hits(Kind.SNARE, 0, 0, 2, 0.6, 1, 0.3, false) && !BossPhases.red(Kind.BOULDER));
-        check("no strike of theirs outlasts the longest a strike may take", java.util.Arrays.stream(Kind.values()).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("no strike of theirs outlasts the longest a strike may take", java.util.Arrays.stream(Kind.values()).allMatch(k -> ApexMoves.lasts(k) + 4 < ApexMoves.strikeLimit(k) && (k == Kind.UPHEAVAL || ApexMoves.strikeLimit(k) == MoveRules.LEAP_TIMEOUT_TICKS)));
         check("a walk clears the spot it drops on", (ApexMoves.DROP_FALLS - ApexMoves.DROP_AIMED + 4) * 0.215 > MoveRules.shape(Kind.DROP).reach());
         check("the blizzard blows through both slams", ApexMoves.BLIZZARD_TICKS >= 2 * (MoveRules.duration(Kind.AVALANCHE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) + ApexMoves.lasts(Kind.AVALANCHE)));
         var ribwalker = ApexMoves.moves(Signature.DEATH_GLIDE, arms);
@@ -294,7 +294,26 @@ public final class FoundationSystemsTests {
             if (Math.hypot(x, z) > ArenaRules.RADIUS - 3 || Math.hypot(x, z) < 6 || !ArenaRules.reefBar(z, -x)) shut++;
         }
         check("its reef has four sandbars, alike, clear of the middle and of the ring", bars == 4 * 9 && shut == 0);
+        var bellow = ApexMoves.moves(Signature.NIGHTFALL, List.of(Kind.SNAP, Kind.STOMP, Kind.CRUNCH));
+        check("the Nightbellow rakes, brings the roof down and charges", bellow.containsAll(List.of(Kind.RAKE, Kind.EMBERS)) && !bellow.contains(Kind.SNUFF) && ApexMoves.charges(Signature.NIGHTFALL)
+                && BossMoves.next(fight(bellow, -1, 1, false, false, 12, null), k -> true).move() == Kind.EMBERS);
+        check("its signature starts in the dark", Signature.NIGHTFALL.moves(bellow).equals(List.of(Kind.SNUFF, Kind.CHARGE, Kind.EMBERS)));
+        int cracked = 0;
+        boolean steps = true, clear = true;
+        for (int x = -ArenaRules.RADIUS; x <= ArenaRules.RADIUS; x++) for (int z = -ArenaRules.RADIUS; z <= ArenaRules.RADIUS; z++) {
+            int deep = ArenaRules.crack(x, z);
+            if (Math.hypot(x, z) <= ArenaRules.RADIUS) clear &= ArenaRules.hall(x, z) >= ArenaRules.HALL_LOW && ArenaRules.hall(x, z) <= ArenaRules.HALL_HIGH;
+            if (deep == 0) continue;
+            cracked++;
+            clear &= !ArenaRules.pillar(x, z) && Math.hypot(x, z) >= 4;
+            steps &= Math.abs(deep - ArenaRules.crack(x + 1, z)) <= 1 && Math.abs(deep - ArenaRules.crack(x - 1, z)) <= 1;
+        }
+        check("its hall is high enough all over, and the crack is clear of the middle and of the pillars", clear && cracked == 20);
+        check("the crack steps up at both ends", steps);
+        check("a giant that goes under closes in from afar and not from beside them", BossMoves.next(fight(List.of(Kind.UPHEAVAL, Kind.STOMP), -1, 1, false, false, 12, null), k -> true).move() == Kind.UPHEAVAL
+                && BossMoves.next(fight(List.of(Kind.UPHEAVAL), -1, 1, false, false, 2, null), k -> true) == null);
         double walk = 0.215;
+        check("a walk clears where a giant comes up", dev.primordia.core.companion.ApexMoves.HEAVE_WAITS * walk > MoveRules.shape(Kind.UPHEAVAL).reach());
         check("a walk clears a lit spot, a rock and the step", ApexMoves.STILT_LIT_TICKS * walk > ApexMoves.STILT_RADIUS + 0.3 && ApexMoves.EMBER_FALLS_TICKS * walk > ApexMoves.EMBER_RADIUS + 0.3
                 && ApexMoves.STEP_TICKS * walk > MoveRules.shape(Kind.DUST_STEP).reach() + 1);
         check("the next leg is chosen after the last has landed", ApexMoves.STILT_LIT_TICKS < ApexMoves.STILT_GAP_TICKS);

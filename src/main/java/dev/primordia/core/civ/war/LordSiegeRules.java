@@ -1,0 +1,166 @@
+package dev.primordia.core.civ.war;
+
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+/**
+ * How a rival city's lord besieges an enemy city where nobody plays it (docs/sieges.md, "Lords who besiege"), as in Bannerlord: whether they
+ * dare, how they get ready, when they storm and when they give up, how such an assault goes, what they do with the city, and what they
+ * leave in a weak garrison. Pure. A siege there takes about eight days and here about two, so what grows with time grows {@link #SHORT}
+ * times as fast.
+ */
+public final class LordSiegeRules {
+    private LordSiegeRules() {}
+
+    static final int SHORT = 4;
+
+    // ---- whether to besiege ----------------------------------------------------------------------------------------
+
+    /** How many times what stands against them a lord must be worth to begin a siege, and to stay at one. */
+    public static final double BEGINS = 2, STAYS = 1.5;
+    /** What a city as good as any other is worth to besiege, where defending one's own is worth 3.5 ({@link dev.primordia.core.civ.roam.RoamRules#defend}). */
+    static final double WORTH = 1.6;
+    /** The city they are on their way to counts this much more, and the one they besiege this much. */
+    static final double HEADED = 1.3, THERE = 4;
+
+    /**
+     * What a besieger has against them.
+     *
+     * @param inside what the garrison is worth, {@code wall} 0 for none, 1 for a palisade and 2 for stone
+     * @param fed    how much of its food the city still has, 0 to 1: a hungry one gets less from its walls
+     * @param field  what enemies near the city are worth
+     */
+    public static double against(double inside, int wall, double fed, double field) {
+        return inside * (1 + 0.33 * wall * Math.max(0, Math.min(1, fed))) + field;
+    }
+
+    /**
+     * What besieging a city is worth to a lord, among everything else they could do; 0 if they don't dare.
+     *
+     * @param own    their strength, with friends beside them, and {@code against} what stands against them
+     * @param near   what the way there takes off, 1 at its gate
+     * @param full   how many of the troops they set out with they still have, 0 to 1
+     * @param fed    how much of the food they can carry they have, 0 to 1
+     */
+    public static double worth(double own, double against, int level, double near, boolean headed, boolean there, double full, double fed) {
+        double odds = own / Math.max(0.5, against);
+        if (odds < (there ? STAYS : BEGINS)) return 0;
+        return WORTH * Math.min(2, odds) * Math.cbrt(Math.max(1, level) / 3.0) * (there ? 1 : near) * (there ? THERE : headed ? HEADED : 1)
+                * Math.max(0, Math.min(1, full)) * Math.max(0.1, Math.min(1, fed));
+    }
+
+    // ---- getting ready ---------------------------------------------------------------------------------------------
+
+    /** What a lord's camp builds, one after another. */
+    public static final List<CampWork> OVER = List.of(CampWork.RAM, CampWork.TOWER, CampWork.CATAPULT), THROUGH = List.of(CampWork.RAM, CampWork.CATAPULT, CampWork.CATAPULT);
+
+    public static List<CampWork> plan(double roll) {
+        return roll < 0.5 ? OVER : THROUGH;
+    }
+
+    /** Ticks of work a lord's camp takes to stand, and an engine: longer than yours, for nobody waits for it. */
+    public static int camp() {
+        return SHORT * AssaultRules.wait(0, 0);
+    }
+
+    public static int takes(CampWork work) {
+        return SHORT * work.ticks();
+    }
+
+    // ---- when to storm ---------------------------------------------------------------------------------------------
+
+    /** By how much a city's walls help whoever defends them, against what the besiegers have built. Broken walls count for little. */
+    public static double advantage(int wall, boolean broken, int rams, int towers, int shooters) {
+        double walls = Math.max(0, wall - 1) * (broken ? 0.25 : 1);
+        return (5 + walls) / (1 + (rams + towers > 0 ? 0.25 : 0) + 0.16 * rams + (towers == 0 ? 0 : towers == 1 ? 0.16 : 0.24) + 0.08 * shooters);
+    }
+
+    /** The besiegers' strength over the defenders', walls and all. They grow bolder the longer the siege, and less bold without a ram or a tower. */
+    public static double odds(double own, double inside, double advantage, double days, boolean ram, boolean tower) {
+        double fear = Math.max(0, 0.8 - 0.02 * 24 * Math.max(0, days * SHORT - 4)) * (ram ? 1 : 1.25) * (tower ? 1 : 1.25);
+        return own / Math.max(0.01, inside * Math.pow(advantage, fear));
+    }
+
+    /**
+     * The chance that they storm at this look, one every ten seconds. Never without the better odds or without an engine; hardly while the next engine
+     * is nearly done; at once if nobody defends the city.
+     *
+     * @param engines how many are built, and {@code next} how far the one being built is, 0 to 1
+     */
+    public static double storms(double odds, int engines, double next, boolean defended) {
+        if (!defended) return 1;
+        if (odds <= 1 || engines <= 0) return 0;
+        double p = Math.max(0, Math.min(1, next + 0.25 * (5 - engines)));
+        return Math.min(1, 0.1 * odds * Math.min(3, engines) / 3 * (1 - 0.85 * p * p));
+    }
+
+    // ---- an assault that nobody sees -------------------------------------------------------------------------------
+
+    /** How one ended: whether the city fell, and how many fell on each side. */
+    public record Assault(boolean taken, int attackers, int defenders) {}
+
+    /** What is left of the besiegers' strength over the defenders', against what it was, at which they give up. */
+    static final double GIVES_UP = 0.4;
+    static final int ROUNDS = 100;
+
+    /**
+     * Fights one out. Only a few can fight at the walls at once, so numbers count for less than on a field, and the walls give the defenders
+     * more blows. Whoever is struck falls by how strong the two are.
+     *
+     * @param a         how many attack, each worth {@code as}, and {@code d} how many defend, each worth {@code ds}
+     * @param advantage {@link #advantage}
+     */
+    public static Assault assault(int a, double as, int d, double ds, double advantage, RandomGenerator luck) {
+        int as0 = a, ds0 = d;
+        double first = a * as / Math.max(0.01, d * ds);
+        for (int i = 0; i < ROUNDS && a > 0 && d > 0; i++) {
+            if (a * as / (d * ds) < first * GIVES_UP) break;
+            double many = Math.pow(d, 0.3);
+            int ours = 2 * (int) Math.round(1.5 + many), theirs = 2 * (int) Math.round(0.5 + Math.max(1 + 0.7 * many * advantage, (d + 1.0) / (a + 1)));
+            int fell = 0, lost = 0;
+            for (int k = 0; k < ours; k++) if (luck.nextDouble() < 0.9 * falls(as, ds, luck)) fell++;
+            for (int k = 0; k < theirs; k++) if (luck.nextDouble() < falls(ds, as, luck)) lost++;
+            d = Math.max(0, d - fell);
+            a = Math.max(0, a - lost);
+        }
+        return new Assault(d == 0 && a > 0, as0 - a, ds0 - d);
+    }
+
+    /** The chance that whoever is struck by one of this strength falls. */
+    private static double falls(double by, double of, RandomGenerator luck) {
+        return Math.min(1, 0.4 * Math.pow(by / Math.max(0.01, of), 0.7) * (0.5 + 0.5 * luck.nextDouble()));
+    }
+
+    // ---- the city is theirs ----------------------------------------------------------------------------------------
+
+    /**
+     * What a lord does with a city they took: their own kind they spare, and otherwise most pillage.
+     *
+     * @param mercy how merciful they are, from -2 for cruel to 2
+     * @param roll  0 to 1
+     */
+    public static HeldRules.Spoils spoils(boolean ownKind, int mercy, double roll) {
+        if (ownKind) return HeldRules.Spoils.MERCY;
+        double spare = Math.max(0, 0.2 + 0.2 * mercy), raze = Math.max(0, 0.2 - 0.2 * mercy);
+        return roll < spare ? HeldRules.Spoils.MERCY : roll >= 1 - raze ? HeldRules.Spoils.DEVASTATE : HeldRules.Spoils.PILLAGE;
+    }
+
+    // ---- troops for a weak garrison --------------------------------------------------------------------------------
+
+    /** A lord keeps so many at least, and only one with more than half of their troops leaves any. */
+    static final int KEEPS = 8;
+
+    /** What going to a city of their ruler's to leave troops there is worth: a great deal where hardly anybody is left, and hardly anything where a few are missing. */
+    public static double leave(int garrison, int ideal, int troops, int full, double near) {
+        if (ideal <= 0 || garrison >= ideal || troops * 2 <= full || troops <= KEEPS) return 0;
+        double lacks = 1 - (double) garrison / ideal;
+        return 8 * lacks * lacks * lacks * near;
+    }
+
+    /** How many a lord leaves there: both together are shared out by how many each should have, and nobody is taken out of a garrison. */
+    public static int leaves(int garrison, int ideal, int troops, int full) {
+        if (ideal <= 0 || full <= 0) return 0;
+        int fair = (int) Math.round((double) (garrison + troops) * ideal / (ideal + full));
+        return Math.max(0, Math.min(Math.min(fair, ideal) - garrison, troops - KEEPS));
+    }
+}

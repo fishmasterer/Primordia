@@ -1,0 +1,26 @@
+{
+  "values": [
+    "#minecraft:cave_vines",
+    "minecraft:spore_blossom",
+    "minecraft:big_dripleaf",
+    "minecraft:big_dripleaf_stem",
+    "minecraft:small_dripleaf",
+    "minecraft:azalea",
+    "minecraft:flowering_azalea",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:hanging_roots",
+    "minecraft:amethyst_block",
+    "minecraft:budding_amethyst",
+    "minecraft:amethyst_cluster",
+    "minecraft:large_amethyst_bud",
+    "minecraft:medium_amethyst_bud",
+    "minecraft:small_amethyst_bud",
+    "minecraft:obsidian",
+    "minecraft:sculk",
+    "minecraft:sculk_vein",
+    "minecraft:cobweb",
+    "minecraft:mangrove_roots",
+    "minecraft:sugar_cane"
+  ]
+}

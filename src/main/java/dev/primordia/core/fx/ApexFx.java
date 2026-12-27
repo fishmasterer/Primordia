@@ -34,7 +34,8 @@ public enum ApexFx {
     CLAWS(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.slash(p, true, x, y, z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], t)),
     /** v: to where it came from. */
     DASH(BladeFx.TICKS, (p, x, y, z, v, t, s) -> BladeFx.dash(p, x, y, z, v[0], v[1], v[2], t)),
-    EYES(-1, (p, x, y, z, v, t, s) -> BladeFx.eyes(p, x, y, z, t)),
+    /** v: 1 for red, a blow is about to come. */
+    EYES(-1, (p, x, y, z, v, t, s) -> BladeFx.eyes(p, x, y, z, v.length > 0 && v[0] > 0, t)),
     WATCHED(-1, (p, x, y, z, v, t, s) -> BladeFx.watched(p, x, y, z, t)),
 
     // Leaves.

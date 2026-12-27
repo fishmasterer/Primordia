@@ -1,0 +1,43 @@
+{
+    DataVersion: 1,
+    Home: {
+        03e3636b-4adf-4080-889e-d5b67b2fac8c: 13683L,
+        05c67926-b57e-48f6-bf22-dd872a9522c9: 6381L,
+        12dd31a1-9016-4226-a433-c54eec603631: 13683L,
+        13538c1e-9d2f-45e6-bb62-8c4fb792f71b: 10318L,
+        17b92f95-9807-4b3e-9f75-924f987ac36b: 6381L,
+        197ec220-21b3-410f-9f84-3a6904a21131: 13683L,
+        2682581c-e884-4ad3-a63e-375a8b5cc23d: 9624L,
+        2a6451ef-a349-46ed-ba34-fc06016c5064: 161L,
+        2d74e0b6-faec-4d37-96d8-aaf64313a862: 13683L,
+        3610b704-2a2d-4045-bfaa-93789623be74: 6381L,
+        3c6b8db6-cff0-4960-a5ff-7f82bac91376: 8129L,
+        3f733af4-b13e-42a7-9b38-362b47d72c11: 5200L,
+        41275776-1db6-44c9-bd40-c37c5a33d362: 13683L,
+        4642fef7-85c6-4b36-8d30-81492095f6be: 5867L,
+        47f4bcc6-20ea-42c6-8baa-6ae6f2fd1724: 12651L,
+        49be215d-6b60-4c7b-af31-b8e09f1ece2f: 13683L,
+        53e31fbd-b923-417f-b637-8e805c38175b: 15131L,
+        5a495bcf-2b14-4cf1-b4f8-7d0d68eebb6d: 13683L,
+        6da893c6-6fef-4a5b-afde-38599e7ecc0d: 13683L,
+        7257209e-fe96-4b0c-bef0-3fbf7812ecb2: 17084L,
+        89b5964c-7069-4f3c-9555-c8d7d2b8f506: 10177L,
+        95f4745a-16a2-4a8a-ad07-02f026056d32: 13683L,
+        a12a7cfd-1aab-416d-bab9-d4ed8a9441a0: 13683L,
+        a4e2103b-283e-4c3b-9357-141ab1aa76b8: 12923L,
+        ae94f115-65a0-4f68-8230-c8f0dc61627f: 13683L,
+        b8161675-504e-445e-9c7f-eaa188253363: 13683L,
+        e97dbe33-eb01-4541-838b-dcd705f5854f: 6381L,
+        f927c47d-7cb1-4657-bfee-ec8f9ed76659: 13683L,
+        fa2e474b-904b-41d4-98d3-c4fd03221ff0: 13683L,
+        ff3152f8-2640-42ce-b026-6c43e7276ddc: 6381L,
+        ff882c50-f457-4284-a1c6-77294e0a1910: 13683L,
+        ffa98554-726f-4791-a6e8-0993a2dfaeb4: 13683L
+    },
+    Towns: {
+        f8d1bbbb-c5c9-454e-9b49-9a7b156b8be1: {
+            By: "test-mock-player",
+            Tune: "adgjmpsv--------|steady|harp|walk|wind"
+        }
+    }
+}

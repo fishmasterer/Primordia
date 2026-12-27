@@ -208,7 +208,11 @@ public final class Goals {
         }
         var past = hunts;
         var body = dev.primordia.neoforge.dwell.PlayerElements.body(player);
-        var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null && ApexDesigns.Lair.of(b).open(body) && !past.dealt().contains(ApexDesigns.Lair.of(b).name()), player.blockPosition(), 6400, 32, 64);
+        // A land that suits the body comes first, so nobody born underground has to walk in the sun for the stage's own.
+        var lairs = java.util.Arrays.stream(ApexDesigns.Lair.values()).filter(l -> l.open(body) && !past.dealt().contains(l.name())).toList();
+        var suits = lairs.stream().filter(l -> l.suits(body)).toList();
+        var found = suits.isEmpty() ? null : nearest(level, player, suits);
+        if (found == null && lairs.size() > suits.size()) found = nearest(level, player, lairs);
         if (found == null) {
             player.displayClientMessage(Notify.text("progress.goals.fossil_shows_lair_map"), true);
             return false;
@@ -223,7 +227,13 @@ public final class Goals {
         map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Notify.text("progress.goals.apex_lair_map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
         Notify.event(player, "creature", "progress.goals.inside_fossil_map_apex", kind.where);
+        if (kind == ApexDesigns.Lair.CAVES) Notify.event(player, "creature", "progress.goals.lair_height", HallArena.floor(level, lair.getX(), lair.getZ()) + 1);
         return true;
+    }
+
+    @javax.annotation.Nullable
+    private static com.mojang.datafixers.util.Pair<BlockPos, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> nearest(ServerLevel level, ServerPlayer player, List<ApexDesigns.Lair> lairs) {
+        return level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null && lairs.contains(ApexDesigns.Lair.of(b)), player.blockPosition(), 6400, 32, 64);
     }
 
     /** Near your lair with the apex still to deal with: build the lair if needed and make sure its apex is there. */
@@ -272,6 +282,10 @@ public final class Goals {
 
     /** As above, for the lair of this land, whatever the biome is at the very spot; null to go by that. */
     private static Lair lair(ServerLevel level, int x, int z, @javax.annotation.Nullable ApexDesigns.Lair land) {
+        if (land == ApexDesigns.Lair.CAVES) {
+            BlockPos hall = HallArena.near(level, x, z);
+            return new Lair(hall != null ? hall : HallArena.build(level, new BlockPos(x, HallArena.floor(level, x, z), z)), ArenaRules.RADIUS);
+        }
         BlockPos arena = LairSites.ringNear(level, x, z, LAIR_SEARCH, ArenaRules.RADIUS);
         if (arena != null) return new Lair(arena, ArenaRules.RADIUS);
         BlockPos old = LairSites.ringNear(level, x, z, LAIR_SEARCH, StageGoals.OLD_LAIR_RADIUS);

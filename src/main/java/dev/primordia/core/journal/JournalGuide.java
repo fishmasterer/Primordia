@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -162,6 +162,13 @@ public final class JournalGuide {
                     "A current runs along every coast and carries you the way its streaks go. Sneak to hold your place. Swim with a school along one at dawn or dusk and it counts as a migration.",
                     "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.",
                     "If you can stay under water, the map to an apex may lead to the Tidecrown Elder, on a reef in the open sea. If it surges into a sandbar it lies stranded and open. Strike its bubbles first. Get up on a sandbar when it draws the water in.")),
+            new Page("caves", "Life in the caves", List.of(
+                    "Gardens grow in the dark: a mossy grove in lush and wet caves, a pale mat on plain stone, and a tangle of roots under forests. A herd that eats one bare walks on to the next.",
+                    "With an empty hand, a plant eater bites off the ground of a garden and the fungus on it. It grows back in two days. A mouth that bites, or a body that digs, opens a Grub Nest for meat. It fills again in a day.",
+                    "A blind hunter has no eyes and goes by sound. It hears you sprint from 16 blocks and walk from 8. It never hears you sneak or stand still, and it loses you after 3 quiet seconds.",
+                    "Droppers hang from the roof and fall on what walks under them. Grit comes down first, so step aside. Grub diggers hide in cracks where no hunter fits, and roof gliders hang in high halls.",
+                    "With claws that dig, hold [key:burrow] to tunnel through earth, sand, gravel, clay or moss the way you look, with your pack behind you. Not through stone, not within 3 blocks of anything built, and not on someone else's land.",
+                    "Light is a choice. A Lure light or a torch lifts the dark, but the hunters of the caves that have eyes see you in it from twice as far.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
@@ -214,7 +221,7 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps, and its land helps you. Badlands pillars stun a charge, trunks stop roots or hide you, ridges stop a stomp, rock stops a digger, and a dry mound in the swamp stops a croak.",
+                    "Its lair is a ring with four gaps, and its land helps you. Pillars stun a charge, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
@@ -416,7 +423,7 @@ public final class JournalGuide {
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
-                    "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
+                    "Bring goods in your bag or a town vehicle parked near by. You can sell weapons too. Orders shows which ones the city pays far more for. With a trade route open, crates you sell also fill your Trade bar, wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
             new Page("workshops", "Workshops", List.of(
@@ -509,7 +516,8 @@ public final class JournalGuide {
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
                     "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
                     "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.",
-                    "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.")),
+                    "In open sea, a Drifting Giant swims a slow loop and harms nobody who lets it be. Hurt it, and its tail sends out a wave: dash through it. It won't follow you out of the water, but then the fight is over.",
+                    "In high caves, a Burrowing Giant sinks into the floor and comes up elsewhere. At half health it does so under whoever stays far off: when the ground shakes, step aside. A floor somebody laid stops it, but it shakes you off.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
@@ -533,7 +541,7 @@ public final class JournalGuide {
             new Page("spice_cave", "Spice caves", List.of(
                     "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until your vehicles can get down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
                     "Take the wellspring first, then dig a tunnel 3 wide. Wheels need slabs to climb: half a block at a time. A Boring wagon does it all: hold the jump key to dig ahead, and look up or down to slope the tunnel.",
-                    "The bore needs coal in its hold, and lays rails from there too. It stops near water, drops, anything built and other people's land.",
+                    "The bore needs coal in its hold, and lays rails and torches from there too. It stops near water, drops, anything built and other people's land.",
                     "Drive a vehicle into the cave and stop, and it loads there. Your harvester crews know the way from then on.",
                     "Lay rails from the cave to your town and ride a Rail car home with a load. If nearly all of the way was on rails, that wellspring loses half as much for the next 10 days.",
                     "A rival city that holds a Spice wellspring digs a ramp to the cave in 3 days. The ramp stays when you take the wellspring.")),
@@ -574,6 +582,13 @@ public final class JournalGuide {
                     "A Trawl Net fills by itself as a boat goes over water 2 deep or more.",
                     "Tap [key:jump] at the helm to start a Reaper, Seed Drill or Saw, and again to stop it. They work only with a driver or crew, on your own land or land that is nobody's, and stop when the hold is full.",
                     "A vehicle has one such part, but a Reaper and a Seed Drill go together. The Yard has a design ready for each, under Starters.")),
+            new Page("road_vehicles", "Roads and comfort", List.of(
+                    "A Paver lays a road 3 wide as you drive, from stone, bricks or gravel in the hold. Where there is a gap of up to 8 blocks it lays planks from the hold. It changes only natural ground, on your own land or land that is nobody's.",
+                    "Tap [key:jump] at the helm to start a Paver, and again to stop it. Wheels go faster on a road.",
+                    "A Bore Head digs a tunnel 3 wide wherever you could dig by hand. Hold [key:jump], and look up or down to slope it. With coal in the hold it digs, with rails it lays a track, and with torches it hangs one every 8 blocks.",
+                    "A Bunk sleeps 2 riders. Press [key:power] aboard at night, by the same rules as a bed. The vehicle can go on under way, and you still respawn where you did before.",
+                    "A Galley is a furnace and a crafting table. Hold [key:power] aboard to use them. The furnace goes on cooking as you drive.",
+                    "Nothing a mob does with claws or arrows gets through a closed iron cabin: the vehicle takes the blow instead. What explodes still hurts you.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -661,13 +676,13 @@ public final class JournalGuide {
                     "Try this: hold your shields in front with R, send one group round the side, and press E for all when the foe turns to face it.")),
             new Page("siege", "Laying siege", List.of(
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square.",
-                    "Its defenders fight as wild creatures do. Watch for the wind-up before each blow and step aside. Only two at a time strike at one of you while the others circle, so don't let them get behind you.",
-                    "A defender can dodge or brace against a companion's signature move, at most once in 8 seconds. Guards on the wall stay at their posts.",
+                    "Its defenders wind up each blow, so step aside. Only two at a time strike at one of you while the others try to get behind you. One can dodge or brace against a companion's signature move, at most once in 8 seconds.",
+                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. If too many of your troops fall, the rest run and are out of this assault.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
-                    "The defenders are its real garrison, and 12 of your party fight beside you at a time. If an assault fails, those you beat are missing next time. The walls and gates stay as worn as they are.",
+                    "The defenders are its real garrison. 40 of your party and about 60 of them fight at a time, and others step in as they fall. If an assault fails, those you beat are missing next time, and walls and gates stay worn.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",
@@ -1044,7 +1059,7 @@ public final class JournalGuide {
                     new Group("first", "nest", "editor", "diet", "growing"),
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
-                    new Group("body", "elements", "sea", "abilities", "style", "stealth"),
+                    new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
@@ -1057,7 +1072,7 @@ public final class JournalGuide {
                     new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),

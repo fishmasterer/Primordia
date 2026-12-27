@@ -35,6 +35,8 @@ public final class SpawnProbe {
     static final int PERCH_DROP = 8;
     /** A floor this far under the ground, where no daylight comes, is a cave's. */
     static final int CAVE_DEPTH = 8;
+    /** A cave is measured no higher than this. */
+    static final int ROOM = 24;
 
     /**
      * The biome id a biome's species are keyed on. A planet has several regions, each a biome of its own, but one
@@ -128,7 +130,7 @@ public final class SpawnProbe {
             }
             if (open && perch) out.add(point(level, Niche.Context.AIR, at, 0, true));
             if (caves < 2 && inCave(level, at)) {
-                out.add(point(level, Niche.Context.CAVE, at, 0, perch));
+                out.add(point(level, Niche.Context.CAVE, at, room(level, at), perch));
                 caves++;
             }
             y--; // the block below is solid
@@ -140,6 +142,13 @@ public final class SpawnProbe {
     public static boolean inCave(ServerLevel level, BlockPos at) {
         return !level.dimensionType().hasCeiling() && level.getBrightness(net.minecraft.world.level.LightLayer.SKY, at) == 0
                 && level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, at.getX(), at.getZ()) - at.getY() >= CAVE_DEPTH;
+    }
+
+    /** How high the room over a cave's floor is, up to {@value #ROOM}. */
+    private static int room(ServerLevel level, BlockPos at) {
+        int n = 0;
+        while (n < ROOM && level.getBlockState(at.above(n)).getCollisionShape(level, at.above(n)).isEmpty()) n++;
+        return n;
     }
 
     /** Leaves, or a spot with a drop of at least {@link #PERCH_DROP} blocks beside it. */
@@ -158,7 +167,7 @@ public final class SpawnProbe {
     public static SpawnPoint point(ServerLevel level, Niche.Context context, BlockPos pos, int depth, boolean perch) {
         BlockState below = level.getBlockState(pos.below());
         Map<String, Boolean> near = new HashMap<>(), fluids = new HashMap<>();
-        return new SpawnPoint(context, pos.getY(), level.getMaxLocalRawBrightness(pos), depth > 1 ? openWater(level, pos) : level.canSeeSky(pos), depth, perch,
+        return new SpawnPoint(context, pos.getY(), level.getMaxLocalRawBrightness(pos), context != Niche.Context.CAVE && depth > 1 ? openWater(level, pos) : level.canSeeSky(pos), depth, perch,
                 id -> blockIs(below, id),
                 id -> near.computeIfAbsent(id, k -> scan(level, pos, 4, 2, s -> blockIs(s, k))),
                 id -> fluids.computeIfAbsent(id, k -> scanFluid(level, pos, k)));

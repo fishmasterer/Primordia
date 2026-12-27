@@ -10,7 +10,7 @@ import java.util.function.Predicate;
  * @param y          block height
  * @param light      raw brightness at the spot
  * @param sky        whether the spot sees the sky
- * @param depth      water blocks from the spot up to the surface (0 out of water)
+ * @param depth      water blocks from the spot up to the surface (0 out of water); in a cave, the open blocks over its floor
  * @param perch      leaves, a cliff edge or a block well above the ground around it
  * @param ground     whether the block below is this id or {@code #tag}
  * @param nearBlock  whether a block with this id or {@code #tag} is close by

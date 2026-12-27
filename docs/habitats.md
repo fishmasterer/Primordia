@@ -157,6 +157,64 @@ count apart from those on the surface, and don't wander out under the sky. A flo
 blind swimmers in flooded caves to the Overworld's biomes. Where a creature is at home is its dwelling:
 [dwellings.md](dwellings.md).
 
+### Gardens
+
+Three kinds of garden grow on a cave's own rock (`core/wild/CaveGardens`, laid by `worldgen/CaveGardensFeature` out of the
+game's own blocks): a glowcap grove in lush and wet caves, a pale mat on plain stone and a root tangle within 28 blocks of the
+top of a forest. About one chunk in five has one, and every chunk of a lush cave. None is laid where anything is built.
+They come with land that is new; with the server setting `caveGardensInOldLand` a chunk from before gets its own when it next
+loads, once, unless it is claimed.
+
+`neoforge/wild/CaveMeals` has what is eaten there, all with an empty hand. A plant-eater bites a garden down to **Grazed
+Ground**, which is green again in two days. A mouth that bites or a body that digs opens a **Grub Nest**, which fills
+again in one. A Den's Gatherers do both. Wild herds do too, with `mobGriefing` on and never on claimed land.
+
+### Life in the caves
+
+`more_caves.json` adds five kinds. How they live goes by the niche's id, as in the sea (`core/wild/DeepLife`,
+`neoforge/wild/DeepLives`). In the cave context `min_depth` is how high the room over the floor is.
+
+| Niche | Eats | How it lives |
+| --- | --- | --- |
+| `mat_grazers` | plants | Herds that eat a garden bare, then walk to the next one within 64 blocks |
+| `grub_diggers` | meat | Dig at Grub Nests, hunt nobody, and flee into cracks, where what chases them gives up |
+| `ceiling_droppers` | meat | Hang from the roof (`RoofGoal`). When something walks under, grit falls for half a second and then they do |
+| `blind_hunters` | meat | No eyes. They hear a sprint from 16 blocks, a walk from 8, and neither a crouch nor someone who stands still (`HerdRhythm.notices`), and lose whoever they are after when it has been quiet for 3 seconds |
+| `roof_gliders` | either | In halls 8 high or more. They hang, glide down across the hall, and flap up to another place |
+
+Meat-eaters of the caves are as bold as others are at night, at any hour. Those with eyes notice a player who glows, or
+who stands in light of 8 or more, from twice as far. Monsters go only by a glow, as they do everywhere.
+
+### The giant and the apex of the caves
+
+A roaming giant that would come where the player is in a cave comes up as a **Burrowing Giant** in a hall 8 high, 20 to 56
+blocks away and within 16 up or down (`Giants.spawnInCave`, `Giants.hall`, numbers in `core/progress/GiantRules`). Every 25
+seconds or so it sinks into the floor, and a mound and a rumble run to another hall within 40 blocks, where it comes up
+(`Giants.UnderGoal`). From half health it goes under in a fight too, where a giant on land throws earth: it follows whoever
+stays far off and comes up beneath them, after the ground there has shaken for 16 ticks. It digs through anything the ground
+made, and stops at anything people have laid: then it comes up beside that and shakes everyone within 12 blocks off what was
+laid. Stopped twice in a row, it stays above ground and throws earth until it has struck someone. It has 230 health where a giant on land has 300.
+
+The **Nightbellow** (`apex/caves.json`) is the apex of the lush and the dripstone caves. A lair map leads there whoever was
+born underground before any other land, and others only if they see in the dark. The map marks the spot, and a message gives
+the height of the floor, which follows from the biomes. Its lair is a hall hollowed out of the rock (`HallArena`): 14 blocks
+out, 6 to 9 high, dry, with six pillars up to the roof, four ways in, and a crack across the floor 2 wide and 3 deep, which
+people can hide in and walk out of. Columns that are claimed or built on stay as they are. It has the numbers of every other
+apex. It rakes, crunches, brings stones down off the roof and charges, and a pillar stuns it. Below a third of its health its roar comes
+first: everyone within 24 blocks gets Minecraft's Darkness for 5 seconds, and then it charges and brings down the roof. While
+anyone has Darkness, from whatever source, a body's own glow lifts nothing and Echo is quiet. Eyes made for the dark see on.
+Whoever can't see it goes by its eyes, which stay lit through the Darkness and turn red as its aim locks, and by a bellow that
+rises until then. The drawn signs of a boss's moves show through any Darkness too (`ApexFxClient`).
+
+### Burrowing
+
+A body with claws that dig (the Dig ability) tunnels through soft ground while its player holds the Burrow key, B
+(`core/dwell/BurrowRules`, `neoforge/dwell/Burrowing`): earth, sand, gravel, clay, mud and moss (block tag
+`primordia:burrows`), a block each half second. Looking up or down more than 30 degrees slopes the tunnel, and looking at your
+feet digs straight down. It is as wide and as tall as its digger, or as the largest of the pack close behind, up to 2 wide and 3
+high. Nothing drops, and sand or gravel over it is packed so that it holds. As with the boring wagon it stops at stone, at
+water and lava, 3 blocks short of anything built, and at somebody else's land.
+
 ## Gliders
 
 A niche with `"context": "air"` spawns on perches: leaves, or a ledge with an 8-block drop beside it (add
