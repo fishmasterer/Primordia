@@ -161,7 +161,7 @@ public final class JournalGuide {
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
-                    "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
+                    "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
                     "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. Your Journal shows where you stand, under Species.")),
@@ -205,9 +205,9 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps. Lure a charge into a badlands pillar and it stuns itself. Jungle trunks and ferns hide you. Snow ridges stop a stomp. In the desert, stand on a fallen pillar: nothing digs through rock.",
+                    "Its lair is a wide ring with four gaps, and its land helps you. Badlands pillars stun a charge, trunks stop roots or hide you, ridges stop a stomp, rock stops a digger, and a dry mound in the swamp stops a croak.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
-                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
+                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
                     "Each Nether biome has its own species: tougher than surface life, and fire and lava don't hurt them. Nether Fossils hold heat-adapted parts: Cinder Hide, Fungal Maw, Warp Gland, Hollow Bones and Magma Treads.",
@@ -459,7 +459,8 @@ public final class JournalGuide {
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
                     "A Spitfry shoots slow spines that break on kelp, so put weeds between you. A Bloatfin swells when bitten: wait until it shrinks. A Linkworm can only be bitten at its tail, and a Driftjaw never gives up but anything outswims it.",
                     "Not all of them are trouble. A Popbladder bursts into food, a Seepling leaks meat as it flees, and a Pebbleshell can't be hurt: bump it and it flies into whatever is in its way. A Lurkjaw sleeps; a zap or a burst wakes it.",
-                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.",
+                    "Each time you grow, some of your hunters are outgrown: they turn and flee you, and become your food.")),
             new Page("tidepool_boss", "The Old One", List.of(
                     "From step 3 a huge shadow may glide past: the Old One. It only bites what swims into its mouth, until a Spawnling at step 4 bites it. Then it fights.",
                     "It gulps, pulling you toward it, sweeps its tail through its depth, and charges in a line. Each has a long tell. After each move one of its three weak spots glows for 3 seconds: only a bite there counts.",

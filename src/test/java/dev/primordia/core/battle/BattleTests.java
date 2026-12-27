@@ -21,6 +21,7 @@ public final class BattleTests {
     public static void main(String[] args) {
         same();
         skill();
+        commanders();
         orders();
         fallen();
         nerve();
@@ -33,7 +34,7 @@ public final class BattleTests {
         fear();
         fog();
         longBodies();
-        herds();
+        clueless();
         shots();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
@@ -46,7 +47,7 @@ public final class BattleTests {
     }
 
     private static Fights.Side side(String troops, boolean attacks) {
-        return new Fights.Side("a", troops, 5, 0.5, attacks, false);
+        return new Fights.Side("a", troops, 5, attacks, false);
     }
 
     /** A battle is the same each time from the same start, so a fault in one can be looked at again. */
@@ -62,9 +63,9 @@ public final class BattleTests {
 
     /** Skill is which plans a commander knows, and never what its troops can do. */
     private static void skill() {
-        check("a small city's commander knows no hammer", !Plan.Nature.city(1, 0.5).knows().contains(Plan.HAMMER_AND_ANVIL));
-        check("a great city's knows them all", Plan.Nature.city(5, 0.5).knows().size() == Plan.values().length);
-        for (Plan.Nature n : new Plan.Nature[]{Plan.Nature.RAIDERS, Plan.Nature.HUNTERS, Plan.Nature.GRAZERS, Plan.Nature.city(1, 0.5)}) {
+        check("a small city's commander knows nothing but forward", Plan.Nature.city(1).knows().equals(java.util.Set.of(Plan.ALL_FORWARD)));
+        check("a great city's knows them all", Plan.Nature.city(5).knows().size() == Plan.values().length);
+        for (Plan.Nature n : new Plan.Nature[]{Plan.Nature.RAIDERS, Plan.Nature.city(2), Plan.Nature.city(4), Plan.Nature.player()}) {
             Battle b = new Battle(LEVEL, FieldSize.LARGE, 4);
             Army a = b.army(FieldSide.SOUTH, true, n);
             Fights.bring(b, a, Fights.MIXED);
@@ -78,6 +79,63 @@ public final class BattleTests {
             }
             check("only plans it knows: " + n.knows(), known);
         }
+    }
+
+    /** The commander weighs as the source does: the stronger go, the weaker wait if they may, and a plan lasts until another is half as good again. */
+    private static void commanders() {
+        for (Plan p : Plan.values()) check(p + " isn't for both sides to wait by", !p.waits() || p.openTo(false) && !p.openTo(true));
+        check("the weaker of two waits when it was attacked", chosen("longhorns:12 sharpeyes:12", "maulers:36", false).waits());
+        check("but not when it came to fight", !chosen("longhorns:12 sharpeyes:12", "maulers:36", true).waits());
+        check("the stronger goes, attacked or not", !chosen("longhorns:36 sharpeyes:4", "maulers:12", false).waits());
+        check("riders go first where there are most of them", chosen("harriers:30 longhorns:8", "maulers:30", true) == Plan.RIDERS_FIRST);
+        check("shooters wear them down where there are most of them", chosen("sharpeyes:30 longhorns:8", "maulers:30", true) == Plan.WEAR_THEM_DOWN);
+
+        BattleSim s = Fights.of(LEVEL, side("sharpeyes:30 longhorns:18", true), side("longhorns:12 maulers:4 sharpeyes:4", false), 3);
+        Army a = s.battle.armies().get(1);
+        s.tick();
+        check("few against many wait", a.plan().waits());
+        for (Fighter f : a.groups().getFirst().members()) f.shotAt = f.army.groups().getLast().members().getFirst().shotAt = 60;
+        for (Fighter f : a.groups().get(1).members()) f.shotAt = 60;
+        for (int i = 0; i < 200; i++) s.battle.tick();
+        check("but not while they are shot at worse than they shoot: " + a.plan(), !a.plan().waits());
+
+        s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.MIXED, false), 7);
+        boolean blind = true, left = false;
+        while (s.battle.metAt() > s.battle.now()) {
+            s.tick();
+            if (s.battle.now() == 1) for (Group g : s.battle.armies().get(1).groups()) blind &= !s.battle.sees(s.battle.armies().getFirst(), g);
+            left |= s.battle.armies().getFirst().plan() == Plan.LEAVE_TOGETHER;
+        }
+        check("an attacker who sees nobody at first doesn't leave when it sees its equal", blind && !left);
+
+        s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, false), 5);
+        boolean earned = true;
+        Plan[] was = new Plan[2];
+        while (!s.battle.over()) {
+            s.tick();
+            for (Army o : s.battle.armies()) {
+                Commander c = o.commander;
+                if (was[o.id] != null && was[o.id] != o.plan()) earned &= c.scores().get(o.plan()) > 1.5 * c.scores().get(was[o.id]);
+                was[o.id] = o.plan();
+            }
+        }
+        check("a new plan has to be half as good again", earned);
+
+        var problems = new java.util.ArrayList<String>();
+        try (var in = BattleTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var section = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("battles").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers for battles", BattleTuning.read(section, problems).equals(BattleTuning.USUAL) && problems.isEmpty() && section.size() == BattleTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** The plan an army takes first against another on open ground. */
+    private static Plan chosen(String ours, String theirs, boolean attacks) {
+        BattleSim s = Fights.of(LEVEL, side(ours, attacks), side(theirs, !attacks), 3);
+        s.tick();
+        return s.battle.armies().getFirst().plan();
     }
 
     /** A player's order is kept to until they give the group back to its captain. */
@@ -198,7 +256,7 @@ public final class BattleTests {
 
     /** An army that hasn't been seen isn't known. */
     private static void fog() {
-        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, false), side(Fights.MIXED, false), 3);
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.MIXED, false), 3);
         s.tick();
         Army a = s.battle.armies().get(0);
         boolean unseen = true, seen = false;
@@ -221,7 +279,7 @@ public final class BattleTests {
     private static void longBodies() {
         Battle b = new Battle(LEVEL, FieldSize.LARGE, 12);
         for (FieldSide side : List.of(FieldSide.SOUTH, FieldSide.NORTH)) {
-            Army a = b.army(side, side == FieldSide.SOUTH, Plan.Nature.city(3, 0.6));
+            Army a = b.army(side, side == FieldSide.SOUTH, Plan.Nature.city(3));
             for (String t : Fights.MIXED.split(" ")) b.group(a, dev.primordia.core.civ.war.Troop.byId(t.split(":")[0]).orElseThrow(), Integer.parseInt(t.split(":")[1]),
                     new Battle.Body(20, 2.4, 0.11, 1.5, 1.1, 2.8), true);
         }
@@ -241,22 +299,10 @@ public final class BattleTests {
         check("and hardly ever stand deep in one another: " + in + " of " + all, in < all * 0.03);
     }
 
-    /** A herd too small for a ring stands close where it is, and doesn't walk off from a fight it is winning. */
-    private static void herds() {
-        Battle b = new Battle(LEVEL, FieldSize.LARGE, 8);
-        Army herd = b.army(FieldSide.SOUTH, false, Plan.Nature.GRAZERS);
-        Fights.bring(b, herd, "platebearers:7");
-        Fights.bring(b, side("sharpeyes:3", true), FieldSide.NORTH);
-        b.deploy();
-        BattleSim s = new BattleSim(b, 8);
-        boolean stays = true;
-        while (!b.over() && b.now() < 3600) {
-            s.tick();
-            stays &= herd.plan() != Plan.LEAVE_TOGETHER;
-        }
-        check("a small herd that isn't losing stays", stays);
+    /** A commander who knows nothing stands where it is. */
+    private static void clueless() {
         Battle none = new Battle(LEVEL, FieldSize.LARGE, 8);
-        Army lost = none.army(FieldSide.SOUTH, false, new Plan.Nature(0.5, 0, java.util.Set.of()));
+        Army lost = none.army(FieldSide.SOUTH, false, new Plan.Nature(java.util.Set.of()));
         Fights.bring(none, lost, Fights.WALL);
         Fights.bring(none, side(Fights.WALL, true), FieldSide.NORTH);
         none.deploy();
@@ -320,7 +366,7 @@ public final class BattleTests {
         int n = grounds.size() * MIXES.length * 2;
         IntStream.range(0, n).parallel().forEach(i -> {
             String mix = MIXES[i % 4];
-            BattleSim s = Fights.of(grounds.get(i / 8), side(mix, true), new Fights.Side("b", mix, 1, 0.5, true, true), 40 + i);
+            BattleSim s = Fights.of(grounds.get(i / 8), side(mix, true), new Fights.Side("b", mix, 1, true, true), 40 + i);
             java.util.Set<Group> broke = new java.util.HashSet<>();
             while (!s.battle.over()) {
                 s.tick();
@@ -355,7 +401,7 @@ public final class BattleTests {
 
     private static Fighter[] duel(BlowKind kind, double wideBy, double wideTo, long seed) {
         Battle b = new Battle(LEVEL, FieldSize.LARGE, seed);
-        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
+        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3));
         Troop t = Troop.byId("longhorns").orElseThrow();
         Fighter by = b.group(a, t, 1, new Battle.Body(20, 2.4, 0.11, 1.5, wideBy), false).members().getFirst();
         List<Fighter> them = b.group(e, t, 4, new Battle.Body(20, 2.4, 0.11, 1.5, wideTo), false).members();
@@ -525,7 +571,7 @@ public final class BattleTests {
     /** What is seen and heard of a blow says how hard it was. */
     private static void impacts() {
         Battle b = new Battle(LEVEL, FieldSize.LARGE, 1);
-        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
+        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3));
         Troop t = Troop.byId("longhorns").orElseThrow();
         Fighter small = b.group(a, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 0.7), false).members().getFirst(), big = b.group(e, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 1.8), false).members().getFirst();
         double hit = small.whole * 0.1 / SquadTuning.now().fieldHealth();
