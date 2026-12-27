@@ -67,6 +67,23 @@ Fight three bouts at your Totem for a weapon that is on show.
 - [ ] Use From scratch, open one again and walk out of the ring of fire.
   - **Should happen:** You have lost, and a message says who won and when the next is.
 
+### Town sheet
+
+Five numbers for your town, why each moves, and work for idle builders.
+
+**Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
+
+- [ ] Use the Hall and click each of the five numbers.
+  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
+- [ ] Click Food, then press Coin and Fields in the builders' card.
+  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
+- [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
+  - **Should happen:** Security moved a fifth of the way to where it was heading.
+- [ ] Press the arrow by the town's name.
+  - **Should happen:** The city you hold, with the same five numbers and its governor.
+- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
+  - **Should happen:** Words such as Looks well fed, and no numbers.
+
 ### Your troops and party
 
 Troops at home and on the road are stacks on one screen, as in Bannerlord.
