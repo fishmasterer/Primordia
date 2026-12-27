@@ -105,6 +105,20 @@ public final class Diorama {
     /** Whether there is ground (not pool, not thin air) under a block column. */
     public boolean firm(int x, int z) { return ground.containsKey(key(x, -1, z)); }
 
+    /** How high a body stands at a place: 0 on the ground, -1 on the bed of the pool, or the top of what rises from the ground there. */
+    public double floor(double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), top = firm(bx, bz) ? 0 : -1;
+        for (Prop p : props) {
+            if (Math.abs(p.x - x) > 5 || Math.abs(p.z - z) > 5) continue;
+            for (int y = Math.max(0, top); ; y++) {
+                int at = y;
+                if (p.blocks.stream().noneMatch(b -> b.x == bx && b.z == bz && b.y == at && (full(b.id) || b.id.equals("cactus")))) break;
+                top = y + 1;
+            }
+        }
+        return top;
+    }
+
     /**
      * @param cover  the block underfoot to lay instead of the setting's own, for planets and modded lands ("" for none);
      *               nothing grows on it and its rocks are made of it

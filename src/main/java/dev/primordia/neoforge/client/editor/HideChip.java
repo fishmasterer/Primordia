@@ -12,10 +12,10 @@ import net.minecraft.network.chat.Component;
  */
 final class HideChip extends AbstractWidget {
     private final Paint paint;
-    private final boolean worn;
+    private final java.util.function.BooleanSupplier worn;
     private final Runnable onPick;
 
-    HideChip(int x, int y, int w, int h, Component name, Paint paint, boolean worn, Runnable onPick) {
+    HideChip(int x, int y, int w, int h, Component name, Paint paint, java.util.function.BooleanSupplier worn, Runnable onPick) {
         super(x, y, w, h, name);
         this.paint = paint;
         this.worn = worn;
@@ -34,7 +34,7 @@ final class HideChip extends AbstractWidget {
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, worn ? 0xFFFFFFFF : isHovered() ? 0xFFF0D58C : 0xFF000000);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, worn.getAsBoolean() ? 0xFFFFFFFF : isHovered() ? 0xFFF0D58C : 0xFF000000);
         int belly = y + h * 2 / 3;
         g.fill(x, y, x + w, belly, 0xFF000000 | paint.base());
         g.fill(x, belly, x + w, y + h, 0xFF000000 | paint.accent());

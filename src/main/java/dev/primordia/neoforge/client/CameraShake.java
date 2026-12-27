@@ -22,7 +22,7 @@ public final class CameraShake {
     private static long startTick;
     private static int duration;
 
-    static void start(double s) {
+    public static void start(double s) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || !PrimordiaConfig.get(PrimordiaClientConfig.SCREEN_SHAKE)) return;
         // A stronger shake replaces a weaker one still running.
