@@ -252,6 +252,7 @@ public final class FightModel {
                         case CHARGE, POUNCE, LUNGE -> LEAP;
                         case DOUBLE_SWIPE -> MoveRules.SWIPE_GAP_TICKS;
                         case STOMP -> b.hide == BossHide.Body.GIANT && phase >= 2 ? BossPhases.SECOND_RING_TICKS : 1;
+                        case TAIL_WAVE -> dev.primordia.core.companion.ApexMoves.lasts(kind) + (b.hide == BossHide.Body.GIANT && phase >= 2 ? 12 : 0);
                         default -> dev.primordia.core.companion.ApexMoves.lasts(kind);
                     };
                 }
@@ -457,6 +458,7 @@ public final class FightModel {
             case "snowy" -> Signature.WHITEOUT;
             case "soul_sand" -> Signature.DEATH_GLIDE;
             case "selke" -> Signature.PULL_BITE;
+            case "reef" -> Signature.OLD_TIDE;
             case "loft" -> Signature.STORMCIRCLE;
             case "verdance" -> Signature.FALSE_LIGHTS;
             case "kiln" -> Signature.REFORGED;
@@ -472,16 +474,17 @@ public final class FightModel {
         return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, dev.primordia.core.companion.ApexMoves.charges(sign) ? with(body.moves(), Kind.CHARGE) : body.moves()), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
     }
 
-    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy", "desert", "forest", "swamp", "plains"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
+    static final List<String> LAIRS = List.of("badlands", "jungle", "snowy", "desert", "forest", "swamp", "plains", "reef"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");
 
     static Boss giant(String name, String... parts) throws IOException {
         var body = body(List.of(parts));
-        return new Boss(name, Plan.GIANT, BossHide.Body.GIANT, body.sides(), with(body.moves(), Kind.STOMP), Signature.HEAVIEST, GiantRules.HEALTH, GiantRules.ARMOUR, GiantRules.TOUGHNESS, GiantRules.ATTACK);
+        return new Boss(name, Plan.GIANT, BossHide.Body.GIANT, body.sides(), with(body.moves(), name.startsWith("drifting") ? Kind.TAIL_WAVE : Kind.STOMP), Signature.HEAVIEST, name.startsWith("drifting") ? GiantRules.SEA_HEALTH : GiantRules.HEALTH, GiantRules.ARMOUR, GiantRules.TOUGHNESS, GiantRules.ATTACK);
     }
 
     /** A plain giant, and one whose parts give it more to do than stomp. */
     static List<Boss> giants() throws IOException {
-        return List.of(giant("plain giant", "leg_fast", "mouth_basic"), giant("armed giant", "leg_stout", "mouth_tusks", "arm_claw", "detail_frill"));
+        return List.of(giant("plain giant", "leg_fast", "mouth_basic"), giant("armed giant", "leg_stout", "mouth_tusks", "arm_claw", "detail_frill"),
+                giant("drifting giant", "fin_tail", "mouth_filter"));
     }
 
     /** Bodies a rival species might have, from plain to well armed. */
