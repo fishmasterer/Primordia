@@ -344,6 +344,7 @@ public final class Roamers {
             if (!r.lord() || r.inside(w.now)) continue;
             w.out.put(r.id(), (r.food() > 0 ? r : r.with(fewer(r.roster(), 1))).withFood(r.food() - 1));
         }
+        Caravans.dawn(w.server);
         if (!dev.primordia.neoforge.util.SharedTestWorld.is(w.server)) caravans(w); // on the test server only a test sends anyone out
     }
 

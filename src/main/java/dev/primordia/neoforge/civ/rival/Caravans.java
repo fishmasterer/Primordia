@@ -91,6 +91,12 @@ public final class Caravans {
         if (Markets.Data.get(server).caravans().keySet().retainAll(out)) Markets.Data.get(server).setDirty();
     }
 
+    /** At dawn each caravan's owner takes a share of what it made ({@link CaravanRules#pays}). */
+    public static void dawn(MinecraftServer server) {
+        Markets.Data.get(server).caravans().replaceAll((id, t) -> new Trade(t.crates(), t.money() - CaravanRules.pays(t.money()), t.home()));
+        Markets.Data.get(server).setDirty();
+    }
+
     // ---- prices as a caravan sees them ------------------------------------------------------------------------------
 
     private record Norms(long day, Map<String, Norm> of) {}
@@ -121,7 +127,7 @@ public final class Caravans {
 
     // ---- in a city --------------------------------------------------------------------------------------------------
 
-    /** It has come to a city: it sells what is dear there, for up to half of what the keeper has. At home its owner takes what it made. */
+    /** It has come to a city: it sells what is dear there, for up to half of what the keeper has. */
     public static void arrive(MinecraftServer server, Roamer r, RivalCity c) {
         Trade t = trade(server, r.id());
         if (c.id().equals(r.city())) t = new Trade(t.crates(), t.money(), WorldClock.now(server));
@@ -147,7 +153,6 @@ public final class Caravans {
             t = t.with(item, -sold, t.money() + got);
         }
         if (paid > 0) Markets.pay(server, c, -(int) Math.round(paid * scale));
-        if (c.id().equals(r.city())) t = new Trade(t.crates(), Math.min(CaravanRules.START, t.money()), t.home());
         keep(server, r.id(), t);
     }
 
@@ -198,7 +203,7 @@ public final class Caravans {
             stops.add(new Stop(c.id(), days(r.from(c.x(), c.z()), gap), c.id().equals(owner.id()), 0, pact, shelves(server, c)));
         }
         Trade t = trade(server, r.id());
-        return CaravanRules.next(t.cargo(), stops, norms(server, owner.dim()), (WorldClock.now(server) - t.home()) / 24000.0).flatMap(s -> RivalCityData.get(server).get(s.id()));
+        return CaravanRules.next(t.cargo(), stops, norms(server, owner.dim()), (WorldClock.now(server) - t.home()) / 24000.0 * CaravanRules.AWAY).flatMap(s -> RivalCityData.get(server).get(s.id()));
     }
 
     /** A way as the scores count it: the usual gap between two cities takes {@link CaravanRules#GAP} days, however wide the world. */

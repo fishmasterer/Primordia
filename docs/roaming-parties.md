@@ -71,12 +71,13 @@ A city's caravan carries goods to wherever they pay best (`CaravanRules`, `neofo
 - **Where to.** As it leaves a city it scores every other: what its goods would bring there over the average of all cities, plus the bargains it could buy,
   over the days to get there. Its home counts for more the longer it has been away, and a city its own trades with counts twice. It never goes to a city that is besieged, or that is at war with
   its own or refuses its trade. On the road it keeps to its choice, unless that city would no longer let it in.
-- **In a city** it sells what is dear there, stays about 3 hours, buys up to five goods that are cheap, and leaves. At home its owner keeps what it made over 2,000.
+- **In a city** it sells what is dear there, stays about 3 hours, buys up to five goods that are cheap, and leaves. Each dawn its owner takes a fifth of what it has over 2,000.
 - **Robbers** go for it only if they are the stronger, and its guards fight. It goes on its way and runs from nobody.
 - **Players** see it as a trade cart (`RivalRoads`), whose crew say where they are going. Stop the cart and its crates lie on the road, its city thinks 40 less of the town and the city it was going to 20 less.
 - A caravan of a town with nobody on waits where it is, and nobody can touch it.
 
-Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its money isn't lost to whoever stops it, only its goods; the gap between two cities counts as 0.6 days however long it takes here;
+Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its money isn't lost to whoever stops it, only its goods; the gap between two cities counts as 0.6 days however long it takes here,
+and each day away from home as 3, as trips are about that much shorter; its guards aren't paid; only the city its own trades with counts twice, not every city of a friendly civilization;
 it doesn't dodge robbers; and how safe a city is doesn't count yet (at most a twentieth there).
 
 ## Multiplayer, saves and cost

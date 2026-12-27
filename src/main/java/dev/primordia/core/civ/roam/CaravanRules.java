@@ -26,6 +26,11 @@ public final class CaravanRules {
         return 4 + Math.max(1, cityLevel);
     }
 
+    /** What its owner takes each day: a fifth of what it has over what it set out with. */
+    public static double pays(double money) {
+        return Math.max(0, money - START) / 5;
+    }
+
     /** Ticks it stays in a city: every hour, a thousand ticks, it has a chance of one in three to go. {@code roll} is from 0 to 1. */
     public static long stay(double roll) {
         return 1000L * Math.max(1, Math.min(12, (long) Math.ceil(Math.log(Math.max(1e-9, 1 - roll)) / Math.log(2 / 3.0))));
@@ -33,6 +38,8 @@ public final class CaravanRules {
 
     /** The usual way between neighbouring cities takes this many days, and a way of {@link #VERY_FAR} days is only gone if there is no other. */
     public static final double GAP = 0.6, VERY_FAR = 5 * GAP;
+    /** A trip takes a third as long here as in Bannerlord, so each day away from home counts as this many. */
+    public static final double AWAY = 3;
     /** A caravan that is lost is made up for with this chance each day. */
     public static final double AGAIN = 0.75;
     /** A caravan leaves a keeper this share of their purse, for the players who come after it. Ours: theirs may take all of it. */
