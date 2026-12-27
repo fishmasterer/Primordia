@@ -46,7 +46,7 @@ public final class SleepArt {
     private static final double GIANT = 5.2;
     private static final double HINGED = 1.15;
 
-    private static TextureAtlasSprite sprite(String block) {
+    static TextureAtlasSprite sprite(String block) {
         return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ResourceLocation.withDefaultNamespace("block/" + block));
     }
 
@@ -82,7 +82,7 @@ public final class SleepArt {
 
     private static final double[][] NORMALS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     /** Each side's four corners, as steps along x, y and z. */
-    private static final int[][][] SIDES = {{{1, 0, 1}, {1, 0, 0}, {1, 1, 0}, {1, 1, 1}}, {{0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {0, 1, 0}}, {{0, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 1, 0}},
+    static final int[][][] SIDES = {{{1, 0, 1}, {1, 0, 0}, {1, 1, 0}, {1, 1, 1}}, {{0, 0, 0}, {0, 0, 1}, {0, 1, 1}, {0, 1, 0}}, {{0, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 1, 0}},
             {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}}, {{0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}}, {{1, 0, 0}, {0, 0, 0}, {0, 1, 0}, {1, 1, 0}}};
 
     private static void shell(VertexConsumer v, Vec3 cam, Show s, double t, float pt, boolean mine) {

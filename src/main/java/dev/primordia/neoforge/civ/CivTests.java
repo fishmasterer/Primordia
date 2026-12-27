@@ -108,6 +108,11 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "workshops" -> {
+                    String at = cityPrices(p);
+                    dev.primordia.neoforge.civ.rival.Workshops.forTestsNone(p);
+                    yield at;
+                }
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);

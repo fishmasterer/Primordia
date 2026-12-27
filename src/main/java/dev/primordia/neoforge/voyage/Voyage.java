@@ -181,6 +181,8 @@ public final class Voyage {
         Escorts.register();
         Ferries.register();
         SickBays.register();
+        Berths.register();
+        AboardBodies.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         DryDock.register();
@@ -279,6 +281,10 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) build(p, msg.pos(), msg.owner(), msg.design(), msg.fresh()); }));
         r.playToServer(VoyagePayloads.Yard.TYPE, VoyagePayloads.Yard.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Hangars.act(p, msg); }));
+        r.playToClient(VoyagePayloads.Shipmates.TYPE, VoyagePayloads.Shipmates.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.shipmates(msg)));
+        r.playToServer(VoyagePayloads.MateAct.TYPE, VoyagePayloads.MateAct.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Berths.act(p, msg); }));
         r.playToClient(VoyagePayloads.Dock.TYPE, VoyagePayloads.Dock.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.dock(msg)));
         r.playToClient(VoyagePayloads.DeckView.TYPE, VoyagePayloads.DeckView.STREAM_CODEC,
