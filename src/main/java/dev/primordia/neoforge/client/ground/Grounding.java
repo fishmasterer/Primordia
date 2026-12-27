@@ -439,6 +439,8 @@ public final class Grounding {
 
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && on() && Minecraft.getInstance().level != null)
+            Flocks.shoals(Minecraft.getInstance().renderBuffers().bufferSource(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -503,6 +505,9 @@ public final class Grounding {
             Prints.quad(vc, x0 - cam.x, z0 - cam.z, x1 - cam.x, z1 - cam.z, top - cam.y + 0.005, u0, v0, u1, v1, (int) (a * 255) << 24 | (int) l[4]);
         }
     }
+
+    /** For pictures ({@code AirShots}): puts groups of birds or fish before the player. Answers how many groups there are. */
+    public static int showFlocks(ClientLevel level, Player me, boolean fish) { return Flocks.show(level, me, fish); }
 
     // ---- every tick ----------------------------------------------------------------------------------------------
 

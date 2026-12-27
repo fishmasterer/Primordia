@@ -48,7 +48,9 @@ final class SmallLife {
                 continue;
             }
             if (rain) continue;
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+            // A client keeps no height without the leaves: under trees the ground is looked for from there down.
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+            for (int k = 0; k < 14 && !level.getBlockState(at.setY(top - 1)).is(BlockTags.DIRT); k++) top--;
             if (Math.abs(top - eye.y) > 12) continue;
             BlockState low = level.getBlockState(at.setY(top)), ground = level.getBlockState(at.setY(top - 1));
             double over = top + 0.5 + r.nextDouble() * 1.6;
@@ -56,7 +58,7 @@ final class SmallLife {
                 if (low.is(BlockTags.FLOWERS) && r.nextInt(2) == 0) MoteParticle.ambient(Motes.INSECT, x, top + 0.7 + r.nextDouble() * 0.4, z, 0, 0, 0, -1);
                 else if (ground.is(Blocks.GRASS_BLOCK) && r.nextInt(22) == 0)
                     MoteParticle.ambient(r.nextBoolean() || land == HomeAir.Land.JUNGLE || land == HomeAir.Land.SWAMP ? Motes.INSECT : Motes.SEED, x, over, z, 0.02, 0.01, 0, -1);
-            } else if (land != HomeAir.Land.OCEAN && land != HomeAir.Land.MOUNTAIN && ground.is(BlockTags.DIRT) && r.nextInt(12) == 0) MoteParticle.ambient(Motes.FIREFLY, x, over, z, 0, 0, 0, -1);
+            } else if (land != HomeAir.Land.OCEAN && land != HomeAir.Land.MOUNTAIN && ground.is(BlockTags.DIRT) && r.nextInt(5) == 0) MoteParticle.ambient(Motes.FIREFLY, x, over, z, 0, 0, 0, -1);
         }
     }
 }

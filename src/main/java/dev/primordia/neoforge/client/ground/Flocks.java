@@ -6,6 +6,7 @@ import dev.primordia.core.air.HomeAir;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -70,7 +71,7 @@ final class Flocks {
         if (level.getFluidState(at.atY(top - 1)).is(FluidTags.WATER)) {
             int deep = 1;
             while (deep < 6 && level.getFluidState(at.atY(top - 1 - deep)).is(FluidTags.WATER)) deep++;
-            if (deep >= 2 && Math.abs(top - eye.y) < 24) add(level, Flock.Kind.FISH, 3 + r.nextInt(5), at.getX() + 0.5, top - 0.75, at.getZ() + 0.5, a, 1);
+            if (deep >= 2 && Math.abs(top - eye.y) < 24) add(level, Flock.Kind.FISH, 3 + r.nextInt(5), at.getX() + 0.5, top - 0.1, at.getZ() + 0.5, a, 1);
             return;
         }
         if (HomeAir.night(level.getDayTime()) || level.isRaining() || eye.y < top - 24) return;
@@ -86,37 +87,61 @@ final class Flocks {
         }
     }
 
-    /** Whether the ground is level for a few blocks round, so that nobody sits in the air. */
+    static int show(ClientLevel level, Entity me, boolean fish) {
+        Vec3 way = Vec3.directionFromRotation(0, me.getYRot());
+        for (int far = 3; far < 26 && ALL.size() < MOST; far += fish ? 2 : 4) {
+            BlockPos at = BlockPos.containing(me.getX() + way.x * far, 0, me.getZ() + way.z * far);
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+            boolean wet = level.getFluidState(at.atY(top - 1)).is(FluidTags.WATER);
+            if (fish && wet) add(level, Flock.Kind.FISH, 6, at.getX(), top - 0.1, at.getZ(), 0, 1);
+            if (!fish && !wet && far > 8 && flat(level, at, top)) add(level, Flock.Kind.GROUND, 7, at.getX(), top, at.getZ(), 0, 0.8);
+        }
+        if (!fish) add(level, Flock.Kind.SKY, 11, me.getX() + way.x * 26 - way.z * 14, me.getY() + 9, me.getZ() + way.z * 26 + way.x * 14, Math.toRadians(me.getYRot() + 90), 1.5);
+        return ALL.size();
+    }
+
+    /** Whether the ground is near enough level for a few blocks round. */
     private static boolean flat(ClientLevel level, BlockPos at, int top) {
-        for (int dx = -5; dx <= 5; dx += 1) for (int dz = -5; dz <= 5; dz += 1)
-            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX() + dx, at.getZ() + dz) != top) return false;
+        for (int dx = -4; dx <= 4; dx += 2) for (int dz = -4; dz <= 4; dz += 2)
+            if (Math.abs(level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX() + dx, at.getZ() + dz) - top) > 2) return false;
         return true;
     }
 
     static void add(ClientLevel level, Flock.Kind kind, int many, double x, double y, double z, double yaw, double size) {
         int[] c = BIRDS[Air.land(level.getBiome(BlockPos.containing(x, y, z))).ordinal()];
-        ALL.add(new Group(new Flock(kind, level.random.nextLong(), many, x, y, z, yaw), c[0], c[1], size));
+        Flock f = new Flock(kind, level.random.nextLong(), many, x, y, z, yaw);
+        if (kind == Flock.Kind.GROUND) for (Flock.One o : f.all) o.oy = o.y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(o.x), Mth.floor(o.z));
+        ALL.add(new Group(f, c[0], c[1], size));
+    }
+
+    /** Fish show through the water as dark shapes, so they are drawn on its surface once it is there: under it they could not be told from the deep. */
+    static void shoals(MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
+        if (ALL.stream().noneMatch(g -> g.flock.kind == Flock.Kind.FISH)) return;
+        RenderType type = RenderType.entityShadow(GroundTypes.plain());
+        VertexConsumer vc = buffers.getBuffer(type);
+        for (Group g : ALL) {
+            if (g.flock.kind != Flock.Kind.FISH || cam.y < g.flock.y()) continue;
+            for (Flock.One o : g.flock.all) {
+                Pen p = new Pen(vc, Mth.lerp(partial, o.ox, o.x) - cam.x, o.y - cam.y, Mth.lerp(partial, o.oz, o.z) - cam.z, o.yaw, g.size, LightTexture.FULL_BRIGHT);
+                double wag = Math.sin(o.flap + partial * 0.4) * 0.06;
+                p.flat(-0.1, -0.2, 0.1, 0.22, 0, 0x5C06121C);
+                p.flat(-0.05 + wag, -0.38, 0.05 + wag, -0.2, 0, 0x4806121C);
+            }
+        }
+        buffers.endBatch(type);
     }
 
     static void draw(ClientLevel level, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
         if (ALL.isEmpty()) return;
-        RenderType birds = RenderType.entityCutoutNoCull(GroundTypes.plain()), fish = RenderType.entityShadow(GroundTypes.plain());
-        for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffers.getBuffer(pass == 0 ? birds : fish);
-            for (Group g : ALL) {
-                if (g.flock.kind == Flock.Kind.FISH != (pass == 1)) continue;
-                int light = LevelRenderer.getLightColor(level, BlockPos.containing(g.flock.x(), g.flock.y() + 1, g.flock.z()));
-                for (Flock.One o : g.flock.all) {
-                    Pen p = new Pen(vc, Mth.lerp(partial, o.ox, o.x) - cam.x, Mth.lerp(partial, o.oy, o.y) - cam.y, Mth.lerp(partial, o.oz, o.z) - cam.z, o.yaw, g.size, light);
-                    if (pass == 1) {
-                        double wag = Math.sin(o.flap + partial * 0.4) * 0.06;
-                        p.flat(-0.09, -0.2, 0.09, 0.2, 0, 0x78101820);
-                        p.flat(-0.05 + wag, -0.36, 0.05 + wag, -0.2, 0, 0x60101820);
-                    } else bird(p, g, o, partial);
-                }
-            }
-            buffers.endBatch(pass == 0 ? birds : fish);
+        RenderType type = RenderType.entityCutoutNoCull(GroundTypes.plain());
+        VertexConsumer vc = buffers.getBuffer(type);
+        for (Group g : ALL) {
+            if (g.flock.kind == Flock.Kind.FISH) continue;
+            int light = LevelRenderer.getLightColor(level, BlockPos.containing(g.flock.x(), g.flock.y() + 1, g.flock.z()));
+            for (Flock.One o : g.flock.all)
+                bird(new Pen(vc, Mth.lerp(partial, o.ox, o.x) - cam.x, Mth.lerp(partial, o.oy, o.y) - cam.y, Mth.lerp(partial, o.oz, o.z) - cam.z, o.yaw, g.size, light), g, o, partial);
         }
+        buffers.endBatch(type);
     }
 
     private static void bird(Pen p, Group g, Flock.One o, float partial) {

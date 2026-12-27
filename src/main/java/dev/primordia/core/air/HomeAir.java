@@ -9,9 +9,9 @@ public final class HomeAir {
 
     /** Kinds of land, each with its colour by day, at sunrise and at sunset, how strongly it tints, how far one sees (1: as far as ever) and whether mist forms. */
     public enum Land {
-        PLAINS(0xC4DCEB, 0xFFD9A0, 0xFFB080, 0.12, 1, true), SAVANNA(0xF0DFA8, 0xFFC46A, 0xFF9A58, 0.24, 0.92, false),
+        PLAINS(0xC4DCEB, 0xFFCE88, 0xFFA068, 0.12, 1, true), SAVANNA(0xF0DFA8, 0xFFB850, 0xFF8A48, 0.24, 0.92, false),
         DESERT(0xF3DDAE, 0xFFD0A0, 0xF08A5A, 0.38, 0.82, false), JUNGLE(0x9CC79A, 0xC8D8A0, 0xD8B888, 0.4, 0.72, true),
-        SWAMP(0x8C9A70, 0xB0B088, 0xA88868, 0.45, 0.62, true), FOREST(0xB8D0B0, 0xF2DCA6, 0xE8A87C, 0.2, 0.9, true),
+        SWAMP(0x8C9A70, 0xB0B088, 0xA88868, 0.45, 0.62, true), FOREST(0xB8D0B0, 0xFFDC9C, 0xE8A87C, 0.2, 0.9, true),
         SNOW(0xDCE8F2, 0xF4C8D8, 0xD0A8D0, 0.35, 0.8, false), MOUNTAIN(0xB4CCE4, 0xF8CFC0, 0xE8A0A0, 0.18, 1, true),
         BADLANDS(0xEFC49A, 0xFFB878, 0xE87850, 0.32, 0.88, false), OCEAN(0xA8CCE0, 0xFFD8B8, 0xFFA890, 0.18, 0.95, true);
 
@@ -70,8 +70,8 @@ public final class HomeAir {
     public static Air of(Land land, long time, double above, double rain) {
         double dawn = dawn(time), dusk = dusk(time), noon = near(time, 6000, 5000);
         double mist = land.mist ? dawn * Math.max(0, Math.min(1, (30 - above) / 18)) : 0, dry = 1 - 0.8 * Math.max(0, Math.min(1, rain));
-        double[] c = mix(mix(mix(rgb(land.day), rgb(land.dawn), dawn), rgb(land.dusk), dusk), rgb(MIST), mist * 0.6);
-        double tint = land.tint + (0.5 - land.tint) * Math.max(dawn, dusk) * 0.9 + 0.15 * mist;
+        double[] c = mix(mix(mix(rgb(land.day), rgb(land.dawn), dawn), rgb(land.dusk), dusk), rgb(MIST), mist * 0.35);
+        double tint = land.tint + (0.85 - land.tint) * Math.max(dawn, dusk) + 0.05 * mist;
         if (night(time)) tint *= 0.4 + 0.6 * Math.max(dawn, dusk);
         // Heat lies over dry land at noon.
         double hot = land == Land.DESERT || land == Land.BADLANDS || land == Land.SAVANNA ? noon * 0.12 : 0;

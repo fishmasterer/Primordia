@@ -74,7 +74,7 @@ public final class Air {
     @Nullable
     public static Vec3 sky(ClientLevel level, Vec3 c) {
         if (air == null || !home(level) || !Grounding.on()) return null;
-        return lean(c, air.tint() * 0.35);
+        return lean(c, air.tint() * 0.45);
     }
 
     /** A colour leaning to the air's, no brighter than it was: the air is dark at night. */

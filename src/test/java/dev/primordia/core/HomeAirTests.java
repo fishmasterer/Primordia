@@ -31,7 +31,7 @@ public final class HomeAirTests {
             check(land + ": no jump at midnight of the clock", Math.abs(was.tint() - first.tint()) < 0.01 && Math.abs(was.sight() - first.sight()) < 0.01);
             for (int t = 0; t < 24000; t += 100) for (double above : new double[]{-20, 5, 80}) {
                 HomeAir.Air a = HomeAir.of(land, t, above, 0);
-                if (a.tint() < 0 || a.tint() > 0.75 || a.sight() < 0.39 || a.sight() > 1 || a.haze() < 0 || a.haze() > 0.85) check(land + " at " + t + ": " + a, false);
+                if (a.tint() < 0 || a.tint() > 0.95 || a.sight() < 0.39 || a.sight() > 1 || a.haze() < 0 || a.haze() > 0.85) check(land + " at " + t + ": " + a, false);
             }
             HomeAir.Air dry = HomeAir.of(land, 6000, 5, 0), rain = HomeAir.of(land, 6000, 5, 1);
             check(land + ": rain has the game's own air", rain.tint() < dry.tint() * 0.3);
