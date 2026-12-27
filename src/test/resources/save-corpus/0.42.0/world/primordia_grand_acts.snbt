@@ -1,0 +1,31 @@
+{
+    DataVersion: 1,
+    Towns: {
+        bbdade97-3eb5-497f-88d8-acc6ad2b0ad2: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        eb48f3f4-f208-4431-8101-eee0156a0930: {
+            Past: {
+                754cf289-bd0c-49f4-a150-6b1267a585d2: [
+                    "FORAGER",
+                    "ADAPTIVE"
+                ]
+            },
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm",
+                "fat_purse"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        }
+    }
+}

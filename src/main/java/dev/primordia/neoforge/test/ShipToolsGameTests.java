@@ -71,6 +71,7 @@ public final class ShipToolsGameTests {
         Rig(GameTestHelper helper, ShipLayout design) {
             this.helper = helper;
             level = helper.getLevel();
+            openAir();
             p = TestPlayers.mock(helper);
             tribe = TownGameTests.chief(helper, p);
             Stages.completeCurrent(p);
@@ -81,6 +82,15 @@ public final class ShipToolsGameTests {
             ship.setNoGravity(true);
             helper.assertTrue(p.startRiding(ship, true) && ship.getControllingPassenger() == p, "The owner takes the helm");
             ship.positionRider(p);
+        }
+
+        /** Takes away what an earlier test left hanging where the ship and its targets are, beyond the test's own floor: it would stop a shot. */
+        private void openAir() {
+            for (BlockPos b : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-4, 3, -4)), helper.absolutePos(new BlockPos(10, 16, 24)))) {
+                if (level.getBlockState(b).isAir()) continue;
+                level.removeBlockEntity(b); // first, so that nothing spills out of it
+                level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
         }
 
         <T extends Mob> T spawn(EntityType<T> type, int x, int y, int z) {

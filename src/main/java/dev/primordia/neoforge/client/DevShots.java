@@ -129,6 +129,8 @@ public final class DevShots {
     static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=dress}: the rooms of a plain ship, as each is dressed by what it is for ({@link DressShots}). */
+    static final boolean DRESS = "dress".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=mates}: creatures that crew a ship, and their screen ({@link MatesShots}). */
     static final boolean MATES = "mates".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
@@ -226,6 +228,10 @@ public final class DevShots {
         var c = mc.player.connection;
         if (AIR) {
             AirShots.tick(mc, tick);
+            return;
+        }
+        if (DRESS) {
+            DressShots.tick(mc, tick);
             return;
         }
         if (MATES) {

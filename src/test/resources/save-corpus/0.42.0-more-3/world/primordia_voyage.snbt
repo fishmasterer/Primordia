@@ -1,0 +1,257 @@
+{
+    DataVersion: 13,
+    Beacons: [],
+    Breaker: {
+        Built: [
+            "primordia:galaxy/gametest-tinter11001/0"
+        ],
+        Watched: [
+            "primordia:galaxy/241/0"
+        ]
+    },
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 50, 65, 35, 34, 35, 35],
+            Granted: 0,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        -0.15000000000000002d,
+                        0.0d,
+                        0.0d
+                    ],
+                    Team: [I; 1168096576, 2025803225, -1284264693, -66574225]
+                }
+            ],
+            Owed: [
+                -0.15000000000000002d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/241/0",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 2,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        3bdc631b-a5ea-44d2-9e6b-74b3a6e6588e: [
+            "corsair",
+            "ring2",
+            "outpost"
+        ],
+        8f011991-6d57-4ff1-bc65-915195d0fbbe: [
+            "corsair"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sick-fails10331/0",
+            Player: [I; 1298937830, -1582215594, -1690268580, 36846657]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-adventure-beast/0",
+            Player: [I; -1057480205, -1712238969, -1476059453, 1886240741]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:the_end",
+            Player: [I; 1268749700, 1206469911, -2074753125, 655783237]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary2164/0",
+            Player: [I; 623441763, -590721641, -1214426980, -2000697021]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/241/0",
+            Player: [I; -1895753327, 1834438641, -1134194351, -1781466178]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 6,
+    Learnt: {},
+    Outposts: [],
+    Pads: {
+        3cec6cd2-79ff-4866-8e53-b7d3b0e11151: {
+            Dim: "minecraft:overworld",
+            Pos: -2115871007652614203L
+        }
+    },
+    Plates: {
+        1cf891ac-152e-4a5c-8062-75b9a1f7bf70: 48,
+        7da35036-22f7-4f4b-9511-4cf2f9ee76d7: 48,
+        82819e8c-1b3e-4d99-bced-8abec944597e: 48,
+        afc0036c-ed78-4be4-8206-a3cdd16e793e: 48,
+        fa456673-c4b1-45db-bbfb-44d68eb346a9: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 727720971, 736840684, -1284054340, -827759372],
+            Plot: 1,
+            Pos: -2115867709119434810L,
+            Shape: "m1|lantern_stair|-,-||bay_door=1102;lantern_stair=111"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1757829770, 1521500926, -1770334294, -863062723],
+            Plot: 2,
+            Pos: -2115877604722540602L,
+            Shape: "m1|Curlew|-,-||dome_galley=000;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -228678855, -1634054836, -2081654070, 1976352424],
+            Plot: 3,
+            Pos: -2115861112048123962L,
+            Shape: "m1|Bastion|-,-||gunnery=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1659111492, -823180112, -2060317729, -2146561974],
+            Plot: 4,
+            Pos: -2115871007652667450L,
+            Shape: "m1|Tern|-,-||galley=100;quarters=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -102827059, 1289506776, -2007166643, 83483031],
+            Plot: 5,
+            Pos: -2115864410582900794L,
+            Shape: "m1|Heron|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1268749700, 1206469911, -2074753125, 655783237],
+            Plot: 6,
+            Pos: -2115871007652614202L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {
+            70192e76-1cb1-4f73-86a4-f07f2c0db6d7: {
+                bone_flutes.2: "Glow woods",
+                drift_glass.2: "Glow woods"
+            }
+        },
+        Paid: {},
+        Spots: {
+            70192e76-1cb1-4f73-86a4-f07f2c0db6d7: [
+                "primordia:galaxy/gametest-sites/0|site:0",
+                "primordia:galaxy/gametest-sites/0|site:1"
+            ]
+        }
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 2,
+            Since: 0
+        },
+        {
+            Berths: [
+                {
+                    Fed: -1,
+                    Id: [I; 221786708, 586827417, -1107801542, -1243736913],
+                    Job: "engineer",
+                    Owner: [I; 1659111492, -823180112, -2060317729, -2146561974]
+                }
+            ],
+            Journey: [],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 4,
+            Since: -1
+        },
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 5,
+            Since: 0
+        }
+    ],
+    SetDown: {
+        "primordia:galaxy/gametest-sick-fails10331/0|efd449cd-74fa-67a9-6fbc-b9c7a78396e5": [
+            [I; -787038979, 1008944275, -2047789850, 230406862]
+        ]
+    },
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; -1255380171, -989706338, -1497268640, 1915107501],
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 3,
+                    Generation: 2,
+                    Plot: 6,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; 1268749700, 1206469911, -2074753125, 655783237]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

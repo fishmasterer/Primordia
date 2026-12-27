@@ -46,11 +46,11 @@ final class BladeFx {
         }
     }
 
-    /** Eyes in the dark, that blink now and then. */
-    static void eyes(FxPen pen, double x, double y, double z, double age) {
-        double open = age % 27 > 24.5 || age < 2 ? 0.05 : 0.24 * Math.min(1, age / 4), yaw = Math.atan2(-pen.rz, pen.rx);
+    /** Eyes in the dark, that blink now and then. Red ones are wide open. */
+    static void eyes(FxPen pen, double x, double y, double z, boolean red, double age) {
+        double open = red ? 0.4 : age % 27 > 24.5 || age < 2 ? 0.05 : 0.24 * Math.min(1, age / 4), yaw = Math.atan2(-pen.rz, pen.rx);
         for (int s = -1; s <= 1; s += 2) {
-            pen.box(pen.dye.tone(0), x + pen.rx * 0.32 * s, y, z + pen.rz * 0.32 * s, 0.34, open, 0.12, yaw, 0, 1, 1, true);
+            pen.box(red ? Dye.BLOOD.tone(0) : pen.dye.tone(0), x + pen.rx * 0.32 * s, y, z + pen.rz * 0.32 * s, 0.34, open, 0.12, yaw, 0, 1, 1, true);
             if (open > 0.1) pen.box("block/black_concrete", x + pen.rx * 0.32 * s, y, z + pen.rz * 0.32 * s, 0.08, open * 1.02, 0.14, yaw, 0, 1, 1, false);
         }
     }
