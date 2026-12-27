@@ -191,7 +191,7 @@ public final class Social {
     public static void callForHelp(ServerPlayer p) {
         Map<String, java.util.List<CreatureEntity>> bySpecies = new HashMap<>();
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(Reputation.CALL_HELP_RANGE),
-                c -> c.isAlive() && !c.isTame() && c.groupOwner().isEmpty() && !c.isApex() && !c.isGiant() && !c.isBaby()
+                c -> c.isAlive() && !c.isTame() && c.aboard() == null && c.groupOwner().isEmpty() && !c.isApex() && !c.isGiant() && !c.isBaby()
                         && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(c))) {
             String sp = species(c);
             if (!sp.isEmpty() && Reputation.answersCall(Relations.band(p, sp))) bySpecies.computeIfAbsent(sp, k -> new java.util.ArrayList<>()).add(c);

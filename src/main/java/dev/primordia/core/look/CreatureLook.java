@@ -880,13 +880,17 @@ public final class CreatureLook {
                         : face.happy() ? Quirks.Eye.HAPPY
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;
+                boolean living = LivingEye.is(art);
+                int whites = out.size();
+                LivingEye.Look lids = living ? LivingEye.look(life, face, attack, seed ^ life.seed() ^ face.seed(), t) : null;
+                boolean shut = living && lids.up() > 0.7;
                 int[] stride = frameStride(art);
                 int rows = pupilRows(art);
                 int row = pupilRow < rows && !face.dark() ? pupilRow : 0; // the first is round and wide
                 // Sheets with several eye styles stack them in threes (round, bar, slit pupils); the placement's
                 // shape picks the style.
                 if (rows >= 6 && rows % 3 == 0) row += Math.min(eyeStyle(p.shape()), rows / 3 - 1) * 3;
-                double du = expr.ordinal() * stride[0], dv = row * stride[1];
+                double du = living ? 0 : expr.ordinal() * stride[0], dv = living ? 0 : row * stride[1];
                 double sin = Math.sin(Math.toRadians(p.angleDeg()));
                 if (kit != null && !kit.eyes().isEmpty()) {
                     // A sculpted head says where its eyes go; the placement's offset moves them over it from there.
@@ -904,9 +908,10 @@ public final class CreatureLook {
                                 socket = new Frame(f.o(), f.x().scale(side), f.y(), f.z());
                             }
                             held.add(new Mount(Hold.SOCKET, rest, side, kit.headSize(), socket.o()));
-                            pose(out, art, turned(socket, turnOf(p, side)), Map.of(), du, dv, b -> true, es);
+                            pose(out, art, turned(socket, turnOf(p, side)), Map.of(), du, dv, b -> LivingEye.drawn(b, shut), es);
                         }
                     }
+                    if (living) livingEyes(out, whites, art, p, lids, life, face, headFrame, t);
                     mounts.put(i, held);
                     own(owners, out, i);
                     drawn.add(i);
@@ -928,8 +933,9 @@ public final class CreatureLook {
                         Frame rest = new Frame(socket.o(), hRight, hy, hz);
                         if (p.moved()) socket = new Frame(onFace(out, headFrom, headTo, shifted(rest, p.offset(), hand, 1), headFrame).o(), sx, hy, hz);
                         held.add(new Mount(Hold.SOCKET, rest, hand, 1, socket.o()));
-                        pose(out, art, turned(socket, turnOf(p, hand)), sp, du, dv, b -> true, ONE.scale(LocomotionLook.size(p.scale())));
+                        pose(out, art, turned(socket, turnOf(p, hand)), sp, du, dv, b -> LivingEye.drawn(b, shut), ONE.scale(LocomotionLook.size(p.scale())));
                     }
+                    if (living) livingEyes(out, whites, art, p, lids, life, face, headFrame, t);
                     mounts.put(i, held);
                     own(owners, out, i);
                     drawn.add(i);
@@ -955,8 +961,9 @@ public final class CreatureLook {
                         spot = new Frame(f.o(), f.x().scale(hand), f.y(), f.z());
                     }
                     held.add(new Mount(Hold.SOCKET, rest, hand, 1, spot.o()));
-                    eye(out, art, turned(spot, turnOf(p, hand)), du, dv, eyeScale);
+                    eye(out, art, turned(spot, turnOf(p, hand)), du, dv, eyeScale, shut);
                 }
+                if (living) livingEyes(out, whites, art, p, lids, life, face, headFrame, t);
                 mounts.put(i, held);
                 own(owners, out, i);
                 drawn.add(i);
@@ -1363,6 +1370,7 @@ public final class CreatureLook {
     /** How far apart an eye part's expression frames (u) and pupil rows (v) sit on its sheet. */
     static int[] frameStride(PartArt art) {
         GeoModel g = art.geo();
+        if (LivingEye.is(art)) return new int[]{g.textureWidth(), g.textureHeight()}; // one frame, whose pieces move
         if (g.frameU() > 0) return new int[]{g.frameU(), g.frameV()};
         GeoModel.Cube c = g.bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         if (c == null) return new int[]{0, 0};
@@ -1564,12 +1572,33 @@ public final class CreatureLook {
     }
 
     /** An eye on the head's surface, grown or shrunk by the part's size (quarter steps keep texels even). */
-    private void eye(List<OrientedBox> out, PartArt art, Frame face, double du, double dv, double scale) {
+    private void eye(List<OrientedBox> out, PartArt art, Frame face, double du, double dv, double scale, boolean shut) {
         // Painted eyes lie on the face: seen from the side, a whole pixel of air behind them shows.
         double deep = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0).size().z()).orElse(2.0);
         double sunk = deep <= 1 && art.geo().bone("socket").filter(b -> !b.cubes().isEmpty()).isEmpty() ? LocomotionLook.size(scale) * deep - 0.25 : 0;
         Frame socket = new Frame(face.at(0, 0, sunk), face.x(), face.y(), face.z());
-        pose(out, art, socket, Map.of(), du, dv, b -> true, ONE.scale(LocomotionLook.size(scale)));
+        pose(out, art, socket, Map.of(), du, dv, b -> LivingEye.drawn(b, shut), ONE.scale(LocomotionLook.size(scale)));
+    }
+
+    /** Puts pupils and lids on the whites drawn since {@code from} ({@link LivingEye}). */
+    private void livingEyes(List<OrientedBox> out, int from, PartArt art, PartPlacement p, LivingEye.Look look, dev.primordia.core.anim.Life life, FaceInput face, Frame head, double t) {
+        GeoModel.Cube white = art.geo().bone("eye").orElseThrow().cubes().get(0);
+        float[] at = Skin.box(sheetAt.get(p.partId())[0] + white.u(), sheetAt.get(p.partId())[1] + white.v(), white.px().x(), white.px().y(), white.px().z(), false).uv();
+        // The styles a placement's shape asks for, as on the painted sheets; what a body eats shows in its pupil.
+        int style = eyeStyle(p.shape());
+        double wide = style == EYE_ALMOND ? 1.25 : style == EYE_BEADY ? 0.8 : 1;
+        look = new LivingEye.Look(style == EYE_SLEEPY ? Math.max(look.up(), 0.36) : look.up(), look.low(), look.tilt(), look.pupil() * (pupilRow == 1 ? 1.1 : pupilRow == 2 ? 0.85 : 1));
+        Vec3 target = LivingEye.target(head, face, life, seed ^ life.seed() ^ face.seed(), t);
+        for (int i = from, end = out.size(); i < end; i++) {
+            OrientedBox b = out.get(i);
+            if (b.skin() == null || b.skin().uv()[20] != at[20] || b.skin().uv()[21] != at[21]) continue;
+            double size = 2 * b.hy() / LivingEye.H;
+            if (wide != 1) out.set(i, b = OrientedBox.skinned(b.center(), b.ax(), b.ay(), b.az(), b.hx() * wide, b.hy(), b.hz(), b.skin()));
+            LivingEye.add(out, b, size, look, target, name -> {
+                GeoModel.Cube c = art.geo().bone(name).orElseThrow().cubes().get(0);
+                return Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false);
+            });
+        }
     }
 
     /** The body kit bone a piece stands for in a sculpted body. */

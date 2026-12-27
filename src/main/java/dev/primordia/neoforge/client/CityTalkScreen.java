@@ -71,9 +71,9 @@ public class CityTalkScreen extends Screen {
         hints.clear();
         Tidepool.Rect f = frame();
         int tx = textX(f), tw = textW(f);
-        said = font.split(Component.literal("\u201C").append(talk.said()).append("\u201D"), tw - 16);
+        said = font.split(Component.literal("\u201C").append(named(talk.said())).append("\u201D"), tw - 16);
         List<FormattedCharSequence> n = new ArrayList<>();
-        for (Component c : talk.notes()) n.addAll(font.split(c, tw - 16));
+        for (Component c : talk.notes()) n.addAll(font.split(named(c), tw - 16));
         notes = n;
 
         int y = buttonsTop(f) + 3, half = (tw - 4) / 2;
@@ -91,6 +91,11 @@ public class CityTalkScreen extends Screen {
         }
         addRenderableWidget(TidepoolButton.of(Tidepool.tr("towns.close"), b -> onClose(), f.right() - 12 - 60, f.bottom() - 10 - Tidepool.BUTTON_H, 60).theme(T));
         scroll = Math.min(scroll, maxScroll());
+    }
+
+    /** The words with the money's name in them, where they leave room for it. */
+    private static Component named(Component c) {
+        return c.getString().contains("[money]") ? Component.literal(Tidepool.named(c.getString())).withStyle(c.getStyle()) : c;
     }
 
     private void send(String action) {

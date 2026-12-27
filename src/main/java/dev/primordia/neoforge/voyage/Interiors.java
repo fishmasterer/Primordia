@@ -239,7 +239,8 @@ public final class Interiors {
                 var food = e.getItem().getFoodProperties(p);
                 if (food != null) {
                     var f = p.getFoodData();
-                    f.setSaturation(Math.min(f.getFoodLevel(), f.getSaturationLevel() + food.saturation() * (float) dev.primordia.core.voyage.ship.RoomKind.GALLEY_FILLS));
+                    f.setSaturation(Math.min(f.getFoodLevel(), f.getSaturationLevel() + food.saturation() * (float) (dev.primordia.core.voyage.ship.RoomKind.GALLEY_FILLS
+                            + body(p.server, plotOf(p)).map(s -> dev.primordia.core.voyage.ship.CrewWork.fills(Berths.pips(s, dev.primordia.core.voyage.ship.CrewWork.Job.COOK))).orElse(0.0))));
                 }
             }
         });
@@ -426,6 +427,10 @@ public final class Interiors {
     }
 
     /** The ship round a plot, if it is out in the world and whole. */
+    static Optional<ShipRecord> record(MinecraftServer server, int plot) {
+        return ship(Voyage.Data.get(server), plot);
+    }
+
     private static Optional<ShipRecord> ship(Voyage.Data d, int plot) {
         return Optional.ofNullable(d.plots.get(plot)).flatMap(x -> d.ship(x.owner())).filter(r -> r.plot() == plot);
     }
@@ -836,7 +841,7 @@ public final class Interiors {
             LOG.warn("What is in the rooms of plot {} can't be read from disk yet", plot);
             return Optional.of("voyage.inside.looking");
         }
-        return level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player) && !(e instanceof Perch) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
+        return level.getEntities((Entity) null, bounds(plot), e -> !(e instanceof Player) && !(e instanceof Perch) && !mate(e) && set.contains(e.blockPosition())).isEmpty() ? Optional.empty() : Optional.of(found);
     }
 
     // ---- out --------------------------------------------------------------------------------------------------
@@ -953,7 +958,7 @@ public final class Interiors {
                 // Creatures in the rooms mend too: once a second for the plot, whoever of its players comes first.
                 if (SickBays.firstThisSecond(p.server, plot))
                     for (net.minecraft.world.entity.LivingEntity c : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, bounds(plot),
-                            c -> !(c instanceof Player) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)))
+                            c -> !(c instanceof Player) && !mate(c) && !(c instanceof net.minecraft.world.entity.monster.Enemy) && !(c instanceof net.minecraft.world.entity.decoration.ArmorStand)))
                         SickBays.tend(s, c);
             });
         sweep(p.serverLevel(), plot);
@@ -965,7 +970,7 @@ public final class Interiors {
         if (e == null) return;
         Rooms.Corner c = Rooms.corner(plot);
         for (int pass = 0; pass < 2; pass++) // what hangs on a wall comes off it first, and is then brought along
-            for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !(x instanceof Perch) && !x.isPassenger())) {
+            for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !(x instanceof Perch) && !mate(x) && !x.isPassenger())) {
                 Rooms.Piece at = pieceAt(level.getServer(), x.blockPosition());
                 if (at != null && at.open() || at == Rooms.Piece.STEP) continue;
                 if (x instanceof net.minecraft.world.entity.decoration.HangingEntity h) {
@@ -973,6 +978,11 @@ public final class Interiors {
                     h.discard();
                 } else x.teleportTo(c.x() + e.x(), c.y() + e.y(), c.z() + e.z());
             }
+    }
+
+    /** Whether this is the likeness of a creature that crews the ship: nothing that is left or kept in the rooms. */
+    static boolean mate(Entity e) {
+        return e instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.aboard() != null;
     }
 
     /** Everywhere a plot's rooms can be. */
@@ -1189,8 +1199,7 @@ public final class Interiors {
                 if (door != dev.primordia.core.voyage.ShipDoor.State.NONE) line.append("  ·  ").append(Notify.text(Notify.Tone.NOTE, door.key()));
                 Notify.bar(p, line);
             }
-            // The Ship's Nest opens nothing until the crew can live aboard: for now it says what the ship is and where.
-            case NEST -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.nest", ship.getName().getString(), where(ship).place());
+            case NEST -> Berths.open(p);
             case BUNK -> Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.bunk", ship.stats().bunks());
             case LARDER -> {
                 if (furnishes(p, p.blockPosition())) Lockers.openLarder(p, plot);
