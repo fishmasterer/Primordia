@@ -17,7 +17,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -199,10 +198,6 @@ public final class OpeningClient {
         double drop = Opening.stone(t, p);
         if (s.open && !Double.isNaN(drop) && !(mine && t >= 54.6)) for (int i = 0; i < 4; i++)
             level.addAlwaysVisibleParticle(i == 0 ? ParticleTypes.END_ROD : CHIPS, true, p.poolX() + (r.nextDouble() - 0.5) * 2.4, drop + 1.5 + r.nextDouble() * 2, p.poolZ() + (r.nextDouble() - 0.5) * 2.4, 0, 0.05, 0);
-        if (mine && t >= Opening.CRACK && t < Opening.CRACK + 0.8) {
-            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            for (int i = 0; i < 6; i++) level.addParticle(CHIPS, eye.x + spread(r), eye.y + r.nextDouble() * 2 - 0.6, eye.z + spread(r), 0, 0, 0);
-        }
         double under = t - Opening.SPLASH;
         if (under < 0 || under > 6) return;
         int n = under < 0.8 ? 14 : under < 3 ? 3 : 1;

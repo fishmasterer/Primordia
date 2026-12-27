@@ -172,15 +172,6 @@ public final class MomentTests {
             for (boolean covered : b.next()) lit |= !covered && b.stuff() == FallenStone.Stuff.LANTERN;
         }
         check("the stone is whole blocks round its middle, with a light showing", low == -2 && high == 2 && wide == 1.5 && lit);
-        boolean see = true, before = true, cracks = true, goes = true;
-        for (FallenStone.Block b : FallenStone.ROUND) {
-            see &= !(b.x() < 0 && b.x() + 1 > 0 && b.y() < 0 && b.y() + 1 > 0);
-            before &= b.z() + 1 <= -FallenStone.AWAY + 1 + 1e-9;
-            cracks &= FallenStone.cracked(b, Opening.SPLASH - 0.1) < 0 && FallenStone.cracked(b, Opening.CRACK) == 9;
-            goes &= FallenStone.gone(b, 0) == 0 && FallenStone.gone(b, 1) == 1;
-        }
-        check("from inside there is a hole to see out by, and no block touches the eye", see && before);
-        check("every block is whole till the splash, cracked through by the break, then gone", cracks && goes);
     }
 
     /** Looking south-west, on a shore. */

@@ -31,6 +31,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The ship's opening as the player it takes sees it. Where everything is comes from {@link Opening}. */
 final class OpeningMoment implements Moment {
+    private static final ResourceLocation STONE = art("fallen_stone_view"), CRACKS = art("fallen_stone_cracks");
+    /** The hole in the stone's picture, from its middle, of the picture's height; and how much wider it breaks open. */
+    private static final double HOLE = 0.46, OPENS = 1.1;
+
     static ResourceLocation art(String name) { return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/moment/" + name + ".png"); }
 
     private static OpeningMoment playing;
@@ -111,6 +115,16 @@ final class OpeningMoment implements Moment {
     @Override
     public void overlay(GuiGraphics g, double seconds) {
         double t = show.cut.film(seconds);
+        int w = g.guiWidth(), h = g.guiHeight();
+        Opening.Shell shell = Opening.shell(t);
+        if (shell != null && shell.k() > 0.01) {
+            float wide = (float) (Math.max(w, h * 16 / 9.0) * (HOLE + OPENS * shell.open()) / HOLE), high = wide * 9 / 16;
+            double[] c = Opening.ship(t, show.place, 250).rgb();
+            RenderSystem.enableBlend();
+            draw(g, STONE, w, h, wide, high, 1, 1, 1, (float) shell.k());
+            draw(g, CRACKS, w, h, wide, high, (float) c[0], (float) c[1], (float) c[2], (float) Math.min(1, shell.cracks() * shell.k()));
+            g.setColor(1, 1, 1, 1);
+        }
         title(g, t - Opening.TITLE, Opening.title(t));
     }
 
@@ -156,5 +170,14 @@ final class OpeningMoment implements Moment {
         var font = Minecraft.getInstance().font;
         String line = Tidepool.tr("title.tagline");
         g.drawString(font, line, (w - font.width(line)) / 2, (int) (h * 0.36f + (22 - Logo.STAR_Y) * k) + 5, a << 24 | 0xF4EAD0, true);
+    }
+
+    private static void draw(GuiGraphics g, ResourceLocation tex, int w, int h, float wide, float high, float r, float gr, float b, float a) {
+        g.setColor(r, gr, b, a);
+        g.pose().pushPose();
+        g.pose().translate((w - wide) / 2, (h - high) / 2, 0);
+        g.pose().scale(wide / 320, high / 180, 1);
+        g.blit(tex, 0, 0, 0, 0, 320, 180, 320, 180);
+        g.pose().popPose();
     }
 }

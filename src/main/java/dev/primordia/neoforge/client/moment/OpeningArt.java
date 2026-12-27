@@ -91,7 +91,6 @@ public final class OpeningArt {
             if (!s.mine()) continue;
             if (solid) things(buffers, cam, s, t);
             else if (Opening.inside(t)) inside(e.getCamera(), t);
-            else if (Opening.shell(t) != null) round(t);
         }
         buffers.endBatch();
     }
@@ -448,56 +447,6 @@ public final class OpeningArt {
         }
         RenderSystem.getModelViewStack().popMatrix();
         RenderSystem.applyModelViewMatrix();
-    }
-
-    /** The stone round the player in the fall: blocks before the eye with a hole to see out by, that crack and then fly apart. Over everything the world drew. */
-    private static void round(double t) {
-        Opening.Shell shell = Opening.shell(t);
-        RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableCull();
-        RenderSystem.disableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-        RenderSystem.getModelViewStack().pushMatrix().identity();
-        RenderSystem.applyModelViewMatrix();
-        BufferBuilder v = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (FallenStone.Block b : FallenStone.ROUND) block(v, b, sprite(b.stuff()), shell, true);
-        var built = v.build();
-        if (built != null) BufferUploader.drawWithShader(built);
-        // The cracks of a block being mined, blended as the game blends them.
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.SRC_COLOR);
-        v = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (FallenStone.Block b : FallenStone.ROUND) {
-            int step = FallenStone.cracked(b, t);
-            if (step >= 0) block(v, b, SleepArt.sprite("destroy_stage_" + step), shell, false);
-        }
-        built = v.build();
-        if (built != null) BufferUploader.drawWithShader(built);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
-        RenderSystem.enableCull();
-        RenderSystem.getModelViewStack().popMatrix();
-        RenderSystem.applyModelViewMatrix();
-    }
-
-    private static void block(BufferBuilder v, FallenStone.Block b, TextureAtlasSprite tex, Opening.Shell shell, boolean lit) {
-        float gone = (float) FallenStone.gone(b, shell.open());
-        if (gone >= 1) return;
-        float x = (float) b.x() + 0.5f, y = (float) b.y() + 0.5f, z = (float) b.z() + 0.5f, r = Mth.sqrt(x * x / 2 + y * y), out = 6 * gone * gone / Math.max(0.5f, Mth.sqrt(x * x + y * y));
-        Matrix4f m = new Matrix4f().translate(x + x * out, y + y * out, z);
-        if (gone > 0) m.rotateXYZ(gone * 3 * (float) (b.late() - 0.5), gone * 2 * (float) (0.5 - b.late()), gone * 1.5f);
-        for (int f = 0; f < 6; f++) {
-            if (b.next()[f] && shell.open() <= 0) continue;
-            // Dark on the inside; the sides of the hole have the daylight on them.
-            float k = !lit ? 1 : b.stuff() == FallenStone.Stuff.LANTERN ? (float) Math.min(1, 0.55 + 0.4 * shell.cracks()) : f == 4 ? Math.max(0.16f, 0.95f - 0.18f * r) : f == 2 ? 1 : f == 3 ? 0.7f : 0.85f;
-            for (int q = 0; q < 4; q++) {
-                int[] c = SleepArt.SIDES[f][q];
-                v.addVertex(m, c[0] - 0.5f, c[1] - 0.5f, c[2] - 0.5f).setUv(tex.getU(q == 1 || q == 2 ? 1 : 0), tex.getV(q < 2 ? 1 : 0)).setColor(k, k, k, 1f);
-            }
-        }
     }
 
     /** One arm from the shoulder down, a face for every dot of the skin that is still there. The dots about to go shine. */
