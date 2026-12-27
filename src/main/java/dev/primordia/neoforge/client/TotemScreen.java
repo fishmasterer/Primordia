@@ -233,6 +233,8 @@ public class TotemScreen extends Screen {
             int top = top(f);
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.take_meal"), b -> send(TotemActionPayload.TAKE_MEAL, ""),
                     f.right() - 12 - 96, top + 100, 96).theme(T));
+            if (ClientContest.open() != null && totem.chief()) addRenderableWidget(TidepoolButton.of(Tidepool.tr("contest.title"), b -> minecraft.setScreen(new ContestScreen(totem.pos(), this)),
+                    f.right() - 12 - 96 - 4 - 96, top + 100, 96).theme(T));
         }
         // The camp's Nest lives in the Totem now (the Nest grew into its foot): its tabs open from here.
         for (int i = 0; i < DOORS.length && !town; i++) {
@@ -417,7 +419,10 @@ public class TotemScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, upkeep, half - 12), rx + 6, top + 66, T.cardMuted(), false);
         if (totem.starving()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.hungry"), half - 12), rx + 6, top + 78, Tidepool.BAD, false);
         // Ready to found a town (Town Hall design, step 5): every rival won and the members to found one.
-        if (!town && tabs.total() > 0 && tabs.won() >= tabs.total() && totem.population() >= dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS)
+        var contest = totem.chief() ? ClientContest.open() : null;
+        if (contest != null)
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("contest.prize_is", dev.primordia.neoforge.client.editor.WeaponDrawing.title(contest.prize(), contest.quality())), w - 204), x, top + 104, T.head(), false);
+        else if (!town && tabs.total() > 0 && tabs.won() >= tabs.total() && totem.population() >= dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS)
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.ready_town"), w - 104), x, top + 104, Tidepool.GOOD, false);
         else g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.feed_hint"), w - 104), x, top + 104, T.muted(), false);
         var powers = totem.powers();

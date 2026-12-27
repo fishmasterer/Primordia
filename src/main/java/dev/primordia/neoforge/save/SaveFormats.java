@@ -341,6 +341,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_contests} (ContestsData): each chief's open championship, or the day the next is announced. */
+    public static final Migrations<CompoundTag> CONTESTS = Versioned.nbt("contests")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())
@@ -958,6 +963,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
     public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_heroes} (Heroes): each player's kin and companions with a name, what they learnt and chose. */
+    public static final Migrations<CompoundTag> HEROES = Versioned.nbt("heroes")
             .step(0, Versioned.introduced())
             .build();
 

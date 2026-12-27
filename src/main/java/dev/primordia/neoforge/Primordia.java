@@ -329,6 +329,7 @@ public final class Primordia {
         dev.primordia.neoforge.moment.Openings.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.weapon.Weapons.register();
+        dev.primordia.neoforge.contest.Championships.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -370,6 +371,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.war.Armies.register();
+        dev.primordia.neoforge.civ.hero.Heroes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> dev.primordia.neoforge.civ.war.OldSquads.convert(e.getServer()));
         dev.primordia.neoforge.civ.war.RivalArmies.register();
         dev.primordia.neoforge.entity.PackPlan.register();
@@ -589,6 +591,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.WeaponBookPayload.TYPE, dev.primordia.neoforge.network.WeaponBookPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.weaponBook(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ContestPayload.TYPE, dev.primordia.neoforge.network.ContestPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.contest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.ElementsPayload.TYPE, dev.primordia.neoforge.network.ElementsPayload.STREAM_CODEC,

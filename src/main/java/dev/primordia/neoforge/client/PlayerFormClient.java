@@ -248,6 +248,7 @@ public final class PlayerFormClient {
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
             ClientWeapons.clear();
+            ClientContest.clear();
             ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             ClientState.rivalMoods = dev.primordia.neoforge.network.RivalMoodsPayload.EMPTY;
             dev.primordia.neoforge.form.Forms.localDowned = false;

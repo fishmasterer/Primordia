@@ -1,5 +1,7 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.civ.war.SquadTuning;
+
 /**
  * How hard a blow looks and sounds where it lands. Looks only: a shove is drawn, and the body it is drawn on never leaves its place, so
  * nothing here can change who wins.
@@ -14,6 +16,8 @@ public record Impact(Kind kind, double shove, int hold, boolean heavy) {
         /** A shot lands. */ SHOT,
         /** It is turned aside, and the striker reels. */ GUARDED,
         /** A charge knocks somebody down. */ CHARGED,
+        /** It breaks off the blow or the guard of whom it hits. */ BROKEN,
+        /** It meets nobody. */ MISSED,
         /** A charge runs onto spikes or shields: the one thrown back is the one who charged. */ STOPPED,
         /** Somebody beside one whom a charge hit. */ PUSHED
     }
@@ -30,7 +34,8 @@ public record Impact(Kind kind, double shove, int hold, boolean heavy) {
     public static Impact of(Fighter by, Fighter to, Kind kind, double damage) {
         if (kind == Kind.PUSHED) return new Impact(kind, BESIDE, 0, false);
         if (kind == Kind.CHARGED || kind == Kind.STOPPED) return new Impact(kind, MOST, 3, true);
-        double share = Math.min(1, damage / to.whole), bigger = Math.max(0.5, Math.min(2, Math.sqrt(size(by) / size(to))));
+        if (kind == Kind.MISSED) return new Impact(kind, 0, 0, false);
+        double share = Math.min(1, damage * SquadTuning.now().fieldHealth() / to.whole), bigger = Math.max(0.5, Math.min(2, Math.sqrt(size(by) / size(to))));
         boolean heavy = share >= HARD;
         double shove = Math.max(LEAST, Math.min(MOST, bigger * (0.08 + 1.2 * share)));
         return switch (kind) {

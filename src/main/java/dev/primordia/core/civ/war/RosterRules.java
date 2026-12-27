@@ -93,9 +93,14 @@ public final class RosterRules {
 
     /** What makes up a party's morale; those that do nothing aren't listed. */
     public static List<Reason> reasons(Roster r, int most, int hungry, int spirit) {
+        return reasons(r, most, hungry, spirit, 0);
+    }
+
+    /** The same with what a hero who goes with them adds. */
+    public static List<Reason> reasons(Roster r, int most, int hungry, int spirit, int heroes) {
         int unpaid = r.stacks().stream().mapToInt(Squad::unpaid).max().orElse(0);
         List<Reason> out = new ArrayList<>(List.of(new Reason("base", MORALE)));
-        for (Reason x : List.of(new Reason("spirit", spirit), new Reason("unpaid", -UNPAID * unpaid), new Reason("hungry", -HUNGRY * hungry),
+        for (Reason x : List.of(new Reason("spirit", spirit), new Reason("heroes", heroes), new Reason("unpaid", -UNPAID * unpaid), new Reason("hungry", -HUNGRY * hungry),
                 new Reason("crowded", -Math.min(MOST_CROWDED, CROWDED * Math.max(0, r.size() - most))))) if (x.amount() != 0) out.add(x);
         return out;
     }
@@ -139,7 +144,12 @@ public final class RosterRules {
 
     /** A dawn on the road. */
     public static Squad mended(Squad s, long day, boolean healer) {
+        return mended(s, day, healer, 0);
+    }
+
+    /** The same with the share of them a hero who goes with them mends besides. */
+    public static Squad mended(Squad s, long day, boolean healer, double more) {
         int hurt = s.size() - s.fit(day);
-        return hurt == 0 ? s : s.withHurt(java.util.Collections.nCopies(Math.max(0, hurt - Math.ceilDiv(hurt, MENDS) - (healer ? 1 : 0)), ROAD));
+        return hurt == 0 ? s : s.withHurt(java.util.Collections.nCopies(Math.max(0, hurt - (int) Math.ceil(hurt * (1.0 / MENDS + more) - 1e-9) - (healer ? 1 : 0)), ROAD));
     }
 }

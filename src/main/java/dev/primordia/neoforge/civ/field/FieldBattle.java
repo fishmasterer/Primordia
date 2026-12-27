@@ -88,6 +88,8 @@ final class FieldBattle {
     private static final double PRESSED = 0.08;
     /** What a tick's push has to be for a body on the ground to keep up a speed of 1: the ground takes the rest. */
     private static final double DRAG = 0.98 / (1 - 0.546);
+    /** The speed, for each block, that a body on the ground needs to slide so far. */
+    private static final double SLIDES = 1 - 0.546;
     /** Blocks a tick the slowest and fastest species walk at in a battle. */
     private static final double SLOWEST = 0.09, FASTEST = 0.17;
     /** Orders one player may give in a second. */
@@ -392,6 +394,10 @@ final class FieldBattle {
         if (!fights || !f.shoots) drawn.remove(f);
         else if (!drawn.containsKey(f) && now >= ready.getOrDefault(f, 0) - DRAW) drawn.put(f, now + DRAW);
         show(f, by, now);
+        if (f.thrownX != 0 || f.thrownZ != 0) { // shoved: it slides so far and comes to rest
+            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * SLIDES, 0, f.thrownZ * SLIDES));
+            f.thrownX = f.thrownZ = 0;
+        }
         if (!fights) return;
         if (f.shoots) {
             if (now < drawn.getOrDefault(f, Integer.MAX_VALUE)) return;
@@ -418,14 +424,16 @@ final class FieldBattle {
             return;
         }
         if (in == GLINT && bodies.get(f.foe) instanceof ServerPlayer p) {
-            c.glintBite();
-            Net.send(p, new FieldBlowPayload(c.getId(), in, false));
+            boolean guarded = f.blow == null || f.blow.guarded();
+            c.glintBlow(guarded);
+            Net.send(p, new FieldBlowPayload(c.getId(), in, !guarded));
         }
-        Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.lands || now < bites.getOrDefault(f, 0) ? Phase.STRIKE : f.guards(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
+        Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.held(now) ? Phase.RECOVERY : f.lands || f.holding(now) || now < bites.getOrDefault(f, 0) ? Phase.STRIKE
+                : f.guards(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
         if (f.lands) bites.put(f, now + BITE);
         if (is == was) return;
         shown.put(f, is);
-        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE);
+        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE, is == Phase.TELL || is == Phase.STRIKE ? f.blow : null);
     }
 
     private void strike(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, int now) {
@@ -434,7 +442,13 @@ final class FieldBattle {
             battle.foiled(f);
             return;
         }
-        Battle.Blow blow = battle.land(f);
+        List<Fighter> swept = battle.swept(f);
+        came(f, by, foe, to, battle.land(f), now);
+        for (Fighter o : swept) if (o.up() && bodies.get(o) instanceof LivingEntity body && body.isAlive() && Math.abs(by.getY() - body.getY()) <= UP) came(f, by, o, body, battle.sweeps(f, o), now);
+    }
+
+    /** What a blow came to for one it was dealt to. */
+    private void came(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, Battle.Blow blow, int now) {
         switch (blow.met()) {
             case STOPPED -> { // it runs onto the spikes
                 down(f, by, now + STOPPED);
@@ -450,13 +464,16 @@ final class FieldBattle {
                 }
                 felt(f, foe, Impact.Kind.GUARDED, f.damage);
             }
-            case HIT -> {
+            case DODGED -> felt(f, foe, Impact.Kind.MISSED, 0);
+            case HIT, BROKEN -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
                 boolean safe = to.invulnerableTime > 10; // a player just hit by somebody else
-                if (blow.knocks()) lands = Impact.Kind.CHARGED;
+                boolean charge = blow.knocks() && f.blow == null;
+                lands = charge ? Impact.Kind.CHARGED : blow.met() == Battle.Met.BROKEN ? Impact.Kind.BROKEN : Impact.Kind.HIT;
                 boolean hurt = hurt(by, to, f.damage * blow.times());
                 lands = Impact.Kind.HIT;
-                if (hurt && blow.knocks()) beside(f, foe);
+                if (hurt && charge) beside(f, foe);
+                if (hurt && blow.shoves() > 0 && to instanceof ServerPlayer p) p.knockback(blow.shoves() * 0.5, f.x - foe.x, f.z - foe.z);
                 if (!hurt && !safe) battle.foiled(f); // a shield, a parry, or a step aside
             }
         }
@@ -780,8 +797,8 @@ final class FieldBattle {
         if (by != null && by.army != to.army) teach(by, to, e.getNewDamage() / to.whole, false);
         if (by != null && by.army != to.army) {
             boolean shot = e.getSource().getDirectEntity() instanceof Projectile;
-            felt(by, to, shot ? Impact.Kind.SHOT : lands, e.getNewDamage());
             battle.struck(by, to, e.getNewDamage(), shot);
+            felt(by, to, shot ? Impact.Kind.SHOT : lands == Impact.Kind.HIT && to.broken(battle.now()) ? Impact.Kind.BROKEN : lands, e.getNewDamage());
         }
     }
 
