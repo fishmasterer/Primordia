@@ -75,7 +75,7 @@ public final class CivilizationGameTests {
         return city;
     }
 
-    private static void cleanUp(GameTestHelper helper, Town t) {
+    static void cleanUp(GameTestHelper helper, Town t) {
         var server = helper.getLevel().getServer();
         SaveCorpusWriter.snapshot(server); // no-op unless writing the save corpus
         TownSavedData.get(server).remove(t.id());

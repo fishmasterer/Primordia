@@ -94,6 +94,7 @@ public final class TownSheetGameTests {
         ServerPlayer p = at.p();
         Town t = at.town();
         var server = p.server;
+        Moods.dawn(server, t); // the dawn counts the lamps and flowers in sight, those of an arena next door too; the sheet goes by the last count
         SheetRow security = row(p, t, SheetRow.Kind.SECURITY).row(), loyalty = row(p, t, SheetRow.Kind.LOYALTY).row();
         helper.assertTrue(security.value() > 0 && security.change() == 0, "A town's first security is where it is heading: " + security);
         TownSheets.dawn(server, t);
@@ -135,7 +136,7 @@ public final class TownSheetGameTests {
             helper.assertTrue(held.getString("Kind").equals("held") && held.getBoolean("Known") && held.getList("Places", Tag.TAG_COMPOUND).size() == 2, "Held, with arrows back to the town: " + held);
             helper.assertTrue(SheetTags.rows(held).stream().allMatch(r -> r.word().isEmpty()) && SheetTags.rows(held).get(2).row().value() == 60, "All of its numbers: " + held);
         } finally {
-            data.forgetTown(t.id());
+            CivilizationGameTests.cleanUp(helper, t); // a city left here would be raided in other tests
         }
         helper.succeed();
     }
@@ -181,7 +182,7 @@ public final class TownSheetGameTests {
             }
             helper.assertTrue(lost[0] > 0 && lost[1] == lost[0] / 2, "Half as much: " + lost[0] + ", then " + lost[1]);
         } finally {
-            RivalCityData.get(p.server).forgetTown(t.id());
+            CivilizationGameTests.cleanUp(helper, t); // a city left here would be raided in other tests
         }
         helper.succeed();
     }
