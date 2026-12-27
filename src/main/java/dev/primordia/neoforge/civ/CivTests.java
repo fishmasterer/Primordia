@@ -112,6 +112,7 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
+                case "buy_city" -> buyCity(p);
                 case "trade_agreement" -> tradeAgreement(p);
                 case "own_caravan" -> {
                     String at = cityPrices(p);
@@ -857,6 +858,19 @@ public final class CivTests {
         relation(server, t, c, 80);
         Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
         if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
+        return at;
+    }
+
+    private static String buyCity(ServerPlayer p) {
+        String at = bargain(p);
+        MinecraftServer server = p.server;
+        Town t = anyTown(p);
+        dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 12_000);
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.all().stream().filter(x -> x.dim().equals(t.hall().dim()) && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty()).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
+        int price = dev.primordia.neoforge.civ.rival.Bargains.forTestsLook(p, c, t).promises().stream().filter(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.CITY).mapToInt(dev.primordia.neoforge.network.BargainPayload.Promise::price).min()
+                .orElseThrow(() -> new Refused("the ruler near you has no city to sell. Try Start as a new player"));
+        Money.earnFund(server, t.id(), price, MoneyRules.DEBUG);
         return at;
     }
 

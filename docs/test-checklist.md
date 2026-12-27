@@ -468,6 +468,21 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
 - [ ] Press Open the war map and find that land.
   - **Should happen:** Its line says that it has a trade agreement with your town.
 
+### Buying a city from its ruler
+
+At trade rank 4 a ruler's cities can be bought at the bargaining table, or swapped for one of yours.
+
+**Set it up:** You by the bell of a capital, with trade rank 4 and enough in your town's fund for its cheapest city.
+
+- [ ] Use the governor, by the bell, and press Bargain. Press Ask for, then A city.
+  - **Should happen:** Its cities are listed, each with a price. All of them are far over 100,000.
+- [ ] Pick the cheapest, then press Make it fair.
+  - **Should happen:** The price lies on your side, and the scales are level.
+- [ ] Press Offer.
+  - **Should happen:** The governor says that the city is yours. A message says that it joined your town, and the fund went down by the price.
+- [ ] Open the war map and find that city.
+  - **Should happen:** It has your town's colour.
+
 ### Lords and robbers on the roads
 
 Every city's lord is out for a reason, and so are the robbers who wait for its traders.

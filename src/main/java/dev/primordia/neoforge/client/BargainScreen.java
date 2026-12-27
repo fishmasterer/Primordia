@@ -11,6 +11,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.BargainOfferPayload;
 import dev.primordia.neoforge.network.BargainPayload;
+import dev.primordia.neoforge.network.BargainPayload.Kind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -36,7 +37,7 @@ public final class BargainScreen extends Screen {
     private static final String CREDITS = "";
 
     /** The list that is open. */
-    private enum Open { NONE, ADD, ASK, GOODS, WAR, END }
+    private enum Open { NONE, ADD, ASK, GOODS, WAR, END, CITY, OURS }
 
     private BargainPayload deal;
     private final Hall hall = new Hall();
@@ -92,6 +93,11 @@ public final class BargainScreen extends Screen {
         return row(what).map(r -> theirs ? good(r).whole() : r.mine()).orElse(0);
     }
 
+    /** What the ruler counts the town's own cities on the table as. */
+    private int cities() {
+        return gives.keySet().stream().flatMap(id -> promise(id).stream()).mapToInt(BargainPayload.Promise::price).sum();
+    }
+
     private int promised() {
         return gets.keySet().stream().flatMap(id -> promise(id).stream()).mapToInt(BargainPayload.Promise::price).sum();
     }
@@ -106,7 +112,7 @@ public final class BargainScreen extends Screen {
     }
 
     private CityBargain.Deal sum() {
-        return new CityBargain.Deal(gives.getOrDefault(CREDITS, 0), worth(false), gets.getOrDefault(CREDITS, 0), worth(true), promised(), deal.demands());
+        return new CityBargain.Deal(gives.getOrDefault(CREDITS, 0), worth(false), gets.getOrDefault(CREDITS, 0), worth(true), promised(), deal.demands(), cities());
     }
 
     private boolean empty() {
@@ -114,7 +120,7 @@ public final class BargainScreen extends Screen {
     }
 
     private boolean can(CityBargain.Deal d) {
-        return !empty() && CityBargain.accepts(d) && d.asks() <= most(true, CREDITS) && (!d.gift() || deal.gift());
+        return !empty() && (cities() == 0 || !gets.isEmpty()) && CityBargain.accepts(d) && d.asks() <= most(true, CREDITS) && (!d.gift() || deal.gift());
     }
 
     /** Changes the credits until the deal is fair. */
@@ -136,7 +142,7 @@ public final class BargainScreen extends Screen {
         Map<String, Integer> crates = new LinkedHashMap<>();
         gives.forEach((k, n) -> { if (row(k).isPresent()) crates.put(k, -n); });
         gets.forEach((k, n) -> { if (row(k).isPresent()) crates.put(k, n); });
-        PacketDistributor.sendToServer(new BargainOfferPayload(deal.entity(), d.pays(), d.asks(), crates, gets.keySet().stream().filter(k -> promise(k).isPresent()).toList(), (int) d.goods(), (int) d.wants()));
+        PacketDistributor.sendToServer(new BargainOfferPayload(deal.entity(), d.pays(), d.asks(), crates, java.util.stream.Stream.concat(gets.keySet().stream(), gives.keySet().stream()).filter(k -> promise(k).isPresent()).toList(), (int) d.goods(), (int) d.wants()));
     }
 
     // ---- what can be pressed -------------------------------------------------------------------------------------------------
@@ -190,7 +196,7 @@ public final class BargainScreen extends Screen {
 
     private void step(boolean theirs, String what, int by) {
         Map<String, Integer> side = theirs ? gets : gives;
-        int n = side.getOrDefault(what, 0), many = what.equals(CREDITS) ? hasShiftDown() ? 10 : 100 : hasShiftDown() ? 4 : 1;
+        int n = side.getOrDefault(what, 0), many = what.equals(CREDITS) ? hasShiftDown() ? 10 : n >= 10_000 ? 1_000 : 100 : hasShiftDown() ? 4 : 1;
         // Credits go to round hundreds, so a sum that was made fair is easy to round off.
         int to = !what.equals(CREDITS) || hasShiftDown() ? n + by * many : by > 0 ? (n / many + 1) * many : (n + many - 1) / many * many - many;
         to = Math.min(to, most(theirs, what));
@@ -209,29 +215,41 @@ public final class BargainScreen extends Screen {
     private record Choice(String name, String note, Runnable run) {}
 
     private List<Choice> choices() {
-        boolean theirs = open != Open.ADD;
+        boolean theirs = open != Open.ADD && open != Open.OURS;
         List<Choice> out = new ArrayList<>();
         switch (open) {
             case ADD -> {
                 if (!gives.containsKey(CREDITS) && deal.fund() > 0) out.add(new Choice(org.apache.commons.lang3.StringUtils.capitalize(Tidepool.tr("money.name")), tr("fund", Money.number(deal.fund())), () -> lay(false, CREDITS)));
+                if (can(Kind.OURS)) out.add(new Choice(tr("city"), tr("ours.note"), () -> show(Open.OURS)));
                 for (BargainPayload.Row r : deal.rows()) if (r.mine() > 0 && !gives.containsKey(r.item()) && !gets.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", r.mine()), () -> lay(false, r.item())));
             }
             case ASK -> {
                 if (!gets.containsKey(CREDITS) && most(true, CREDITS) > 0) out.add(new Choice(org.apache.commons.lang3.StringUtils.capitalize(Tidepool.tr("money.name")), tr("purse", Money.number(most(true, CREDITS))), () -> lay(true, CREDITS)));
                 out.add(new Choice(tr("goods"), tr("goods.note"), () -> show(Open.GOODS)));
-                for (boolean war : new boolean[]{true, false})
-                    if (deal.promises().stream().anyMatch(p -> p.war() == war) && gets.keySet().stream().flatMap(k -> promise(k).stream()).noneMatch(p -> p.war() == war))
-                        out.add(new Choice(tr(war ? "war" : "end"), tr(war ? "war.note" : "end.note"), () -> show(war ? Open.WAR : Open.END)));
+                if (can(Kind.WAR)) out.add(new Choice(tr("war"), tr("war.note"), () -> show(Open.WAR)));
+                if (can(Kind.END)) out.add(new Choice(tr("end"), tr("end.note"), () -> show(Open.END)));
+                if (can(Kind.CITY)) out.add(new Choice(tr("city"), tr("city.note"), () -> show(Open.CITY)));
             }
             case GOODS -> {
                 for (BargainPayload.Row r : deal.rows()) if (good(r).whole() > 0 && !gets.containsKey(r.item()) && !gives.containsKey(r.item())) out.add(new Choice(name(r.item()), tr("have", good(r).whole()), () -> lay(true, r.item())));
             }
+            case CITY, OURS -> {
+                for (BargainPayload.Promise p : deal.promises()) if (p.kind() == Kind.valueOf(open.name()) && !gets.containsKey(p.id()) && !gives.containsKey(p.id())) out.add(new Choice(p.with(), Money.number(p.price()), () -> lay(theirs, p.id())));
+            }
             case WAR, END -> {
-                for (BargainPayload.Promise p : deal.promises()) if (p.war() == (open == Open.WAR)) out.add(new Choice(p.with(), p.price() > 0 ? Money.number(p.price()) : tr("gladly"), () -> lay(theirs, p.id())));
+                for (BargainPayload.Promise p : deal.promises()) if (p.kind() == Kind.valueOf(open.name())) out.add(new Choice(p.with(), p.price() > 0 ? Money.number(p.price()) : tr("gladly"), () -> lay(theirs, p.id())));
             }
             default -> {}
         }
         return out;
+    }
+
+    /** Whether something of this kind can still be put down: one war and one end to trade, and neither beside cities. */
+    private boolean can(Kind kind) {
+        List<Kind> there = java.util.stream.Stream.concat(gets.keySet().stream(), gives.keySet().stream()).flatMap(k -> promise(k).stream()).map(BargainPayload.Promise::kind).toList();
+        boolean city = kind == Kind.CITY || kind == Kind.OURS;
+        return deal.promises().stream().anyMatch(p -> p.kind() == kind && !gets.containsKey(p.id()) && !gives.containsKey(p.id()))
+                && (city ? !there.contains(Kind.WAR) && !there.contains(Kind.END) : !there.contains(kind) && !there.contains(Kind.CITY) && !there.contains(Kind.OURS));
     }
 
     private void lay(boolean theirs, String what) {
@@ -274,7 +292,11 @@ public final class BargainScreen extends Screen {
 
     private String label(String what, int n) {
         var p = promise(what);
-        if (p.isPresent()) return tr(p.get().war() ? "war.on" : "end.with", p.get().with());
+        if (p.isPresent()) return switch (p.get().kind()) {
+            case WAR -> tr("war.on", p.get().with());
+            case END -> tr("end.with", p.get().with());
+            case CITY, OURS -> p.get().with();
+        };
         return Money.number(n) + " " + (what.equals(CREDITS) ? Tidepool.tr("money.name") : name(what));
     }
 
@@ -298,7 +320,7 @@ public final class BargainScreen extends Screen {
         List<Hall.Thing> out = new ArrayList<>();
         (theirs ? gets : gives).forEach((what, n) -> {
             var p = promise(what);
-            if (p.isPresent()) out.add(new Hall.Thing(p.get().war() ? Hall.Kind.WAR : Hall.Kind.PAPER, "", 1));
+            if (p.isPresent()) out.add(new Hall.Thing(p.get().kind() == Kind.WAR ? Hall.Kind.WAR : Hall.Kind.PAPER, "", 1));
             else if (what.equals(CREDITS)) out.add(new Hall.Thing(Hall.Kind.COINS, "", n < 500 ? 1 : n < 2000 ? 2 : 3));
             else out.add(new Hall.Thing(Hall.Kind.GOODS, what, n < 3 ? 1 : n < 8 ? 2 : 3));
         });
@@ -366,7 +388,7 @@ public final class BargainScreen extends Screen {
                 int rows = Math.min(ROWS, Math.max(1, all.size()));
                 f.box(listX(), 4, LIST_W, 18 + rows * ROW, 0xE0171009);
                 f.box(listX(), 4 + 18 + rows * ROW, LIST_W, 0.5, 0xFFC8B18A);
-                f.say(Component.literal(tr(open == Open.ADD ? "add.title" : open == Open.WAR ? "war" : open == Open.END ? "end" : open == Open.GOODS ? "goods" : "ask.title")), listX() + 6, 8, GOLD, 0);
+                f.say(Component.literal(tr(open == Open.ADD ? "add.title" : open == Open.WAR ? "war" : open == Open.END ? "end" : open == Open.GOODS ? "goods" : open == Open.CITY || open == Open.OURS ? "city" : "ask.title")), listX() + 6, 8, GOLD, 0);
                 if (all.isEmpty()) f.say(Component.literal(tr("nothing")), listX() + 6, 20, SAND, 0);
                 if (all.size() > ROWS) f.say(Component.literal((first + 1) + "-" + (first + ROWS) + "/" + all.size()), listX() + LIST_W - 6, 8, SAND, 1);
                 for (int i = 0; i < Math.min(ROWS, all.size()); i++) {
@@ -393,7 +415,7 @@ public final class BargainScreen extends Screen {
         else {
             put(gives, CREDITS, 200);
             deal.rows().stream().filter(r -> r.mine() > 0).findFirst().ifPresent(r -> put(gives, r.item(), Math.min(4, r.mine())));
-            if (!what.equals("ask")) deal.promises().stream().filter(p -> p.war() && p.price() > 0).findFirst().or(() -> deal.promises().stream().findFirst()).ifPresent(p -> put(gets, p.id(), 1));
+            if (!what.equals("ask")) deal.promises().stream().filter(p -> p.kind() == Kind.WAR && p.price() > 0).findFirst().or(() -> deal.promises().stream().findFirst()).ifPresent(p -> put(gets, p.id(), 1));
         }
         fill();
         if (what.equals("ask")) show(Open.ASK);
