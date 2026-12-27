@@ -55,12 +55,17 @@ public final class CreaturePortrait {
     /** The same for a body drawn as a troop's is. */
     public static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
                             boolean floor, FaceInput face) {
-        draw(g, genome, rig, body, x0, y0, x1, y1, yaw, pitch, floor, face, false);
+        draw(g, genome, rig, body, x0, y0, x1, y1, yaw, pitch, floor, face, false, true);
     }
 
     /** The same from the {@link #FRONT}, its head and shoulders as large as the box lets them be: for the small pictures in lists, where its tail may be cut off. */
     public static void fill(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, FaceInput face) {
-        draw(g, genome, rig, body, x0, y0, x1, y1, FRONT, 10, false, face, true);
+        draw(g, genome, rig, body, x0, y0, x1, y1, FRONT, 10, false, face, true, true);
+    }
+
+    /** The same over the whole of a picture of its own, which cuts it off by itself ({@link FaceStills}). */
+    static void still(GuiGraphics g, FaceStills.Who who, int size) {
+        draw(g, who.genome(), who.rig(), who.body(), 0, 0, size, size, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
     }
 
     /** How far the front of a body reaches on a picture: its middle, and its width and height, in blocks. */
@@ -105,7 +110,7 @@ public final class CreaturePortrait {
     }
 
     private static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
-                             boolean floor, FaceInput face, boolean fill) {
+                             boolean floor, FaceInput face, boolean fill, boolean cut) {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
@@ -129,7 +134,7 @@ public final class CreaturePortrait {
             g.blitSprite(Tidepool.sprite("floor_disc"), (int) cx - dw / 2, (int) feetY - dh / 2, dw, dh);
         }
 
-        g.enableScissor(x0, y0, x1, y1);
+        if (cut) g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, feetY, 150);
@@ -140,6 +145,6 @@ public final class CreaturePortrait {
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
-        g.disableScissor();
+        if (cut) g.disableScissor();
     }
 }
