@@ -104,7 +104,7 @@ public class MarketScreen extends Screen {
     // ---- the trade --------------------------------------------------------------------------------------------------
 
     private CityGoods.Good good(MarketPayload.Row r) {
-        return new CityGoods.Good(r.item(), r.stock(), r.need(), r.usual(), market.markUp());
+        return new CityGoods.Good(r.item(), r.stock(), r.supply(), r.need(), r.usual(), market.markUp());
     }
 
     private int inDeal(MarketPayload.Row r) { return deal.getOrDefault(r.item(), 0); }
@@ -422,7 +422,7 @@ public class MarketScreen extends Screen {
         say(g, name(r.item()), lx + 32, dy + 5, NAVY, gx - lx - 36);
         if (r.tomorrow() < 0) say(g, Tidepool.tr("market.usually", Tidepool.number(r.usual())), lx + 32, dy + 14, MUTED, gx - lx - 34);
         else {
-            CityGoods.Good then = new CityGoods.Good(r.item(), r.tomorrow(), r.need(), r.usual(), market.markUp());
+            CityGoods.Good then = new CityGoods.Good(r.item(), r.tomorrow(), r.tomorrowSupply(), r.need(), r.usual(), market.markUp());
             say(g, Tidepool.tr(compact ? "market.tomorrow_short" : "market.tomorrow", Tidepool.number(pickedMine ? then.pays(0) : then.asks(0))), lx + 32, dy + 14, MUTED, gx - lx - 34);
         }
         int now = pickedMine ? c.pays(0) : c.asks(0), after = pickedMine ? c.pays(-n) : c.asks(n);

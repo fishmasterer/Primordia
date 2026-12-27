@@ -27,9 +27,10 @@ public record MarketPayload(int entity, String city, String town, double markUp,
     /**
      * One good. {@code mine} is crates the player has at hand; {@code place} is where it sold best of the other cities whose
      * prices the player has seen, "" for none, {@code pays} what it paid, {@code blocks} away, {@code daysAgo} seen.
-     * {@code tomorrow} is the stock it will have, or -1 for a trader who can't tell yet.
+     * {@code supply} is what the city is used to having.
+     * {@code tomorrow} is the stock it will have, and {@code tomorrowSupply} what it will be used to, or -1 for a trader who can't tell yet.
      */
-    public record Row(String item, double stock, double need, int usual, int mine, String place, int pays, int blocks, int daysAgo, double tomorrow) {}
+    public record Row(String item, double stock, double supply, double need, int usual, int mine, String place, int pays, int blocks, int daysAgo, double tomorrow, double tomorrowSupply) {}
 
     private static final int MOST = 64;
 
@@ -51,6 +52,7 @@ public record MarketPayload(int entity, String city, String town, double markUp,
         for (Row r : m.rows.subList(0, n)) {
             b.writeUtf(r.item, 128);
             b.writeDouble(r.stock);
+            b.writeDouble(r.supply);
             b.writeDouble(r.need);
             b.writeVarInt(r.usual);
             b.writeVarInt(r.mine);
@@ -59,6 +61,7 @@ public record MarketPayload(int entity, String city, String town, double markUp,
             b.writeVarInt(r.blocks);
             b.writeVarInt(r.daysAgo);
             b.writeDouble(r.tomorrow);
+            b.writeDouble(r.tomorrowSupply);
         }
     }
 
@@ -69,7 +72,7 @@ public record MarketPayload(int entity, String city, String town, double markUp,
         int keeper = b.readVarInt(), purse = b.readVarInt(), free = b.readVarInt(), deliveries = b.readVarInt() - 1, profit = b.readVarInt(), n = Math.min(MOST, b.readVarInt());
         List<Row> rows = new ArrayList<>();
         for (int i = 0; i < n; i++)
-            rows.add(new Row(b.readUtf(128), b.readDouble(), b.readDouble(), b.readVarInt(), b.readVarInt(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble()));
+            rows.add(new Row(b.readUtf(128), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt(), b.readVarInt(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble()));
         return new MarketPayload(entity, city, town, markUp, keeper, purse, free, deliveries, profit, List.copyOf(rows));
     }
 

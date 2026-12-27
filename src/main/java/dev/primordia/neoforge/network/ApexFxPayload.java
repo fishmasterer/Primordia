@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.network;
 
+import dev.primordia.core.fx.ApexFx;
+import dev.primordia.core.fx.Dye;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -10,38 +12,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Server → client: a move's drawn effect ({@code core.fx}) begins, or, for one that {@link What#LASTS}, is still there
+ * Server → client: a move's drawn effect ({@link ApexFx}) begins, or, for one that {@link ApexFx#lasts}, is still there
  * and now here. Only a picture: what the move does is the server's.
  *
- * @param id     which one it is, for those that last: the boss's id, or a bubble's own
+ * @param id     which one it is, for those that last: the boss's id, or a number of its own
  * @param target the creature its tongue holds, or -1
- * @param a      with b, c and d: what each kind says of itself
+ * @param v      what each kind is told of itself
  */
-public record ApexFxPayload(What what, int id, int target, double x, double y, double z, float a, float b, float c, float d) implements CustomPacketPayload {
-    public enum What {
-        /** a yaw, b from, c to, d how long the tell takes. */
-        TONGUE_LINE(true),
-        /** a, b, c: from its mouth to the end of it, if it holds nobody. */
-        TONGUE(true),
-        /** a how wide. */
-        FROTH(true), BUBBLE(true),
-        /** a more than 0: it harms. */
-        POP(false),
-        /** a how wide, b yaw, d how long its leap takes. */
-        SHADOW(true),
-        /** a how wide its body, b how far the mud. */
-        SPLASH(false),
-        /** a how wide. */
-        CROAK_EDGE(true),
-        /** a from, b to. */
-        CROAK(false);
-
-        /** Whether it is there for as long as it is told of, and not for a time of its own. */
-        public final boolean LASTS;
-
-        What(boolean lasts) { this.LASTS = lasts; }
-    }
-
+public record ApexFxPayload(ApexFx what, Dye dye, int id, int target, double x, double y, double z, float[] v) implements CustomPacketPayload {
     /** One that lasts is told of at least this often, ticks, and is gone when it hasn't been for {@link #GONE}. */
     public static final int EVERY = 3, GONE = 6;
     private static final double SEEN_FROM = 72;
@@ -50,22 +28,40 @@ public record ApexFxPayload(What what, int id, int target, double x, double y, d
 
     public static final StreamCodec<FriendlyByteBuf, ApexFxPayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
         b.writeEnum(m.what);
+        b.writeEnum(m.dye);
         b.writeVarInt(m.id);
         b.writeVarInt(m.target + 1);
         b.writeDouble(m.x);
         b.writeDouble(m.y);
         b.writeDouble(m.z);
-        b.writeFloat(m.a);
-        b.writeFloat(m.b);
-        b.writeFloat(m.c);
-        b.writeFloat(m.d);
-    }, b -> new ApexFxPayload(b.readEnum(What.class), b.readVarInt(), b.readVarInt() - 1, b.readDouble(), b.readDouble(), b.readDouble(),
-            b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        b.writeByte(m.v.length);
+        for (float f : m.v) b.writeFloat(f);
+    }, b -> new ApexFxPayload(b.readEnum(ApexFx.class), b.readEnum(Dye.class), b.readVarInt(), b.readVarInt() - 1, b.readDouble(), b.readDouble(), b.readDouble(), numbers(b)));
+
+    private static float[] numbers(FriendlyByteBuf b) {
+        int n = b.readByte();
+        if (n < 0 || n > ApexFx.MOST) throw new io.netty.handler.codec.DecoderException("An effect with " + n + " numbers");
+        float[] v = new float[n];
+        for (int i = 0; i < n; i++) v[i] = b.readFloat();
+        return v;
+    }
 
     /** Shows it to everyone near enough to see. */
-    public static void show(ServerLevel level, What what, int id, int target, Vec3 at, double a, double b, double c, double d) {
-        ApexFxPayload msg = new ApexFxPayload(what, id, target, at.x, at.y, at.z, (float) a, (float) b, (float) c, (float) d);
+    public static void show(ServerLevel level, ApexFx what, Dye dye, int id, Vec3 at, double... v) { showHeld(level, what, dye, id, -1, at, v); }
+
+    /** The same, of one that holds {@code target}. */
+    public static void showHeld(ServerLevel level, ApexFx what, Dye dye, int id, int target, Vec3 at, double... v) {
+        ApexFxPayload msg = of(what, dye, id, target, at, v);
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < SEEN_FROM * SEEN_FROM) Net.send(p, msg);
+    }
+
+    /** Shows it to one player alone. */
+    public static void showTo(ServerPlayer p, ApexFx what, Dye dye, int id, Vec3 at, double... v) { Net.send(p, of(what, dye, id, -1, at, v)); }
+
+    private static ApexFxPayload of(ApexFx what, Dye dye, int id, int target, Vec3 at, double[] v) {
+        float[] f = new float[v.length];
+        for (int i = 0; i < v.length; i++) f[i] = (float) v[i];
+        return new ApexFxPayload(what, dye, id, target, at.x, at.y, at.z, f);
     }
 
     @Override
