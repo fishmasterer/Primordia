@@ -1,6 +1,11 @@
 package dev.primordia.neoforge.wild;
 
 import dev.primordia.core.wild.FoodChain;
+import dev.primordia.core.wild.SeaLife;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import javax.annotation.Nullable;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -33,6 +38,7 @@ public final class HerdFleeGoal extends Goal {
     @Override
     public void start() {
         repath = 0;
+        if (c.isAquatic() && sea()) return;
         Vec3 to = c.foodChain().fleeTo;
         if (to == null || !c.elements().canStayAt(net.minecraft.core.BlockPos.containing(to)) || !c.getNavigation().moveTo(to.x, to.y, to.z, FoodChain.FLEE_SPEED)) away();
     }
@@ -51,10 +57,45 @@ public final class HerdFleeGoal extends Goal {
         boolean hunting = threat instanceof CreatureEntity h && h.foodChain().prey() != null;
         if (hunting && c.distanceToSqr(threat) < FoodChain.ALARM_RANGE * FoodChain.ALARM_RANGE)
             s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS;
+        if (c.isAquatic() && sea()) return;
         if (--repath <= 0 && c.getNavigation().isDone()) {
             repath = 5;
             away();
         }
+    }
+
+    /** What one of the sea does in place of running: circles in its school's ball, closes up, or makes for cover. False to run. */
+    private boolean sea() {
+        FoodChains.State s = c.foodChain();
+        SeaLife.Way way = FoodChains.way(c);
+        if (way == SeaLife.Way.CREEP) {
+            c.getNavigation().stop();
+            return true;
+        }
+        if (s.balled() && s.fleeTo != null) {
+            if (--repath > 0) return true;
+            repath = 4;
+            long since = c.level().getGameTime() - s.ballSince;
+            double[] d = SeaLife.ball(s.ballPlace, s.ballSize, since);
+            Vec3 off = s.fleeTo.subtract(s.threat.position()).multiply(1, 0, 1).normalize().scale(Math.min(since, 20) * SeaLife.DRIFTS);
+            c.getNavigation().moveTo(s.fleeTo.x + d[0] + off.x, s.fleeTo.y + d[1], s.fleeTo.z + d[2] + off.z, FoodChain.FLEE_SPEED);
+            return true;
+        }
+        if (way != SeaLife.Way.HIDE) return false;
+        if (--repath > 0) return true;
+        repath = 20;
+        BlockPos to = cover(c);
+        return to != null && c.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, FoodChain.FLEE_SPEED * 1.2);
+    }
+
+    /** Water beside coral or among weed close by, or null. */
+    @Nullable
+    static BlockPos cover(CreatureEntity c) {
+        int r = SeaLife.HIDES_WITHIN;
+        return BlockPos.findClosestMatch(c.blockPosition(), r, 4, p -> {
+            var s = c.level().getBlockState(p);
+            return s.is(BlockTags.CORALS) || s.is(BlockTags.CORAL_PLANTS) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.TALL_SEAGRASS);
+        }).map(BlockPos::immutable).orElse(null);
     }
 
     private void away() {

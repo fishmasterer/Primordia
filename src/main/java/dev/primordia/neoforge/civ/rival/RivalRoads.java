@@ -5,12 +5,14 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.rival.RoadParties.Kind;
+import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.vehicle.RoadDriver;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -56,7 +58,13 @@ public final class RivalRoads {
 
     private static final class Party {
         final Kind kind;
-        final UUID from, to;
+        final UUID from;
+        /** A caravan changes this at every city. */
+        UUID to;
+        /** The caravan whose cart this is; null for one that goes to and fro. */
+        @Nullable UUID caravan;
+        /** Its cart is behind where it should be, and it waits for it. */
+        boolean late;
         /** The town that held the city it goes to when it was sent. */
         @Nullable final UUID town;
         /** Later by every second it is held up, seen: it gets there when it gets there. */
@@ -147,7 +155,7 @@ public final class RivalRoads {
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
-            if (c == null || o == null || !c.placed() || !o.placed() || !RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent()) {
+            if (c == null || o == null || !c.placed() || !o.placed() || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent())) {
                 end(key);
                 continue;
             }
@@ -157,12 +165,13 @@ public final class RivalRoads {
                 arrive(server, p, c, o);
                 continue;
             }
-            RoadParties.Spot at = p.kind == Kind.TRADE ? way.shuttle(now - p.leaves) : now < p.leaves ? null : way.at((now - p.leaves) / 20.0 * RoadParties.SPEED);
+            RoadParties.Spot at = p.caravan != null ? Roamers.cart(server, p.caravan).orElse(null) : p.kind == Kind.TRADE ? way.shuttle(now - p.leaves) : now < p.leaves ? null : way.at((now - p.leaves) / 20.0 * RoadParties.SPEED);
             ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
             if (at == null || level == null || !show(level, p, c, at)) hide(p);
             else if (!drive(level, p, at)) {
                 if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
                 beaten(server, p, c, o);
+                if (p.caravan != null) Roamers.stopped(level, p.vehicle.blockPosition(), p.caravan);
                 parties.get().remove(key); // no longer ours, so the wreck goes at its next second
                 leave(p);
             }
@@ -177,14 +186,42 @@ public final class RivalRoads {
             String key = Kind.TRADE + "/" + from;
             Party was = parties.get().get(key);
             if (dev.primordia.neoforge.civ.act.GrandActs.staysIn(server, from)) return;
+            if (was != null && was.caravan != null || served(server, from) && served(server, to)) return;
             if (was != null && was.to.equals(to) || stopped.get().getOrDefault(key, -1L) == today) return;
             if (was != null) hide(was);
             parties.get().put(key, new Party(Kind.TRADE, from, to, null, from.getLeastSignificantBits() % 24000));
         });
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
-            if (p.kind == Kind.TRADE && !p.to.equals(routes.get(p.from))) end(key);
+            if (p.kind == Kind.TRADE && p.caravan == null && (!p.to.equals(routes.get(p.from)) || served(server, p.from) && served(server, p.to))) end(key);
         }
+        // Caravans that choose their road: their place is their own, and only their cart is ours.
+        Map<String, Roamer> carts = new HashMap<>();
+        for (Roamer r : Roamers.all(server)) if (r.caravan()) carts.put(Kind.TRADE + "/" + r.city(), r);
+        for (String key : List.copyOf(parties.get().keySet())) {
+            Party p = parties.get().get(key);
+            if (p.caravan != null && (!carts.containsKey(key) || !p.caravan.equals(carts.get(key).id()))) end(key);
+        }
+        carts.forEach((key, r) -> {
+            Party p = parties.get().get(key);
+            if (p != null && p.caravan == null) end(key);
+            if (p == null || p.caravan == null) {
+                p = new Party(Kind.TRADE, r.city(), r.purpose().target(), null, 0);
+                p.caravan = r.id();
+                parties.get().put(key, p);
+            }
+            p.to = r.purpose().target();
+        });
+    }
+
+    /** Whether a city's goods go by caravans that choose their road. On the test server only where a test sends them. */
+    private static boolean served(MinecraftServer server, UUID city) {
+        return !dev.primordia.neoforge.util.SharedTestWorld.is(server) && RivalCityData.get(server).get(city).filter(c -> Caravans.serves(server, c)).isPresent();
+    }
+
+    /** Whether a caravan's cart has fallen behind, so that it waits. */
+    public static boolean late(UUID caravan) {
+        return parties.get().values().stream().anyMatch(p -> caravan.equals(p.caravan) && p.vehicle != null && p.late);
     }
 
     /** What they were sent to do. Nothing, if the city has changed hands since, or its town has nobody on. */
@@ -233,6 +270,7 @@ public final class RivalRoads {
         for (Party p : parties.get().values()) {
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
             if (c == null || o == null || !c.placed() || !o.placed()) continue;
+            if (p.caravan != null) continue; // Roamers knows where they are
             RoadParties.Way way = way(c, o);
             all.add(new Out(p.kind, p.from, p.to, p.kind == Kind.TRADE ? way.shuttle(now - p.leaves) : now < p.leaves ? null : way.at((now - p.leaves) / 20.0 * RoadParties.SPEED),
                     p.kind == Kind.TRADE ? 0 : p.leaves + way.ticks()));
@@ -272,7 +310,7 @@ public final class RivalRoads {
             p.vehicle = null;
             return false;
         }
-        for (int i = 0; i < CREW; i++) WellspringWorld.guard(level, c, stand, yaw, Notify.text("civ.rival_roads.crew." + p.kind.name().toLowerCase(java.util.Locale.ROOT), c.name())).ifPresent(e -> {
+        for (int i = 0; i < CREW; i++) WellspringWorld.guard(level, c, stand, yaw, crew(level.getServer(), p, c)).ifPresent(e -> {
             p.crew.add(e);
             e.startRiding(v, true);
         });
@@ -282,6 +320,12 @@ public final class RivalRoads {
         }
         v.sendOut(c.id()); // the order is dropped by a vehicle with nobody aboard
         return true;
+    }
+
+    /** What stands over its crew: whose they are, and for a caravan where it is going. */
+    private static net.minecraft.network.chat.MutableComponent crew(MinecraftServer server, Party p, RivalCity c) {
+        String to = p.caravan == null ? null : RivalCityData.get(server).get(p.to).map(RivalCity::name).orElse(null);
+        return to == null ? Notify.text("civ.rival_roads.crew." + p.kind.name().toLowerCase(java.util.Locale.ROOT), c.name()) : Notify.text("civ.rival_roads.crew.caravan", c.name(), to);
     }
 
     private static Vec3 ground(ServerLevel level, RoadParties.Spot at) {
@@ -299,7 +343,10 @@ public final class RivalRoads {
         if (!v.isAlive() || v.knockedOut() || p.crew.stream().noneMatch(c -> c.isAlive() && !c.isDowned())) return false;
         Vec3 to = ground(level, at);
         // Its place waits for it on dry land, so it never has to jump to keep up.
-        if (p.driver.drive(level, v, to, at.dx(), at.dz()) && level.getFluidState(BlockPos.containing(to.x, to.y - 1, to.z)).isEmpty()) p.leaves += 20;
+        if (p.driver.drive(level, v, to, at.dx(), at.dz()) && level.getFluidState(BlockPos.containing(to.x, to.y - 1, to.z)).isEmpty()) {
+            p.leaves += 20;
+            p.late = true;
+        } else p.late = false;
         return true;
     }
 
@@ -317,6 +364,7 @@ public final class RivalRoads {
     private static void hide(Party p) {
         leave(p);
         if (p.vehicle != null && !p.vehicle.isRemoved()) p.vehicle.discard();
+        p.late = false;
         p.vehicle = null;
     }
 

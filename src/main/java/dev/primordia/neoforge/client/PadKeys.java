@@ -34,10 +34,13 @@ public final class PadKeys {
         };
     }
 
+    /** For {@link HudShots}: as if Shift were held. */
+    static boolean shown;
+
     /** Whether to show the details that Shift shows: on a controller, sneaking does. */
     static boolean details() {
         var p = Minecraft.getInstance().player;
-        return Screen.hasShiftDown() || p != null && p.isShiftKeyDown() && EvadeClient.onController.getAsBoolean();
+        return shown || Screen.hasShiftDown() || p != null && p.isShiftKeyDown() && EvadeClient.onController.getAsBoolean();
     }
 
     /** The name of a key's button while a controller is in use. The key settings go on showing keys. */

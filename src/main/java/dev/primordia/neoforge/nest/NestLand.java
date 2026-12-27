@@ -132,6 +132,7 @@ final class NestLand {
 
     /** What picking this plant is for: its food if it has any, else its first drop. */
     private static String plantYield(ServerLevel level, BlockPos p, BlockState s) {
+        if (s.is(dev.primordia.neoforge.wild.SeaMeals.SHELL_BED.get())) return id(dev.primordia.neoforge.wild.SeaMeals.SHELL_MEAT.get());
         if (s.is(Blocks.MELON)) return id(Items.MELON);
         if (s.is(Blocks.SWEET_BERRY_BUSH)) return id(Items.SWEET_BERRIES);
         if (s.is(net.minecraft.tags.BlockTags.CAVE_VINES)) return id(Items.GLOW_BERRIES);

@@ -207,7 +207,8 @@ public final class Evade {
     /** The Dash key: the body's Dash or Blink, the way you face. */
     static boolean dash(ServerPlayer p) {
         Step step = build(p).step();
-        // A datapack may give Dash to other parts: they dash too.
+        // A datapack may give Dash to other parts: they dash too. Under water it is a burst of swimming, up or down as well.
+        if (step != Step.BLINK && p.isUnderWater()) return go(p, Step.DASH, p.getLookAngle());
         return step == Step.BLINK ? go(p, step, p.getLookAngle()) : go(p, Step.DASH, Vec3.directionFromRotation(0, p.getYRot()));
     }
 
@@ -229,7 +230,8 @@ public final class Evade {
             double blocks = step.blocks * (ground ? 1 : EvadeRules.AIR_SHARE);
             if (step == Step.DASH) blocks *= ActiveAbilities.power(p, dev.primordia.core.companion.ActiveAbility.DASH.effect);
             double v = EvadeRules.stepSpeed(blocks, step.lift, ground);
-            p.setDeltaMovement(dir.x * v, ground ? step.lift : Math.max(p.getDeltaMovement().y, 0), dir.z * v);
+            if (p.isUnderWater() && step == Step.DASH) p.setDeltaMovement(dir.scale(v * EvadeRules.SWIM_BURST));
+            else p.setDeltaMovement(dir.x * v, ground ? step.lift : Math.max(p.getDeltaMovement().y, 0), dir.z * v);
             p.hurtMarked = true;
             p.resetFallDistance();
             sound(p, PrimordiaSounds.SWING.get(), 0.6f);

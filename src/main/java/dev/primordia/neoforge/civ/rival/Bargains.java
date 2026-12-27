@@ -78,7 +78,7 @@ public final class Bargains {
         for (String id : RivalCityRules.GOODS) {
             CityGoods.Good g = m.good(id);
             markUp = g.markUp();
-            rows.add(new BargainPayload.Row(id, g.stock(), g.need(), g.usual(), MarketDesk.count(slots, MarketDesk.item(id)) / TradeRoute.CRATE));
+            rows.add(new BargainPayload.Row(id, g.stock(), g.supply(), g.need(), g.usual(), MarketDesk.count(slots, MarketDesk.item(id)) / TradeRoute.CRATE));
         }
         boolean asks = asks(server, c, t);
         return new BargainPayload(chief, Civilizations.chief(server, c), c.name(), t.name(), RivalCities.relation(server, c, t), Money.reach(p, t.id()),
