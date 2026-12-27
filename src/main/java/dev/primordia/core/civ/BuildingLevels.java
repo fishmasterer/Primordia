@@ -93,7 +93,7 @@ public final class BuildingLevels {
         int earns = LevelTuning.now().earns() * (level - 1);
         return switch (kind) {
             case HOUSE -> "Room for " + TownEffects.citizens(level) + " citizens";
-            case GRANARY -> "Food store x" + number(1 + f) + trade(level, ", and those who bring food in eat nothing from it");
+            case GRANARY -> "Food store x" + number(1 + f) + trade(level, ", and " + Trade.FEEDS + " who bring food in eat nothing from it");
             case WATCHTOWER -> "Shoots " + TownEffects.towerRange(level) + " blocks" + (level >= MAX ? ", and warns of raids 2 days earlier" : "");
             case BARRACKS -> TownEffects.guards(level) + " guard posts";
             case MARKET -> "Earns " + CivTuning.money(earns + (level >= MAX ? Trade.STALL_MONEY : 0)) + " money a day";

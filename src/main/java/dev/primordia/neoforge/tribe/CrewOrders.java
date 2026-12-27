@@ -37,6 +37,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -73,6 +75,16 @@ public final class CrewOrders {
     public static boolean called(CreatureEntity c) {
         Standing s = STANDING.get().get(c.getUUID());
         return s != null && s.order() != Entry.WORK_HERE;
+    }
+
+    /** The members a player has with them or called to them. */
+    static Set<UUID> away(Tribe t) {
+        Set<UUID> out = new HashSet<>(TribeGoals.FOLLOWING.get().keySet());
+        STANDING.get().forEach((id, s) -> {
+            if (s.order() == Entry.GATHER_ROUND) out.add(id);
+        });
+        out.removeIf(id -> !t.has(id));
+        return out;
     }
 
     /** Where this member was told to work first. */

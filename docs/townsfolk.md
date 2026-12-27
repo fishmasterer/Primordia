@@ -23,7 +23,9 @@ after a lost raid, or when the Houses are full. The first of these that holds is
 in the hint. Places won from rival tribes have no beds, so newcomers never take them. Whoever asks in a city's crowd
 (`docs/city-sheet.md`) brings 2 to 4 with them.
 
-A town whose store is empty for 2 days loses its newest citizen, and one more each day until there is food (`Tribe.dusk`).
+A town whose store is empty for 2 days loses one citizen, and one more each day until there is food (`Tribe.dusk`): its newest
+newcomer, or its newest kin when no newcomer is left. Befriended creatures, who are also the only ones to lead a crew or a
+garrison, never leave, and neither does anyone a player has with them.
 
 Server settings: `townNewcomers` turns them off, `townNewcomersMost` (200) is where they stop.
 
@@ -44,7 +46,7 @@ House's name comes from its plot, or is the one its family had.
 
 | At level 3 | Help |
 | --- | --- |
-| Granary | those who bring food in take none from the store |
+| Granary | 4 of those who bring food in take none from the store, 8 at most |
 | Workshop | damaged buildings in its ward and beside it mend by themselves |
 | Works | miners bring coal and raw iron twice as often |
 | Market | 50 credits a day more |

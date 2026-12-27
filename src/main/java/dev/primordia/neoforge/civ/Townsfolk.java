@@ -201,7 +201,7 @@ public final class Townsfolk {
 
     /** How many members feed themselves and take nothing from the store. */
     public static int fed(MinecraftServer server, Tribe t) {
-        return times(server, t.id(), Trade.FEED) == 0 ? 0 : (int) t.members().stream().filter(m -> Trade.FEED.jobs.contains(m.role())).count();
+        return Trade.fed((int) t.members().stream().filter(m -> Trade.FEED.jobs.contains(m.role())).count(), times(server, t.id(), Trade.FEED));
     }
 
     /** What the town's Playhouses add to what entertains it. */

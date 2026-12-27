@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 /** What a town's work gets from the building it belongs to, once that stands at its highest level. */
 public enum Trade {
-    /** Those who bring food in eat nothing from the store. */
+    /** Some of those who bring food in eat nothing from the store: {@link #FEEDS} for each time the town has it. */
     FEED(TownBuilding.GRANARY, Roles.GATHERER, Roles.HUNTER, JobCatalogue.FISHER),
     /** Damaged buildings in its ward and beside it are mended for no materials. */
     MEND(TownBuilding.WORKSHOP, Roles.BUILDER),
@@ -26,6 +26,8 @@ public enum Trade {
     /** It entertains more of the town. */
     CHEER(TownBuilding.PLAYHOUSE, JobCatalogue.CRIER);
 
+    /** How many of those who bring food in feed themselves, for each building that gives it. */
+    public static final int FEEDS = 4;
     /** Money a Market's stalls earn a day. */
     public static final int STALL_MONEY = 50;
     /** What a Playhouse counts for beyond what it is: a building that entertains counts 1 for its 10 citizens. */
@@ -57,6 +59,11 @@ public enum Trade {
     /** The finished buildings that give it. */
     public List<TownBuilding.Placed> from(Collection<TownBuilding.Placed> placed) {
         return placed.stream().filter(b -> b.kind() == building && b.done() && b.level() >= BuildingLevels.MAX).toList();
+    }
+
+    /** How many members feed themselves where so many bring food in, and the town has {@link #FEED} so many {@code times}. */
+    public static int fed(int bringers, int times) {
+        return Math.min(bringers, FEEDS * times);
     }
 
     /** How many times a town has it: once for each building that gives it, and once if it was {@code kept} from a family that took root there, before towns filled by themselves. */

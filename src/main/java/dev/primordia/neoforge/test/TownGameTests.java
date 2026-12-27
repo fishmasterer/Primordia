@@ -905,7 +905,7 @@ public final class TownGameTests {
         helper.assertTrue(Townsfolk.fed(server, t) == 0, "A Granary at level 2 feeds nobody");
         TownSavedData.get(server).putBuilding(id, granary.atLevel(3));
         int gather = (int) t.members().stream().filter(m -> dev.primordia.core.civ.folk.Trade.FEED.jobs.contains(m.role())).count();
-        helper.assertTrue(gather > 0 && Townsfolk.fed(server, t) == gather, "At level 3 those who bring food in feed themselves");
+        helper.assertTrue(gather > 0 && Townsfolk.fed(server, t) == Math.min(4, gather), "At level 3 up to four who bring food in feed themselves");
         put(id, server, dev.primordia.core.civ.TownBuilding.MARKET, plots.get(1), 3);
         int fund = dev.primordia.neoforge.money.Money.fund(server, id);
         Arrivals.dawn(server, town);
@@ -950,6 +950,12 @@ public final class TownGameTests {
         Arrivals.tick(server, town);
         Townsfolk.Of now = Townsfolk.of(server, id);
         helper.assertTrue(now.person(one).city().equals(Optional.of(city)) && Townsfolk.gift(server, id, one).equals("miner"), "Its people keep their kind and their trade: " + now);
+        // Once they have it, it isn't the House's any more: a hatchling of the town's own who moves in is of its own kind.
+        tribes.put(tribes.get(id).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, 30));
+        UUID own = tribes.get(id).orElseThrow().members().getLast().id();
+        tribes.put(tribes.get(id).orElseThrow().withHome(own, plot.key()));
+        Tribe after = tribes.get(id).orElseThrow();
+        helper.assertTrue(Townsfolk.body(server, after, after.find(own).orElseThrow()).equals(Optional.ofNullable(after.copy().body())) && now.person(own).city().isEmpty(), "The old city's kind doesn't stay with the House");
         helper.assertTrue(now.names().get(plot.key()).equals(new dev.primordia.core.civ.crew.HouseNames.Name("clay", 2)), "The House keeps its name");
         helper.assertTrue(now.kept().equals(List.of(dev.primordia.core.civ.folk.Trade.DIG)) && !now.ordered(), "The town keeps what it gave, and was told about the order");
         for (var m : tribes.get(id).orElseThrow().members()) if (m.newcomer() && helper.getLevel().getEntity(m.id()) != null) helper.getLevel().getEntity(m.id()).discard();

@@ -837,12 +837,20 @@ public final class CivTests {
         var tribe = dev.primordia.core.tribe.Tribe.found(id, id, "T", new dev.primordia.core.tribe.Tribe.Totem("d", 0, 0, 0),
                 new dev.primordia.core.tribe.ChiefCopy(null, Diet.OMNIVORE, Set.of(), dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0).storeFood(60, 60).tribe();
         for (int i = 0; i < 4; i++) tribe = tribe.join(java.util.UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, 14);
-        check("those who feed themselves take nothing from the store", tribe.dusk(1, true).eaten() == tribe.dusk().eaten() - 6 && tribe.dusk(9, true).eaten() == 0);
+        check("those who feed themselves take nothing from the store", tribe.dusk(1, true, Set.of()).eaten() == tribe.dusk().eaten() - 6 && tribe.dusk(9, true, Set.of()).eaten() == 0);
         var empty = tribe.takeFood(60);
         int before = empty.population();
-        var hungry = java.util.stream.Stream.iterate(empty, t -> t.dusk(0, true).tribe()).skip(1).limit(4).map(dev.primordia.core.tribe.Tribe::population).toList();
+        var hungry = java.util.stream.Stream.iterate(empty, t -> t.dusk(0, true, Set.of()).tribe()).skip(1).limit(4).map(dev.primordia.core.tribe.Tribe::population).toList();
         var camp = java.util.stream.Stream.iterate(empty, t -> t.dusk().tribe()).skip(1).limit(3).map(dev.primordia.core.tribe.Tribe::population).toList();
         check("from the second hungry day a town loses one each day: " + hungry, hungry.equals(List.of(before, before - 1, before - 2, before - 3)));
+        java.util.UUID friend = java.util.UUID.randomUUID(), first = java.util.UUID.randomUUID(), second = java.util.UUID.randomUUID(), young = java.util.UUID.randomUUID();
+        var mixed = empty.moveIn(first, "a", 30).moveIn(second, "a", 30).join(young, dev.primordia.core.tribe.TribeMember.Kind.KIN, 30)
+                .join(friend, dev.primordia.core.tribe.TribeMember.Kind.COMPANION, 30).dusk(0, true, Set.of()).tribe();
+        check("the newest newcomer leaves a hungry town, before kin and never a friend", mixed.dusk(0, true, Set.of()).left().orElseThrow().equals(second) && mixed.dusk().left().orElseThrow().equals(young));
+        check("nor anybody who is out with a player", mixed.dusk(0, true, Set.of(second)).left().orElseThrow().equals(first));
+        var others = mixed.members().stream().map(dev.primordia.core.tribe.TribeMember::id).filter(x -> !x.equals(friend)).collect(java.util.stream.Collectors.toSet());
+        check("so nobody may leave at all", mixed.dusk(0, true, others).left().isEmpty());
+        check("a Granary feeds four of those who bring food in, two of them eight", Trade.fed(20, 1) == 4 && Trade.fed(20, 2) == 8 && Trade.fed(3, 1) == 3 && Trade.fed(20, 0) == 0);
         check("a camp gets its days again after each: " + camp, camp.equals(List.of(before, before - 1, before - 1)));
     }
 

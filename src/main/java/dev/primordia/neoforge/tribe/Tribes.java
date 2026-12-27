@@ -650,7 +650,7 @@ public final class Tribes {
             ServerLevel here = levelOf(server, t);
             if (server.getPlayerList().getPlayer(t.chief()) == null || here == null || !here.isLoaded(totemPos(t))) continue;
             TribeCards.check(server, t);
-            Tribe.Dusk d = SmokeRack.beforeMeal(server, t).dusk(dev.primordia.neoforge.civ.Townsfolk.fed(server, t), dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()); // the Smoke Rack tops up a short meal (brief T extra)
+            Tribe.Dusk d = SmokeRack.beforeMeal(server, t).dusk(dev.primordia.neoforge.civ.Townsfolk.fed(server, t), dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent(), CrewOrders.away(t)); // the Smoke Rack tops up a short meal (brief T extra)
             data.put(d.tribe());
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
             Firepit.dusk(server, here, d.tribe()); // the night's logs, or the fire goes out (brief T4)
