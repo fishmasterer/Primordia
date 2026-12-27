@@ -64,6 +64,8 @@ public final class DevShots {
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=drag}: parts in the creature editor dragged and resized with the game's own mouse, on two bodies; the log says what each did. */
+    /** {@code -Pshots=editor}: the creature editor in every mode, country, light and screen size, then all of {@code drag} ({@link EditorShots}). */
+    static final boolean EDITOR = "editor".equals(System.getProperty("primordia.shots"));
     static final boolean DRAG = "drag".equals(System.getProperty("primordia.shots"));
     static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
     static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
@@ -92,7 +94,7 @@ public final class DevShots {
     static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=ground}: creatures on each kind of ground, with and without what ties them to it ({@link GroundShots}). */
     static final boolean GROUND = "ground".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = EDITOR || GROUND || BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -246,7 +248,11 @@ public final class DevShots {
             huts(mc, c);
             return;
         }
-        if (DRAG) {
+        if (EDITOR && !EditorShots.done) {
+            if (EditorShots.run(mc, tick)) tick = 0;
+            return;
+        }
+        if (DRAG || EDITOR) {
             drag(mc);
             return;
         }
@@ -1548,12 +1554,12 @@ public final class DevShots {
         if (t == 40) mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, wearing("mouth_beak", "body_fur", "leg_fast")));
         if (!(mc.screen instanceof dev.primordia.neoforge.client.editor.EditorScreen s)) return;
         if (t == 119) shot(mc, "parts-1");
-        if (t > 120 && t < 180) s.mouseScrolled(100, 200, 0, -1);
+        if (t > 120 && t < 180) s.mouseScrolled(100, s.height - 30, 0, -1);
         if (t == 179) shot(mc, "parts-2-scrolled");
         if (t > 180 && t < 240) s.forTestsBody(0.3 + t % 20 * 0.01);
         if (t == 239) shot(mc, "parts-3-body");
         if (t == 241) s.forTestsBodies();
-        if (t == 245) mouse(mc, 28, 112); // over a mammal: the creature tries it on
+        if (t == 245) mouse(mc, 80, s.height - 30); // over a mammal: the creature tries it on
         if (t == 260) shot(mc, "parts-4-bodies");
         if (t == 261) { mouse(mc, 2, 2); s.forTestsList(dev.primordia.core.part.PartCategories.Category.ALL); }
         if (t == 262) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null);
@@ -1635,12 +1641,12 @@ public final class DevShots {
     }
 
     /** The mouse moved to a spot on the screen, as the window reports it. */
-    private static void mouse(Minecraft mc, double x, double y) {
+    static void mouse(Minecraft mc, double x, double y) {
         input(mc, "onMove", new Class<?>[]{long.class, double.class, double.class}, mc.getWindow().getWindow(),
                 x * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth(), y * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
     }
 
-    private static void press(Minecraft mc, boolean down) {
+    static void press(Minecraft mc, boolean down) {
         input(mc, "onPress", new Class<?>[]{long.class, int.class, int.class, int.class}, mc.getWindow().getWindow(), 0, down ? 1 : 0, 0);
     }
 

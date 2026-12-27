@@ -220,6 +220,7 @@ public final class RivalSavedData extends SavedData {
         c.putInt("TrialsPassed", r.trials().passed());
         c.putLong("TrialRetryAt", r.trials().retryAt());
         r.wonBy().ifPresent(w -> c.putString("WonBy", w.name()));
+        if (r.dwelling() != dev.primordia.core.dwell.Dwelling.LAND) c.putString("Dwelling", r.dwelling().id());
         return c;
     }
 
@@ -247,7 +248,8 @@ public final class RivalSavedData extends SavedData {
                 c.getInt("Members"), c.getInt("Size"), c.getInt("Food"), c.getBoolean("Totem"), c.getLong("ChiefDownUntil"),
                 c.getInt("Goodwill"), raid.length == 2 ? new RivalTribe.Raid(raid[0], raid[1]) : RivalTribe.Raid.NONE,
                 readTrade(tr),
-                new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialRetryAt") ? c.getLong("TrialRetryAt") : c.contains("TrialDay") && c.getLong("TrialDay") >= 0 ? 0 : -1), won);
+                new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialRetryAt") ? c.getLong("TrialRetryAt") : c.contains("TrialDay") && c.getLong("TrialDay") >= 0 ? 0 : -1), won,
+                dev.primordia.core.dwell.Dwelling.byId(c.getString("Dwelling")));
     }
 
     /** The trade route as saved (v2 and later; {@code SaveFormats.rivalTradePoints} turned older deliveries into points). */

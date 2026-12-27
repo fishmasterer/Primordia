@@ -1,10 +1,10 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.neoforge.client.ui.ValueSlider;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.voyage.CargoLink;
 import dev.primordia.core.voyage.PlanetTint;
 import dev.primordia.core.voyage.Sanctuary;
-import dev.primordia.neoforge.client.editor.ValueSlider;
 import dev.primordia.core.voyage.Climate;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;

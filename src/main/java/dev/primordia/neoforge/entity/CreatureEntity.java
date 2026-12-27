@@ -628,11 +628,25 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setWildMark(@Nullable dev.primordia.neoforge.wild.spawn.WildMark mark) {
         wildMark = mark;
+        if (mark != null) dwelling = dev.primordia.core.dwell.Dwelling.of(mark.context);
         applyMoveMode();
     }
 
-    /** Wild waders and swimmers move on land and in water in one, the way an axolotl or frog does. */
-    public boolean isAmphibious() { return wildMark != null && wildMark.amphibious; }
+    /** Where it is at home: its niche's place, and for good, whoever it joins later. Known to the server only. */
+    private dev.primordia.core.dwell.Dwelling dwelling = dev.primordia.core.dwell.Dwelling.LAND;
+
+    public dev.primordia.core.dwell.Dwelling dwelling() { return dwelling; }
+
+    public void setDwelling(dev.primordia.core.dwell.Dwelling at) {
+        dwelling = at;
+        applyMoveMode();
+    }
+
+    /** At home in the water, wild or owned: it swims freely, never drowns and doesn't stroll ashore by itself. */
+    public boolean livesInWater() { return dwelling == dev.primordia.core.dwell.Dwelling.WATER; }
+
+    /** Wild waders and everything at home in the water move on land and in water in one, the way an axolotl or frog does. */
+    public boolean isAmphibious() { return livesInWater() || wildMark != null && wildMark.amphibious; }
 
     /** A wild school: lives in the water full time and swims back if beached. */
     public boolean isAquatic() { return wildMark != null && wildMark.aquatic() && !isTame() && groupOwner == null; }
@@ -647,14 +661,24 @@ public class CreatureEntity extends TamableAnimal {
         return new WideGroundNavigation(this, level);
     }
 
+    /** The navigation that moves this creature, whatever it rides (compare {@code getNavigation}). */
+    net.minecraft.world.entity.ai.navigation.PathNavigation ownNavigation() { return navigation; }
+
+    /** How high a swimmer steps on land. */
+    private static final double SWIMMER_STEP = 1.0;
+
     private void applyMoveMode() {
         boolean amph = isAmphibious();
         if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
             navigation = new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level());
             moveControl = new net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl(this, 85, 10, 0.1f, 0.5f, false);
             setPathfindingMalus(PathType.WATER, 0.0f);
+            // A swimmer's move control never jumps, so ashore it steps up a block, as a frog does.
+            if (getAttributeBaseValue(Attributes.STEP_HEIGHT) < SWIMMER_STEP) setBase(Attributes.STEP_HEIGHT, SWIMMER_STEP);
         } else if (!amph && navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation) {
             navigation = createNavigation(level());
+            navigation.setCanFloat(true); // FloatGoal told only the navigation it was made with
+            if (getAttributeBaseValue(Attributes.STEP_HEIGHT) == SWIMMER_STEP) setBase(Attributes.STEP_HEIGHT, Attributes.STEP_HEIGHT.value().getDefaultValue());
             moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this);
             setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         }
@@ -837,7 +861,7 @@ public class CreatureEntity extends TamableAnimal {
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this) {
             @Override
-            public boolean canUse() { return !isAquatic() && super.canUse(); } // schools swim at any depth
+            public boolean canUse() { return !livesInWater() && super.canUse(); } // they swim at any depth
         });
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.spawn.GliderGoal(this));
@@ -903,7 +927,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !roams && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
+                return !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -1220,7 +1244,8 @@ public class CreatureEntity extends TamableAnimal {
                         Optional.ofNullable(homeNest).map(BlockPos::asLong), false,
                         // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
                         isTame() && groupOwner == null ? java.util.Map.of() : java.util.Map.copyOf(memory)),
-                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()));
+                bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()),
+                dwelling == dev.primordia.core.dwell.Dwelling.LAND ? "" : dwelling.id());
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1282,6 +1307,7 @@ public class CreatureEntity extends TamableAnimal {
         else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
             setColourVariant(dev.primordia.core.genome.ColourMorph.roll(wild.mark().isPresent() ? wild.mark().get().getLong("Herd")
                     : wild.herdNest().orElse(getUUID().getMostSignificantBits()), getUUID().getLeastSignificantBits()));
+        setDwelling(dev.primordia.core.dwell.Dwelling.byId(r.dwelling()));
         if (wild.mark().isPresent()) {
             setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(wild.mark().get()));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
@@ -1318,9 +1344,12 @@ public class CreatureEntity extends TamableAnimal {
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
     public void parried(int ticks) { combat.parry(ticks); }
 
-    /** Shows a phase of a plain bite that somebody else times, as a battle does (server). Nothing comes of it by itself. */
-    public void showBite(dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
-        if (!combat.busy()) syncCombat(dev.primordia.core.companion.MoveRules.Kind.SNAP, phase, ticks);
+    /**
+     * Shows a phase of a plain bite or a shot that somebody else times, as a battle does (server). Nothing comes of it by itself.
+     * A troop shows it in the way of its line ({@link dev.primordia.core.anim.FightStyle}).
+     */
+    public void showMove(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        if (!combat.busy()) syncCombat(kind, phase, ticks);
     }
 
     /** Its head glints: a bite is about to land on a player (server). */
@@ -2361,14 +2390,19 @@ public class CreatureEntity extends TamableAnimal {
             growWithOwner();
             setHealth(Math.max(1, share * getMaxHealth()));
         }
-        if (groupOwner != null) wildMark = null; // a tribe member is no longer rotating wildlife, even if it turns wild again
+        if (groupOwner != null) dropWildMark(); // a tribe member is no longer rotating wildlife, even if it turns wild again
+    }
+
+    /** It is wild no longer. What is at home in the water still swims; a wader walks round the water again. */
+    private void dropWildMark() {
+        if (wildMark != null) setWildMark(null);
     }
 
     /** Taming clears the spawned mark, so a creature that later turns wild again is never rotated out. */
     @Override
     public void setTame(boolean tame, boolean applyTamingSideEffects) {
         super.setTame(tame, applyTamingSideEffects);
-        if (tame) wildMark = null;
+        if (tame) dropWildMark();
         refreshDimensions(); // owned creatures are slim enough for a door
     }
 
@@ -2396,7 +2430,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
-        return !has(Abilities.SWIM) && super.canDrownInFluidType(type);
+        return !has(Abilities.SWIM) && !livesInWater() && super.canDrownInFluidType(type);
     }
 
     @Override
@@ -2999,6 +3033,12 @@ public class CreatureEntity extends TamableAnimal {
     /** How far towards white a spent boss goes. */
     private static final double SPENT_PALE = 0.35;
 
+    /** Client only: the marks its way of fighting was looked up for, that way (null for no troop), and whether its arm swung a tick ago. */
+    private int fightsAs;
+    @Nullable
+    private dev.primordia.core.anim.FightStyle.Kit fightKit;
+    private boolean wasSwinging;
+
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
         // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
@@ -3016,6 +3056,13 @@ public class CreatureEntity extends TamableAnimal {
         var owner = getOwner();
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.seed(getUUID().getMostSignificantBits() ^ getUUID().getLeastSignificantBits()); // picks its temperament
+        // A troop fights with the parts of its line, and stands ready for as long as there is a fight.
+        if (squadMarks() != fightsAs) {
+            fightsAs = squadMarks();
+            fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
+        }
+        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging);
+        wasSwinging = swinging;
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
@@ -3030,7 +3077,7 @@ public class CreatureEntity extends TamableAnimal {
         var kind = combatKind();
         int length = entityData.get(COMBAT) >> 12;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
-        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress);
+        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length);
     }
 
     /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */

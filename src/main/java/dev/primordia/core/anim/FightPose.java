@@ -1,0 +1,106 @@
+package dev.primordia.core.anim;
+
+/**
+ * How a troop holds itself in a fight at one moment, on top of its walk: a number for each {@link Ch}, all 0 for a body at peace.
+ * {@link CreatureRig} moves the body by it, the look the head, the tail and the parts, and the renderer turns the whole
+ * ({@link Ch#SPIN}). {@link FightStyle} has the poses and {@link FightMoves} plays them.
+ *
+ * @param key which of its troop's few shared poses stands for this one far off, 0 for none ({@link MeshLod.Keyframes})
+ */
+public record FightPose(double[] of, int key) {
+    /** What can be moved. Lengths are shares of the body's own, so that every species does the same thing in its own size. */
+    public enum Ch {
+        /** Whether it fights at all, 0 to 1. */
+        ON,
+        /** The front of the body up, rise over run, about its hind feet; down where it is negative. */
+        LEAN,
+        /** The body down on bent legs, of its height. */
+        SINK,
+        /** The body forward over its feet, of its length. */
+        REACH,
+        /** The same, with the feet. */
+        STEP,
+        /** Off the ground, of its height. */
+        HOP,
+        /** The whole body turned to its right, degrees. */
+        SPIN,
+        /** The spine bent, both ends to its right. */
+        TWIST,
+        /** A front foot scraping the ground. */
+        PAW,
+        /** The head down, to its right and tipped over to its right, radians. */
+        HEAD, YAW, ROLL,
+        /** A long neck held out level, 0 to 1. */
+        NECK,
+        /** The mouth open, radians. */
+        JAW,
+        /** The tail up, and round to the body's left, radians. */
+        TAIL, CURL,
+        /** Its parts shown off: a shield spread, a crest or quills up, a sac full. Below 0 they lie flat or empty. */
+        FLARE,
+        /** Its parts at work: pincers shut at 1 and wide open at -1, a trunk held out at 1 and curled at -1, a shield tipped forward, a club's tail straight. */
+        WORK
+    }
+
+    private static final int N = Ch.values().length;
+    public static final FightPose NONE = new FightPose(new double[N], 0);
+
+    /** A pose of some channels, each followed by its number. */
+    static FightPose of(Object... v) {
+        double[] out = new double[N];
+        for (int i = 0; i < v.length; i += 2) out[((Ch) v[i]).ordinal()] = ((Number) v[i + 1]).doubleValue();
+        return new FightPose(out, 0);
+    }
+
+    public double get(Ch c) {
+        return of[c.ordinal()];
+    }
+
+    FightPose with(Ch c, double to) {
+        double[] out = of.clone();
+        out[c.ordinal()] = to;
+        return new FightPose(out, key);
+    }
+
+    FightPose plus(Ch c, double more) {
+        return more == 0 ? this : with(c, get(c) + more);
+    }
+
+    FightPose key(int k) {
+        return new FightPose(of, k);
+    }
+
+    /** On the way to another pose; the key is the one it is nearer to. */
+    FightPose to(FightPose o, double t) {
+        if (t <= 0) return this;
+        if (t >= 1) return o;
+        double[] out = new double[N];
+        for (int i = 0; i < N; i++) out[i] = of[i] + (o.of[i] - of[i]) * t;
+        return new FightPose(out, t < 0.5 ? key : o.key);
+    }
+
+    /** The same pose by {@code k}, all but how far the body turns and its parts work, which go as far as they must. */
+    FightPose bolder(double k) {
+        double[] out = of.clone();
+        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK) out[c.ordinal()] *= k;
+        return new FightPose(out, key);
+    }
+
+    /** All of it by {@code k}: 0 is a body at peace. */
+    FightPose times(double k) {
+        return k >= 1 ? this : NONE.to(this, k).key(key);
+    }
+
+    /** The same to the other side. */
+    FightPose mirrored() {
+        double[] out = of.clone();
+        for (Ch c : new Ch[]{Ch.SPIN, Ch.TWIST, Ch.YAW, Ch.ROLL, Ch.CURL}) out[c.ordinal()] = -out[c.ordinal()];
+        return new FightPose(out, key);
+    }
+
+    /** The same way round, turned less than half a circle. */
+    FightPose unwound() {
+        double s = get(Ch.SPIN), u = s - 360 * Math.rint(s / 360);
+        return s == u ? this : with(Ch.SPIN, u);
+    }
+}

@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'seats', 'battle', 'ground'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'seats', 'battle', 'ground'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -607,6 +607,19 @@ tasks.register('seatedTests', JavaExec) {
     mainClass = 'dev.primordia.core.SeatedTests'
 }
 tasks.named('check') { dependsOn 'seatedTests' }
+tasks.register('troopMoveTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of how troops move in a fight.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TroopMoveTests'
+}
+tasks.named('check') { dependsOn 'troopMoveTests' }
+tasks.register('troopMovesPreview', JavaExec) {
+    group = 'documentation'
+    description = 'Draws troops fighting: ./gradlew troopMovesPreview --args="sheet out.png 60 3:2:1 wallwarden great_maul".'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TroopMovesPreview'
+}
 tasks.register('rivalTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free rival tribe tests.'
@@ -805,6 +818,13 @@ tasks.register('spawnTests', JavaExec) {
     mainClass = 'dev.primordia.core.SpawnTests'
 }
 tasks.named('check') { dependsOn 'spawnTests' }
+tasks.register('dwellTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of where creatures and peoples live, and the places found for them.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DwellTests'
+}
+tasks.named('check') { dependsOn 'dwellTests' }
 
 // The plain tests run side by side with --configuration-cache (CI does). The slowest go first, so none is left running
 // alone at the end, and each keeps to one garbage collector thread: they would fight over the cores otherwise.

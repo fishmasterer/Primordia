@@ -1,5 +1,6 @@
 package dev.primordia.core.tribe;
 
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.progress.Diet;
 
 import java.util.List;
@@ -24,10 +25,11 @@ import java.util.UUID;
  * @param size        starting size; regrowth never goes above it
  * @param chiefDownUntil game time the defeated chief returns (0 while the chief stands)
  * @param goodwill    banked gift goodwill, fades daily
+ * @param dwelling    where its people live and its camp stands
  */
 public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet, int colour,
                          Tribe.Totem camp, int members, int size, int food, boolean totemStanding, long chiefDownUntil,
-                         int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy) {
+                         int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy, Dwelling dwelling) {
     public enum Route { RAID, TRADE, TRIALS }
 
     /** Raid progress: guards defeated this raid and the chief's defeats. */
@@ -89,6 +91,21 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         if (trade == null) trade = Trade.NONE;
         if (trials == null) trials = Trials.NONE;
         if (wonBy == null) wonBy = Optional.empty();
+        if (dwelling == null) dwelling = Dwelling.LAND;
+    }
+
+    /** A tribe of the land. */
+    public RivalTribe(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet, int colour,
+                      Tribe.Totem camp, int members, int size, int food, boolean totemStanding, long chiefDownUntil,
+                      int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy) {
+        this(id, tribe, index, name, seed, species, diet, colour, camp, members, size, food, totemStanding, chiefDownUntil,
+                goodwill, raid, trade, trials, wonBy, Dwelling.LAND);
+    }
+
+    /** The same tribe at home somewhere else. Only before its camp is built. */
+    public RivalTribe living(Dwelling where) {
+        return placed() ? this : new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, members, size, food,
+                totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy, where);
     }
 
     /** A new rival at full size with a little food, its Totem up and its chief home. */
@@ -119,7 +136,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     public RivalTribe adoptedBy(UUID byTribe, int place, int fullSize) {
         if (!isFree() || NOBODY.equals(byTribe)) return this;
         return new RivalTribe(id, byTribe, place, name, seed, species, diet, colour, camp, Math.max(size, fullSize), Math.max(size, fullSize), food, true, 0, 0,
-                Raid.NONE, Trade.NONE, Trials.NONE, Optional.empty());
+                Raid.NONE, Trade.NONE, Trials.NONE, Optional.empty(), dwelling);
     }
 
     /** A free tribe lost a member at its camp. It counts toward no raid: only a rival can be won. */
@@ -154,14 +171,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     public RivalTribe placedAt(int y) {
         return new RivalTribe(id, tribe, index, name, seed, species, diet, colour,
                 new Tribe.Totem(camp.dim(), camp.x(), y, camp.z()), members, size, food, totemStanding, chiefDownUntil,
-                goodwill, raid, trade, trials, wonBy);
+                goodwill, raid, trade, trials, wonBy, dwelling);
     }
 
     /** The unbuilt camp moved to a better site (the first one was sea or someone's build). */
     public RivalTribe movedTo(int x, int z) {
         return new RivalTribe(id, tribe, index, name, seed, species, diet, colour,
                 new Tribe.Totem(camp.dim(), x, UNPLACED, z), members, size, food, totemStanding, chiefDownUntil,
-                goodwill, raid, trade, trials, wonBy);
+                goodwill, raid, trade, trials, wonBy, dwelling);
     }
 
     public boolean chiefHome(long now) { return chiefDownUntil == 0 || (totemStanding && now >= chiefDownUntil); }
@@ -501,6 +518,6 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     private RivalTribe with(int m, int f, boolean totem, long chiefDown, int gw, Raid ra, Trade tr, Trials tri, Optional<Route> won) {
-        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, m, size, f, totem, chiefDown, gw, ra, tr, tri, won);
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, m, size, f, totem, chiefDown, gw, ra, tr, tri, won, dwelling);
     }
 }

@@ -182,6 +182,12 @@ public final class HerdRhythmGoal extends Goal {
         }
         int range = c.diet().eatsMeat() ? 16 : 8;
         Vec3 to = DefaultRandomPos.getPos(c, range, 4);
+        // Cave dwellers keep to the dark: they never wander out under the sky.
+        if (to != null && c.dwelling() == dev.primordia.core.dwell.Dwelling.UNDERGROUND
+                && level.getBrightness(net.minecraft.world.level.LightLayer.SKY, BlockPos.containing(to)) > 0) {
+            wait = 20;
+            return;
+        }
         if (to != null) c.getNavigation().moveTo(to.x, to.y, to.z, c.diet().eatsMeat() ? 0.85 : 0.6);
         wait = 60 + c.getRandom().nextInt(140);
     }

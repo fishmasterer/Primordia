@@ -201,6 +201,7 @@ public final class RivalCityWorld {
             Optional<ServerLevel> lvl = RivalCities.level(server, c.dim());
             if (lvl.isEmpty()) continue;
             ServerLevel level = lvl.get();
+            if (!c.placed() && !c.dwelling().buildable()) continue; // no land city that strayed: it waits for a builder of its own
             if (!looked && !c.placed() && !data.isCharter(c.id()) && vetted.get().add(c.id())) {
                 looked = true; // one a pass: reading ground from noise is slow
                 if (wet(RivalCities.land(level), c)) {
@@ -289,7 +290,7 @@ public final class RivalCityWorld {
     @Nullable
     public static RivalCityLayout.Site lay(ServerLevel level, RivalCity c, int tried) {
         MinecraftServer server = level.getServer();
-        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS)) return null;
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS) || !c.dwelling().buildable()) return null;
         CitySize size = c.size();
         int half = RivalCityLayout.footprint(size);
         int max = RivalCityLayout.maxFootprint();
@@ -703,6 +704,7 @@ public final class RivalCityWorld {
         var land = RivalCities.land(level);
         for (int tried = 0; tried < 4; ) {
             RivalCity c = data.get(id).orElseThrow();
+            if (!c.placed() && !c.dwelling().buildable()) return Optional.empty();
             if (!c.placed() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
                 if (resite(level, c).isEmpty()) return Optional.empty();
                 continue;

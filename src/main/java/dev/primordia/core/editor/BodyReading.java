@@ -1,0 +1,52 @@
+package dev.primordia.core.editor;
+
+import dev.primordia.core.anim.BodyFit;
+import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.part.Stats;
+
+/**
+ * What a body's stats come to in play, in things a player can picture: hits, blocks and seconds.
+ *
+ * @param survives zombie hits it lives through (a normal zombie, bare claws)
+ * @param kills    hits it needs to kill a zombie
+ * @param runs     blocks a second at a walk
+ * @param sees     blocks away it notices things
+ * @param jumps    blocks high
+ */
+public record BodyReading(int survives, int kills, double runs, double sees, double jumps) {
+    public static final double ZOMBIE_HEALTH = 20, ZOMBIE_ARMOUR = 2, ZOMBIE_DAMAGE = 3;
+    /** A player's walk in blocks a second, and the body speed that walks as fast. */
+    private static final double WALK = 4.317, WALK_SPEED = 0.22;
+
+    /**
+     * The player's own body, by the rules that put it on them ({@code Forms}).
+     *
+     * @param growth health from levels gained, on top of the body's
+     */
+    public static BodyReading player(Stats s, BodyFit fit, double growth) {
+        double health = clamp(s.health() + growth, 8, 60);
+        double attack = 1 + CombatRules.playerBodyAttack(s.attack() - 1);
+        double speed = WALK * clamp(s.speed() * fit.speedMultiplier() / WALK_SPEED, 0.6, 1.6);
+        double jump = 0.42 + clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5);
+        return of(health, s.defence(), attack, speed, s.perception(), jump);
+    }
+
+    /** A companion's body: its stats are its own, with nothing added for the way it is built. */
+    public static BodyReading companion(Stats s) {
+        return of(s.health(), s.defence(), s.attack(), WALK * s.speed() / WALK_SPEED, s.perception(), s.jump());
+    }
+
+    private static BodyReading of(double health, double armour, double attack, double runs, double sees, double jump) {
+        return new BodyReading(Math.max(0, CombatRules.hitsToKill(ZOMBIE_DAMAGE, health, armour) - 1),
+                CombatRules.hitsToKill(attack, ZOMBIE_HEALTH, ZOMBIE_ARMOUR), runs, sees, jumpHeight(jump));
+    }
+
+    /** How high a jump of this strength goes, falling as the game does: 0.42 clears a block. */
+    public static double jumpHeight(double strength) {
+        double y = 0;
+        for (double v = strength; v > 0; v = (v - 0.08) * 0.98) y += v;
+        return y;
+    }
+
+    private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+}
