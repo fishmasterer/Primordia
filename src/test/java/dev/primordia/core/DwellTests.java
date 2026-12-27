@@ -184,8 +184,8 @@ public final class DwellTests {
     static void seabed() {
         check("a flat deep bed takes a camp and a city", DwellSites.seabed(land((x, z) -> 35), 0, 0, Need.CAMP).orElse(0) == 35
                 && DwellSites.seabed(land((x, z) -> 35), 0, 0, Need.city(43)).orElse(0) == 35);
-        check("a camp's bay is too shallow for a city", DwellSites.seabed(land((x, z) -> 48), 0, 0, Need.CAMP).isPresent()
-                && DwellSites.seabed(land((x, z) -> 48), 0, 0, Need.city(43)).isEmpty());
+        check("a camp's bay is too shallow for a city", DwellSites.seabed(land((x, z) -> 47), 0, 0, Need.CAMP).isPresent()
+                && DwellSites.seabed(land((x, z) -> 47), 0, 0, Need.city(43)).isEmpty());
         check("not on land, in the shallows or in the deepest dark", DwellSites.seabed(land((x, z) -> 70), 0, 0, Need.CAMP).isEmpty()
                 && DwellSites.seabed(land((x, z) -> 58), 0, 0, Need.CAMP).isEmpty() && DwellSites.seabed(land((x, z) -> 5), 0, 0, Need.CAMP).isEmpty());
         check("not where the shore begins under its edge", DwellSites.seabed(land((x, z) -> x > 12 ? 64 : 40), 0, 0, Need.CAMP).isEmpty());
@@ -196,14 +196,16 @@ public final class DwellTests {
     static void rock() {
         var hills = land((x, z) -> 80);
         DwellSites.Rock solid = (x, y, z) -> true;
-        int highest = 80 - DwellSites.ROOF - Need.CAMP.room();
-        check("solid rock is dug out as near the top as its roof allows", DwellSites.inRock(hills, solid, 0, 0, -44, Need.CAMP).orElse(0) == highest);
+        Need city = Need.city(43);
+        int highest = 80 - DwellSites.ROOF - city.room();
+        check("solid rock is dug out as near the top as its roof allows", DwellSites.inRock(hills, solid, 0, 0, -44, city).orElse(0) == highest);
+        check("but a camp needs a cave to come in by", DwellSites.inRock(hills, solid, 0, 0, -44, Need.CAMP).isEmpty());
         DwellSites.Rock cavern = (x, y, z) -> y < 10 || y > 30;
         int y = DwellSites.inRock(hills, cavern, 0, 0, -44, Need.CAMP).orElse(-99);
         check("a great cavern is taken before solid rock: " + y, y >= 9 && y <= 30);
-        check("no roof over it, no place", DwellSites.inRock(land((x, z) -> -30), solid, 0, 0, -44, Need.CAMP).isEmpty()
-                && DwellSites.inRock(land((x, z) -> x > 12 ? -40 : 80), solid, 0, 0, -44, Need.CAMP).isEmpty());
-        check("under the sea its roof is the bed", DwellSites.inRock(land((x, z) -> 30), solid, 0, 0, -44, Need.CAMP).orElse(0) == 30 - DwellSites.ROOF - Need.CAMP.room());
+        check("no roof over it, no place", DwellSites.inRock(land((x, z) -> -30), cavern, 0, 0, -44, Need.CAMP).isEmpty()
+                && DwellSites.inRock(land((x, z) -> x > 12 ? -40 : 80), cavern, 0, 0, -44, Need.CAMP).isEmpty());
+        check("under the sea its roof is the bed", DwellSites.inRock(land((x, z) -> 30), solid, 0, 0, -44, city).orElse(0) == 30 - DwellSites.ROOF - city.room());
     }
 
     static void peoples() {
@@ -219,6 +221,6 @@ public final class DwellTests {
         check("so does a city", land.dwelling() == Dwelling.LAND && List.of(city.mustered(), city.withSpecies(new UUID(6, 6)), city.withTrait(RivalTrait.HERMIT), city.withStock(Stockpile.EMPTY),
                 city.grown(3, 20, List.of(), Stockpile.EMPTY), city.withGuardBonus(1), city.beaten(1), city.withHurt(1, 2, 1), city.withWants(List.of(), "", 1), city.withLastDay(4), city.inRing(4), city.metNow(),
                 city.at(9, 20, 9), city.withArmy(null)).stream().allMatch(c -> c.dwelling() == Dwelling.UNDERGROUND));
-        check("only land peoples can be built yet", Dwelling.LAND.buildable() && !Dwelling.WATER.buildable() && !Dwelling.UNDERGROUND.buildable() && !Dwelling.AIR.buildable());
+        check("only land peoples go by dry land", Dwelling.LAND.buildable() && !Dwelling.WATER.buildable() && !Dwelling.UNDERGROUND.buildable() && !Dwelling.AIR.buildable());
     }
 }
