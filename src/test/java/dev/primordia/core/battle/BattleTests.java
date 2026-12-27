@@ -1,6 +1,7 @@
 package dev.primordia.core.battle;
 
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
@@ -408,6 +409,11 @@ public final class BattleTests {
         check("nor does a shot", f[1].landsAt == 9);
         fought.struck(f[0], f[1], f[1].whole * 0.2, false);
         check("a hard one does, and leaves it open", f[1].landsAt < 0 && f[1].open(1) && f[1].broken(0));
+        f = duel(BlowKind.QUICK, 0.9, 0.9);
+        f[1].landsAt = 9;
+        f[1].blow = BlowKind.HEAVY;
+        fought.struck(f[0], f[1], f[1].whole * 0.02, false);
+        check("a quick one breaks off a slow one, however light", f[1].landsAt < 0 && f[1].open(1));
         for (Troop t : Troop.all()) check(t.id() + " has more than one kind of blow", dev.primordia.core.anim.FightStyle.of(t).kinds().size() > 1);
     }
 
@@ -442,7 +448,7 @@ public final class BattleTests {
         Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
         Troop t = Troop.byId("longhorns").orElseThrow();
         Fighter small = b.group(a, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 0.7), false).members().getFirst(), big = b.group(e, t, 2, new Battle.Body(20, 2.4, 0.11, 1.5, 1.8), false).members().getFirst();
-        double hit = small.whole * 0.1 / Battle.ENDURES;
+        double hit = small.whole * 0.1 / SquadTuning.now().fieldHealth();
         Impact up = Impact.of(small, big, Impact.Kind.HIT, hit), down = Impact.of(big, small, Impact.Kind.HIT, hit), hard = Impact.of(big, small, Impact.Kind.HIT, hit * 4);
         check("a small striker moves a big one less than the other way round", up.shove() < down.shove() * 0.6);
         check("a hard blow throws further, up to half a block, and holds longer", hard.shove() > down.shove() && hard.shove() <= 0.5 && hard.hold() == 3 && down.hold() == 2 && hard.heavy() && !down.heavy());

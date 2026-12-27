@@ -409,6 +409,8 @@
     "unseen": 0.9,
     "edge": 1.5,
     "flank": 1.25,
+    "field_health": 2.0,
+    "field_shots": 1.5,
     "hurt_days": 2,
     "healed_days": 1,
     "lost_share": 0.25,

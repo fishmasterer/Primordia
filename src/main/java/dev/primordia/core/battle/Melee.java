@@ -1,5 +1,6 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 
 import java.util.ArrayList;
@@ -18,11 +19,11 @@ final class Melee {
     /** The least ticks any blow is wound up for, hitting back after a guard, and those of the plain one at the end of a run. */
     static final int BACK = 7, CHARGE = 8;
     /** Ticks before one who struck can wind up again, and how long one is open whose blow was turned aside. */
-    private static final int REST = 34, OPEN = 16;
+    private static final int REST = 42, OPEN = 16;
     /** How long a guard is held after the blow it was raised for was due. */
     private static final int LINGER = 3;
     /** The chance to see a blow coming, what each tier and a steady stance add, and how much harder a quick one is to see. */
-    private static final double SEES = 0.73, TIER = 0.02, HELD = 0.15, WALKING = 0.08, HARD = 0.7;
+    private static final double SEES = 0.70, TIER = 0.03, HELD = 0.15, WALKING = 0.08, HARD = 0.7;
     /** Nobody sees every blow. */
     private static final double MOST = 0.90;
     /** Ticks from one blow to the next, waiting included, as they come out. */
@@ -32,7 +33,7 @@ final class Melee {
     /** The tiers from which one steps back from a sweep, steps aside from a heavy blow and braces against a shove, and strikes first at a slow one. */
     static final int STEPS_BACK = 2, STEPS_ASIDE = 3, STRIKES_FIRST = 4;
     /** The chance that one who sees such a blow gives that answer, at the tier that first knows it, and for each tier above; and that it strikes first. */
-    private static final double ANSWERS = 0.15, ANSWERS_TIER = 0.25, FIRST = 0.45;
+    private static final double ANSWERS = 0.1, ANSWERS_TIER = 0.3, FIRST = 0.75;
     /** Whom a sweep hits at most, and the cosine of half its arc. */
     static final int SWEPT = 3;
     private static final double ARC = 0.35;
@@ -41,10 +42,12 @@ final class Melee {
     private static final double TOPPLES = 1.35;
     private static final int SHAKEN = 14;
     /** Ticks a hold lasts. */
-    private static final int HOLDS = 26;
+    private static final int HOLDS = 30;
     /** The share of its health elsewhere that breaks off a blow it winds up, what each tier shrugs off, and ticks it is open for then. */
     private static final double BREAKS = 0.13, SHRUGS = 0.02;
     private static final int BROKEN = 8;
+    /** So many tiers above its striker, a quick blow alone doesn't break off its slow one. */
+    private static final int UNSHAKEN = 3;
 
     private final Battle battle;
     private final SplittableRandom luck;
@@ -314,7 +317,7 @@ final class Melee {
         if (to.army.timed) return;
         if (to.holds != null && to.holds != by) letGo(to, now);
         if (to.landsAt < 0 || now >= to.landsAt && to.lands) return;
-        boolean hard = damage * Battle.ENDURES >= (BREAKS + SHRUGS * to.tier) * to.whole || by.has(Troop.Trait.SHOCK);
+        boolean hard = damage * SquadTuning.now().fieldHealth() >= (BREAKS + SHRUGS * to.tier) * to.whole || by.has(Troop.Trait.SHOCK) || by.blow == QUICK && to.blow != null && to.blow.slow && to.tier - by.tier < UNSHAKEN; // a quick one is the answer to a slow one
         if (!hard) return;
         to.landsAt = -1;
         to.openUntil = Math.max(to.openUntil, now + BROKEN);

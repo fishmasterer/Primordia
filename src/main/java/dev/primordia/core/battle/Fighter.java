@@ -1,5 +1,6 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 
 /**
@@ -80,7 +81,7 @@ public final class Fighter {
         this.reach = reach;
         this.body = body;
         this.deep = Math.max(body, deep);
-        shots = has(Troop.Trait.SHOOTER) ? 36 : has(Troop.Trait.THROWER) ? 9 : 0;
+        shots = (int) Math.round((has(Troop.Trait.SHOOTER) ? 24 : has(Troop.Trait.THROWER) ? 6 : 0) * SquadTuning.now().fieldShots());
         thinkAt = id % 10;
     }
 

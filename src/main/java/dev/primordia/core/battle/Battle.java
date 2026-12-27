@@ -1,5 +1,6 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
@@ -22,8 +23,6 @@ public final class Battle {
     /** What the leader's fall costs every group, a captain's its own, a group broken near by, and what the other side gains by it. */
     private static final double LEADER = 20, CAPTAIN = 15, FEAR = 5, HEART = 10;
     private static final double NEAR = 24;
-    /** How much more a troop bears on a battlefield than elsewhere, so that lines grind and don't melt. */
-    public static final double ENDURES = 2.5;
     /** Nerve lost for each hundredth of its health a group loses (at 1, half of those who came still stand when it breaks: BattleTests measures it), and by how much more when struck where it isn't looking. */
     private static final double HURT = 0.75, BEHIND = 1.6;
     /** A group breaks when one runs and no more than this share of those who came are left in their places. */
@@ -103,7 +102,7 @@ public final class Battle {
         g.deep = body.deep;
         for (int i = 0; i < count; i++) {
             boolean led = captain && i == 0;
-            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), ENDURES * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
+            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
                     body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
             f.group = g;
             f.knows = knows;

@@ -73,16 +73,16 @@ kinds its troop has. Every troop can shove with its body.
 | Sweep | 13 | 0.5 each | Hits up to three in its arc, slow to recover | Two or more are in the arc | Stepping back, from tier II |
 | Heavy | 18 | 1.5 | A guard only halves it, and breaks. A miss leaves it open for 26 ticks | The foe is guarding, down, held or off balance | Stepping aside, from tier III |
 | Shove | 11 | 0.25 | Throws back 1.5 blocks and off balance; a lighter body goes down. No guard against it | Three are on it, or the foe stands in a tight shape | Bracing, from tier III. Horns that are set and much bigger bodies stay anyway |
-| Hold | 12 | 0.5 | Pins both for 26 ticks. A much bigger body shakes it off | A friend is on the same foe | A neighbour of the pinned strikes the holder |
+| Hold | 12 | 0.5 | Pins both for a second and a half. A much bigger body shakes it off | A friend is on the same foe | A neighbour of the pinned strikes the holder |
 
 - **Choice.** At each wind-up a troop reads the moment (50%, and 5% more for each tier) or strikes by whim. Reading weighs the kinds, and never forbids one.
 - **Wind-up.** The blow at the end of a run is a plain one of 8 ticks, and hitting back takes 0.6 of the usual. Then the striker rests about two seconds.
 - **Guard.** Whoever a blow is meant for may see it, if it comes from the front: a better tier and a held line see more, one who is off balance or busy
   fewer, and nobody more than nine in ten. A guard stops one blow, so two at once get through. About a quarter of the blows that can be guarded are.
-- **Other answers.** A tier that has just learnt one gives it one time in seven, and one in four more for each tier above. Otherwise it guards. In a tight
-  shape or a ring there is no room to step. From tier IV some strike first with a quick blow at one who winds up a sweep or a heavy one.
+- **Other answers.** A tier that has just learnt one gives it one time in ten, and three in ten more for each tier above. Otherwise it guards. In a tight
+  shape or a ring there is no room to step. From tier IV most who are free strike first, with a quick blow at one who winds up a sweep or a heavy one.
 - **Breaking off.** A blow worth 13% of its foe's health elsewhere (2% more for each tier), or any by a troop of the shock kind, breaks off what the foe was
-  winding up and leaves it open for 8 ticks. Shots never do.
+  winding up and leaves it open for 8 ticks. So does any quick blow that lands on one who winds up a sweep or a heavy one, unless that one is three tiers above. Shots never do.
 - **Opening.** One whose blow was turned aside, or met nobody, is off balance for 16 ticks, and whoever turned it hits back at once. In
   a held line a soldier waits up to 24 ticks for a foe to be off balance, busy or looking elsewhere; in an advance 14; in a charge not at all.
 - **Stepping back.** The badly hurt back away with their face to the foe, and so do those with three on them, from tier II, if they are not charging.
@@ -92,15 +92,15 @@ kinds its troop has. Every troop can shove with its body.
 A player's own blows and guard are theirs (`Fighter.played`). Troops never guard against a player's blows. A troop's blow they stop or step away from leaves the troop off balance. The game shows
 a wind-up with an animation of its kind, and the glint before it lands on a player: white for one to guard, red for a heavy one or a shove.
 
-`Army.timed` makes a side fight as it did before any of this, for comparing. Troops have 2.5 times their health on a battlefield (`Battle.ENDURES`), so that
-lines grind and don't melt, and shooters have 36 shots and throwers 9 to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
+`Army.timed` makes a side fight as it did before any of this, for comparing. Troops have twice their health on a battlefield (`field_health` in `civ_tuning.json`), so that
+lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_shots`) to go with it. 64 battles of each size on four grounds, the median in seconds from the lines' meeting:
 
 | | A first group breaks | An army breaks |
 |---|---|---|
 | 24 a side, before kinds of blow | 21 | 34 |
-| 24 a side, now | 55 | 88 |
+| 24 a side, now | 55 | 83 |
 | 48 a side, before | 18 | 37 |
-| 48 a side, now | 43 | 95 |
+| 48 a side, now | 40 | 84 |
 
 A little under half of a line group have fallen when it breaks, as before. A group that breaks takes less heart from those near it than it did (5, was 10), so an
 army gives way a piece at a time.
@@ -110,7 +110,7 @@ Better troops against Levies, 48 battles for each number on four grounds. This i
 | Tier | II | III | IV | V | VI |
 |---|---|---|---|---|---|
 | Before kinds of blow | 1.6 | 2.7 | 3.2 | 3.7 | 4.4 |
-| Now | 1.6 | 2.4 | 3.0 | 3.7 | 4.2 |
+| Now | 1.5 | 2.4 | 3.2 | 3.8 | 4.4 |
 | Wage in Levies' wages | 1.5 | 2.25 | 3 | 3.75 | 4.75 |
 
 Longer battles leave less to luck, so an army somewhat better than its foe wins more surely than before.
