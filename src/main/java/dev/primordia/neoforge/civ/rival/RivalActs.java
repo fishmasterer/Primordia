@@ -255,6 +255,7 @@ public final class RivalActs {
         long today = WorldClock.day(server);
         Dealings.hiredRaids(server);
         RivalMinds.newDay(server);
+        dev.primordia.neoforge.civ.war.RealmWars.newDay(server);
         for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today, true);
     }
 
@@ -376,6 +377,7 @@ public final class RivalActs {
             taken.add(n + " " + r.name().toLowerCase());
         }
         RivalCities.defeated(server, victim.id(), 0, WorldClock.day(server) + 1);
+        dev.primordia.neoforge.civ.war.RealmWars.count(server, victim.id(), raider.id(), 0, 0, 1); // counts for the peace, if their sides are at war
         String loot = taken.isEmpty() ? "" : ", carrying off " + String.join(", ", taken);
         if (holder.isPresent()) {
             RivalCities.addLoyalty(server, victim.id(), holder.get().id(), RivalActRules.RAIDED_HELD, LoyaltySource.PUSHBACK, false);

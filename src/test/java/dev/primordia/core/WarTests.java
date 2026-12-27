@@ -1,0 +1,114 @@
+package dev.primordia.core;
+
+import dev.primordia.core.civ.rival.WarRules;
+import dev.primordia.core.civ.rival.WarRules.Side;
+import dev.primordia.core.civ.rival.Wars;
+
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+
+/** War and peace between sides ({@link WarRules}): Bannerlord's sums, checked against its own worked cases. */
+final class WarTests {
+    private WarTests() {}
+
+    private static void check(String name, boolean ok) {
+        CivTests.check("war: " + name, ok);
+    }
+
+    private static boolean about(double a, double b) {
+        return Math.abs(a - b) < 0.02;
+    }
+
+    static void run() {
+        // Three civilizations of 3, 2 and 2 equal cities at full strength, each touching both others.
+        Side large = new Side(3, 3), small = new Side(2, 2);
+        double go = WarRules.war(large, small, 0, 0.5, 0, 0, 0);
+        check("the large side weighs a small one at 0.88, and a third is enough", about(go, 0.88) && WarRules.declares(small, go));
+        double never = WarRules.war(small, large, 0, 0.5, 0, 0, 0);
+        check("a small side never goes for the large one", !WarRules.declares(large, never) && never < 0.1);
+        double nearly = WarRules.war(small, small, 0, 0.5, 0, 0, 0);
+        check("two equals not quite", about(nearly, 0.30) && !WarRules.declares(small, nearly));
+        check("until one has lost some troops", WarRules.declares(new Side(2, 1.6), WarRules.war(small, new Side(2, 1.6), 0, 0.5, 0, 0, 0)));
+        check("the large side at war with one small one leaves the other alone", WarRules.war(large, small, 2, 0.5, 0, 0, 0) < 0);
+        check("no shared border, no war", !WarRules.declares(small, WarRules.war(large, small, 0, 0, 100, 0, 0)));
+        check("a lone neighbour is gone for even by one a little weaker", WarRules.declares(new Side(2, 2), WarRules.war(new Side(2, 1.8), new Side(2, 2), 0, 1, 0, 0, 0)));
+        check("the small are bold and the large careful: at equal strength, twice the land doesn't go where half does",
+                !WarRules.declares(new Side(2, 3), WarRules.war(new Side(4, 3), new Side(2, 3), 0, 0.5, 0, 0, 0))
+                        && WarRules.declares(new Side(4, 3), WarRules.war(new Side(2, 3), new Side(4, 3), 0, 0.5, 0, 0, 0)));
+        check("dislike tips two equals over, and counts for little against one much stronger",
+                WarRules.declares(small, WarRules.war(small, small, 0, 0.5, 100, 0, 0)) && WarRules.war(small, new Side(6, 6), 0, 0.5, 100, 0, 0) - WarRules.war(small, new Side(6, 6), 0, 0.5, 0, 0, 0) < 0.02);
+        check("a cautious ruler sees more risk in a war that looks bad, a bold one less in a win that looks good",
+                WarRules.war(small, large, 0, 0.5, 0, 0, 1) < never && WarRules.war(large, small, 0, 0.5, 0, 1, 0) < go);
+
+        // The tally.
+        check("only a lead counts, and never more than 750", WarRules.tally(-5, 40, 0, 2, 0) == 0 && WarRules.tally(400, 40, 2, 1, 9) == WarRules.MOST);
+        check("a quarter of their troops is 31, one of their three cities 333", about(WarRules.tally(10, 40, 0, 2, 0), 31.25) && about(WarRules.tally(0, 40, 1, 2, 0), 333.33));
+        check("an even war feels half as risky, a losing one more and more", WarRules.going(100, 100) == 0.5 && WarRules.going(0, 300) > 1.4 && WarRules.going(300, 0) == 1);
+        check("a quiet war tires after its first dawns", WarRules.tired(5, 0, 80) == 1 && WarRules.tired(8, 2, 80) < 0.2 && WarRules.tired(8, 80, 80) == 1);
+
+        // Peace: equal sides, half the border shared (1.3 either way).
+        Side even = new Side(2, 2);
+        double young = WarRules.peace(even, even, 0, 1.3, 0, 1, WarRules.going(0, 0));
+        check("an even war under five dawns goes on", !WarRules.wantsPeace(even, young));
+        double old = WarRules.peace(even, even, 0, 1.3, 0, 0.1, WarRules.going(0, 0));
+        check("a quiet old one ends", WarRules.wantsPeace(even, old));
+        Side weak = new Side(2, 2), strong = new Side(2, 3);
+        check("the weaker side that is behind wants out, the stronger that is ahead doesn't",
+                WarRules.wantsPeace(weak, WarRules.peace(weak, strong, 0, 1.3, 0, 1, WarRules.going(0, 200))) && !WarRules.wantsPeace(strong, WarRules.peace(strong, weak, 0, 1.3, 0, 1, WarRules.going(200, 0))));
+        Side crushed = new Side(1, 0.5), crusher = new Side(5, 5);
+        double plea = WarRules.peace(crushed, crusher, 0, 1.3, 0, 1, WarRules.going(0, 400)), theirs = WarRules.peace(crusher, crushed, 0, 1.3, 0, 1, WarRules.going(400, 0));
+        check("one who is crushing a small side refuses its plea, until the war is old", WarRules.wantsPeace(crushed, plea) && !WarRules.granted(crushed, crusher, plea, theirs, 10) && WarRules.granted(crushed, crusher, plea, theirs, 31));
+        check("two sides of a size let each other go", WarRules.granted(weak, strong, 0.5, -0.5, 10));
+        dawns();
+    }
+
+    private static final UUID A = new UUID(0, 1), B = new UUID(0, 2), C = new UUID(0, 3);
+
+    /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
+    private static void dawns() {
+        List<Wars.Realm> realms = List.of(new Wars.Realm(A, 3, 3, 60, 3, 0, 0), new Wars.Realm(B, 2, 2, 40, 2, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
+        int worlds = 400, by10 = 0, by30 = 0, most = 0, largeBegan = 0, smallOnLarge = 0, ended = 0, twoAtOnce = 0;
+        for (int seed = 0; seed < worlds; seed++) {
+            Random r = new Random(seed);
+            Wars.State state = Wars.State.NONE;
+            for (int day = 1; day <= 30; day++) {
+                Wars.Dawn d = Wars.dawn(state, realms, (x, y) -> 0.5, (x, y) -> 0, day, r::nextDouble);
+                state = d.state();
+                for (Wars.Event e : d.events()) {
+                    if (e.kind() == Wars.Event.Kind.PEACE) ended++;
+                    else {
+                        if (day <= 10) by10++;
+                        by30++;
+                        if (e.by().equals(A)) largeBegan++;
+                        else if (e.with().equals(A)) smallOnLarge++;
+                    }
+                }
+                most = Math.max(most, state.wars().size());
+                if (state.of(A).size() > 1) twoAtOnce++;
+            }
+        }
+        System.out.printf(java.util.Locale.ROOT, "War dawns, 3/2/2 cities, %d worlds: %.2f wars begun by day 10, %.2f by day 30, %.2f ended by day 30, most at once %d%n", worlds, by10 / (double) worlds, by30 / (double) worlds, ended / (double) worlds, most);
+        check("the large side begins the wars, and a small one never goes for it", largeBegan == by30 && smallOnLarge == 0 && by30 > 0);
+        check("it goes to war nearly as soon as it may: most worlds have one by day 10", by10 >= worlds * 0.9);
+        check("it never fights both small sides at once", twoAtOnce == 0 && most == 1);
+        check("a war in which nothing happens ends, and whoever made peace rests five dawns: no more than three in thirty days", ended > 0 && by30 <= worlds * 3);
+        // With cities changing hands: one who holds half of all there are begins nothing.
+        List<Wars.Realm> grown = List.of(new Wars.Realm(A, 4, 4, 80, 4, 0, 0), new Wars.Realm(B, 1, 1, 20, 1, 0, 0), new Wars.Realm(C, 2, 2, 40, 2, 0, 0));
+        boolean any = false;
+        for (int seed = 0; seed < 50; seed++) {
+            Random r = new Random(seed);
+            Wars.State state = Wars.State.NONE;
+            for (int day = 1; day <= 30; day++) {
+                Wars.Dawn d = Wars.dawn(state, grown, (x, y) -> 0.5, (x, y) -> 0, day, r::nextDouble);
+                state = d.state();
+                any |= d.events().stream().anyMatch(e -> e.kind() == Wars.Event.Kind.WAR && e.by().equals(A));
+            }
+        }
+        check("a side with half of all the cities begins no war", !any);
+        Wars.War w = new Wars.War(A, B, 1, 100, 0, 0, 0, 0, 0, 0).with(B, 10, 0, 0).with(A, 0, 1, 2);
+        check("a war counts what each side lost, took and raided", w.lostB() == 10 && w.tookA() == 1 && w.raidsA() == 2 && w.tally(A, 40, 1) > 500 && w.tally(B, 60, 3) == 0);
+        Wars.State made = Wars.State.NONE.with(w).peace(A, B, 9);
+        check("peace ends it and no new war may begin for five dawns", made.wars().isEmpty() && made.truce(B, A, 13) && !made.truce(A, B, 14));
+    }
+}

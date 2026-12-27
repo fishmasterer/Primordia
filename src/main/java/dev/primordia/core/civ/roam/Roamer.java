@@ -46,8 +46,10 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         AMBUSH,
         /** Robbers carry what they took back to where they hide. */
         CARRY,
-        /** Robbers run from a lord. */
-        FLEE;
+        /** Robbers run from a lord, or a lord runs for home from an enemy lord who would beat them. */
+        FLEE,
+        /** A lord goes to raid a city of a side theirs is at war with. */
+        RAID;
 
         public static Optional<Goal> byId(String id) {
             for (Goal g : values()) if (g.name().equalsIgnoreCase(id)) return Optional.of(g);

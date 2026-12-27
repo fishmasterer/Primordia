@@ -1,0 +1,77 @@
+# Civilizations at war
+
+Rival sides go to war with each other and make peace again, by themselves, and their lords fight the war on the roads. A **side** is a
+civilization, or a city that belongs to none. Towns of players are not a side yet: nobody declares on a player's town here, and the
+war map only tells them who is at war with whom. Cities changing hands between rivals, rival lords' sieges, gathering an army and
+peace terms on the bargaining table come next.
+
+Rules: `core/civ/rival/WarRules` (the sums) and `Wars` (a dawn for every side), tested by `WarTests` in `./gradlew civTests`. In the
+world: `neoforge/civ/war/RealmWars`, saved in `primordia_realm_wars`; the lords' part is in `Roamers` (`docs/roaming-parties.md`),
+tested by `RoamGameTests`. The server setting `realmWars` turns it off; it also needs `roamingParties`. None of the numbers is playtested.
+
+How Bannerlord does it, as far as we follow it: a side weighs one neighbour a day, not all of them; a war has to be worth a share of
+what the other holds, weighed against what one could lose to them, with every war already on making a new one dearer; the weaker a
+side is against its enemy and that enemy's other enemies, the less it risks; peace is the same sum turned round, with how tired the
+war has made a side and how it is going. What we leave out: tribute, alliances, clans voting, and wars against players.
+
+## What a side is worth
+
+- **Land**: each city counts 1 at level 1 up to 1.5 at level 5.
+- **Strength**: its garrisons (`docs/garrisons.md`) and, for each lord it may have, that lord's party now or a full one at home.
+- Only cities that stand in the world, act for themselves (not a player's vassal) and are awake count.
+
+## Each dawn
+
+Each side, 8 dawns in 10, picks **one neighbour by chance**: a side with a city within 1,500 blocks of one of its own, weighted by how
+much of its border that side is. Not one it is at war with or has a truce with.
+
+- The **pull** of a side against another is `1 / (1 + r²)`, held between 0.1 and 0.9, where `r` is their strength plus 1.1 times the
+  strength of everyone else we are at war with, over ours.
+- **War is worth** their land times our pull (a little more for a side whose capital was founded Martial, less for Builder), minus our
+  land times their pull, plus a grudge for how much we dislike them.
+- It is **enough** at a sixth of their land, and then it goes ahead 85 times in 100.
+- Worked: 3 cities against 2 of equal strength each, nobody else at war, comes to 0.88 against 0.33 needed: war. Equals come to 0.30
+  and do not. The smaller of two never begins it.
+
+Ours, not Bannerlord's: a side with more than half of all cities begins no war, and a side that made peace with anyone begins nothing
+until that truce is over, so that there are quiet days. Without the second, some war was always on.
+
+Over 400 made-up worlds of 3, 2 and 2 cities: 1 war has begun by day 10 and 3 by day 30, of which 2.45 are over by then, never more
+than one at a time (`WarTests.dawns`).
+
+## A war
+
+A war keeps what each side has lost: troops fallen, cities taken (counted from `RealmWars.count`; nothing takes one yet), raids.
+
+- **How it goes**, 0 to 750 for each side, 75 being even: from troops killed against the troops both had at the start, cities taken
+  and raids made.
+- **Tired**: a little more each day the war lasts and with every troop lost.
+- A side at war, 8 dawns in 10, weighs **peace** with one enemy: the war sum turned round, plus how tired it is, minus how well it is
+  going. Peace when that reaches a sixth of its own land and the other side grants it. In the first 30 dawns of a war a side far ahead
+  refuses.
+- After a peace the two have a **truce** of 5 dawns.
+- The towns that have met a city of either side hear of the war and of the peace. The war map (`docs/player-wars.md`) begins a
+  civilization's line with who it is at war with.
+- A side whose last city is gone or a player's vassal is out of all its wars.
+
+## Lords in a war
+
+A lord's list (`docs/roaming-parties.md`) has more in it while their side is at war:
+
+| Purpose | When | Worth |
+| --- | --- | --- |
+| Hunt a lord | An enemy lord within 128 blocks whom they would dare to fight, friends beside each counted: 6, less the nearer to even, down to half if slower. Given up after 90 seconds | |
+| Defend | An enemy lord is on the way to raid a city of their ruler's and they can be there first: as for raiders | |
+| Raid | An enemy city within 1,500 blocks, not beaten today, when the lord has three quarters of the strength of its garrison and the lords beside it: up to 5 | |
+
+- A lord who sees (64 blocks) an enemy lord who would dare to fight them **runs for home**, whatever they were about, and goes in.
+- Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
+  for the war. The loser runs for home; with fewer than 6 left they are off the roads and their city sends nobody for a day. The
+  towns that know either city hear who beat whom.
+- A lord who reaches an enemy city raids it as a city's raiders do (`docs/rivals-act.md`): a fifth of its stock, and it cannot be
+  raided again that day. Not past a lord of that city's ruler who stands there and would dare to fight. Then home.
+- At peace, lords of different sides pass each other by.
+
+## Trying it
+
+Test menu, "Civilizations at war" (`docs/test-tools.md`): `test roam war`, `test roam peace`, `test roam enemy`, `test roam scores`.
