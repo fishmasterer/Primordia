@@ -1,20 +1,14 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.contest.Contest;
 import dev.primordia.core.contest.Fighter;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
-import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.weapon.Piece;
-import dev.primordia.core.weapon.Weapon;
-import dev.primordia.core.weapon.TailStats;
-import dev.primordia.core.weapon.WeaponStats;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Hide;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.network.TotemActionPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -101,16 +95,8 @@ public final class ContestScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, WeaponDrawing.title(c.prize(), c.quality()), w), x, y, Hide.GOLD, true);
         g.drawString(font, Tidepool.fit(font, WeaponDrawing.kind(c.prize()), w),
                 x, y + 11, Hide.DIM, false);
-        double raw = StatCalculator.profile(body, PartDataLoader.INSTANCE).stats().attack() - 1;
-        Weapon worn = ClientWeapons.book().wornBy(minecraft.player.getUUID(), c.prize().family().way).orElse(null);
-        double is, now, attack = 1 + CombatRules.playerBodyAttack(raw);
-        if (c.prize().family() == Piece.Family.TAIL) {
-            is = TailStats.of(c.prize(), c.quality()).slam(Math.max(2, attack));
-            now = worn == null ? TailStats.plain(Math.max(2, attack))[0] : worn.tail().slam(Math.max(2, attack));
-        } else {
-            is = WeaponStats.of(c.prize(), c.quality()).blow(raw);
-            now = worn == null ? attack : worn.stats().blow(raw);
-        }
+        WeaponCompare.Line hit = WeaponCompare.of(body, c.prize(), c.quality()).lines().getFirst();
+        double is = hit.is(), now = hit.was();
         String hits = num(is);
         g.drawString(font, Tidepool.fit(font, tr("damage", hits, num(now)), w), x, y + 24, hits.equals(num(now)) ? Hide.CREAM : is > now ? Hide.GOOD : Hide.BAD, false);
         List<Piece> lessons = c.prize().pieces().stream().filter(p -> p != Piece.NO_SPUR && !ClientWeapons.book().knows(p)).toList();

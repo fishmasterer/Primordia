@@ -558,7 +558,7 @@ public final class GarrisonGameTests {
         var server = at.p.server;
         // Any kind of weapon can lie among the spoils, so its body can wear every one.
         var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
-        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
+        for (String part : List.of("primordia:arm_claw", "primordia:detail_tail_club", "primordia:acid_sac")) body = dev.primordia.core.genome.GenomeEdits.addPart(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(part).orElseThrow());
         dev.primordia.neoforge.form.Forms.set(at.p, java.util.Optional.of(body));
         helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)).size() == dev.primordia.core.weapon.Piece.Family.values().length, "It can wear any weapon: " + dev.primordia.neoforge.weapon.Weapons.fits(java.util.Optional.of(body)));
         FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
