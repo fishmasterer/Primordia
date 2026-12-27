@@ -297,6 +297,7 @@ public final class BattleHud {
         f.medal(theirs, right, y - 6.5, true);
         f.say(Tidepool.title(String.valueOf(told.ours())), left - 3, y - 1, Fine.US_TEXT, 1);
         f.say(Tidepool.title(String.valueOf(told.theirs())), right + Fine.MEDAL + 5, y - 1, Fine.THEM_TEXT, 0);
+        if (told.waits() > 0) f.say(Component.literal(Tidepool.tr("battle.waits", told.waits())), left - 9 - Tidepool.font().width(Tidepool.title(String.valueOf(told.ours()))), y - 1, QUIET, 1);
         if (told.horn() > 0) {
             f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), c, y + 11, Fine.NEWS, 0.5);
             keys(f, c, y + 21, Tidepool.tr("battle.horn.how"), false, Tidepool.tr("battle.key.b"));
