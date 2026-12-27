@@ -26,16 +26,21 @@ import java.util.UUID;
 
 /**
  * {@code -Pshots=battle}: two armies of 32 form up, the leader's order screen, wheel and map, and their battle: where the lines
- * meet, close by and from further off, every few seconds until one side is gone. With a world in {@code run/saves/primordia-old}
+ * meet, in short films of pictures, every few seconds until one side is gone: from beside the two nearest each other, face to face
+ * with an enemy, and from further off. The game runs slowly while a film is taken, so that each step of a blow is seen. With a world in {@code run/saves/primordia-old}
  * whose player leads a town with squads on the march, an enemy army is met there first ({@link MeetShots}).
  */
 final class BattleShots {
     private BattleShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int HORN = 200, FIRST = HORN + 300, EACH = 90, LAST = HORN + 4000;
+    private static final int HORN = 200, FIRST = HORN + 300, EACH = 120, LAST = HORN + 4000;
+    /** Ticks after a film's place is looked for that it starts, and how many pictures it has. */
+    private static final int STARTS = 30, PICTURES = 12;
+    /** Ticks a second while a film is taken. */
+    private static final float SLOW = 5;
     private static boolean asked, met;
-    private static int tick = -1, there, shots, over;
+    private static int tick = -1, there, over;
 
     /** Where to look from and at before the horn, beside the field's middle, when, and the picture's name. */
     private record View(int at, double x, double up, double z, double tx, double tz, String name) {}
@@ -44,7 +49,7 @@ final class BattleShots {
 
     private record Shot(int at, String name) {}
 
-    private static final Shot[] SCREENS = {new Shot(156, "battle-03-wheel"), new Shot(174, "battle-04-plans"), new Shot(190, "battle-05-map"), new Shot(FIRST + EACH * 5 + 60, "battle-06-map-fighting")};
+    private static final Shot[] SCREENS = {new Shot(156, "battle-03-wheel"), new Shot(174, "battle-04-plans"), new Shot(190, "battle-05-map"), new Shot(FIRST + EACH * 5 + 95, "battle-06-map-fighting")};
 
     /** One client tick. False while there is no world yet and none is there to open: then a flat one is made. */
     static boolean tick(Minecraft mc) {
@@ -100,8 +105,8 @@ final class BattleShots {
         if (there == 164 && mc.screen instanceof BattleWheelScreen w) w.padPlans();
         if (there == 176) key(mc, orders, false);
         if (there == 177) LOG.info("Shots: the orders key let go: screen {}, still held {}", mc.screen, PlayerFormClient.ORDERS.isDown());
-        if (there == 178 || there == FIRST + EACH * 5 + 45) mc.setScreen(new BattleMapScreen());
-        if (there == 196 || there == FIRST + EACH * 5 + 65) mc.setScreen(null);
+        if (there == 178 || there == FIRST + EACH * 5 + 80) mc.setScreen(new BattleMapScreen());
+        if (there == 196 || there == FIRST + EACH * 5 + 100) mc.setScreen(null);
         for (Shot s : SCREENS) if (there == s.at) DevShots.shot(mc, s.name);
         for (View v : VIEWS) {
             if (there == v.at) server.execute(() -> look(server.getPlayerList().getPlayer(who), v));
@@ -110,9 +115,14 @@ final class BattleShots {
         if (there == HORN) server.execute(() -> Fields.soundHorn(server.getPlayerList().getPlayer(who)));
         if (there >= FIRST) {
             int since = (there - FIRST) % EACH, n = (there - FIRST) / EACH;
-            // Close by twice, then from further off. Where they fight moves, so it is looked for again just before the picture.
-            if (since == 0 || since == 25) server.execute(() -> follow(server.getPlayerList().getPlayer(who), n % 3 == 2 ? 20 : 7, n % 3 == 2 ? 9 : 3));
-            if (since == 37) shot(mc, String.format(java.util.Locale.ROOT, "battle-%02d-%s", 10 + shots++, n % 3 == 2 ? "far" : "close"));
+            Film film = Film.values()[n % Film.values().length];
+            // Where they fight moves, so it is looked for again just before the first picture.
+            if (since == 0 || since == STARTS - 5) server.execute(() -> film(server.getPlayerList().getPlayer(who), film));
+            if (since == STARTS) server.execute(() -> server.tickRateManager().setTickRate(SLOW));
+            int into = since - STARTS;
+            if (into >= 0 && into < PICTURES * film.every && into % film.every == 0)
+                shot(mc, String.format(java.util.Locale.ROOT, "battle-%02d-%s-%02d", 10 + n, film.name().toLowerCase(java.util.Locale.ROOT), into / film.every));
+            if (into == PICTURES * film.every) server.execute(() -> server.tickRateManager().setTickRate(20));
         }
         if (there > LAST) mc.stop();
     }
@@ -125,6 +135,39 @@ final class BattleShots {
     private static void shot(Minecraft mc, String name) {
         LOG.info("Shots: {} at {} frames a second", name, mc.getFps());
         DevShots.shot(mc, name);
+    }
+
+    /** What a film is of, and the ticks between its pictures. */
+    private enum Film {
+        CLOSE(3), FACE(3), NEAR(3), FAR(6);
+
+        final int every;
+
+        Film(int every) {
+            this.every = every;
+        }
+    }
+
+    private static void film(ServerPlayer p, Film film) {
+        switch (film) {
+            case CLOSE -> follow(p, 4, 1);
+            case NEAR -> follow(p, 7, 3);
+            case FAR -> follow(p, 16, 8);
+            case FACE -> face(p);
+        }
+    }
+
+    /** In front of the nearest enemy, close enough that it strikes at whoever looks. */
+    private static void face(ServerPlayer p) {
+        if (!(p.level() instanceof FieldLevel field)) return;
+        CreatureEntity foe = null;
+        for (var e : field.getAllEntities())
+            if (e instanceof CreatureEntity c && c.isAlive() && !c.isDowned() && Fields.foes(p, c).orElse(false) && (foe == null || c.distanceToSqr(p) < foe.distanceToSqr(p))) foe = c;
+        if (foe == null) return;
+        Vec3 at = foe.position(), way = Vec3.directionFromRotation(0, foe.yBodyRot).scale(2.5);
+        double x = at.x + way.x, z = at.z + way.z;
+        double y = field.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        CivShotsWorld.view(p, x, y, z, at.x, at.y + 1, at.z);
     }
 
     /** Beside the two nearest each other of the two sides who still stand, looking at the ground between them. */

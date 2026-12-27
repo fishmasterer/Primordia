@@ -3001,8 +3001,8 @@ public class CreatureEntity extends TamableAnimal {
 
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
-        // the head as a backup cue.
-        if (isWindingUp() && tickCount % 3 == 0) {
+        // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
+        if (isWindingUp() && tickCount % 3 == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
             level().addParticle(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER,
                     getX() + (random.nextDouble() - 0.5) * getBbWidth(), getY() + getBbHeight() + 0.3,
                     getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.02, 0);
