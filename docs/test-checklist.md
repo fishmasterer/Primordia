@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Shaping weapons
+
+Weapons for your arms, made of four pieces and put on in the creature editor.
+
+**Set it up:** A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.
+
+- [ ] Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur, then press Try it.
+  - **Should happen:** The weapon changes as you pick, and each number says what it was. Your creature hits a post with it.
+- [ ] Press Make, then Make it, then Put it on. Press Save.
+  - **Should happen:** The editor has the weapon on your arms, with Made parts open. After Save your arms have it in the world too, and hit harder.
+- [ ] Open the editor and Made parts. Click another weapon, press Undo, then Take off on its card, then Leave and Discard.
+  - **Should happen:** Each click shows on your body and in the numbers at once. After Discard you still wear the first weapon.
+- [ ] Press Shape weapon and a dark piece of tier II. Then open Yours and take a weapon apart.
+  - **Should happen:** The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in.
+- [ ] Beat a raid on your tribe, or a rival chief for the first time.
+  - **Should happen:** A message says you won a weapon. It is under Yours.
+
 ### Rival lords besiege a city
 
 A strong lord besieges an enemy city, takes it, and it belongs to their side.
@@ -388,7 +405,7 @@ A crafted weapon for your tail, used with the Heavy move.
   - **Should happen:** The tail changes as you pick, and so do its damage, reach, arc and recharge.
 - [ ] Press Try it.
   - **Should happen:** Your creature slams the post behind it.
-- [ ] Open Yours and wear the won tail, then wear a pair of claws as well.
+- [ ] Press Done and open Made parts. Click the won tail, then a pair of claws, and press Save.
   - **Should happen:** Both stay on. Your creature has the new tail in the world too.
 - [ ] Stand with your back to an animal and press the Heavy move key.
   - **Should happen:** The tail hits it. The key is ready again after the time the tail's recharge says.
@@ -403,7 +420,7 @@ Crafted jaws for your plain blow, which hold on to what they bite.
   - **Should happen:** The jaws change as you pick. They bite harder than claws, and less often.
 - [ ] Press Try it.
   - **Should happen:** Your creature bites the post.
-- [ ] Open Yours and wear a pair of claws, then wear the won jaws.
+- [ ] Press Done and open Made parts. Click a pair of claws, then the won jaws, and press Save.
   - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
 - [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
   - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
@@ -418,7 +435,7 @@ A crafted weapon for a part that shoots, in three kinds.
   - **Should happen:** The shooter changes as you pick, and so do its damage, reach, shots and how far off it goes.
 - [ ] Press Try it.
   - **Should happen:** Your creature shoots the post, stops while it is too hot, and goes on.
-- [ ] Make a cut, a pierce and a blunt shooter. Wear each in turn and shoot.
+- [ ] Make a cut, a pierce and a blunt shooter. Put each on in turn, save and shoot.
   - **Should happen:** Cut scatters splinters. Pierce is one dart that flies far. Blunt lobs a lump that also hurts whatever stands near.
 - [ ] Keep shooting.
   - **Should happen:** It overheats after as many shots as the Shape view said.
@@ -433,7 +450,7 @@ A town lets you learn and make tier III weapons.
   - **Should happen:** A dark piece of tier III fills in part of the way, and a diamond comes back.
 - [ ] Press a dark piece of tier III, then one of tier IV.
   - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
-- [ ] Use From scratch, then wear the diamond weapon and strike an animal with an empty hand.
+- [ ] Use From scratch, put the diamond weapon on under Made parts, save, and strike an animal with an empty hand.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
 ### Weapons a city orders
@@ -846,28 +863,11 @@ Water, dry land, the dark and the sun are hard on a body that isn't made for the
 - [ ] Press Born to land and shut yourself in without a light.
   - **Should happen:** The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.
 
-### Shaping weapons
-
-Weapons for your arms, made of four pieces in the editor.
-
-**Set it up:** A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.
-
-- [ ] Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.
-  - **Should happen:** The weapon changes as you pick, and each number says what it was.
-- [ ] Press Try it, and put diamond on the post.
-  - **Should happen:** Your creature hits the post. Pierce loses less to armour than Cut.
-- [ ] Press Make, then Make it, then Wear it.
-  - **Should happen:** It says how well it came out. Your arms have the weapon in the world too, and your plain blows hit harder with an empty hand.
-- [ ] Press a dark piece of tier II. Then open Yours and take a weapon apart.
-  - **Should happen:** The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in.
-- [ ] Beat a raid on your tribe, or a rival chief for the first time.
-  - **Should happen:** A message says you won a weapon. It is under Yours.
-
 ### A championship
 
 Fight three bouts at your Totem for a weapon that is on show.
 
-**Set it up:** A tribe with a championship open, a body with arms, and a weapon to wear. You stand at your Totem.
+**Set it up:** A tribe with a championship open, a body with arms, and a weapon to put on. You stand at your Totem.
 
 - [ ] Use the Totem and press Championship.
   - **Should happen:** You see the prize, what it teaches, all eight fighters, and whom you meet first.

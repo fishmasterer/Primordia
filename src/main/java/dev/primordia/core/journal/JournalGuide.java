@@ -671,7 +671,7 @@ public final class JournalGuide {
                     "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
                     "Press Choose. First come the captives. Click one for its price in a city. The arrow on its row takes it along or lets it go free. Take all picks the best you can guard.",
                     "Then come the spoils: weapons, food and the goods their city is known for. Each troop who isn't hurt or dead carries one load: a weapon, 8 food or one of a good. The rest is left behind.",
-                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, press Shape weapon, then Yours. A companion can wear it too. Or salvage it there, or sell it at any market.",
+                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, then Made parts. A companion can wear it too. Or salvage it there, or sell it at any market.",
                     "Go home without choosing, and your troops carry the best that fits.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
