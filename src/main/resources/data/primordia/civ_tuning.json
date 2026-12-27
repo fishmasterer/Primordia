@@ -407,6 +407,23 @@
     "holds_5": 3.8,
     "holds_6": 4.1
   },
+  "courage": {
+    "start": 35,
+    "luck": 29,
+    "fall_loses": 3,
+    "fall_gains": 2.25,
+    "shot_loses": 2,
+    "shot_gains": 1.5,
+    "rout_loses": 1.1,
+    "rout_gains": 2,
+    "gone": 2,
+    "sees": 10,
+    "near": 4,
+    "mends": 0.4,
+    "leader": 2,
+    "captain": 1.2,
+    "crowd": 100
+  },
   "wounds": {
     "first_level": 6,
     "level_step": 5,

@@ -976,7 +976,7 @@ public final class CreatureLook {
                 double[] own = kit.reach(s.group());
                 double longer = own[1] > own[0] ? Math.max(1, s.reach() / ((own[1] - own[0]) * kit.size() * PX)) : 1;
                 Vec3 st = kit.scale(s.group(), longer);
-                pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()), st);
+                pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()) && !(fight.get(FightPose.Ch.BARE) > 0 && ApexParts.shell(kit.art(), b)), st);
                 if (s.group().equals("head")) headTo = out.size();
                 DressPainter.Region r = DressPainter.region(s.group());
                 while (bodyGroups.size() < out.size()) bodyGroups.add(r);

@@ -19,6 +19,7 @@ public final class Army {
     Commander commander;
     Sight sight;
     Army enemy;
+    /** Whether most of those who are left have run. Those who haven't fight on. */
     boolean broken;
     /** A side with no groups in its mind: each goes for whoever is nearest, as creatures did before there was any of this. */
     final boolean mob;
@@ -61,10 +62,45 @@ public final class Army {
     public double nerve() {
         double n = 0, all = 0;
         for (Group g : groups) {
-            n += (g.broken || g.standing.isEmpty() ? 0 : g.nerve) * g.came();
+            n += g.nerve() * g.came();
             all += g.came();
         }
         return all == 0 ? 0 : n / all;
+    }
+
+    /** How many of it still wait off the field, and what morale and how the two sides compared add to everyone's courage at the start. */
+    int waiting;
+    double morale, odds;
+
+    /** Says how many of this side wait for a place on the field. While any do it isn't beaten, and its losses are weighed against them too. */
+    public void reserve(int n) {
+        waiting = Math.max(0, n);
+    }
+
+    /** What those who wait are worth: as much as the rest who came, each. */
+    double waitingPower() {
+        double n = 0, came = 0;
+        for (Group g : groups) {
+            n += g.came() * g.worth();
+            came += g.came();
+        }
+        return came == 0 ? 0 : waiting * n / came;
+    }
+
+    /** Whether anyone of it holds yet, beside who leads it. */
+    boolean stands() {
+        for (Group g : groups) if (g.fights() || !g.coming.isEmpty()) return true;
+        return waiting > 0;
+    }
+
+    /** How much of it has fallen or run, of 1. */
+    double gone() {
+        double here = waiting, came = waiting;
+        for (Group g : groups) {
+            here += g.count() + g.coming.size();
+            came += g.came();
+        }
+        return came == 0 ? 0 : 1 - here / came;
     }
 
     public int up() {
@@ -75,7 +111,7 @@ public final class Army {
 
     double strength() {
         double n = 0;
-        for (Group g : groups) if (g.fights()) n += g.strength() * (0.5 + g.nerve / 200);
+        for (Group g : groups) if (g.fights()) n += g.strength() * (0.5 + g.nerve() / 200);
         return n;
     }
 

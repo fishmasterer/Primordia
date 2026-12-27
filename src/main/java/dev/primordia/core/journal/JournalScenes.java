@@ -480,7 +480,7 @@ public final class JournalScenes {
             new Scene("battles", List.of(
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Strike from the side.", "Foes who are flanked lose heart.", wild(Spot.MID), kin(Spot.RIGHT), you(Spot.LEFT)))),
+                    step("Strike from the side.", "Blows from there hurt far more.", wild(Spot.MID), kin(Spot.RIGHT), you(Spot.LEFT)))),
             new Scene("battle_orders", List.of(
                     step("Hold [key:orders].", "1 to 7 pick troops, 0 picks all.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.MID)),
                     step("Click where they should go.", "Drag to draw their line.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),

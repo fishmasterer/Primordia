@@ -130,7 +130,7 @@ final class BlockFx {
         }
     }
 
-    private static boolean shut(FxPen pen, double a, double d) { return pen.open != null && pen.open[Math.floorMod((int) Math.round(a / (2 * Math.PI) * pen.open.length), pen.open.length)] < d; }
+    static boolean shut(FxPen pen, double a, double d) { return pen.open != null && pen.open[Math.floorMod((int) Math.round(a / (2 * Math.PI) * pen.open.length), pen.open.length)] < d; }
 
     /** Two rows of slabs that stand up along a line, further the nearer they are to where it began, and shake. */
     static void crack(FxPen pen, double x, double y, double z, double yaw, double near, double far, double wide, double age) {

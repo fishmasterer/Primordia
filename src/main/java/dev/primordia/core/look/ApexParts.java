@@ -19,6 +19,9 @@ final class ApexParts {
     /** How far a sting's tail leans forward at its root and opens at each joint after it, coming over the back and then stabbing: degrees. */
     private static final double STING_ROOT = -62, STING_EACH = 10, STAB_ROOT = -82, STAB_EACH = 15, STAB_ASIDE = 24, FLAT_ROOT = 24, FLAT_EACH = 27;
 
+    /** Whether a bone is part of a shell that can be left: all that grows on it is under one of these. */
+    static boolean shell(PartArt art, GeoModel.Bone b) { return art.geo().under(b, "reef_h") || art.geo().under(b, "reef_c"); }
+
     static void add(Map<String, Vec3> pose, PartArt art, FightPose f, CreatureRig.Motion m) {
         double flare = f.get(FightPose.Ch.FLARE), work = Math.max(-1, Math.min(1, f.get(FightPose.Ch.WORK))), t = m.timeSeconds();
         double over = f.get(FightPose.Ch.OVER);
