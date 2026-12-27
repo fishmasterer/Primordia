@@ -53,7 +53,8 @@ import java.util.stream.Stream;
  */
 public final class TownSheetScreen extends PlaceScreen {
     /** What else can be chosen beside a row's kind. */
-    private static final String MONEY = "money", TOWN = "town", RENAME = "rename", WORK = "work", GOVERNOR = "governor", MARSHAL = "marshal", FOCUS = "focus", FIEF = "fief";
+    private static final String MONEY = "money", TOWN = "town", RENAME = "rename", WORK = "work", GOVERNOR = "governor", MARSHAL = "marshal", FOCUS = "focus", FIEF = "fief",
+            RESHAPE = dev.primordia.neoforge.civ.HallNeeds.RESHAPE;
     private static final int LINE = 13, NEEDS = 4;
     /** The least part of the window's height that the governor and the marshal have, and the most they are enlarged for it. */
     private static final double SEEN = 0.12, ENLARGED = 2;
@@ -89,6 +90,7 @@ public final class TownSheetScreen extends PlaceScreen {
             boolean same = s.sheet().getString("Id").equals(msg.sheet().getString("Id"));
             s.take(msg);
             if (s.picked.equals(RENAME)) s.picked = TOWN;
+            if (s.picked.equals(RESHAPE)) s.picked = "";
             // The same number of the next city, so that they can be told apart at a glance. What only the town has is left behind.
             if (!same && s.kind() == null) s.picked = s.own() || s.rows.isEmpty() ? "" : s.rows.get(0).row().kind().name();
             s.rebuildWidgets();
@@ -417,6 +419,13 @@ public final class TownSheetScreen extends PlaceScreen {
                 acts.add(FinePress.word(Tidepool.tr("party.cancel"), () -> pick(TOWN)));
                 acts.add(FinePress.gold(Tidepool.tr("town.rename"), () -> send(TownHallActionPayload.RENAME, name.getValue())));
             }
+            case RESHAPE -> { // whether the citizens may level the town: what they do, and what they leave alone
+                heading = Tidepool.tr("town.reshape");
+                bits.add(Bit.of(Tidepool.tr("town.reshape.says"), SOFT));
+                FinePress no = FinePress.plaque(Tidepool.tr("town.reshape.no"), () -> send(TownHallActionPayload.RESHAPE, "no")), yes = FinePress.gold(Tidepool.tr("town.reshape.yes"), () -> send(TownHallActionPayload.RESHAPE, "yes"));
+                no.active = yes.active = may();
+                acts.addAll(List.of(no, yes));
+            }
             case GOVERNOR -> {
                 CompoundTag who = person(GOVERNOR);
                 List<String> all = governor(who);
@@ -532,6 +541,7 @@ public final class TownSheetScreen extends PlaceScreen {
         rename.active = sheet().getBoolean("Leads");
         plan.active = may();
         doors.addAll(List.of(rename, plan));
+        if (sheet().getBoolean("Reshape")) doors.add(tip(word(Tidepool.tr("town.reshape"), RESHAPE), says(Tidepool.tr("town.reshape.tip"))));
         for (String page : List.of(HallDoors.PLAYERS, HallDoors.ITEMS, HallDoors.VEHICLES, HallDoors.TOWNS, HallDoors.TRIBE, HallDoors.NEST, HallDoors.CREATURES, HallDoors.NESTS)) doors.add(door(page));
     }
 
@@ -601,6 +611,7 @@ public final class TownSheetScreen extends PlaceScreen {
                 String fit = Tidepool.fit(font, n.says(), (int) (w - 2 * EDGE - 110));
                 FinePress b = left(FinePress.word(fit, () -> {
                     if (n.page().equals(HallDoors.OVERVIEW)) pick(TOWN);
+                    else if (n.page().equals(RESHAPE)) pick(RESHAPE);
                     else if (n.page().equals(HallDoors.MOOD)) pick(Kind.LOYALTY.name());
                     else TownTabs.go(n.page());
                 }));

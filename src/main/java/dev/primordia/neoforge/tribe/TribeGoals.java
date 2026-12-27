@@ -94,6 +94,7 @@ public final class TribeGoals {
         goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day
         // Help out, after every job's own goals. The camp's furnaces and Crafters are asked first: they wait while something lies about to
         // carry, but not for wild food, of which there is always more.
+        goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new TownCrewGoal(c)); // a town is levelled before anybody forages for it
         CampChores.add(c, goals);
         goals.addGoal(dev.primordia.core.job.Ladder.Rung.HELP_OUT.priority(), new HelpOut.HelpGoal(c, false));
         TribeLife.add(c, goals);

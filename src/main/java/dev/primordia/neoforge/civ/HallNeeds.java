@@ -26,6 +26,8 @@ public final class HallNeeds {
     public static final int MAX = 6;
     /** Days after founding that the welcome lines show. */
     static final int WELCOME_DAYS = 3;
+    /** The page of the line that asks whether the citizens may level a town that stood before they could. */
+    public static final String RESHAPE = "reshape";
     /** Jobs whose empty seat is worth a line: without them the town stalls, goes undefended or has no cheer. */
     static final List<String> MISSED = List.of(Roles.BUILDER, Roles.GUARD, JobCatalogue.CRIER);
 
@@ -37,6 +39,8 @@ public final class HallNeeds {
                 out.add(line(w[0], "town.needs.welcome." + w[1], ""));
         TownDressLayer.blocked(town.id()).ifPresent(b -> out.add(line(HallDoors.OVERVIEW, "town.needs.hall_" + b.why().id,
                 (b.what().isEmpty() ? "" : b.what() + " ") + b.at().getX() + " " + b.at().getY() + " " + b.at().getZ())));
+        TownGroundLayer.progress(p.server, town).ifPresent(done -> out.add(line(HallDoors.OVERVIEW, "town.needs.ground", done + "%")));
+        if (TownGroundLayer.offered(p.server, town)) out.add(line(RESHAPE, "town.needs.reshape", ""));
         TownDressLayer.rising(town.id()).ifPresent(up -> out.add(line(HallDoors.OVERVIEW, "town.needs.hall_rising", up + "%")));
         if (!bell.isEmpty() && bell.stream().allMatch(OpenTownHallPayload.Check::met)) out.add(line(HallDoors.OVERVIEW, "town.needs.bell", ""));
         if (mood.unrest().equals("protest") || mood.unrest().equals("riot")) out.add(line(HallDoors.MOOD, "town.needs." + mood.unrest(), ""));

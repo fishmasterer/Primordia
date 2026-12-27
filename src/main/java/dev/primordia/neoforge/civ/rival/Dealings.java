@@ -488,10 +488,9 @@ public final class Dealings {
 
     /** Whether a town's pact sets {@code a} against {@code b}. */
     private static boolean sworn(MinecraftServer server, RivalCity a, RivalCity b) {
-        UUID other = Civilizations.seat(server, b.id());
         for (CityStanding s : RivalCityData.get(server).standingsOf(Civilizations.seat(server, a.id())))
             for (Map.Entry<String, Integer> e : s.progress().getOrDefault(CityDealings.PACT, Map.of()).entrySet())
-                if (e.getValue() > 0 && Civilizations.standIn(server, UUID.fromString(e.getKey())).filter(other::equals).isPresent()) return true;
+                if (e.getValue() > 0 && Civilizations.standIn(server, UUID.fromString(e.getKey())).filter(Civilizations.seat(server, b.id())::equals).isPresent()) return true;
         return false;
     }
 

@@ -48,6 +48,7 @@ final class TownSheetShots {
             new Shot("town", mc -> TownSheetScreen.show("town")),
             new Shot("work", mc -> TownSheetScreen.show("work")),
             new Shot("rename", mc -> TownSheetScreen.show("rename")),
+            new Shot("reshape", mc -> TownSheetScreen.show("reshape")),
             new Shot("governor-pick", mc -> { open(mc); TownSheetScreen.show("governor"); after(mc, () -> choose(mc)); }),
             new Shot("governor", TownSheetShots::card),
             new Shot("held", mc -> city(mc, 0)),

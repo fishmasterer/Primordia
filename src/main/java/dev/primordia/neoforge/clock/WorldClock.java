@@ -64,8 +64,10 @@ public final class WorldClock {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> cooldowns.clearWho(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> finishSpread()); // before the world is saved for the last time
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             later.get().clear();
+            spread.get().clear();
             cooldowns.clearAll();
             warnedKinds.get().clear();
             lastDayTime = Long.MIN_VALUE;
@@ -102,6 +104,31 @@ public final class WorldClock {
     /** Runs {@code job} for each online player every {@code period} of that player's ticks (staggered by player). */
     public static void everyPlayer(int period, Consumer<ServerPlayer> job) {
         perPlayer.add(new PlayerRepeating(Math.max(1, period), job));
+    }
+
+    // ---- much work at once, spread out -------------------------------------------------------------------
+
+    /** The work of a dawn that is not done yet, in order. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.ArrayDeque<Runnable>> spread = dev.primordia.neoforge.util.ServerScoped.of(java.util.ArrayDeque::new); // memory-only: done within seconds, and before the server stops
+    /** How long the server works on it each tick. A job that was begun is finished. */
+    private static final long SPREAD_NANOS = 2_000_000;
+
+    /**
+     * Does these jobs one after another, a few each tick, so that a new day in a world of a hundred cities is no hitch. What is left of
+     * the day before is done first. Nothing is skipped when the server stops.
+     */
+    public static void spread(java.util.List<Runnable> jobs) {
+        finishSpread();
+        spread.get().addAll(jobs);
+    }
+
+    private static void finishSpread() {
+        while (!spread.get().isEmpty()) run(spread.get().poll(), "a job of the new day");
+    }
+
+    private static void runSpread() {
+        long until = System.nanoTime() + SPREAD_NANOS;
+        while (!spread.get().isEmpty() && System.nanoTime() < until) run(spread.get().poll(), "a job of the new day");
     }
 
     // ---- one-off waits -----------------------------------------------------------------------------------
@@ -172,6 +199,7 @@ public final class WorldClock {
         long now = now(server);
         runSavedJobs(server, now);
         while (!later.get().isEmpty() && later.get().peek().due <= now) run(later.get().poll().job, "a delayed task");
+        runSpread();
         int t = server.getTickCount();
         for (Repeating r : repeating) if (t % r.period == 0) run(() -> r.job.accept(server), "a repeating task");
         if (!perPlayer.isEmpty()) {
@@ -181,6 +209,38 @@ public final class WorldClock {
         }
         dayAndNight(server);
         if (t % 1200 == 0) cooldowns.prune(now);
+    }
+
+    /**
+     * Runs so many ticks of the world clock at once, with nothing else of the world (RealmBench).
+     *
+     * @param spent told, for each job and each new day, whose it was and how many nanoseconds it took
+     */
+    public static void forTestsRun(MinecraftServer server, long ticks, java.util.function.ObjLongConsumer<String> spent, Runnable afterTick) {
+        var data = server.getWorldData().overworldData();
+        for (long i = 0; i < ticks; i++) {
+            data.setGameTime(data.getGameTime() + 1);
+            for (ServerLevel level : server.getAllLevels()) level.setDayTime(level.getDayTime() + 1);
+            long now = now(server);
+            runSavedJobs(server, now);
+            while (!later.get().isEmpty() && later.get().peek().due <= now) run(later.get().poll().job, "a delayed task");
+            for (Repeating r : repeating) {
+                if (now % r.period != 0) continue;
+                long t = System.nanoTime();
+                run(() -> r.job.accept(server), "a repeating task");
+                String of = r.job.getClass().getName();
+                spent.accept(of.substring(of.lastIndexOf('.') + 1).replaceAll("\\$\\$Lambda.*", ""), System.nanoTime() - t);
+            }
+            long day = day(server), t = System.nanoTime();
+            if (!spread.get().isEmpty()) {
+                runSpread();
+                spent.accept("the day's jobs", System.nanoTime() - t);
+                t = System.nanoTime();
+            }
+            dayAndNight(server);
+            if (day(server) != day || WorldCalendar.newDay(dayTime(server) - 1, dayTime(server))) spent.accept("DAWN", System.nanoTime() - t);
+            afterTick.run();
+        }
     }
 
     static void runSavedJobs(MinecraftServer server, long now) {

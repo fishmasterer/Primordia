@@ -185,6 +185,7 @@ public final class TownBuildings {
         });
         WorldClock.every(100, TownBuildings::checkFinished);
         WorldClock.every(INTACT_PERIOD, TownBuildings::checkIntact);
+        TownGroundLayer.register();
         WorldClock.every(100, TownStreetLayer::lay);
         WorldClock.every(100, TownWallLayer::lay);
         WorldClock.every(100, TownGardenLayer::plant);
@@ -418,7 +419,7 @@ public final class TownBuildings {
         var ledger = data.ledger(town.id());
         var built = data.buildings(town.id());
         Optional<Site> site = aimed.map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
-                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), extra, OwnPlans.of(p.server, town.id())));
+                q -> built.stream().anyMatch(b -> b.plots().contains(q)), TownGroundLayer.floor(p.server, level, town, pl, ground.getY()), extra, OwnPlans.of(p.server, town.id())));
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
@@ -435,7 +436,11 @@ public final class TownBuildings {
             trees = TownClearing.standing(level, town, footprint, origin.getY(), built);
             for (BlockPos c : footprint) {
                 if (Claims.ownerAt(p.server, level.dimension(), c).filter(land::equals).isEmpty()) { no = Optional.of(TownBuilding.Refusal.OUTSIDE_GRID); break; }
-                if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
+                if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c) && !TownGroundLayer.cuts(p.server, level, town, c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
+            }
+            if (no.isEmpty()) {
+                TownGroundLayer.stake(p.server, level, town, site.get().x0() - hall.getX(), site.get().z0() - hall.getZ(), site.get().size());
+                for (BlockPos c : footprint) if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
             }
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
@@ -620,10 +625,11 @@ public final class TownBuildings {
         var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
         List<BlockPos> footprint = TribeHuts.footprint(bp.get(), site.origin(), site.turns());
         for (BlockPos c : footprint) if (!level.isLoaded(c)) return Optional.of(Notify.text("civ.draft.far"));
+        if (go) TownGroundLayer.stake(server, level, town, site.x0() - hall.getX(), site.z0() - hall.getZ(), site.size());
         java.util.Set<BlockPos> trees = TownClearing.standing(level, town, footprint, y, built);
         for (BlockPos c : footprint) {
             if (Claims.ownerAt(server, level.dimension(), c).filter(land::equals).isEmpty()) return Optional.of(Notify.text("civ.draft.land", kind.displayName));
-            if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
+            if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c) && (go || !TownGroundLayer.cuts(server, level, town, c))) return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
         }
         if (!go) return Optional.empty();
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), 1), town.hall().dim(),

@@ -105,7 +105,9 @@ public final class Castles {
     }
 
     public static void forTestsDay(MinecraftServer server, long day) {
-        newDay(server, day);
+        List<Runnable> jobs = new ArrayList<>();
+        dawn(server, day, jobs);
+        jobs.forEach(Runnable::run);
     }
 
     /** Where a castle may be moved to when its ground turns out bad: as far from its lord's city as it could have been founded. */
@@ -124,19 +126,22 @@ public final class Castles {
     }
 
     /** A dawn: castles eat and fill their garrisons, and one whose lord has lost their city goes to the nearest other lord of its side. */
-    static void newDay(MinecraftServer server, long today) {
+    static void dawn(MinecraftServer server, long today, List<Runnable> jobs) {
         RivalCityData data = RivalCityData.get(server);
-        for (RivalCity c : data.castles()) {
-            boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
-            RivalCity next = dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
-            if (!next.equals(c)) data.put(next);
-            dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
-            data.lord(c.id()).filter(l -> data.get(l).isEmpty() || !RivalActs.free(server, l)).ifPresent(l -> {
-                if (heir(server, c, l).isEmpty()) data.setLord(c.id(), null);
-            });
-            // One that nobody holds any more, as when a town lets it go, is the nearest lord's by dawn.
-            if (data.lord(c.id()).isEmpty() && RivalActs.holder(server, c.id()).isEmpty()) nearest(server, c).ifPresent(l -> award(server, c, l, Optional.empty()));
-        }
+        for (RivalCity c : data.castles()) jobs.add(() -> data.get(c.id()).ifPresent(now -> dawn(server, now, today)));
+    }
+
+    private static void dawn(MinecraftServer server, RivalCity c, long today) {
+        RivalCityData data = RivalCityData.get(server);
+        boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
+        RivalCity next = dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
+        if (!next.equals(c)) data.put(next);
+        dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
+        data.lord(c.id()).filter(l -> data.get(l).isEmpty() || !RivalActs.free(server, l)).ifPresent(l -> {
+            if (heir(server, c, l).isEmpty()) data.setLord(c.id(), null);
+        });
+        // One that nobody holds any more, as when a town lets it go, is the nearest lord's by dawn.
+        if (data.lord(c.id()).isEmpty() && RivalActs.holder(server, c.id()).isEmpty()) nearest(server, c).ifPresent(l -> award(server, c, l, Optional.empty()));
     }
 
     private static Optional<UUID> nearest(MinecraftServer server, RivalCity castle) {
