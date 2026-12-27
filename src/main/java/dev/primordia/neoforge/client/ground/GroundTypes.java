@@ -1,0 +1,104 @@
+package dev.primordia.neoforge.client.ground;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.primordia.core.ground.FootStamp;
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+import java.util.Random;
+import java.util.function.Function;
+import java.util.function.IntBinaryOperator;
+
+/** How marks on the ground and on bodies are drawn, all with the game's own shaders, and the small pictures they use, made once. */
+final class GroundTypes extends RenderType {
+    private GroundTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbles, boolean sorts, Runnable on, Runnable off) {
+        super(name, format, mode, size, crumbles, sorts, on, off);
+    }
+
+    /** Rows of the print sheet's rings under the feet: {@link #RINGS} rings of growing size, for ripples. */
+    static final int RINGS = 16, SHEET_H = FootStamp.SHEET_H + FootStamp.CELL;
+    /** The pictures on bodies repeat after this many pixels. */
+    static final int REPEAT = 64;
+
+    private static ResourceLocation plain, prints, pool, grime, scratches;
+
+    /** One white pixel: a shadow's pieces are cut to the pixel already. */
+    static ResourceLocation plain() {
+        return plain != null ? plain : (plain = picture("ground_plain", 1, 1, (x, y) -> -1));
+    }
+
+    static ResourceLocation prints() {
+        return prints != null ? prints : (prints = picture("ground_prints", FootStamp.SHEET_W, SHEET_H, (x, y) -> {
+            if (y >= FootStamp.SHEET_H) {
+                double r = 1 + (x / FootStamp.CELL) * 0.42, d = Math.hypot(x % FootStamp.CELL - 7.5, y % FootStamp.CELL - 7.5);
+                return Math.abs(d - r) < 0.55 ? -1 : 0;
+            }
+            int depth = FootStamp.depth(x, y);
+            return depth == 0 ? 0 : depth == 1 ? 0x8CFFFFFF : -1;
+        }));
+    }
+
+    /** Light on the ground round a glowing body, in five steps. */
+    static ResourceLocation pool() {
+        return pool != null ? pool : (pool = picture("ground_pool", 32, 32, (x, y) -> {
+            double d = Math.hypot(x - 15.5, y - 15.5) / 16;
+            int a = (int) (Math.ceil(Math.max(0, 1 - d) * 5) / 5 * 255);
+            return a << 24 | 0xFFFFFF;
+        }));
+    }
+
+    /** Mud, snow and dust: blotches, thick and thin. */
+    static ResourceLocation grime() {
+        if (grime != null) return grime;
+        Random r = new Random(41);
+        double[] rough = new double[256], fine = new double[REPEAT * REPEAT];
+        for (int i = 0; i < rough.length; i++) rough[i] = r.nextDouble();
+        for (int i = 0; i < fine.length; i++) fine[i] = r.nextDouble();
+        return grime = picture("body_grime", REPEAT, REPEAT, (x, y) -> {
+            double v = 0.6 * rough[(y / 4) * 16 + x / 4] + 0.4 * fine[y * REPEAT + x];
+            return v < 0.22 ? 0 : (int) (255 * Mth.clamp(0.45 + v * 0.75, 0, 1)) << 24 | 0xFFFFFF;
+        });
+    }
+
+    /** Short slanting cuts. */
+    static ResourceLocation scratches() {
+        if (scratches != null) return scratches;
+        int[] at = new int[REPEAT * REPEAT];
+        Random r = new Random(7);
+        for (int n = 0; n < 34; n++) {
+            int x = r.nextInt(REPEAT), y = r.nextInt(REPEAT), len = 3 + r.nextInt(4), way = r.nextInt(4) == 0 ? -1 : 1;
+            for (int i = 0; i < len; i++) at[Math.floorMod(y + i, REPEAT) * REPEAT + Math.floorMod(x + way * (i + 1) / 2, REPEAT)] = i == 0 || i == len - 1 ? 0x90FFFFFF : -1;
+        }
+        return scratches = picture("body_scratches", REPEAT, REPEAT, (x, y) -> at[y * REPEAT + x]);
+    }
+
+    private static ResourceLocation picture(String name, int w, int h, IntBinaryOperator argb) {
+        NativeImage n = new NativeImage(w, h, true);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) n.setPixelRGBA(x, y, argb.applyAsInt(x, y)); // white with alpha: the byte order doesn't matter
+        ResourceLocation at = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "made/" + name);
+        Minecraft.getInstance().getTextureManager().register(at, new DynamicTexture(n));
+        return at;
+    }
+
+    /** Light added to the ground. */
+    static final Function<ResourceLocation, RenderType> LIGHT = Util.memoize(t -> create("primordia_ground_light", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_SHADOW_SHADER).setTextureState(new TextureStateShard(t, false, false)).setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(COLOR_WRITE).setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setLayeringState(VIEW_OFFSET_Z_LAYERING).createCompositeState(false)));
+
+    /**
+     * A second coat over a body that was just drawn: the same shader as the body's, so the same depth to the last bit, and only
+     * where the body itself was drawn.
+     */
+    static final Function<ResourceLocation, RenderType> COAT = Util.memoize(t -> create("primordia_body_coat", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder().setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER).setTextureState(new TextureStateShard(t, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setWriteMaskState(COLOR_WRITE).setDepthTestState(EQUAL_DEPTH_TEST)
+                    .createCompositeState(false)));
+}
