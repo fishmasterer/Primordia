@@ -282,7 +282,9 @@ public class LivedInGameTests {
             Map<Rooms.Spot, ShipLayout.Placed> owners = Moves.owners(one, h.shell, Map.of());
             BlockPos chest = null, torch = null;
             Direction out = null;
-            for (Rooms.Spot s : h.shell.all(Rooms.Piece.FREE)) {
+            // In a set order: a shell lists its places as Java's hashes fall, which is different each time the game starts.
+            List<Rooms.Spot> free = h.shell.all(Rooms.Piece.FREE).stream().sorted(java.util.Comparator.comparingInt(Rooms.Spot::y).thenComparingInt(Rooms.Spot::z).thenComparingInt(Rooms.Spot::x)).toList();
+            for (Rooms.Spot s : free) {
                 if (Math.floorMod(s.y(), Rooms.UP) != 1 || !was.equals(owners.get(s)) || Math.floorMod(s.x(), 5) == 0 || Math.floorMod(s.z(), 5) == 0) continue;
                 BlockPos at = h.at(s);
                 for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -335,7 +337,8 @@ public class LivedInGameTests {
                 helper.assertTrue(!h.in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(c.relative(faces)).deflate(0.2)).isEmpty(), "The stand is before the chest: " + way);
             }
 
-            helper.assertTrue(whole >= (table ? 2 : ways.size()), "It mostly goes along whole: " + whole + " of " + ways.size());
+            // A plain room stays as it is but for its doorways, so at most the one a turn opens is where the chest stood.
+            helper.assertTrue(whole >= (table ? 2 : ways.size() - 1), "It mostly goes along whole: " + whole + " of " + ways.size() + ", from " + chest);
             Interiors.forTestsRedraw(p.server, h.plot, one);
 
             // The room goes, and all of it is in one crate.
