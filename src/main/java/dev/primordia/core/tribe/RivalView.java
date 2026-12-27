@@ -21,8 +21,10 @@ public record RivalView(String name, int colour, Mood mood, Optional<Route> rout
                         boolean won, int members, String trait, Optional<String> hidden, int meter) {
 
     public static RivalView of(RivalTribe r, int meter) {
-        Optional<Route> route = r.leading();
-        int p = route.map(r::progress).orElse(0), t = route.map(RivalTribe::target).orElse(0);
+        // A raid under way shows its two steps; else the one meter, as far as it is up.
+        boolean raid = r.wonBy().map(Route.RAID::equals).orElse(r.raidSteps() > 0);
+        Optional<Route> route = raid ? Optional.of(Route.RAID) : r.won() ? r.wonBy() : meter > 0 ? Optional.of(r.peaceRoute()) : Optional.empty();
+        int p = raid ? r.raidSteps() : r.won() ? RivalWants.JOIN : RivalWants.along(meter), t = raid ? RivalTribe.RAID_STEPS : route.isPresent() ? RivalWants.JOIN : 0;
         RivalPersonality pers = r.personality();
         return new RivalView(r.name(), r.colour(), RivalRules.mood(meter), route, p, t, r.won(), r.members(),
                 pers.fixed().label, r.hiddenKnown() ? Optional.of(pers.hidden().label) : Optional.empty(), meter);

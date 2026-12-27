@@ -153,7 +153,7 @@ public final class Alliances {
             Bond bond = bond(server, r, b);
             if (bond != Bond.NONE) parts.add(bond.words + " the " + b.name());
         }
-        if (r.heardEnough()) parts.add("They must be friendly first");
+        if (r.offers(Rivals.meter(server, r))) parts.add("They offer to join: use their Totem with an empty hand");
         if (RivalBonds.allyRoute(r)) {
             if (isAlly(server, r)) parts.add("Ally, arms " + armsLevel(server, r) + " of " + RivalBonds.MAX_ARMS);
             else parts.add("Alliance broken");
@@ -201,7 +201,7 @@ public final class Alliances {
         if (route == null) return;
         for (RivalTribe b : Rivals.of(server, won.tribe())) {
             if (b.id().equals(won.id()) || b.won() || !b.placed()) continue;
-            int d = RivalBonds.winRipple(pairMeter(server, won, b), route);
+            int d = RivalBonds.winRipple(pairMeter(server, won, b), route) + dev.primordia.core.tribe.RivalWants.WORD_SPREADS; // every win is heard of
             if (d == 0) continue;
             moveAndTell(server, b, d, "The " + b.name() + " heard that the " + won.name() + (route == RivalTribe.Route.RAID ? " fell to you." : " joined you."));
         }
@@ -222,7 +222,7 @@ public final class Alliances {
         if (before != after)
             tellChief(server, b.tribe(), Notify.text("tribe.alliances.they_are_now", why, after.name().toLowerCase(java.util.Locale.ROOT))
                     .withStyle(after == RivalRules.Mood.HOSTILE ? ChatFormatting.RED : ChatFormatting.YELLOW));
-        if (delta > 0) Rivals.befriendIfReady(server, b.id());
+        if (delta > 0) RivalMeetings.offerIfReady(server, b.id());
     }
 
     /** Moves the player's meter with {@code r}, announcing an alliance that breaks. */

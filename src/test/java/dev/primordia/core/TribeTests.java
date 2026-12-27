@@ -13,6 +13,7 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.KinBlows;
 import dev.primordia.core.tribe.TribeRules;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -210,7 +211,7 @@ public final class TribeTests {
                 KinBlows.restTicks(true) == 400 && KinBlows.standsWith(true) == 0.4f && KinBlows.restTicks(false) == 900 && KinBlows.standsWith(false) == 0.2f);
         java.util.Set<dev.primordia.core.tribe.Weapon> kinds = new java.util.HashSet<>();
         double most = 0;
-        for (var blade : dev.primordia.core.weapon.Piece.values()) {
+        for (var blade : dev.primordia.core.weapon.Piece.of(dev.primordia.core.weapon.Piece.Family.CLAW, dev.primordia.core.weapon.Piece.Slot.BLADE)) { // only claws are hung
             var design = design(blade);
             if (design == null) continue;
             kinds.add(KinBlows.kindOf(design));
@@ -310,11 +311,6 @@ public final class TribeTests {
         check("tools: Show never goes below nothing or past a full outfit",
                 dev.primordia.core.tribe.TribeRules.standingShow(-1, -1, -3, false) == 0
                         && dev.primordia.core.tribe.TribeRules.standingShow(0, 0, 99, false) == dev.primordia.core.tribe.OutfitRules.MAX_POINTS);
-        check("tools: a first impression grows with Show, capped at +15",
-                dev.primordia.core.tribe.TribeRules.firstImpression(0) == 0 && dev.primordia.core.tribe.TribeRules.firstImpression(9) == 4
-                        && dev.primordia.core.tribe.TribeRules.firstImpression(500) == 15);
-        check("tools: a plain tribe's best performance counts once, a showy one's twice",
-                dev.primordia.core.tribe.TribeRules.performanceCap(3) == 1 && dev.primordia.core.tribe.TribeRules.performanceCap(8) == 2);
         double small = dev.primordia.core.tribe.TribeRules.rivalShow(5, 6), big = dev.primordia.core.tribe.TribeRules.rivalShow(12, 12);
         check("tools: a rival's Show counts its members, instruments and chief", Math.abs(small - (1 + 2.5 + 2)) < 1e-9 && big > small);
         check("tools: a weaker rival yields only to half again its Show", dev.primordia.core.tribe.TribeRules.yieldsToDemand(small * 1.5, small)
@@ -652,16 +648,20 @@ public final class TribeTests {
                         8, 9, 200, 54, false, false, 14, 1, 9, 0, 3, r.words(), 1, null, r));
         var unpicked = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe",
                 "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", "", ""));
-        check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play music at their Totem, or conquer it"));
-        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute"));
+        check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play for them at their Totem, or conquer it"));
+        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute", ""));
         check("an instrument they want comes first " + noFlute, noFlute.get(0).text().equals("Craft a Reed Flute: the Mossback Tribe want to hear it"));
         var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
                 "Larder", "+300 food store, unlocks Traders"));
         check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
-        check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: bring loads of berries, or hand them to your Trader")
+        check("trade: the one meter, by name " + trading, trading.get(1).text().equals("Win over the Mossback Tribe: play for them at their Totem")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
-        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 1, 3, "", "", ""));
-        check("music line " + trials, trials.get(0).text().equals("Befriend the Mossback Tribe: play for them at their Totem") && trials.get(0).have() == 1);
+        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 30, 90, "", "", "", "", "bring them 32 berries in one day"));
+        check("what it wants, and how far it has warmed " + trials, trials.get(0).text().equals("Win over the Mossback Tribe: bring them 32 berries in one day") && trials.get(0).have() == 30);
+        var wants = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "the Mossback Tribe, 90 blocks east", "", 0, 0, "", "", "", "", "bring them 32 berries in one day"));
+        check("before it warms " + wants, wants.get(0).text().equals("Win the Mossback Tribe, 90 blocks east: bring them 32 berries in one day, or conquer it"));
+        var joins = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 90, 90, "", "", "", "", "sing"));
+        check("at 90 it offers " + joins, joins.get(0).text().equals("The Mossback Tribe offer to join: use their Totem with an empty hand"));
         var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", "", ""));
         check("raid line " + raid, raid.get(0).text().equals("Conquer the Mossback Tribe: break their Totem, beat their chief"));
     }
@@ -751,6 +751,24 @@ public final class TribeTests {
         double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
         check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
         check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
+        // Founding: everybody in the picture, nobody in another or in the Totem, and the name's beam over it all.
+        for (boolean after : new boolean[]{false, true}) {
+            var view = dev.primordia.core.tribe.CampShots.found(totem, dir, after);
+            List<double[]> all = new ArrayList<>(dev.primordia.core.tribe.CampShots.joiners(totem, dir, 20, 1, after));
+            check("founding: no more join in the picture than it holds", all.size() == dev.primordia.core.tribe.CampShots.JOINERS);
+            all.add(dev.primordia.core.tribe.CampShots.chief(totem, dir, after));
+            check("founding: you stand at the left, those who join at the right", all.get(all.size() - 1)[0] < totem[0] - 2 && all.subList(0, all.size() - 1).stream().allMatch(q -> q[0] > totem[0] + 2));
+            all.addAll(dev.primordia.core.tribe.CampShots.eggs(totem, dir, 4, after));
+            all.add(totem);
+            double close = Double.MAX_VALUE;
+            for (int i = 0; i < all.size(); i++) for (int j = 0; j < i; j++) close = Math.min(close, Math.hypot(all.get(i)[0] - all.get(j)[0], all.get(i)[2] - all.get(j)[2]));
+            check("founding: nobody stands in another, " + close, close > 0.6);
+            check("founding: all of them are before the viewer", all.stream().allMatch(q -> q[2] < view.eye()[2] - 4));
+        }
+        check("the name's beam: a short name leaves it at its least", dev.primordia.core.tribe.NameBeam.wide(20) == dev.primordia.core.tribe.NameBeam.LEAST && dev.primordia.core.tribe.NameBeam.dot(20) == 0.8);
+        for (double text : new double[]{0, 40, 70, 90, 150, 260})
+            check("the name's beam: a name of " + text + " dots fits it", text * dev.primordia.core.tribe.NameBeam.dot(text) <= dev.primordia.core.tribe.NameBeam.wide(text) - 8);
+        check("the name's beam: it lies on the heads won", dev.primordia.core.tribe.NameBeam.foot(3) == dev.primordia.core.tribe.NameBeam.foot(2) + 16 && dev.primordia.core.tribe.NameBeam.foot(0) < 32);
     }
 
     static void combat() {

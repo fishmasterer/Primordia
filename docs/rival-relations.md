@@ -7,7 +7,7 @@ All numbers are invented and are checked at the next play-test checkpoint. Put t
 under `core.tribe` (pattern: `RivalRules`, `RivalRaidRules`) with unit tests, and keep Minecraft code thin.
 
 > **Dec 2026, after the Tribe playtest:** the chief's trials are replaced by music (`MusicRules`, `RivalMusic`): the chief
-> plays the instruments a rival's chief calls for, and three good performances befriend it. Wherever this document
+> plays the instruments a rival's chief calls for. Wherever this document
 > says "trial" or "Trials", read a performance and the music route; saved data keeps the old names. All five rivals
 > must now be won (`wins_needed: 5`), and each one won adds a carving to the player's Totem.
 
@@ -18,16 +18,15 @@ rivals have no opinion of each other, and the built `Stance` (alliance, war) is 
 is that every choice about one rival costs or earns something with another, and that an ally stays a relationship.
 
 ## How rivals start, and what moves them (24 Dec 2026, after Spore)
-- The first rival starts neutral (0) and the fifth hostile (-60). Of the three between, one is hostile (-60), picked by
-  the tribe's id, and two are wary (-30). Personality nudges the number, never the mood. Rivals past the fifth and Nether
+- The first rival starts neutral (0) and the fifth hostile (-60). The second and third are wary (-30), and the fourth is
+  wary or hostile by the tribe's id. Personality nudges the number, never the mood. Rivals past the fifth and Nether
   ones are rolled (`RivalPersonality.startMeter`). Rivals already settled keep their meter.
 - Taking food from their store costs 15, a fallen guard 10 and a raider killed at your camp 5; the Totem or the chief falling still costs 25.
-- **Music needs food first.** A friendly rival listens at once. A wary or hostile one listens only on a day it was fed (a
-  counted gift, or a load of what it trades). Being turned away costs nothing.
+- **A hostile rival needs food before music**, on the day itself (a counted gift, or a load of what it trades). The
+  others listen at once. Being turned away costs nothing.
 - **A gift buys a minute's peace.** A hostile camp holds off for 60 seconds after a counted gift, unless the chief's side
   strikes one of them.
-- **It joins once friendly.** Three good performances befriend a rival only if its meter is then +10 or more. Otherwise
-  more music keeps warming it, and it joins the moment anything the chief does brings it to +10.
+- **It joins at 90.** See the next section: one meter, however it was warmed.
 - Robbing them, breaking or burning their Totem, or a demand ends the minute of peace a gift of food buys.
 - A camp of fewer than 3 is not raided.
 - Hostile rivals raid on 35% of nights they may, about one raid in four nights, with one more raider for each teammate
@@ -39,6 +38,39 @@ is that every choice about one rival costs or earns something with another, and 
   bead by its diet, the grade by its size). The Rivals tab names it before the win. A chief who is away gets it on their
   return (`SpoilsOwed`); a rival won before Dec 2026 owes nothing.
 - A coloured mark over a rival's Totem says how it feels, to the tribe's team within 48 blocks (`RivalMoods`).
+
+## One meter, five wants (27 Dec 2026)
+
+Rules: `core/tribe/RivalWants` and `RivalTribe` (`Meeting`). Game side: `neoforge/tribe/RivalMeetings`, `RivalMusic`,
+`RivalRaids`. By peace there is one way to win a rival and many ways to walk it: its relation meter. At **90** it
+offers to join, and the chief accepts at its Totem with an empty hand. Counting songs or trade points wins nothing.
+
+| Deed | Warms by |
+|---|---|
+| Gift | as before, 3 a day, never past 55 |
+| Trader's run | 6, never past 55 by itself |
+| Deal by the chief | 6 a load, 9 a rush, 15 a big order (`docs/trade-deals.md`) |
+| Pact, once | 30 |
+| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that for the second and third each day, then it has heard enough (a Musical one still hears more until its want is met) |
+| What it wants most | 50 the first time, 15 on any later day |
+| Another rival won | 10 to each of the rest |
+
+What each wants, by its place (`RivalKind`):
+
+| Rival | Wants |
+|---|---|
+| 1, Hungry | two loads of its own food in one day |
+| 2, Proud | your best kin to beat its best fighter: a bout of a minute, first to 30% health yields, nobody dies. A lost one, or one the chief walks away from, still warms it by 10. One a day |
+| 3, Musical | a song with a full band and not one note missed |
+| 4, Frightened | the beast that prowls round its camp driven off. That also counts as feeding it |
+| 5, Warlike | one of its raids beaten back. In the Nether, from where no raid comes, it is a Hungry one |
+
+- A ripple (Part 1) from one deed is 30 at most.
+- **Trails.** Once the chief has been to a rival's camp twice, the grass between the two camps wears down to a path and the
+  chief, the kin and the pack go 30% faster on it.
+- **Older saves** (`SaveFormats.rivalMeetings`): an unwon rival's songs and route points are turned into the meter they were
+  worth of the way (30 a song, 5 a point, no further than 60 for points and 90 in all) and paid the first time it is
+  looked at. The meter is only ever raised by this. Won rivals stay won.
 
 ## Part 1: rivals care about each other (feuds)
 

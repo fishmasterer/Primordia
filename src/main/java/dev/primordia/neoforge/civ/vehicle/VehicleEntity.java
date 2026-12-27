@@ -57,8 +57,8 @@ import java.util.UUID;
 /**
  * A vehicle built at a Vehicle Workshop (research 9.6): a box-mesh entity whose stats all come from its design's
  * parts. The first rider drives it (W and S for speed, A and D to turn), the rest ride along; sneak-use opens the
- * hold. Only members of the town that built it may board or open it. Anyone may damage it, and a wreck drops half its
- * materials and its cargo.
+ * hold. Only members of the town that built it may board or open it. Who may damage it is {@link Guard}'s to say, and
+ * what is left of it when it is wrecked is a {@link Wreck}.
  *
  * <p>It reports what it does through {@link dev.primordia.api.event.VehicleEvent}: arriving on a rival city's land
  * (Trade), a crewed ram against a gate, and a crewed catapult's hits on wall posts (Force). It never breaks a block.
@@ -141,6 +141,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** The saved design a refit is to, if there is one. */
     @Nullable private UUID refitOf;
     private VehiclePlate plate = VehiclePlate.NONE;
+    /** Server: how far it had gone when it took on the load it has, or -1 with none; and when it was last struck in a fight. */
+    private double loadedAt = -1;
+    private long foughtAt = Long.MIN_VALUE / 2; // not saved: a vehicle loaded again is in a new fight
+    /** Server: how many seconds it has stood empty in another town's way. */
+    int inTheWay;
     /** Its design's line where this version of the game can't read it, kept so that saving the vehicle doesn't lose it. */
     @Nullable private String unread;
     /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
@@ -238,7 +243,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return Optional.ofNullable(home);
     }
 
-    void setHome(BlockPos workshop) {
+    public void setHome(BlockPos workshop) {
         home = net.minecraft.core.GlobalPos.of(level().dimension(), workshop.immutable());
     }
 
@@ -287,6 +292,17 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     public void setPlate(VehiclePlate p) {
         plate = p;
+    }
+
+    /** One second for its plate: how far it went, on its own wheels, and whether a load was taken off it. */
+    private void record() {
+        if (town == null || sortie != null || knockedOut()) return;
+        // Not where it was towed or taken: nothing drives this far in a second.
+        if (wentLately > 0.05 && wentLately < 40) plate = plate.went(wentLately);
+        if (hold.isEmpty()) {
+            if (loadedAt >= 0 && plate.far() - loadedAt >= VehiclePlate.LOAD_GOES) plate = plate.delivered();
+            loadedAt = -1;
+        } else if (loadedAt < 0) loadedAt = plate.far();
     }
 
     /** Finishes a refit now: the new design, a full hull, and anything the smaller hold can't keep set down beside it. */
@@ -388,6 +404,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
             if (refitOf != null) tag.putUUID("RefitOf", refitOf);
         }
         tag.put("Plate", plate.save());
+        if (loadedAt >= 0) tag.putDouble("LoadedAt", loadedAt);
+        if (inTheWay > 0) tag.putInt("InTheWay", inTheWay);
         tag.putString("Crew", crewMode.id);
         if (knockedOut()) {
             tag.putBoolean("KnockedOut", true);
@@ -417,6 +435,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         refitDone = tag.getLong("RefitDone");
         refitOf = tag.hasUUID("RefitOf") ? tag.getUUID("RefitOf") : null;
         plate = VehiclePlate.load(tag.getCompound("Plate"));
+        loadedAt = tag.contains("LoadedAt") ? tag.getDouble("LoadedAt") : -1;
+        inTheWay = tag.getInt("InTheWay");
         crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId(tag.getString("Crew"));
         crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
         trip = tag.contains("Trip") ? Errands.Trip.load(tag.getCompound("Trip")) : null;
@@ -512,6 +532,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         if (knockedOut() && !player.isSecondaryUseActive()) {
             KnockOuts.repair(sp, this);
+            return InteractionResult.CONSUME;
+        }
+        if (!player.isSecondaryUseActive() && dev.primordia.neoforge.tribe.TribeHuts.isTool(player.getItemInHand(hand), "tribe_mallet")) {
+            Guard.mallet(sp, this, hand);
             return InteractionResult.CONSUME;
         }
         if (!player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem) {
@@ -1057,6 +1081,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) {
             wentLately = position().distanceTo(secondAgo);
             secondAgo = position();
+            record();
         }
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
         if (stats.catapult() && !knockedOut() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
@@ -1226,8 +1251,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (level() instanceof net.minecraft.server.level.ServerLevel l && town() != null && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && dev.primordia.neoforge.civ.act.GrandActs.hardHulls(l.getServer(), town())) return false;
+        if (level() instanceof ServerLevel l && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && Guard.keeps(l, this, source)) return false;
         boolean hit = super.hurt(source, (float) (amount * armour(source)));
         if (hit) struckAt = level().getGameTime();
+        if (hit && town != null && source.getEntity() instanceof LivingEntity && !level().isClientSide) {
+            if (level().getGameTime() - foughtAt > VehiclePlate.FIGHT_ENDS) plate = plate.fought();
+            foughtAt = level().getGameTime();
+        }
         return hit;
     }
 

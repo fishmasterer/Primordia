@@ -91,7 +91,7 @@ public final class SheetTests {
     }
 
     private static void loyalty() {
-        List<TownMood.Row> rows = TownMood.rows(new TownMood.Needs(new TownMood.Faces(1, 0), 4, 8, 0, 0, false, 0, TownMood.Civic.NONE, false, false, 0, 3), dev.primordia.core.civ.mood.MoodState.NEW, 0);
+        List<TownMood.Row> rows = TownMood.rows(new TownMood.Needs(new TownMood.Faces(1, 0), 4, 8, 0, 0, false, 0, TownMood.Civic.NONE, false, false, 0, 3, 0), dev.primordia.core.civ.mood.MoodState.NEW, 0);
         SheetRow r = SheetRules.loyalty(40, 44, rows);
         check("the feast is one of its causes", r.causes().stream().anyMatch(c -> c.key().equals("loyalty.feast") && c.n() == 3));
         check("they add up to where it heads", r.heading() == TownMood.target(rows) && r.change() == 4 && (near(sum(r.causes()), r.heading()) || r.heading() == 100 || r.heading() == 0));

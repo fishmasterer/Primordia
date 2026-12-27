@@ -2220,7 +2220,7 @@ public final class CoreTests {
         int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
         check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
         // The five parts that let a body live in another element are dear on purpose (docs/elements.md) and have prices of their own.
-        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80);
+        var organs = java.util.Map.of("gill_slits.json", 120, "lung_sac.json", 120, "slime_skin.json", 60, "side_line.json", 60, "eyes_lidded.json", 60, "lure_light.json", 80);
         boolean dear = true;
         // Part prices track complexity: all parts about 2,000 DNA, a full 100-complexity body 500 to 700 (0.8.1).
         boolean fair = true;
@@ -3386,7 +3386,7 @@ public final class CoreTests {
         // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec), nor do gills, lungs, slime and lures: a body has them or it hasn't.
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|lure_light)\\.json");
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*|kit_home_.*|gill_slits|lung_sac|slime_skin|side_line|lure_light)\\.json");
             boolean right = true;
             int tiered = 0;
             for (var f : all) {
@@ -3676,7 +3676,7 @@ public final class CoreTests {
                 dev.primordia.core.companion.Shot.STUN.ability, dev.primordia.core.companion.Shot.SPARKS.ability,
                 dev.primordia.core.companion.Abilities.STUN_TOUCH, dev.primordia.core.companion.EarthThrow.ABILITY,
                 dev.primordia.core.companion.Abilities.GILLS, dev.primordia.core.companion.Abilities.LUNGS, dev.primordia.core.companion.Abilities.SLIME_SKIN,
-                dev.primordia.core.companion.Abilities.LIDDED_EYES, dev.primordia.core.companion.Abilities.GLOW, dev.primordia.core.companion.Abilities.ECHO);
+                dev.primordia.core.companion.Abilities.LIDDED_EYES, dev.primordia.core.companion.Abilities.GLOW, dev.primordia.core.companion.Abilities.SIDE_LINE, dev.primordia.core.companion.Abilities.ECHO);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

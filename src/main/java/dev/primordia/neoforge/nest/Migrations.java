@@ -65,11 +65,28 @@ public final class Migrations {
         return dev.primordia.neoforge.clock.WorldClock.now(p.server);
     }
 
-    /** Gives a scent for a newly reached level, and lets an old one fade after three days. */
+    /** Whether the player's stage has migrations: not as a Spawnling, nor once they lead a tribe. */
+    private static boolean allowed(ServerPlayer p) {
+        return dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.MIGRATION);
+    }
+
+    /** Whether the player is on a migration now. One left open from an earlier stage doesn't count. */
+    public static boolean migrating(ServerPlayer p) {
+        return NestFeatures.get(p).migrating() && allowed(p);
+    }
+
+    /**
+     * Gives a scent for a newly reached level, and lets an old one fade after three days. In a stage without
+     * migrations it quietly ends one still open and takes the scent, wherever it turns up (say, out of a chest).
+     */
     public static void check(ServerPlayer p) {
         swapOldCompass(p);
-        if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.MIGRATION)) return;
         NestProgress np = NestFeatures.get(p);
+        if (!allowed(p)) {
+            if (np.migrating()) NestFeatures.set(p, np.endMigration());
+            removeScent(p);
+            return;
+        }
         int level = MigrationRules.newScentLevel(np.scentsUpTo(), Evolution.get(p).level());
         if (level > 0) {
             if (NestConfig.get(NestConfig.MIGRATION)) issue(p, level);
@@ -190,7 +207,7 @@ public final class Migrations {
      */
     public static boolean tryArrive(ServerPlayer p, NestBlockEntity nest) {
         NestProgress np = NestFeatures.get(p);
-        if (!np.migrating() || !(nest.getLevel() instanceof ServerLevel level)) return false;
+        if (!migrating(p) || !(nest.getLevel() instanceof ServerLevel level)) return false;
         if (MigrationRules.expired(np.issuedAt(), now(p))) {
             fade(p);
             return false;

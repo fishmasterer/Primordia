@@ -52,14 +52,14 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
     public boolean has(Trait t) { return fixed == t || hidden == t; }
 
     /**
-     * The relation meter one of a tribe's five rivals starts at. The first is neutral and the last hostile; of the three
-     * between them one is hostile, picked from the tribe's id, and two are wary. Traits nudge the number but never the
-     * mood, so every tribe has exactly two hostile rivals. Rivals past the fifth roll as {@link #startMeter(long)}.
+     * The relation meter one of a tribe's five rivals starts at: the first is neutral, the second and third wary, the
+     * fourth wary or hostile by the tribe's id, and the last hostile. Traits nudge the number but never the mood.
+     * Rivals past the fifth roll as {@link #startMeter(long)}.
      */
     public int startMeter(int index, java.util.UUID tribe, long seed) {
         if (index < 0 || index > 4) return startMeter(seed);
-        int angry = 1 + (int) Math.floorMod(mix(tribe.getMostSignificantBits() ^ tribe.getLeastSignificantBits()), 3L);
-        if (index == 4 || index == angry) return Math.min(RivalRules.HOSTILE_METER, START_HOSTILE + nudge());
+        boolean angry = Math.floorMod(mix(tribe.getMostSignificantBits() ^ tribe.getLeastSignificantBits()), 2L) == 0;
+        if (index == 4 || index == 3 && angry) return Math.min(RivalRules.HOSTILE_METER, START_HOSTILE + nudge());
         return Math.max(RivalRules.HOSTILE_METER + 1, Math.min(RivalRules.FRIEND_METER - 1, (index == 0 ? START_FIRST : START_WARY) + nudge()));
     }
 
@@ -87,7 +87,8 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
 
     public int deliveryMeter() { return RivalRules.METER_DELIVERY + (has(Trait.GREEDY) ? 4 : 0); }
 
-    public int trialMeter() { return RivalRules.METER_TRIAL + (has(Trait.PROUD) ? 5 : 0); }
+    /** What a performance worth {@code song} adds to the meter: a Proud temper takes a sixth more from it. */
+    public int songMeter(int song) { return song > 0 && has(Trait.PROUD) ? song + Math.max(1, song / 6) : song; }
 
     /**
      * The instrument it most likes to hear (brief T2): plant-eaters the flute, meat-eaters the horn, omnivores the

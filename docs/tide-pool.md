@@ -126,7 +126,7 @@ drops one bit per food plant found, up to 3, looking as far as 6 blocks below yo
 In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
 
 **Staying alive without hunting** (`core/tidepool/SwimDefence`, `neoforge/tidepool/SeaDefence`). Back spikes prick
-whatever bites you from the side they sit on (1.5 damage per facing set, at most 4): spikes by the tail guard your
+whatever bites you from the side they sit on (3 damage per facing set, at most 6): spikes by the tail guard your
 back against a chaser, by the head your front, on top above and level, on a side that side (both when mirrored), so
 where you put them in the Swim Editor matters, as in Spore's cell editor and the biter leaves Spawnlings alone for 10 seconds, like
 Spore's defensive cell parts. A snout barb adds 0.75 to your bite (at most 1.5), and a jet fin adds 12% swim speed
@@ -171,6 +171,14 @@ Server config `tidePoolBoss` (default on) turns it off. All numbers are starting
 swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5 times as hard (the jet fin pays off
 here). A Shellmite's **shell** halves a bite unless you have fangs or a snout barb to crack it, so those found parts
 matter beyond the diet. A bitten Glimmerfry that survives **darts** away from the biter, so a school is chased down.
+
+**A part at every step** (`SwimParts.OFFERS`, `neoforge/tidepool/PartOffers`). Each step from 1 to 4 offers one of two parts, a hunter's or a
+grazer's, unlocked free: fangs or back spikes, a jet fin or quills, a snout barb or a spark gland, a sucker mouth or an ink sac. A small card at the right
+edge shows both until you pick with the third or fourth ability key, which do nothing else in the sea. Choices wait, oldest first, and are
+saved. If you already have one of the two, you just get the other. The one you left can still be found on its swimmer.
+
+**Your parts hunt for you.** A swimmer killed by your spikes, quills, zap or ink, or by a Pebbleshell you knocked, is your kill: its hunt DNA, and
+6 growth (`TidePoolRules.PART_KILL_GROWTH`) that doesn't count toward your diet. So a plant eater can live by its defences.
 
 **Mouth-first biting** (`neoforge/tidepool/MouthFirst`). Sprint-swim into a swimmer, fish or squid with your front (within
 50 degrees of where you look) and you bite it, as a strike, at most twice a second. It is the same bite as a click, so shells, spikes and

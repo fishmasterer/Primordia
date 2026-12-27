@@ -55,6 +55,12 @@ public record Strain(double heat, long coolsFrom, int coolTicks, boolean overhea
         return shot(FireRule.of(s), now, share);
     }
 
+    /** Heated by something else than a shot, by {@code more} of full. */
+    public Strain warmed(double more, int cools, long now) {
+        double h = Math.min(1, at(now) + more);
+        return new Strain(h, h >= 1 ? now : now + BREATH_TICKS, Math.max(1, cools), h >= 1);
+    }
+
     /** The same for any rule, such as the earth throw's ({@link EarthThrow}). */
     public Strain shot(FireRule rule, long now, double share) {
         double h = Math.min(1, at(now) + 1.0 / rule.shots());

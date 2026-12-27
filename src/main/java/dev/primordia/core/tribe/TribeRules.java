@@ -184,23 +184,6 @@ public final class TribeRules {
         return standingShow(MusicRules.kinds(size), members, 0, true);
     }
 
-    /** The most a first meeting can warm a rival, and the Show that earns a meter point. */
-    public static final int FIRST_IMPRESSION_MAX = 15;
-    public static final double SHOW_PER_IMPRESSION = 2;
-
-    /** The meter shift a rival starts with when it first meets a tribe of this Show: 0 to {@link #FIRST_IMPRESSION_MAX}. */
-    public static int firstImpression(double show) {
-        return (int) Math.max(0, Math.min(FIRST_IMPRESSION_MAX, Math.floor(show / SHOW_PER_IMPRESSION)));
-    }
-
-    /** Show a tribe needs before a full band's performance may count for two ({@link MusicRules#worth}). */
-    public static final double SHOW_FOR_DOUBLE = 8;
-
-    /** How many performances a good one may count for at most, by Show: a plain tribe can't impress twice at once. */
-    public static int performanceCap(double show) {
-        return show >= SHOW_FOR_DOUBLE ? 2 : 1;
-    }
-
     // ---- the firepit and the food pile (brief T4) ----------------------------------------------------------------
 
     /** Logs the firepit burns each night, taken from the stores at dusk; without them it goes out. */

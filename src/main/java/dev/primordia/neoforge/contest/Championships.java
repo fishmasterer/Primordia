@@ -117,7 +117,7 @@ public final class Championships {
     private static void announce(ServerPlayer p, Tribe t) {
         List<ContestRules.Guest> guests = guests(p, t);
         if (guests.isEmpty()) return;
-        Contest c = ContestRules.tribe(guests, Weapons.book(p.server, p.getUUID()).known(), p.getRandom().nextLong());
+        Contest c = ContestRules.tribe(guests, Weapons.fits(Forms.genome(p)), Weapons.book(p.server, p.getUUID()).known(), p.getRandom().nextLong());
         ContestsData.get(p.server).update(x -> x.announced(p.getUUID(), c));
         send(p);
         Notify.event(p, "tribe", "contest.announced", prize(c));
@@ -255,9 +255,10 @@ public final class Championships {
         c.setCustomName(Component.literal(f.name()).withStyle(ChatFormatting.GOLD));
         c.setCustomNameVisible(true);
         // Those who are any good carry a weapon of their own. How strong they are is their grade's all the same.
-        if (f.grade() > 1 && Weapons.hasArms(Optional.of(body))) {
+        if (f.grade() > 1 && !Weapons.fits(Optional.of(body)).isEmpty()) {
             Random random = new Random(s.contest.seed() + s.round);
-            c.showWeaponOnly(CarvingRules.prize(f.grade() > 2 ? 2 : 1, java.util.Set.of(), random));
+            List<dev.primordia.core.weapon.Piece.Family> fits = List.copyOf(Weapons.fits(Optional.of(body)));
+            c.showWeaponOnly(CarvingRules.prize(fits.get(random.nextInt(fits.size())), f.grade() > 2 ? 2 : 1, java.util.Set.of(), random));
         }
         return c;
     }

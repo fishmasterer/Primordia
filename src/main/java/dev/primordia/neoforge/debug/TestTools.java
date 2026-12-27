@@ -121,6 +121,7 @@ public final class TestTools {
             new String[]{"test badge <badge|all> [tier]", "earn a badge (tier 1 to 3)"},
             new String[]{"test boss <boss>", "alpha, giant, or any apex by where it lives"},
             new String[]{"test raid <nest|tribe|prowlers|town>", "that raid comes now"},
+            new String[]{"test roam <lord|robbers|scores>", "the nearest city's lord sets out before you, robbers hide by its road, or what the nearest lord weighs"},
             new String[]{"test war <empire>", "go to war with an empire and meet its war party now"},
             new String[]{"test land <planet> <star>", "land on a star's generated planet, by its number and the star's name or number"},
             new String[]{"test star <star>", "take the ship you pilot to a star"},
@@ -279,6 +280,7 @@ public final class TestTools {
                 .then(word("clocks", s -> List.of("full", "empty"), TestTools::clocks))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
+                .then(word("roam", s -> CivTests.ROAMS, CivTests::roam))
                 .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))
                 .then(word("war", s -> SpaceTests.empires(s.getServer()).keySet(), SpaceTests::war))
                 .then(Commands.literal("land").then(land))
@@ -492,7 +494,7 @@ public final class TestTools {
     public static String elements(ServerPlayer p) {
         String nest = nest(p, 3);
         if (nest.startsWith(SpaceTests.NO)) return nest;
-        for (String part : List.of("gill_slits", "lung_sac", "slime_skin", "eyes_lidded", "lure_light", "fin_side", "antennae"))
+        for (String part : List.of("gill_slits", "lung_sac", "slime_skin", "side_line", "eyes_lidded", "lure_light", "fin_side", "antennae"))
             dev.primordia.neoforge.progress.Progression.unlockPart(p, "primordia:" + part);
         Evolution.set(p, Evolution.get(p).addDna(1000));
         return "A Nest beside you, the parts for sea, land and caves, and 1,000 DNA";
