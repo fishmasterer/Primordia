@@ -184,7 +184,7 @@ public final class BattleReplay {
 
     private void body(Graphics2D g, Fighter f, double px) {
         double r = Math.max(5.5, f.body * 0.58 * px) * (f.captain() ? 1.25 : 1), x = f.x * px, z = f.z * px;
-        boolean ran = f.group == null ? f.army.broken : f.group.broken;
+        boolean ran = f.runs() || f.group == null ? f.army.broken : f.group.broken;
         AffineTransform was = g.getTransform();
         g.translate(x, z);
         g.rotate(Math.atan2(f.faceZ, f.faceX));
@@ -326,6 +326,14 @@ public final class BattleReplay {
         return tick / 1200 + ":" + String.format("%02d", tick / 20 % 60);
     }
 
+    static void rgb(byte[] bgr, byte[] rgb) {
+        for (int i = 0; i < bgr.length; i += 3) {
+            rgb[i] = bgr[i + 2];
+            rgb[i + 1] = bgr[i + 1];
+            rgb[i + 2] = bgr[i];
+        }
+    }
+
     /** Writes the battle as raw pictures, one every so many ticks, until a few seconds after its end. */
     static void film(BattleReplay r, OutputStream to, int every, int most) throws IOException {
         BufferedImage img = new BufferedImage(WIDE, HIGH, BufferedImage.TYPE_3BYTE_BGR);
@@ -339,11 +347,7 @@ public final class BattleReplay {
             if (r.battle.over() || r.battle.armies().stream().anyMatch(Army::broken)) after++;
             r.follow(false);
             r.draw(g, clock(r.battle.now()));
-            for (int i = 0; i < data.length; i += 3) {
-                rgb[i] = data[i + 2];
-                rgb[i + 1] = data[i + 1];
-                rgb[i + 2] = data[i];
-            }
+            rgb(data, rgb);
             to.write(rgb);
         }
     }
@@ -379,10 +383,19 @@ public final class BattleReplay {
             new Film("crossing", "Push together meets Hold the crossing", Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.MIXED, Fights.WALL, false, Plan.PUSH_TOGETHER, Plan.HOLD_THE_CROSSING, 1),
     };
 
-    /** {@code out.mp4 all|key [stills.png]}: films to an MP4 a phone plays, or with a third argument makes stills only. */
+    /** Takes raw pictures and makes an MP4 of them. */
+    static Process ffmpeg(String out) throws IOException {
+        return new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", WIDE + "x" + HIGH, "-r", "24", "-i", "-",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+    }
+
+    /** {@code out.mp4 all|key|close [stills.png]}: films to an MP4 a phone plays, or with a third argument makes stills only. */
     public static void main(String[] args) throws Exception {
-        Process ffmpeg = args.length > 2 ? null : new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", WIDE + "x" + HIGH, "-r", "24", "-i", "-",
-                "-c:v", "libx264", "-preset", "fast", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", args[0]).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        if (args[1].equals("close")) {
+            CloseReplay.make(args[0], args.length > 2 ? new File(args[2]) : null);
+            return;
+        }
+        Process ffmpeg = args.length > 2 ? null : ffmpeg(args[0]);
         try (OutputStream to = ffmpeg == null ? OutputStream.nullOutputStream() : new BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20)) {
             for (Film f : FILMS) if (args[1].equals("all") || args[1].equals(f.key)) {
                 BattleSim sim = Fights.of(f.place, new Fights.Side("a", f.blue, 5, 0.5, true, false), new Fights.Side("b", f.red, 5, 0.5, false, f.mob), f.seed);

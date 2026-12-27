@@ -317,7 +317,8 @@ public final class GarrisonGameTests {
             long hurt = ids.stream().filter(id -> Garrisons.hurt(server, at.town.id(), id)).count(), gone = ids.stream().filter(id -> at.role(id).equals("gone")).count();
             helper.assertTrue(hurt + gone > 0, "Some fell: " + hurt + " hurt, " + gone + " gone, learnt " + at.squad(0).squad().xp());
             helper.assertTrue(at.squad(0).squad().xp() > 0, "They learnt from it");
-            helper.assertTrue(Armies.all(server).stream().noneMatch(x -> x.id().equals(army.id()) && x.state() != Party.State.HOME), "Beaten, they go home");
+            helper.assertTrue(Armies.all(server).stream().noneMatch(x -> x.id().equals(army.id()) && x.state() != Party.State.HOME), "Beaten, they go home: " + Armies.all(server).stream().filter(x -> x.id().equals(army.id())).map(x -> x.state().name()).toList()
+                    + ", " + hurt + " hurt, " + gone + " gone, learnt " + at.squad(0).squad().xp());
         }).thenSucceed();
     }
 

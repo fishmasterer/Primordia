@@ -21,6 +21,9 @@ public final class BattleTests {
         orders();
         fallen();
         nerve();
+        blows();
+        ranks();
+        fear();
         fog();
         longBodies();
         herds();
@@ -28,6 +31,7 @@ public final class BattleTests {
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
+        ends(grounds.getLast());
         betterThanAMob(grounds);
         System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
@@ -119,6 +123,64 @@ public final class BattleTests {
         Army lost = s.battle.won().enemy;
         check("the beaten side ran", lost.broken() && lost.fighters().stream().anyMatch(Fighter::away));
         check("before it was all cut down", lost.fighters().stream().filter(Fighter::fallen).count() < lost.fighters().size() * 0.9);
+    }
+
+    /** A blow is wound up before it lands, so it can be seen coming, and a turned one leaves its striker open. */
+    private static void blows() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 11);
+        java.util.Map<Fighter, Integer> since = new java.util.HashMap<>();
+        boolean seen = true, held = true;
+        while (!s.battle.over()) {
+            s.battle.tick();
+            int now = s.battle.now();
+            for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
+                if (f.lands) seen &= now - since.getOrDefault(f, now) >= Melee.BACK - 1;
+                if (f.winding(now) > 0) since.putIfAbsent(f, now);
+                else since.remove(f);
+                held &= !(f.guards(now) && f.winding(now) > 0);
+            }
+            s.act();
+        }
+        check("no blow lands without a wind-up", seen);
+        check("nobody guards and winds up at once", held);
+        double turned = s.guarded / (double) s.blows;
+        check("about a third are turned aside: " + turned, turned > 0.2 && turned < 0.5);
+    }
+
+    /** Nerve goes from one to the next: some run while the rest still hold, some of those come back, and whoever is hurt is relieved. */
+    private static void fear() {
+        int alone = 0, back = 0, relieved = 0, groups = 0;
+        for (int seed = 0; seed < 6; seed++) {
+            BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 20 + seed);
+            java.util.Set<Group> some = new java.util.HashSet<>();
+            while (!s.battle.over()) {
+                s.tick();
+                for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) if (f.runs() && !f.group.broken()) some.add(f.group);
+            }
+            groups += some.size();
+            for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
+                if (f.runs || f.ran) alone++;
+                if (f.ran) back++;
+                if (f.restUntil > 0) relieved++;
+            }
+        }
+        System.out.printf("  in 6 battles %d ran before their group did, %d came back, %d were relieved%n", alone, back, relieved);
+        check("some run while the rest hold", alone > 20 && groups > 12);
+        check("some come back", back > 3);
+        check("the badly hurt are relieved", relieved > 12);
+    }
+
+    /** Whoever falls in the front rank is replaced from behind, and nobody else in it moves. */
+    private static void ranks() {
+        Battle b = Fights.of(LEVEL, side(Fights.WALL, true), side(Fights.WALL, true), 1).battle;
+        Group g = b.armies().get(0).groups().getFirst();
+        List<Fighter> before = List.copyOf(g.standing);
+        int files = g.count() / 2;
+        b.fell(before.get(1), true);
+        boolean same = true;
+        for (int i = 0; i < files; i++) if (i != 1) same &= g.standing.get(i) == before.get(i);
+        check("the front rank keeps its places", same);
+        check("one from behind steps up", before.indexOf(g.standing.get(1)) >= files);
     }
 
     /** An army that hasn't been seen isn't known. */
@@ -226,11 +288,22 @@ public final class BattleTests {
         });
     }
 
+    /** Nobody stays behind a rock for ever: on rough ground too a battle is won and lost. */
+    private static void ends(Ground rough) {
+        AtomicInteger drawn = new AtomicInteger();
+        IntStream.range(0, 48).parallel().forEach(i -> {
+            BattleSim s = Fights.of(rough, side(MIXES[i % 4], true), side(MIXES[(i / 4 + i) % 4], false), 200 + i);
+            while (!s.battle.over()) s.tick();
+            if (s.battle.won() == null) drawn.incrementAndGet();
+        });
+        check("battles on rough ground come to an end: " + drawn + " drawn of 48", drawn.get() <= 1);
+    }
+
     /** What it is all for: the same troops beat as many who each run at the nearest. And it costs next to nothing. */
     private static void betterThanAMob(List<Ground> grounds) {
         AtomicInteger won = new AtomicInteger();
         long[] time = new long[2];
-        double[] stood = new double[2];
+        double[] stood = new double[4];
         int n = grounds.size() * MIXES.length * 2;
         IntStream.range(0, n).parallel().forEach(i -> {
             String mix = MIXES[i % 4];
@@ -242,6 +315,9 @@ public final class BattleTests {
                 for (Army a : s.battle.armies()) for (Group g : a.groups()) if (g.broken() && broke.add(g) && !a.broken()) synchronized (stood) {
                     stood[0] += g.count() / (double) g.came();
                     stood[1]++;
+                    if (a.timed) continue;
+                    stood[2] += g.members().stream().filter(Fighter::fallen).count() / (double) g.came();
+                    stood[3]++;
                 }
             }
             if (s.battle.won() != null && s.battle.won().id == 0) won.incrementAndGet();
@@ -252,6 +328,8 @@ public final class BattleTests {
         });
         System.out.printf("  beat a mob in %d of %d, %.3f ms a tick for 48 a side%n", won.get(), n, time[0] / 1e6 / time[1]);
         System.out.printf("  a group that breaks has %.0f%% of it standing%n", 100 * stood[0] / stood[1]);
+        System.out.printf("  and %.0f%% of it fallen%n", 100 * stood[2] / stood[3]);
+        check("groups break before most have fallen", stood[2] / stood[3] < 0.6);
         check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);

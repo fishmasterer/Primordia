@@ -21,6 +21,8 @@ public final class Fighter {
     public double x, z, faceX, faceZ, health;
     /** Knocked down until this tick. */
     public int downUntil;
+    /** A player's own body: it moves, strikes and guards as they like. */
+    public boolean played;
 
     // ---- what it wants: read from outside
     /** Where to walk, as a direction, and how fast beside its walk; 0 to stand. */
@@ -32,6 +34,8 @@ public final class Fighter {
     /** Whom to strike when it can reach them, or to shoot at when {@link #shoots}; null for nobody. */
     public Fighter foe;
     public boolean shoots;
+    /** Its blow lands on {@link #foe} this tick: see {@link Battle#land}. */
+    public boolean lands;
 
     // ---- what the battle keeps of it
     boolean fallen, away;
@@ -39,6 +43,18 @@ public final class Fighter {
     /** Blocks it has run in one direction: what a charge gains from. */
     double run;
     double lastX, lastZ, placeX, placeZ;
+    /** Kept by {@link Melee}: when its blow lands (-1 for none), when it may begin another, until when it is open, guards, or may hit back at once. */
+    int landsAt = -1, windFrom, readyAt, openUntil, guardFrom, guardUntil, answerUntil, waits;
+    Fighter guardFor;
+    /** Kept by {@link Fear}: whether it runs by itself, and whether it did before. */
+    double nerve = 100;
+    boolean breaking, runs, ran;
+    /** Where it was when last looked at, and until when and which way it goes round what it is stuck on. */
+    double wasX, wasZ, asideX, asideZ;
+    int lookedAt = -10_000, asideUntil;
+    int ranAt, saw, sawFrom = -10_000;
+    /** Sent to the rear to get its breath back until then. */
+    int restUntil;
 
     Fighter(int id, Army army, Troop.Role role, int tier, double whole, double damage, double speed, double reach, double body, double deep) {
         this.id = id;
@@ -78,6 +94,35 @@ public final class Fighter {
         return away;
     }
 
+    /** How far it has wound up its blow, 0 to 1; 0 when it isn't. */
+    public double winding(int now) {
+        return landsAt < 0 ? 0 : Math.max(0.01, Math.min(1, (now - windFrom) / (double) Math.max(1, landsAt - windFrom)));
+    }
+
+    /** Ticks until its blow lands, or -1. */
+    public int landsIn(int now) {
+        return landsAt < 0 ? -1 : landsAt - now;
+    }
+
+    /** Whether its guard is up. */
+    public boolean guards(int now) {
+        return now >= guardFrom && now < guardUntil;
+    }
+
+    /** Whether it is off its balance after a blow that came to nothing. */
+    public boolean open(int now) {
+        return now < openUntil;
+    }
+
+    /** Whether it lost its nerve while its group still stands. */
+    public boolean runs() {
+        return runs;
+    }
+
+    boolean hurt() {
+        return health < whole * 0.4;
+    }
+
     public Group group() {
         return group;
     }
@@ -97,11 +142,6 @@ public final class Fighter {
     /** Blocks it has run straight, for {@link Blows}. */
     public double run() {
         return run;
-    }
-
-    /** Its run is spent: call it once a charge has struck home or been stopped, or the next blow counts as a charge too. */
-    public void spend() {
-        run = 0;
     }
 
     /** Whether it can strike someone from where it stands. */

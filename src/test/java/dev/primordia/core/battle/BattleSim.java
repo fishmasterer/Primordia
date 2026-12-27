@@ -1,7 +1,5 @@
 package dev.primordia.core.battle;
 
-import dev.primordia.core.civ.war.Troop;
-
 import java.util.SplittableRandom;
 
 /**
@@ -12,8 +10,8 @@ public final class BattleSim {
     /** A body like a middling creature's: health, blow, blocks a tick at a walk, reach and width. */
     public static final Battle.Body BODY = new Battle.Body(20, 2.4, 0.11, 1.5, 0.9);
     public static final Battle.Body LEADER = new Battle.Body(70, 4, 0.13, 1.8, 1.3);
-    /** Ticks between blows, between shots, and that a shot's mark is drawn for. */
-    private static final int BLOW = 30, SHOT = 60;
+    /** Ticks between shots, and that a shot's mark is drawn for. */
+    private static final int SHOT = 60;
 
     /** A shot in the air, for the replay. */
     public record Shot(int tick, double x, double z, double tx, double tz, boolean hit) {}
@@ -25,7 +23,9 @@ public final class BattleSim {
     private final java.util.List<Fighter> all = new java.util.ArrayList<>();
     /** Nanoseconds spent in the battle's own minds. */
     public long minds, worst;
-    public int blows, flanks;
+    public int blows, flanks, guarded;
+    /** When each was last hit, and last turned a blow aside, for the replay. */
+    final java.util.Map<Fighter, Integer> hitAt = new java.util.HashMap<>(), turnedAt = new java.util.HashMap<>();
     /** Damage dealt, by side and sort of troop. */
     public final java.util.Map<String, Double> dealt = new java.util.TreeMap<>();
 
@@ -42,9 +42,18 @@ public final class BattleSim {
         long took = System.nanoTime() - from;
         minds += took;
         if (battle.now() > 200) worst = Math.max(worst, took);
+        act();
+    }
+
+    /** Does what everyone wants now. */
+    void act() {
         move();
         int start = luck.nextInt(all.size()); // nobody always strikes first
-        for (int i = 0; i < all.size(); i++) strike(all.get((start + i) % all.size()));
+        for (int i = 0; i < all.size(); i++) {
+            Fighter f = all.get((start + i) % all.size());
+            shoot(f);
+            blow(f);
+        }
     }
 
     private void move() {
@@ -69,41 +78,46 @@ public final class BattleSim {
         }
     }
 
-    private void strike(Fighter f) {
+    private void shoot(Fighter f) {
         int now = battle.now();
-        if (!f.up() || f.foe == null || !f.foe.up() || now < f.downUntil || now < ready[f.id]) return;
+        if (!f.up() || !f.shoots || f.foe == null || !f.foe.up() || now < f.downUntil || now < ready[f.id]) return;
         Fighter to = f.foe;
         double d = f.off(to);
-        if (f.shoots) {
-            ready[f.id] = now + SHOT + luck.nextInt(20);
-            battle.loosed(f);
-            double chance = (0.8 - 0.012 * d) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
-            boolean hit = luck.nextDouble() < chance;
-            double off = hit ? 0 : 2.5;
-            shots.add(new Shot(now, f.x, f.z, to.x + (luck.nextDouble() - 0.5) * off, to.z + (luck.nextDouble() - 0.5) * off, hit));
-            if (hit) hurt(f, to, f.damage * Blows.shot(f, to, battle.ground), true);
-            return;
-        }
-        if (!f.reaches(to)) return;
-        double run = f.run();
-        ready[f.id] = now + BLOW + luck.nextInt(8);
+        ready[f.id] = now + SHOT + luck.nextInt(20);
+        battle.loosed(f);
+        double chance = (0.8 - 0.012 * d) * (to.group != null && to.group.shape() == Shape.LOOSE ? Blows.LOOSE : 1);
+        boolean hit = luck.nextDouble() < chance;
+        double off = hit ? 0 : 2.5;
+        shots.add(new Shot(now, f.x, f.z, to.x + (luck.nextDouble() - 0.5) * off, to.z + (luck.nextDouble() - 0.5) * off, hit));
+        if (hit) hurt(f, to, f.damage * Blows.shot(f, to, battle.ground), true);
+    }
+
+    private void blow(Fighter f) {
+        if (!f.lands || !f.up() || !f.foe.up()) return;
+        int now = battle.now();
+        Fighter to = f.foe;
         blows++;
-        boolean front = Blows.front(to, f.x, f.z), charge = f.has(Troop.Trait.FAST) && run >= Blows.RUN_LEAST;
-        if (!front) flanks++;
-        if (charge && Blows.stops(to, f)) { // it runs onto the spikes
-            f.downUntil = now + 20;
-            f.spend();
-            hurt(to, f, to.damage * 1.5, false);
-            return;
+        if (!Blows.front(to, f.x, f.z)) flanks++;
+        Battle.Blow blow = battle.land(f);
+        switch (blow.met()) {
+            case GUARDED -> {
+                guarded++;
+                turnedAt.put(to, now);
+            }
+            case STOPPED -> {
+                f.downUntil = now + 20;
+                hurt(to, f, to.damage * blow.times(), false);
+            }
+            case HIT -> {
+                if (blow.knocks()) to.downUntil = now + 30;
+                hurt(f, to, f.damage * blow.times(), false);
+            }
         }
-        if (front && now >= to.downUntil && luck.nextDouble() < 0.25 + 0.05 * to.tier + (to.group != null && to.group.stance == Group.Stance.HOLD ? 0.15 : to.group != null && to.group.stance == Group.Stance.WALK ? 0.1 : 0)) return; // dodged or braced for
-        if (charge && Blows.knocks(f, run)) to.downUntil = now + 30;
-        f.spend();
-        hurt(f, to, f.damage * Blows.blow(f, to, run) * (0.8 + 0.4 * luck.nextDouble()), false);
     }
 
     private void hurt(Fighter by, Fighter to, double damage, boolean shot) {
         to.health -= damage;
+        hitAt.put(to, battle.now());
         if (by.group != null) dealt.merge(by.army.id + " " + by.group.type + (shot ? " shots" : ""), damage, Double::sum);
         battle.struck(by, to, damage, shot);
         if (to.health <= 0) battle.fell(to, luck.nextDouble() < 0.5);

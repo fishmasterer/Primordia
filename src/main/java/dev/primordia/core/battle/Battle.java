@@ -23,7 +23,11 @@ public final class Battle {
     private static final double LEADER = 20, CAPTAIN = 15, FEAR = 10, HEART = 10;
     private static final double NEAR = 24;
     /** Nerve lost for each hundredth of its health a group loses (at 1, half of those who came still stand when it breaks: BattleTests measures it), and by how much more when struck where it isn't looking. */
-    private static final double HURT = 1, BEHIND = 2;
+    private static final double HURT = 0.75, BEHIND = 1.6;
+    /** A group breaks when one runs and no more than this share of those who came are left in their places. */
+    private static final double LEFT = 0.4;
+    /** Ticks without a blow or a shot after which a beaten army has got away, wherever its last ones are. */
+    private static final int QUIET = 1200;
     /** Nerve a broken group has to be back at to stand again, once. */
     private static final double RALLY = 30;
 
@@ -33,6 +37,8 @@ public final class Battle {
     private final List<Drill> drills = new ArrayList<>();
     private final List<GroupMind> minds = new ArrayList<>();
     private final SoldierMind soldier = new SoldierMind(this);
+    private final Melee melee;
+    private final Fear fear;
     private final List<Note> notes = new ArrayList<>();
     private final SplittableRandom luck;
     private int now, lastBlow, foundAt = -1, met = -1, nextFighter, nextGroup;
@@ -46,6 +52,8 @@ public final class Battle {
         this.ground = ground;
         this.size = size;
         this.luck = new SplittableRandom(seed);
+        melee = new Melee(this, new SplittableRandom(seed ^ 0x3e1ee));
+        fear = new Fear(this, new SplittableRandom(seed ^ 0xfea4));
     }
 
     // ---- setting up --------------------------------------------------------------------------------------------
@@ -91,6 +99,7 @@ public final class Battle {
                     body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
             f.group = g;
             f.captain = led;
+            f.nerve = fear.start(f);
             g.all.add(f);
             g.standing.add(f);
             a.fighters.add(f);
@@ -164,7 +173,11 @@ public final class Battle {
             for (Army a : armies) for (Fighter f : a.fighters) f.foes = 0;
             for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && f.foe != null && !f.shoots) f.foe.foes++;
         }
-        for (Army a : armies) for (Fighter f : a.fighters) if (f.up()) soldier.tick(f, now);
+        for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && !f.played) {
+            soldier.tick(f, now);
+            melee.tick(f, now);
+        }
+        if (now % 4 == 0) fear.tick();
         apart();
         if (now % 20 == 0) nerves();
         edges();
@@ -195,6 +208,32 @@ public final class Battle {
         }
     }
 
+    /** How a blow is met. */
+    public enum Met {
+        /** It lands. */ HIT,
+        /** It is turned aside. */ GUARDED,
+        /** The striker ran onto one who stood braced: it goes down, and takes the blow itself. */ STOPPED
+    }
+
+    /** What comes of a blow: what the damage is multiplied by (the one who was struck at deals it when it is stopped), and whether it knocks down. */
+    public record Blow(Met met, double times, boolean knocks) {}
+
+    /** A blow lands now, where {@link Fighter#lands} says so. Whoever moves the bodies deals the damage, and tells {@link #struck}. */
+    public Blow land(Fighter by) {
+        return melee.land(by, by.foe, now);
+    }
+
+    /** A blow came to nothing for a reason of the game's own: a player's shield, a parry, a step aside. */
+    public void foiled(Fighter by) {
+        melee.open(by, now);
+    }
+
+    /** One of a group ran by itself. */
+    void ran(Group g, double cost) {
+        lose(g, cost);
+        if (g.count() <= g.came() * LEFT && !g.broken) breaks(g); // too few by its banner for the rest to stay
+    }
+
     /** Someone was hit: for so much of its health, from the front or not. Its health is set by whoever moves the bodies. */
     public void struck(Fighter by, Fighter to, double damage, boolean shot) {
         lastBlow = now;
@@ -206,7 +245,8 @@ public final class Battle {
         if (shot) shotAt.put(g, now);
         else g.lastHit = now;
         // A group breaks with about half of it still standing, and sooner when it is hit where it isn't looking.
-        lose(g, 100 * HURT * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : BEHIND));
+        fear.hit(by, to, damage);
+        lose(g, 100 * (g.army.timed ? 1 : HURT) * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : BEHIND));
     }
 
     private final java.util.Map<Group, Integer> shotAt = new java.util.HashMap<>();
@@ -226,6 +266,7 @@ public final class Battle {
     public void fell(Fighter f, boolean knockedOut) {
         if (!f.up()) return;
         f.fallen = true;
+        f.lands = false;
         f.foe = null;
         Army a = f.army;
         if (f == a.leader) {
@@ -235,7 +276,8 @@ public final class Battle {
             return;
         }
         Group g = f.group;
-        g.standing.remove(f);
+        g.leaves(f);
+        fear.fell(f);
         if (f.captain) {
             notes.add(new Note(now, a, g, "captain", "Captain down"));
             lose(g, CAPTAIN);
@@ -306,6 +348,11 @@ public final class Battle {
         }
         if (now > 100 && !over) {
             boolean a = left(armies.get(0)), b = left(armies.get(1));
+            // Beaten, and nobody has caught up with the last of them for a while: they have got away.
+            if (a && b && armies.get(0).broken != armies.get(1).broken && now - lastBlow > QUIET) {
+                a = !armies.get(0).broken;
+                b = !a;
+            }
             if (!a || !b) {
                 over = true;
                 won = a ? armies.get(0) : b ? armies.get(1) : null;
@@ -320,7 +367,7 @@ public final class Battle {
 
     /** Whether one is on its way off the field, running or by its commander's plan. */
     static boolean leaves(Fighter f) {
-        return f.army.commander.plan() == Plan.LEAVE_TOGETHER || (f.group == null ? f.army.broken : f.group.broken);
+        return f.army.commander.plan() == Plan.LEAVE_TOGETHER || f.runs || (f.group == null ? f.army.broken : f.group.broken);
     }
 
     /** Whoever runs, or leaves with its army, over its own edge has got away. */
