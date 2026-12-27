@@ -188,12 +188,12 @@ public final class SeaLifeGameTests {
     public static void aDorsalFinLooksAStepBigger(GameTestHelper helper) {
         pool(helper, 5);
         ServerPlayer p = spawnling(helper);
-        grow(p, 3);
-        helper.assertTrue(TidePool.seenStep(p) == 3 && Kind.HUNTER.chases(3, TidePool.seenStep(p)), "Plain step 3 is still hunted");
+        grow(p, 1);
+        helper.assertTrue(TidePool.seenStep(p) == 1 && Kind.HUNTER.chases(1, TidePool.seenStep(p)), "Plain step 1 is still hunted");
         wear(p, "primordia:fin_dorsal");
-        helper.assertTrue(TidePool.seenStep(p) == 4, "Seen as step 4: " + TidePool.seenStep(p));
+        helper.assertTrue(TidePool.seenStep(p) == 2, "Seen as step 2: " + TidePool.seenStep(p));
         MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5));
-        helper.assertFalse(needle.doHurtTarget(p), "A Needlemaw won't bite a finned step 3");
+        helper.assertFalse(needle.doHurtTarget(p), "A Needlemaw won't bite a finned step 1");
         done(helper, p);
     }
 
@@ -298,7 +298,7 @@ public final class SeaLifeGameTests {
         int size = 44;
         pool(helper, size);
         ServerPlayer p = spawnling(helper);
-        grow(p, 2);
+        grow(p, 1);
         p.moveTo(helper.absoluteVec(new Vec3(size / 2.0, 1.5, size / 2.0)));
         Vec3 c = null;
         for (int i = 0; i < 40 && (c == null || FeedingSpot.kind(p) != dev.primordia.core.tidepool.FeedingSpots.Kind.BLOOM); i++) {
@@ -336,5 +336,149 @@ public final class SeaLifeGameTests {
             drain(helper, size);
             done(helper, p);
         }
+    }
+
+    /** A mock player's own click: an uncharged swing, as a player who clicks fast makes. */
+    private static void click(ServerPlayer p, MicroSwimmer m) {
+        m.invulnerableTime = 0;
+        p.attack(m);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aHatchlingsBiteLandsInFull(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)));
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(3.5, 1.5, 2.5));
+        needle.setNoAi(true);
+        click(p, needle);
+        helper.assertTrue(Math.abs(needle.getMaxHealth() - needle.getHealth() - TidePoolRules.bite(0)) < 0.01f, "A bare bite is its size: " + needle.getHealth());
+        grow(p, 4);
+        needle.setHealth(needle.getMaxHealth());
+        click(p, needle);
+        helper.assertTrue(Math.abs(needle.getMaxHealth() - needle.getHealth() - TidePoolRules.bite(4)) < 0.01f, "And grows with it: " + needle.getHealth());
+        // A weapon in hand adds nothing to it, and thorns are not a bite.
+        grow(p, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+        needle.setHealth(needle.getMaxHealth());
+        needle.invulnerableTime = 0;
+        needle.hurt(p.damageSources().playerAttack(p), 8);
+        helper.assertTrue(Math.abs(needle.getMaxHealth() - needle.getHealth() - TidePoolRules.bite(0)) < 0.01f, "Capped with a sword: " + needle.getHealth());
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aBittenSwimmerFlinchesButAnApexDoesNot(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        grow(p, 4);
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)));
+        MicroSwimmer jaw = micro(helper, Kind.LURKJAW, new Vec3(3.5, 1.5, 2.5)), gulper = micro(helper, Kind.GULPER, new Vec3(2.5, 1.5, 4.0));
+        jaw.setNoAi(true);
+        gulper.setNoAi(true);
+        jaw.hurt(p.damageSources().thorns(p), 1);
+        helper.assertFalse(jaw.isFlinching(), "Thorns are not a bite");
+        click(p, jaw);
+        click(p, gulper);
+        helper.assertTrue(jaw.isFlinching() && !jaw.doHurtTarget(p), "Bitten, it can't bite back");
+        helper.assertFalse(gulper.isFlinching(), "The Gulper doesn't care");
+        helper.runAfterDelay(dev.primordia.core.tidepool.SwimHunting.FLINCH_TICKS + 2, () -> {
+            helper.assertFalse(jaw.isFlinching(), "Over after half a second");
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void swimmersAreEasyToAimAtButNotMatesOrTheOldOne(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer fry = micro(helper, Kind.GRAZER, new Vec3(3.5, 1.5, 3.5));
+        helper.assertTrue(Math.abs(fry.getPickRadius() - dev.primordia.core.tidepool.SwimHunting.AIM) < 1e-4f, "A wider target: " + fry.getPickRadius());
+        MicroSwimmer mate = MicroSwimmer.createMate(helper.getLevel(), helper.absoluteVec(new Vec3(2.5, 1.5, 3.5)),
+                dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow(), p);
+        helper.assertTrue(mate.getPickRadius() == 0 && MicroSwimmer.create(helper.getLevel(), p.position(), Kind.OLD_ONE).getPickRadius() == 0, "Not a mate or the Old One");
+        helper.assertTrue(Math.abs(p.entityInteractionRange() - 2) < 1e-6, "Bites from 2 blocks: " + p.entityInteractionRange());
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life", timeoutTicks = 300)
+    public static void onlyOneSwimmerChasesAHatchling(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = TestPlayers.survival(helper); // hunters give up on a mock player, who says it is in creative
+        p.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        helper.assertTrue(TidePool.startInSea(p, helper.absolutePos(NEST)), "Sea start by a pool");
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)));
+        java.util.List<MicroSwimmer> pack = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) pack.add(micro(helper, i % 2 == 0 ? Kind.HUNTER : Kind.DRIFTJAW, new Vec3(1.5 + i, 1.5, 1.5)));
+        int[] most = {0};
+        long[] letGo = {-1};
+        helper.onEachTick(() -> {
+            p.setHealth(p.getMaxHealth());
+            most[0] = Math.max(most[0], (int) pack.stream().filter(m -> m.getTarget() == p).count());
+            if (letGo[0] >= 0 && helper.getTick() - letGo[0] < dev.primordia.core.tidepool.SwimHunting.REST_TICKS - 2)
+                helper.assertTrue(pack.stream().noneMatch(m -> m.getTarget() == p), "Nothing new for 6 seconds");
+        });
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(most[0] == 1, "One chaser, no more: " + most[0]);
+            MicroSwimmer chaser = pack.stream().filter(m -> m.getTarget() == p).findFirst().orElse(null);
+            helper.assertTrue(chaser != null, "Still chased");
+            chaser.kill();
+            letGo[0] = helper.getTick();
+        });
+        helper.runAfterDelay(260, () -> {
+            helper.assertTrue(most[0] == 1, "Still one at a time: " + most[0]);
+            pack.forEach(MicroSwimmer::discard);
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void swimmingIntoPreyBitesIt(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)), 0, 0); // it looks along +z
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.4, 2.8));
+        needle.setNoAi(true);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Drifting into it is no bite");
+        p.setSprinting(true);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == needle, "Sprinting into it is");
+        float strike = TidePoolRules.bite(0) * dev.primordia.core.tidepool.SwimHunting.STRIKE;
+        helper.assertTrue(Math.abs(needle.getMaxHealth() - needle.getHealth() - strike) < 0.01f, "And it is a strike: " + needle.getHealth());
+        helper.assertTrue(needle.isFlinching() && p.isSprinting(), "It flinches, and the charge goes on");
+        needle.invulnerableTime = 0;
+        helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Not twice at once");
+        helper.runAfterDelay(dev.primordia.core.tidepool.SwimHunting.MOUTH_TICKS + 1, () -> {
+            p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)), 180, 0);
+            p.setSprinting(true);
+            needle.moveTo(helper.absoluteVec(new Vec3(2.5, 1.4, 2.8)));
+            helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Not with its tail");
+            needle.discard();
+            p.setYRot(0);
+            MicroSwimmer mate = MicroSwimmer.createMate(helper.getLevel(), helper.absoluteVec(new Vec3(2.5, 1.4, 2.8)),
+                    dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow(), p);
+            helper.getLevel().addFreshEntity(mate);
+            helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Never a mate");
+            mate.discard();
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void outgrownHuntersFleeOnAStepUp(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(1.5, 1.5, 1.5)));
+        grow(p, 1);
+        TidePool.set(p, TidePool.data(p).withGrowth(TidePoolRules.growthFor(2) - 1));
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5)), ring = micro(helper, Kind.RINGFIN, new Vec3(3.5, 1.5, 1.5));
+        double before = needle.distanceTo(p);
+        dev.primordia.neoforge.tidepool.DriftFood.growBy(p, 2, false);
+        helper.assertTrue(TidePool.data(p).step() == 2, "Grown to step 2");
+        helper.assertTrue(needle.isScared() && needle.isWary() && needle.getTarget() == null, "The Needlemaw is outgrown");
+        helper.assertFalse(ring.isScared(), "The Ringfin isn't yet");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(needle.distanceTo(p) > before + 0.8, "It swims off: " + before + " to " + needle.distanceTo(p));
+            done(helper, p);
+        });
     }
 }

@@ -14,10 +14,23 @@ public final class TidePoolRules {
     /** Growth steps from hatchling to full size. */
     public static final int STEPS = 5;
     /**
-     * Growth needed to finish each step, in order. 750 in all, about 125 plant or 190 meat morsels: with food always near (0.16 sea
-     * life) that is a 15 to 20 minute run, like Spore's cell stage.
+     * Growth needed to finish each step, in order. 600 in all, about 100 plant or 150 meat morsels: with food always near (0.16 sea
+     * life) that is a 12 to 16 minute run, like Spore's cell stage.
      */
-    private static final int[] GROWTH_PER_STEP = {60, 90, 135, 195, 270};
+    private static final int[] GROWTH_PER_STEP = {60, 90, 120, 150, 180};
+    /** What each step took up to save version 1 (750 in all), to read an old save by ({@link #fromOldGrowth}). Never edit. */
+    private static final int[] OLD_GROWTH_PER_STEP = {60, 90, 135, 195, 270};
+
+    /** Growth saved under the old steps, as the same step and the same share of the way to the next one. */
+    public static int fromOldGrowth(int old) {
+        int lo = 0;
+        for (int s = 0; s < STEPS; s++) {
+            int need = OLD_GROWTH_PER_STEP[s];
+            if (old < lo + need) return growthFor(s) + Math.max(0, old - lo) * GROWTH_PER_STEP[s] / need;
+            lo += need;
+        }
+        return fullGrowth();
+    }
     /** Body height in blocks at each step, from hatchling (0) to full size ({@link #STEPS}). Ends where land bodies start. */
     private static final double[] HEIGHT = {0.18, 0.24, 0.30, 0.36, 0.43, 0.50};
     /** DNA for reaching each step (1 to 5). */
@@ -29,7 +42,7 @@ public final class TidePoolRules {
      * Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). A plant
      * bit is worth more because it comes one at a time, while a kill drops 2 to 8 meat at once: at 4 each a plant
      * eater needed about 190 bits against a meat eater's 40 to 60 kills (0.16.0 playtest: 216 plants to full size).
-     * At 6, a plant eater needs about 125.
+     * At 6, a plant eater needs about 100.
      */
     public static final int PLANT_GROWTH = 6, MEAT_GROWTH = 4;
     /** DNA from one morsel: none since 0.16 (growth steps and kills pay instead), so plentiful food is no DNA farm. */
@@ -168,6 +181,17 @@ public final class TidePoolRules {
         return height(step) / 1.8;
     }
 
+    /**
+     * A Spawnling's bite in half-hearts at a step, whatever it holds. Every melee bite lands this in full: a strike
+     * ({@link SwimHunting#STRIKE}) kills a Glimmerfry in one bite and a Needlemaw in two, from hatching on.
+     */
+    public static float bite(int step) {
+        return 2.0f + 0.5f * Math.max(0, Math.min(STEPS, step));
+    }
+
+    /** What a Spawnling's body takes off a player's 3 blocks of reach to creatures: it bites from 2 blocks. */
+    public static final double REACH = -1.0;
+
     /** Hitbox width at a step: a swimmer is about as wide as it is tall. */
     public static double width(int step) {
         return height(step) * 0.9;
@@ -189,7 +213,7 @@ public final class TidePoolRules {
 
     /**
      * DNA a whole Tide Pool run pays: morsels (nothing since 0.16, food is everywhere), every step and crawling out,
-     * 210 in all. Kills add their hunt DNA on top, so a 15 to 20 minute run pays about 250 to 320, against 100 to 230
+     * 210 in all. Kills add their hunt DNA on top, so a 12 to 16 minute run pays about 250 to 320, against 100 to 230
      * for the same time on land (ROADMAP balance target of 400 to 700 an hour); the extra is the sea start's head start.
      */
     public static int expectedDna(int plantMorsels, int meatMorsels) {

@@ -20,9 +20,9 @@ public final class RivalSpoils {
     /** The huts a rival of this diet knows, in order. Never a Den: room for members is a win's own prize. */
     static List<HutKind> crafts(Diet diet) {
         return switch (diet) {
-            case CARNIVORE -> List.of(HutKind.RACK_AXE, HutKind.RACK_SPEAR, HutKind.RACK_CLUB, HutKind.WATCH_POST);
-            case HERBIVORE -> List.of(HutKind.LARDER, HutKind.MENDER, HutKind.DRUM_CIRCLE, HutKind.RACK_CLUB);
-            case OMNIVORE -> List.of(HutKind.DRUM_CIRCLE, HutKind.RACK_SPEAR, HutKind.MENDER, HutKind.LARDER);
+            case CARNIVORE -> List.of(HutKind.ARMOURY, HutKind.WATCH_POST);
+            case HERBIVORE -> List.of(HutKind.LARDER, HutKind.MENDER, HutKind.DRUM_CIRCLE, HutKind.ARMOURY);
+            case OMNIVORE -> List.of(HutKind.DRUM_CIRCLE, HutKind.ARMOURY, HutKind.MENDER, HutKind.LARDER);
             case NONE -> List.of(HutKind.MENDER, HutKind.DRUM_CIRCLE, HutKind.WATCH_POST);
         };
     }
@@ -38,7 +38,7 @@ public final class RivalSpoils {
             HutKind k = own.get((from + i) % own.size());
             if (room.test(k)) return Optional.of(k);
         }
-        for (HutKind k : HutKind.values()) if (k != HutKind.DEN && room.test(k)) return Optional.of(k);
+        for (HutKind k : HutKind.PLANNED) if (k != HutKind.DEN && room.test(k)) return Optional.of(k);
         return Optional.empty();
     }
 

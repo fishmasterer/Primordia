@@ -4,25 +4,53 @@ Spore's tribal stage gives a village twelve tool huts. Primordia's huts already 
 the pen and the drums; brief T adds the rest. Part T-a: the three weapons, the chief's staff, the alarm drum and Show.
 Part T-b: the instrument stands, fishing, the firepit and the food pile.
 
-## Weapons: Club Rack, Axe Rack, Spear Rack
+## Weapons: the Armoury
 
-Three small huts, one of each per tribe, staked from the Huts tab and raised by builders like any hut (30 food each).
-Code: `core/tribe/Weapon`, `TribeGear`, `HutKind.RACK_*`, `neoforge/tribe/TribeTools`.
+One hut (90 food) holds the club, the axe and the spear, and the designs the chief hangs for them (Tribe plan, step 6). It
+took the place of three racks, one for each weapon. Code: `core/tribe/Weapon`, `KinBlows`, `TribeGear`,
+`HutKind.ARMOURY`, `neoforge/tribe/TribeTools`, `KinFight`.
 
-| Weapon | Spore's | Ours |
+| Weapon | In the hand | What only it does |
 | --- | --- | --- |
-| Club | best against buildings | +10% attack; a blow on a rival's Totem counts 2 |
-| Hand Axe | best in a close fight | +20% attack |
-| War Spear | ranged | +15% attack (the Watch Post spear's old bonus); thrown at 3.5 to 10 blocks every 2.5 s |
+| Club | +10% attack | Every third hit on one target stuns it for 1 s (0.4 s for a chief, an alpha or anything greater), at most once every 6 s. A blow on a rival's Totem counts 2 |
+| Axe | +20% attack | Each swing goes on into the nearest other foe within 2.5 blocks in front, for half. Passes 3 armour |
+| Spear | +5% attack | Thrown at 3.5 to 10 blocks for 80%, every 2.5 s. Set against a charge: a foe that runs at its holder is hit for double as it comes in reach and stops for 0.5 s, once every 8 s |
 
-- Who takes one: hunters and guards (a rack set for anyone arms guards too, so they gain its attack). A rack is set by the chief using it with an empty hand: anyone, hunters only, or
-  guards only. A member takes the nearest rack set for its job, else the nearest rack set for anyone.
+- None of this ever happens to a player: stuns, sweeps and set spears are for creatures.
+- Hunters take spears and guards axes until the chief picks otherwise: the button on the Jobs tab, or using the Armoury
+  with an empty hand, which goes through the pairs. With the pick missing, a job takes the hardest hitter there is.
+- **Designs.** Used with an empty hand while the chief wears a weapon they crafted, the Armoury takes its design: a
+  cutting blade makes an axe, a piercing one a spear, a blunt one a club. Kin who carry that kind show the design (if
+  they have arms) and hit harder by half of what the design gives a companion, at most 10%. The weapon stays the chief's.
 - A member with a weapon who follows the chief hacks at a rival's Totem it stands next to (chief within 16 blocks),
   only while the tribe means to attack that rival: it is hostile, one of its guards has fallen, or the chief struck
   one of its members in the last 30 seconds. A camp visited with a gift is never touched.
   The Totem falls after 24 points of blows (axe and spear 1, club 2). Only the rival's own player tribe can do this.
-- Tribes saved before the racks that had a Watch Post own a spear rack that needs no building (save `tribe_work` v3),
-  so their hunters hit exactly as hard as before. The guard's shield stays at the Watch Post.
+
+## Guards and healers in a fight
+
+- The guard's shield (Watch Post) gives 4 armour. Under Defend, guards stand in a line, two blocks apart: where the chief
+  stood when they gave the order and looking the way they looked, or before the Totem on the side the foe comes from. In
+  the line a guard takes 40% less from the front, and foes within 6 blocks that are after anyone on its side turn on it.
+- A healer within 8 blocks of a fallen member picks it up, whatever the order, and carries it at 70% of its pace. In the
+  Mender's Hut it stands again after 20 s with 40% of its health; without one, or with no way there, after 45 s with 20%.
+  A fallen member can't be hurt, carried or not.
+
+## The six jobs
+
+Gatherer, hunter, builder, guard, trader and healer. Code: `core/job/JobFold`, `TribeRoles`. Fisher, hauler and scout are
+a town's jobs (a Nest has its own haulers and scouts): in a tribe a gatherer fishes, a builder with nothing to build carries
+what lies about, and a fed tribe's Watch Post doubles a raid's warning.
+
+## Older saves
+
+- `tribe_work` v3: a tribe that had a Watch Post before there were racks owns a spear that needs no building.
+- `tribe_work` v4: the first standing rack becomes the Armoury and the first standing instrument stand the Drum Circle, if
+  the tribe has none; blocks and work orders stay as they are. Other racks and stands stay too: they work, can be moved and
+  packed up, and no more can be planned. Whom each rack armed becomes the weapon each job takes.
+- Jobs are folded when the tribe is next looked at, not in the save, because a town keeps all nine: counts are added
+  together, a member's practice, days served and mastery ranks count for the job that does the work now, and the old
+  entries stay for the town to come. A pinned hauler with no arms becomes a gatherer.
 
 ## Chief's Staff
 
@@ -39,12 +67,12 @@ drops 6.
 
 Crafted (leather, planks, a note block) and put down on the tribe's land. Any player of the tribe's side may strike
 it; others only hear a boom. When a raid begins, a guard strikes it by itself if the tribe has a drum and a guard. With
-a raid on, the alarm sets the Defend order and every grown member, whatever its job, takes the nearest weapon. When the
-raid ends the tribe goes back to the order it had, and the weapons go back on their racks.
+a raid on, the alarm sets the Defend order and every grown member, whatever its job, takes a weapon. When the
+raid ends the tribe goes back to the order it had, and the weapons go back.
 
 ## Show
 
-`TribeRules.standingShow`: 1 per rack or instrument stand owned, 0.5 per member, the members' average outfit points,
+`TribeRules.standingShow`: 1 per weapon and instrument owned, 0.5 per member, the members' average outfit points,
 2 for the raised staff. Shown on the Totem's Tribe tab beside the member count. Used in exactly three places:
 
 1. A rival that settles near the tribe starts up to 15 meter points warmer (1 per 2 Show).
@@ -54,7 +82,9 @@ raid ends the tribe goes back to the order it had, and the weapons go back on th
 
 It never changes a fight number. Worked out on the server and sent with the Totem screen.
 
-## Instrument stands: Drum Stand, Flute Stand, Horn Stand
+## Instruments
+
+The Drum Circle has a place for the drum, the flute and the horn since the Tribe plan's step 6. Before, each had a stand:
 
 Three small huts beside the Drum Circle, one of each, 20 food each. Spore's rival asks for instruments in turn and
 members holding the one named play it; ours already had the rival chief call for the Hide Drum, Reed Flute or Tusk
@@ -69,10 +99,11 @@ Horn, four calls a performance. The stands add the members' part. Code: `HutKind
   drum, mouthless kinds none.
 - Each stand is 1 Show. Evening drums at the Drum Circle keep their Strength.
 
-## Fishing: the Fisher
+## Fishing
 
-A tribe job opened by the Larder, which stocks its Fishing Spear. Code: `core/tribe/FishingRules`,
-`neoforge/tribe/Fishers`, `data/primordia/jobs/fisher.json`.
+A tribe's gatherers fish when nothing is ripe, within 24 blocks of where they stand or at a pinned spot, by the better of their
+gathering and fishing skill. A town has the Fisher, a job of its own. The Larder stocks the Fishing Spear they show. Code:
+`core/tribe/FishingRules`, `neoforge/tribe/Fishers`, `data/primordia/jobs/fisher.json`.
 
 - A fishing spot is found, not built: water at least 3 by 3 and 2 deep, open above, within 32 blocks of the Totem.
   The fisher stands at the bank, catches 3 food per catch at skill 1 (every 4 s, the pace of a gatherer fishing while
@@ -82,7 +113,7 @@ A tribe job opened by the Larder, which stocks its Fishing Spear. Code: `core/tr
   other food. The day's catch is one number on the server: two tribes fishing one pond share it, first come. It is
   kept in memory only, so a server restart refills every spot early.
 - A fisher keeps fishing when food runs short (it brings food already), like a hunter.
-- Auto job counts set fishers by the water in reach (see Tribe extras below); the chief can still set it on the Jobs tab.
+- In a town, Auto sets fishers by the water in reach (see Tribe extras below).
 
 ## Firepit
 
@@ -106,21 +137,21 @@ goes when the tribe is disbanded, and blocks left by a tribe that is gone are sw
 
 | Mechanic | Spore | Ours | Why different |
 | --- | --- | --- | --- |
-| Instruments | Horn, maraca, didgeridoo huts; rival asks for each in turn | Drum, flute and horn stands; the rival chief calls, the band answers what has a stand | The game already ships three instruments as items; keeping them keeps saves and recipes |
+| Instruments | Horn, maraca, didgeridoo huts; rival asks for each in turn | A Drum Circle with a place for the drum, the flute and the horn; the rival chief calls, the band answers | The game already ships three instruments as items; keeping them keeps saves and recipes |
 | Favourite instrument | Some tribes prefer some | Set by the rival's diet trait | Players can read it from the body |
-| Fishing | Fishing hut; members fish at the shore | Fisher job at any 3x3, 2-deep water; day's catch per spot | Minecraft water is everywhere, so a daily cap keeps it from replacing farms |
-| Pinning spots | (none) | The chief pins up to 3 with a fishing rod; fishers go there first | Lets a chief steer fishers to the ponds it wants, still found water, not a hut |
+| Fishing | Fishing hut; members fish at the shore | Gatherers (a town: the Fisher) at any 3x3, 2-deep water; day's catch per spot | Minecraft water is everywhere, so a daily cap keeps it from replacing farms |
+| Pinning spots | (none) | The chief pins up to 3 with a fishing rod; they go there first | Lets a chief steer fishers to the ponds it wants, still found water, not a hut |
 | Firepit | Centre of the village | Campfire beside the Totem, fed 2 logs a night | Gives logs a tribe use |
 | Food pile | Visible food pile, raided | Display blocks by tenths, shrinks on raids | Not real items, so no duplication and nothing to grief |
 
 ## Multiplayer
 
-- Racks are huts: built inside the tribe's claim and protected as huts are. Setting one needs the right to command
+- The Armoury is a hut: built inside the tribe's claim and protected as huts are. Using it needs the right to command
   the tribe; raising the staff is the chief's; any member of the tribe's side may strike its drum.
 - The alarm ends only when the raid ends, and raids already need the chief at home, so nothing here acts against an
   offline tribe.
 - A rival's Totem can be felled only by members of the tribe it belongs to, as only that chief may break it by hand.
-- Stands are huts like racks. The firepit's logs come only from the tribe's own stores.
+- The firepit's logs come only from the tribe's own stores.
 - Fishing spots inside another side's land are never fished; unclaimed water is shared, one catch number per spot.
 - The food pile is the store made visible: display entities, not items, so nobody can take from it. Taking food is a
   raid, under the same rules as now.
@@ -140,7 +171,7 @@ The brief's optional extras, built after T-b. Code: `core/tribe/SmokeRules`, `Na
   2 points of it. Raiders and thieves take from the store, never the rack. The Huts tab shows the stock.
 - **Named weapons.** A hunter's 10th kill names its weapon (made from its id, such as "Redfang"); the chief hears
   of it, and the member card shows the name and the kill count. For show only: no fight number changes.
-- **Auto sets the Fisher.** With Auto on and a Larder, Auto puts one member on fishing per spot with fish in reach
+- **Auto sets a town's Fishers.** With Auto on and a Larder, Auto puts one member on fishing per spot with fish in reach
   (pinned or found), at most one per 5 grown members, taken from the food hands and always leaving one on gathering
   or hunting. A spot gives 24 food a day, about four members' upkeep, so more fishers than spots would only wait.
   Spots are counted every 5 minutes. A Fisher count the chief set by hand stays locked as before.

@@ -130,9 +130,20 @@ public final class TidePoolTests {
     static void growthRunsThroughFiveSteps() {
         check("five steps", TidePoolRules.STEPS == 5);
         check("starts at step 0", TidePoolRules.step(0) == 0);
-        check("full growth is 750", TidePoolRules.fullGrowth() == 750);
+        check("full growth is 600", TidePoolRules.fullGrowth() == 600);
         check("60 reaches step 1", TidePoolRules.step(59) == 0 && TidePoolRules.step(60) == 1);
-        check("full at 750", !TidePoolRules.fullSize(749) && TidePoolRules.fullSize(750) && TidePoolRules.step(9999) == 5);
+        check("full at 600", !TidePoolRules.fullSize(599) && TidePoolRules.fullSize(600) && TidePoolRules.step(9999) == 5);
+        int[] oldFor = {0, 60, 150, 285, 480, 750};
+        boolean sameStep = true, sameShare = true;
+        for (int g = 0; g <= 800; g++) {
+            int s = 0;
+            while (s < 5 && g >= oldFor[s + 1]) s++;
+            int now = TidePoolRules.fromOldGrowth(g);
+            sameStep &= TidePoolRules.step(now) == s;
+            if (s < 5) sameShare &= Math.abs(TidePoolRules.stepProgress(now) - (g - oldFor[s]) / (double) (oldFor[s + 1] - oldFor[s])) < 0.02;
+        }
+        check("old growth keeps its step", sameStep);
+        check("and its share of the way to the next", sameShare);
         check("progress half way", Math.abs(TidePoolRules.stepProgress(30) - 0.5) < 1e-9);
         check("progress full", TidePoolRules.stepProgress(900) == 1);
         int[] reached = TidePoolRules.stepsReached(30, 300);
@@ -143,10 +154,10 @@ public final class TidePoolTests {
         for (int s = 0; s <= 5; s++) { rising &= TidePoolRules.growthFor(s) > prev; prev = TidePoolRules.growthFor(s); }
         check("steps get longer", rising);
         // A plant bit is worth more than a meat bit, because kills drop meat in bunches (0.16.1 playtest).
-        check("a plant eater fills the meter in about 125 bits", 125 * TidePoolRules.PLANT_GROWTH >= TidePoolRules.fullGrowth()
-                && 115 * TidePoolRules.PLANT_GROWTH < TidePoolRules.fullGrowth());
-        check("a meat eater needs about 190 bits", 188 * TidePoolRules.MEAT_GROWTH >= TidePoolRules.fullGrowth()
-                && 175 * TidePoolRules.MEAT_GROWTH < TidePoolRules.fullGrowth());
+        check("a plant eater fills the meter in about 100 bits", 100 * TidePoolRules.PLANT_GROWTH >= TidePoolRules.fullGrowth()
+                && 90 * TidePoolRules.PLANT_GROWTH < TidePoolRules.fullGrowth());
+        check("a meat eater needs about 150 bits", 150 * TidePoolRules.MEAT_GROWTH >= TidePoolRules.fullGrowth()
+                && 140 * TidePoolRules.MEAT_GROWTH < TidePoolRules.fullGrowth());
     }
 
     static void sizeStartsTinyAndEndsWhereLandBodiesStart() {
@@ -332,7 +343,7 @@ public final class TidePoolTests {
         check("micro-swimmers are valid bodies with the right diet", valid);
         check("micro-swimmers use only swim parts", swim);
         check("about a third are hunters (" + hunters + ")", hunters > 80 && hunters < 160);
-        check("hunters chase small spawnlings only", dev.primordia.core.tidepool.MicroSwimmers.hunts(3) && !dev.primordia.core.tidepool.MicroSwimmers.hunts(4));
+        check("hunters chase small spawnlings only", dev.primordia.core.tidepool.MicroSwimmers.hunts(1) && !dev.primordia.core.tidepool.MicroSwimmers.hunts(2));
         check("hunters are bigger than grazers", dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.height > dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.height);
     }
 
@@ -480,7 +491,7 @@ public final class TidePoolTests {
         check("others never sleep", !dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.mind().sleeps() && !dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.mind().asleepAt(99999));
         // The others.
         var drift = dev.primordia.core.tidepool.MicroSwimmers.Kind.DRIFTJAW;
-        check("a Driftjaw hunts hatchlings and gives up at step 3", drift.chases(0) && drift.chases(2) && !drift.chases(3) && drift.flees(3) && drift.meat == 2);
+        check("a Driftjaw hunts hatchlings and flees from step 1", drift.chases(0) && !drift.chases(1) && drift.flees(1) && !drift.flees(0) && drift.meat == 2);
         check("a Nipper dies in one bite and flees for 6 seconds", dev.primordia.core.tidepool.MicroSwimmers.Kind.NIPPER.health <= 1
                 && dev.primordia.core.tidepool.TidePoolLife.NIP_FLEE_TICKS == 120);
         check("a Seepling always survives a Spawnling's bite", dev.primordia.core.tidepool.TidePoolLife.seepAfterBite(8, 20) == 1 && dev.primordia.core.tidepool.TidePoolLife.seepAfterBite(5, 2) == 3);
@@ -669,11 +680,11 @@ public final class TidePoolTests {
         var needle = dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER;
         var lurk = dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW;
         var gulper = dev.primordia.core.tidepool.MicroSwimmers.Kind.GULPER;
-        check("Needlemaws give up on a finned step 3", needle.chases(3, 3) && !needle.chases(3, SwimParts.apparentStep(sail, 3)));
+        check("Needlemaws give up on a finned step 1", needle.chases(1, 1) && !needle.chases(1, SwimParts.apparentStep(sail, 1)));
         check("Lurkjaws give up on a finned step 4", lurk.chases(4, 4) && !lurk.chases(4, SwimParts.apparentStep(sail, 4)));
         check("the Gulper isn't fooled", gulper.chases(4, 5));
         check("looking bigger never brings a predator to a hatchling", !lurk.chases(2, 3));
-        check("one-argument chases is unchanged", needle.chases(3) && !needle.chases(4) && K != null);
+        check("one-argument chases is unchanged", needle.chases(1) && !needle.chases(2) && K != null);
 
         for (String id : SwimParts.UNLOCK_STEP.keySet()) check("water tip for " + id, SwimParts.waterTipKey(id) != null);
         for (String id : SwimParts.FOUND_ON.keySet()) check("water tip for " + id, SwimParts.waterTipKey(id) != null);
@@ -736,6 +747,18 @@ public final class TidePoolTests {
         check("a barb cracks shells", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, shell, body("fin_tail", "mouth_basic", "snout_barb")) == 2f);
         check("a strike on a shell still counts", dev.primordia.core.tidepool.SwimHunting.bite(2f, true, shell, plain) == 1.5f);
         check("a fish or no body is just a bite", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, null, null) == 2f);
+        float hatchling = dev.primordia.core.tidepool.SwimHunting.bite(TidePoolRules.bite(0), true, fry, plain);
+        check("a hatchling's strike kills a Glimmerfry in one and a Needlemaw in two", hatchling >= fry.health
+                && 2 * hatchling >= dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.health);
+        check("the bite grows half a point a step", TidePoolRules.bite(0) == 2f && TidePoolRules.bite(3) == 3.5f && TidePoolRules.bite(5) == 4.5f);
+        check("one chaser on the smallest, two from step 2", !dev.primordia.core.tidepool.SwimHunting.mayChase(1, 1, 999)
+                && dev.primordia.core.tidepool.SwimHunting.mayChase(1, 0, 999) && dev.primordia.core.tidepool.SwimHunting.mayChase(2, 1, 999)
+                && !dev.primordia.core.tidepool.SwimHunting.mayChase(2, 2, 999));
+        check("6 seconds of rest after one lets go", !dev.primordia.core.tidepool.SwimHunting.mayChase(4, 0, 119)
+                && dev.primordia.core.tidepool.SwimHunting.mayChase(4, 0, 120));
+        check("the mouth is within 50 degrees of the look", dev.primordia.core.tidepool.SwimHunting.mouthMeets(Math.cos(Math.toRadians(49)), 1)
+                && !dev.primordia.core.tidepool.SwimHunting.mouthMeets(Math.cos(Math.toRadians(51)), 1) && !dev.primordia.core.tidepool.SwimHunting.mouthMeets(-0.3, 0.3)
+                && dev.primordia.core.tidepool.SwimHunting.mouthMeets(0, 0));
         check("only Glimmerfry dart", dev.primordia.core.tidepool.SwimHunting.darts(fry) && !dev.primordia.core.tidepool.SwimHunting.darts(shell) && H != null);
     }
 

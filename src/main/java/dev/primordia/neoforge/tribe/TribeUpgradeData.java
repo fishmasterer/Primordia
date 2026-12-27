@@ -58,7 +58,8 @@ public final class TribeUpgradeData extends SavedData {
     }
 
     public static TribeUpgrades.State of(MinecraftServer server, UUID tribe) {
-        return get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
+        TribeUpgrades.State s = get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
+        return s.mastery().isEmpty() || hasTown(server, tribe) ? s : s.folded();
     }
 
     /** Whether the tribe has founded a town, which opens citizen training (0.20). */

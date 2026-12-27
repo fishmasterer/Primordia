@@ -644,6 +644,22 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** Tide pool v1 -> v2 (the size ladder): 600 growth in all instead of 750, and nobody loses a step. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldSpawnlingGrowthKeepsItsStep(GameTestHelper helper) {
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var codec = dev.primordia.neoforge.tidepool.SpawnlingData.CODEC;
+        // Half way through step 3 (150 to 285), then full grown.
+        var half = codec.parse(ops, tag("{data_version:1,growth:218,food:{plant:20,meat:3},moisture:400}")).getOrThrow();
+        helper.assertTrue(half.step() == 2 && Math.abs(dev.primordia.core.tidepool.TidePoolRules.stepProgress(half.growth()) - 0.5) < 0.02, "Same step and share: " + half.growth());
+        helper.assertTrue(half.food().plant() == 20 && half.moisture() == 400, "The rest is kept: " + half);
+        helper.assertTrue(codec.parse(ops, tag("{data_version:1,growth:750}")).getOrThrow().step() == 5, "Full size stays full size");
+        // Saved again, it is not mapped twice.
+        var again = codec.parse(ops, codec.encodeStart(ops, half).getOrThrow()).getOrThrow();
+        helper.assertTrue(again.growth() == half.growth(), "Mapped once: " + again.growth());
+        helper.succeed();
+    }
+
     /** Nest list v1 -> v2 (Nest levels): level to be set, form "nest", the herd's counts gone, residents kept. */
     @GameTest(template = "floor", batch = "save")
     public static void oldNestListGainsLevelAndForm(GameTestHelper helper) {
@@ -731,6 +747,28 @@ public final class SaveGameTests {
         var back = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old, helper.getLevel().registryAccess(), city);
         helper.assertTrue(back.fighting() && back.meter() == 0.3 && dev.primordia.core.civ.war.AssaultRules.gateLeft(back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH), false) == 150
                 && dev.primordia.core.civ.war.AssaultRules.gateLeft(back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH), true) == 400, "A gate a quarter broken has three quarters of its health: " + back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH));
+        helper.succeed();
+    }
+
+    /** sieges v2 -> v3: one from before has whole walls and full food, and what can't be read of a new one costs only that. */
+    @GameTest(template = "floor", batch = "save")
+    public static void aSiegeFromBeforeHungerIsWhole(GameTestHelper helper) {
+        var reg = helper.getLevel().registryAccess();
+        CompoundTag old = tag("{DataVersion:2,Sieges:[{Dim:\"minecraft:overworld\",Phase:\"DECLARED\",Meter:0.0d,GateNORTH:0.5d,Camp:400}]}");
+        CompoundTag siege = old.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        java.util.UUID city = java.util.UUID.randomUUID();
+        siege.putUUID("City", city);
+        siege.putUUID("Town", java.util.UUID.randomUUID());
+        siege.put("Banner", net.minecraft.nbt.NbtUtils.writeBlockPos(net.minecraft.core.BlockPos.ZERO));
+        var was = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old.copy(), reg, city);
+        helper.assertTrue(was.forTestsState().equals("walls 0.0, food 4 of 4, empty 0, bombard 0, no sally") && was.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH) == 0.5, "Whole walls and full food: " + was.forTestsState());
+        siege.putDouble("Walls", 0.25);
+        siege.putIntArray("Food", new int[]{2, 6});
+        siege.putString("Sally", "torn");
+        siege.putString("Bombard", "torn");
+        old.putInt(Versioned.TAG, 3);
+        var torn = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old, reg, city);
+        helper.assertTrue(torn.forTestsState().equals("walls 0.25, food 2 of 6, empty 0, bombard 0, no sally"), "Only what is torn is gone: " + torn.forTestsState());
         helper.succeed();
     }
 

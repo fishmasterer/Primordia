@@ -50,7 +50,7 @@ public record Fit(Rooms.Piece piece, int x, int y, int z, Side to) {
     }
 
     /** Where it is in the ship's rooms, with its module placed so. */
-    Rooms.Spot in(ShipLayout.Placed p) {
+    public Rooms.Spot in(ShipLayout.Placed p) {
         int across = p.flip() ? Rooms.ACROSS - x : x, along = z;
         for (int i = 0; i < p.turn(); i++) {
             int was = across;

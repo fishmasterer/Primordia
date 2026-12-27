@@ -24,6 +24,8 @@ public final class ApexDesigns {
     public static final ResourceLocation JUNGLE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/jungle.json");
     public static final ResourceLocation SNOWY = ResourceLocation.fromNamespaceAndPath("primordia", "apex/snowy.json");
     public static final ResourceLocation DESERT = ResourceLocation.fromNamespaceAndPath("primordia", "apex/desert.json");
+    public static final ResourceLocation FOREST = ResourceLocation.fromNamespaceAndPath("primordia", "apex/forest.json");
+    public static final ResourceLocation SWAMP = ResourceLocation.fromNamespaceAndPath("primordia", "apex/swamp.json");
     /** The optional Nether apex, in a soul sand valley (Nether integration step 2). Not one of the {@link Lair}s. */
     public static final ResourceLocation SOUL_SAND = ResourceLocation.fromNamespaceAndPath("primordia", "apex/soul_sand.json");
 
@@ -47,7 +49,9 @@ public final class ApexDesigns {
         BADLANDS("the badlands", ApexDesigns.BADLANDS),
         JUNGLE("the jungle", ApexDesigns.JUNGLE),
         SNOWY("the snowy peaks", ApexDesigns.SNOWY),
-        DESERT("the desert", ApexDesigns.DESERT);
+        DESERT("the desert", ApexDesigns.DESERT),
+        FOREST("the forest", ApexDesigns.FOREST),
+        SWAMP("the swamp", ApexDesigns.SWAMP);
 
         public final String where;
         public final ResourceLocation design;
@@ -55,6 +59,20 @@ public final class ApexDesigns {
         Lair(String where, ResourceLocation design) {
             this.where = where;
             this.design = design;
+        }
+
+        /** The land with this name, or null: a save may know one this version doesn't. */
+        @javax.annotation.Nullable
+        public static Lair byName(String name) {
+            for (Lair l : values()) if (l.name().equals(name)) return l;
+            return null;
+        }
+
+        /** The land this apex belongs to, or null for the Nether's and the planets'. */
+        @javax.annotation.Nullable
+        public static Lair home(Genome apex) {
+            for (Lair l : values()) if (idOf(l.design).equals(apex.id())) return l;
+            return null;
         }
 
         /** The lair kind for a biome, or null if no apex lives there. */
@@ -65,6 +83,8 @@ public final class ApexDesigns {
             if (biome.is(net.minecraft.world.level.biome.Biomes.SNOWY_SLOPES) || biome.is(net.minecraft.world.level.biome.Biomes.FROZEN_PEAKS)
                     || biome.is(net.minecraft.world.level.biome.Biomes.JAGGED_PEAKS) || biome.is(net.minecraft.world.level.biome.Biomes.GROVE)) return SNOWY;
             if (biome.is(net.minecraft.world.level.biome.Biomes.DESERT)) return DESERT;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_FOREST)) return FOREST;
+            if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP)) return SWAMP;
             return null;
         }
     }

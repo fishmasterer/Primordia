@@ -215,7 +215,7 @@ public final class MomentPlayer {
 
     @SubscribeEvent
     public static void hand(RenderHandEvent e) {
-        if (now != null && now.holds()) e.setCanceled(true);
+        if (now != null && (now.holds() || outside(e.getPartialTick()))) e.setCanceled(true);
     }
 
     @SubscribeEvent

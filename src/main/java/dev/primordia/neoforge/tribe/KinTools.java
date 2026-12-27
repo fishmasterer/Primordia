@@ -23,8 +23,8 @@ import java.util.Optional;
 /**
  * Giving a member of your tribe a job in the world, beside the Totem's Jobs tab: use a tool on it (Minecraft feel audit,
  * finding 2). The tool says the job, as on a town's job boards ({@link JobBoards#tool}): a hoe for a gatherer, an axe for
- * a builder, a sword for a hunter, a chest for a hauler and so on, and a fishing rod, a shield or a glistering melon for
- * the fisher, guard and healer. It pins the member to that job just as the tab does; the same tool again unpins it. The
+ * a builder, a sword for a hunter, and so on, and a shield or a glistering melon for the guard and healer. A tribe without a
+ * town has six jobs, so there a fishing rod means a gatherer, a chest a builder and a spyglass a guard. It pins the member to that job just as the tab does; the same tool again unpins it. The
  * tool stays in hand.
  */
 public final class KinTools {
@@ -60,6 +60,7 @@ public final class KinTools {
 
     /** Pins {@code c} to {@code job}, or unpins it if it is pinned to it already. Returns whether anything changed. */
     public static boolean give(ServerPlayer p, Tribe tribe, CreatureEntity c, String job) {
+        job = TribeRoles.folded(p.server, tribe, c, job); // a tribe's gatherers fish, its builders haul, its guards watch
         String pinned = TribeWorkData.get(p.server).of(tribe).pins().getOrDefault(c.getUUID(), "");
         boolean off = pinned.equals(job);
         Component name = Component.translatable("primordia.ui.journal.pack.job." + job);

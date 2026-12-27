@@ -226,12 +226,14 @@ public final class LookCard {
         return line;
     }
 
-    /** "Gifted Hunter · poor Trader · veteran": what sets this member apart ({@code KinTalent}). */
+    /** "Good eye: builds faster · veteran": the knack this member was born with, and how practised it is ({@code KinTalent}). What it is poor at isn't told. */
     private static java.util.Optional<Component> talentLine(String talent) {
         String[] t = talent.split("\\|", -1);
         if (t.length < 3 || t[0].isEmpty()) return java.util.Optional.empty();
-        net.minecraft.network.chat.MutableComponent line = Component.translatable("primordia.look.gift", Component.translatable("primordia.ui.journal.pack.job." + t[0]));
-        if (!t[1].isEmpty()) line.append(Component.literal(" · ")).append(Component.translatable("primordia.look.flaw", Component.translatable("primordia.ui.journal.pack.job." + t[1])));
+        String knack = "primordia.kin.knack." + t[0]; // only the jobs a kin can be born to have one; a trade learnt in a town is just named
+        net.minecraft.network.chat.MutableComponent line = net.minecraft.client.resources.language.I18n.exists(knack)
+                ? Component.translatable("primordia.look.knack", Component.translatable(knack), Component.translatable(knack + ".does"))
+                : Component.translatable("primordia.look.gift", Component.translatable("primordia.ui.journal.pack.job." + t[0]));
         if (!t[2].isEmpty()) line.append(Component.literal(" · ")).append(Component.translatable("primordia.look.rank." + t[2]));
         return java.util.Optional.of(line.withStyle(st -> st.withColor(Tidepool.GILT & 0xFFFFFF)));
     }

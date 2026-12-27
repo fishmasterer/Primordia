@@ -108,6 +108,6 @@ public final class KinWear {
             on.add(new PartPlacement(id, p.seg, p.angle, Vec3.ZERO, 1, p.pair));
             worn.put(id, p.fit);
         }
-        return new Look(g.withParts(on), new TroopBody(1, 1, 1, 1, 1, 0, 0, worn, d.cloth(), d));
+        return new Look(g.withParts(on), new TroopBody(d.size(), 1, 1, 1, 1, 0, 0, worn, d.cloth(), d));
     }
 }

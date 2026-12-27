@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.DawnRaids;
+import dev.primordia.core.civ.war.DawnRaidRules;
+import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
@@ -49,7 +53,7 @@ public final class CityTalk {
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
-            RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives";
+            RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives", RAID = "raid_dawn", CALL_OFF = "raid_dawn:off";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -329,6 +333,43 @@ public final class CityTalk {
         return TO + x + "," + z;
     }
 
+    /** What the Atlas sends to plan a raid on a city it shows. */
+    public static String raid(int x, int z) {
+        return RAID + ":" + x + "," + z;
+    }
+
+    /** How a raid on the city would go and what it costs, with the order itself. */
+    private static void raidPage(ServerPlayer p, RivalCity c, Town t) {
+        var server = p.server;
+        List<Component> notes = new ArrayList<>();
+        int relation = RivalCities.relation(server, c, t);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        notes.add(Notify.text("civ.dawn_raid.troops", Garrisons.guards(server, t.id()), worth(Garrisons.strength(server, t.id()))));
+        CitySheet sheet = CitySheet.of(c, dev.primordia.neoforge.clock.WorldClock.day(server));
+        if (CitySheet.known(RivalCityData.get(server).standing(c.id(), t.id(), online), relation, online))
+            notes.add(Notify.text("civ.dawn_raid.guards", sheet.garrison(), worth(DawnRaids.guards(server, c)))
+                    .append(" ").append(Notify.text("civ.dawn_raid.odds." + DawnRaids.odds(server, c, t).name().toLowerCase(java.util.Locale.ROOT))));
+        else notes.add(Notify.text("civ.dawn_raid.unknown", sheet.strength()));
+        notes.add(Notify.text("civ.dawn_raid.gain"));
+        String friends = String.join(", ", DawnRaids.friends(server, c, t).stream().map(RivalCity::name).toList());
+        notes.add(friends.isEmpty() ? Notify.text("civ.dawn_raid.cost", DawnRaidRules.CITY, c.name())
+                : Notify.text("civ.dawn_raid.cost_friends", DawnRaidRules.CITY, c.name(), DawnRaidRules.FRIENDS, friends));
+        if (Dealings.treaty(server, c.id(), t.id())) notes.add(Notify.text("civ.dawn_raid.treaty", c.name(), -RivalCityRules.BROKE_TREATY));
+        Optional<RivalCity> on = DawnRaids.ordered(server, t.id());
+        Optional<Component> no = !dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.WAR_BANNER) ? Optional.of(Notify.text("civ.dealings.rank", t.name()))
+                : on.filter(o -> !o.id().equals(c.id())).<Component>map(o -> Notify.text("civ.dawn_raid.elsewhere", o.name())).or(() -> DawnRaids.refusal(server, c, t));
+        no.ifPresent(notes::add);
+        boolean set = on.filter(o -> o.id().equals(c.id())).isPresent();
+        send(p, new CityTalkPayload(LETTER, c.id().toString(), Notify.text("civ.dawn_raid.title", c.name()), Notify.text(set ? "civ.dawn_raid.set" : "civ.dawn_raid.ask", t.name(), c.name()), notes,
+                List.of(set ? new CityTalkPayload.Action(CALL_OFF, "Call it off", "Your troops stay at home.", true) : action(RAID, "Set out at dawn", "You can call it off until then.", no)), relation, feeling(p, c)));
+    }
+
+    /** What a force is worth, as a player reads it. */
+    private static String worth(double strength) {
+        double tenths = Math.round(strength * 10) / 10.0;
+        return tenths == Math.rint(tenths) ? String.valueOf((int) tenths) : String.valueOf(tenths);
+    }
+
     /** The letter's first page. */
     private static void letter(ServerPlayer p, RivalCity c, Town t) {
         replied(p, c, t, null, Notify.text("civ.letters.open", c.name(), t.name()).getString());
@@ -339,12 +380,18 @@ public final class CityTalk {
         if (town.isEmpty()) return;
         Town t = town.get();
         RivalCityData data = RivalCityData.get(p.server);
-        if (action.startsWith(TO))
-            data.atlas(t.id()).stream().filter(id -> data.get(id).filter(c -> to(c.x(), c.z()).equals(action)).isPresent()).findFirst().ifPresent(id -> WRITING.get().put(p.getUUID(), id));
+        if (action.startsWith(TO) || action.startsWith(RAID + ":"))
+            data.atlas(t.id()).stream().filter(id -> data.get(id).filter(c -> to(c.x(), c.z()).equals(action) || raid(c.x(), c.z()).equals(action)).isPresent()).findFirst().ifPresent(id -> WRITING.get().put(p.getUUID(), id));
         UUID city = WRITING.get().get(p.getUUID());
         RivalCity c = city == null ? null : data.get(city).orElse(null);
         // You write to a city your town has met. It answers unless it is besieged or keeps to its own ways.
         if (c == null || data.existing(city, t.id()).filter(dev.primordia.core.civ.rival.CityStanding::met).isEmpty() || RivalCityWorld.shut(p, city)) return;
+        if (action.startsWith(RAID)) {
+            if (action.equals(RAID)) DawnRaids.order(p, c, t);
+            else if (action.equals(CALL_OFF)) DawnRaids.callOff(p, c, t);
+            raidPage(p, c, t);
+            return;
+        }
         if (!Dealings.open(p.server, c, t)) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.letters.none", c.name());
             return;
