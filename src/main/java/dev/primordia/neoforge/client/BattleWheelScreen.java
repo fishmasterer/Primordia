@@ -49,6 +49,8 @@ public class BattleWheelScreen extends Screen implements PadWheel {
 
     private final long opened = Util.getMillis();
     private final boolean pad;
+    /** The horn has the charge's place until the battle starts. It stays there while the wheel is open, so that nobody who points at the horn gives a charge. */
+    private final boolean horn = BattleHud.forming();
     private final List<Who> who = new ArrayList<>();
     /** Which of them is picked, or -1 for the groups picked by key before. */
     private int at = -1, order = -1;
@@ -97,7 +99,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     private List<What> orders() {
         List<What> out = new ArrayList<>();
         if (!plans()) {
-            for (FieldCommand.Say s : ORDERS.get(more ? 1 : 0)) out.add(word(s));
+            for (FieldCommand.Say s : ORDERS.get(more ? 1 : 0)) out.add(word(horn && s == FieldCommand.Say.CHARGE ? FieldCommand.Say.HORN : s));
             return out;
         }
         for (int i = more ? PLANS : 0; i < (more ? FieldCommand.PLANS.size() : PLANS); i++) {
