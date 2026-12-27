@@ -189,7 +189,7 @@ public final class BattleHud {
 
     @SubscribeEvent
     public static void putAway(RenderGuiLayerEvent.Pre e) {
-        if (AWAY.contains(e.getName()) && on()) e.setCanceled(true);
+        if (AWAY.contains(e.getName()) && on() || (e.getName().equals(VanillaGuiLayers.CHAT) || e.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE)) && Minecraft.getInstance().screen instanceof BattleWheelScreen) e.setCanceled(true);
     }
 
     private static void draw(GuiGraphics g, DeltaTracker dt) {
@@ -200,7 +200,7 @@ public final class BattleHud {
         drawnAt = now;
         try (Fine f = Fine.open(g)) {
             BattleOrdersClient.shade(f);
-            if (!(mc.screen instanceof BattleWheelScreen)) pennants(f, now, passed); // the wheel has pennants of its own
+            if (!(mc.screen instanceof BattleWheelScreen)) pennants(f, now, passed); // they would lie behind it
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
             top(f, now, passed);
             if (!BattleOrdersClient.overHealth(f)) you(f, mc);

@@ -60,9 +60,9 @@ class Fine:
             self.dot(x, y, c)
         return self
 
-    def save(self, name):
+    def save(self, name, shaded=True):
         shade = Image.new("RGBA", (self.w, self.h + 2), (0, 0, 0, 0))
-        for y in range(self.h):
+        for y in range(self.h if shaded else 0):
             for x in range(self.w):
                 if self.im.getpixel((x, y))[3]:
                     shade.putpixel((x, y + 2), (10, 5, 3, 82))
@@ -173,17 +173,83 @@ def arrow():
     return f.edge()
 
 
-def spot():
-    """A gold ring with a warm middle, behind what is pointed at on the order wheel."""
-    f, m, gold = Fine(50, 50), 24.5, RAMP["gold"]
-    for y in range(50):
-        for x in range(50):
-            q = math.hypot(x - m, y - m)
-            if q > 23.5:
+# The order wheel's pictures, 11 by 11, drawn twice as fine with their steps smoothed. By the names of FieldCommand.Say, then of Plan.
+SIGN = {
+    "charge": [".....#.....", "....###....", "...#####...", "..###.###..", ".###...###.", ".....#.....", "....###....", "...#####...", "..###.###..", ".###...###.", "..........."],
+    "attack": ["##.......##", "###.....###", ".###...###.", "..###.###..", "...#####...", "....###....", "...#####...", "#.###.###.#", "####...####", ".###...###.", "##.#...#.##"],
+    "go": ["...##......", "...#####...", "...#######.", "...#####...", "...##......", "...##......", "...##......", "...##......", ".#.##.#....", "#..##..#...", ".######...."],
+    "round_right": ["...........", "..#####....", ".#######...", "###...###..", "##.....##..", "##...#.##.#", "##...######", "##....####.", "##.....##..", "##.........", "..........."],
+    "hold": ["###########", "###########", "##.......##", "##.#####.##", "##.#####.##", "##.#####.##", ".##.###.##.", ".##.###.##.", "..##.#.##..", "...#####...", ".....#....."],
+    "fall_back": ["....###....", "....###....", "....###....", "....###....", ".#########.", "..#######..", "...#####...", "....###....", ".....#.....", "...........", "###########"],
+    "follow": ["...##.##...", "...##.##...", ".#.##.##.#.", "##.......##", "##..###..##", "...#####...", "..#######..", "..#######..", "..#######..", "...##.##...", "..........."],
+    "advance": [".....#.....", "....###....", "...#####...", "..#######..", ".#########.", "....###....", "....###....", "....###....", "....###....", "....###....", "..........."],
+    "reserve": [".#########.", "..#.....#..", "..#.###.#..", "...#.#.#...", "....#.#....", ".....#.....", "....#.#....", "...#.#.#...", "..#.###.#..", "..#.....#..", ".#########."],
+    "shots": [".......####", "........###", ".......####", "......##..#", ".....##....", "....##.....", "...##......", "#.##.......", "###........", ".##........", "#..#......."],
+    "shape": ["###.###.###", "###.###.###", "...........", "...........", ".###...###.", ".###...###.", "...........", "...........", "....###....", "....###....", "..........."],
+    "own_call": ["...........", "#....#....#", "##..###..##", "##.#####.##", "###########", "###########", "###########", ".#########.", "...........", ".#########.", "..........."],
+    "retreat": ["######.....", "#....#.....", "#....#..#..", "#....#..##.", "#..#######.", "#..########", "#..#######.", "#....#..##.", "#....#..#..", "#....#.....", "######....."],
+    "wall_and_shoot": [".....#.....", "....###....", "...#####...", ".....#.....", ".....#.....", ".....#.....", "...........", "#####.#####", "#####.#####", "...........", "##.#####.##"],
+    "hammer_and_anvil": ["###........", "##########.", "##########.", "###........", "...........", "...........", "##########.", ".#########.", "...#####...", "....###....", "..#######.."],
+    "all_forward": [".#...#...#.", "###.###.###", "###.###.###", ".#...#...#.", ".#...#...#.", ".#...#...#.", "...........", "###########", "###########", "...........", "..........."],
+    "push_together": ["...........", "..#.....#..", "..##...##..", "..###.###..", "#####.#####", "#####.#####", "#####.#####", "..###.###..", "..##...##..", "..#.....#..", "..........."],
+    "take_the_hill": [".....###...", ".....#####.", ".....###...", ".....#.....", ".....#.....", "....###....", "...#####...", "..#######..", ".#########.", "###########", "###########"],
+    "hold_the_crossing": ["...........", "...........", "#.........#", "###########", "###########", "###.....###", "##.......##", "##.......##", "...........", "##.###.###.", ".###.###.##"],
+    "riders_first": ["...........", "##...##....", ".##...##...", "..##...##..", "...##...##.", "....##...##", "...##...##.", "..##...##..", ".##...##...", "##...##....", "..........."],
+    "wear_them_down": ["...........", ".###...###.", "#####.#####", "#####.#####", "####.######", "#####.#####", ".###.#####.", "..###.###..", "...#.###...", "....###....", ".....#....."],
+    "ring": ["....###....", "..##...##..", ".#.......#.", ".#.......#.", "#....#....#", "#...###...#", "#....#....#", ".#.......#.", ".#.......#.", "..##...##..", "....###...."]}
+SIGN["round_left"] = [row[::-1] for row in SIGN["round_right"]]
+
+
+def sign(rows, dark):
+    """A picture on the order wheel, or dark on the slice that is pointed at."""
+    def at(x, y):
+        return 0 <= y < 11 and 0 <= x < 11 and rows[y][x] == "#"
+    f, bone = Fine(24, 24), RAMP["bone"]
+    for y in range(11):
+        for x in range(11):
+            p, u, d, l, r = at(x, y), at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y)
+            four = (u if l == u and l != d and u != r else p, r if u == r and u != l and r != d else p,
+                    l if d == l and d != r and l != u else p, d if r == d and r != u and d != l else p)
+            for k, on in enumerate(four):
+                j = y * 2 + k // 2
+                if on:
+                    f.dot(x * 2 + k % 2 + 1, j + 1, "4a2c12" if dark else bone[4 if j < 8 else 3 if j < 15 else 2])
+    return f if dark else f.edge()
+
+
+# The order wheel in dots: how far out its slices reach and begin, and, by how many there are, half the width of the picture of one lit.
+OUTER, INNER, HALF = 164, 76, {4: 134, 6: 100, 8: 82}
+
+
+def slices(n, lit=-1):
+    """The order wheel cut into n outlined slices with a disc inside; or, lit, only that slice, in a picture round its own middle."""
+    size = HALF[n] * 2 if lit >= 0 else OUTER * 2 + 24
+    im, step, m = Image.new("RGBA", (size, size), (0, 0, 0, 0)), 2 * math.pi / n, size / 2 - .5
+    turn = lit * step
+    ox, oy = (rnd(math.sin(turn) * 120), -rnd(math.cos(turn) * 120)) if lit >= 0 else (0, 0)
+    gold, bone, line = RAMP["gold"], RAMP["bone"], rgb(LINE) + (255,)
+    out, first = OUTER + (5 if lit >= 0 else 0), 2 if lit >= 0 else 1
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x - m + ox, y - m + oy
+            q, a = math.hypot(dx, dy), math.atan2(dx, -dy) % (2 * math.pi)
+            if lit < 0 and q < INNER - 5:
+                im.putpixel((x, y), rgb(bone[1]) + (255,) if q > INNER - 7 else (14, 8, 6, 184))
                 continue
-            lit = -((x - m) * .5 + (y - m)) / 23.5
-            f.dot(x, y, gold[4 if lit > .55 else 3 if lit > -.1 else 2 if lit > -.75 else 1] if q > 21.2 else LINE if q > 20.2 else gold[0])
-    return f.edge()
+            if q < INNER or q > out or lit >= 0 and rnd(a / step) % n != lit:
+                continue
+            d = min((step / 2 - abs(a - rnd(a / step) * step)) * q - 1.6, q - INNER, out - q)
+            if d < 0:
+                continue
+            up = -(dx * .5 + dy) / q
+            shine = 4 if up > .4 else 3 if up > -.4 else 2
+            if lit >= 0:
+                c = line if d < 1 or 3.2 <= d < 4.2 else rgb(gold[shine]) + (255,) if d < 3.2 else rgb("fff3cf" if q > out - 26 else "f3e2b0") + (255,)
+            else:
+                c = line if d < 1 or 2.2 <= d < 3.2 else rgb(bone[shine]) + (255,) if d < 2.2 else (28, 18, 13, 204)
+            im.putpixel((x, y), c)
+    assert lit < 0 or not any(im.getpixel(at)[3] for i in range(size) for at in ((0, i), (i, 0), (size - 1, i), (i, size - 1))), (n, lit)
+    im.save(OUT / (f"wheel_{n}" + (f"_{lit}" if lit >= 0 else "") + ".png"))
 
 
 def plans():
@@ -281,7 +347,12 @@ def run():
     for lit in ("left", "right", "wheel"):
         mouse(lit).save("mouse_" + lit)
     arrow().save("arrow")
-    spot().save("spot")
+    for name, rows in SIGN.items():
+        sign(rows, False).save("sign_" + name)
+        sign(rows, True).save("sign_" + name + "_on", False)
+    for n in HALF:
+        for lit in range(-1, n):
+            slices(n, lit)
     plans().save("plans")
     pin().save("pin")
     for turn in range(8):
