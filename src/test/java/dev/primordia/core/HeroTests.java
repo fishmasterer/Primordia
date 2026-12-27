@@ -31,6 +31,7 @@ final class HeroTests {
         caps();
         book();
         mending();
+        forHire();
     }
 
     private static Hero hero(int n) {
@@ -103,6 +104,24 @@ final class HeroTests {
         HeroBook named = b.change(new UUID(8, 1), h -> h.called("Asha"));
         check("a change keeps its place", named.of(PLAYER).getFirst().name().equals("Asha") && named.heroes().size() == 2);
         check("begun once", b.began(PLAYER).begun().contains(PLAYER) && b.began(PLAYER).began(PLAYER).equals(b.began(PLAYER)));
+    }
+
+    private static void forHire() {
+        boolean two = true, same = true;
+        int least = Integer.MAX_VALUE, most = 0;
+        for (long i = 0; i < 500; i++) {
+            var knows = HeroRules.wanderer(i * 7919);
+            two &= knows.size() == 2 && knows.values().stream().allMatch(n -> HeroRules.level(n) >= 10 && HeroRules.level(n) < HeroRules.CHOICES.getFirst());
+            same &= knows.equals(HeroRules.wanderer(i * 7919));
+            least = Math.min(least, HeroRules.price(knows));
+            most = Math.max(most, HeroRules.price(knows));
+        }
+        check("whoever is for hire knows two skills and no talent, the same each time one looks", two && same);
+        check("the better they are the more they ask: " + least + " to " + most, least >= 350 && most <= 475 && least < most);
+        check("another comes each week", HeroRules.time(6) == 0 && HeroRules.time(7) == 1);
+        check("more is paid for goods, but not for what was bought there that day", HeroRules.bonus(1_000, 0, 0.15) == 150 && HeroRules.bonus(1_000, 1_000, 0.15) == 0 && HeroRules.bonus(1_000, 600, 0.10) == 40);
+        Hero h = hero(1).learnt(HeroSkill.LEADING, 400, 3).learnt(HeroSkill.LEADING, 300, 3);
+        check("what a day taught is counted for that day only", h.points(HeroSkill.LEADING) == 700 && h.today().of(HeroSkill.LEADING, 3) == 700 && h.today().of(HeroSkill.LEADING, 4) == 0);
     }
 
     private static void mending() {

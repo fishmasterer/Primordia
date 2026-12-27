@@ -65,7 +65,7 @@ final class ElementsShots {
             if (t == 40) onServer.accept(p -> start(p, scene, x));
             if (scene.equals("waits-ashore") && t == 80) onServer.accept(p -> { // it has stood ashore, and now its time in the water is all but up
                 pet.moveTo(x + 0.5, Y + 4.5, 5.5, 180, 0);
-                pet.elements().clock(0.95);
+                pet.elements().clock(0.99);
             });
             if (scene.equals("gills") && t == 60) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             if (scene.equals("echo")) {
@@ -132,11 +132,13 @@ final class ElementsShots {
                 fill(level, x - 12, Y - 4, -12, x + 12, Y - 1, 12, Blocks.STONE);
                 fill(level, x - 12, Y, -12, x + 12, Y + 5, 12, Blocks.STONE);
                 fill(level, x - 11, Y, -11, x + 11, Y + 5, 6, Blocks.WATER);
+                // Its owner stands on a rock, head just under, and looks up at the shore.
+                if (scene.equals("waits-ashore")) fill(level, x, Y, 0, x, Y + 2, 0, Blocks.STONE);
             }
             case "echo" -> fill(level, x - 8, Y, 5, x + 8, Y + 6, 6, Blocks.STONE);
             default -> { }
         }
-        p.teleportTo(level, x + 0.5, scene.equals("waits-ashore") ? Y + 7 : Y + 1, 0.5, Set.of(), 0, 10);
+        p.teleportTo(level, x + 0.5, scene.equals("waits-ashore") ? Y + 3 : Y + 1, 0.5, Set.of(), 0, scene.equals("waits-ashore") ? -15 : 10);
     }
 
     private static void start(ServerPlayer p, String scene, int x) {

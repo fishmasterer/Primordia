@@ -63,6 +63,11 @@ public final class RecruitsScreen extends Screen {
         super(Component.translatable("primordia.ui.recruits.title", view.place()));
     }
 
+    /** Asks how things are now: the fund, once a companion was hired from it. */
+    static void again() {
+        PacketDistributor.sendToServer(new RecruitsActionPayload(false, List.of()));
+    }
+
     /** What the server says about a place: it opens the screen, or tells an open one how things are now. */
     static void got(RecruitsPayload msg) {
         Minecraft mc = Minecraft.getInstance();
@@ -178,6 +183,8 @@ public final class RecruitsScreen extends Screen {
         int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
         button("hire", right.right() - w, by, w, this::hire).primary().active = !cart.isEmpty();
         addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.recruits.troops"), b -> troops(), f.right() - 55, f.y() + 3, 48, 16).theme(T));
+        if (view.voices().size() > 2) // a city, which has a Playhouse: a village has two who offer troops and a tribe one
+            addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.recruits.playhouse"), b -> HeroScreen.askPlayhouse(), f.x() + 7, f.y() + 3, 58, 16).theme(T));
         button("cancel", right.right() - 2 * w - 2, by, w, this::onClose);
         button("all", right.right() - 3 * w - 4, by, w, () -> {
             for (int i = 0; i < view.voices().size(); i++) for (int k = 0; k < view.voices().get(i).slots().size(); k++) {

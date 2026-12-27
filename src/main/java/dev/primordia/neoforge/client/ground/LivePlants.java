@@ -53,7 +53,7 @@ import java.util.Map;
  * camera are taken out of it and drawn here by themselves, before the body reaches them, and are put back once they stand still
  * again. Only this client's picture changes: the blocks are never touched.
  */
-final class LivePlants {
+public final class LivePlants {
     private LivePlants() {}
 
     /** Bodies this near the camera bend plants, and the most plants that are live at once. */
@@ -121,18 +121,12 @@ final class LivePlants {
                         double dx = e.getX() - x - 0.5, dz = e.getZ() - z - 0.5;
                         if (p == null || p.leaving >= 0) {
                             if (stands && dx * dx + dz * dz > reach * reach) continue;
-                            BlockState s = level.getBlockState(at.set(x, y + dy, z));
-                            if (!bends(s.getBlock()) || !flat(mc, s) || s.hasProperty(DoublePlantBlock.HALF) && s.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) continue;
-                            if (p == null) {
-                                if (PLANTS.size() >= MOST) continue;
-                                PLANTS.put(key, p = new Plant(key, s.getBlock() instanceof DoublePlantBlock));
-                            }
-                            p.leaving = -1;
-                            mark(p);
+                            if ((p = live(mc, level, at, x, y + dy, z, p)) == null) continue;
                         }
                         if (e.getY() < y + dy + 0.9 && e.getY() + e.getBbHeight() > y + dy) p.lean.push(dx, dz, reach);
                     }
         }
+        blow(mc, level, eye, at);
         var all = PLANTS.values().iterator();
         while (all.hasNext()) {
             Plant p = all.next();
@@ -157,6 +151,51 @@ final class LivePlants {
         for (int i = 0; i < REMESH && !SECTIONS.isEmpty(); i++) {
             long s = SECTIONS.removeFirstLong();
             mc.levelRenderer.setSectionDirty(SectionPos.x(s), SectionPos.y(s), SectionPos.z(s));
+        }
+    }
+
+    /** The plant at a place, taken out of the land's mesh if it was in it; null if there is none that bends, or no room for more. */
+    private static Plant live(Minecraft mc, ClientLevel level, BlockPos.MutableBlockPos at, int x, int y, int z, Plant p) {
+        BlockState s = level.getBlockState(at.set(x, y, z));
+        if (!bends(s.getBlock()) || !flat(mc, s) || s.hasProperty(DoublePlantBlock.HALF) && s.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) return null;
+        if (p == null) {
+            if (PLANTS.size() >= MOST) return null;
+            long key = BlockPos.asLong(x, y, z);
+            PLANTS.put(key, p = new Plant(key, s.getBlock() instanceof DoublePlantBlock));
+        }
+        p.leaving = -1;
+        mark(p);
+        return p;
+    }
+
+    /** How near the camera a wind bends plants. */
+    private static final int BLOWN = 9;
+    private static Vec3 gust;
+    private static double gustFar, gustHard;
+
+    /** A wind that runs out from a place: how far it has come, and how hard it blows. Holds for one tick. */
+    public static void gust(Vec3 from, double far, double hard) {
+        gust = from;
+        gustFar = far;
+        gustHard = hard;
+    }
+
+    private static void blow(Minecraft mc, ClientLevel level, Vec3 eye, BlockPos.MutableBlockPos at) {
+        Vec3 from = gust;
+        gust = null;
+        if (from == null || gustHard < 0.05) return;
+        int ex = Mth.floor(eye.x), ey = Mth.floor(eye.y), ez = Mth.floor(eye.z);
+        // From the player outwards, so that what there is room for is what is near.
+        for (int far = 0; far <= BLOWN; far++) for (int x = ex - far; x <= ex + far; x++) for (int z = ez - far; z <= ez + far; z += Math.abs(x - ex) == far ? 1 : Math.max(1, 2 * far)) {
+            double dx = x + 0.5 - from.x, dz = z + 0.5 - from.z, d = Math.hypot(dx, dz);
+            if (d > gustFar || d < 0.5) continue;
+            for (int y = ey - 4; y <= ey + 1; y++) {
+                Plant p = PLANTS.get(BlockPos.asLong(x, y, z));
+                if (p == null && PLANTS.size() >= MOST * 3 / 4) continue; // the rest is for bodies
+                if ((p == null || p.leaving >= 0) && (p = live(mc, level, at, x, y, z, p)) == null) continue;
+                // Waves in it, so that a field ripples and doesn't just lie down.
+                p.lean.blow(dx / d, dz / d, gustHard * (0.55 + 0.45 * Math.sin((gustFar - d) * 0.9)));
+            }
         }
     }
 
@@ -193,7 +232,7 @@ final class LivePlants {
     }
 
     private static void look(Minecraft mc, Plant p, long now) {
-        p.looked = now;
+        p.looked = now - (p.looked < 0 ? Math.floorMod(p.pos, 10) : 0); // not all of them in the same tick later on
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         RandomSource random = RandomSource.create();
         for (int half = 0; half < 2; half++) {
