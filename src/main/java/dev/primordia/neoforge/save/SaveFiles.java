@@ -80,6 +80,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.voyage.people.PlanetPeoplesData.NAME, SaveFormats.PLANET_PEOPLES, dev.primordia.neoforge.voyage.people.PlanetPeoplesData.FACTORY);
         world(dev.primordia.neoforge.worldgen.Seas.NAME, SaveFormats.SEAS, dev.primordia.neoforge.worldgen.Seas.FACTORY);
         world(dev.primordia.neoforge.voyage.space.DeepShips.NAME, SaveFormats.DEEP, dev.primordia.neoforge.voyage.space.DeepShips.FACTORY);
+        world(dev.primordia.neoforge.weapon.WeaponsData.NAME, SaveFormats.WEAPONS, dev.primordia.neoforge.weapon.WeaponsData.FACTORY);
         world(dev.primordia.neoforge.money.MoneyData.NAME, SaveFormats.MONEY, dev.primordia.neoforge.money.MoneyData.FACTORY);
         world(dev.primordia.neoforge.voyage.Deeds.Data.NAME, SaveFormats.DEEDS, dev.primordia.neoforge.voyage.Deeds.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Empires.Data.NAME, SaveFormats.EMPIRES, dev.primordia.neoforge.voyage.Empires.Data.FACTORY);

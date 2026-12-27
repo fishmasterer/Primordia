@@ -162,6 +162,7 @@ public final class Stages {
             recordSpecies(p);
             Forms.sync(p); // the player's own game goes by the stage it was told
         }
+        dev.primordia.neoforge.weapon.Weapons.refresh(p);
     }
 
     /** Puts the player's species (body, stage, owner) into the world registry. Called whenever their body changes. */

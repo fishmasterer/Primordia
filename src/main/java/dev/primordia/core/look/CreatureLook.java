@@ -456,7 +456,7 @@ public final class CreatureLook {
     /** Parts drawn as part of the mouth ({@link #joinMuzzle}). */
     private Map<String, PartArt> joined = Map.of();
     /** Of those that are drawn smaller than the mouth is: what their bones begin with, by how much, and the point that stays where it is. */
-    private record Shrunk(String bones, double by, Vec3 at) {}
+    record Shrunk(String bones, double by, Vec3 at) {}
     private final List<Shrunk> shrunk = new ArrayList<>();
     /** Where along the spine the shoulder is. */
     private static final double SHOULDER = 0.62;
@@ -1559,9 +1559,10 @@ public final class CreatureLook {
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel geo = art.geo();
+        Shrunk blade = WeaponLook.blade(art.partId());
         for (GeoModel.Bone b : geo.bones()) {
             if (!which.test(b)) continue;
-            Shrunk less = null;
+            Shrunk less = blade != null && b.name().startsWith(blade.bones) ? blade : null;
             for (Shrunk s : shrunk) if (b.name().startsWith(s.bones)) less = s;
             boolean framed = (du != 0 || dv != 0) && geo.under(b, "eye");
             for (GeoModel.Cube c : b.cubes()) {

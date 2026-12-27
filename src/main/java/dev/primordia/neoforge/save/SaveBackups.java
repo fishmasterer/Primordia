@@ -44,6 +44,13 @@ public final class SaveBackups {
         take(server, "because " + what + " could not be read");
     }
 
+    /** Some entries of {@code what} could not be read and will be gone at its next save. One backup for each server start is enough. */
+    public static void skipped(String what) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null || !taken.get().compareAndSet(false, true)) return;
+        take(server, "because parts of " + what + " could not be read");
+    }
+
     /** Takes a backup now, whether or not one was taken this run. Returns the zip, or null if it failed. */
     public static Path take(MinecraftServer server, String why) {
         Path world = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
