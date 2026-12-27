@@ -4,21 +4,19 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Party.State;
 import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
-import dev.primordia.core.civ.war.TownSquad;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
-import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
-import dev.primordia.neoforge.data.GenomeCodecs;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.entity.CreatureRecord;
 import dev.primordia.neoforge.entity.Unstick;
 import dev.primordia.neoforge.nest.Raids;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -34,8 +32,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -45,18 +41,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -67,44 +60,31 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Squads that are out with a player (docs/squads.md, "On the march"). Those who march are taken out of the world and kept
- * whole in the army's file, and are citizens and squad members all the while: {@link Garrisons} stays the one place a squad
- * lives, and a {@link Party} only names it. In the world there is one banner bearer. A battle makes its fighters with
- * {@link #fighter} and writes down what becomes of them as it happens; none of them is ever the citizen itself.
+ * Troops that are out with a player (docs/squads.md, "On the march"). A {@link Party} is a list of numbers, kept in the army's
+ * file. While somebody is near, a banner bearer walks in the world for it with one of each of its stacks behind it, up to
+ * {@value #COLUMN}; a battle makes its fighters with {@link #fighter} and writes down what becomes of them as it happens. None of
+ * these creatures is ever saved.
  */
 public final class Armies {
     private Armies() {}
 
     // ---- what is saved ----------------------------------------------------------------------------------------------
 
-    /**
-     * The whole creature, as its chunk would keep it.
-     *
-     * @param out whether it marches; if not it is due at home, or stands there and its chunk hasn't been saved with it yet
-     */
-    private record Body(UUID town, CompoundTag creature, boolean out) {}
-
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_armies";
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         private final Map<UUID, Party> parties = new LinkedHashMap<>();
-        private final Map<UUID, Body> bodies = new LinkedHashMap<>();
+        /** The parties and those who marched as a world from before 0.41 kept them, until {@link OldSquads} has read them. */
+        ListTag oldParties = new ListTag(), oldBodies = new ListTag();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
         }
 
-        /** Keeps a party as it is now; one with no squads is no party. */
+        /** Keeps a party as it is now; one with no troops is no party. */
         void put(Party p) {
-            Party was = p.squads().isEmpty() ? parties.remove(p.id()) : parties.put(p.id(), p);
+            Party was = p.roster().isEmpty() ? parties.remove(p.id()) : parties.put(p.id(), p);
             if (!p.equals(was)) setDirty();
-        }
-
-        @Nullable
-        Body drop(UUID member) {
-            Body b = bodies.remove(member);
-            if (b != null) setDirty();
-            return b;
         }
 
         @Override
@@ -112,16 +92,8 @@ public final class Armies {
             ListTag l = new ListTag();
             for (Party p : parties.values()) l.add(write(p));
             tag.put("Parties", l);
-            ListTag b = new ListTag();
-            bodies.forEach((id, body) -> {
-                CompoundTag t = new CompoundTag();
-                t.putUUID("Id", id);
-                t.putUUID("Town", body.town());
-                t.put("Creature", body.creature());
-                t.putBoolean("Out", body.out());
-                b.add(t);
-            });
-            tag.put("Bodies", b);
+            if (!oldParties.isEmpty()) tag.put("OldParties", oldParties);
+            if (!oldBodies.isEmpty()) tag.put("OldBodies", oldBodies);
             return Versioned.stamp(tag, SaveFormats.ARMIES);
         }
 
@@ -129,11 +101,8 @@ public final class Armies {
             CompoundTag tag = Versioned.upgrade(saved, SaveFormats.ARMIES);
             Data d = new Data();
             for (Tag x : tag.getList("Parties", Tag.TAG_COMPOUND)) read((CompoundTag) x).ifPresent(p -> d.parties.put(p.id(), p));
-            for (Tag x : tag.getList("Bodies", Tag.TAG_COMPOUND)) {
-                CompoundTag t = (CompoundTag) x;
-                if (t.hasUUID("Id") && t.hasUUID("Town") && !t.getCompound("Creature").isEmpty())
-                    d.bodies.put(t.getUUID("Id"), new Body(t.getUUID("Town"), t.getCompound("Creature"), t.getBoolean("Out")));
-            }
+            d.oldParties = tag.getList("OldParties", Tag.TAG_COMPOUND);
+            d.oldBodies = tag.getList("OldBodies", Tag.TAG_COMPOUND);
             return d;
         }
     }
@@ -144,35 +113,32 @@ public final class Armies {
         t.putUUID("Town", p.town());
         t.putString("LedBy", p.leader().kind().name());
         t.putUUID("Leader", p.leader().id());
-        ListTag squads = new ListTag();
-        for (UUID s : p.squads()) squads.add(NbtUtils.createUUID(s));
-        t.put("Squads", squads);
+        t.put("Stacks", SquadNbt.writeAll(p.roster().stacks()));
         t.putString("State", p.state().name());
         t.putString("Dim", p.dim());
         t.putDouble("X", p.x());
         t.putDouble("Z", p.z());
+        t.putInt("Food", p.food());
+        t.putInt("Hungry", p.hungry());
+        t.putInt("Spirit", p.spirit());
         return t;
     }
 
-    /** A party as it was saved. One whose town is torn out is none: its squads never left their town's own list, and its people come home. */
+    /** A party as it was saved. One whose town is torn out is none, for there is nobody to pay it. */
     public static Optional<Party> read(CompoundTag t) {
         if (!t.hasUUID("Id") || !t.hasUUID("Town")) return Optional.empty();
-        List<UUID> squads = new ArrayList<>();
-        for (Tag x : t.getList("Squads", Tag.TAG_INT_ARRAY)) if (((net.minecraft.nbt.IntArrayTag) x).size() == 4) squads.add(NbtUtils.loadUUID(x));
         boolean led = t.hasUUID("Leader");
         return Optional.of(new Party(t.getUUID("Id"), t.getUUID("Town"),
                 new Party.Leader(t.getString("LedBy").equals(Party.Leader.Kind.COMPANION.name()) ? Party.Leader.Kind.COMPANION : Party.Leader.Kind.PLAYER, led ? t.getUUID("Leader") : new UUID(0, 0)),
-                squads, led ? State.byId(t.getString("State")) : State.HOME, t.getString("Dim"), t.getDouble("X"), t.getDouble("Z")));
+                Garrisons.roster(t, "Stacks", t.getUUID("Town")), led ? State.byId(t.getString("State")) : State.HOME, t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"),
+                t.getInt("Food"), t.getInt("Hungry"), t.getInt("Spirit")));
     }
 
     // ---- looking it up ----------------------------------------------------------------------------------------------
 
-    /** Those who are back in the world, until their chunk has been saved with them. */
-    private static final ServerScoped<Set<UUID>> LANDED = ServerScoped.of(HashSet::new); // memory-only: after a restart whoever stands in the world was saved there
     /** Since when each party has been without its leader, in game time. */
     private static final ServerScoped<Map<UUID, Long>> ALONE = ServerScoped.of(HashMap::new); // memory-only: a leader gets the whole wait again after a restart
     private static final ServerScoped<Map<UUID, Bearer>> BEARERS = ServerScoped.of(HashMap::new); // memory-only: put back from the party's place
-    private static final ServerScoped<Map<UUID, Genome>> GENOMES = ServerScoped.of(HashMap::new); // memory-only: read from the bodies again
 
     public static List<Party> all(MinecraftServer server) {
         return List.copyOf(Data.get(server).parties.values());
@@ -182,7 +148,7 @@ public final class Armies {
         return Optional.ofNullable(Data.get(server).parties.get(army));
     }
 
-    /** The army a player leads, but for squads they have sent home. */
+    /** The party a player leads, but for one they have sent home. */
     public static Optional<Party> of(ServerPlayer p) {
         return Data.get(p.server).parties.values().stream()
                 .filter(x -> x.state() != State.HOME && x.leader().equals(Party.Leader.player(p.getUUID()))).findFirst();
@@ -193,139 +159,81 @@ public final class Armies {
         return of(p).filter(x -> x.dim().equals(dim(p.level())) && PartyRules.with(x, p.getX(), p.getZ()));
     }
 
-    /** The party a squad is out with. */
-    public static Optional<Party> away(MinecraftServer server, UUID squad) {
-        return Data.get(server).parties.values().stream().filter(p -> p.squads().contains(squad)).findFirst();
+    /** The most troops a party may have before some leave it. */
+    public static int most(MinecraftServer server, UUID town) {
+        return RosterRules.party(0, marshal(server, town));
     }
 
-    /** Whether this citizen is out of the world, on the march. */
-    public static boolean marching(MinecraftServer server, UUID town, UUID member) {
-        Body b = Data.get(server).bodies.get(member);
-        return b != null && b.out() && b.town().equals(town);
+    static boolean marshal(MinecraftServer server, UUID town) {
+        return dev.primordia.neoforge.civ.Roles.Data.get(server).offices(town).containsKey(dev.primordia.core.civ.TownRoles.Office.MARSHAL);
     }
 
-    /** The body of one who marches. */
-    public static Optional<Genome> body(MinecraftServer server, UUID member) {
-        Body b = Data.get(server).bodies.get(member);
-        if (b == null) return Optional.empty();
-        return Optional.ofNullable(GENOMES.get().computeIfAbsent(member, k -> CreatureRecord.summary(b.creature()).genome()
-                .flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result()).orElse(null)));
-    }
-
-    /** The town's squads without those who are out: what is there to defend it. */
-    static List<TownSquad> atHome(MinecraftServer server, UUID town) {
-        List<TownSquad> squads = Garrisons.of(server, town).squads();
-        if (Data.get(server).bodies.isEmpty()) return squads;
-        return squads.stream().map(s -> away(server, s.id()).isEmpty() ? s
-                : s.without(s.members().keySet().stream().filter(id -> marching(server, town, id)).toList())).toList();
+    /** What makes up a party's morale. */
+    public static List<RosterRules.Reason> morale(MinecraftServer server, Party p) {
+        return RosterRules.reasons(p.roster(), most(server, p.town()), p.hungry(), p.spirit());
     }
 
     // ---- setting out and coming home --------------------------------------------------------------------------------
 
-    /** Why a squad can't set out now, a key under {@code civ.army}, or nothing if it went. */
-    static Optional<String> march(ServerPlayer p, Town t, TownSquad s) {
-        MinecraftServer server = p.server;
+    /** Why a player can't move troops between their party and their town's garrison now, a key under {@code civ.army}, or nothing if they can. */
+    static Optional<String> apart(ServerPlayer p, Town t) {
         BlockPos hall = hall(t);
         if (!t.hall().dim().equals(dim(p.level())) || Math.hypot(p.getX() - hall.getX(), p.getZ() - hall.getZ()) > PartyRules.GATE) return Optional.of("not_home");
-        if (away(server, s.id()).isPresent()) return Optional.of("out");
         Optional<Party> army = of(p);
         if (army.isPresent() && !army.get().town().equals(t.id())) return Optional.of("not_home");
         if (army.isPresent() && (!army.get().dim().equals(t.hall().dim()) || army.get().from(hall.getX(), hall.getZ()) > PartyRules.GATE)) return Optional.of("army_not_home");
-        if (army.isPresent() && army.get().squads().size() >= PartyRules.MOST) return Optional.of("most");
-        ServerLevel level = p.serverLevel();
-        List<CreatureEntity> go = new ArrayList<>();
-        for (UUID id : s.fit(Garrisons.day(server, t.id()))) if (level.getEntity(id) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()) go.add(c);
-        if (go.isEmpty()) return Optional.of("nobody");
-        for (CreatureEntity c : go) take(server, t.id(), c);
-        Party now = army.orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), List.of(), State.MARCH, t.hall().dim(), p.getX(), p.getZ()));
-        Data.get(server).put(now.with(s.id()).with(State.MARCH));
-        // Their chunks may be saved without them at any moment, so what they are is on its way to the disk before that.
-        server.overworld().getDataStorage().save();
         return Optional.empty();
     }
 
-    /** Takes one out of the world and keeps it whole. */
-    private static void take(MinecraftServer server, UUID town, CreatureEntity c) {
-        c.setTarget(null);
-        c.stopRiding();
-        c.ejectPassengers();
-        if (c.isLeashed()) c.dropLeash(true, true);
-        if (c.bagsHoldItems()) c.dropBags(false);
-        GuardPosts.disarm(c);
-        CompoundTag tag = new CompoundTag();
-        c.saveWithoutId(tag);
-        Data d = Data.get(server);
-        d.bodies.put(c.getUUID(), new Body(town, tag, true));
-        d.setDirty();
-        LANDED.get().remove(c.getUUID());
-        GENOMES.get().remove(c.getUUID());
-        c.discard();
+    /** A player's party is made of these from now on. It packs food for its first days from the town's store, if it stands by it. */
+    static void put(ServerPlayer p, Town t, Roster roster, boolean home) {
+        MinecraftServer server = p.server;
+        Party now = of(p).orElseGet(() -> new Party(UUID.randomUUID(), t.id(), Party.Leader.player(p.getUUID()), Roster.NONE, State.MARCH, dim(p.level()), p.getX(), p.getZ(), 0, 0, 0)).with(roster);
+        int pack = RosterRules.eats(roster.size()) * RosterRules.PACK_DAYS;
+        if (home) {
+            if (roster.isEmpty()) Tribes.storeFood(server, t.id(), now.food());
+            else if (now.food() < pack) now = now.withFood(now.food() + Tribes.takeFood(server, t.id(), pack - now.food()), now.hungry());
+        }
+        Data.get(server).put(now);
+        if (roster.isEmpty()) putAway(now.id());
     }
 
-    /** Sends one squad of an army home, or all of them. They walk there, and serve again when they arrive. */
-    static void sendHome(MinecraftServer server, Party army, Collection<UUID> squads) {
-        Data d = Data.get(server);
-        Party left = army, home = new Party(UUID.randomUUID(), army.town(), army.leader(), List.of(), State.HOME, army.dim(), army.x(), army.z());
-        for (UUID s : squads) {
-            if (!army.squads().contains(s)) continue;
-            left = left.without(s);
-            home = home.with(s);
-        }
-        d.put(left);
-        d.put(home);
-        if (left.squads().isEmpty()) putAway(army.id());
+    /** Sends an army home. It walks there, and its troops join the garrison when it arrives. */
+    static void sendHome(MinecraftServer server, Party army) {
+        Party home = army.with(State.HOME);
+        Data.get(server).put(home);
         arriveIfNear(server, home, PartyRules.GATE);
     }
 
     private static boolean arriveIfNear(MinecraftServer server, Party p, int near) {
         Optional<Town> t = TownSavedData.get(server).get(p.town());
-        if (p.squads().isEmpty() || t.isEmpty() || p.dim().equals(t.get().hall().dim()) && p.from(t.get().hall().x(), t.get().hall().z()) > near) return false;
+        if (t.isEmpty() || !p.dim().equals(t.get().hall().dim()) || p.from(t.get().hall().x(), t.get().hall().z()) > near) return false;
         Data d = Data.get(server);
         d.parties.remove(p.id());
         d.setDirty();
         putAway(p.id());
-        Notify.eventAll(server, RivalCities.members(server, t.get()), "town", "civ.army.home", t.get().name(), p.squads().size());
-        land(server);
+        long day = Garrisons.day(server, p.town());
+        Garrisons.change(server, p.town(), r -> r.with(p.roster().stacks().stream().map(s -> RosterRules.resting(s, day)).toList()));
+        Tribes.storeFood(server, p.town(), p.food());
+        Notify.eventAll(server, RivalCities.members(server, t.get()), "town", "civ.army.home", t.get().name(), p.roster().size());
         return true;
     }
 
-    /** Puts everyone whose squad is home again back by the Hall, once somebody is there to load it. */
-    private static void land(MinecraftServer server) {
-        Data d = Data.get(server);
-        for (var e : List.copyOf(d.bodies.entrySet())) {
-            UUID id = e.getKey(), town = e.getValue().town();
-            Tribe tribe = TribeSavedData.get(server).get(town).orElse(null);
-            Optional<Town> t = TownSavedData.get(server).get(town);
-            if (tribe == null || t.isEmpty()) continue; // whoever ends a town says so (forgetTown)
-            if (!tribe.has(id)) { // it left the town, or was lost, while it was out
-                forget(server, id);
-                continue;
-            }
-            if (e.getValue().out()) {
-                if (Garrisons.squadOf(server, town, id).filter(s -> away(server, s.id()).isPresent()).isPresent()) continue;
-                d.bodies.put(id, new Body(town, e.getValue().creature(), false));
-                d.setDirty();
-            }
-            ServerLevel level = Tribes.level(server, town).orElse(null);
-            BlockPos hall = hall(t.get());
-            if (level == null) continue;
-            boolean landed = LANDED.get().contains(id);
-            if (level.getEntity(id) != null) {
-                if (!landed) forget(server, id); // it came with its chunk
-                continue;
-            }
-            if (landed) { // it walked off with its chunk, which was saved as it went
-                forget(server, id);
-                continue;
-            }
-            if (!level.isPositionEntityTicking(hall) || !level.areEntitiesLoaded(ChunkPos.asLong(hall))) continue;
-            CreatureEntity c = Primordia.CREATURE.get().create(level);
-            if (c == null) continue;
-            c.load(e.getValue().creature().copy());
-            c.setUUID(id);
-            set(level, c, hall.offset(level.getRandom().nextInt(9) - 4, 0, level.getRandom().nextInt(9) - 4));
-            LANDED.get().add(id);
-            if (!level.addFreshEntity(c)) LANDED.get().remove(id);
+    /** Dawn of a town's online day for those of its troops who are out: they are paid, eat, mend, and some leave a party that is hungry or too big. */
+    static void dawn(MinecraftServer server, Town t, java.util.function.UnaryOperator<Squad> pay) {
+        long day = Garrisons.day(server, t.id());
+        int most = most(server, t.id());
+        for (Party p : all(server)) {
+            if (!p.town().equals(t.id())) continue;
+            int eats = RosterRules.eats(p.roster().size()), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
+            Roster r = p.roster().each(s -> RosterRules.mended(RosterRules.leaves(s, hungry), day, healer(server, p)));
+            r = RosterRules.crowded(r, most, day).left();
+            int left = before - r.size();
+            Data.get(server).put(p.with(r.each(pay)).withFood(p.food() - eats, hungry).withSpirit(RosterRules.wornOff(p.spirit())));
+            ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
+            if (leader == null) continue;
+            if (left > 0) Notify.event(leader, "town", hungry > RosterRules.PATIENCE ? "civ.army.starved" : "civ.army.crowded", left);
+            else if (hungry > 0) Notify.event(leader, "town", "civ.army.hungry");
         }
     }
 
@@ -338,13 +246,6 @@ public final class Armies {
         c.fallDistance = 0;
     }
 
-    /** No longer kept here. */
-    private static void forget(MinecraftServer server, UUID member) {
-        Data.get(server).drop(member);
-        LANDED.get().remove(member);
-        GENOMES.get().remove(member);
-    }
-
     /** A town is no more: its armies are none, and nobody is left to come home. */
     static void forgetTown(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
@@ -353,7 +254,6 @@ public final class Armies {
             d.setDirty();
             putAway(p.id());
         }
-        for (var e : List.copyOf(d.bodies.entrySet())) if (e.getValue().town().equals(town)) forget(server, e.getKey());
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------------
@@ -365,66 +265,37 @@ public final class Armies {
     public static boolean order(ServerPlayer p, State to) {
         Optional<Party> army = of(p);
         if (army.isEmpty()) return false;
-        if (to == State.HOME) sendHome(p.server, army.get(), army.get().squads());
+        if (to == State.HOME) sendHome(p.server, army.get());
         else Data.get(p.server).put(army.get().with(to));
         Notify.bar(p, Notify.Tone.NEWS, "civ.army.order." + to.name().toLowerCase(java.util.Locale.ROOT), number(p.server, army.get()));
         return true;
     }
 
-    /** How many a party has: what its flag shows. */
+    /** How many of a party can fight: what its flag shows. */
     public static int number(MinecraftServer server, Party p) {
-        return units(server, p).stream().mapToInt(u -> u.fit().size()).sum();
+        return p.roster().fit(Garrisons.day(server, p.town()));
     }
 
     // ---- while it is out --------------------------------------------------------------------------------------------
 
     public static void register() {
         WorldClock.every(PartyRules.STEP, Armies::tick);
-        WorldClock.every(10, server -> BEARERS.get().values().forEach(Bearer::walk));
+        WorldClock.every(10, server -> List.copyOf(BEARERS.get().values()).forEach(Bearer::walk));
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
-            MinecraftServer server = e.getLevel().getServer();
-            // A stray saved bearer or fighter, or the old copy of one who marches, from before a crash.
-            if (madeHere(c) ? !MADE.get().contains(c.getUUID()) : stale(server, c)) e.setCanceled(true);
+            if (madeHere(c) && !MADE.get().contains(c.getUUID())) e.setCanceled(true); // a stray that was saved after all
         });
-        NeoForge.EVENT_BUS.addListener((LevelEvent.Save e) -> {
-            if (e.getLevel() instanceof ServerLevel level && !LANDED.get().isEmpty()) saved(level);
-        });
-        // The last save of all writes this file before the chunks, and whoever stands in the world is saved with them.
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> e.getServer().getAllLevels().forEach(Armies::saved));
-    }
-
-    /** A level has been saved with everyone in it: they need not be kept here as well. */
-    private static void saved(ServerLevel level) {
-        for (UUID id : List.copyOf(LANDED.get())) if (level.getEntity(id) != null) forget(level.getServer(), id);
-    }
-
-    private static boolean stale(MinecraftServer server, CreatureEntity c) {
-        Body b = Data.get(server).bodies.get(c.getUUID());
-        return b != null && marching(server, b.town(), c.getUUID());
     }
 
     static void tick(MinecraftServer server) {
-        Data d = Data.get(server);
-        if (d.parties.isEmpty() && d.bodies.isEmpty()) return;
         for (Party p : all(server)) step(server, p);
-        land(server);
     }
 
     private static void step(MinecraftServer server, Party p) {
         Data d = Data.get(server);
         Optional<Town> t = TownSavedData.get(server).get(p.town());
         if (t.isEmpty()) return; // whoever ends a town says so (forgetTown)
-        // A squad that is no more, or that lost everyone who marched, isn't out.
         Party now = p;
-        for (UUID s : p.squads()) {
-            if (Garrisons.of(server, p.town()).squad(s).filter(x -> x.members().keySet().stream().anyMatch(m -> marching(server, p.town(), m))).isEmpty()) now = now.without(s);
-        }
-        if (now.squads().isEmpty()) {
-            d.put(now);
-            putAway(p.id());
-            return;
-        }
         ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
         if (now.state() != State.HOME && now.leader().kind() == Party.Leader.Kind.PLAYER) {
             long time = server.overworld().getGameTime();
@@ -448,7 +319,7 @@ public final class Armies {
     }
 
     private static double pace(MinecraftServer server, Party p) {
-        return PartyRules.pace(units(server, p).stream().map(Unit::squad).toList());
+        return PartyRules.pace(p.roster().stacks());
     }
 
     /** Where a party is going, or null while it stays: one in another dimension than its leader waits, and so does one whose leader is in a battle. */
@@ -465,11 +336,22 @@ public final class Armies {
 
     /** It stands in the world while a player is this near, and until the second. */
     static final int SHOW = 56, HIDE = 80;
-    /** One party's bearer in the world. */
+    /** The most who walk behind it, one for each stack. */
+    static final int COLUMN = 8;
+    /** Blocks between two who walk one behind the other, and from the banner to where they stand in camp. */
+    private static final double BEHIND_EACH = 1.6, RING = 3.5;
+
+    /** One who walks behind the banner, for a stack that was this troop then. */
+    private record Walker(Squad as, CreatureEntity creature, ArmyWalk walk) {}
+
+    /** One party's bearer in the world, and those behind it. */
     private static final class Bearer {
         final UUID party;
         final CreatureEntity creature;
+        final List<Walker> column = new ArrayList<>();
         private final ArmyWalk walk;
+        /** Where the banner went, the latest first. */
+        private final java.util.ArrayDeque<Vec3> trail = new java.util.ArrayDeque<>();
 
         Bearer(UUID party, CreatureEntity creature) {
             this.party = party;
@@ -483,9 +365,41 @@ public final class Armies {
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
             Vec3 to = heads(p, t, server.getPlayerList().getPlayer(p.leader().id()));
-            double walk = CompanionRules.catchUp(creature.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
+            double walk = CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8));
+            if (trail.isEmpty() || trail.peekFirst().distanceToSqr(creature.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(creature.position());
+            while (trail.size() > COLUMN + 1) trail.removeLast();
+            List<Vec3> way = List.copyOf(trail);
+            for (int i = 0; i < column.size(); i++) {
+                Walker w = column.get(i);
+                if (w.creature().isRemoved()) continue;
+                double a = Math.PI * 2 * i / column.size();
+                Vec3 at = p.state() == State.CAMP ? creature.position().add(Math.cos(a) * RING, 0, Math.sin(a) * RING) : way.get(Math.min(way.size() - 1, i + 1));
+                double own = CompanionRules.catchUp(w.creature().getAttributeValue(Attributes.MOVEMENT_SPEED));
+                w.walk().to(at, true, w.creature().position().distanceTo(at) > 4 ? own * 1.15 : Math.max(1, own * 0.8), 1);
+            }
+        }
+
+        /** One of each stack walks behind it, those who are better first. */
+        void fall(MinecraftServer server, ServerLevel level, Party p) {
+            long day = Garrisons.day(server, p.town());
+            int colour = TownSavedData.get(server).get(p.town()).map(t -> Garrisons.colour(server, t)).orElse(0);
+            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(COLUMN).toList());
+            for (Walker w : List.copyOf(column)) {
+                if (!w.creature().isRemoved() && want.removeIf(s -> Roster.alike(s, w.as()))) continue;
+                column.remove(w);
+                unmake(w.creature());
+            }
+            for (Squad s : want) {
+                CreatureEntity c = Garrisons.look(server, s).flatMap(b -> fighter(level, p.id(), s, b, colour)).orElse(null);
+                if (c == null) continue;
+                c.setInvulnerable(true);
+                set(level, c, creature.blockPosition().below());
+                if (!level.addFreshEntity(c)) continue;
+                c.addTag(Raids.RAIDER_TAG);
+                column.add(new Walker(s, c, new ArmyWalk(c)));
+            }
         }
     }
 
@@ -506,6 +420,7 @@ public final class Armies {
         }
         if (b != null) {
             b.creature.setArmyFlag(number(server, p));
+            b.fall(server, level, p);
             return;
         }
         if (near > SHOW) return;
@@ -514,8 +429,8 @@ public final class Armies {
         at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
         // Under a roof or in a cave it comes to where its leader stands, not on top of it.
         if (leader != null && leader.level() == level && p.from(leader.getX(), leader.getZ()) <= PartyRules.BEHIND) at = leader.blockPosition();
-        UUID first = units(server, p).stream().flatMap(u -> u.fit().stream()).findFirst().orElse(null);
-        CreatureEntity c = first == null ? null : fighter(level, p, first).orElse(null);
+        Unit first = units(server, p).stream().filter(u -> u.fit() > 0).findFirst().orElse(null);
+        CreatureEntity c = first == null ? null : fighter(level, p, first.squad().id()).orElse(null);
         if (c == null) return;
         c.setInvulnerable(true);
         c.setArmyFlag(number(server, p));
@@ -530,6 +445,7 @@ public final class Armies {
         Bearer b = BEARERS.get().remove(army);
         if (b == null) return;
         unmake(b.creature);
+        b.column.forEach(w -> unmake(w.creature()));
     }
 
     /** One that was made here goes. */
@@ -552,16 +468,18 @@ public final class Armies {
         return e.getPersistentData().getBoolean(MADE_TAG);
     }
 
-    /** One squad of an army, and those of it who can fight now. Its rank and troop are the squad's. */
-    public record Unit(Squad squad, List<UUID> fit) {}
+    /** The party a creature walks for, as its bearer or behind it. */
+    public static Optional<UUID> walksFor(CreatureEntity c) {
+        return BEARERS.get().values().stream().filter(b -> b.creature == c || b.column.stream().anyMatch(w -> w.creature() == c)).map(b -> b.party).findFirst();
+    }
 
-    /** An army's squads, in the order they joined it. */
+    /** One stack of an army, and how many of it can fight now. */
+    public record Unit(Squad squad, int fit) {}
+
+    /** An army's stacks. */
     public static List<Unit> units(MinecraftServer server, Party army) {
         long day = Garrisons.day(server, army.town());
-        List<Unit> out = new ArrayList<>();
-        for (UUID id : army.squads())
-            Garrisons.of(server, army.town()).squad(id).ifPresent(s -> out.add(new Unit(s.squad(), s.fit(day).stream().filter(m -> marching(server, army.town(), m)).toList())));
-        return out;
+        return army.roster().stacks().stream().map(s -> new Unit(s, s.fit(day))).toList();
     }
 
     /** Whether the town an army comes from has a healer, who has the wounded back a day sooner. */
@@ -570,22 +488,18 @@ public final class Armies {
     }
 
     /**
-     * A creature that fights as this member of an army: a new one each time, whole and unhurt, with the member's body, troop and
-     * marks. It isn't in the world yet. It is never saved, drops nothing it wears, and belongs to nobody's town. Empty if
-     * the member doesn't march.
+     * A creature that fights for a stack of an army: a new one each time, whole and unhurt, with its species' body, and its troop's
+     * numbers and marks. It isn't in the world yet. It is never saved, drops nothing it wears, and belongs to nobody's town. Empty
+     * if there is no such stack.
      */
-    public static Optional<CreatureEntity> fighter(ServerLevel level, Party army, UUID member) {
+    public static Optional<CreatureEntity> fighter(ServerLevel level, Party army, UUID stack) {
         MinecraftServer server = level.getServer();
-        Body b = Data.get(server).bodies.get(member);
-        Optional<TownSquad> s = Garrisons.squadOf(server, army.town(), member);
-        Optional<Town> t = TownSavedData.get(server).get(army.town());
-        CreatureEntity c = b == null || !b.out() || s.isEmpty() || t.isEmpty() ? null : Primordia.CREATURE.get().create(level);
-        if (c == null) return Optional.empty();
-        c.load(b.creature().copy());
-        return Optional.of(ready(c, army.id(), s.get().squad(), Garrisons.colour(server, t.get())));
+        Squad s = get(server, army.id()).flatMap(p -> p.roster().stack(stack)).or(() -> army.roster().stack(stack)).orElse(null);
+        Town t = TownSavedData.get(server).get(army.town()).orElse(null);
+        return s == null || t == null ? Optional.empty() : Garrisons.look(server, s).flatMap(b -> fighter(level, army.id(), s, b, Garrisons.colour(server, t)));
     }
 
-    /** The same for the squad of a side that knows none of its soldiers by name, such as a rival city's: one of this body. */
+    /** The same for a stack of any side, such as a rival city's: one of this body. */
     public static Optional<CreatureEntity> fighter(ServerLevel level, UUID side, Squad squad, Genome body, int colour) {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return Optional.empty();
@@ -616,18 +530,22 @@ public final class Armies {
         return c;
     }
 
-    /** One has fallen in a battle: gone for good, or hurt until its wound is healed. Written down at once, so a battle that never ends loses nothing but its ending. */
-    public static void fell(MinecraftServer server, Party army, UUID member, boolean killed) {
-        if (!marching(server, army.town(), member)) return;
-        Garrisons.fellAway(server, army.town(), member, killed, healer(server, army));
-        if (!killed) return;
-        forget(server, member);
-        Tribes.lost(server, member);
+    private static void change(MinecraftServer server, Party army, java.util.function.UnaryOperator<Party> f) {
+        get(server, army.id()).ifPresent(p -> Data.get(server).put(f.apply(p)));
     }
 
-    /** What one of its squads has learnt, in {@link SquadRules#lesson}'s measure. */
-    public static void learnt(MinecraftServer server, Party army, UUID squad, double xp) {
-        Garrisons.learntAway(server, army.town(), squad, xp);
+    /** One of a stack has fallen in a battle: gone for good, or hurt until its wound is healed. Written down at once, so a battle that never ends loses nothing but its ending. */
+    public static void fell(MinecraftServer server, Party army, UUID stack, boolean killed) {
+        change(server, army, p -> p.with(p.roster().fell(stack, killed, Garrisons.day(server, p.town()), RosterRules.ROAD)));
+    }
+
+    /** What one of its stacks has learnt, in {@link SquadRules#lesson}'s measure. */
+    public static void learnt(MinecraftServer server, Party army, UUID stack, double xp) {
+        change(server, army, p -> p.with(p.roster().change(stack, s -> {
+            Squad now = SquadRules.learnt(s, xp);
+            TownSavedData.get(server).get(p.town()).ifPresent(t -> Garrisons.tellReady(server, t, s, now));
+            return now;
+        })));
     }
 
     /** How a battle ended for an army. */
@@ -644,7 +562,9 @@ public final class Armies {
             case DRAWN -> "civ.army.drawn";
             case LOST -> "civ.army.beaten";
         }, left);
-        if (how == Outcome.LOST) sendHome(server, p, p.squads());
+        if (how != Outcome.DRAWN) p = p.withSpirit(RosterRules.spirit(p.spirit(), how == Outcome.WON));
+        Data.get(server).put(p);
+        if (how == Outcome.LOST) sendHome(server, p);
     }
 
     // ---- small things -----------------------------------------------------------------------------------------------
@@ -663,22 +583,20 @@ public final class Armies {
         tick(server);
     }
 
-    public static void forTestsSaved(ServerLevel level) {
-        saved(level);
-    }
-
     public static void forTestsPut(MinecraftServer server, Party p) {
         Data.get(server).put(p);
     }
 
-    public static boolean forTestsKept(MinecraftServer server, UUID member) {
-        return Data.get(server).bodies.containsKey(member);
+    /** Those who walk behind a party's banner now. */
+    public static List<CreatureEntity> forTestsColumn(UUID army) {
+        Bearer b = BEARERS.get().get(army);
+        return b == null ? List.of() : b.column.stream().map(Walker::creature).toList();
     }
 
     /** An army's file read again as it would be after a restart. */
     public static boolean forTestsReads(MinecraftServer server) {
         Data d = Data.get(server);
         Data back = Data.load(d.save(new CompoundTag(), server.registryAccess()), server.registryAccess());
-        return back.parties.equals(d.parties) && back.bodies.equals(d.bodies);
+        return back.parties.equals(d.parties);
     }
 }

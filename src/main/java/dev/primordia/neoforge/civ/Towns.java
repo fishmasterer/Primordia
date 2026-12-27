@@ -646,7 +646,8 @@ public final class Towns {
     }
 
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
-        int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
+        int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0)
+                + dev.primordia.neoforge.civ.war.Garrisons.ownTroops(server, town.id()); // its own troops are its people still
         return new dev.primordia.core.civ.CitySize.State(town.level(), citizens,
                 TownWards.of(server, town.id()).districts(TownSavedData.get(server).buildings(town.id())),
                 dev.primordia.neoforge.civ.influence.Influence.landmarks(server, town).size());

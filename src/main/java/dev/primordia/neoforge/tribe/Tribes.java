@@ -105,7 +105,7 @@ public final class Tribes {
      */
     static void checkMembership(MinecraftServer server, CreatureEntity c) {
         Optional<Owner> owner = c.groupOwner();
-        if (owner.isEmpty() || owner.get().kind() != Owner.Kind.SETTLEMENT) return;
+        if (owner.isEmpty() || owner.get().kind() != Owner.Kind.SETTLEMENT || dev.primordia.neoforge.civ.war.Armies.madeHere(c)) return; // troops are nobody's members
         TribeSavedData data = TribeSavedData.get(server);
         boolean tribeOwned = data.get(owner.get().id()).isPresent() || OwnershipData.get(server).settlement(owner.get().id())
                 .map(st -> st.species().equals(st.id())).orElse(false);
@@ -870,7 +870,6 @@ public final class Tribes {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.war.Garrisons.view(p, tribe.get()) : dev.primordia.neoforge.network.TownArmyPayload.NONE);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
@@ -1052,7 +1051,6 @@ public final class Tribes {
                 try { TribeRoles.setLeader(p, id, text.substring(0, bar), bar + 1 == text.length() ? null : UUID.fromString(text.substring(bar + 1))); }
                 catch (IllegalArgumentException ignored) {}
             });
-            case dev.primordia.neoforge.network.TotemActionPayload.ARMY -> totem.tribe().ifPresent(id -> dev.primordia.neoforge.civ.war.Garrisons.act(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));

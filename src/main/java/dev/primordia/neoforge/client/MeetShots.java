@@ -66,8 +66,9 @@ final class MeetShots {
             case 120 -> server(mc, p -> {
                 // One squad stays: with fewer than sixteen in all they fight where they stand.
                 Town t = CivShotsWorld.town(p);
-                List<UUID> squads = Armies.of(p).map(Party::squads).orElse(List.of());
-                for (UUID s : squads.subList(0, Math.max(0, squads.size() - 1))) Garrisons.act(p, t.id(), "home|" + s + "|");
+                List<dev.primordia.core.civ.war.Squad> squads = Armies.of(p).map(a -> a.roster().stacks()).orElse(List.of());
+                dev.primordia.neoforge.civ.war.PartyOrders.settle(p, t, squads.subList(0, Math.max(0, squads.size() - 1)).stream().map(s -> new dev.primordia.core.civ.war.PartyDraft.Step(
+                        dev.primordia.core.civ.war.PartyDraft.What.MOVE, true, s.species(), dev.primordia.core.civ.war.PartyDraft.kind(s), "", s.size())).toList());
                 Vec3 to = open(p);
                 view(p, to, to.add(0, 0, 10));
                 Armies.of(p).flatMap(a -> Armies.bearer(a.id())).ifPresent(b -> b.teleportTo(to.x + 2, to.y, to.z + 7));
@@ -108,7 +109,7 @@ final class MeetShots {
 
     private static void say(ServerPlayer p, String when) {
         MinecraftServer s = p.server;
-        for (var q : Garrisons.of(s, CivShotsWorld.town(p).id()).squads()) LOG.info("Shots: {}: squad of {} with {}", when, q.members().size(), q.squad().troop().map(t -> t.id()).orElse("no troop"));
+        for (var q : Garrisons.of(s, CivShotsWorld.town(p).id()).roster().stacks()) LOG.info("Shots: {}: stack of {} with {}", when, q.size(), q.troop().map(t -> t.id()).orElse("no troop"));
         for (Party a : Armies.all(s)) LOG.info("Shots: {}: an army {}, {} strong", when, a.state(), Armies.number(s, a));
     }
 

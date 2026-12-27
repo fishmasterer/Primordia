@@ -6,7 +6,7 @@ import java.util.List;
 public final class PartyRules {
     private PartyRules() {}
 
-    /** The most squads in one party. */
+    /** The most squads a rival city sends out together. */
     public static final int MOST = 3;
     /** Its place moves this often, in ticks. */
     public static final int STEP = 40;

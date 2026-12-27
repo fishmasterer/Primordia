@@ -110,7 +110,7 @@ final class FieldBattle {
     private final Set<Army> led = new HashSet<>();
 
     /** @param member who they are in their army, or null for nobody in particular */
-    private record Soldier(FieldForce.Unit unit, @Nullable UUID member) {}
+    private record Soldier(FieldForce.Unit unit) {}
 
     /** @param leaders the player who leads each side, for the sides that have one */
     FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, ServerPlayer> leaders) {
@@ -128,14 +128,14 @@ final class FieldBattle {
             forces.put(army, force);
             owners.put(army, Owner.settlement(UUID.randomUUID()));
             for (FieldForce.Unit u : force.units()) {
-                boolean known = u.members().size() == u.count();
-                CreatureEntity one = create(army, new Soldier(u, known ? u.members().getFirst() : null)); // only to measure
+                CreatureEntity one = create(army, new Soldier(u)); // only to measure
                 Group g = battle.group(army, u.troop(), u.count(), body(one, Armies.madeHere(one) ? u.troop() : null), u.captain());
+                battle.hearten(g, force.nerve(level.getServer()));
                 Armies.forget(one);
                 for (int i = 0; i < g.members().size(); i++) {
                     Fighter f = g.members().get(i);
                     troops.add(f);
-                    soldiers.put(f, new Soldier(u, known ? u.members().get(i) : null));
+                    soldiers.put(f, new Soldier(u));
                 }
             }
             ServerPlayer leader = leaders.get(side);
@@ -154,7 +154,7 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        CreatureEntity known = force.made(level, s.unit(), s.member()).orElse(null);
+        CreatureEntity known = force.made(level, s.unit()).orElse(null);
         if (known != null) return known;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGroupOwner(owners.get(army));
@@ -578,7 +578,7 @@ final class FieldBattle {
         battle.fell(f, lives);
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), s.member(), !lives);
+        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
     }
 
     /** A squad learns from the blows its own land. */

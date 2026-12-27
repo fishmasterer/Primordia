@@ -8,7 +8,7 @@ import java.util.Map;
  * The numbers of squads, in a player's town and in a rival city alike: the {@code squads} section of {@code civ_tuning.json}.
  * Ranks, wages, prices and what soldiers learn follow Mount & Blade II: Bannerlord ({@link Squad.Rank}); the rest is ours.
  *
- * @param size            members of a full squad
+ * @param size            members of a rival city's full squad
  * @param levyStrength    how strong a Levy is, a Guard being 1
  * @param veteranStrength a Veteran's strength
  * @param eliteStrength   an Elite's strength; the next two are a Champion's and a Paragon's
@@ -29,12 +29,9 @@ import java.util.Map;
  * @param lostShare       the share of the fallen that is gone for good when the fight is lost
  * @param militiaShare    militia for each citizen of a city whose Order is 50
  * @param militiaStrength a militia member's strength
- * @param mostShare       the most of a town's citizens that may serve
- * @param refill          empty places filled in a day
- * @param unpaidDays      days without pay after which a squad stands down
  */
-public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double mostShare, int refill, int unpaidDays) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 0.25, 1, 3);
+public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength) {
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -77,10 +74,7 @@ public record SquadTuning(int size, double levyStrength, double veteranStrength,
                 (int) of(left, "healed_days", u.healedDays, 0, 100),
                 of(left, "lost_share", u.lostShare, 0, 1),
                 of(left, "militia_share", u.militiaShare, 0, 5),
-                of(left, "militia_strength", u.militiaStrength, 0.1, 5),
-                of(left, "most_share", u.mostShare, 0, 1),
-                (int) of(left, "refill", u.refill, 0, 32),
-                (int) of(left, "unpaid_days", u.unpaidDays, 1, 100));
+                of(left, "militia_strength", u.militiaStrength, 0.1, 5));
         for (String id : left.keySet()) problems.add("unknown squads number " + id);
         return t;
     }
