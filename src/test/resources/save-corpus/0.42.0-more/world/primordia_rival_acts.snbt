@@ -1,0 +1,22 @@
+{
+    DataVersion: 2,
+    AbsorbedBy: {},
+    Festivals: {},
+    LastAct: {
+        e1223d33-c23f-47d5-866c-29b7d0b7fc43: 6L
+    },
+    Minds: {
+        e1223d33-c23f-47d5-866c-29b7d0b7fc43: {
+            Last: [I; -472454585, 1265125154, -1078847445, -305736028],
+            Left: 0,
+            Round: 0L
+        }
+    },
+    Partner: {},
+    Pending: {
+        e1223d33-c23f-47d5-866c-29b7d0b7fc43: {
+            Due: 8L,
+            Target: [I; -1191585536, -1895281898, -1930370981, -1576047290]
+        }
+    }
+}
