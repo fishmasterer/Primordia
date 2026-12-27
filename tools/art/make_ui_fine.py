@@ -1,4 +1,4 @@
-"""The thin style's sprites (client/ui/Fine): bars, face rings, pennants, the pin and the guard curves, at two dots to a GUI pixel.
+"""The thin style's sprites (client/ui/Fine): bars, face frames, pennants, the bone button, the pin and the guard curves, at two dots to a GUI pixel.
 
 Run from the repo root: python3 tools/art/make_ui_fine.py
 The design is "One thin line" (project files, art-design/screen-designs): every piece is drawn here dot by dot, then given a dark edge and a
@@ -98,6 +98,50 @@ def ring(d, side):
     return f.edge()
 
 
+def square(z, kind):
+    """A thin frame for a face z fine pixels wide, open in the middle; an empty place's is only a faint line."""
+    n, f, r, room = z * 2, Fine(z * 2 + 4, z * 2 + 4), RAMP["gold" if kind == "on" else "bone"], kind == "room"
+    for i in range(2, n + 2):
+        for a, b, t in ((i, 2, 4), (i, 3, 3), (i, n + 1, 1), (i, n, 2), (2, i, 3), (3, i, 2), (n + 1, i, 1), (n, i, 2)):
+            if a in (2, n + 1) and b in (2, n + 1) or room and (a in (3, n) or b in (3, n)):
+                continue
+            f.dot(a, b, r[min(4, t + 1) if kind == "hot" else t])
+    if room:
+        px = f.im.load()
+        for y in range(2, n + 2):
+            for x in range(2, n + 2):
+                px[x, y] = px[x, y][:3] + (140,) if px[x, y][3] else (20, 13, 11, 115)
+        return f
+    for i in range(3, n + 1):
+        for a, b in ((i, 1), (i, n + 2), (1, i), (n + 2, i)):
+            f.dot(a, b, LINE)
+        if 5 <= i <= n - 2:
+            for a, b in ((i, 4), (i, n - 1), (4, i), (n - 1, i)):
+                f.dot(a, b, LINE)
+    return f
+
+
+def plaque(kind):
+    """The bone button, its flat middle laid end to end like a bar's."""
+    w, h, r = BAR, 28, RAMP["bone"]
+    f = Fine(w + 2, h + 2)
+    for j in range(h):
+        cut = {0: 3, 1: 1, 2: 1}.get(min(j, h - 1 - j), 0)
+        for i in range(cut, w - cut):
+            rim = i < cut + 1 or i > w - cut - 2
+            c = r[4] if j < 1 else r[2] if j == h - 3 else r[1] if j > h - 3 else (r[4] if i < w / 2 else r[2]) if rim else r[4] if j < 3 else {"hot": "fff3cf", "off": "a8977b"}.get(kind, r[3])
+            f.dot(i + 1, j + 1, c)
+    return f.edge("8a6a34" if kind == "hot" else LINE)
+
+
+def pip(kind):
+    f, r = Fine(8, 8), RAMP[kind]
+    for j, (a, w) in enumerate(((2, 2), (1, 4), (0, 6), (0, 6), (1, 4), (2, 2))):
+        for i in range(w):
+            f.dot(1 + a + i, 1 + j, r[2] if kind == "off" else r[4 if j < 2 else 3 if j < 4 else 2])
+    return f.edge()
+
+
 def pin():
     f = Fine(11, 17)
     for j in range(15):
@@ -149,13 +193,19 @@ def curve(step, turn):
 
 def run():
     for kind in ("us", "them", "you", "gold", "off"):
-        for h in (3, 4, 9):
+        for h in (3, 4, 6, 9):
             bar(BAR, h, kind).save(f"bar{h}_{kind}")
     for side in ("us", "them"):
         ring(34, side).save(f"ring_{side}")
         for icon in ICON:
             for state in ("", "waver", "running"):
                 pennant(side, icon, state).save(f"pennant_{side}_{icon}" + ("_" + state if state else ""))
+    for kind in ("", "hot", "on", "room"):
+        square(21, kind).save("square" + ("_" + kind if kind else ""))
+    for kind in ("", "hot", "off"):
+        plaque(kind).save("plaque" + ("_" + kind if kind else ""))
+    for kind in ("gold", "you", "off"):
+        pip(kind).save("pip_" + kind)
     pin().save("pin")
     for turn in range(8):
         curve(False, turn).save(f"guard_{turn}")
