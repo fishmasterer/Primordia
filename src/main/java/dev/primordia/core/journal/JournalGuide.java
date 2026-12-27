@@ -545,6 +545,11 @@ public final class JournalGuide {
                     "In the Civilization stage a Field Workshop lets you build up to 2 vehicles of your own. It needs no town. Set it down where the 9 by 11 blocks before it are clear, and use it as you would a Vehicle Workshop.",
                     "Your own vehicles cost nothing a day and take none of your town's room, but they can't carry weapons. Your town and your team may drive one and open its hold. Only you can change it, scrap it or empty its wreck.",
                     "Nobody can hurt your vehicle unless their town is at war with yours, and on your own land not even then, outside a siege. If you live in no town, no other player can hurt it at all.")),
+            new Page("hauling", "Hauling", List.of(
+                    "Vehicles are quickest on a road: paths, gravel, stone and planks add 2 to their speed. With crates aboard one goes 10 at most on a road and 6 off it, and rough ground slows it further, so a road between two places that trade pays.",
+                    "A Loading Post moves goods between the chests that touch it and a vehicle parked within 7 blocks. It empties the hold until you use it with an empty hand, then it fills it. An arrow on it shows which.",
+                    "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it to have it move anything. It serves the vehicles that whoever set it down may use.",
+                    "A guard crew can run between two posts by itself, 18 blocks apart or more. Use the Bone Whistle on your town's crewed vehicle, pick Run between two loading posts, then where to load and where to unload. It waits at each.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -1021,7 +1026,7 @@ public final class JournalGuide {
                     new Group("work", "goods", "wealth", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "own_vehicles", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),

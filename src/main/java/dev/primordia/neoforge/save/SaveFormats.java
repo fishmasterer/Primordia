@@ -1113,6 +1113,7 @@ public final class SaveFormats {
             .step(3, SaveFormats::bookToShelf)
             .step(4, t -> t) // nothing lay about before
             .step(5, t -> t) // nobody had vehicles of their own
+            .step(6, t -> t) // no loading posts stood
             .build();
 
     /** vehicles v3 -> v4: each line of a town's book is a design on its shelf, in order, and a vehicle is matched to one by name until it loads and shows its own. */

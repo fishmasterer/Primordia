@@ -162,6 +162,19 @@ null for a player's own, and whatever asks for a town's vehicles (upkeep, the to
 - **Leaving a town** changes nothing: the vehicle goes with its owner.
 - **Paying from chests** by a pad takes only from those the player could open by hand, at either Workshop (`Pads.open`).
 
+## Loading posts
+
+A **Loading Post** (`LoadingPostBlock`, `LoadingPosts`; the numbers are in `PostRules`) moves a stack every half second between the chests that touch it, on the same
+land as it, and the hold of a vehicle that stands within 7 blocks of it.
+
+- **By hand**, for whoever may open chests there: an empty hand turns it from emptying holds to filling them and back, an item joins or leaves the
+  9 it can be told to keep to, and sneaking it moves anything again. A line says what it does then; there is no screen. The arrow on it is only looks (`FILLS`).
+- **Whose vehicles.** Those that whoever set it down may use (`Owners.uses`), wherever they are now. A stranger's post by a parked vehicle does nothing.
+- **Two posts at one spot** work together: what one takes out there, the other never puts in. So goods can go both ways.
+- What each does is kept in `VehicleSavedData` (`Posts`), not in the block, so that a crew far off can be offered it. A post named on an anvil is listed by that name.
+
+A crew runs between two of them: `docs/vehicle-orders.md`, "Between two posts".
+
 ## The pad
 
 A Vehicle Workshop has a pad before it, on the side it faces: 9 blocks wide, 11 long and 7 high (`VehiclePad`). It is ground, not

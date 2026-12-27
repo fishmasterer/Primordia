@@ -109,6 +109,9 @@ public final class Vehicles {
     public static final DeferredBlock<VehicleWorkshopBlock> FIELD_WORKSHOP = BLOCKS.register("field_workshop",
             () -> new VehicleWorkshopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
     public static final DeferredItem<BlockItem> FIELD_WORKSHOP_ITEM = ITEMS.registerSimpleBlockItem("field_workshop", FIELD_WORKSHOP);
+    public static final DeferredBlock<LoadingPostBlock> LOADING_POST = BLOCKS.register("loading_post",
+            () -> new LoadingPostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredItem<BlockItem> LOADING_POST_ITEM = ITEMS.registerSimpleBlockItem("loading_post", LOADING_POST);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VehicleWorkshopBlockEntity>> WORKSHOP_ENTITY =
             BLOCK_ENTITIES.register("vehicle_workshop", () -> BlockEntityType.Builder.of(VehicleWorkshopBlockEntity::new, WORKSHOP.get(), FIELD_WORKSHOP.get()).build(null));
 
@@ -131,6 +134,7 @@ public final class Vehicles {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(WORKSHOP_ITEM.get());
                 e.accept(FIELD_WORKSHOP_ITEM.get());
+                e.accept(LOADING_POST_ITEM.get());
             }
         });
         modBus.addListener(Vehicles::payloads);
@@ -150,6 +154,7 @@ public final class Vehicles {
             Tows.tick(e.getServer());
             Wrecks.tick(e.getServer());
             Trials.tick(e.getServer());
+            LoadingPosts.tick(e.getServer());
             Benches.tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {

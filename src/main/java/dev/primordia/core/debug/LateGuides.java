@@ -59,6 +59,15 @@ final class LateGuides {
                             step("With a second player, not of your team or town, use the rover and strike it.", "A line says whose it is. They can't open it, drive it or hurt it.")),
                     List.of(HALL, STOCK)),
 
+            new Guide("hauling", "Hauling", TestGuides.WAR, "0.42.0", "Loading posts fill and empty a vehicle, and a crew runs between two of them.",
+                    "A town with a cart that a guard crews, a post that fills holds from a chest of wheat beside it, and a post with an empty chest 40 blocks off.",
+                    List.of(step("Look at the post beside the cart and wait.", "Its arrow points up. The wheat goes into the cart's hold, a stack every half second."),
+                            step("Use the post with an empty hand, then again.", "The arrow turns down and the wheat comes back out. Then it fills the cart again. A line says what it does."),
+                            step("Use the post with wheat in your hand, then sneak and use it.", "It says that it moves only wheat, then anything."),
+                            step("Use the Bone Whistle on the cart and pick Run between two loading posts, then each post.", "The cart drives to the far post."),
+                            step("Follow it, and wait by the far post.", "It empties there and goes back for more.")),
+                    List.of(HALL)),
+
             new Guide("first_flights", "First flights", SPACE, NEXT, "Take off, and learn to fly over your own town.",
                     "A town with a Launch Pad, and a Dart on it with a full tank. You stand beside it.",
                     List.of(step("Step into the ship and hold jump.", "It lifts off, and the line at the top shows the first step of flight school."),

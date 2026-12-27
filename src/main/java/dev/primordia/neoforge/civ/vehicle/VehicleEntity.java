@@ -474,7 +474,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return crewMode;
     }
 
-    void setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode mode, @Nullable UUID leader) {
+    public void setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode mode, @Nullable UUID leader) {
         if (trip != null) Errands.dropped(this, trip);
         trip = null;
         crewMode = mode;

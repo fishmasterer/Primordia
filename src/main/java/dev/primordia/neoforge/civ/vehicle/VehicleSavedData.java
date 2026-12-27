@@ -68,9 +68,24 @@ public final class VehicleSavedData extends SavedData {
     private final Map<UUID, GlobalPos> seen = new LinkedHashMap<>();
     private final Map<UUID, Tows.Tow> tows = new LinkedHashMap<>();
     private static final int SEEN_WITHIN = 8;
+    /** The loading posts of every world. */
+    private final Map<GlobalPos, LoadingPosts.Post> posts = new LinkedHashMap<>();
 
     public static VehicleSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    Map<GlobalPos, LoadingPosts.Post> posts() {
+        return java.util.Collections.unmodifiableMap(posts);
+    }
+
+    Optional<LoadingPosts.Post> post(GlobalPos at) {
+        return Optional.ofNullable(posts.get(at));
+    }
+
+    /** Notes what a loading post does, or with null that it is gone. */
+    void putPost(GlobalPos at, @Nullable LoadingPosts.Post post) {
+        if (post == null ? posts.remove(at) != null : !post.equals(posts.put(at, post))) setDirty();
     }
 
     /** Whether a keeper of vehicles is a player, with vehicles of their own, and not a town. */
@@ -384,6 +399,9 @@ public final class VehicleSavedData extends SavedData {
             players.add(c);
         });
         tag.put("Garages", players);
+        ListTag stand = new ListTag();
+        posts.forEach((at, post) -> stand.add(post.save(at)));
+        tag.put("Posts", stand);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
     }
 
@@ -459,6 +477,8 @@ public final class VehicleSavedData extends SavedData {
             for (Tag e : c.getList("Wrecks", Tag.TAG_COMPOUND)) Wreck.load((CompoundTag) e, registries).ifPresent(x -> d.addWreck(id, x));
         }
         d.setDirty(false);
+        for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND))
+            pos((CompoundTag) t).ifPresent(at -> LoadingPosts.Post.load((CompoundTag) t).ifPresent(p -> d.posts.put(at, p)));
         for (Tag t : tag.getList("Garages", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             List<DesignEntry> all = designs(c.getList("Designs", Tag.TAG_COMPOUND));
