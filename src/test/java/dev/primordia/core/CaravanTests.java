@@ -76,6 +76,10 @@ final class CaravanTests {
     }
 
     private static void trade() {
+        check("a village's caravan has 5 guards, a great city's 9", CaravanRules.guards(1) == 5 && CaravanRules.guards(5) == 9);
+        double hours = 0;
+        for (int i = 0; i < 1000; i++) hours += CaravanRules.stay((i + 0.5) / 1000) / 1000.0 / 1000;
+        check("it stays about 3 hours in a city, never less than one: " + hours, Math.abs(hours - 3) < 0.1 && CaravanRules.stay(0) == 1000 && CaravanRules.stay(1) == 12000);
         Norm n = new Norm(1, 0.5);
         Cargo one = new Cargo(Map.of("tools", 1), 1_000, CaravanRules.START, CaravanRules.ROOM), many = new Cargo(Map.of("tools", 10), 1_000, CaravanRules.START, CaravanRules.ROOM);
         check("a crate or two isn't sold at the usual price, a full load is", CaravanRules.sells(one, "tools", at(0.95), n) == 0 && CaravanRules.sells(many, "tools", at(0.95), n) > 0);

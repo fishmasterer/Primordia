@@ -3432,7 +3432,7 @@ public final class TownGameTests {
             helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
             var pc = data.get(partner.get()).orElseThrow();
             var load = dev.primordia.neoforge.civ.rival.Markets.load(server, merchant.id(), pc.id());
-            helper.assertTrue(load.isPresent() && load.get().crates() > 0, "Its caravan sets out with goods of its own");
+            helper.assertTrue(load.isEmpty(), "Goods go by the caravans that choose their road, not a day's load");
             helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
 
             // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).

@@ -21,6 +21,16 @@ public final class CaravanRules {
 
     /** The most caravans in a world, what one sets out with, and the crates it can carry. */
     public static final int MOST = 6, START = 2_000, ROOM = 12;
+    /** The guards of a caravan from a city of this level: a full band beats those of a village. */
+    public static int guards(int cityLevel) {
+        return 4 + Math.max(1, cityLevel);
+    }
+
+    /** Ticks it stays in a city: every hour, a thousand ticks, it has a chance of one in three to go. {@code roll} is from 0 to 1. */
+    public static long stay(double roll) {
+        return 1000L * Math.max(1, Math.min(12, (long) Math.ceil(Math.log(Math.max(1e-9, 1 - roll)) / Math.log(2 / 3.0))));
+    }
+
     /** The usual way between neighbouring cities takes this many days, and a way of {@link #VERY_FAR} days is only gone if there is no other. */
     public static final double GAP = 0.6, VERY_FAR = 5 * GAP;
     /** A caravan that is lost is made up for with this chance each day. */

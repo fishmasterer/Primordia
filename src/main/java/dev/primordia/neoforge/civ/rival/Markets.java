@@ -93,6 +93,12 @@ public final class Markets {
         private final List<Load> loads = new ArrayList<>();
         private final Map<UUID, Map<UUID, Seen>> seen = new HashMap<>();
         private final Map<UUID, Trader> traders = new HashMap<>();
+        private final Map<UUID, Caravans.Trade> caravans = new HashMap<>();
+
+        /** What each caravan on the roads carries, by its party. */
+        Map<UUID, Caravans.Trade> caravans() {
+            return caravans;
+        }
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -156,6 +162,16 @@ public final class Markets {
                 tr.put(player.toString(), c);
             });
             if (!tr.isEmpty()) tag.put("Traders", tr); // since trade rank; a world without it has traders who haven't begun
+            CompoundTag ca = new CompoundTag();
+            caravans.forEach((id, t) -> {
+                CompoundTag c = new CompoundTag(), goods = new CompoundTag();
+                t.crates().forEach(goods::putInt);
+                c.put("Crates", goods);
+                c.putDouble("Money", t.money());
+                c.putLong("Home", t.home());
+                ca.put(id.toString(), c);
+            });
+            if (!ca.isEmpty()) tag.put("Caravans", ca); // without it a caravan has nothing yet but what it sets out with
             return Versioned.stamp(tag, SaveFormats.CITY_MARKETS);
         }
 
@@ -183,6 +199,13 @@ public final class Markets {
                     if (x.getInt("Crates") > 0 && known != null && BuiltInRegistries.ITEM.containsKey(known)) t.lots.put(item, new TradeRank.Lot(x.getInt("Crates"), x.getDouble("Paid")));
                 }
                 d.traders.put(UUID.fromString(player), t);
+            });
+            CompoundTag ca = tag.getCompound("Caravans");
+            for (String id : ca.getAllKeys()) each("goods of caravan " + id, () -> {
+                CompoundTag c = ca.getCompound(id), goods = c.getCompound("Crates");
+                Map<String, Integer> crates = new TreeMap<>();
+                for (String item : goods.getAllKeys()) if (RivalCityRules.GOODS.contains(item) && goods.getInt(item) > 0) crates.put(item, goods.getInt(item));
+                d.caravans.put(UUID.fromString(id), new Caravans.Trade(crates, clean(c.getDouble("Money")), c.getLong("Home")));
             });
             return d;
         }
@@ -453,7 +476,7 @@ public final class Markets {
         return Data.get(server).loads.stream().filter(l -> l.from().equals(from) && l.to().equals(to)).findFirst();
     }
 
-    /** A city's caravan sets out with whatever makes the most where it goes. The crates leave its own stock now and reach the other's by dusk. */
+    /** A day's load sets out from a city that has no caravans of its own on the roads ({@link Caravans#serves}), with whatever makes the most where it goes. The crates leave its own stock now and reach the other's by dusk. */
     static Optional<Load> send(MinecraftServer server, RivalCity from, RivalCity to) {
         if (load(server, from.id(), to.id()).isPresent() || Sieges.on(server, to.id()).isPresent()) return Optional.empty();
         CityMarket a = CityMarket.of(server, from, null), b = CityMarket.of(server, to, null);

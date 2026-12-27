@@ -69,10 +69,10 @@ same, with what pays most first.
 
 ## Caravans
 
-Each day a Merchant city trades, its caravan takes up to 3 crates of whatever makes the most where it goes, out of its own stock, and its partner sends one back. They
-arrive before dusk. Beat the trader of a caravan on the road and its crates lie there: they never arrive, so the city that waited stays short and pays more.
-Every town that knows that city hears of it, and a player who did it costs their town 10 with the city that sent it and 5 with the other. A caravan whose city is besieged
-meanwhile turns back.
+Goods travel by caravans that choose their own road: "Caravans" in [roaming-parties.md](roaming-parties.md). They sell where a good is dear and buy where it is cheap, at the same
+prices and out of the same purse as everybody, and carry gluts off. In a sum over five cities, five caravans bring a wanted good from 2.1 to 1.4 times its usual price.
+Cities of the sea, the air and the deep send none: there a Merchant city and its partner send each other up to 3 crates a day of whatever makes the most, which arrive before dusk.
+The same goes for every city while `roamingParties` is off.
 
 ## Knowing prices
 
@@ -114,7 +114,7 @@ The Market shows the rank under the player's name; point at it for what it gives
 ## Saving
 
 World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
-caravans on the road; the prices each player has seen; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries; the prices each player has seen; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

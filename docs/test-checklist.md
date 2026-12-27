@@ -286,6 +286,21 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
 
+### Caravans that choose their road
+
+A city's caravan sells where goods are dear, buys where they are cheap, and picks its next city by that.
+
+**Set it up:** A town that has met two cities. You stand outside one by day, and its caravan has just set out before you. The cities take a while to build the first time.
+
+- [ ] Look at the cart before you, and at the names over its crew.
+  - **Should happen:** They say which city it is from and which it is going to.
+- [ ] Walk beside it for a while.
+  - **Should happen:** It drives towards the city it named, and doesn't turn round.
+- [ ] Press Robbers here, a little ahead of it.
+  - **Should happen:** If they are more than its guards they go for it, and the caravan is gone. Otherwise they let it by.
+- [ ] Press Caravan here, then hit the cart until it breaks.
+  - **Should happen:** Its crates lie on the road. Its city holds it against you.
+
 ### Raids at dawn
 
 Your garrison raids a city for captives and loot.
