@@ -37,7 +37,9 @@ with `BodyTalkPayload`, so everyone near sees your body do the display. Pack cre
   that ends, no other does. It never changes to another by itself: only greeting another with an empty hand does that. After one leaves,
   the next waits 3 seconds, and 12 after one is won, while you name it.
 - **`Social.wooed`** is that one, for the displays, the drum and the screen alike. A teammate with none of their own helps with yours.
-- **The others** within 10 blocks keep at least 3 blocks further from you than it does, and look on (`HangBackGoal`).
+- **The others** within 10 blocks go at least 3 blocks further from you than it does and lie down with their lights low (`HangBackGoal`,
+  `BodyTalk.ASIDE`), so it alone is on its feet, facing you. No creature has a label
+  over its head meanwhile, and nothing is drawn round it (Sky, 27 Dec 2026).
 
 ## On the screen (`client/Befriending`)
 

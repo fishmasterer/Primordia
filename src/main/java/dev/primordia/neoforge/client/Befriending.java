@@ -116,9 +116,6 @@ public final class Befriending {
     /** Whether the two bodies, or the name of the one that came to you, are on the screen. */
     public static boolean shows() { return id >= 0 || trust != null; }
 
-    /** Whether this is the one in the picture: its name is told there, not over its head. */
-    static boolean with(CreatureEntity c) { return c.getId() == id; }
-
     static void clear() {
         id = -1;
         trust = null;

@@ -2381,6 +2381,8 @@ public final class CreatureGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(ticks[0] > 80, "For a while: " + ticks[0]);
             for (CreatureEntity o : all.subList(1, 3)) helper.assertTrue(o.distanceTo(p) > looked.distanceTo(p) + 1, "Behind it: " + o.distanceTo(p) + " and " + looked.distanceTo(p));
+            for (CreatureEntity o : all.subList(1, 3)) helper.assertTrue(o.talk() == dev.primordia.core.anim.BodyTalk.ASIDE || !o.getNavigation().isDone(), "Lying down, or on its way: " + o.talk());
+            helper.assertTrue(all.subList(1, 3).stream().anyMatch(o -> o.talk() == dev.primordia.core.anim.BodyTalk.ASIDE), "One lies down");
             helper.assertTrue(dev.primordia.neoforge.social.Social.wooed(p).orElse(null) == looked, "The one");
             ticks[0] = -1;
             CreatureEntity other = all.get(1);

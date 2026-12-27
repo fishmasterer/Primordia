@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.core.anim.BodyTalk;
 import dev.primordia.core.social.SocialRules;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,8 +10,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * While someone is befriending another creature, wild ones close by keep behind it and look on. So the one that stands before you
- * is the one you are befriending.
+ * While someone is befriending another creature, wild ones close by go behind it and lie down. So the one on its feet before you, with
+ * its eyes on you, is the one you are befriending.
  */
 public final class HangBackGoal extends Goal {
     private final CreatureEntity c;
@@ -53,14 +54,15 @@ public final class HangBackGoal extends Goal {
 
     @Override
     public void tick() {
-        c.getLookControl().setLookAt(chosen);
         if (--wait > 0) return;
         wait = 5;
         double far = SocialRules.hangsBack(chosen.distanceTo(p));
         if (c.distanceTo(p) >= far) {
             c.getNavigation().stop();
+            settle(c.onGround() && !c.isInWater());
             return;
         }
+        settle(false);
         Vec3 out = c.position().subtract(p.position()).multiply(1, 0, 1);
         out = (out.lengthSqr() < 0.01 ? chosen.position().subtract(p.position()).multiply(1, 0, 1) : out).normalize().scale(far + 1.5);
         if (!c.getNavigation().isDone()) return;
@@ -72,8 +74,14 @@ public final class HangBackGoal extends Goal {
         if (path != null) c.getNavigation().moveTo(path, 1.1);
     }
 
+    /** Lies down out of the way, or gets up. */
+    private void settle(boolean down) {
+        if (down != (c.talk() == BodyTalk.ASIDE)) c.talk(down ? BodyTalk.ASIDE : BodyTalk.NONE, 0);
+    }
+
     @Override
     public void stop() {
+        settle(false);
         c.getNavigation().stop();
         wait = 0;
     }
