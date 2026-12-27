@@ -10,6 +10,7 @@ import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.job.JobCatalogue;
@@ -20,6 +21,7 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Crews;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -391,14 +393,15 @@ public final class Heroes {
 
     private static final ServerScoped<Map<List<UUID>, Bought>> BOUGHT = ServerScoped.of(HashMap::new); // memory-only: a restart forgets a day's shopping
 
-    /** What a player is paid on top for goods they sold in a city. {@code gets} and {@code costs} are one deal's. */
+    /** What a player's trade rank and a hero's talent pay them on top for goods they sold in a city. {@code gets} and {@code costs} are one deal's. */
     public static int sold(ServerPlayer p, UUID city, long gets, long costs) {
         List<UUID> key = List.of(p.getUUID(), city);
         long day = WorldClock.day(p.server);
         Bought was = BOUGHT.get().get(key);
         long spent = (was == null || was.day() != day ? 0 : was.credits()) + costs;
         BOUGHT.get().put(key, new Bought(day, Math.max(0, spent - gets)));
-        return HeroRules.bonus(gets, spent, HeroRules.best(with(p), HeroGift.SELL));
+        int rank = Markets.rank(p.server, p.getUUID());
+        return HeroRules.bonus(gets, spent, TradeRank.better(rank, HeroRules.best(with(p), HeroGift.SELL)));
     }
 
     // ---- what they give ---------------------------------------------------------------------------------------------
