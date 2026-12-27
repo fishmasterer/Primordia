@@ -1,0 +1,217 @@
+{
+    DataVersion: 9,
+    Boards: {},
+    Calls: {
+        9efd4f0e-bd59-40dc-b326-505015f74922: [
+            {
+                Arg: "world_lowered",
+                Day: 0L,
+                Delta: -15,
+                Empire: "primordia:realm_8",
+                Kind: "anger"
+            }
+        ]
+    },
+    Contacts: {
+        "213a2652-eb0c-4dad-9735-ae47e862df8f|primordia:korrund": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:korrund": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_1": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:realm_2": {
+            Day: 0L,
+            Player: "test-mock-player"
+        },
+        "primordia:vashti": {
+            Day: 0L,
+            Player: "test-mock-player"
+        }
+    },
+    Dealt: {
+        "213a2652-eb0c-4dad-9735-ae47e862df8f|primordia:korrund": 0L
+    },
+    Demands: {},
+    Embassies: [],
+    Land: {
+        102: "primordia:realm_20",
+        113: "primordia:realm_7",
+        116: "primordia:vashti",
+        12: "primordia:realm_19",
+        121: "primordia:realm_15",
+        127: "primordia:realm_21",
+        133: "primordia:vashti",
+        140: "primordia:realm_3",
+        146: "primordia:realm_2",
+        156: "primordia:realm_12",
+        162: "primordia:lumen",
+        17: "primordia:vashti",
+        170: "primordia:vashti",
+        172: "primordia:realm_4",
+        174: "primordia:realm_5",
+        185: "primordia:realm_12",
+        191: "primordia:realm_5",
+        193: "primordia:realm_10",
+        196: "primordia:realm_8",
+        202: "primordia:vashti",
+        209: "primordia:korrund",
+        211: "primordia:realm_4",
+        225: "primordia:korrund",
+        239: "primordia:realm_1",
+        240: "primordia:realm_17",
+        241: "primordia:korrund",
+        242: "primordia:realm_9",
+        244: "primordia:tessellate",
+        246: "primordia:realm_10",
+        247: "primordia:realm_17",
+        248: "primordia:realm_2",
+        250: "primordia:tessellate",
+        264: "primordia:realm_1",
+        266: "primordia:realm_21",
+        27: "primordia:realm_17",
+        279: "primordia:realm_6",
+        281: "primordia:tessellate",
+        283: "primordia:realm_14",
+        286: "primordia:realm_14",
+        291: "primordia:realm_21",
+        292: "primordia:lumen",
+        294: "primordia:realm_16",
+        299: "primordia:lumen",
+        35: "primordia:realm_2",
+        44: "primordia:realm_6",
+        46: "primordia:realm_7",
+        5: "primordia:realm_13",
+        54: "primordia:realm_17",
+        59: "primordia:lumen",
+        63: "primordia:realm_18",
+        67: "primordia:realm_2",
+        73: "primordia:realm_11",
+        86: "primordia:realm_19",
+        91: "primordia:realm_14",
+        93: "primordia:realm_20",
+        98: "primordia:tessellate"
+    },
+    Lent: [],
+    Means: {
+        "primordia:korrund": {
+            Arms: 3,
+            Bombers: 3,
+            Fighters: 6,
+            Quirk: "generous",
+            SueChance: 0.2d,
+            SueSum: 25000,
+            Travel: 1.3d,
+            TurretDamage: 5,
+            TurretHealth: 25
+        },
+        "primordia:lumen": {
+            Arms: 4,
+            Bombers: 4,
+            Fighters: 6,
+            Quirk: "stingy",
+            SueChance: 0.25d,
+            SueSum: 35000,
+            Travel: 1.4d,
+            TurretDamage: 6,
+            TurretHealth: 30
+        },
+        "primordia:realm_1": {
+            Arms: 2,
+            Bombers: 3,
+            Fighters: 4,
+            Quirk: "stingy",
+            SueChance: 0.30000000000000004d,
+            SueSum: 25000,
+            Travel: 1.2d,
+            TurretDamage: 4,
+            TurretHealth: 20
+        },
+        "primordia:realm_2": {
+            Arms: 4,
+            Bombers: 4,
+            Fighters: 6,
+            Quirk: "stingy",
+            SueChance: 0.15000000000000002d,
+            SueSum: 35000,
+            Travel: 1.4d,
+            TurretDamage: 6,
+            TurretHealth: 30
+        },
+        "primordia:vashti": {
+            Arms: 2,
+            Bombers: 2,
+            Fighters: 4,
+            Quirk: "generous",
+            SueChance: 0.30000000000000004d,
+            SueSum: 15000,
+            Travel: 1.2d,
+            TurretDamage: 4,
+            TurretHealth: 20
+        }
+    },
+    Memories: {
+        "3413cb13-8b31-4c84-accb-9eda87e44985|primordia:realm_8": {
+            Rows: [
+                {
+                    By: "test-mock-player",
+                    Day: 0L,
+                    Kind: "world_lowered",
+                    Times: 1,
+                    Value: -15.0d
+                }
+            ],
+            Synced: -15
+        }
+    },
+    Minds: {
+        "primordia:lumen>primordia:realm_1": {
+            Rows: [
+                {
+                    Day: 0L,
+                    Kind: "old_grudge",
+                    Times: 1,
+                    Value: -10.0d
+                },
+                {
+                    Day: 0L,
+                    Kind: "declared_war",
+                    Times: 1,
+                    Value: -40.0d
+                },
+                {
+                    Day: 0L,
+                    Kind: "raided",
+                    Times: 1,
+                    Value: -20.0d
+                }
+            ]
+        },
+        "primordia:realm_1>primordia:lumen": {
+            Rows: [
+                {
+                    Day: 0L,
+                    Kind: "old_grudge",
+                    Times: 1,
+                    Value: -10.0d
+                }
+            ]
+        }
+    },
+    Offers: {},
+    Pacts: {},
+    Passed: {
+        264: "bought|primordia:realm_1"
+    },
+    Raided: {},
+    Raised: [I; 264],
+    Raw: [I; 202, 209],
+    ShipLost: {},
+    StarGifts: [],
+    Wins: {}
+}

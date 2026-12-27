@@ -173,13 +173,16 @@ public final class PlanetArenaGameTests {
     public static void lairMapsSuitTheBody(GameTestHelper helper) {
         var lung = new dev.primordia.core.dwell.Elements.Body(dev.primordia.core.dwell.Dwelling.LAND, java.util.Set.of());
         var gill = new dev.primordia.core.dwell.Elements.Body(dev.primordia.core.dwell.Dwelling.WATER, java.util.Set.of());
+        var deep = new dev.primordia.core.dwell.Elements.Body(dev.primordia.core.dwell.Dwelling.UNDERGROUND, java.util.Set.of());
         for (var l : ApexDesigns.Lair.values()) {
-            boolean sea = l == ApexDesigns.Lair.REEF;
-            helper.assertTrue(l.open(lung) == !sea && l.open(gill) == sea, "Who can go to " + l.where);
+            boolean sea = l == ApexDesigns.Lair.REEF, dark = l == ApexDesigns.Lair.CAVES;
+            helper.assertTrue(l.open(lung) == !(sea || dark) && l.open(gill) == sea && l.open(deep) == !sea, "Who can go to " + l.where);
+            helper.assertTrue(l.suits(deep) == dark, "Somebody born underground is sent to the caves first: " + l.where);
         }
         var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
         helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.WARM_OCEAN)) == ApexDesigns.Lair.REEF
                 && ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.FROZEN_OCEAN)) == null, "In the open sea, away from the ice");
+        helper.assertTrue(ApexDesigns.Lair.of(biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.LUSH_CAVES)) == ApexDesigns.Lair.CAVES, "And in the caves");
         helper.succeed();
     }
 

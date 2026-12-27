@@ -141,17 +141,22 @@ final class PartMoves {
 
     /** The ground shakes: everyone on a narrow column near it is thrown off, away from it. No block breaks. */
     private void quake() {
-        var shape = MoveRules.shape(Kind.QUAKE);
         playStrikeSound(Kind.QUAKE);
         stompDust();
+        shakesOff(PartMoves::onColumn);
+        c.combat().strikeDone();
+    }
+
+    /** Throws off every foe within a quake's reach that stands where {@code loose} says. */
+    void shakesOff(java.util.function.Predicate<LivingEntity> loose) {
+        var shape = MoveRules.shape(Kind.QUAKE);
         float damage = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(shape.reach()),
-                e -> isFoe(e) && e.distanceTo(c) <= shape.reach() && onColumn(e))) {
+                e -> isFoe(e) && e.distanceTo(c) <= shape.reach() && e.onGround() && loose.test(e))) {
             boolean blocks = e instanceof Player p && p.isBlocking(); // a shield doesn't hold up the column
             if (e instanceof Player p && blocks) p.disableShield();
             if (e.hurt(c.damageSources().mobAttack(c), damage) || blocks) push(e, Kind.QUAKE);
         }
-        c.combat().strikeDone();
     }
 
     /** Away from it, and up. */

@@ -122,6 +122,17 @@ public final class TroopLook {
         return aged(species.withParts(on), AGES.get(4), parts);
     }
 
+    /** The body of the lord or ruler who wears this: their own build, and horns if they grew any. */
+    public static Genome lord(Genome species, Dress who, PartLookup parts) {
+        Genome g = lord(species, parts);
+        if (who.build() != 0) {
+            double thick = who.build() == 1 ? 1.18 : 0.84, spine = who.build() == 1 ? 0.95 : 1.08;
+            g = new Genome(g.format(), g.id(), g.name(), g.author(), g.segments().stream().map(s -> s.withRadius(s.radius() * thick)).toList(), g.spineLength() * spine, g.parts(), g.paint(), g.generation(), g.dnaSpent(),
+                    new BodyBuild(g.build().depth(), g.build().headWide() / thick, g.build().headTall() / thick));
+        }
+        return who.horns() == 0 ? g : wearing(g, "primordia:detail_horns", (who.horns() == 1 ? 0.6 : 1) * Math.min(1, g.maxRadius() / FULL_GROWN), 1, parts);
+    }
+
     private static Genome aged(Genome g, Age a, PartLookup parts) {
         String kit = g.parts().stream().map(PartPlacement::partId).filter(BodyKit::is).findFirst().orElse("");
         List<PartPlacement> on = g.parts().stream().map(p -> {

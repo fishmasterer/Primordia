@@ -356,6 +356,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
 | Drifting Giant | A giant of the open sea: it swims a slow loop, blows now and then, and fights only when hurt | whale, leviathan |
 | Tidecrown Elder | The apex of the open sea, kin to the Old One of the Tide Pool. Its lair is a **reef** (name is a placeholder) | sea boss, kraken |
+| Burrowing Giant | A giant of the caves: it goes under the floor and comes up elsewhere, and from half health under whoever stays far off | worm, mole |
+| Nightbellow | The apex of the caves. Its lair is a **hall** (name is a placeholder) | cave boss, "the Deep" (that is space) |
 | Surge, beached | Undertow's, the Tidecrown Elder's or a Drifting Giant's charge through water; ended on land it lies spent | wave, stranded |
 | Garden (in a cave) | A patch of life in a cave that herds and players eat: a **glowcap grove**, a **pale mat** or a **root tangle**. Bitten bare, it is **Grazed Ground** until it grows back | farm, plot |
 | Grub Nest | A mound in a cave garden with Grubs in it; opened, it fills again in a day | larva, spawner |

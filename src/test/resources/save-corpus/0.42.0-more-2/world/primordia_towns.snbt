@@ -1,0 +1,66 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 0,
+            Ez: 1,
+            From: "primordia:town_form/house_oak/v3",
+            Kind: "house",
+            Level: 1,
+            Order: [I; 503526727, 1798784867, -1287322249, -1648093225],
+            Quarter: "SOUTH_EAST",
+            Town: [I; -1423654104, -1947645803, -1873349554, -172254383]
+        }
+    ],
+    Dress: [
+        {
+            Colour: "",
+            Land: "desert",
+            Redress: 1b,
+            Town: [I; -1423654104, -1947645803, -1873349554, -172254383]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 170L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -1423654104, -1947645803, -1873349554, -172254383],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758709],
+            Id: [I; -1508540317, 976044374, -1573399383, 171352059],
+            Leader: [I; -958482002, -2098574412, -1193352741, 1202535145],
+            Level: 0,
+            Name: "Cinderholt",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7674270, -58, 7759035],
+            Id: [I; -1423654104, -1947645803, -1873349554, -172254383],
+            Leader: [I; 1927350055, 783828502, -1186094513, 1838744374],
+            Level: 0,
+            Name: "Lookmere",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}
