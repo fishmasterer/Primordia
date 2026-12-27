@@ -110,9 +110,10 @@ public final class ApexDesigns {
             if (biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS)) return BADLANDS;
             if (biome.is(net.minecraft.tags.BiomeTags.IS_JUNGLE)) return JUNGLE;
             if (biome.is(net.minecraft.world.level.biome.Biomes.SNOWY_SLOPES) || biome.is(net.minecraft.world.level.biome.Biomes.FROZEN_PEAKS)
-                    || biome.is(net.minecraft.world.level.biome.Biomes.JAGGED_PEAKS) || biome.is(net.minecraft.world.level.biome.Biomes.GROVE)) return SNOWY;
+                    || biome.is(net.minecraft.world.level.biome.Biomes.JAGGED_PEAKS) || biome.is(net.minecraft.world.level.biome.Biomes.GROVE)
+                    || biome.is(net.minecraft.world.level.biome.Biomes.ICE_SPIKES) || biome.is(net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS)) return SNOWY;
             if (biome.is(net.minecraft.world.level.biome.Biomes.DESERT)) return DESERT;
-            if (biome.is(net.minecraft.tags.BiomeTags.IS_FOREST)) return FOREST;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_FOREST) || biome.is(net.minecraft.tags.BiomeTags.IS_TAIGA)) return FOREST;
             if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP)) return SWAMP;
             if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_PLAINS)) return PLAINS;
             if (biome.is(net.minecraft.tags.BiomeTags.IS_SAVANNA)) return SAVANNA;
