@@ -109,13 +109,17 @@ final class LivingEye {
      *
      * @param white the white as it is drawn; its x points away from the nose
      * @param size  the size of an eye pixel, in blocks
+     * @param pad   how thick the hide behind it is, in blocks: an eye that stands off the head has no air under it
      * @param skin  a piece's place in the atlas, by its name
      */
-    static void add(List<OrientedBox> out, OrientedBox white, double size, Look look, Vec3 target, Function<String, Skin> skin) {
+    static void add(List<OrientedBox> out, OrientedBox white, double size, Look look, Vec3 target, double pad, Function<String, Skin> skin) {
         double w = 2 * white.hx() / size, half = w / 2, top = H / 2, front = white.hz() / size;
         Vec3 to = target.sub(white.center());
         double f = Math.max(0.35 * to.length(), Math.max(1e-6, to.dot(white.az())));
-        double x = clamp(to.dot(white.ax()) / f, -1, 1) * (half - 0.95), y = clamp(to.dot(white.ay()) / f, -1, 1) * 0.5;
+        // What is behind an eye, it can't look at: the pupil comes back to the middle.
+        double sees = clamp(1 + to.dot(white.az()) / Math.max(1e-6, to.length()), 0, 1);
+        double x = sees * clamp(to.dot(white.ax()) / f, -1, 1) * (half - 0.95), y = sees * clamp(to.dot(white.ay()) / f, -1, 1) * 0.5;
+        if (pad > 0.1 * size) box(out, white, size, 0, 0.1, -front - pad / size / 2 + 0.05, w + 0.2, H + 0.3, pad / size, 0, skin.apply("lid"));
         if (look.up < 0.9) {
             Skin iris = skin.apply("iris"), pupil = skin.apply("pupil");
             double broad = width(iris) > 1.5 ? 3 : 2.1, dark = 0.75 * width(pupil) * look.pupil;
