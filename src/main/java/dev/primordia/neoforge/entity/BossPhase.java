@@ -35,9 +35,9 @@ public final class BossPhase {
     /** The apexes with a signature of their own, by the species their design makes. */
     private static final Map<UUID, Signature> SIGNATURES = Map.of(
             ApexDesigns.idOf(ApexDesigns.BADLANDS), Signature.CHARGES,
-            ApexDesigns.idOf(ApexDesigns.JUNGLE), Signature.QUILLS_POUNCE,
-            ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.RINGS_SWEEP,
-            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.HOWL_LEAP,
+            ApexDesigns.idOf(ApexDesigns.JUNGLE), Signature.AMBUSH,
+            ApexDesigns.idOf(ApexDesigns.SNOWY), Signature.WHITEOUT,
+            ApexDesigns.idOf(ApexDesigns.SOUL_SAND), Signature.DEATH_GLIDE,
             ApexDesigns.idOf(ApexDesigns.SELKE), Signature.PULL_BITE,
             ApexDesigns.idOf(ApexDesigns.LOFT), Signature.DIVE_RAKE);
 

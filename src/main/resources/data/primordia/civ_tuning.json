@@ -412,6 +412,8 @@
     "field_health": 2.5,
     "field_shots": 1.5,
     "field_shot_hurts": 1.4,
+    "field_player_hurts": 1.5,
+    "field_hurts_player": 0.65,
     "field_waits_held": 14,
     "field_waits_advance": 7,
     "hurt_days": 2,

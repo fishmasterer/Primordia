@@ -27,6 +27,7 @@ public final class BattleTests {
         blows();
         impacts();
         kinds();
+        playersOwn();
         answers();
         ranks();
         fear();
@@ -349,7 +350,11 @@ public final class BattleTests {
 
     /** One of the attackers, one of the defenders and their battle, face to face, with a blow of that kind about to land. */
     private static Fighter[] duel(BlowKind kind, double wideBy, double wideTo) {
-        Battle b = new Battle(LEVEL, FieldSize.LARGE, 3);
+        return duel(kind, wideBy, wideTo, 3);
+    }
+
+    private static Fighter[] duel(BlowKind kind, double wideBy, double wideTo, long seed) {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, seed);
         Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(3, 0.8)), e = b.army(FieldSide.NORTH, false, Plan.Nature.city(3, 0.8));
         Troop t = Troop.byId("longhorns").orElseThrow();
         Fighter by = b.group(a, t, 1, new Battle.Body(20, 2.4, 0.11, 1.5, wideBy), false).members().getFirst();
@@ -371,6 +376,81 @@ public final class BattleTests {
     }
 
     private static Battle fought;
+
+    /** What a player's own blows, charges and roars do. */
+    private static void playersOwn() {
+        int guarded = 0, many = 400;
+        for (int i = 0; i < many; i++) {
+            Fighter[] f = duel(BlowKind.QUICK, 0.9, 0.9, 3 + i);
+            Fighter p = player(f[1], 0, 0);
+            Battle.Blow blow = fought.played(p, f[1]);
+            if (blow.met() == Battle.Met.GUARDED) guarded++;
+            else if (blow.met() != Battle.Met.HIT || blow.times() != 1 || blow.knocks()) check("a plain blow from the front is a plain blow: " + blow, false);
+        }
+        check("about half of a player's blows from the front are turned aside: " + guarded, guarded > many * 0.35 && guarded < many * 0.75);
+
+        Fighter[] f = duel(BlowKind.QUICK, 0.9, 0.9);
+        Fighter p = player(f[1], 0, 0);
+        f[1].guardUntil = 10;
+        check("a guard that is up turns it aside", fought.played(p, f[1]).met() == Battle.Met.GUARDED && f[1].guardUntil == 0);
+        check("and hits back at whoever struck", f[1].foe == p && f[1].answerUntil > 0);
+        check("the rest of that swing still counts", fought.mayStrike(p));
+        fought.tick();
+        check("and then the player can't strike for a moment", !fought.mayStrike(p));
+        for (int i = 0; i < Melee.TURNED; i++) fought.tick();
+        check("but soon can again", fought.mayStrike(p));
+
+        for (int how = 0; how < 3; how++) for (int seed = 0; seed < 20; seed++) {
+            f = duel(BlowKind.QUICK, 0.9, 0.9, seed);
+            p = player(f[1], 0, how == 0 ? 2.4 : 0);
+            if (how == 1) f[1].openUntil = 10;
+            if (how == 2) f[1].downUntil = 10;
+            Battle.Blow blow = fought.played(p, f[1]);
+            if (blow.met() != Battle.Met.HIT || blow.times() != 1.5) check("from behind, off its balance or down, it can't answer and is hurt more: " + how + " " + blow, false);
+        }
+
+        f = duel(BlowKind.QUICK, 0.9, 0.9);
+        p = player(f[1], 0, 0);
+        for (int i = 0; i < 40; i++) fought.moved(p, 0.28, true);
+        Battle.Blow charge = fought.played(p, f[1]);
+        check("a long sprint knocks down whoever it meets", charge.met() == Battle.Met.HIT && charge.knocks());
+        p.bulk = 0.4;
+        for (int i = 0; i < 40; i++) fought.moved(p, 0.28, true);
+        charge = fought.played(p, f[3]);
+        check("but not one much bigger, which is hurt as much", charge.met() == Battle.Met.HIT && !charge.knocks() && charge.times() == 1.5);
+        p.bulk = 0.8;
+        check("once", !fought.played(p, f[2]).knocks());
+        for (int i = 0; i < 20; i++) fought.moved(p, 0.28, true);
+        check("a short one doesn't", !fought.played(p, f[2]).knocks());
+        for (int i = 0; i < 40; i++) fought.moved(p, 0.28, true);
+        fought.moved(p, 0.2, false);
+        check("nor does a walk after one", !fought.played(p, f[2]).knocks());
+        for (int i = 0; i < 40; i++) fought.moved(p, 0.28, true);
+        f[1].still = Blows.BRACE;
+        check("a horn set against it stops it", Blows.braced(f[1]) && fought.played(p, f[1]).met() == Battle.Met.STOPPED);
+
+        f = duel(BlowKind.QUICK, 0.9, 0.9);
+        p = fought.leader(f[0].army, new Battle.Body(20, 2, 0.2, 2.5, 0.6));
+        p.played = true;
+        p.x = f[0].x + 5;
+        p.z = f[0].z;
+        check("one near the player who leads it stands as beside a captain", f[0].group.captainNear(f[0]));
+        f[0].nerve = f[1].nerve = 30;
+        check("a roar steadies", fought.roar(p) && f[0].nerve == 55 && f[1].nerve == 30);
+        check("but not again so soon", !fought.roar(p) && f[0].nerve == 55);
+        p.x = f[0].x + 20;
+        check("and none of it from far off", !f[0].group.captainNear(f[0]));
+    }
+
+    /** A player on the other side of one, at a place. */
+    private static Fighter player(Fighter against, double x, double z) {
+        Fighter p = fought.leader(against.army.enemy, new Battle.Body(20, 2, 0.2, 2.5, 0.6));
+        p.played = true;
+        p.bulk = 0.8;
+        p.x = x;
+        p.z = z;
+        return p;
+    }
 
     /** Each kind of blow does what is said of it. */
     private static void kinds() {
