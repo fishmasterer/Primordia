@@ -222,7 +222,7 @@ final class PartMoves {
             if (spared.test(e)) continue;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
-            if (k == Kind.STOMP && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
+            if ((k == Kind.STOMP || k == Kind.AVALANCHE) && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(source, (float) attack)) continue;
             any = true;
@@ -250,14 +250,14 @@ final class PartMoves {
         switch (k) {
             case SHOVE -> c.playSound(PrimordiaSounds.SWING.get(), 1.2f, 0.8f);
             case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
-            case GORE_SWEEP, HAMMER -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);
-            case DOUBLE_SWIPE, CLEAVE, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, 1.1f);
-            case TAIL_SLAM, WHIRL -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.85f);
+            case GORE_SWEEP, HAMMER, SNARE -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);
+            case DOUBLE_SWIPE, RAKE, CLEAVE, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, 1.1f);
+            case TAIL_SLAM, WHIRL, DROP -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.85f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
             case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}
         }
-        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
+        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.RAKE || k == Kind.TAIL_SLAM || dev.primordia.core.companion.WeaponRules.MELEE.contains(k))) {
             double yaw = Math.toRadians(c.combat().lockedYaw() + (k == Kind.TAIL_SLAM ? 180 : 0)), d = c.getBbWidth() / 2 + 1;
             sl.sendParticles(Motes.CLAW.type(), c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
         }
@@ -267,7 +267,7 @@ final class PartMoves {
      * How much of the way to ({@code dx}, {@code dz}) from its feet a stomp's ring runs, up to 1: anything two blocks high
      * stops it.
      */
-    private double ringTo(double dx, double dz) {
+    double ringTo(double dx, double dz) {
         Vec3 from = c.position().add(0, STOMP_OVER, 0), to = from.add(dx, 0, dz);
         var hit = c.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
                 net.minecraft.world.level.ClipContext.Fluid.NONE, c));

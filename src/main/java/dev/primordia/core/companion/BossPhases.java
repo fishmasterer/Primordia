@@ -94,10 +94,10 @@ public final class BossPhases {
     public enum Signature {
         /** Redcrag Ravager: up to three charges. A wall stuns it whichever it is making. */
         CHARGES(StageGoals.CHARGE_MAX, Kind.CHARGE, Kind.CHARGE, Kind.CHARGE),
-        /** Vinefang Stalker: a fan of quills, then a pounce. */
-        QUILLS_POUNCE(Shot.QUILLS.range, Kind.QUILL_FAN, Kind.POUNCE),
-        /** Frostmane Colossus: a stomp that lands two rings, then its tusks. */
-        RINGS_SWEEP(0, Kind.STOMP, Kind.GORE_SWEEP),
+        /** Vinefang Stalker: fades into the leaves, goes round you, and pounces twice out of them. */
+        AMBUSH(ApexMoves.AMBUSH_FROM, Kind.FADE, Kind.POUNCE, Kind.POUNCE),
+        /** Frostmane Colossus: calls down a blizzard, and slams twice inside it. */
+        WHITEOUT(ApexMoves.AVALANCHE_REACH, Kind.WHITEOUT, Kind.AVALANCHE, Kind.AVALANCHE),
         /** Ashen Ribwalker: a howl that slows, then a gliding leap. A hit in the air still brings it down. */
         HOWL_LEAP(CreatureTactics.ROAR_RANGE, Kind.ROAR, Kind.POUNCE),
         /** Undertow: a pull that draws everyone in, then a bite. */

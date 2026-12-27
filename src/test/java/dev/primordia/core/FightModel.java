@@ -250,10 +250,9 @@ public final class FightModel {
                     state = State.STRIKE;
                     until = t + switch (kind) {
                         case CHARGE, POUNCE, LUNGE -> LEAP;
-                        case FURROW -> (int) Math.ceil(dev.primordia.core.companion.ApexMoves.FURROW_REACH / dev.primordia.core.companion.ApexMoves.FURROW_SPEED);
                         case DOUBLE_SWIPE -> MoveRules.SWIPE_GAP_TICKS;
-                        case STOMP -> b.hide == BossHide.Body.GIANT && phase >= 2 || signing && b.signature == Signature.RINGS_SWEEP ? BossPhases.SECOND_RING_TICKS : 1;
-                        default -> 1;
+                        case STOMP -> b.hide == BossHide.Body.GIANT && phase >= 2 ? BossPhases.SECOND_RING_TICKS : 1;
+                        default -> dev.primordia.core.companion.ApexMoves.lasts(kind);
                     };
                 }
                 case STRIKE -> struck();
@@ -347,9 +346,9 @@ public final class FightModel {
             until = t + MoveRules.duration(k, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false);
             lights = k.weight == Weight.LIGHT ? lights + 1 : 0;
             if (k.weight != Weight.LIGHT) heavies++;
-            if (!target.player || k == Kind.FURY || k == Kind.ROAR) return;
+            if (!target.player || k == Kind.FURY || k == Kind.ROAR || dev.primordia.core.companion.ApexMoves.harmless(k)) return;
             // Whoever it hunts sidesteps the big ones and braces the rest.
-            stamina.spend(k.weight != Weight.LIGHT || !MoveRules.shape(k).blockable() ? EvadeRules.Step.SIDESTEP.cost : EvadeRules.BRACE_LIGHT * (k == Kind.DOUBLE_SWIPE ? 2 : 1), t);
+            stamina.spend(k.weight != Weight.LIGHT || !MoveRules.shape(k).blockable() ? EvadeRules.Step.SIDESTEP.cost : EvadeRules.BRACE_LIGHT * (k == Kind.DOUBLE_SWIPE ? 2 : k == Kind.RAKE ? 3 : 1), t);
             least = Math.min(least, stamina.left());
         }
 
@@ -380,7 +379,7 @@ public final class FightModel {
             if (t < f.next || !free(f)) return;
             f.next = t + f.every * (0.95 + 0.1 * r.nextDouble());
             if (f.player && r.nextDouble() > LANDS) return;
-            HitKind h = BossHide.hit(b.hide, b.sides, zone(f), open(), t < rearSoft, state == State.TELL && kind == Kind.STOMP);
+            HitKind h = BossHide.hit(b.hide, b.sides, zone(f), open(), t < rearSoft, state == State.TELL && (kind == Kind.STOMP || kind == Kind.AVALANCHE));
             if (f.player) {
                 blows++;
                 if (h == HitKind.GUARDED) met++;
@@ -454,14 +453,14 @@ public final class FightModel {
         };
         var sign = switch (design) {
             case "badlands" -> Signature.CHARGES;
-            case "jungle" -> Signature.QUILLS_POUNCE;
-            case "snowy" -> Signature.RINGS_SWEEP;
+            case "jungle" -> Signature.AMBUSH;
+            case "snowy" -> Signature.WHITEOUT;
             case "soul_sand" -> Signature.HOWL_LEAP;
             case "selke" -> Signature.PULL_BITE;
             case "loft" -> Signature.DIVE_RAKE;
             default -> Signature.HEAVIEST;
         };
-        return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, with(body.moves(), Kind.CHARGE)), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
+        return new Boss(design, Plan.APEX, hide, body.sides(), dev.primordia.core.companion.ApexMoves.moves(sign, dev.primordia.core.companion.ApexMoves.charges(sign) ? with(body.moves(), Kind.CHARGE) : body.moves()), sign, StageGoals.APEX_HEALTH, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, StageGoals.APEX_ATTACK);
     }
 
     static final List<String> LAIRS = List.of("badlands", "jungle", "snowy"), OTHERS = List.of("soul_sand", "brumal", "hush", "kiln", "scald", "verdance", "selke", "loft");

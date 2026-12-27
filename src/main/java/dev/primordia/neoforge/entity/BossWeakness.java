@@ -66,7 +66,7 @@ public final class BossWeakness {
     HitKind hit(MoveRules.Zone zone) {
         if (boss.rush().airborne() && !boss.isOpen()) return HitKind.PLAIN; // from below every side is the same
         return BossHide.hit(body(), boss.fight().sides(), zone, boss.isOpen(), boss.rearExposed(),
-                boss.combat().phase() == Phase.TELL && boss.combat().kind() == Kind.STOMP);
+                boss.combat().phase() == Phase.TELL && (boss.combat().kind() == Kind.STOMP || boss.combat().kind() == Kind.AVALANCHE));
     }
 
     /** Times the damage of a hit that landed like this. */

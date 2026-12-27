@@ -1209,8 +1209,9 @@ public final class CoreTests {
         for (var k : dev.primordia.core.companion.MoveRules.Kind.values())
             red &= dev.primordia.core.companion.MoveRules.shape(k).blockable() != (k == charge || k == dev.primordia.core.companion.MoveRules.Kind.STOMP || k == dev.primordia.core.companion.MoveRules.Kind.QUAKE
                     || k == dev.primordia.core.companion.MoveRules.Kind.FURY || k == dev.primordia.core.companion.MoveRules.Kind.PULL || k == dev.primordia.core.companion.MoveRules.Kind.FURROW
+                    || k == dev.primordia.core.companion.MoveRules.Kind.DROP || k == dev.primordia.core.companion.MoveRules.Kind.SNARE || k == dev.primordia.core.companion.MoveRules.Kind.AVALANCHE || k == dev.primordia.core.companion.MoveRules.Kind.HUG
                     || dev.primordia.core.companion.MoveRules.breaksGuard(k));
-        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull and the furrow glint red", red);
+        check("only the charge, the stomp, the quake, the shield breakers, the roar between phases, the pull, the furrow, the drop, the snare, the avalanche and the hug glint red", red);
         check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
                 && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
                 && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)

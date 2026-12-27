@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.companion.ApexMoves;
 import dev.primordia.core.companion.BossMoves;
 import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
@@ -11,6 +12,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import dev.primordia.neoforge.wild.spawn.WildMark;
+import dev.primordia.neoforge.form.EarthClod;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -263,13 +265,159 @@ public final class BossPhaseGameTests {
     }
 
     @GameTest(template = "floor", batch = "signStalker", timeoutTicks = 600)
-    public static void theStalkerThrowsQuillsThenPounces(GameTestHelper helper) {
-        signs(helper, ApexDesigns.JUNGLE, 7, Kind.QUILL_FAN, Kind.POUNCE);
+    public static void theStalkerFadesThenPouncesTwice(GameTestHelper helper) {
+        signs(helper, ApexDesigns.JUNGLE, 7, Kind.FADE, Kind.POUNCE, Kind.POUNCE);
     }
 
     @GameTest(template = "floor", batch = "signColossus", timeoutTicks = 600)
-    public static void theColossusStompsThenSweeps(GameTestHelper helper) {
-        signs(helper, ApexDesigns.SNOWY, 3, Kind.STOMP, Kind.GORE_SWEEP);
+    public static void theColossusSlamsTwiceInItsBlizzard(GameTestHelper helper) {
+        signs(helper, ApexDesigns.SNOWY, 3, Kind.WHITEOUT, Kind.AVALANCHE, Kind.AVALANCHE);
+    }
+
+    @GameTest(template = "floor", batch = "stalkerFound", timeoutTicks = 600)
+    public static void aHitFindsTheStalkerInTheLeaves(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.JUNGLE);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 7);
+        worn(boss, foe, 0.2);
+        boolean[] hit = {false};
+        helper.onEachTick(() -> {
+            if (hit[0] || boss.combatKind() != Kind.FADE || boss.combatPhase() != Phase.STRIKE || !boss.isInvisible()) return;
+            hit[0] = true;
+            BossBrainGameTests.hit(boss, foe, 5);
+            helper.assertTrue(!boss.isInvisible() && boss.combatPhase() == Phase.STUNNED, "It stays hidden: " + boss.combatPhase());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0] && boss.combatPhase() == Phase.NONE, "Last move " + boss.brain().lastMove() + ", " + a.where(boss));
+            helper.assertTrue(boss.brain().lastMove() == Kind.FADE, "It pounced all the same");
+            a.done(boss, foe);
+        });
+    }
+
+    /** This apex, rooted to the spot, with {@code others} always recharging. */
+    private static CreatureEntity only(BossStuckGameTests.Arena a, GameTestHelper helper, ResourceLocation design, Kind... others) {
+        CreatureEntity boss = design(a, design);
+        boss.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        helper.onEachTick(() -> boss.spendMoves(others));
+        return boss;
+    }
+
+    @GameTest(template = "floor", batch = "stalkerDrop", timeoutTicks = 600)
+    public static void theStalkerDropsOnWhereItsTargetIs(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.JUNGLE);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 9);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float full = foe.getHealth();
+        double floor = boss.getY();
+        double[] top = {0};
+        boolean[] gone = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.DROP || boss.combatPhase() != Phase.STRIKE) return;
+            top[0] = Math.max(top[0], boss.getY() - floor);
+            gone[0] |= boss.isInvisible();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(foe.getHealth() < full && boss.brain().lastMove() == Kind.DROP, "Last move " + boss.brain().lastMove() + ", up " + top[0] + ", " + a.where(boss));
+            helper.assertTrue(top[0] > 5 && gone[0] && !boss.isInvisible(), "Up " + top[0] + ", out of sight " + gone[0]);
+            helper.assertTrue(boss.distanceTo(foe) < 3 && Math.abs(boss.getY() - floor) < 0.5, "It came down at " + a.where(boss));
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "stalkerRake", timeoutTicks = 600)
+    public static void theStalkerRakesThreeTimesAndItsSnareHolds(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = design(a, ApexDesigns.JUNGLE);
+        CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), 0, 2);
+        foe.setOnGround(true);
+        BossBrainGameTests.hit(boss, foe, 5);
+        List<Long> hits = new ArrayList<>();
+        float[] health = {foe.getHealth()};
+        boolean[] held = {false};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.RAKE && foe.getHealth() < health[0] && hits.size() < ApexMoves.RAKES) hits.add(helper.getTick());
+            if (boss.combatKind() == Kind.SNARE && boss.combatPhase() == Phase.RECOVERY) held[0] |= foe.isPinned();
+            health[0] = foe.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hits.size() == ApexMoves.RAKES && held[0], "Slashes at " + hits + ", held " + held[0] + ", last " + boss.brain().lastMove());
+            helper.assertTrue(hits.get(2) - hits.get(0) == 2 * ApexMoves.RAKE_GAP_TICKS, "Slashes at " + hits);
+            a.done(boss, foe);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "colossusSnow", timeoutTicks = 600)
+    public static void theColossusSnowReachesTheFarOneLater(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SNOWY, Kind.HUG, Kind.BOULDER, Kind.DOUBLE_SWIPE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity near = BossBrainGameTests.ally(a, p, 0, 2.5), far = BossBrainGameTests.ally(a, p, 0, -6);
+        near.setOnGround(true);
+        far.setOnGround(true);
+        far.setTarget(boss);
+        BossBrainGameTests.hit(boss, near, 5);
+        long[] at = {0, 0};
+        float[] health = {near.getHealth(), far.getHealth()};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() == Kind.AVALANCHE) {
+                if (at[0] == 0 && near.getHealth() < health[0]) at[0] = helper.getTick();
+                if (at[1] == 0 && far.getHealth() < health[1]) at[1] = helper.getTick();
+            }
+            health[0] = near.getHealth();
+            health[1] = far.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(at[0] > 0 && at[1] > 0, "Hit at " + at[0] + " and " + at[1] + ", last " + boss.brain().lastMove());
+            helper.assertTrue(at[1] - at[0] >= 5, "It rolls: " + at[0] + ", " + at[1]);
+            a.done(boss, near, far);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "colossusHug", timeoutTicks = 600)
+    public static void aPackBreaksTheColossusHug(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SNOWY, Kind.AVALANCHE, Kind.BOULDER, Kind.DOUBLE_SWIPE);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = BossBrainGameTests.ally(a, p, 0, 2), friend = BossBrainGameTests.ally(a, p, 0, -3);
+        BossBrainGameTests.hit(boss, foe, 5);
+        int[] squeezed = {0};
+        helper.onEachTick(() -> {
+            if (boss.combatKind() != Kind.HUG || boss.combatPhase() != Phase.STRIKE || !foe.isPinned()) return;
+            if (++squeezed[0] >= 5) BossBrainGameTests.hit(boss, friend, 200);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(squeezed[0] >= 5 && boss.combatPhase() == Phase.STUNNED, "Held for " + squeezed[0] + ", " + boss.combatPhase() + ", last " + boss.brain().lastMove());
+            helper.assertTrue(squeezed[0] < ApexMoves.HUG_TICKS - 5, "It let go by itself");
+            a.done(boss, foe, friend);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "colossusIce", timeoutTicks = 600)
+    public static void parriedIceStunsTheColossus(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        CreatureEntity boss = only(a, helper, ApexDesigns.SNOWY);
+        ServerPlayer p = a.player(0, 0, 20);
+        CreatureEntity foe = BossBrainGameTests.ally(a, p, 0, 10);
+        BossBrainGameTests.hit(boss, foe, 5);
+        float[] health = {boss.getHealth()};
+        boolean[] sent = {false};
+        helper.onEachTick(() -> {
+            if (sent[0]) return;
+            for (EarthClod ice : a.level().getEntitiesOfClass(EarthClod.class, boss.getBoundingBox().inflate(16))) {
+                if (ice.distanceTo(foe) > 5) continue;
+                p.moveTo(ice.getX(), foe.getY(), ice.getZ());
+                health[0] = boss.getHealth();
+                ice.parried(p);
+                sent[0] = true;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sent[0] && boss.combatPhase() == Phase.STUNNED, "Sent back " + sent[0] + ", " + boss.combatPhase() + ", last " + boss.brain().lastMove());
+            helper.assertTrue(boss.getHealth() < health[0], "It did no harm");
+            helper.assertTrue(a.level().getBlockState(boss.blockPosition()).isAir(), "It leaves no block");
+            a.done(boss, foe);
+        });
     }
 
     @GameTest(template = "floor", batch = "signRibwalker", timeoutTicks = 600)

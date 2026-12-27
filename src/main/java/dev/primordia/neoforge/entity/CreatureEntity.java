@@ -2855,7 +2855,10 @@ public class CreatureEntity extends TamableAnimal {
         boolean hurt = super.hurt(source, amount);
         if (side != null) bossSides.after(side);
         if (hurt) HitSides.feedback(this, hit, source);
-        if (hurt && !level().isClientSide) combat.hurt(amount);
+        if (hurt && !level().isClientSide) {
+            combat.hurt(amount);
+            brain.kit().hurt(source, amount);
+        }
         if (hurt && hit != null && isAlive()) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
                     * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less

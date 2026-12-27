@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
@@ -28,7 +29,7 @@ import java.util.Set;
  * Server side: the moves only one apex has (rules in {@link ApexMoves}). {@link PartMoves} winds them up like any other
  * and hands the strike over here. Not saved.
  */
-final class ApexKit {
+public final class ApexKit {
     /** Blocks above its feet the furrow's line is checked: it runs over a single step and stops at anything taller. */
     private static final double FURROW_OVER = 1.5;
 
@@ -41,8 +42,14 @@ final class ApexKit {
     /** Where the last kicked-up cloud hangs, and for how much longer. */
     private Vec3 cloud = Vec3.ZERO;
     private int dust;
+    private final StalkerMoves stalker;
+    private final ColossusMoves colossus;
 
-    ApexKit(CreatureEntity boss) { this.boss = boss; }
+    ApexKit(CreatureEntity boss) {
+        this.boss = boss;
+        stalker = new StalkerMoves(boss);
+        colossus = new ColossusMoves(boss);
+    }
 
     /** Runs the strike of {@code k} if that is one of these. */
     boolean strikes(Kind k) {
@@ -60,7 +67,7 @@ final class ApexKit {
                 boss.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.4f, 0.8f);
                 boss.combat().strikeDone();
             }
-            default -> { return false; }
+            default -> { return stalker.strikes(k) || colossus.strikes(k); }
         }
         return true;
     }
@@ -74,8 +81,19 @@ final class ApexKit {
             if (combat.phase() == Phase.STRIKE && combat.kind() == Kind.FURROW) plough(level);
             else furrow = -1; // knocked down meanwhile
         }
+        stalker.tick(level);
+        colossus.tick(level);
         if (combat.phase() == Phase.TELL && boss.tickCount % 3 == 0) tellMarks(level, combat.kind());
     }
+
+    /** It lost {@code amount} of its health to {@code source}. */
+    void hurt(DamageSource source, float amount) {
+        stalker.hurt(source);
+        colossus.hurt(source, amount);
+    }
+
+    /** The ice it threw came back at it. */
+    public void ownIce(DamageSource source) { colossus.ownIce(source); }
 
     // ---- the furrow -----------------------------------------------------------------------------------------
 
@@ -129,7 +147,7 @@ final class ApexKit {
             }
             Vec3 tusks = boss.position().add(ahead(body));
             level.sendParticles(clay(), tusks.x, tusks.y + 0.1, tusks.z, 6, 0.3, 0.05, 0.3, 0.05);
-        } else if (k == Kind.WHIRL) {
+        } else if (k == Kind.WHIRL || k == Kind.SNARE) {
             double r = body + MoveRules.shape(k).reach();
             for (int i = 0; i < 20; i++) {
                 double a = i * Math.PI / 10;

@@ -63,7 +63,7 @@ public final class BossBrain {
         kit = new ApexKit(boss);
     }
 
-    ApexKit kit() { return kit; }
+    public ApexKit kit() { return kit; }
 
     /** Whether it picks this creature's moves. */
     boolean runs() { return boss.recovery().applies() && !TidePool.isMicroSwimmer(boss); }
@@ -231,9 +231,12 @@ public final class BossBrain {
         return BossPhases.rest(boss.phase().plan(), boss.phase().now(), chained ? Math.max(owedRest, rest) : rest, chained);
     }
 
+    /** Whether the move it is making is part of an ambush. */
+    boolean ambushes() { return signing && boss.phase().signature() == BossPhases.Signature.AMBUSH; }
+
     /** Whether the stomp it is making lands a second ring. */
     boolean secondRing() {
-        return runs() && (boss.isGiant() ? boss.phase().now() >= 2 : signing && boss.phase().signature() == BossPhases.Signature.RINGS_SWEEP);
+        return runs() && boss.isGiant() && boss.phase().now() >= 2;
     }
 
     /** Whether it answers shooters with earth. */
@@ -286,7 +289,7 @@ public final class BossBrain {
     private List<Kind> moves() {
         List<Kind> body = boss.fight().moves();
         // Its rank gives an apex the charge and a giant the stomp, whatever its parts.
-        Kind own = boss.isApex() ? Kind.CHARGE : boss.isGiant() ? Kind.STOMP : null;
+        Kind own = boss.isApex() ? ApexMoves.charges(boss.phase().signature()) ? Kind.CHARGE : null : boss.isGiant() ? Kind.STOMP : null;
         if (boss.isApex()) body = ApexMoves.moves(boss.phase().signature(), body);
         if (own == null || body.contains(own) && !throwsEarth()) return body;
         var all = new ArrayList<>(body);
@@ -305,7 +308,8 @@ public final class BossBrain {
             case POUNCE -> way && boss.pounceReady(t);
             case LUNGE -> way && boss.moves().ready(k, t);
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN, ROAR -> boss.moves().ready(k, t);
-            case EARTH -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
+            case EARTH, BOULDER -> boss.partMoves().ready(k) && boss.combat().shotFree(t);
+            case DROP -> way && footed() && boss.partMoves().ready(k);
             case DUST_KICK -> way && boss.partMoves().ready(k) && boss.chargeReady(); // a charge comes out of the cloud
             default -> boss.partMoves().ready(k);
         };

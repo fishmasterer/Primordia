@@ -94,11 +94,104 @@ public final class ApexMotion {
                 over(13)));
     }
 
+    /** The Vinefang Stalker: belly low and never still; it coils, and then it is somewhere else. */
+    private static final Map<Kind, Clip> STALKER = new EnumMap<>(Map.of(
+            // Flat to the ground, looking up at the leaves, and gone; it lands on all fours, jaws first.
+            Kind.DROP, new Clip(false, READY,
+                    beat(-0.6, SINK, 0.26, REACH, -0.08, HEAD, -0.35, TAIL, 0.2, CURL, 0.3),
+                    beat(-0.15, SINK, 0.34, REACH, -0.12, HEAD, -0.6, TAIL, 0.1, CURL, -0.3),
+                    beat(0, LEAN, 0.4, HOP, 0.1, HEAD, -0.4, TAIL, -0.5, REACH, 0.08),
+                    beat(4, LEAN, 0.5, HEAD, -0.3, TAIL, -0.7),
+                    beat(20, LEAN, -0.3, HEAD, 0.2, TAIL, 0.8, JAW, 0.6, FEET, 0.6),
+                    beat(25, LEAN, -0.2, HEAD, 0.3, TAIL, 0.9, JAW, 0.7, FEET, 0.4),
+                    beat(28, SINK, 0.34, HEAD, 0.35, TAIL, 0.3, JAW, 0.1),
+                    beat(36, SINK, 0.2, HEAD, 0.1, TAIL, 0.1),
+                    over(46)),
+            // Shoulders down, tail drawn right back along its side, then all the way round an inch over the ground.
+            Kind.SNARE, new Clip(false, READY,
+                    beat(-0.5, SINK, 0.24, TWIST, 0.3, CURL, 1.2, TAIL, 0.1, YAW, 0.6, HEAD, 0.15),
+                    beat(-0.2, SINK, 0.32, TWIST, 0.42, CURL, 1.6, TAIL, -0.05, YAW, 0.7, HEAD, 0.2, SPIN, 25),
+                    beat(0, SINK, 0.32, TWIST, -0.3, CURL, -1.3, TAIL, -0.15, SPIN, -190),
+                    beat(4, SINK, 0.28, TWIST, -0.25, CURL, -1.1, TAIL, -0.1, SPIN, -330),
+                    beat(9, SINK, 0.24, TWIST, -0.05, CURL, -0.4, SPIN, -366),
+                    new Beat(18, FightPose.of(SPIN, -360))),
+            // Three slashes: one side, the other, and then both at once from above.
+            Kind.RAKE, new Clip(false, READY,
+                    beat(-0.4, SINK, 0.12, LEAN, 0.14, TWIST, -0.25, YAW, -0.3, SPIN, -18, REACH, -0.08, FEET, 0.5),
+                    beat(0, LEAN, 0.1, TWIST, 0.15, YAW, 0.2, SPIN, 12, REACH, 0.14, FEET, 0.6, JAW, 0.2),
+                    beat(3, SINK, 0.14, TWIST, 0.3, YAW, 0.4, SPIN, 26, REACH, 0.1, JAW, 0.3),
+                    beat(7, SINK, 0.12, LEAN, 0.16, TWIST, 0.28, YAW, 0.35, SPIN, 22, REACH, -0.06, FEET, 0.5),
+                    beat(10, LEAN, 0.1, TWIST, -0.15, YAW, -0.2, SPIN, -12, REACH, 0.14, FEET, 0.6, JAW, 0.2),
+                    beat(13, SINK, 0.14, TWIST, -0.3, YAW, -0.4, SPIN, -26, REACH, 0.1, JAW, 0.3),
+                    beat(17, LEAN, 0.45, HEAD, -0.2, REACH, -0.1, FEET, 1, TAIL, -0.3, JAW, 0.4),
+                    beat(20, LEAN, -0.05, SINK, 0.1, REACH, 0.2, HEAD, 0.3, JAW, 0.7, TAIL, 0.5),
+                    beat(24, SINK, 0.24, REACH, 0.12, HEAD, 0.35, TAIL, 0.4),
+                    over(32)),
+            // Coiled right back on its hind legs, then flat out in the air.
+            Kind.POUNCE, new Clip(true, READY,
+                    beat(-0.6, SINK, 0.24, REACH, -0.08, HEAD, 0.2, TAIL, 0.25, CURL, 0.35),
+                    beat(-0.35, SINK, 0.28, REACH, -0.12, HEAD, 0.22, TAIL, 0.25, CURL, -0.35),
+                    beat(-0.12, SINK, 0.34, REACH, -0.18, HEAD, 0.25, TAIL, 0.2, CURL, 0.3),
+                    beat(0, LEAN, 0.16, REACH, 0.2, HEAD, -0.1, JAW, 0.8, TAIL, -0.2, FEET, 1),
+                    beat(4, SINK, 0.28, REACH, 0.1, HEAD, 0.35, TAIL, 0.4, JAW, 0.2),
+                    over(14))));
+
+    /** The Frostmane Colossus: slow, upright and heavy. Everything it does it does with its arms. */
+    private static final Map<Kind, Clip> COLOSSUS = new EnumMap<>(Map.of(
+            // Up to its full height with both fists over its head, held there, and down.
+            Kind.AVALANCHE, new Clip(false, READY,
+                    beat(-0.55, LEAN, 0.16, ARMS, 1.9, ELBOW, -0.4, HEAD, -0.3),
+                    beat(-0.18, LEAN, 0.26, ARMS, 2.8, ELBOW, -0.7, HEAD, -0.45, HOP, 0.03, JAW, 0.6),
+                    beat(0, LEAN, -0.34, SINK, 0.2, ARMS, 0.75, ELBOW, -0.9, HEAD, 0.35, REACH, 0.12, JAW, 0.3),
+                    beat(8, LEAN, -0.3, SINK, 0.18, ARMS, 0.7, ELBOW, -0.85, HEAD, 0.3, REACH, 0.1),
+                    beat(16, LEAN, -0.22, SINK, 0.14, ARMS, 0.55, ELBOW, -0.6, HEAD, 0.2, REACH, 0.06),
+                    over(32)),
+            // Digs both hands in, heaves the lump up, and throws it from over one shoulder.
+            Kind.BOULDER, new Clip(false, READY,
+                    beat(-0.7, LEAN, -0.34, SINK, 0.2, ARMS, 0.6, ELBOW, -0.7, HEAD, 0.4),
+                    beat(-0.5, LEAN, -0.3, SINK, 0.24, ARMS, 0.5, ELBOW, -0.5, HEAD, 0.45),
+                    beat(-0.18, LEAN, 0.24, ARMS, 2.6, SWAY, 0.2, ELBOW, 0.1, TWIST, 0.15, SPIN, 14, HEAD, -0.2),
+                    beat(0, LEAN, -0.08, REACH, 0.14, ARMS, 1.6, SWAY, 0.2, ELBOW, -0.8, TWIST, -0.1, SPIN, -10, JAW, 0.5),
+                    beat(4, LEAN, -0.26, REACH, 0.14, ARMS, 0.7, SWAY, 0.1, ELBOW, -0.7, TWIST, -0.15, SPIN, -14, HEAD, 0.2),
+                    over(18)),
+            // Arms thrown wide, chest out, a slow step in, and shut.
+            Kind.HUG, new Clip(true, READY,
+                    beat(-0.6, LEAN, 0.1, ARMS, 1.0, WIDE, 1.3, ELBOW, -0.6, JAW, 0.3),
+                    beat(-0.2, LEAN, 0.16, REACH, -0.08, ARMS, 1.3, WIDE, 1.8, ELBOW, -0.8, HEAD, -0.25, JAW, 0.7),
+                    beat(0, LEAN, -0.08, REACH, 0.12, ARMS, 1.15, WIDE, -0.3, ELBOW, 0.35, HEAD, 0.3, SINK, 0.06),
+                    beat(6, LEAN, 0.1, ARMS, 1.2, WIDE, 1.1, ELBOW, -0.6, HEAD, -0.1, JAW, 0.4),
+                    over(20)),
+            // One fist, then the other, then both arms up and it bellows at the sky.
+            Kind.WHITEOUT, new Clip(false, READY,
+                    beat(-0.8, LEAN, 0.16, ARMS, 1.0, SWAY, 0.5, ELBOW, 0.9, WIDE, 0.6, HEAD, -0.2),
+                    beat(-0.65, LEAN, 0.16, ARMS, 0.9, SWAY, -0.5, ELBOW, 1.2, WIDE, 0.1, HEAD, -0.25, JAW, 0.3),
+                    beat(-0.5, LEAN, 0.18, ARMS, 1.0, SWAY, 0.5, ELBOW, 0.9, WIDE, 0.6, HEAD, -0.25),
+                    beat(-0.35, LEAN, 0.18, ARMS, 0.9, SWAY, -0.5, ELBOW, 1.2, WIDE, 0.1, HEAD, -0.3, JAW, 0.4),
+                    beat(-0.2, LEAN, 0.18, ARMS, 1.0, SWAY, 0.5, ELBOW, 0.9, WIDE, 0.6, HEAD, -0.3),
+                    beat(0, LEAN, 0.24, ARMS, 2.2, ELBOW, -0.8, WIDE, 1.2, HEAD, -0.7, JAW, 1),
+                    beat(5, LEAN, 0.24, ARMS, 2.3, ELBOW, -0.8, WIDE, 1.3, HEAD, -0.75, JAW, 1),
+                    over(14)),
+            // A backhand one way and then the other.
+            Kind.DOUBLE_SWIPE, new Clip(false, READY,
+                    beat(-0.35, LEAN, 0.08, ARMS, 0.9, SWAY, 0.7, ELBOW, -0.3, WIDE, 0.7, SPIN, 26, TWIST, 0.12),
+                    beat(0, LEAN, -0.04, REACH, 0.1, ARMS, 1.0, SWAY, 0.5, ELBOW, -0.8, WIDE, 0.3, SPIN, -8, JAW, 0.3),
+                    beat(3, ARMS, 0.8, SWAY, 0.1, ELBOW, -0.6, WIDE, 0.3, SPIN, -30, TWIST, -0.12),
+                    beat(7, LEAN, 0.08, ARMS, 0.9, SWAY, -0.7, ELBOW, -0.3, WIDE, 0.7, SPIN, -28, TWIST, -0.12),
+                    beat(10, LEAN, -0.04, REACH, 0.1, ARMS, 1.0, SWAY, -0.5, ELBOW, -0.8, WIDE, 0.3, SPIN, 8, JAW, 0.3),
+                    beat(13, ARMS, 0.8, SWAY, -0.1, ELBOW, -0.6, WIDE, 0.3, SPIN, 30, TWIST, 0.12),
+                    over(20))));
+
     /** Whether the apex with this body makes a move in its own way. */
     public static boolean owns(String body, Kind k) { return clip(body, k) != null; }
 
     private static Clip clip(String body, Kind k) {
-        return "ravager".equals(body) ? RAVAGER.get(k) : null;
+        if (body == null) return null;
+        return switch (body) {
+            case "ravager" -> RAVAGER.get(k);
+            case "stalker" -> STALKER.get(k);
+            case "colossus" -> COLOSSUS.get(k);
+            default -> null;
+        };
     }
 
     /**

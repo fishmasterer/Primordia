@@ -231,7 +231,7 @@ public final class FoundationSystemsTests {
         }
         check("a chain is two different moves with one red at most", fair);
         check("and there is none with nothing else ready", BossMoves.chain(fight(all, -1, 1, true, false, 2, Kind.SNAP), Kind.SNAP, k -> false) == null);
-        check("a signature starts in reach, or from where its first move carries", Signature.RINGS_SWEEP.starts(all, true, 2) && !Signature.RINGS_SWEEP.starts(all, false, 5)
+        check("a signature starts in reach, or from where its first move carries", Signature.HEAVIEST.starts(all, true, 2) && !Signature.HEAVIEST.starts(all, false, 5)
                 && Signature.CHARGES.starts(all, false, 14) && !Signature.CHARGES.starts(all, false, 15));
         check("other apexes make their heaviest move twice", Signature.HEAVIEST.moves(all).equals(List.of(Kind.CRUNCH, Kind.CRUNCH))
                 && Signature.HEAVIEST.moves(List.of(Kind.SNAP, Kind.DOUBLE_SWIPE)).equals(List.of(Kind.CHARGE, Kind.CHARGE)));
@@ -239,7 +239,25 @@ public final class FoundationSystemsTests {
         var body = List.of(Kind.SNAP, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.CHARGE, Kind.TAIL_SLAM);
         var ravager = ApexMoves.moves(Signature.CHARGES, body);
         check("the Ravager ploughs, whirls and kicks up dust instead of stomping", ravager.containsAll(List.of(Kind.FURROW, Kind.WHIRL, Kind.DUST_KICK, Kind.GORE_SWEEP, Kind.TAIL_SLAM))
-                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s != Signature.CHARGES).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
+                && !ravager.contains(Kind.STOMP) && java.util.Arrays.stream(Signature.values()).filter(s -> s != Signature.CHARGES && s != Signature.AMBUSH && s != Signature.WHITEOUT).allMatch(s -> ApexMoves.moves(s, body).equals(body)));
+        var arms = List.of(Kind.SNAP, Kind.POUNCE, Kind.ROAR, Kind.STOMP, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE, Kind.QUILL_FAN, Kind.TAIL_SLAM);
+        var stalker = ApexMoves.moves(Signature.AMBUSH, arms);
+        var colossus = ApexMoves.moves(Signature.WHITEOUT, arms);
+        check("the Stalker drops, snares, rakes and pounces, and never charges, roars or stomps", stalker.containsAll(List.of(Kind.DROP, Kind.SNARE, Kind.RAKE, Kind.POUNCE, Kind.QUILL_FAN))
+                && java.util.Collections.disjoint(stalker, List.of(Kind.STOMP, Kind.ROAR, Kind.TAIL_SLAM, Kind.DOUBLE_SWIPE, Kind.CHARGE)) && !ApexMoves.charges(Signature.AMBUSH));
+        check("the Colossus slams, throws ice and hugs instead", colossus.containsAll(List.of(Kind.AVALANCHE, Kind.BOULDER, Kind.HUG, Kind.DOUBLE_SWIPE))
+                && java.util.Collections.disjoint(colossus, List.of(Kind.STOMP, Kind.ROAR, Kind.TAIL_SLAM, Kind.GORE_SWEEP, Kind.CHARGE)) && !ApexMoves.charges(Signature.WHITEOUT));
+        check("no two of the three share more than a bite", java.util.Collections.disjoint(ravager, List.of(Kind.DROP, Kind.SNARE, Kind.RAKE, Kind.AVALANCHE, Kind.BOULDER, Kind.HUG)));
+        check("from afar the Stalker drops and the Colossus throws", BossMoves.next(fight(stalker, -1, 1, false, false, 8, null), k -> true).move() == Kind.DROP
+                && BossMoves.next(fight(colossus, -1, 1, false, false, 8, null), k -> true).move() == Kind.BOULDER);
+        check("surrounded, one sweeps its tail and the other slams", BossMoves.next(fight(stalker, -1, 3, true, false, 2, null), k -> true).move() == Kind.SNARE
+                && BossMoves.next(fight(colossus, -1, 3, true, false, 2, null), k -> true).move() == Kind.AVALANCHE);
+        check("someone shooting the Colossus gets ice back", BossMoves.answer(colossus, 15, k -> true) == Kind.BOULDER);
+        check("the snare and the snow go under a jump and the ice can be parried", dev.primordia.core.companion.EvadeRules.hopClears(Kind.SNARE) && dev.primordia.core.companion.EvadeRules.hopClears(Kind.AVALANCHE)
+                && !MoveRules.hits(Kind.AVALANCHE, 0, 0, 4, 0.6, 1, 0.3, false) && !MoveRules.hits(Kind.SNARE, 0, 0, 2, 0.6, 1, 0.3, false) && !BossPhases.red(Kind.BOULDER));
+        check("no strike of theirs outlasts the longest a strike may take", java.util.Arrays.stream(Kind.values()).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("a walk clears the spot it drops on", (ApexMoves.DROP_FALLS - ApexMoves.DROP_AIMED + 4) * 0.215 > MoveRules.shape(Kind.DROP).reach());
+        check("the blizzard blows through both slams", ApexMoves.BLIZZARD_TICKS >= 2 * (MoveRules.duration(Kind.AVALANCHE, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, true) + ApexMoves.lasts(Kind.AVALANCHE)));
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

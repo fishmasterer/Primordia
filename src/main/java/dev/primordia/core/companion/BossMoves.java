@@ -36,9 +36,9 @@ public final class BossMoves {
     public static final int SLOW_DIVISOR = 2;
 
     /** What it answers a crowd with, best first. */
-    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
+    private static final List<Kind> AREA = List.of(Kind.WHIRL, Kind.AVALANCHE, Kind.SNARE, Kind.STOMP, Kind.ROAR, Kind.GORE_SWEEP, Kind.TAIL_SLAM);
     /** What it closes in with or throws from a distance, best first. */
-    private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.POUNCE, Kind.FURROW, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
+    private static final List<Kind> FROM_AFAR = List.of(Kind.DUST_KICK, Kind.CHARGE, Kind.DROP, Kind.POUNCE, Kind.FURROW, Kind.BOULDER, Kind.AVALANCHE, Kind.SPIT, Kind.QUILL_FAN, Kind.ACID_LOB, Kind.RAIL, Kind.BEAM, Kind.STUN_BOLT, Kind.STUN_FAN, Kind.LUNGE);
 
     /** What carries it to someone, best first. */
     private static final List<Kind> CLOSERS = List.of(Kind.CHARGE, Kind.POUNCE, Kind.LUNGE);
@@ -97,7 +97,7 @@ public final class BossMoves {
 
     /** Its shot if it has one that is ready and carries that far, else a charge: every boss is heavy enough for that, horns or not. */
     public static Kind answer(List<Kind> moves, double distance, Predicate<Kind> ready) {
-        return moves.stream().filter(k -> Shot.isShot(k) && distance <= ANSWER_SHOT_MAX && ready.test(k)).findFirst().orElse(Kind.CHARGE);
+        return moves.stream().filter(k -> (Shot.isShot(k) || k == Kind.BOULDER) && distance <= ANSWER_SHOT_MAX && ready.test(k)).findFirst().orElse(Kind.CHARGE);
     }
 
     private static Kind onTarget(Fight f, Predicate<Kind> can, Predicate<Kind> ready) {
@@ -117,6 +117,9 @@ public final class BossMoves {
         return switch (k) {
             case CHARGE, DUST_KICK -> d >= dev.primordia.core.progress.StageGoals.CHARGE_MIN && d <= dev.primordia.core.progress.StageGoals.CHARGE_MAX;
             case FURROW -> d <= ApexMoves.FURROW_REACH;
+            case AVALANCHE -> d <= ApexMoves.AVALANCHE_REACH;
+            case DROP -> d >= ApexMoves.DROP_MIN && d <= ApexMoves.DROP_MAX;
+            case BOULDER -> d >= ApexMoves.BOULDER_MIN && d <= ANSWER_SHOT_MAX;
             case POUNCE -> d >= CompanionRules.POUNCE_MIN && d <= CompanionRules.POUNCE_MAX;
             case SPIT, QUILL_FAN, ACID_LOB, BEAM, RAIL, STUN_BOLT, STUN_FAN ->
                     d >= CreatureTactics.SPIT_MIN && d <= Shot.byKind(k).orElseThrow().range;
