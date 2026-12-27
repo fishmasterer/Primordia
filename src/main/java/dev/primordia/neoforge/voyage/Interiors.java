@@ -4,6 +4,7 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.Inside;
+import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
@@ -207,6 +208,7 @@ public final class Interiors {
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> clearLeftBoardings(e.getServer()));
         Lockers.register();
+        Crates.register();
         Docking.register();
         Boarding.register();
         Rides.register();
@@ -328,7 +330,7 @@ public final class Interiors {
         return !furnishes(p, target.blockPosition());
     }
 
-    private static boolean isShell(BlockState s) {
+    static boolean isShell(BlockState s) {
         return PIECES.get().containsValue(s.getBlock());
     }
 
@@ -607,8 +609,8 @@ public final class Interiors {
 
     /**
      * Draws a plot's rooms as the design has them, mending what is missing. Blocks of players are left alone where there is
-     * still room for them. A refit is refused over those ({@link #refitRefusal}), so the rest is only what was put down
-     * while the dry dock worked: it ends up by the door, with what it held.
+     * still room for them. A refit takes those along ({@link Furniture}); what an update of the game left without a
+     * room ends up by the door, with what it held.
      */
     private static void draw(MinecraftServer server, int plot, ShipLayout design) {
         ServerLevel level = level(server);
@@ -619,6 +621,12 @@ public final class Interiors {
         Rooms.Shell was = shellOf(x.shape()), now = shellOf(code);
         if (now.none()) return;
         List<ItemStack> loose = new ArrayList<>();
+        // A refit: what the players put in the rooms goes along with them, or in a crate.
+        Furniture.Taken taken = null;
+        if (!x.shape().isEmpty() && !x.shape().equals(code) && !was.none()) {
+            for (int i = 0; i < 5 && !look(level, chunks(server, plot)); i++) LOG.warn("Waiting for what stands in the rooms of ship {}", plot);
+            taken = Furniture.take(level, plot, ShipLayout.decode(x.shape()).orElse(design), design, was, now, d.rooms(plot));
+        }
         // New, from when every ship had the same one room, or drawn by an older version, whose parts may have had larger rooms:
         // whatever is there is taken up, for nobody could reach it.
         if (x.shape().isEmpty() || first) {
@@ -637,18 +645,32 @@ public final class Interiors {
                 BlockState as = want.defaultBlockState();
                 as = dressed(as, now, s);
                 if (there != as) {
-                    pack(level, at, loose);
+                    if (!there.is(want)) pack(level, at, loose); // a table that is only turned keeps what lies on it
                     level.setBlock(at, as, QUIET);
                 }
                 if (as.hasBlockEntity()) level.getBlockEntity(at); // one from before it had a screen gets it now
             }
         });
+        if (taken != null) loose.addAll(Furniture.put(level, plot, design, now, taken, d.rooms(plot)));
         Rooms.Corner c = Rooms.corner(plot);
         for (ItemStack i : loose) level.addFreshEntity(new ItemEntity(level, c.x() + now.entry().x(), c.y() + now.entry().y() + 0.3, c.z() + now.entry().z(), i, 0, 0, 0));
         if (!x.shape().equals(code)) {
             d.plots.put(plot, new Plot(x.owner(), x.dim(), x.pos(), code));
             d.setDirty();
         }
+        // Rooms lie across chunks that are saved apart, some of them only every ten seconds. After a move all go to disk at once and
+        // are waited for, so that a crash can't leave a thing in two places or in none. The design goes first: things left where the
+        // old one had them are then brought to the door.
+        if (taken != null && taken.anything()) {
+            server.overworld().getDataStorage().save();
+            level.save(null, true, false);
+        }
+    }
+
+    /** The design a plot's rooms stand as. */
+    static ShipLayout design(MinecraftServer server, int plot) {
+        Plot x = Voyage.Data.get(server).plots.get(plot);
+        return (x == null ? Optional.<ShipLayout>empty() : ShipLayout.decode(x.shape())).orElseGet(() -> ShipLayout.empty("?"));
     }
 
     private static void clear(ServerLevel level, BlockPos at, List<ItemStack> loose) {
@@ -657,18 +679,33 @@ public final class Interiors {
     }
 
     /** Takes up a player's block as items, with what it holds. */
-    private static void pack(ServerLevel level, BlockPos at, List<ItemStack> into) {
+    static void pack(ServerLevel level, BlockPos at, List<ItemStack> into) {
         BlockState there = level.getBlockState(at);
         BlockEntity be = level.getBlockEntity(at);
         if (be instanceof Tops.TopEntity top) add(into, top.take()); // a table is the ship's, what lies on it is not
         if (there.isAir() || isShell(there)) return;
+        if (be instanceof Crates.CrateEntity crate) {
+            Furniture.Pack k = crate.pack();
+            crate.take();
+            if (k != null) into.addAll(Furniture.spill(level, at, k));
+            return;
+        }
         if (be != null) empty(be, into);
-        into.addAll(Block.getDrops(there, level, at, be));
+        // Nobody broke it, so it is not in pieces: glass is glass, and an ender chest is one.
+        ItemStack gently = new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
+        gently.enchant(level.registryAccess().holderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        into.addAll(Block.getDrops(there, level, at, be, null, gently));
     }
 
     /** Takes everything out of a block that holds things. */
     private static void empty(BlockEntity be, List<ItemStack> into) {
-        if (be instanceof Container c) for (int i = 0; i < c.getContainerSize(); i++) add(into, c.removeItemNoUpdate(i));
+        if (be instanceof net.minecraft.world.level.block.entity.LecternBlockEntity l) {
+            add(into, l.getBook());
+            l.setBook(ItemStack.EMPTY);
+        } else if (be instanceof net.minecraft.world.level.block.entity.CampfireBlockEntity f) {
+            for (ItemStack i : f.getItems()) add(into, i.copy());
+            f.clearContent();
+        } else if (be instanceof Container c) for (int i = 0; i < c.getContainerSize(); i++) add(into, c.removeItemNoUpdate(i));
         else {
             var items = be.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
             if (items != null) for (int i = 0; i < items.getSlots(); i++) add(into, items.extractItem(i, Integer.MAX_VALUE, false));
@@ -726,22 +763,32 @@ public final class Interiors {
         return bounds(plot);
     }
 
-    public static Optional<String> forTestsRefitRefusal(MinecraftServer server, int plot, ShipLayout to) {
-        return refitRefusal(server, plot, to);
+    public static boolean forTestsCrated(MinecraftServer server, int plot, ShipLayout to) {
+        return crated(server, plot, to);
     }
 
     public static Optional<String> forTestsLeftInside(MinecraftServer server, int plot) {
         return leftInside(server, plot);
     }
 
-    /** Why a ship can't be refitted to this yet: something of a player's stands where a room, or a way through, would go. */
-    static Optional<String> refitRefusal(MinecraftServer server, int plot, ShipLayout to) {
-        if (plot == 0) return Optional.empty();
-        Rooms.Shell now = shellOf(to.encode());
+    /** Whether a refit would pack something of a player's in a crate: its room goes, or something else takes its place there. */
+    static boolean crated(MinecraftServer server, int plot, ShipLayout to) {
+        if (plot == 0) return false;
+        ShipLayout from = design(server, plot);
+        Rooms.Shell was = shellOf(server, plot), now = shellOf(to.encode());
         RoomStore kept = Voyage.Data.get(server).rooms.get(plot);
-        if (kept != null && kept.larder().stream().anyMatch(st -> !st.isEmpty()) && !now.pieces().containsValue(Rooms.Piece.LARDER))
-            return Optional.of("voyage.inside.clear_larder"); // its food would have nowhere to be
-        return left(server, plot, free(server, plot).stream().filter(s -> now.at(s.x(), s.y(), s.z()) != Rooms.Piece.FREE).toList(), "voyage.inside.clear_room");
+        if (kept != null && kept.larder().stream().anyMatch(st -> !st.isEmpty()) && !now.pieces().containsValue(Rooms.Piece.LARDER)) return true;
+        Map<ShipLayout.Placed, ShipLayout.Placed> moves = Moves.of(from, to);
+        var owners = Moves.owners(from, was, moves);
+        ServerLevel level = level(server);
+        for (Rooms.Spot s : free(server, plot)) {
+            ShipLayout.Placed p = owners.get(s), at = p == null ? null : moves.get(p);
+            Rooms.Spot next = at == null ? null : at.equals(p) || Moves.stays(p, at) ? s : Moves.placed(at, Moves.local(p, s));
+            if (next != null && now.at(next.x(), next.y(), next.z()) == Rooms.Piece.FREE) continue;
+            BlockState there = level.getBlockState(place(plot, s));
+            if (!there.isAir() && !isShell(there)) return true;
+        }
+        return false;
     }
 
     /** Where players may have put something in a plot. */

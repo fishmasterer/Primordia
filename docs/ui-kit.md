@@ -189,7 +189,7 @@ bars over the scene, drawn at two dots per GUI pixel. The pack column and the Cr
   what it takes from your body (breath, water, inner fire, shell, sight), how it feels for a moment beside them, and from
   halfway the seconds left. The hazard also closes in from the edge of the screen (`hazardEdges` in the client config).
   The rules are in `core/voyage/HazardSense.java`, the art in `tools/art/make_hazards.py`.
-- Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.
+- Top centre while a wild creature makes up its mind about you, under any boss bars: the two of you, live, with its mood ([Befriending](befriending.md)).
 
 ## Vanilla menus (and other mods' menus)
 
@@ -242,7 +242,8 @@ matters most (what it is to you or what it is doing, and its Might). More lines 
 pack compare with a boss, what wins a rival over. Shift (sneak on a controller) opens the rest beside it; a hint says so until the player has done it
 once (`lookMoreKnown` in the client config). The name is teal for your own, warm red for an alpha, apex, giant or an enemy, gold for a tribe's or a city's.
 Mod blocks get their name, and a Nest its level, residents and food (`network/LookNest`). `core/anim/LabelSpot` keeps it whole on the screen and off the
-crosshair, and `core/anim/LookFocus` fades it. A creature with a label shows no name tag. `./gradlew runClient -Pshots=hud` takes pictures.
+crosshair, and `core/anim/LookFocus` fades it. A creature with a label shows no name tag, and the label
+gives way to the picture of a befriending. `./gradlew runClient -Pshots=hud` takes pictures.
 
 ## Tooltips
 

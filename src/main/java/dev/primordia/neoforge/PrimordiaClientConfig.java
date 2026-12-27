@@ -30,6 +30,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue WALK_DARK;
     public static final ModConfigSpec.BooleanValue HAZARD_EDGES;
     public static final ModConfigSpec.BooleanValue GLOW_LIGHT;
+    public static final ModConfigSpec.BooleanValue BEFRIEND_VIEW;
+    public static final ModConfigSpec.ConfigValue<String> MOODS_LEARNED;
     public static final ModConfigSpec.BooleanValue PLANET_COMPASS;
 
     public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
@@ -102,6 +104,10 @@ public final class PrimordiaClientConfig {
                 .define("hazardEdges", true);
         GLOW_LIGHT = b.comment("Bodies with glowing parts, such as a Lure light, light up the dark around those parts. The light is only drawn: nothing spawns or grows by it.",
                 "Off: they still keep the dark from hiding names and spoiling your aim.").define("glowLight", true);
+        BEFRIEND_VIEW = b.comment("Swing the view to the side while you answer a wild creature, so that you see you both. Walking or looking about gives your own view back.")
+                .define("befriendView", true);
+        MOODS_LEARNED = b.comment("How often you have answered each mood of a wild creature well (it stops at 3, and then the line about it stays away). Clear it to see the lines again.")
+                .define("moodsLearned", "");
         PLANET_COMPASS = b.comment("Show the compass strip at the top of the screen while you walk a planet.").define("planetCompass", true);
         POOL_VIEW = b.comment("As a Spawnling, see only a short way through murky water in a narrow view, both widening as you grow, and rise into bright light when you crawl out.",
                 "Off: the game's own water and view.").define("spawnlingView", true);

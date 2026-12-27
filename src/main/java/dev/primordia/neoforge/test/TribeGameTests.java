@@ -813,4 +813,28 @@ public final class TribeGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    /** The Totem's screen is the camp itself: it is told where the fire, the huts and the rivals are, and stakes a hut from the picture. */
+    @GameTest(template = "floor", batch = "tribe_tabs", timeoutTicks = 100)
+    public static void totemHutsAreStakedFromThePicture(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, "Picture Tribe").orElseThrow();
+        Tribes.storeFood(p.server, tribe.id(), 200);
+        var scene = Tribes.scene(p, helper.getLevel(), tribe);
+        helper.assertTrue(scene.huts().isEmpty() && scene.rivals().size() == Tribes.tabs(p, tribe).rivals().size(), "No huts yet, and one place for each rival: " + scene);
+        helper.assertTrue(!Tribes.buildHut(p, tribe.id(), "den#0#0") && !Tribes.buildHut(p, tribe.id(), "den#0#x#0#0#0") && !Tribes.buildHut(p, tribe.id(), "palace#0#0#0#0#0"), "Nonsense is refused");
+        BlockPos totem = helper.absolutePos(TOTEM), away = totem.offset(200, 0, 0);
+        helper.assertTrue(!Tribes.buildHut(p, tribe.id(), "den#0#0#" + away.getX() + "#" + away.getY() + "#" + away.getZ()), "Not out of sight");
+        var spots = dev.primordia.neoforge.tribe.TribeHuts.suggestions(helper.getLevel(), new dev.primordia.neoforge.tribe.TribeHuts.Stake("armoury", tribe.id(), 0, 0));
+        if (!spots.isEmpty()) {
+            BlockPos at = spots.get(0);
+            Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT, "armoury#0#0#" + at.getX() + "#" + at.getY() + "#" + at.getZ());
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.progress(p.server, tribe.id()).isPresent(), "The builders have it to build");
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

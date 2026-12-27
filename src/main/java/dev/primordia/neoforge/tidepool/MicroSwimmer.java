@@ -109,6 +109,16 @@ public class MicroSwimmer extends CreatureEntity {
         return isMate() || isLatched() || (kind() == Kind.LINKWORM || kind() == Kind.LINK_SEGMENT) && follower() != null;
     }
 
+    /**
+     * Whether a Spawnling that swims into this one bites it ({@link MouthFirst}): not a mate, the Leechling on its own back,
+     * anything a bite can't hurt (a Pebbleshell is knocked by the touch alone), or an Old One it isn't fighting yet.
+     */
+    boolean bitable(Player p) {
+        if (isMate() || p.getUUID().equals(latchedTo) || isPuffed() || kind() == Kind.PEBBLESHELL) return false;
+        if (kind() == Kind.OLD_ONE) return boss != null && boss.fighting();
+        return kind() != Kind.LINKWORM && kind() != Kind.LINK_SEGMENT || follower() == null;
+    }
+
     // ---- one chaser at a time (SwimHunting.mayChase) ----------------------------------------------------------
 
     /** When a chaser last let go of each Spawnling, in game time. */

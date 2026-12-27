@@ -42,7 +42,7 @@ import java.util.Set;
  *   <li>right of the hotbar, the stance and the abilities (or displays) you have, each with its key;</li>
  *   <li>a diet glyph beside the hunger bar;</li>
  *   <li>down the right edge, the stage's goal and the next chore;</li>
- *   <li>top centre during an Impress, the rapport banner: what the creature wants, its rapport and the misses.</li>
+ *   <li>top centre while a wild creature makes up its mind about you, the two of you ({@link Befriending}).</li>
  * </ul>
  * Pack and Impress state come from the server (HudStatePayload); the rest is known on the client.
  */
@@ -53,7 +53,7 @@ public final class Hud {
     static final int MOVE_READY = 0xFFFFD24A;
     static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 200;
 
-    /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
+    /** Bottom of the vanilla boss bars this frame, so what hangs from the top sits under them. */
     private static int bossBottom;
 
     /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
@@ -81,6 +81,8 @@ public final class Hud {
             if ((e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EXPERIENCE_BAR)
                     || e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EXPERIENCE_LEVEL))
                     && hidesXpBar(Minecraft.getInstance())) e.setCanceled(true);
+            // Seen from the side, the middle of the screen is not where you aim.
+            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR) && BefriendView.on()) e.setCanceled(true);
         }
 
         @SubscribeEvent
@@ -113,7 +115,7 @@ public final class Hud {
         dnaBar(g, mc);
         strip(g, mc);
         diet(g, mc, w, h);
-        rapport(g, font, mc, w);
+        Befriending.render(g, font, mc, w, h, bossBottom);
         goals(g, w, h);
         prompt(g, font, mc, w, h);
     }
@@ -643,37 +645,6 @@ public final class Hud {
             case NONE -> null;
         };
         if (icon != null) Tidepool.icon(g, icon, w / 2 + 91 + 2, h - 39);
-    }
-
-    // ---- Impress rapport banner ----------------------------------------------------------------------------
-
-    static void rapport(GuiGraphics g, Font font, Minecraft mc, int w) {
-        HudStatePayload hud = ClientState.hud;
-        if (hud.impressId() < 0 || mc.level == null) return;
-        if (!(mc.level.getEntity(hud.impressId()) instanceof CreatureEntity c)) return;
-        int bw = 200, x = w / 2 - bw / 2, y = Math.max(3, bossBottom + 2);
-        Tidepool.banner(g, x, y, bw, 30);
-        String title = Tidepool.fit(font, c.getName().getString(), bw - 90);
-        Tidepool.glowText(g, font, title, w / 2 - font.width(title) / 2 + 6, y + 5, Tidepool.GILT, Tidepool.GILT_SHADOW);
-        int rapport = Math.max(0, c.rapport() >= 0 ? c.rapport() : hud.rapport());
-        var bar = HudAnim.of("rapport:" + hud.impressId(), rapport / (double) SocialRules.RAPPORT_GOAL);
-        Tidepool.gauge(g, x + 40, y + 17, bw - 88, bar, Tidepool.RAPPORT, 10);
-        // Holding the food it wants: pulse what giving it would add.
-        var wanted = c.wishIcon();
-        if (!wanted.isEmpty() && dev.primordia.neoforge.social.ImpressEncounter.displayOf(wanted).isEmpty()
-                && (net.minecraft.world.item.ItemStack.isSameItem(mc.player.getMainHandItem(), wanted)
-                    || net.minecraft.world.item.ItemStack.isSameItem(mc.player.getOffhandItem(), wanted)))
-            HudAnim.preview(g, x + 44, y + 17, bw - 96, bar, SocialRules.FOOD_WISHED / (double) SocialRules.RAPPORT_GOAL, 0xFFFFFF);
-        for (int m = 0; m < SocialRules.MAX_MISSES; m++) {
-            Tidepool.icon(g, m < hud.misses() ? "miss" : "miss_empty", x + bw - 46 + m * 9, y + 16);
-        }
-        // What it wants, in a medallion on the left.
-        Tidepool.medallion(g, x + 14, y + 2, false);
-        var wish = c.wishIcon();
-        if (!wish.isEmpty()) g.renderItem(wish, x + 18, y + 6);
-        Tidepool.medallionRim(g, x + 14, y + 2, false);
-        dev.primordia.neoforge.social.ImpressEncounter.displayOf(wish).ifPresent(d ->
-                drawKey(g, font, key(PlayerFormClient.ABILITY[d.ordinal()]), x + 38, y + 18, Tidepool.TEXT));
     }
 
     private static String key(KeyMapping k) {
