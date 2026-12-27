@@ -36,8 +36,8 @@ blueprints, or one you brought.
 - An engine costs what it does at a Vehicle Workshop, with its wood taken from the stockpile. It needs a Workshop, paid upkeep and room
   under the town's vehicle limit. Ladders need none of that.
 - **The camp first, then one thing after another**, in the order they were given. The camp stands after 2 minutes.
-- **More troops build faster.** The times are for nine. The pace is the square root of the besiegers' fit troops in the camp / 9, players counted as one each, so 36
-  are twice as fast. It never falls under a half, or a leader alone would wait 9 minutes for a ram.
+- **More troops build faster.** The times are for 40. The pace is the square root of the besiegers' fit troops in the camp / 40, players counted as one each, so 160
+  are twice as fast. It never falls under a half, or a leader alone would wait 19 minutes for a ram.
 - Work goes on only while a member of the town, or a party of its, is within 32 blocks. That holds for blueprints too.
 - A frame grows on each plot. The city's engines shoot at it when they have no vehicle to aim at; each hit costs a quarter of the work.
 - The assault can be sounded once ladders or a vehicle are ready, or after 2 minutes of camp to go on foot.
@@ -68,11 +68,20 @@ A sally is fought at the banner. If it breaks the banner the siege is over. Beat
 ## The assault
 
 The defenders are the city's real troops: every one who goes down is one the garrison no longer has. One in 4 of them dies, and the rest are hurt for a day.
-Citizens and militia never die. Your party comes with you: 12 troops at a time, others taking the place of whoever falls. Who falls of yours is
+Citizens and militia never die. Your party comes with you: 40 troops at a time, others taking the place of whoever falls. Who falls of yours is
 settled as on a battlefield, and a player counts as 6 troops in what the screen promises.
 
 What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
 city's allies after 4 minutes, and the war wagon.
+
+### Reserves
+
+A garrison can have up to 200 troops. 60 of them stand in the world at once (`GuardRules.AT_ONCE`): 20 on the wall, 20 at the ways in and 20 in the
+square. The others wait as numbers. Every 5 seconds up to 6 step in for whoever fell on the same line, the best trained first, and the fallen are carried off:
+they are out of this assault and count with the dead and the hurt after it. From the second wave on, those who still wait are shared between the last two waves.
+A wave is beaten once nobody of it stands and nobody waits for it. The militia is 20 at the most.
+
+Timed on a machine with no screen, 40 of yours against 60 of theirs with 90 waiting took about 8 ms of the 50 the server has for each step of the game.
 
 ### How both sides fight
 
@@ -81,15 +90,15 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 
 **Your troops**
 
-- A party that begins with more than 12 takes up to three ways in, the best first, in equal groups. A smaller one takes the best. Where the wall is broken nobody climbs a ladder.
+- A party that begins with more than 25 takes up to three ways in, the best first, in equal groups. A smaller one takes the best. Where the wall is broken nobody climbs a ladder.
 - They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
 - On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
 - They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. They run for the banner and are a party again after 12 seconds, but not in this assault. You can go on.
 
 **The defenders**
 
-- The gates' guards go to the ways you use. 3 are set aside for each that is quiet, and the rest go by worth. When a way has too many by more than a fifth of all of them, and another too few, one moves every 5 seconds.
-- An open way with 6 or more of you on that side, 3 of them right there, and fewer than 3 guards is lost, until 3 guards stand there again. They take back one at a time, the nearest to a way they still hold: they gather there for up to 10 seconds, then go together. With 6 of you inside they stop taking ways back and stay at their posts.
+- The gates' guards go to the ways you use. 4 are set aside for each that is quiet, and the rest go by worth. When a way has too many by more than a fifth of all of them, and another too few, one moves every 5 seconds.
+- An open way with 8 or more of you on that side, 4 of them right there, and fewer than 4 guards is lost, until 4 guards stand there again. They take back one at a time, the nearest to a way they still hold: they gather there for up to 10 seconds, then go together. With 8 of you inside they stop taking ways back and stay at their posts.
 - Guards on the wall come down for good when those on foot are under a third of both, or when a way within 16 blocks of them is lost.
 - A gate that was opened at its winch is shut again by a guard who stands there for 10 seconds with none of you within 8 blocks.
 
@@ -196,9 +205,9 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 | A camp takes about 4 times a ram's work, and a siege about 8 days | 2 minutes, and minutes for an engine | a day is 20 minutes that somebody plays through |
 | No least pace | half | so that a player without troops can besiege at all |
 | Food for up to 300 of a store | 4 to 8 days | our cities store little |
-| Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are a few dozen, not hundreds |
+| Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are at most 200, and one that is beaten has to come back |
 | Several breaches, one for each section of wall | one | a city block has one plain stretch a side of each gate, and what falls has to be put back |
-| A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 6, 3 and 3 | a dozen of yours are out at a time |
+| A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 8, 4 and 4 | 40 of yours are out at a time |
 | Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the square's guards are the waves |
 | Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds the three waves and the chief |
 | With enemies inside, the strongest free group hunts them | the guards of the square do, as the waves | they are there for it |

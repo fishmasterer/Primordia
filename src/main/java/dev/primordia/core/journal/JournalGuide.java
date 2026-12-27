@@ -640,7 +640,7 @@ public final class JournalGuide {
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
-                    "The defenders are its real garrison, and 12 of your party fight beside you at a time. If an assault fails, those you beat are missing next time. The walls and gates stay as worn as they are.",
+                    "The defenders are its real garrison. 40 of your party and about 60 of them fight at a time, and others step in as they fall. If an assault fails, those you beat are missing next time, and walls and gates stay worn.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",

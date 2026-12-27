@@ -783,6 +783,9 @@ final class CityGuards {
         private final dev.primordia.neoforge.entity.WindupMeleeGoal melee;
         private int cooldown, think;
         private boolean chasing;
+        /** When it may look for a way to its post again, and the post it last looked for one to. */
+        private long walkAt;
+        private BlockPos walksTo;
 
         DefendGoal(CreatureEntity c, Duty d) {
             this.c = c;
@@ -889,8 +892,13 @@ final class CityGuards {
             if (c.midMove() || c.packFight().respond()) return;
             if (t == null || holds) {
                 Vec3 post = Vec3.atBottomCenterOf(d.post);
-                if (c.position().distanceTo(post) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
-                    c.getNavigation().moveTo(post.x, post.y, post.z, 1.0);
+                long time = level.getGameTime();
+                if (c.position().distanceTo(post) > 1.5 && (time >= walkAt || !d.post.equals(walksTo))) {
+                    // One that others stand in the way of, or that has no way to its post, tries again now and then and not at every tick.
+                    boolean goes = c.getNavigation().moveTo(post.x, post.y, post.z, 1.0);
+                    walkAt = time + (goes ? 20 : 60) + c.getRandom().nextInt(10);
+                    walksTo = d.post;
+                }
             }
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);

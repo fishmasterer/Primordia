@@ -288,7 +288,10 @@ final class Stormers {
     }
 
     private static void go(CreatureEntity c, Vec3 to, double near) {
-        if (c.position().distanceTo(to) > near) c.getNavigation().moveTo(to.x, to.y, to.z, 1.15);
+        if (c.position().distanceTo(to) <= near) return;
+        // Finding a way is what costs most with 40 of them: one who is on the way there already keeps it.
+        var on = c.getNavigation().getTargetPos();
+        if (on == null || c.getNavigation().isDone() || on.distToCenterSqr(to) > 4) c.getNavigation().moveTo(to.x, to.y, to.z, 1.15);
     }
 
     /** A place of its own round a spot. */
