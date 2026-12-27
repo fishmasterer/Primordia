@@ -69,7 +69,7 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 
 ## Kin at work
 
-Every job done in one place has a move of its own (`WorkMoves`), so that it can be told from afar: fishing (with a second one for the catch), harvesting, hammering, hewing, drumming, crafting, watering, seeing to a fire, healing, lifting a load, drill, and waving a sign.
+Every job done in one place has a move of its own (`WorkMoves`), so that it can be told from afar: fishing (with a second one for the catch), harvesting, hammering, hewing, drumming, crafting, watering, seeing to a fire, healing, lifting a load, drill, waving a sign, handing goods over, and laying a road.
 A move is a loop of poses laid over the walk. It lands on one tick, when the client throws up the splash or the bits (`WorkFx`). A tool is tipped by the pose (`TOOL`), and one in a hand is aimed the way the body faces (`AIM`).
 The server only sets the `Activity` (`CreatureEntity.workAt`). Whoever picks something up waits a moment while it bends down (`CreatureEntity.lift`).
 `KinWorkFilm` in the tests draws them with no game running, and `./gradlew workMoveTests` checks that they loop and never snap.
