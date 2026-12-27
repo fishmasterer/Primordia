@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.look.Dress;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.CityPlan;
@@ -1063,13 +1064,19 @@ public final class RivalCityWorld {
     }
 
     @Nullable
-    /** The name over who stands by a city's bell, if they are out ({@link Civilizations#chief}). */
+    /** The name and the clothes of who stands by a city's bell, if they are out ({@link Civilizations#chief}). */
     public static void titleChief(MinecraftServer server, UUID city) {
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         if (c == null) return;
         for (UUID id : shown.get().getOrDefault(city, List.of()))
             if (find(server, id) instanceof CreatureEntity e && CHIEF.equals(e.getPersistentData().getString(TAG_ROLE)))
-                e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(server, c)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                title(server, c, e);
+    }
+
+    /** A ruler is known by their cloak and crown, which cover the clothes a governor wears. */
+    private static void title(MinecraftServer server, RivalCity c, CreatureEntity e) {
+        e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(server, c)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        e.setDress(Civilizations.rulerIn(server, c) ? Dress.pack(Dress.Job.RULER, 0, false, Civilizations.colour(server, c)) : 0);
     }
 
     /** How much taller a city's chief stands than its citizens. */
@@ -1103,7 +1110,7 @@ public final class RivalCityWorld {
         e.getPersistentData().putString(TAG_ROLE, role);
         switch (role) {
             case CHIEF -> {
-                e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(level.getServer(), c)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                title(level.getServer(), c, e);
                 dressChief(e, Civilizations.colour(level.getServer(), c));
             }
             case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));

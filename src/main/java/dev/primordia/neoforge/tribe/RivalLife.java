@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.look.Dress;
 import dev.primordia.core.anim.Activity;
 import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.RivalRoutineRules;
@@ -99,6 +100,19 @@ public final class RivalLife {
         c.setDropChance(EquipmentSlot.HEAD, 0f); // nobody farms chiefs for hats
         c.setTribeTool(CHIEF_STAFF);
         c.setCustomNameVisible(true);
+    }
+
+    /** How much bigger than their people a lord and a ruler are, and how tall the smallest of them stands, in blocks. */
+    private static final double LORD = 1.2, RULER = 1.4, LORD_TALL = 1.9, RULER_TALL = 2.2, MOST = 3;
+
+    /** Dresses who leads a city's troops on the roads: bigger than those they lead, in a cloak of their side's colour, a ruler with a crown. */
+    public static void cloak(CreatureEntity c, int colour, boolean ruler) {
+        c.setDress(Dress.pack(ruler ? Dress.Job.RULER : Dress.Job.LORD, 0, false, colour));
+        c.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        double size = Math.min(MOST, Math.max(ruler ? RULER : LORD, (ruler ? RULER_TALL : LORD_TALL) / Math.max(0.1, c.getBbHeight())));
+        var scale = c.getAttribute(Attributes.SCALE);
+        if (scale != null && !scale.hasModifier(CHIEF_SCALE.id()))
+            scale.addPermanentModifier(new AttributeModifier(CHIEF_SCALE.id(), size - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     /** Where the camp's fire is: the plan's origin, which the Totem stands off by the camp's turn. */
