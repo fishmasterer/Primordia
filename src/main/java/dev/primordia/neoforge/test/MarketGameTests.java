@@ -84,6 +84,8 @@ public final class MarketGameTests {
         helper.assertTrue(p.getInventory().countItem(Items.WHEAT) == 32 && p.getInventory().countItem(Items.CLAY_BALL) == 48, "And the goods");
         helper.assertTrue(Math.abs(Markets.stock(server, city, WHEAT) - wheat - 2) < 1e-6 && Math.abs(Markets.stock(server, city, CLAY) - clay + 3) < 1e-6, "And the city's stock");
 
+        helper.assertTrue(Math.abs(Markets.supply(server, city, CLAY) - clay) < 1e-6, "But not what it is used to having, not yet");
+
         // The same offer again is at prices that are gone, so nothing happens.
         purse = Money.balance(p);
         MarketDesk.trade(p, offer);
@@ -94,12 +96,12 @@ public final class MarketGameTests {
         MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(CLAY, Integer.MAX_VALUE), 0, 0));
         helper.assertTrue(Money.balance(p) == purse && p.getInventory().countItem(Items.WHEAT) == 32, "A trade that can't be is refused");
 
-        // A keeper with nothing left to spend buys nothing, and has half a purse the next day.
+        // A keeper with nothing left to spend buys nothing, and has a quarter of a purse the next day.
         Markets.forTestsPurse(server, city, 10);
         MarketDesk.trade(p, MarketDesk.forTestsOffer(p, city, town, keeper.getId(), Map.of(WHEAT, -1)));
         helper.assertTrue(Money.balance(p) == purse && Markets.purse(server, city) == 10, "An empty purse buys nothing");
         Markets.forTestsAge(server, city, 1);
-        helper.assertTrue(Math.abs(Markets.purse(server, city) - (10 + Markets.full(city)) / 2.0) <= 1, "Half the gap to full in the morning");
+        helper.assertTrue(Math.abs(Markets.purse(server, city) - (10 + (Markets.full(city) - 10) / 4.0)) <= 1, "A quarter of the gap to full in the morning");
 
         // With a route open, a crate sold counts as a delivery. One bought there wins no Trade when it comes back.
         Money.earnFund(server, town.id(), 5_000, "debug");

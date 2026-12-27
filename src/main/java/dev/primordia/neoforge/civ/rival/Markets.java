@@ -64,6 +64,8 @@ public final class Markets {
     /** One city's shelves, as they were on {@code day}. */
     private static final class Shelves {
         final Map<String, Double> stock = new TreeMap<>();
+        /** What the city is used to having of each good, where that isn't what it has. */
+        final Map<String, Double> supply = new TreeMap<>();
         List<String> land = List.of();
         long day;
         int purse;
@@ -104,6 +106,9 @@ public final class Markets {
                 s.stock.forEach(st::putDouble);
                 s.bought.forEach((k, b) -> bo.putLongArray(k, new long[]{b.crates(), b.day()}));
                 c.put("Stock", st);
+                CompoundTag su = new CompoundTag();
+                s.supply.forEach(su::putDouble);
+                if (!su.isEmpty()) c.put("Supply", su); // a city without it is used to what it has
                 c.put("Bought", bo);
                 ListTag land = new ListTag();
                 for (String l : s.land) land.add(StringTag.valueOf(l));
@@ -195,6 +200,8 @@ public final class Markets {
             CompoundTag st = c.getCompound("Stock"), bo = c.getCompound("Bought");
             Shelves s = new Shelves();
             for (String item : st.getAllKeys()) s.stock.put(item, clean(st.getDouble(item)));
+            CompoundTag su = c.getCompound("Supply");
+            for (String item : su.getAllKeys()) s.supply.put(item, clean(su.getDouble(item)));
             for (String k : bo.getAllKeys()) {
                 long[] b = bo.getLongArray(k);
                 if (b.length == 2) s.bought.put(k, new Bought((int) b[0], b[1]));
@@ -243,9 +250,8 @@ public final class Markets {
     private static Shelves shelves(MinecraftServer server, RivalCity c) {
         Data d = Data.get(server);
         long today = WorldClock.day(server);
-        Shelves s = d.cities.get(c.id());
-        if (s == null) {
-            s = new Shelves();
+        Shelves had = d.cities.get(c.id()), s = had != null ? had : new Shelves();
+        if (had == null) {
             s.land = RivalCities.landGoods(server, c);
             s.day = today;
             s.purse = full(c);
@@ -265,7 +271,13 @@ public final class Markets {
                 boolean shut = Sieges.on(server, c.id()).isPresent();
                 s.land = RivalCities.landGoods(server, c);
                 List<String> land = s.land;
-                s.stock.replaceAll((item, n) -> CityGoods.after(n, CityGoods.rest(c, item, land), days, shut));
+                double need = CityGoods.need(c.citizens());
+                s.stock.replaceAll((item, n) -> {
+                    CityGoods.Held then = CityGoods.after(n, s.supply.getOrDefault(item, n), need, shut ? 0 : CityGoods.makes(c, item, land), days);
+                    s.supply.put(item, then.supply());
+                    return then.stock();
+                });
+                s.supply.entrySet().removeIf(e -> !s.stock.containsKey(e.getKey()));
                 s.stock.entrySet().removeIf(e -> !RivalCityRules.GOODS.contains(e.getKey()) && Math.abs(e.getValue() - CityGoods.rest(c, e.getKey(), land)) < 0.05);
                 s.bought.values().removeIf(b -> today - b.day() >= BOUGHT_DAYS);
                 s.purse = CityGoods.refill(s.purse, full(c), days);
@@ -283,10 +295,18 @@ public final class Markets {
         return n != null ? n : CityGoods.rest(c, item, s.land);
     }
 
+    /** Crates of a good a city is used to having, which its prices mostly go by. */
+    public static double supply(MinecraftServer server, RivalCity c, String item) {
+        double has = stock(server, c, item);
+        return shelves(server, c).supply.getOrDefault(item, has);
+    }
+
     /** Crates come to a city or, below 0, leave it. */
     public static void move(MinecraftServer server, RivalCity c, String item, double crates) {
-        double now = Math.max(0, stock(server, c, item) + crates);
-        shelves(server, c).stock.put(item, now);
+        double was = stock(server, c, item);
+        Shelves s = shelves(server, c);
+        s.supply.putIfAbsent(item, was);
+        s.stock.put(item, Math.max(0, was + crates));
         Data.get(server).setDirty();
     }
 
@@ -296,9 +316,10 @@ public final class Markets {
         for (RivalCity c : RivalCityData.get(server).all()) shelves(server, c);
     }
 
-    /** Crates of a good a city will have tomorrow if nobody trades there. */
-    static double tomorrow(MinecraftServer server, RivalCity c, String item) {
-        return CityGoods.after(stock(server, c, item), CityGoods.rest(c, item, shelves(server, c).land), 1, Sieges.on(server, c.id()).isPresent());
+    /** What a city will have of a good tomorrow if nobody trades there. */
+    static CityGoods.Held tomorrow(MinecraftServer server, RivalCity c, String item) {
+        double makes = Sieges.on(server, c.id()).isPresent() ? 0 : CityGoods.makes(c, item, shelves(server, c).land);
+        return CityGoods.after(stock(server, c, item), supply(server, c, item), CityGoods.need(c.citizens()), makes, 1);
     }
 
     // ---- trade rank -----------------------------------------------------------------------------------------------------
@@ -442,7 +463,7 @@ public final class Markets {
         for (String item : RivalCityRules.GOODS) {
             CityGoods.Good x = a.good(item), y = b.good(item);
             double[] gain = {0};
-            int n = CityGoods.load(CityGoods.worth(item), x.need(), x.stock(), y.need(), y.stock(), gain);
+            int n = CityGoods.load(CityGoods.worth(item), x, y, gain);
             if (n == 0 || gain[0] <= most) continue;
             most = gain[0];
             best = item;
@@ -512,6 +533,7 @@ public final class Markets {
     /** Puts a good's stock where a test wants it. */
     public static void forTestsStock(MinecraftServer server, RivalCity c, String item, double crates) {
         move(server, c, item, crates - stock(server, c, item));
+        shelves(server, c).supply.remove(item); // it has long had that
     }
 
     public static void forTestsProfit(MinecraftServer server, UUID player, double profit) {

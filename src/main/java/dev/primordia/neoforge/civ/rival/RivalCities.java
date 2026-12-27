@@ -418,6 +418,8 @@ public final class RivalCities {
                 if (after != s) {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
+                    else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
+                        Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
                 }
                 if (after.holds()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
                 if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
@@ -460,8 +462,15 @@ public final class RivalCities {
         int upkeep = order + ways + placed;
         String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
         CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
-        if (s.holds() && !after.holds() && dev.primordia.neoforge.civ.war.HeldCities.kept(server, c)) after = RivalCityRules.kept(s, online);
+        // A garrison only stops the rising: it never lifts the loyalty. It is asked again every day.
+        if (after != s && RivalCityRules.ready(after) && !dev.primordia.neoforge.civ.war.HeldCities.kept(server, c, t) && RivalCityRules.rises(c.id(), t.id(), online))
+            after = RivalCityRules.rebelled(after, online);
         return new Keep(after, visited, guards, order - guards, ways, placed);
+    }
+
+    /** What a held city's day would make of it, for the tests. */
+    public static CityStanding forTestsKeep(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
+        return keep(server, c, t, s, online).after();
     }
 
     /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */

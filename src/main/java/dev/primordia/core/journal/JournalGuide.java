@@ -406,7 +406,7 @@ public final class JournalGuide {
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
-                    "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up most of what you sold in two or three days. The keeper has only so much to spend, and a full purse again each morning.",
+                    "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
                     "Bring goods in your bag, or in a town vehicle parked near by. With a trade route open, the crates you sell also fill your Trade bar, as many a day as the route carries. Goods it wants fill it fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
@@ -630,7 +630,7 @@ public final class JournalGuide {
                     "When you take a city you say what becomes of it. Mercy takes nothing. Pillage takes a fifth of its goods and its market keeper's money, but costs loyalty. Devastate takes twice as much, costs more, and the city drops a level.",
                     "Open the Party screen there with [key:party] to see its garrison. On that day you can make its beaten troops captives or let them go. Whoever you leave guards the city for you, and your own troops can stay too.",
                     "Your town's fund pays them. Set a wage limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the wages stay within it.",
-                    "One troop for every 6 citizens keeps the city from rebelling, even when its loyalty is low.",
+                    "One troop for every 6 citizens keeps the city from rebelling, but doesn't make it loyal. With fewer, and loyalty under 25, it rebels about one day in four, never while you are there.",
                     "Try this: before you leave a city you have just taken, look at how many troops it needs to stay quiet, and move that many in.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",

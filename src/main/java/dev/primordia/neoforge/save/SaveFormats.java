@@ -1143,7 +1143,8 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")
             .step(0, Versioned.introduced())
             // v2 (trade rank): optional {@code Traders}, each player's profit and the crates they bought. An older world has
-            // none, so the step changes nothing: it warns an older release before it drops them.
+            // none, so the step changes nothing: it warns an older release before it drops them. In the same release each city got
+            // an optional {@code Supply}, what it is used to having: without it that is what it has.
             .step(1, tag -> tag)
             .build();
 

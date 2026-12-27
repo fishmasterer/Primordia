@@ -170,7 +170,7 @@ public final class TestGuides {
                     "You in a friendly city with a trade route to it, 4 crates of something it wants and money to spend.",
                     List.of(step("Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.", "The price drops with each crate, and under the lists it shows the price now and after."),
                             step("Press Trade, then look at what the city asks for one of its own goods and what it pays.", "It paid what it said and always asks more than it pays. Point at your own name, on the right, for your trade rank."),
-                            step("Press Next dawn, then open the market again.", "The keeper's purse is halfway back to full, and the price of what you sold has begun to climb back."),
+                            step("Press Next dawn, then open the market again.", "The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still."),
                             step("Press Another market and use its keeper. Go back to the first and look at Where to sell it.", "It names the other city and what it paid. Before you went there it said that you had seen no other price."),
                             step("Use the chief, by the bell, then pick News.", "After the news comes one line about prices in the cities you have met.")),
                     List.of(CITY, new Shortcut("Another market", "test go market", "Another city whose market you can see"), new Shortcut("Open the Atlas", "test town atlas", "The Trade page has prices too"), DAWN, HALL)),
