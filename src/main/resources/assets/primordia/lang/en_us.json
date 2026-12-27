@@ -5659,6 +5659,8 @@
   "primordia.msg.civ.roam.doing.besiege": "besieging %s",
   "primordia.msg.civ.roam.doing.garrison": "taking troops to %s",
   "primordia.msg.civ.lord_siege.begun": "%s besieges %s.",
+  "primordia.msg.civ.lord_siege.yours": "%s is yours to defend. Its garrison holds the walls, and the camp before it grows by the day.",
+  "primordia.msg.civ.lord_siege.lost": "%s has fallen to %s. It is yours no more.",
   "primordia.msg.civ.lord_siege.lifted": "The siege of %s is over. The city held.",
   "primordia.msg.civ.lord_siege.sally": "The garrison of %s came out and beat off its besiegers.",
   "primordia.msg.civ.lord_siege.held": "%s held off an assault. %s of the besiegers fell.",

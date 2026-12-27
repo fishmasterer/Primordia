@@ -57,7 +57,13 @@ the nemesis's raid outside a war. Everything else that bounds a raid still does 
 What happens in such a war counts for it as between rivals: raiders who fall at a town, a raid that gets through to a town or a city,
 and a city the town's siege takes. A war that stands still weighs on nobody: it holds its rival back from no other war.
 
-Not yet: a siege by players beginning a war by itself, money paid for peace by the side that is behind, lords besieging the cities a town holds, a lord coming to the town itself, and peace terms on the bargaining table.
+**Lords besiege the cities a town holds** in such a war, as they do a rival's (`docs/sieges.md`): the camp against the city's
+garrison, with nobody of the old civilization coming to help. The holder is told when the camp is set. A town's only city is not
+spared, since the town itself remains. When the war stands still the siege is over as at a peace, and the lord goes. A city that
+falls leaves the town and joins the lord's side. Lords raid a held city and its tribes in the same war.
+
+Not yet: a siege by players beginning a war by itself, money paid for peace by the side that is behind, the garrison of a fallen city
+kept as that lord's captives to ransom, a lord coming to the town itself, and peace terms on the bargaining table.
 
 ## Different from Bannerlord
 

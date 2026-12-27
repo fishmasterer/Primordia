@@ -80,7 +80,8 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
   they have food for the way, and it counts as a raid in the war. A raid broken off starts again from nothing, as does one the server stops in.
 - A lord who reaches an enemy city without tribes raids it as a city's raiders do (`docs/rivals-act.md`): a fifth of its stock, and it cannot be
   raided again that day. Not past a lord of that city's ruler who stands there and would dare to fight. Then home.
-- A city a player's town holds, and its tribes, are never raided by a lord, whether its holder is on or not.
+- A city a player's town holds, and its tribes, are raided or besieged by a lord only in a war with that town that goes on, which it
+  doesn't while its players are away (`docs/town-wars.md`).
 - At peace, lords of different sides pass each other by.
 - Ours: in Bannerlord a beaten party is gone and its lord captured or in hiding for days, poor lords raid more and those who like the owner less, and a
   side with fewer than two parties begins no war. Here a beaten lord with 6 or more left runs home, and a side of

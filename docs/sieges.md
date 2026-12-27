@@ -213,7 +213,7 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege ther
 
 Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice what stands there 82% fall, after 1.7 days, and the besiegers lose three quarters. With three times, nearly all fall, and they lose half.
 
-**What they never take:** a city a player's town holds or besieges, a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
+**What they never take:** a city a player's town besieges, or holds unless they are at war with that town and the war goes on (`docs/town-wars.md`), a free city, the last city of a side, or any city once their own side has half of all there are (at least 2). Those keep a world from ending with one ruler while nobody plays.
 
 Ours, where Bannerlord does otherwise: it adds a share of the enemy realm's whole strength to what stands against a lord, which matters little with 7 cities. Its lords besiege only
 places that border their own, and here any within 1,500 blocks, which a much larger world would have to change. The limits above are ours too.
