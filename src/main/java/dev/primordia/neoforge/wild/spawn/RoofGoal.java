@@ -112,6 +112,7 @@ public final class RoofGoal extends Goal {
 
     @Override
     public void tick() {
+        if (phase == null) return; // done; goals are only asked whether they go on every other tick
         ticks++;
         c.fallDistance = 0;
         ServerLevel level = (ServerLevel) c.level();
