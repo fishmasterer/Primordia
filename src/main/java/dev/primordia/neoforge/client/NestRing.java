@@ -46,11 +46,25 @@ public final class NestRing {
                 if (!mc.level.hasChunk(cx, cz)) continue;
                 for (var be : mc.level.getChunk(cx, cz).getBlockEntities().values())
                     if (be instanceof NestBlockEntity && be.getBlockState().hasProperty(NestBlock.LEVEL) && !be.getBlockState().getValue(NestBlock.CAMP))
-                        ring(mc.level, be.getBlockPos(), NestLevels.radius(be.getBlockState().getValue(NestBlock.LEVEL)), mc.player.getX(), mc.player.getZ());
+                        ring(mc.level, be.getBlockPos(), be.getBlockState().getValue(NestBlock.LOOK), NestLevels.radius(be.getBlockState().getValue(NestBlock.LEVEL)), mc.player.getX(), mc.player.getZ());
             }
     }
 
-    private static void ring(Level level, BlockPos nest, int radius, double x, double z) {
+    /** How far up and down from a Den the floor at its edge is looked for. */
+    private static final int DEN_FLOORS = 12;
+
+    /** The height of the ground at the edge: the land's, the seabed's, or for a Den the cave floor nearest to its own height. NaN for none. */
+    private static double ground(Level level, BlockPos nest, NestBlock.Look look, BlockPos at) {
+        if (look != NestBlock.Look.DEN)
+            return level.getHeight(look == NestBlock.Look.REEF ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+        for (int i = 0; i <= 2 * DEN_FLOORS; i++) {
+            BlockPos p = at.atY(nest.getY() + ((i & 1) == 0 ? i / 2 : -(i + 1) / 2));
+            if (level.getBlockState(p).getCollisionShape(level, p).isEmpty() && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()) return p.getY();
+        }
+        return Double.NaN;
+    }
+
+    private static void ring(Level level, BlockPos nest, NestBlock.Look look, int radius, double x, double z) {
         RandomSource rng = level.getRandom();
         double towards = Math.atan2(z - nest.getZ() - 0.5, x - nest.getX() - 0.5);
         for (int i = 0; i < ROUND + NEAR; i++) {
@@ -58,7 +72,8 @@ public final class NestRing {
             double mx = nest.getX() + 0.5 + Math.cos(angle) * radius, mz = nest.getZ() + 0.5 + Math.sin(angle) * radius;
             BlockPos ground = BlockPos.containing(mx, 0, mz);
             if (!level.hasChunkAt(ground)) continue;
-            double y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ground.getX(), ground.getZ()) + 0.15 + rng.nextDouble() * 1.1;
+            double y = ground(level, nest, look, ground) + 0.15 + rng.nextDouble() * 1.1;
+            if (Double.isNaN(y)) continue; // solid rock there
             level.addParticle(MOTE, true, mx, y, mz, 0, 0.02, 0);
         }
     }

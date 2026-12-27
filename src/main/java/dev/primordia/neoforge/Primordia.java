@@ -374,6 +374,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.hero.Heroes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> dev.primordia.neoforge.civ.war.OldSquads.convert(e.getServer()));
         dev.primordia.neoforge.civ.war.RivalArmies.register();
+        dev.primordia.neoforge.civ.war.Roamers.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.vanilla.VanillaTies.register(modBus);
@@ -758,6 +759,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.evadeState(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.PackFightPayload.TYPE, dev.primordia.neoforge.network.PackFightPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.packFight(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ApexFxPayload.TYPE, dev.primordia.neoforge.network.ApexFxPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ground.ApexFxClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RhythmCallPayload.TYPE, dev.primordia.neoforge.network.RhythmCallPayload.STREAM_CODEC,

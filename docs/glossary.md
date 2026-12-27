@@ -134,6 +134,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Load | What one healthy troop carries off a won field: a weapon, 8 food or one of a good | weight, slot, inventory space |
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
+| Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
+| Robbers | A band that waits by a road for traders nobody guards | brigands, looters, outlaws |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
 | Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |

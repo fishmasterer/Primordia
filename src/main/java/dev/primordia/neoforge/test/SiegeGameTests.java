@@ -79,6 +79,8 @@ public final class SiegeGameTests {
             ServerPlayer p = TestPlayers.mock(helper);
             p.setGameMode(GameType.SURVIVAL);
             ServerLevel level = helper.getLevel();
+            // By day: these tests run a siege's nights by hand, and on a real one its own clock opens the fight between two of their steps.
+            level.setDayTime(Math.floorDiv(level.getDayTime(), 24_000L) * 24_000L + 1_000);
             MinecraftServer server = p.server;
             String dim = level.dimension().location().toString();
             BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -296,7 +298,7 @@ public final class SiegeGameTests {
 
             // Only damaged, it mends by itself by its Workshop, once it hasn't been struck for a while.
             v.invulnerableTime = 0;
-            v.hurt(f.level.damageSources().generic(), v.getMaxHealth() / 2);
+            v.hurt(f.level.damageSources().playerAttack(f.p), v.getMaxHealth() / 2); // nothing else hurts one parked in peace
             float hurt = v.getHealth();
             KnockOuts.forTestsMend(f.level, v);
             helper.assertTrue(hurt < v.getMaxHealth() && v.getHealth() == hurt, "Just struck, it doesn't mend");
@@ -314,7 +316,7 @@ public final class SiegeGameTests {
 
             // Away from any siege or raid a beaten vehicle is a wreck, as before.
             v.invulnerableTime = 0;
-            v.hurt(f.level.damageSources().generic(), 1000);
+            v.hurt(f.level.damageSources().playerAttack(f.p), 1000);
             helper.assertTrue(!v.isAlive(), "Wrecked on the open road");
             f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, v.getBoundingBox().inflate(5)).forEach(net.minecraft.world.entity.Entity::discard);
             f.done();
@@ -1284,6 +1286,7 @@ public final class SiegeGameTests {
 
     @GameTest(template = "floor", batch = "siege_lift", timeoutTicks = 200)
     public static void aSiegeIsLiftedFromItsScreen(GameTestHelper helper) {
+        helper.getLevel().setDayTime(helper.getLevel().getDayTime() + 3 * 24000L); // a world that isn't new
         Field f = Field.of(helper, 32600);
         helper.runAfterDelay(5, () -> {
             f.level.setBlockAndUpdate(f.banner, Sieges.WAR_BANNER.get().defaultBlockState());

@@ -108,6 +108,7 @@ public final class CivTests {
                 case "bargain" -> bargain(p);
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
+                case "lords" -> lords(p);
                 case "siege" -> siege(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
@@ -123,6 +124,7 @@ public final class CivTests {
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
+                case "vehicle_wrecks" -> vehicleWrecks(p);
                 case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
@@ -533,6 +535,32 @@ public final class CivTests {
         return ready(p, t) + ". You carry a Vehicle Workshop";
     }
 
+    /** Two wagons: one lies wrecked 40 blocks from the Hall with a load in it, and one stands by the Hall, half broken. */
+    private static String vehicleWrecks(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        ServerLevel level = Towns.levelOf(p.server, t);
+        BlockPos hall = Towns.hallOf(t);
+        var design = dev.primordia.core.civ.vehicle.VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.WAGON_STARTER.layout(dev.primordia.neoforge.civ.vehicle.Vehicles.speciesLooks(p)));
+        level.getChunk(hall.offset(40, 0, 0));
+        var lost = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, hall.offset(40, 0, 0), design.withName("Old Reliable"), t.id(), 0);
+        var hurt = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, hall.offset(5, 0, 5), design, t.id(), 0);
+        if (lost == null || hurt == null) throw new Refused("there is no room for a wagon by your Hall");
+        var data = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(p.server);
+        data.addVehicle(t.id(), lost.getUUID(), "Old Reliable");
+        data.addVehicle(t.id(), hurt.getUUID(), design.name());
+        lost.hold().setItem(0, new ItemStack(Items.WHEAT, 40));
+        lost.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+        hurt.setHealth(hurt.getMaxHealth() / 2);
+        toHall(p, t);
+        give(p, dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_mallet"), 1);
+        give(p, Items.COMPASS, 1);
+        give(p, Items.OAK_PLANKS, 64);
+        give(p, Items.OAK_LOG, 32);
+        give(p, Items.IRON_INGOT, 32);
+        p.getInventory().add(dev.primordia.neoforge.civ.rival.Atlas.stack());
+        return ready(p, t) + ". A wagon of yours lies wrecked 40 blocks east, and a damaged one stands here";
+    }
+
     private static String greatCity(ServerPlayer p) {
         Town t = town(p, CitySize.GREAT_CITY);
         toHall(p, t);
@@ -705,6 +733,36 @@ public final class CivTests {
         return "You have met " + two.get(0).name() + " and " + two.get(1).name() + ", cities of " + Civilizations.label(p.server, two.get(0));
     }
 
+    private static String lords(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = anyTown(p);
+        byDay(server);
+        List<RivalCity> two = pair(server, t);
+        two.forEach(c -> meet(server, t, c));
+        // A lord rides only between cities that stand in the world.
+        RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try Start as a new player"));
+        RivalCity o = built(server, t, two.get(1), CitySize.TOWN).orElseThrow(() -> new Refused("its other city found no ground to stand on. Try Start as a new player"));
+        // Outside the capital, on the way to its other city: where its lord sets out.
+        double far = Math.max(1, Math.hypot(o.x() - c.x(), o.z() - c.z())), out = RivalCityLayout.footprint(c.size()) + 30;
+        to(p, Towns.levelOf(server, t), BlockPos.containing(c.x() + (o.x() - c.x()) / far * out, 0, c.z() + (o.z() - c.z()) / far * out));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(o.x(), p.getEyeY(), o.z()));
+        return dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, true)
+                .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + " has set out beside you, " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString())
+                .orElseThrow(() -> new Refused(c.name() + " has no lord to send out. Try Start as a new player"));
+    }
+
+    /** {@code test roam}: a lord of the nearest city, or robbers by its road, a few steps before the player. */
+    public static String roam(ServerPlayer p, String what) {
+        if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
+        MinecraftServer server = p.server;
+        if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
+        return dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord"))
+                .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
+                .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
+    }
+
+    public static final List<String> ROAMS = List.of("lord", "robbers", "scores");
+
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -851,6 +909,7 @@ public final class CivTests {
     /** Ends the siege the player's town has on, for {@code test clear}. */
     public static void clear(ServerPlayer p) {
         Towns.ledBy(p).flatMap(t -> mySiege(p.server, t)).ifPresent(s -> Sieges.forTestsForget(p.server, s.city));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
     }
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------

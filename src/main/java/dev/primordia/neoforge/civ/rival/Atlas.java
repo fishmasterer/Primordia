@@ -163,11 +163,14 @@ public final class Atlas {
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>();
         List<OpenAtlasPayload.TribeMark> strangers = tribes(server, t, p.getUUID(), dim, tribes, points);
+        List<OpenAtlasPayload.Wreck> wrecks = dev.primordia.neoforge.civ.vehicle.Wrecks.marks(server, t.id(), dim).stream()
+                .map(w -> new OpenAtlasPayload.Wreck(w.pos().getX(), w.pos().getZ(), w.name(), Notify.text("civ.vehicles.wreck.line", w.days()).getString())).toList();
+        for (var w : wrecks) points.add(new int[]{w.x(), w.z()});
         int radius = AtlasView.radius(hx, hz, points);
         // Other chiefs' tribes don't stretch the map: they show only when they fall inside it.
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, realms(server, t, dim),
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, wrecks, realms(server, t, dim),
                 AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines(),
                 WarMaps.view(p, t), false));
     }

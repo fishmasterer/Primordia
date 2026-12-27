@@ -61,9 +61,9 @@ public final class NestCare {
                 nest.yard().lead.map(dev.primordia.core.nest.NestScouting.Sight::line).orElse(""));
     }
 
-    /** How fast a creature works: a Nest's resident is quicker on a day its Nest is Thriving. */
+    /** How fast a creature works: a Nest's resident is quicker on a day its Nest is Thriving, and slow in a Den it can't see in. */
     public static double speed(CreatureEntity c) {
-        return NestJobs.nestOf(c).map(n -> NestNeeds.speed(n.owner() != null && !n.isCamp() && n.yard().thriving)).orElse(1.0);
+        return NestJobs.nestOf(c).map(n -> NestNeeds.speed(n.owner() != null && !n.isCamp() && n.yard().thriving) * NestPlaces.sight((ServerLevel) c.level(), n, c)).orElse(1.0);
     }
 
     /** A fed Scout lives at this Nest: raids are seen coming. */

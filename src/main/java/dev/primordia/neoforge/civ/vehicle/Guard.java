@@ -1,0 +1,124 @@
+package dev.primordia.neoforge.civ.vehicle;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.vehicle.WreckRules;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownWallLayer;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.war.TownWars;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * What keeps a town's vehicle whole (docs/vehicles.md, "Who may do what"): who may hurt it, a mallet that mends it where it is, and the
+ * tow home of one that is left in another town's way.
+ */
+final class Guard {
+    private Guard() {}
+
+    /** The player behind a blow: themselves, or whose creature it is. */
+    @Nullable
+    private static UUID player(@Nullable Entity by) {
+        if (by instanceof ServerPlayer p) return p.getUUID();
+        return by instanceof OwnableEntity o ? o.getOwnerUUID() : null;
+    }
+
+    /** Whether a blow on one of a town's vehicles counts for nothing. A player whose blow does is told why. */
+    static boolean keeps(ServerLevel level, VehicleEntity v, DamageSource source) {
+        if (v.town() == null || v.sortie() != null) return false;
+        MinecraftServer server = level.getServer();
+        UUID player = player(source.getEntity()), theirs = player == null ? null : RivalCities.townOf(server, player).map(Town::id).orElse(null);
+        WreckRules.Striker by = player != null ? v.town().equals(theirs) ? WreckRules.Striker.OWN : WreckRules.Striker.PLAYER
+                : source.getEntity() instanceof LivingEntity ? WreckRules.Striker.CREATURE : WreckRules.Striker.NOBODY;
+        boolean war = switch (by) {
+            case PLAYER -> theirs != null && TownWars.between(server, theirs, v.town()).isPresent();
+            case NOBODY -> TownWars.switchOn() && TownWars.wars(server).stream().anyMatch(w -> v.town().equals(w.attacker()) || v.town().equals(w.defender()));
+            default -> false;
+        };
+        boolean home = Claims.ownerAt(server, level.dimension(), v.blockPosition()).filter(new Claimant(Claimant.SETTLEMENT, v.town())::equals).isPresent();
+        if (WreckRules.hurts(by, KnockOuts.spared(level, v), war, home, v.getPassengers().isEmpty())) return false;
+        if (by == WreckRules.Striker.PLAYER && source.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, war ? "civ.vehicles.guard.home" : "civ.vehicles.guard.theirs");
+        return true;
+    }
+
+    // ---- mending in the field ---------------------------------------------------------------------------------
+
+    /** A mallet used on a vehicle: a tenth of its hull mended for some of what it is made of, or, on a whole one, its plate read. */
+    static void mallet(ServerPlayer p, VehicleEntity v, InteractionHand hand) {
+        ServerLevel level = p.serverLevel();
+        String name = v.design().name();
+        if (v.getHealth() >= v.getMaxHealth()) {
+            String made = v.plate().built() > 0 ? Notify.text("civ.vehicles.plate.built", name, v.plate().built()).getString() : Notify.text("civ.vehicles.plate.old", name).getString();
+            Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.plate.reads", made, v.plate().words());
+            return;
+        }
+        if (KnockOuts.fighting(level, v)) {
+            Notify.bar(p, Notify.Tone.HINT, "civ.vehicles.mallet.fight");
+            return;
+        }
+        var held = p.getItemInHand(hand);
+        if (p.getCooldowns().isOnCooldown(held.getItem())) return;
+        var cost = WreckRules.mend(v.design());
+        if (!p.getAbilities().instabuild) {
+            if (Vehicles.count(p, cost.getKey()) < cost.getValue()) {
+                Notify.bar(p, Notify.Tone.HINT, "civ.vehicles.mallet.takes", cost.getValue(), Vehicles.itemWords(cost.getKey()));
+                return;
+            }
+            Vehicles.take(p, cost.getKey(), cost.getValue());
+            held.hurtAndBreak(1, p, LivingEntity.getSlotForHand(hand));
+        }
+        v.setHealth(Math.min(v.getMaxHealth(), v.getHealth() + (float) (v.getMaxHealth() * WreckRules.MENDS)));
+        p.getCooldowns().addCooldown(held.getItem(), WreckRules.MEND_EVERY * 20);
+        level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.NEUTRAL, 0.6f, 1.1f);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getY() + 0.8, v.getZ(), 5, 0.7, 0.4, 0.7, 0);
+        Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.mallet.mended", name, Math.round(100 * v.getHealth() / v.getMaxHealth()));
+    }
+
+    // ---- in another town's way --------------------------------------------------------------------------------
+
+    /** One second of a vehicle on this land: one that stands empty on another town's pad or in its gate for long enough is towed home. */
+    static void inTheWay(ServerLevel level, VehicleEntity v, Optional<Claimant> land) {
+        UUID other = land.filter(o -> Claimant.SETTLEMENT.equals(o.kind()) && !o.id().equals(v.town())).map(Claimant::id).orElse(null);
+        if (v.town() == null || other == null || !v.getPassengers().isEmpty() || v.trip() != null || v.refitting() || KnockOuts.fighting(level, v)) {
+            v.inTheWay = 0;
+            return;
+        }
+        // The place is looked at when it stops there and again before it goes.
+        if (v.inTheWay == 0 || v.inTheWay >= WreckRules.IN_THE_WAY) {
+            if (v.wentLately() > 0.05 || !blocks(level, v, other)) {
+                v.inTheWay = 0;
+                return;
+            }
+            if (v.inTheWay >= WreckRules.IN_THE_WAY) {
+                v.inTheWay = 0;
+                KnockOuts.tow(level, v, "civ.vehicles.guard.towed");
+                return;
+            }
+        }
+        v.inTheWay++;
+    }
+
+    private static boolean blocks(ServerLevel level, VehicleEntity v, UUID other) {
+        int far = dev.primordia.core.civ.vehicle.VehiclePad.LONG + 1;
+        boolean pad = BlockPos.findClosestMatch(v.blockPosition(), far, 3, b -> level.isLoaded(b) && level.getBlockState(b).is(Vehicles.WORKSHOP.get())
+                && Pads.of(level, b).holds(v.getX(), v.getY(), v.getZ())).isPresent();
+        return pad || TownSavedData.get(level.getServer()).get(other).filter(t -> TownWallLayer.inGate(level.getServer(), level, t, v.getBoundingBox())).isPresent();
+    }
+}
