@@ -39,6 +39,18 @@ public record OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, dou
         return center.add(ax.scale(sx)).add(ay.scale(sy)).add(az.scale(sz));
     }
 
+    /**
+     * The three directions that measure how far along each axis a point is: its dot with the first is its place between -hx and hx, and so on.
+     * They are the axes themselves, but for a sheet of skin that is pulled out of square between a wing's bones.
+     */
+    public Vec3[] measures() {
+        if (Math.abs(ax.dot(az)) < 1e-6 && Math.abs(ax.dot(ax) - 1) < 1e-6 && Math.abs(az.dot(az) - 1) < 1e-6) return new Vec3[]{ax, ay, az};
+        Vec3 x = ay.cross(az), y = az.cross(ax), z = ax.cross(ay);
+        double all = ax.dot(x);
+        if (Math.abs(all) < 1e-9) return new Vec3[]{ax, ay, az};
+        return new Vec3[]{x.scale(1 / all), y.scale(1 / all), z.scale(1 / all)};
+    }
+
     /** The six faces as corner indices, counter-clockwise seen from outside, with each face's outward axis. */
     public static final List<int[]> FACES = List.of(
             new int[]{0, 4, 6, 2}, // -x

@@ -69,7 +69,7 @@ move back in after. The server setting `heroDeath` (off) lets one in ten of them
 
 ## Duties
 
-What a hero does away from their player is their `Duty`, saved with them: lead a party (follow, guard, patrol, escort) or govern. Give a
+What a hero does away from their player is their `Duty`, saved with them: lead a party (follow, guard, patrol, escort), govern, or lead a caravan. Give a
 duty on their page opens a list (`client/HeroPickScreen`, `neoforge/civ/hero/Duties`) of what they could do, and why not for the rest.
 Meanwhile their creature is in its player's Storage, so that it is in one place only. Taking it out ends the duty: a captain's
 party then walks home by itself and joins the garrison, more than it has room for if need be. Nobody is lost by it.
@@ -104,6 +104,10 @@ party then walks home by itself and joins the garrison, more than it has room fo
 there. A city's is away as a captain is. The place, and no other, gains by them: a city their loyalty each day, the town the same as mood
 (`TownMood.Source.GOVERNOR`), and either their share more income.
 A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
+
+## Caravans
+
+`neoforge/civ/hero/CaravanLeaders`: a hero can lead a caravan of their player's, away as a captain is. The rest is in [roaming parties](roaming-parties.md), "A player's caravan".
 
 ## Still to come
 

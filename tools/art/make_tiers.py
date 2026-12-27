@@ -33,7 +33,7 @@ HORN_DARK, HORN_ROOT = (0x6B, 0x5E, 0x4C), (0x8F, 0x80, 0x66)
 SIDES = ("east", "north", "west", "south")
 # Drawn by hand at every tier (tools/art/redesign/nether.py): left alone here.
 HAND_TIERS = {"cinder_hide", "hollow_bones", "slag_plates", "magma_treads", "fungal_maw", "warp_gland", "soul_howl", "thermal_sails"}
-FLAT_BONES = {"socket", "tail_end", "fin", "fin_tip", "sail", "flare", "wing_arm", "wing_hand", "jaw", "spout", "sac"}
+FLAT_BONES = {"socket", "tail_end", "fin", "fin_tip", "sail", "flare", "wing_arm", "wing_fore", "wing_hand", "jaw", "spout", "sac"}
 
 
 # ------------------------------------------------------------------------------------------------ geometry
@@ -132,7 +132,7 @@ class Tier:
         extra = y + shelf
         nh = th
         while nh < th + extra:
-            nh *= 2
+            nh = nh * 2 if nh & (nh - 1) == 0 else -(-(th + extra) // 8) * 8  # a tight sheet stays tight
         tex = Image.new("RGBA", (tw, nh), (0, 0, 0, 0)); tex.paste(self.tex, (0, 0))
         mask = Image.new("RGBA", (tw, nh), (0, 0, 0, 0)); mask.paste(self.mask, (0, 0))
         self.tex, self.mask = tex, mask

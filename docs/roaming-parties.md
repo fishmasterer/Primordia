@@ -82,6 +82,27 @@ Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its mone
 and each day away from home as 3, as trips are about that much shorter; its guards aren't paid; only the city its own trades with counts twice, not every city of a friendly civilization;
 it doesn't dodge robbers; and how safe a city is doesn't count yet (at most a twentieth there).
 
+## A player's caravan
+
+`neoforge/civ/rival/PlayerCaravans`, on `CaravanRules`. Bought from a market keeper with a free hero beside the player, who leads it (`Duty.Kind.CARAVAN`, [heroes](heroes.md)). It picks its road and trades by the same sums as
+a city's, and is a trade cart like theirs. The limit is the player's heroes; the 6 of the world count cities' only. All money is a fifth of Bannerlord's.
+
+| | Small | Large |
+| --- | --- | --- |
+| Price, which is what it sets out with | 3,000 | 4,500 |
+| Guards from a city of level 2 | 9 | 15 |
+| Room, in crates | 12 | 20 |
+
+- **Each dawn** its owner gets a tenth of what it has over 2,000, for both sizes, and it pays its guards. Under 1,000 the owner's purse fills it up to that, but only while the owner is on: a townmate who plays draws nothing from it. What it pays teaches its hero Trading and counts for the owner's
+  trade rank, once it has more than the owner's own money that is still in it (`Own`). So buying one and calling it in again teaches nothing.
+- **Wages** are a fifth of Bannerlord's for each guard, about 12 a day for a small one. Armies here cost three times Bannerlord's (`armyCost`); a caravan's guards don't, or no caravan would earn its keep.
+- **Where it goes:** home is the city it was bought in. A city the owner's town has a trade route with counts twice, as a land with a trade agreement does there. It keeps out of cities that are besieged, hostile, have stopped their trade, or are at war with the town.
+- **Beaten**, all it has is gone and its hero is hurt for a day, as any who is beaten. No city blames anybody for it.
+- **Called in** from its hero's page, it goes to the nearest city, one of the town's own first, sells all it has at the market's prices and gives everything to its owner. Bannerlord gives nothing back; that is ours. So is ending it when its
+  hero is taken out of Storage, where Bannerlord gives a day to send another.
+- **What it brings**, from a sum over five cities and 200 days, wages paid: about 140 a day for the only caravan in the world, 40 beside two others and 15 to 20 beside five. A large one brings about 10 more.
+- Not here yet: moving its home, and keeping it out of a civilization's cities. Its hero's own Trading doesn't lower a keeper's cut for it.
+
 ## Multiplayer, saves and cost
 
 - Everything is the world's, not a player's: one file, the same parties for everybody. Messages go to the towns that know the city.
