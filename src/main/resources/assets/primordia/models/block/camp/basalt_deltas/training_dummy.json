@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/training_dummy",
+ "textures": {
+  "bark": "minecraft:block/basalt_side",
+  "wood": "minecraft:block/polished_blackstone_bricks"
+ }
+}

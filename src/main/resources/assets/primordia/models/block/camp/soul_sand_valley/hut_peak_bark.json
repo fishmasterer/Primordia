@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/hut_peak_bark",
+ "textures": {
+  "particle": "minecraft:block/soul_sand",
+  "bark_roof": "minecraft:block/soul_sand",
+  "bark": "minecraft:block/bone_block_side",
+  "log_end": "minecraft:block/bone_block_top"
+ }
+}

@@ -1,0 +1,6 @@
+{
+ "parent": "primordia:block/camp/food_basket_0",
+ "textures": {
+  "bark": "minecraft:block/polished_basalt_side"
+ }
+}

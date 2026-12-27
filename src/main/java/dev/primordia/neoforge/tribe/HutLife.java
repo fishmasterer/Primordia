@@ -133,7 +133,8 @@ public final class HutLife {
             if (!level.isLoaded(p)) return Optional.empty();
             minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX());
             minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ());
-            minY = Math.min(minY, p.getY()); maxY = Math.max(maxY, p.getY());
+            minY = Math.min(minY, p.getY());
+            if (!HutBlocks.isRoof(level.getBlockState(p))) maxY = Math.max(maxY, p.getY()); // the lookout stands under the thatch, not on it
             if (isBed(level.getBlockState(p))) beds.add(p);
         }
         beds.sort(Comparator.comparingLong(BlockPos::asLong));

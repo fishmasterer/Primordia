@@ -1,0 +1,6 @@
+{
+ "parent": "primordia:block/camp/hut_rail_side",
+ "textures": {
+  "texture": "minecraft:block/mangrove_planks"
+ }
+}

@@ -20,6 +20,20 @@
     "minecraft:red_sandstone",
     "minecraft:terracotta",
     "minecraft:farmland",
-    "#minecraft:crops"
+    "#minecraft:crops",
+    "primordia:trodden_ground",
+    "primordia:camp_torch",
+    "primordia:log_seat",
+    "primordia:hide_rack",
+    "primordia:food_rack",
+    "primordia:food_basket",
+    "primordia:wood_pile",
+    "primordia:bone_pile",
+    "primordia:stake_fence",
+    "primordia:camp_gate",
+    "primordia:camp_drum",
+    "primordia:spear_stand",
+    "primordia:training_dummy",
+    "primordia:camp_stump"
   ]
 }

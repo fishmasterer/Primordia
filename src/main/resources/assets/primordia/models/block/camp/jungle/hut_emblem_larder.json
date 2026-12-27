@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hut_emblem_larder",
+ "textures": {
+  "particle": "minecraft:block/jungle_planks",
+  "wood": "minecraft:block/jungle_planks"
+ }
+}
