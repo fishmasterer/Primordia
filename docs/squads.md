@@ -69,7 +69,8 @@ cost half of the difference between two tiers.
   every 20 citizens, at least one (`RosterRules.calls`).
 - **Leader.** A befriended creature, kept as the crew leader of the group `Garrisons.group`. A good one makes them learn faster. It is never lost.
 - **Dawn** (`Garrisons.dawn`): food (one for each, from the town's store; `eats` in `civ_tuning.json`), wages from the town fund, wounds, drill. It has
-  morale of its own (`Garrison.spirit`), as a party does. When any of it isn't paid, 5 more leave each dawn. Hungry, a tenth of the healthy fall ill and nobody mends.
+  morale of its own (`Garrison.spirit`), as a party does. When any of it isn't paid, 5 more leave each dawn. The day
+  before the fund can't pay all wages of the next dawn, with what comes in first, the town says so once (`Payroll`). Hungry, a tenth of the healthy fall ill and nobody mends.
 - **Those who stand there** (`Muster`) are made from the numbers while the town is loaded and never saved: 8 to 16 by the number of Guard Posts, up
   to 24 while the alarm lasts. When one falls another takes its place while the garrison has any.
 - **At its post** (`GuardPosts.man`): troops take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop

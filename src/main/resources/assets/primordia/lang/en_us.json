@@ -1646,6 +1646,7 @@
   "primordia.msg.civ.army.drawn": "Neither side won. Your army marches on, and %s of them can still fight.",
   "primordia.msg.civ.army.of_city": "Army of %s",
   "primordia.msg.civ.army.beaten": "Your army is beaten and goes home. %s of them can still fight.",
+  "primordia.msg.civ.garrison.short": "%s can't cover tomorrow's wages.",
   "primordia.msg.civ.garrison.unpaid": "%s couldn't pay %s of its troops today. A garrison loses at least 5 troops each day it isn't paid in full.",
   "primordia.msg.civ.garrison.hurt": "%s: %s of the garrison are hurt, and well again tomorrow. Nobody was lost.",
   "primordia.msg.civ.garrison.lost": "%s: %s of the garrison are hurt, and %s are gone for good.",
