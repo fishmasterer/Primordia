@@ -108,6 +108,14 @@ final class WarTests {
         check("no war on a town in its first 3 days, with nobody on, or spared", !TownWarRules.open(true, 2, false) && TownWarRules.open(true, 3, false) && !TownWarRules.open(false, 30, false) && !TownWarRules.open(true, 30, true));
         check("the reason told is strength, then border, then land", TownWarRules.reason(3, 2, 0.9) == TownWarRules.Reason.STRENGTH && TownWarRules.reason(2, 2, 0.5) == TownWarRules.Reason.BORDER
                 && TownWarRules.reason(2, 2, 0.2) == TownWarRules.Reason.LAND);
+        // Their troops in a rival city's hands.
+        check("a city lets captives go after 20 days, and their town is reminded 5 days before", !dev.primordia.core.civ.war.CityCaptiveRules.letGo(29, 10) && dev.primordia.core.civ.war.CityCaptiveRules.letGo(30, 10)
+                && dev.primordia.core.civ.war.CityCaptiveRules.warns(25, 10) && !dev.primordia.core.civ.war.CityCaptiveRules.warns(24, 10) && dev.primordia.core.civ.war.CityCaptiveRules.left(12, 10) == 18);
+        dev.primordia.core.civ.war.Squad six = dev.primordia.core.civ.war.Squad.levies(UUID.randomUUID(), 6, UUID.randomUUID(), new dev.primordia.core.claim.Claimant("city", UUID.randomUUID()));
+        check("their ransom is what as many recruits cost to hire, not the half a city pays for captives", dev.primordia.core.civ.war.CityCaptiveRules.ransom(new dev.primordia.core.civ.war.Roster(List.of(six)))
+                == 6 * dev.primordia.core.civ.war.SquadTuning.now().price(1) && dev.primordia.core.civ.war.CityCaptiveRules.ransom(six) > dev.primordia.core.civ.war.CaptiveRules.ransom(six));
+        check("only the leader or the Marshal starts a war by a siege", dev.primordia.core.civ.TownRoles.Act.START_WAR.needs == dev.primordia.core.civ.TownRoles.Rank.LEADER
+                && dev.primordia.core.civ.TownRoles.Act.START_WAR.office == dev.primordia.core.civ.TownRoles.Office.MARSHAL);
         check("refused, a town asks again after 2 dawns", TownWarRules.mayAsk(5, -1) && !TownWarRules.mayAsk(5, 4) && TownWarRules.mayAsk(6, 4));
     }
 

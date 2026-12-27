@@ -54,7 +54,7 @@ public final class CityTalk {
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
             RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives", RAID = "raid_dawn", CALL_OFF = "raid_dawn:off",
-            WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no";
+            FREE = "captives:free", WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -205,6 +205,9 @@ public final class CityTalk {
         boolean more = speaker != null && sum <= 0 && offer.isEmpty() && !demands(p, c, t).isEmpty();
         acts.add(more ? action(DEMANDS, "Be hard on it", "A hard word, and what your town's weight allows.", Optional.empty()) : hardWord(word));
         offer.ifPresent(o -> acts.addAll(0, offered(server, o, t, rank)));
+        int kept = dev.primordia.neoforge.civ.war.CityCaptives.held(server, c.id(), t.id());
+        if (kept > 0) acts.add(0, action(FREE, "Buy your people back (" + sum(dev.primordia.neoforge.civ.war.CityCaptives.price(server, c.id(), t.id())) + ")",
+                kept + " of your troops are held here. They come home to your town's garrison.", dev.primordia.neoforge.civ.war.CityCaptives.refusal(p, c, t)));
         // In a war the peace comes first: theirs to answer, or the leader's to ask for.
         if (dev.primordia.neoforge.civ.war.TownSides.enabled() && dev.primordia.neoforge.civ.war.TownSides.war(server, c, t).isPresent()) {
             Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
@@ -416,7 +419,7 @@ public final class CityTalk {
         // You write to a city your town has met. It answers unless it is besieged or keeps to its own ways.
         if (c == null || data.existing(city, t.id()).filter(dev.primordia.core.civ.rival.CityStanding::met).isEmpty() || RivalCityWorld.shut(p, city)) return;
         if (action.startsWith(RAID)) {
-            if (action.equals(RAID)) DawnRaids.order(p, c, t);
+            if (action.equals(RAID)) DawnRaids.order(p, c, t, true); // asked twice if it starts a war
             else if (action.equals(CALL_OFF)) DawnRaids.callOff(p, c, t);
             raidPage(p, c, t);
             return;
@@ -528,6 +531,13 @@ public final class CityTalk {
                 }
             }
             case ENEMY_YES -> r = Demands.name(p, c, t);
+            case FREE -> {
+                int n = dev.primordia.neoforge.civ.war.CityCaptives.ransom(p, c, t);
+                if (n > 0 && e != null) {
+                    replied(p, c, t, e, "A fair price. Open the gate: " + n + " of " + t.name() + " are going home.");
+                    return;
+                }
+            }
             case WAR -> {
                 if (e != null && dev.primordia.neoforge.civ.war.TownSides.mayDeclare(p.server, c, t) && dev.primordia.neoforge.civ.war.TownSides.declareRefusal(p, c, t).isEmpty()) {
                     page(p, c, e, "War, " + t.name() + "? Say it once more and it is done.", "It begins at once, and goes on for a day whether you stay or not. The lords of " + Civilizations.label(p.server, c)

@@ -715,11 +715,16 @@ public final class Sieges {
 
     /** A town member planted a War Banner. Returns whether it declared a siege (otherwise the banner comes back). */
     public static boolean declare(ServerPlayer p, BlockPos pos) {
-        return declare(p, pos, !WorldClock.isNight(p.server));
+        return declare(p, pos, !WorldClock.isNight(p.server), true);
     }
 
     /** {@link #declare(ServerPlayer, BlockPos)} as if it were day or night (tests don't move the world's clock). */
     public static boolean declare(ServerPlayer p, BlockPos pos, boolean byDay) {
+        return declare(p, pos, byDay, false);
+    }
+
+    /** The same; {@code ask} if a siege that starts a war is asked about first ({@link TownSides#attack}). */
+    private static boolean declare(ServerPlayer p, BlockPos pos, boolean byDay, boolean ask) {
         MinecraftServer server = p.server;
         String dim = p.level().dimension().location().toString();
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
@@ -764,6 +769,7 @@ public final class Sieges {
             if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND)) return false;
             if (!dev.primordia.neoforge.civ.Roles.sure(p, "siege:" + c.id(), Notify.text("civ.offices.sure_siege", c.name(), t.name()))) return false;
         }
+        if (war.isEmpty() && !TownSides.attack(p, c, t, ask)) return false; // besieging a side at peace with the town is a war
         Siege siege = new Siege(c.id(), t.id(), dim, pos);
         siege.declaredDay = WorldClock.day(server);
         siege.war = war.isPresent();

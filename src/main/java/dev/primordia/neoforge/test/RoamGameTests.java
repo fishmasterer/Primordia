@@ -725,7 +725,28 @@ public final class RoamGameTests {
             helper.assertTrue(RivalActs.holder(server, at.b.id()).isEmpty() && Civilizations.together(server, at.a.id(), at.b.id()), "It falls, and is the lord's side's now: " + RivalActs.holder(server, at.b.id()));
             var war = RealmWars.state(server).war(RealmWars.side(server, at.a.id()), t.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The war goes on"));
             helper.assertTrue(war.tookA() + war.tookB() == 1, "And it counts for the war: " + war);
+            // Whoever of its garrison is left is held in the lord's city. Here: six the test puts there.
+            dev.primordia.neoforge.civ.war.CityCaptives.forTestsForget(server, all);
+            Squad six = Squad.levies(UUID.randomUUID(), 6, at.b.species(), full.roster().stacks().get(0).home());
+            var held = new dev.primordia.core.civ.war.CityCaptive(at.a.id(), t.id(), at.b.id(), new Roster(List.of(six)), dev.primordia.neoforge.clock.WorldClock.day(server));
+            dev.primordia.neoforge.civ.war.CityCaptives.forTestsPut(server, held);
+            int price = dev.primordia.neoforge.civ.war.CityCaptives.price(server, at.a.id(), t.id());
+            helper.assertTrue(price > 0 && dev.primordia.neoforge.civ.war.CityCaptives.held(server, at.a.id(), t.id()) == 6 && dev.primordia.neoforge.civ.war.CityCaptives.forTestsReadsBack(server), "Six are held, at a price, and kept as written: " + price);
+            dev.primordia.neoforge.civ.war.CityCaptives.forTestsSettle(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.CityCaptives.held(server, at.a.id(), t.id()) == 6, "In the war they stay");
+            int before = dev.primordia.neoforge.civ.war.Garrisons.of(server, t.id()).roster().size();
+            dev.primordia.neoforge.money.Money.earnFund(server, t.id(), price, "test");
+            int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, RivalCityData.get(server).get(at.a.id()).orElseThrow());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.CityCaptives.ransom(p, RivalCityData.get(server).get(at.a.id()).orElseThrow(), t) == 6, "The leader buys them back");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Garrisons.of(server, t.id()).roster().size() == before + 6 && dev.primordia.neoforge.money.Money.fund(server, t.id()) == 0
+                    && dev.primordia.neoforge.civ.rival.Markets.purse(server, RivalCityData.get(server).get(at.a.id()).orElseThrow()) == purse + price, "They are home in the garrison, and the money is in the city's market");
+            // A peace sends home whoever is held, for nothing.
+            dev.primordia.neoforge.civ.war.CityCaptives.forTestsPut(server, held);
+            RealmWars.forTestsPeace(server, at.a.id(), t.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.CityCaptives.held(server, at.a.id(), t.id()) == 0 && dev.primordia.neoforge.civ.war.Garrisons.of(server, t.id()).roster().size() == before + 12, "With the peace they are home");
         } finally {
+            dev.primordia.neoforge.civ.war.CityCaptives.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
             LordSieges.forTestsForget(server, all);
             RealmWars.forTestsForget(server, all);
             dev.primordia.neoforge.civ.war.TownSides.forTestsForget(server, all);
