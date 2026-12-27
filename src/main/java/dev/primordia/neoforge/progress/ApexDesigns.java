@@ -29,6 +29,8 @@ public final class ApexDesigns {
     public static final ResourceLocation PLAINS = ResourceLocation.fromNamespaceAndPath("primordia", "apex/plains.json");
     public static final ResourceLocation SAVANNA = ResourceLocation.fromNamespaceAndPath("primordia", "apex/savanna.json");
     public static final ResourceLocation REEF = ResourceLocation.fromNamespaceAndPath("primordia", "apex/reef.json");
+    public static final ResourceLocation COAST = ResourceLocation.fromNamespaceAndPath("primordia", "apex/coast.json");
+    public static final ResourceLocation HILLS = ResourceLocation.fromNamespaceAndPath("primordia", "apex/hills.json");
     public static final ResourceLocation CAVES = ResourceLocation.fromNamespaceAndPath("primordia", "apex/caves.json");
     /** The optional Nether apex, in a soul sand valley (Nether integration step 2). Not one of the {@link Lair}s. */
     public static final ResourceLocation SOUL_SAND = ResourceLocation.fromNamespaceAndPath("primordia", "apex/soul_sand.json");
@@ -58,6 +60,8 @@ public final class ApexDesigns {
         SWAMP("the swamp", ApexDesigns.SWAMP),
         PLAINS("the plains", ApexDesigns.PLAINS),
         SAVANNA("the savanna", ApexDesigns.SAVANNA),
+        COAST("the coast", ApexDesigns.COAST),
+        HILLS("the hills", ApexDesigns.HILLS),
         REEF("the open sea", ApexDesigns.REEF),
         CAVES("the caves", ApexDesigns.CAVES);
 
@@ -112,6 +116,8 @@ public final class ApexDesigns {
             if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP)) return SWAMP;
             if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_PLAINS)) return PLAINS;
             if (biome.is(net.minecraft.tags.BiomeTags.IS_SAVANNA)) return SAVANNA;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_BEACH) || biome.is(net.minecraft.world.level.biome.Biomes.STONY_SHORE)) return COAST;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_HILL) || biome.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN)) return HILLS;
             if (biome.is(net.minecraft.tags.BiomeTags.IS_OCEAN) && !biome.is(net.minecraft.world.level.biome.Biomes.FROZEN_OCEAN)
                     && !biome.is(net.minecraft.world.level.biome.Biomes.DEEP_FROZEN_OCEAN)) return REEF; // no icebergs over it
             return null;

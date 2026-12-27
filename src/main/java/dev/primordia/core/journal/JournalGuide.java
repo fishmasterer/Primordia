@@ -221,7 +221,7 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a ring with four gaps, and its land helps you. Pillars stun a charge, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
+                    "Its lair is a ring with four gaps. Pillars stun a charge, boulders crack a roll, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(

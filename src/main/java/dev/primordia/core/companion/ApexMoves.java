@@ -48,6 +48,11 @@ import java.util.Set;
  *
  * <p>Nightbellow: {@link Kind#RAKE} and {@link Kind#EMBERS}, which are stones off the roof here, and {@link Kind#SNUFF} at the end.
  * <p>Sunmane Sovereign: {@link Kind#SWAT}, {@link Kind#PRIDE} and {@link Kind#GRASS_FIRE}, and {@link Kind#HIGH_NOON} at the end.
+ *
+ * <p>Wreckback: {@link Kind#DOOR_SHUT}, {@link Kind#ANCHOR} and {@link Kind#BROADSIDE}, and {@link Kind#ABANDON} at the end, from which it
+ * comes at you out of its shell ({@link Kind#SCUTTLE}) until it goes back for it ({@link Kind#HOMEWARD}).
+ *
+ * <p>Screeback: {@link Kind#ROLL_UP}, {@link Kind#SLATES} and {@link Kind#DIG}, and {@link Kind#LANDSLIDE} at the end.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -324,6 +329,53 @@ public final class ApexMoves {
         return most;
     }
 
+    // ---- Wreckback ------------------------------------------------------------------------------------------
+
+    /** How long it stays shut, and how far it can turn meanwhile, degrees a tick: less than you walk round it. */
+    public static final int DOOR_TICKS = 28;
+    public static final double DOOR_TURNS = 2;
+    /** Its anchor: how wide it swings, how far, how near it is too near to be hit, and how long it takes. */
+    public static final double ANCHOR_ANGLE = 190, ANCHOR_REACH = 5.5, ANCHOR_INSIDE = 2.2;
+    public static final int ANCHOR_TICKS = 11;
+    /** Its barrels: how many, how far apart (degrees), blocks a tick, how far, how wide, and how near one has to be to hit it back. */
+    public static final int BARRELS = 3, BARREL_STUN_TICKS = 70;
+    public static final double BARREL_FAN = 26, BARREL_SPEED = 0.36, BARREL_RANGE = 13, BARREL_RADIUS = 0.6, BARREL_HIT = 2.8, BARREL_BACK = 0.8;
+    /** How far from its shell it jumps, and how long that takes. */
+    public static final double ABANDON_LEAPS = 5;
+    public static final int ABANDON_TICKS = 9;
+    /** Out of its shell: blocks a tick, and for how long. */
+    public static final double SCUTTLE_SPEED = 0.75;
+    public static final int SCUTTLE_TICKS = 13;
+    /** On its way back: blocks a tick, for how long before it gives up, how near whoever stops it has to stand, and how long it then lies open. */
+    public static final double HOME_SPEED = 0.4, HOME_STOPS = 2.2, HOME_LANE = 1.2;
+    public static final int HOME_TICKS = 34, HOME_STUN_TICKS = 80;
+
+    /**
+     * Whether whoever stands at ({@code x}, {@code z}) is in its way, for a body {@code half} wide to each side.
+     * @param toX with toZ: from it to its shell
+     */
+    public static boolean inTheWay(double x, double z, double toX, double toZ, double half) {
+        double far = Math.hypot(toX, toZ);
+        if (far < 1e-3) return false;
+        double along = (x * toX + z * toZ) / far, aside = Math.abs(x * toZ - z * toX) / far;
+        return along > 0 && along < Math.min(far, half + HOME_STOPS) && aside < HOME_LANE;
+    }
+
+    // ---- Screeback ------------------------------------------------------------------------------------------
+
+    /** Its roll: blocks a tick, how long each way at most, and how long it takes to come round again. */
+    public static final double BALL_SPEED = 0.95;
+    public static final int BALL_TICKS = 14, BALL_TURNS_TICKS = 5;
+    /** How long a boulder stuns it, and how long its shell stays cracked, or gaps where its slates were. */
+    public static final int CRACK_STUN_TICKS = 80, GAPS_TICKS = 120;
+    /** Its slates: how many, over how wide a fan (degrees), how far, blocks a tick, and how wide each cuts. */
+    public static final int SLATE_COUNT = 5;
+    public static final double SLATE_FAN = 110, SLATE_REACH = 9, SLATE_SPEED = 0.8, SLATE_RADIUS = 0.5;
+    /** How long its claws stick in the ground when they are turned aside. */
+    public static final int DIG_STUCK_TICKS = 60;
+    /** Its landslide: how far, and blocks a tick. */
+    public static final double SLIDE_REACH = 13, SLIDE_SPEED = 0.7;
+
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
             NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
@@ -342,7 +394,9 @@ public final class ApexMoves {
             NOT_MIREMOTHER = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
             NOT_NIGHTBELLOW = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.POUNCE, Kind.LUNGE, Kind.STOMP),
             NOT_GOLDENREAP = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR),
-            NOT_SOVEREIGN = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.POUNCE, Kind.ROAR);
+            NOT_SOVEREIGN = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.POUNCE, Kind.ROAR),
+            NOT_WRECKBACK = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
+            NOT_SCREEBACK = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.DOUBLE_SWIPE, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -365,6 +419,8 @@ public final class ApexMoves {
             case HARVEST -> with(body, NOT_GOLDENREAP, Kind.MOW, Kind.HUSK, Kind.SCYTHE);
             case NIGHTFALL -> with(body, NOT_NIGHTBELLOW, Kind.RAKE, Kind.EMBERS);
             case HIGH_NOON -> with(body, NOT_SOVEREIGN, Kind.SWAT, Kind.PRIDE, Kind.GRASS_FIRE);
+            case ABANDON_SHIP -> with(body, NOT_WRECKBACK, Kind.ANCHOR, Kind.DOOR_SHUT, Kind.BROADSIDE);
+            case LANDSLIDE -> with(body, NOT_SCREEBACK, Kind.SLATES, Kind.DIG, Kind.ROLL_UP);
             default -> body;
         };
     }
@@ -378,13 +434,13 @@ public final class ApexMoves {
     /** Whether an apex has the charge its rank gives it. */
     public static boolean charges(Signature apex) {
         return switch (apex) {
-            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH, DEEP_CROAK, HARVEST, HIGH_NOON -> false;
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED, SINKHOLE, OLD_GROWTH, DEEP_CROAK, HARVEST, HIGH_NOON, ABANDON_SHIP, LANDSLIDE -> false;
             default -> true;
         };
     }
 
     /** Whether one of these does nobody any harm by itself. */
-    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE || k == Kind.OLD_GROWTH || k == Kind.SNUFF || k == Kind.HIGH_NOON; }
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE || k == Kind.SINKHOLE || k == Kind.OLD_GROWTH || k == Kind.SNUFF || k == Kind.HIGH_NOON || k == Kind.ABANDON || k == Kind.HOMEWARD; }
 
     /** A strike of this move that has not reported back after this long counts as over, ticks. Only the giant's long way under the ground gets more than a leap does. */
     public static int strikeLimit(Kind k) { return Math.max(MoveRules.LEAP_TIMEOUT_TICKS, lasts(k) + 5); }
@@ -430,6 +486,14 @@ public final class ApexMoves {
             case SWAT -> SWAT_GAP_TICKS;
             case PRIDE -> PRIDE_TICKS;
             case GRASS_FIRE -> FIRE_TICKS;
+            case DOOR_SHUT -> DOOR_TICKS;
+            case ANCHOR -> ANCHOR_TICKS;
+            case ABANDON -> ABANDON_TICKS;
+            case SCUTTLE -> SCUTTLE_TICKS;
+            case HOMEWARD -> HOME_TICKS;
+            case ROLL_UP -> 2 * BALL_TICKS + BALL_TURNS_TICKS;
+            case SLATES -> (int) Math.ceil(SLATE_REACH / SLATE_SPEED);
+            case LANDSLIDE -> (int) Math.ceil(SLIDE_REACH / SLIDE_SPEED);
             case CROAK -> CROAKS * CROAK_EVERY_TICKS;
             default -> 1;
         };
@@ -441,9 +505,9 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE -> 200;
-            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP -> 160;
-            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW, SWAT -> 120;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE, SAND_SWIM, UPHEAVAL, LEAF_FALL, BUBBLES, HUSK, PRIDE, DOOR_SHUT, BROADSIDE, ROLL_UP -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE, STING, ROOT_ROWS, TONGUE, FLOP, SLATES -> 160;
+            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS, CLAMP, TOSS, MOW, SWAT, ANCHOR, DIG -> 120;
             case SCYTHE -> 60;
             case GRASS_FIRE -> 320;
             case SHROUD -> 300;
