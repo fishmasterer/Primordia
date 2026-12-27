@@ -92,11 +92,20 @@ The pieces and walls can't be broken, pushed or blown up, not even in creative, 
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night
 outside it if nobody is awake out there.
 
-**A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. The Shipyard refuses a
-design that puts a wall, or nothing, where something of a player's is. What is put down while the dry dock works is taken up
-with all it holds and lies by the door. Things that aren't blocks (item frames, armour stands, carts) follow within a second.
-Rooms nobody is in are not loaded, so the Shipyard brings them back from disk, with what stands in them, as Build is pressed.
-A bed or a door that stands half in a room that goes is left as a half. A crippled ship keeps its
+**A refit** redraws the rooms the next time someone goes in, or within a second for someone inside. What players put
+in a room goes with it (`Moves` in core says where, `Furniture` carries it): the same module first, then the nearest of the same
+part, then the nearest room of the same kind. A room of a maker's own is turned or flipped with its
+module, and its furniture turns too, with all it holds. A plain room is furnished by where its walls are, whichever way its module
+is turned, so there furniture is only carried along. Frames,
+paintings and armour stands go along, and so does what lies on the ship's tables. All of it is taken up before the new rooms are
+drawn and put down after, in one tick, and then saved at once.
+
+**A Furniture Crate** has what no longer has a place: all of a room that is gone, or what a wall now stands in the way of. There is
+one for each room, by a wall near the door, never on the floor right before it. The food of a Larder that goes is in the Galley's.
+Build says so in chat before the work starts. Use puts everything back in a room of the same kind, and a new room of that kind
+takes it by itself as it is built. What finds its place taken stays in the crate. Broken, a crate gives everything as items. It
+can't be carried off, only a player with the Furnish right can use or break it, and a ship with one inside isn't scrapped.
+Creatures and things that lie about are never packed: they come to the door if their room is gone. A crippled ship keeps its
 rooms as they are.
 
 Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
@@ -328,7 +337,7 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
 | A pad calls a docked ship away | guests are put back in their own collar | |
 | It would go to the hangar | refused while anyone is inside | stay |
 | It is scrapped | refused | refused while a block, a creature or a thing is left inside |
-| It is refitted | redrawn round them; put by the door if their room is gone | refused if the change would touch them |
+| It is refitted | redrawn round them; put by the door if their room is gone | go with their room, or into a crate by the door |
 | Every seat is taken in flight | the door says so; wait, or go to the pad | |
 | The body isn't loaded | the door loads where it was last seen and waits 5 seconds, then the owner's pad | |
 | They log in and the ship is in the hangar or gone | the owner's pad, else home | stay with the ship |

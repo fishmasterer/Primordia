@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Docking;
+import dev.primordia.neoforge.voyage.Crates;
 import dev.primordia.neoforge.voyage.Hangars;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Jumps;
@@ -257,7 +258,7 @@ public class InteriorGameTests {
             helper.assertTrue(inside(p, plot), "A ship with no engine station has no such seat");
             Rooms.Corner c = Rooms.corner(plot);
 
-            // A refit is refused over what they built, and drawn where they didn't.
+            // A refit is drawn round what they built. What loses its room is in a crate.
             Rooms.Shell was = Rooms.of(dart), now = Rooms.of(big);
             y.pay(big);
             Interiors.leave(p, true);
@@ -274,12 +275,14 @@ public class InteriorGameTests {
                 in.setBlockAndUpdate(chest[0], Blocks.CHEST.defaultBlockState());
                 helper.assertTrue(Interiors.forTestsSaved(p.server), "What is known of each ship's inside comes back from a save");
                 Interiors.leave(p, true);
-                helper.assertTrue(!y.refit(dart) && s.design().equals(big), "Not over a chest");
-                in.removeBlock(chest[0], false);
-            }).thenWaitUntil(() -> helper.assertTrue(y.refit(dart), "Cleared, it is refitted")).thenExecute(() -> {
+                ((net.minecraft.world.Container) in.getBlockEntity(chest[0])).setItem(4, new ItemStack(Items.EMERALD, 5));
+                helper.assertTrue(Interiors.forTestsCrated(p.server, plot, dart), "Build says that the chest's room goes");
+            }).thenWaitUntil(() -> helper.assertTrue(y.refit(dart), "Refitted over a chest")).thenExecute(() -> {
                 try {
                     Interiors.enter(p, s);
                     helper.assertTrue(in.getBlockState(chest[0]).isAir() && Interiors.pieceAt(p.server, chest[0]) == null, "And the room is gone");
+                    var held = Crates.forTestsHeld(p.server, plot);
+                    helper.assertTrue(held.size() == 2 && held.stream().anyMatch(i -> i.is(Items.CHEST)) && held.stream().anyMatch(i -> i.is(Items.EMERALD) && i.getCount() == 5), "The chest and what it held are in the crate: " + held);
                     // What was put down where a wall now goes is found by the door.
                     Rooms.Spot wall = now.pieces().entrySet().stream().filter(e -> e.getValue() != Rooms.Piece.FREE && was.at(e.getKey().x(), e.getKey().y(), e.getKey().z()) == Rooms.Piece.FREE)
                             .map(java.util.Map.Entry::getKey).findFirst().orElse(null);
@@ -288,7 +291,9 @@ public class InteriorGameTests {
                         var d = Voyage.Data.get(p.server);
                         d.putShip(record(p).withDesign(big));
                         Interiors.forTestsSecond(p);
-                        helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.EMERALD_BLOCK)).size() == 1, "Nothing is walled in");
+                        helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40), e -> e.getItem().is(Items.EMERALD_BLOCK)).size()
+                                + Crates.forTestsHeld(p.server, plot).stream().filter(i -> i.is(Items.EMERALD_BLOCK)).count()
+                                + now.all(Rooms.Piece.FREE).stream().filter(f -> in.getBlockState(new BlockPos(c.x() + f.x(), c.y() + f.y(), c.z() + f.z())).is(Blocks.EMERALD_BLOCK)).count() == 1, "Nothing is walled in");
                         var stand = new net.minecraft.world.entity.decoration.ArmorStand(in, p.getX(), p.getY() - 1, p.getZ());
                         in.addFreshEntity(stand);
                         Interiors.forTestsSecond(p);
@@ -339,9 +344,12 @@ public class InteriorGameTests {
                 out.run();
             }).thenWaitUntil(asleep).thenExecute(() -> {
                 try {
-                    helper.assertTrue(!y.refit(dart) && Interiors.forTestsRefitRefusal(p.server, plot, dart).equals(java.util.Optional.of("voyage.inside.clear_room")),
-                            "What stands in a room that goes is seen the first time too: " + Interiors.forTestsRefitRefusal(p.server, plot, dart));
-                    in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(stand).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
+                    helper.assertTrue(y.refit(dart), "Refitted while asleep");
+                    Interiors.enter(p, y.ship);
+                    var held = Crates.forTestsHeld(p.server, plot);
+                    helper.assertTrue(held.size() == 1 && held.getFirst().is(Items.ARMOR_STAND), "What stood in a room that goes is seen the first time too: " + held);
+                    helper.assertTrue(in.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(stand).inflate(40)).isEmpty(), "And is nowhere else");
+                    Interiors.leave(p, true);
                 } finally {
                     y.cleanUp();
                 }
@@ -1071,7 +1079,7 @@ public class InteriorGameTests {
             Voyage.Data.get(p.server).returns(away).clear();
 
             Voyage.Data.get(p.server).rooms(plot).larder().set(0, new ItemStack(Items.BREAD));
-            helper.assertTrue(Interiors.forTestsRefitRefusal(p.server, plot, ShipLayout.starter(Hull.DART)).filter("voyage.inside.clear_larder"::equals).isPresent(), "A refit without a Galley waits for the larder to be emptied");
+            helper.assertTrue(Interiors.forTestsCrated(p.server, plot, ShipLayout.starter(Hull.DART)), "A refit without a Galley packs the larder");
             Voyage.Data.get(p.server).rooms(plot).larder().set(0, ItemStack.EMPTY);
 
             helper.assertTrue(Voyage.Data.get(p.server).rooms(plot).lockersHoldAnything(), "The owner's bread is still in the locker");
