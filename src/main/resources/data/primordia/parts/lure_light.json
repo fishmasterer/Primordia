@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/lure_light",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 80,
+ "reach": 0.5,
+ "stats": {
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:glow"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:deep_down"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 2
+ }
+}

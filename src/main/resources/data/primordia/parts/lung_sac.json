@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/lung_sac",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 120,
+ "reach": 0.25,
+ "stats": {
+  "health": 1
+ },
+ "abilities": [
+  "primordia:lungs"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:is_shore"
+ }
+}

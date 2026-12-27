@@ -17,9 +17,14 @@ import java.util.Optional;
 public final class SaveFormats {
     private SaveFormats() {}
 
-    /** Player attachment {@code primordia:form}: body, stage, species, founder. */
+    /**
+     * Player attachment {@code primordia:form}: body, stage, species, founder.
+     * v2 (elements): {@code born}, the element the species was born to. Without it that is land, so nothing changes;
+     * the step is there so that an older game warns before it drops the field.
+     */
     public static final Migrations<Dynamic<?>> FORM = Versioned.dynamic("form")
             .step(0, Versioned.introduced())
+            .step(1, d -> d)
             .build();
 
     /**
@@ -52,6 +57,11 @@ public final class SaveFormats {
 
     /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
     public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** Player attachment {@code primordia:elements} (ElementsData): how dried out a body is, and whether it was given its free gills. */
+    public static final Migrations<Dynamic<?>> ELEMENTS = Versioned.dynamic("elements")
             .step(0, Versioned.introduced())
             .build();
 

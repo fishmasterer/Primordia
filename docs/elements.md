@@ -1,0 +1,60 @@
+# Sea, land and deep
+
+Every body is at home somewhere. Out of that place it can still go, but the place is hard on it, and parts make it easier. The rules are in `core/dwell/Elements`, the player's side is `neoforge/dwell/PlayerElements`. All numbers are first guesses.
+
+## Born element
+
+A species is born to land, water or underground (`Dwelling`), and has the organ for it for free.
+
+| Born to | Has for free | Can add by a part |
+| --- | --- | --- |
+| Land | Lungs | Gills |
+| Water | Gills | Lungs |
+| Underground | Lungs, sight in the dark | Gills, lidded eyes |
+
+A player's species is saved with its body (`born` in `primordia:form`; without it, land). Every player is born to land for now.
+
+A land body with Gill slits keeps its lungs, so it lives on land and stays under water for as long as it likes.
+
+## The four hardships
+
+| | Who | When | Clock | Then | Eased by |
+| --- | --- | --- | --- | --- | --- |
+| Breath | No gills | Head under water | 30 seconds | It drowns, as in Minecraft | Any swimming part: 2 minutes. Gills, or a sealed body: no clock |
+| Wet | No lungs | Out of water and rain | 30 seconds | Half a heart a second | Slime skin: 2 minutes. Lung sac: no clock. Feet in water put it right in 3 seconds |
+| Dark | No sight in the dark | Light under 4 at the eyes | None | Never hurts | Any light, a glowing body within 8 blocks, night eyes, night vision |
+| Glare | Born underground, no lidded eyes | Open sky by day in clear weather | None | Never hurts | Night, rain, a roof, lidded eyes |
+
+In the Dark and in Glare the screen closes in, name plates and the glint before a strike are hidden past 6 blocks (Glare: 12), shots spread half again as wide, and the first blow of a creature that sees where you can't is an ambush. Neither is felt in the Nether, the End or space, which have no sky light and are lit all the same.
+
+Creative players, spectators, players with no creature body and Spawnlings in the Tide Pool feel none of this.
+
+## Parts
+
+| Part | Gives | DNA | Found |
+| --- | --- | --- | --- |
+| Gill slits | Gills | 120 | Ocean biomes |
+| Lung sac | Lungs | 120 | Beaches and river banks |
+| Slime skin | Wet lasts 2 minutes | 60 | Swamps |
+| Lidded eyes | No Glare | 60 | Under open sky at dawn |
+| Lure light | Glow: no Dark within 8 blocks, but noticed from twice as far | 80 | Caves under y 0 |
+| Antennae | Echo: creatures within 24 blocks are outlined through rock for 3 seconds, every 20 seconds | as before | as before |
+
+They have no tiers: a body has gills or it hasn't. They cost more than other parts of their size on purpose, as being at home in two elements is worth saving up for.
+
+The editor says where a body is "At home in", and warns when a change takes away the organ you are breathing with.
+
+## Fins
+
+A fin used to mean its owner never drowns. Now it gives speed and two minutes of breath, and only gills take the limit away. A player whose body already swims when this first loads is given Gill slits for nothing, once (`greeted` in `primordia:elements`).
+
+## Settings
+
+- `elements` (on): off, everything is as it was in 0.40.1. Fins never drown, and there is no Wet, Dark or Glare.
+- `relaxedElements` (off): every clock lasts twice as long.
+
+## Saves and sync
+
+- `primordia:form` v2 has the optional `born`. The step to v2 changes nothing; it is there so that an older game warns before it drops the field.
+- `primordia:elements` holds how dried out a player is and whether it was given its free gills. Without it: not at all, and not yet.
+- `born` goes to clients with the body (`SyncFormPayload`). Dryness, Dark and Glare go to their own player only (`ElementsPayload`).

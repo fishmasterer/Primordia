@@ -101,7 +101,8 @@ public final class ClientPayloadHandlers {
             // Keep the client's copy of the body too: hitbox, eye height and gliding are simulated here as well.
             var level = Minecraft.getInstance().level;
             if (level != null && level.getEntity(msg.entityId()) instanceof net.minecraft.world.entity.player.Player p) {
-                p.setData(dev.primordia.neoforge.Primordia.FORM, p.getData(dev.primordia.neoforge.Primordia.FORM).withBody(msg.genome()).withStage(msg.stage()));
+                p.setData(dev.primordia.neoforge.Primordia.FORM, p.getData(dev.primordia.neoforge.Primordia.FORM).withBody(msg.genome()).withStage(msg.stage())
+                        .bornTo(dev.primordia.core.dwell.Dwelling.byId(msg.born())));
                 // Spawnlings size their hitbox from their growth step; the client only needs the step.
                 p.setData(dev.primordia.neoforge.Primordia.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.NONE
                         .withGrowth(dev.primordia.core.tidepool.TidePoolRules.growthFor(msg.tideStep())));
