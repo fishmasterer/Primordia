@@ -40,6 +40,7 @@ jobs:
       groups: ${{ steps.pick.outputs.groups }}
       of: ${{ steps.pick.outputs.of }}
       tests: ${{ steps.pick.outputs.tests }}
+      saves: ${{ steps.pick.outputs.saves }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -117,7 +118,16 @@ jobs:
           GROUP: ${{ matrix.group }}/${{ needs.plan.outputs.of }}
           TESTS: ${{ needs.plan.outputs.tests }}
           REPORT: build/game-tests/group-${{ matrix.group }}.txt
-        run: ./gradlew runGameTestServer "-PgameTestGroup=$GROUP" "-PgameTests=$TESTS" "-PgameTestReport=$REPORT" --console=plain 2>&1 | tee gametest.log
+          SAVES: ${{ needs.plan.outputs.saves == 'true' && format('-PwriteSaveCorpus=build/save-parts/group-{0}', matrix.group) || '' }}
+        run: ./gradlew runGameTestServer "-PgameTestGroup=$GROUP" "-PgameTests=$TESTS" "-PgameTestReport=$REPORT" $SAVES --console=plain 2>&1 | tee gametest.log
+
+      - name: Upload this group's sample saves
+        if: needs.plan.outputs.saves == 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: save-parts-${{ matrix.group }}
+          path: build/save-parts/
+          retention-days: 7
 
       - name: Upload the report
         if: always()
@@ -136,6 +146,38 @@ jobs:
             gametest.log
             run/logs/
           if-no-files-found: ignore
+
+  # A release's sample saves (PROJECT_CONTEXT.md, "Save corpus"), put together from what the groups wrote while they
+  # tested. They go on a branch of their own, saves/pr-<number>, one commit on top of the PR: open a PR from it once the
+  # release is merged. `test` doesn't wait for this: a release can go out without them.
+  saves:
+    needs: [plan, in-game]
+    if: needs.plan.outputs.saves == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to push that branch
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: save-parts-*
+          path: build/save-parts
+          merge-multiple: true
+
+      - name: Put them together and push them
+        env:
+          BRANCH: saves/pr-${{ github.event.pull_request.number }}
+        run: |
+          version=$(python3 .github/ci/merge_saves.py src/test/resources/save-corpus build/save-parts/group-*)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/test/resources/save-corpus
+          git commit -m "Sample saves of $version"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
 
   # The one check to wait for. always(): a skipped check would look green.
   test:

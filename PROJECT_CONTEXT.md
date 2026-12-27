@@ -220,11 +220,12 @@ recap card at each stage change.
   `SaveGameTests.goldenSavesLoad` loads every file through its upgrade chain and loader and fails on a decode
   error, a newer version or any field lost on saving again; `goldenSavesCoverEveryFormat` needs the newest release
   to have a file for every format in `neoforge/save/SaveFiles.java` and a hand-built file for every older version
-  an upgrade step reads. **Each release adds its folder**: delete `run/world` (a world left from
-  earlier runs swells the species file), run `./gradlew runGameTestServer -PwriteSaveCorpus`
-  (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
+  an upgrade step reads. **Each release adds its folder**, which CI writes: on a PR
+  that changes `mod_version`, the test groups keep the fullest copy of each file they save, and the `saves` job puts them together on the
+  branch `saves/pr-<number>` (copies that show other fields than the fullest go in `<release>-more`; its log warns of any the last release had and this one lacks). Don't wait for it to release: once the release is merged, open a PR from that branch (only the tests that
+  read the saves run on it). By hand it takes over 17 minutes: delete `run/world`, run `./gradlew runGameTestServer -PwriteSaveCorpus`. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
-  The writer doesn't make `chunks/`: copy that folder from the last release (edit it if a chunk format changed).
+  No test writes `chunks/`: CI copies that folder from the last release (edit it if a chunk format changed).
   A new saved format must be added to `SaveFiles` and to the corpus.
 - Server state in memory: a server-side static map, set, list or queue goes in a `neoforge/util/ServerScoped`
   (`ServerScoped.of(...)`, or `perPlayer(...)` when entries are keyed by player and should go when they log out).
