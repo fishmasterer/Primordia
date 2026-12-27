@@ -43,8 +43,8 @@ final class LordRaids {
         }
     }
 
-    /** By the lord's party. Memory-only: after a restart they begin again. */
-    private static final ServerScoped<Map<UUID, Raid>> RAIDS = ServerScoped.of(HashMap::new);
+    /** By the lord's party. */
+    private static final ServerScoped<Map<UUID, Raid>> RAIDS = ServerScoped.of(HashMap::new); // memory-only: a raid in progress; after a restart the lord, still beside the tribe, begins it again
 
     /** How one step of a raid went. */
     enum Step { GOES_ON, OVER, BEATEN }
