@@ -3479,7 +3479,7 @@ public final class CoreTests {
         for (int h : new int[]{240, 270, 360, 540}) for (int bars = 39; bars <= 200; bars++) {
             int bottom = dev.primordia.core.tribe.RhythmRules.songBottom(h, bars);
             boolean fits = dev.primordia.core.tribe.RhythmRules.fitsOverBars(h, bars, 3);
-            if (bottom + 3 > h - bars + 8 || fits != bottom - dev.primordia.core.tribe.RhythmRules.LOG_HEIGHT >= 30) check("the song clears the bars at " + h + ", " + bars, false);
+            if (bottom + 3 > h - bars + 8 || fits != bottom - dev.primordia.core.tribe.RhythmRules.LOG_HEIGHT >= 3 + dev.primordia.core.tribe.RhythmRules.TITLE_HEIGHT) check("the song clears the bars at " + h + ", " + bars, false);
         }
         check("the song fits a small window over five rows of hearts and stamina", dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 77 + 9, 3)
                 && !dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 140, 3) && dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 0, 3));

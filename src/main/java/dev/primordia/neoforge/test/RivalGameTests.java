@@ -297,9 +297,52 @@ public final class RivalGameTests {
                 for (int k = 0; k < 4; k++)
                     for (String block : dev.primordia.core.tribe.CampPlan.turned(dev.primordia.core.tribe.CampPlan.camp(b, "light_blue", 3, m), k).values())
                         if (dev.primordia.neoforge.work.Building.stateOf(block).isEmpty()) bad.add(block);
+        java.util.List<dev.primordia.core.tribe.CampPlan.Biome> lands = new java.util.ArrayList<>(dev.primordia.core.tribe.CampPlan.ALL);
+        dev.primordia.core.tribe.CampPlan.NETHER.forEach(n -> lands.add(n.kit()));
+        for (var b : lands) {
+            if (dev.primordia.neoforge.work.Building.stateOf(dev.primordia.core.tribe.CampPlan.gate(b)).isEmpty()) bad.add(dev.primordia.core.tribe.CampPlan.gate(b));
+            for (var kind : dev.primordia.core.tribe.RivalKind.values())
+                for (String block : dev.primordia.core.tribe.CampPlan.turned(dev.primordia.core.tribe.CampPlan.camp(b, "lime", 3, dev.primordia.core.tribe.CampPlan.Mood.CURIOUS, kind), 1).values())
+                    if (dev.primordia.neoforge.work.Building.stateOf(block).isEmpty()) bad.add(block);
+        }
         helper.assertTrue(bad.isEmpty(), "unknown blocks: " + bad);
         helper.assertTrue(dev.primordia.neoforge.work.Building.stateOf(dev.primordia.core.tribe.CampPlan.TOTEM_UPPER)
                 .map(s -> s.is(Primordia.RIVAL_TOTEM.get())).orElse(false), "the Totem's halves resolve");
+        helper.succeed();
+    }
+
+    /** An angry camp shuts its gate and opens it once it isn't, and a friendly one flies its guest's colour. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void aCampShowsItsMoodAtTheGate(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Tribe t = tribe(helper, 1);
+        for (var m : t.members()) if (level.getEntity(m.id()) != null) level.getEntity(m.id()).discard(); // kin at the gate would have it opened
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
+        int turns = Math.floorMod(r.id().hashCode(), 4);
+        var totem = dev.primordia.core.tribe.CampPlan.totem(turns);
+        BlockPos fire = helper.absolutePos(new BlockPos(3, 1, 3)).offset(-totem.x(), -totem.y(), -totem.z());
+        java.util.function.Function<dev.primordia.core.tribe.CampPlan.Pos, BlockPos> at = p -> {
+            var q = dev.primordia.core.tribe.CampPlan.turned(p, turns);
+            return fire.offset(q.x(), q.y(), q.z());
+        };
+        var gap = dev.primordia.core.tribe.CampPlan.GAP.stream().map(at).toList();
+        BlockPos flag = at.apply(dev.primordia.core.tribe.CampPlan.GUEST_FLAG);
+        gap.forEach(p -> level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+        String own = dev.primordia.core.tribe.CampPlan.colour(r.index());
+        level.setBlock(flag, dev.primordia.neoforge.work.Building.stateOf(dev.primordia.core.tribe.CampPlan.turn("minecraft:" + own + "_wall_banner[facing=south]", turns)).orElseThrow(), 2);
+        var hung = level.getBlockState(flag);
+
+        dev.primordia.neoforge.tribe.RivalCamps.forTestsSigns(level, r, dev.primordia.core.tribe.RivalRules.Mood.HOSTILE);
+        helper.assertTrue(gap.stream().allMatch(p -> level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock), "an angry camp's gate is shut");
+        helper.assertTrue(level.getBlockState(flag) == hung, "and it flies its own colour");
+        dev.primordia.neoforge.tribe.RivalCamps.forTestsSigns(level, r, dev.primordia.core.tribe.RivalRules.Mood.FRIENDLY);
+        helper.assertTrue(gap.stream().allMatch(p -> level.getBlockState(p).isAir()), "a friendly camp stands open");
+        helper.assertTrue(level.getBlockState(flag).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "with a flag for its guest");
+        level.setBlock(flag, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        dev.primordia.neoforge.tribe.RivalCamps.forTestsSigns(level, r, dev.primordia.core.tribe.RivalRules.Mood.WARY);
+        helper.assertTrue(level.getBlockState(flag).isAir(), "a flag that was taken stays gone");
+        RivalSavedData.get(level.getServer()).remove(r.id());
+        TribeSavedData.get(level.getServer()).remove(t.id());
         helper.succeed();
     }
 

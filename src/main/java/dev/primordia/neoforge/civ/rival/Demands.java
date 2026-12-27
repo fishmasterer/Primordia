@@ -300,7 +300,7 @@ public final class Demands {
         }
         if (what.equals("tribute")) {
             for (UUID id : Civilizations.of(server, a.id()).map(Civilization::cities).orElse(List.of(a.id())))
-                data.get(id).ifPresent(c -> data.put(c.grown(c.level(), 0, List.of(), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP))));
+                data.get(id).ifPresent(c -> data.put(c.grown(c.level(), 0, List.of(), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).mustered()));
             for (UUID id : data.atlas(t.id())) if (Dealings.get(server, id, t.id(), CityDemands.ASKED) > 0) Dealings.put(server, id, t.id(), CityDemands.ASKED, 0);
             if (!canDemand(server, data.get(a.id()).orElse(a), t)) return Optional.empty();
         } else {
