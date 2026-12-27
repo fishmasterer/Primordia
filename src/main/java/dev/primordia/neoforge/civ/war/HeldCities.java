@@ -1,0 +1,208 @@
+package dev.primordia.neoforge.civ.war;
+
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.HeldRules;
+import dev.primordia.core.civ.war.Roster;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.civ.Roles;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownStores;
+import dev.primordia.neoforge.civ.rival.Governors;
+import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.CityTakenPayload;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiFunction;
+
+/**
+ * The garrisons of the cities a town holds (docs/city-sheet.md, "A city you hold"). They are the city's own squads; the town pays them,
+ * and whoever leads a party there moves troops to and from them on the Party screen. The rules are {@link HeldRules}.
+ */
+public final class HeldCities {
+    private HeldCities() {}
+
+    /** Kept with the town's standing there: the wage limit, one higher so that 0 is none; and the day it was taken and the day it is still to be decided what becomes of it, likewise. */
+    private static final String ROUTE = "held", WAGES = "wages", TAKEN = "taken", SPOILS = "spoils";
+    /** How far outside a city its troops can still be spoken to. */
+    private static final int NEAR = 16;
+
+    /** The city a player stands in with their party, if their town holds it and nobody besieges it. */
+    static Optional<RivalCity> here(ServerPlayer p, Town t) {
+        RivalCityData data = RivalCityData.get(p.server);
+        String dim = p.level().dimension().location().toString();
+        for (UUID id : data.citiesOf(t.id())) {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || !c.placed() || !c.dim().equals(dim) || RivalCities.holder(p.server, id).filter(t.id()::equals).isEmpty() || Sieges.on(p.server, id).isPresent()) continue;
+            int reach = RivalCityLayout.footprint(c.size()) + NEAR;
+            if (Math.abs(p.getX() - c.x()) > reach || Math.abs(p.getZ() - c.z()) > reach) continue;
+            if (Armies.of(p).filter(a -> !a.town().equals(t.id()) || !Armies.within(a, dim, c.x(), c.z(), reach + NEAR)).isEmpty()) return Optional.of(c);
+        }
+        return Optional.empty();
+    }
+
+    // ---- the garrison ------------------------------------------------------------------------------------------------
+
+    /** A city's squads at home as one roster, with their wounds told in the town's days. */
+    static Roster roster(MinecraftServer server, RivalCity c, UUID town) {
+        long today = WorldClock.day(server), day = Garrisons.day(server, town);
+        return dev.primordia.core.civ.rival.Garrisons.home(c).each(s -> moved(RivalArmies.trooped(server, c, s), today, day));
+    }
+
+    /** The city's garrison at home is this from now on. */
+    static void put(MinecraftServer server, UUID city, UUID town, Roster roster) {
+        long today = WorldClock.day(server), day = Garrisons.day(server, town);
+        RivalCityData data = RivalCityData.get(server);
+        data.get(city).ifPresent(c -> data.put(c.withGarrison(dev.primordia.core.civ.rival.Garrisons.of(c, roster.each(s -> moved(s, day, today)), today))));
+    }
+
+    /** A squad whose wounds were told by one calendar, told by another. */
+    private static Squad moved(Squad s, long from, long to) {
+        return s.withHurt(s.stillHurt(from).stream().map(d -> d - from + to).toList());
+    }
+
+    /** How many a city has room for, or more if they are there already. */
+    static int most(RivalCity c) {
+        return Math.max(c.guardsAtMost(), dev.primordia.core.civ.rival.Garrisons.home(c).size());
+    }
+
+    static int wages(Iterable<Squad> who) {
+        int n = 0;
+        for (Squad s : who) n += CivTuning.money(SquadRules.wage(s));
+        return n;
+    }
+
+    // ---- the wage limit ----------------------------------------------------------------------------------------------
+
+    static int limit(MinecraftServer server, RivalCity c, UUID town) {
+        return HeldRules.limit(c.level(), RivalCities.progress(server, c.id(), town, ROUTE, WAGES) - 1);
+    }
+
+    static void limit(MinecraftServer server, RivalCity c, UUID town, int limit) {
+        RivalCities.putProgress(server, c.id(), town, ROUTE, WAGES, limit + 1);
+    }
+
+    /** How many recruits a city may take on now: as many as it has room for, or in a held one as its governor may still pay. */
+    static int hires(MinecraftServer server, RivalCity c, int room) {
+        UUID holder = RivalCities.holder(server, c.id()).orElse(null);
+        if (holder == null) return room;
+        CityStanding s = RivalCityData.get(server).existing(c.id(), holder).orElse(null);
+        if (s == null || !Governors.governed(s, TownSavedData.get(server).onlineDays(holder))) return 0;
+        return HeldRules.hires(room, wages(c.roster().garrison()), limit(server, c, holder));
+    }
+
+    /** A town's online day: its fund pays the garrisons of its cities, stack by stack, and those who go without too long leave. */
+    static void dawn(MinecraftServer server, Town t, BiFunction<Squad, int[], Squad> pay) {
+        RivalCityData data = RivalCityData.get(server);
+        for (UUID id : data.citiesOf(t.id())) {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || RivalCities.holder(server, id).filter(t.id()::equals).isEmpty() || c.roster().garrison().isEmpty()) continue;
+            int[] went = {0, 0}; // without pay, and gone for it
+            List<Squad> now = c.roster().garrison().stream().map(s -> pay.apply(s, went)).filter(s -> s.size() > 0).toList();
+            if (!now.equals(c.roster().garrison())) data.put(c.withGarrison(now));
+            if (went[1] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", c.name(), went[1]);
+            else if (went[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), went[0]);
+        }
+    }
+
+    /** Whether a city's garrison is large enough that it can't rebel. */
+    public static boolean kept(MinecraftServer server, RivalCity c) {
+        return c.guards(WorldClock.day(server)) >= HeldRules.needs(c.citizens());
+    }
+
+    // ---- a city that was just taken ----------------------------------------------------------------------------------
+
+    /** A town has taken a city: until the next dawn its beaten troops can be made captives, and the town says what becomes of the city. */
+    static void taken(MinecraftServer server, RivalCity c, Town t) {
+        int today = (int) WorldClock.day(server);
+        RivalCities.putProgress(server, c.id(), t.id(), ROUTE, TAKEN, today + 1);
+        RivalCities.putProgress(server, c.id(), t.id(), ROUTE, SPOILS, today + 1);
+        limit(server, c, t.id(), Math.max(HeldRules.limit(c.level(), -1), HeldRules.covering(wages(c.roster().garrison()))));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (here(p, t).filter(x -> x.id().equals(c.id())).isPresent()) ask(p, t);
+    }
+
+    static boolean beaten(MinecraftServer server, UUID city, UUID town) {
+        return RivalCities.progress(server, city, town, ROUTE, TAKEN) == WorldClock.day(server) + 1;
+    }
+
+    /** Asks a player what becomes of the city they stand in, if that is still open and theirs to say. Returns whether it did. */
+    static boolean ask(ServerPlayer p, Town t) {
+        RivalCity c = here(p, t).orElse(null);
+        if (c == null || RivalCities.progress(p.server, c.id(), t.id(), ROUTE, SPOILS) != WorldClock.day(p.server) + 1 || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return false;
+        Net.send(p, new CityTakenPayload(c.id(), c.name(), c.level(), Markets.purse(p.server, c), java.util.Arrays.stream(Resource.values()).map(r -> hidden(c) ? 0 : (int) Math.min(Integer.MAX_VALUE, c.amount(r))).toList()));
+        return true;
+    }
+
+    /** What a player decided; whatever it is, their party and the city's garrison come next. */
+    public static void decide(ServerPlayer p, UUID city, HeldRules.Spoils how) {
+        MinecraftServer server = p.server;
+        Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
+        RivalCity c = t == null ? null : here(p, t).filter(x -> x.id().equals(city)).orElse(null);
+        if (c == null || RivalCities.progress(server, city, t.id(), ROUTE, SPOILS) != WorldClock.day(server) + 1 || !Roles.check(p, t, TownRoles.Act.WAR_BANNER)) return;
+        RivalCities.putProgress(server, city, t.id(), ROUTE, SPOILS, 0);
+        spoil(server, c, t, how);
+        PartyOrders.open(p);
+    }
+
+    /** A Hermit city's stores are hidden: nobody finds them. */
+    private static boolean hidden(RivalCity c) {
+        return c.trait() == RivalTrait.HERMIT;
+    }
+
+    private static void spoil(MinecraftServer server, RivalCity c, Town t, HeldRules.Spoils how) {
+        StringBuilder loot = new StringBuilder();
+        for (Resource r : Resource.values()) {
+            long take = hidden(c) ? 0 : RivalCities.takeStock(server, c.id(), r, how.of(c.amount(r)));
+            if (take <= 0) continue;
+            TownStores.add(server, t.id(), r, take, MoneyRules.LOOT);
+            loot.append(loot.isEmpty() ? "" : ", ").append(Sieges.amount(r, take));
+        }
+        int purse = how.purse ? Markets.purse(server, c) : 0;
+        if (purse > 0) {
+            Markets.pay(server, c, -purse);
+            Money.earnFund(server, t.id(), purse, MoneyRules.LOOT);
+            loot.append(loot.isEmpty() ? "" : ", ").append(Money.text(purse).getString());
+        }
+        RivalCityData data = RivalCityData.get(server);
+        if (how.loyalty != 0) data.existing(c.id(), t.id()).ifPresent(s -> RivalCities.setLoyalty(server, c.id(), t.id(), s.loyalty() + how.loyalty, how == HeldRules.Spoils.PILLAGE ? "you pillaged it" : "you devastated it"));
+        if (how.relation != 0) RivalCities.addRelation(server, c.id(), t.id(), how.relation, how == HeldRules.Spoils.PILLAGE ? "you pillaged us" : "you devastated us");
+        if (how.levels > 0) data.get(c.id()).ifPresent(x -> data.put(x.grown(Math.max(1, x.level() - how.levels), x.citizens(), x.buildings(), x.stock())));
+        Sieges.tell(server, t, Notify.text("civ.taken." + how.key(), t.name(), c.name(), loot.isEmpty() ? "0" : loot.toString()).withStyle(ChatFormatting.GOLD));
+    }
+
+    // ---- for tests ---------------------------------------------------------------------------------------------------
+
+    public static int forTestsLimit(MinecraftServer server, UUID city, UUID town) {
+        return limit(server, RivalCityData.get(server).get(city).orElseThrow(), town);
+    }
+
+    public static void forTestsLimit(MinecraftServer server, UUID city, UUID town, int limit) {
+        limit(server, RivalCityData.get(server).get(city).orElseThrow(), town, limit);
+    }
+
+    /** As if the player had picked this on the screen. Returns whether it was still theirs to pick. */
+    public static boolean forTestsDecide(ServerPlayer p, UUID city, UUID town, HeldRules.Spoils how) {
+        boolean open = RivalCities.progress(p.server, city, town, ROUTE, SPOILS) == WorldClock.day(p.server) + 1;
+        decide(p, city, how);
+        return open && RivalCities.progress(p.server, city, town, ROUTE, SPOILS) == 0;
+    }
+}

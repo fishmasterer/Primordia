@@ -411,6 +411,7 @@ public final class Garrisons {
         });
         Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), RivalCities.members(server, t));
         Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, jail));
+        payHeld(server, t);
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
         dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
         Armies.dawn(server, t, s -> pay(server, t, SquadRules.healed(s, day), unpaid, left));
@@ -418,6 +419,17 @@ public final class Garrisons {
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
         prune(server);
+    }
+
+    /** The town's fund pays the garrisons of the cities it holds too. */
+    public static void payHeld(MinecraftServer server, Town t) {
+        HeldCities.dawn(server, t, (s, went) -> {
+            int[] without = {0}, gone = {0};
+            Squad after = pay(server, t, s, without, gone);
+            went[0] += without[0];
+            went[1] += gone[0];
+            return after;
+        });
     }
 
     /** A stack after its wage was asked of the town's fund: paid, or a day longer without, when some may leave. */

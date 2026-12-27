@@ -142,9 +142,29 @@ public final class PartyScreen extends Screen {
         return view.apart().isEmpty();
     }
 
+    /** Whether the garrison is that of a city the town holds, not the town's own. */
+    private static boolean post() {
+        return !view.post().city().isEmpty();
+    }
+
+    /** Whether they stand by their own Hall, with its Jail and its food store. */
+    private boolean home() {
+        return garrison() && !post();
+    }
+
+    /** Whose garrison it is. */
+    private static String place() {
+        return post() ? view.post().city() : view.town();
+    }
+
     /** Whether what is shown can be moved across. */
     private boolean moves() {
-        return garrison() && view.commands() || captives && sells();
+        return captives ? home() && view.commands() || sells() : garrison() && view.commands();
+    }
+
+    /** How many of a city's beaten troops of this kind can still be made captives or let go; the rest came from the party. */
+    private int beaten(boolean mine, Squad s) {
+        return mine || captives || !view.post().beaten() ? 0 : draft.theirs(view.garrison(), s.species(), PartyDraft.kind(s));
     }
 
     /** What the rows of a side are. */
@@ -167,7 +187,7 @@ public final class PartyScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         rows.clear();
-        if (garrison() || captives && sells()) rows(false);
+        if (captives ? home() || sells() : garrison()) rows(false);
         else if (!captives) away();
         rows(true);
         if (!sells()) tabs();
@@ -177,7 +197,8 @@ public final class PartyScreen extends Screen {
         }
         Tidepool.Rect f = frame(), left = column(false), right = column(true);
         int by = f.bottom() - 28, w = Math.min(46, f.w() / 8);
-        if (garrison() && !captives) {
+        if (post() && !captives) limit();
+        if (home() && !captives) {
             int most = call();
             FocusCard leader = new FocusCard(new Tidepool.Rect(left.x(), left.y() + HEADS, Math.min(92, left.w() - most - 3), HEROES - 2), Component.translatable("primordia.ui.party.leader.next"), () -> send(Action.LEADER));
             leader.active = view.commands() && !draft.changed();
@@ -219,7 +240,7 @@ public final class PartyScreen extends Screen {
                 rebuildWidgets();
             }, x, c.y() - 2, w, 13).theme(T));
             if (of == captives) b.primary();
-            hoverButton(x, c.y() - 2, w, 13, () -> List.of(of ? Tidepool.tr("party.captives.about") : garrison() ? Tidepool.tr("party.garrison", view.town()) : Tidepool.tr("party.orders")));
+            hoverButton(x, c.y() - 2, w, 13, () -> List.of(of ? Tidepool.tr("party.captives.about") : garrison() ? Tidepool.tr("party.garrison", place()) : Tidepool.tr("party.orders")));
             x += w + 2;
         }
     }
@@ -229,6 +250,17 @@ public final class PartyScreen extends Screen {
 
     private int call() {
         return Math.min(CALL, column(false).w() / 2 - 2);
+    }
+
+    /** Raises and lowers what a held city's garrison may cost a day. */
+    private void limit() {
+        Tidepool.Rect c = column(false);
+        int y = c.y() + HEADS + 4;
+        for (boolean more : new boolean[] {false, true}) {
+            int x = c.right() - (more ? 14 : 29);
+            addRenderableWidget(TidepoolButton.of(Component.literal(more ? "+" : "-"), b -> send(more ? Action.WAGES_MORE : Action.WAGES_LESS), x, y, 14, 14).theme(T)).active = view.spends() && !draft.changed();
+            hoverButton(x, y, 14, 14, () -> List.of(Tidepool.tr(more ? "party.limit.more" : "party.limit.less"), Tidepool.tr("party.limit.does", view.post().city())));
+        }
     }
 
     /** How wide the button is that says how many a click moves. */
@@ -271,7 +303,12 @@ public final class PartyScreen extends Screen {
             addRenderableWidget(card);
             rows.add(new Row(mine, s, card));
             int x = r.right() - BUTTON - 3, y = r.y() + (r.h() - BUTTON) / 2;
-            if (moves()) {
+            int theirs = beaten(mine, s);
+            if (moves() && theirs > 0) {
+                addRenderableWidget(TidepoolButton.of(Component.literal("\u2192"), b -> step(new Step(What.CAPTURE, false, s.species(), PartyDraft.kind(s), "", Math.min(theirs, much()))), x, y, BUTTON, BUTTON).theme(T));
+                hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr("party.beaten.capture", muchSaid(theirs), name(s)), Tidepool.tr("party.beaten.or", view.post().city()), Tidepool.tr("party.much.keys")));
+                x -= BUTTON + 1;
+            } else if (moves()) {
                 addRenderableWidget(TidepoolButton.of(Component.literal(mine ? "\u2190" : "\u2192"), b -> step(new Step(captives ? What.HAND_OVER : What.MOVE, mine, s.species(), PartyDraft.kind(s), "", much())), x, y, BUTTON, BUTTON).theme(T)).active = !(mine && dear(s));
                 hoverButton(x, y, BUTTON, BUTTON, () -> mine && dear(s) ? tooDear(s) : List.of(Tidepool.tr(moveKey(mine), muchSaid(s.size()), name(s), view.buyer()), Tidepool.tr("party.much.keys")));
                 x -= BUTTON + 1;
@@ -283,13 +320,13 @@ public final class PartyScreen extends Screen {
             }
             if (picked.equals(id) && (mine || moves() && !sells())) {
                 addRenderableWidget(TidepoolButton.of(Component.literal(sure ? "!" : "\u00d7"), b -> {
-                    if (sure) step(new Step(captives ? What.FREE : What.DISMISS, mine, s.species(), PartyDraft.kind(s), "", much()));
+                    if (sure) step(new Step(captives ? What.FREE : What.DISMISS, mine, s.species(), PartyDraft.kind(s), "", theirs > 0 ? Math.min(theirs, much()) : much()));
                     else {
                         sure = true;
                         rebuildWidgets();
                     }
                 }, x, y, BUTTON, BUTTON).theme(T));
-                hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr((captives ? "party.free" : "party.dismiss") + (sure ? ".sure" : ""), muchSaid(s.size()), name(s))));
+                hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr((captives || theirs > 0 ? "party.free" : "party.dismiss") + (sure ? ".sure" : ""), muchSaid(theirs > 0 ? theirs : s.size()), name(s))));
                 x -= BUTTON + 1;
             }
             if (captives) {
@@ -299,7 +336,7 @@ public final class PartyScreen extends Screen {
                 hoverButton(x, y, BUTTON, BUTTON, () -> List.of(Tidepool.tr(mine ? "party.enlist" : "party.enlist.garrison", muchSaid(would), name(s)), Tidepool.tr("party.enlist.does"), Tidepool.tr("party.much.keys")));
                 continue;
             }
-            if (SquadRules.raises(s) == 0 || !mine && !moves()) continue; // what is to come is under the mouse
+            if (SquadRules.raises(s) == 0 || !mine && (post() || !moves())) continue; // what is to come is under the mouse
             List<Troop> next = s.troop().map(Troop::next).orElse(List.of());
             for (int k = next.size() - 1; k >= 0; k--) {
                 Troop to = next.get(k);
@@ -326,7 +363,7 @@ public final class PartyScreen extends Screen {
         boolean may = r.mine() || moves() && !sells();
         if (captives) return ((moves() ? 1 : 0) + (picked.equals(id(r.mine(), s)) ? (s.troop().isPresent() ? 1 : 0) + (may ? 1 : 0) : 0) + (may && willing(r.mine(), s) > 0 ? 1 : 0)) * (BUTTON + 1) + 4;
         int n = (moves() ? 1 : 0) + (may && picked.equals(id(r.mine(), s)) ? 1 : 0);
-        if (may && SquadRules.raises(s) > 0) n += (int) s.troop().map(Troop::next).orElse(List.of()).stream().filter(to -> up(s, to).isPresent()).count();
+        if (may && (r.mine() || !post()) && SquadRules.raises(s) > 0) n += (int) s.troop().map(Troop::next).orElse(List.of()).stream().filter(to -> up(s, to).isPresent()).count();
         return n * (BUTTON + 1) + 4;
     }
 
@@ -438,7 +475,7 @@ public final class PartyScreen extends Screen {
 
     /** What the party carries, once it is packed from the store beside it. */
     private int food() {
-        int pack = garrison() ? RosterRules.eats(mouths()) * RosterRules.PACK_DAYS : 0;
+        int pack = home() ? RosterRules.eats(mouths()) * RosterRules.PACK_DAYS : 0;
         return Math.max(view.numbers().food(), Math.min(pack, view.numbers().food() + view.numbers().store()));
     }
 
@@ -515,16 +552,17 @@ public final class PartyScreen extends Screen {
         T.titlePlate(g, font, Tidepool.tr("party.title"), f.cx(), f.y() + 4);
         head(g, true, Tidepool.tr(captives ? "party.captives.yours" : "party.yours"));
         if (sells()) buyer(g);
-        else if (garrison()) head(g, false, "");
+        else if (captives ? home() : garrison()) head(g, false, "");
         heroes(g, true, view.heroes());
         if (captives) jail(g);
+        else if (post()) limit(g);
         else if (garrison()) heroes(g, false, view.leaders());
         else apart(g);
         for (Row r : rows) row(g, r, r.card().lit(mx, my));
-        for (boolean mine : new boolean[] {false, true}) if (mine || garrison() || captives && sells()) {
+        for (boolean mine : new boolean[] {false, true}) if (mine || (captives ? home() || sells() : garrison())) {
             int all = shown(mine).stacks().size();
             Tidepool.Rect c = column(mine);
-            if (all == 0) NestFrame.wrapped(g, font, Tidepool.tr(captives ? mine ? "party.captives.none" : sells() ? "party.captives.sell_none" : view.numbers().jailMost() == 0 ? "party.captives.no_jail" : "party.captives.jail_none" : mine ? "party.none" : "party.garrison.none"), c.x() + 2, rowsTop(mine) + 4, c.w() - 6, T.muted());
+            if (all == 0) NestFrame.wrapped(g, font, Tidepool.tr(captives ? mine ? "party.captives.none" : sells() ? "party.captives.sell_none" : view.numbers().jailMost() == 0 ? "party.captives.no_jail" : "party.captives.jail_none" : mine ? "party.none" : post() ? "party.garrison.none.post" : "party.garrison.none"), c.x() + 2, rowsTop(mine) + 4, c.w() - 6, T.muted());
             PartyKit.bar(g, c.right() - 3, rowsTop(mine), fits(), ROW, all, mine ? rightScroll : leftScroll);
         }
         foot(g, f);
@@ -550,7 +588,7 @@ public final class PartyScreen extends Screen {
     /** What there is to know about captives, above those on the left. */
     private void jail(GuiGraphics g) {
         Tidepool.Rect c = column(false);
-        String says = sells() ? "party.captives.sells" : garrison() ? "party.captives.in_jail" : "party.captives.away";
+        String says = sells() ? "party.captives.sells" : home() ? "party.captives.in_jail" : "party.captives.away";
         NestFrame.wrapped(g, font, Tidepool.tr(says, view.buyer()), c.x() + 2, c.y() + HEADS + 1, c.w() - 4, T.muted());
     }
 
@@ -565,12 +603,12 @@ public final class PartyScreen extends Screen {
             if (captives) return mine ? List.of(Tidepool.tr("party.captives.size", size, most), Tidepool.tr("party.captives.size.why", CaptiveRules.GUARDS), Tidepool.tr("party.captives.over"))
                     : List.of(Tidepool.tr("party.captives.jail.size", size, most), Tidepool.tr("party.captives.jail.why", CaptiveRules.JAIL, CaptiveRules.JAIL_LEVEL), Tidepool.tr("party.captives.over"));
             List<String> out = new ArrayList<>(List.of(Tidepool.tr(mine ? "party.size" : "party.garrison.size", size, most)));
-            if (!mine && garrison()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eats(size)));
+            if (!mine && home()) out.add(Tidepool.tr("party.garrison.eats", RosterRules.eats(size)));
             if (mine) {
                 out.add("+" + RosterRules.PARTY + " " + Tidepool.tr("party.size.base"));
                 out.add((view.numbers().marshal() ? "+" + RosterRules.MARSHAL : "\u00a77+0") + " " + Tidepool.tr("party.size.marshal", RosterRules.MARSHAL));
                 if (view.numbers().heroTroops() > 0) out.add("+" + view.numbers().heroTroops() + " " + Tidepool.tr("party.size.heroes"));
-            } else out.add(Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON));
+            } else out.add(post() ? Tidepool.tr("party.garrison.size.post") : Tidepool.tr("party.garrison.size.why", RosterRules.GARRISON));
             if (size > most) out.add("\u00a7c" + Tidepool.tr(mine ? "party.size.over" : "party.garrison.over"));
             return out;
         }));
@@ -595,6 +633,16 @@ public final class PartyScreen extends Screen {
     private static String line(Hero h) {
         String is = Tidepool.tr("hero." + h.is());
         return !h.task().equals("with") ? Tidepool.tr("hero.task." + h.task() + ".short") : h.skill().isEmpty() ? is : is + ", " + Tidepool.tr("hero.skill." + h.skill()) + " " + h.level();
+    }
+
+    /** What a held city's garrison costs a day beside the most it may, and whether it is enough to keep the city quiet. */
+    private void limit(GuiGraphics g) {
+        Tidepool.Rect c = column(false);
+        int y = c.y() + HEADS, pays = wage(draft.other()), needs = view.post().needs(), fit = draft.other().fit(day()), w = c.w() - 33;
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("party.limit", Tidepool.number(pays), Tidepool.number(view.post().limit())), w), c.x() + 2, y + 2, pays > view.post().limit() ? BAD : T.text(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(fit >= needs ? "party.limit.quiet" : "party.limit.unrest", needs), w), c.x() + 2, y + 12, fit >= needs ? T.muted() : BAD, false);
+        hovers.add(new Hover(new Tidepool.Rect(c.x(), y, w, 10), () -> List.of(Tidepool.tr("party.limit.what"), Tidepool.tr("party.limit.does", view.post().city()), Tidepool.tr("party.limit.governor"))));
+        hovers.add(new Hover(new Tidepool.Rect(c.x(), y + 11, w, 10), () -> List.of(Tidepool.tr("party.limit.rebels", needs), Tidepool.tr("party.limit.rebels.why"))));
     }
 
     /** Those with a name: a card each, in a row of their own above the troops. */
@@ -666,7 +714,7 @@ public final class PartyScreen extends Screen {
         stat(g, x + w, y, w, "wages", Tidepool.number(all), T.text(), () -> {
             List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.wages", Tidepool.number(all))));
             wages(out, mine, "party.yours", "");
-            if (garrison()) wages(out, draft.other(), "party.garrison", view.town());
+            if (garrison()) wages(out, draft.other(), "party.garrison", place());
             out.add(Tidepool.tr("party.wages.who", view.town()));
             return out;
         });

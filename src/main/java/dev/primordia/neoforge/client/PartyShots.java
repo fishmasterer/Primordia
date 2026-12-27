@@ -104,13 +104,13 @@ final class PartyShots {
         return tick > 590;
     }
 
-    private static void size(Minecraft mc, int w, int h, int scale) {
+    static void size(Minecraft mc, int w, int h, int scale) {
         mc.getWindow().setWindowed(w, h);
         mc.options.guiScale().set(scale);
         mc.resizeDisplay();
     }
 
-    private static void hover(Minecraft mc, double x, double y) {
+    static void hover(Minecraft mc, double x, double y) {
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() * x, mc.getWindow().getScreenHeight() * y);
     }
 
@@ -144,7 +144,7 @@ final class PartyShots {
         boolean sells = apart.equals("ransom");
         return new PartyPayload(true, "Saltmere", apart, mine, town, "MARCH", n, true, true, ups, bodies,
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "scouting", 41, true)),
-                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", sells ? FOES : new UUID(0, 0));
+                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", sells ? FOES : new UUID(0, 0), PartyPayload.Post.NONE);
     }
 
     private static HeroPayload hero(HeroPayload.About about) {

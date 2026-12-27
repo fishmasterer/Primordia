@@ -17,16 +17,37 @@ import java.util.UUID;
 public final class CityTroops {
     private CityTroops() {}
 
-    /** A city so many dawns later: its voices fill its garrison's empty places unless it was just beaten, and whoever is at home drills. */
+    /** A city so many dawns later: its voices fill its garrison's empty places unless it is besieged or was just beaten, and whoever is at home drills. */
     public static RivalCity dawn(MinecraftServer server, RivalCity c, long since) {
         int days = (int) Math.min(since, RivalCityRules.MAX_CATCH_UP_DAYS);
         Genome body = RivalArmies.body(server, c).orElse(null);
+        boolean besieged = Sieges.on(server, c.id()).isPresent();
         if (days <= 0 || body == null) return c;
         TroopTypes.Fit fit = Garrisons.fit(body, Recruits.land(server, c));
         RivalCity known = c.withGarrison(c.roster().garrison().stream().map(s -> RivalArmies.trooped(server, c, s)).toList());
-        int room = dev.primordia.core.civ.rival.Garrisons.room(known);
+        int room = HeldCities.hires(server, known, dev.primordia.core.civ.rival.Garrisons.room(known));
         return known.withGarrison(dev.primordia.core.civ.rival.Garrisons.dawn(known, days,
-                Recruits.give(server, known, room, dev.primordia.core.civ.rival.Garrisons.hiring(known, days) * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
+                Recruits.give(server, known, room, (besieged ? 0 : dev.primordia.core.civ.rival.Garrisons.hiring(known, days)) * dev.primordia.core.civ.rival.Garrisons.A_VOICE), fit::next));
+    }
+
+    /** Those of its troops who defend a city, one entry for each, the best trained first: up to {@code n} of those at home who can fight. */
+    static List<Squad> defenders(MinecraftServer server, RivalCity c, int n) {
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+        List<Squad> out = new java.util.ArrayList<>();
+        c.roster().garrison().stream().filter(s -> !c.roster().out(s.id())).sorted(java.util.Comparator.comparing(Squad::rank).reversed())
+                .forEach(s -> out.addAll(java.util.Collections.nCopies(s.fit(today), RivalArmies.trooped(server, c, s))));
+        return out.subList(0, Math.min(Math.max(0, n), out.size()));
+    }
+
+    /** What a city's troops at home are worth together, a Guard being 1. */
+    static double strength(MinecraftServer server, RivalCity c) {
+        return defenders(server, c, Integer.MAX_VALUE).stream().mapToDouble(s -> s.rank().strength()).sum();
+    }
+
+    /** One of its troops fell in a siege: dead, or hurt until a day. */
+    static void fell(MinecraftServer server, UUID city, UUID squad, boolean dead, long back) {
+        RivalCityData data = RivalCityData.get(server);
+        data.get(city).ifPresent(c -> data.put(c.withRoster(c.roster().fell(squad, dead, dev.primordia.neoforge.clock.WorldClock.day(server), back))));
     }
 
     /** Those of these who are the city's own serve it again: it has bought them back. */
@@ -34,5 +55,10 @@ public final class CityTroops {
         List<Squad> own = who.stream().filter(s -> s.home().equals(new Claimant(Claimant.CITY, city))).toList();
         RivalCityData data = RivalCityData.get(server);
         if (!own.isEmpty()) data.get(city).ifPresent(c -> data.put(c.withGarrison(dev.primordia.core.civ.rival.Garrisons.with(c, own))));
+    }
+
+    /** How many of a city's troops would defend it now. */
+    public static int forTestsDefenders(MinecraftServer server, UUID city) {
+        return defenders(server, RivalCityData.get(server).get(city).orElseThrow(), Integer.MAX_VALUE).size();
     }
 }

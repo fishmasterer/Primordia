@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.EngineRules;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -123,6 +124,7 @@ public final class Sieges {
         SiegeLadders.register();
         SiegeGround.register();
         Storm.register();
+        Stormers.register();
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CityGuards::softenBlow);
@@ -172,6 +174,20 @@ public final class Sieges {
 
         /** Of a siege under {@link dev.primordia.core.civ.war.AssaultRules}: ticks this assault has gone on, ticks the camp has stood since the last, the wave in the square (0 before the first). */
         int assault, camp, wave;
+        /** What the camp's catapults have shot out of the walls, 0 to 1. */
+        double walls;
+        /** Since the last dawn: ticks the camp stood, and ticks of those somebody was there. */
+        int stood, manned;
+        /** For how many days the city has food, and for how many it had as the siege began. */
+        int food = BlockadeRules.HOLDS, holds = BlockadeRules.HOLDS;
+        /** Dawns in a row that found the city shut in and its store empty. */
+        int empty;
+        /** Ticks the camp has been at work with its catapults. */
+        int bombard;
+        /** The day of the last night a sally was thought of, and the army that is out on one ({@link RivalArmies}). */
+        long sallyDay = -1;
+        @javax.annotation.Nullable
+        UUID sally;
         /** The ladders against the wall now. */
         final List<SiegeLadders.Ladder> ladders = new ArrayList<>();
 
@@ -283,6 +299,13 @@ public final class Sieges {
                 if (s.assault > 0) t.putInt("Assault", s.assault);
                 if (s.camp > 0) t.putInt("Camp", s.camp);
                 if (s.wave > 0) t.putInt("Wave", s.wave);
+                if (s.walls > 0) t.putDouble("Walls", s.walls);
+                if (s.stood > 0) t.putIntArray("Stood", new int[]{s.stood, s.manned});
+                if (s.bombard > 0) t.putInt("Bombard", s.bombard);
+                if (s.empty > 0) t.putInt("Empty", s.empty);
+                t.putIntArray("Food", new int[]{s.food, s.holds});
+                if (s.sallyDay >= 0) t.putLong("SallyDay", s.sallyDay);
+                if (s.sally != null) t.putUUID("Sally", s.sally);
                 t.put("Ladders", SiegeLadders.save(s.ladders));
                 if (s.surveyed) t.putIntArray("Harbour", s.harbour == null ? new int[0] : new int[]{s.harbour.gate().ordinal(), s.harbour.docks(), s.harbour.quay()});
                 l.add(t);
@@ -323,6 +346,21 @@ public final class Sieges {
                 s.assault = t.getInt("Assault");
                 s.camp = t.getInt("Camp");
                 s.wave = Math.max(0, Math.min(AssaultRules.WAVES, t.getInt("Wave")));
+                s.walls = Math.max(0, Math.min(1, t.getDouble("Walls")));
+                int[] stood = t.getIntArray("Stood");
+                if (stood.length == 2) {
+                    s.stood = stood[0];
+                    s.manned = stood[1];
+                }
+                s.bombard = t.getInt("Bombard");
+                s.empty = t.getInt("Empty");
+                int[] food = t.getIntArray("Food");
+                if (food.length == 2) {
+                    s.food = food[0];
+                    s.holds = food[1];
+                }
+                if (t.contains("SallyDay")) s.sallyDay = t.getLong("SallyDay");
+                if (t.hasUUID("Sally")) s.sally = t.getUUID("Sally");
                 s.ladders.addAll(SiegeLadders.load(t.getList("Ladders", Tag.TAG_COMPOUND)));
                 s.surveyed = t.contains("Harbour", Tag.TAG_INT_ARRAY);
                 int[] h = t.getIntArray("Harbour");
@@ -336,6 +374,11 @@ public final class Sieges {
     /** What a siege's night holds in memory only: its guards, the bell, the bar. Rebuilt after a restart. */
     static final class Night {
         final List<UUID> guards = new ArrayList<>();
+        /** The city's own troops who have yet to take a post, one entry for each, and which guard is one of which squad (memory-only: written down as the fight ends or the world closes). */
+        final List<dev.primordia.core.civ.war.Squad> pool = new ArrayList<>();
+        final Map<UUID, dev.primordia.core.civ.war.Squad> who = new LinkedHashMap<>();
+        /** The besiegers' own troops in the city (memory-only: they are a record again when it ends). */
+        final Stormers stormers = new Stormers();
         final List<UUID> attackers = new ArrayList<>();
         final List<CityEngines.Engine> engines = new ArrayList<>();
         final int[] winch = new int[4];
@@ -370,6 +413,14 @@ public final class Sieges {
         long payoff, reliefAt;
         UUID chief;
         final ServerBossEvent bar;
+
+        /** The next troop for a post: one made for it, or else the least trained. Null when the city has no more. */
+        @javax.annotation.Nullable
+        dev.primordia.core.civ.war.Squad take(GuardRules.Kit kit) {
+            if (pool.isEmpty()) return null;
+            for (int i = 0; i < pool.size(); i++) if (pool.get(i).troop().filter(t -> t.role().kit() == kit).isPresent()) return pool.remove(i);
+            return pool.removeLast();
+        }
 
         Night(String title) {
             bar = new ServerBossEvent(Component.literal(title), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
@@ -488,7 +539,10 @@ public final class Sieges {
             if (n == null) continue;
             n.bar.removeAllPlayers();
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
-            if (level != null) CityGuards.dismiss(level, n);
+            if (level != null) {
+                CityGuards.settle(level, s.city, n, WorldClock.day(server) + RivalArmies.HEALED);
+                CityGuards.dismiss(level, n);
+            }
         }
         nights.get().clear();
         CityGuards.reset();
@@ -666,6 +720,7 @@ public final class Sieges {
         siege.declaredDay = WorldClock.day(server);
         siege.war = war.isPresent();
         Data.get(server).put(siege);
+        siege.food = siege.holds = BlockadeRules.store(c);
         war.flatMap(w -> TownSavedData.get(server).get(w.defender())).ifPresent(h -> {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
             dev.primordia.neoforge.civ.Diplomacy.callAllies(server, h.id(), "civ.player_sieges.ally_besieged", h.name(), t.name());
@@ -799,6 +854,7 @@ public final class Sieges {
             }
             CityEngines.mend(server, s, c, true);
             CityEngines.day(server, level, s, c, town.get());
+            Blockade.tick(server, level, s, c, town.get(), night);
             return;
         }
         if (storm) {
@@ -833,6 +889,7 @@ public final class Sieges {
         Night day = nights.get().remove(s.city);
         if (day != null) {
             day.bar.removeAllPlayers();
+            CityGuards.settle(level, s.city, day, WorldClock.day(server) + RivalArmies.HEALED);
             CityGuards.dismiss(level, day);
         }
         s.phase = SiegeRules.Phase.OPEN;
@@ -858,9 +915,15 @@ public final class Sieges {
             beatenOff(server, war.get(), c);
             return;
         }
-        double kept = SiegeRules.kept(s.meter, true);
         boolean storm = Storm.on(server, s);
-        tell(server, t, Notify.text(storm ? "civ.storm.failed" : "civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100)).withStyle(ChatFormatting.YELLOW));
+        // Under Storm's rules nothing of the square is kept: whoever fell there is out of the next fight instead.
+        double kept = storm ? 0 : SiegeRules.kept(s.meter, true);
+        int[] fell = {0, 0};
+        Night over = nights.get().get(s.city);
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+        if (over != null && level != null) fell = CityGuards.settle(level, s.city, over, WorldClock.day(server) + RivalArmies.HEALED);
+        tell(server, t, (storm ? Notify.text("civ.storm.failed", c.name(), fell[0] + fell[1], fell[0], RivalCityData.get(server).get(s.city).orElse(c).guards(WorldClock.day(server)))
+                : Notify.text("civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100))).withStyle(ChatFormatting.YELLOW));
         s.meter = kept;
         s.phase = SiegeRules.Phase.DECLARED;
         RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
@@ -902,6 +965,7 @@ public final class Sieges {
         Harbours.chain(level, s, g, n);
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
+        if (storm) n.stormers.tick(level, s, g, n, t, attackers);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
@@ -1190,19 +1254,18 @@ public final class Sieges {
         return r == Resource.WEALTH ? dev.primordia.neoforge.money.Money.text(dev.primordia.core.civ.rival.RivalCityRules.worth(n)).getString() : n + " " + r.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** The bell rope held: the city joins as Occupied, and the town takes a fifth of its stockpile (4.6). */
+    /** The bell rope held: the city joins as Occupied, and the town says what becomes of it and of its beaten troops ({@link HeldCities}). */
     static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g) {
+        win(server, level, s, c, t, g, false);
+    }
+
+    /** @param hungry it opened its gates because it had nothing left to eat */
+    private static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity was, Town t, Geo g, boolean hungry) {
+        CityGuards.settle(level, s.city, night(s, was), WorldClock.day(server) + 1); // whoever fell here is on their feet tomorrow
+        RivalCity c = RivalCityData.get(server).get(s.city).orElse(was);
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 1.2f);
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.NEUTRAL, 4, 1.2f);
         TownSavedData towns = TownSavedData.get(server);
-        StringBuilder loot = new StringBuilder();
-        boolean hermit = c.trait() == RivalTrait.HERMIT;
-        for (Resource r : Resource.values()) {
-            long take = RivalCities.takeStock(server, c.id(), r, SiegeRules.loot(c.amount(r), hermit));
-            if (take <= 0) continue;
-            dev.primordia.neoforge.civ.TownStores.add(server, t.id(), r, take, dev.primordia.core.money.MoneyRules.LOOT);
-            loot.append(loot.isEmpty() ? "" : ", ").append(amount(r, take));
-        }
         dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).free(c.id()); // a siege frees an absorbed city
         Optional<TownWars.War> war = war(server, s);
         war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
@@ -1212,12 +1275,67 @@ public final class Sieges {
             RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
             dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
         }
-        RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);
-        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
+        RivalCities.beaten(server, c.id());
+        tell(server, t, Notify.text(hungry ? "civ.sieges.starved" : "civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), joined ? " Until the next dawn you can say what becomes of it: open your party there." : "")
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
         endAndClear(server, level, s);
+        if (joined) RivalCityData.get(server).get(c.id()).ifPresent(x -> HeldCities.taken(server, x, t));
         war.ifPresent(w -> PlayerSieges.settle(server, w.attacker(), w.defender(), true));
+    }
+
+    // ---- a sally ----
+
+    /** Whether an army is a garrison's that came out against the camp besieging it, with where it goes: the War Banner. */
+    static Optional<BlockPos> sallied(MinecraftServer server, UUID city, UUID army) {
+        return on(server, city).filter(s -> army.equals(s.sally) && !s.fighting()).map(s -> s.banner);
+    }
+
+    /** A garrison that came out stands at the War Banner and nobody stopped it: it tears the banner down, which ends the siege. */
+    static void sallyWon(MinecraftServer server, UUID city) {
+        Siege s = on(server, city).orElse(null);
+        ServerLevel level = s == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+        if (level == null) return;
+        TownSavedData.get(server).get(s.town).ifPresent(t -> tell(server, t, Notify.text("civ.sieges.sally_has_knocked_down",
+                RivalCityData.get(server).get(city).map(RivalCity::name).orElse("?")).withStyle(ChatFormatting.RED)));
+        if (level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) level.removeBlock(s.banner, false); // the banner's removal ends the siege
+        else endAndClear(server, level, s);
+    }
+
+    // ---- hunger --------------------------------------------------------------------------------------------------------
+
+    /** Whether a siege camp has let nothing into a city since the last dawn. */
+    public static boolean shutIn(MinecraftServer server, UUID city) {
+        return on(server, city).filter(s -> Storm.on(server, s) && BlockadeRules.shutIn(s.manned, s.stood)).isPresent();
+    }
+
+    /** A dawn for a city: one that was shut in and has eaten the last it had opens its gates. */
+    public static void dayOver(MinecraftServer server, RivalCity c, boolean shutIn) {
+        Siege s = on(server, c.id()).orElse(null);
+        if (s == null) return;
+        s.stood = s.manned = 0;
+        Data.get(server).setDirty();
+        Town t = TownSavedData.get(server).get(s.town).orElse(null);
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+        if (!Storm.on(server, s) || t == null || level == null) return;
+        if (!shutIn) {
+            // Carts got in: a day's food, and nobody is starving any more.
+            s.food = Math.min(s.holds, s.food + 1);
+            s.empty = 0;
+            return;
+        }
+        if (s.food > 0) {
+            s.food--;
+            tell(server, t, Notify.text("civ.siege.hungry", c.name(), s.food).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        long today = WorldClock.day(server);
+        int weak = BlockadeRules.fallOut(c.guards(today));
+        s.empty++;
+        RivalCity now = c.withHurt(weak, today + RivalArmies.HEALED, today);
+        RivalCityData.get(server).put(now);
+        if (BlockadeRules.givesUp(s.empty, now.guards(today)) && !s.fighting()) win(server, level, s, now, t, Geo.of(server, now), true);
+        else tell(server, t, Notify.text("civ.siege.starving", c.name(), weak).withStyle(ChatFormatting.GOLD));
     }
 
     /** Ends a siege and takes its banner down. */
@@ -1239,6 +1357,7 @@ public final class Sieges {
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
         if (n != null) {
             n.bar.removeAllPlayers();
+            if (level != null) CityGuards.settle(level, s.city, n, WorldClock.day(server) + RivalArmies.HEALED);
             if (level != null) CityGuards.dismiss(level, n);
         }
         if (c.isPresent() && level != null) {
@@ -1614,6 +1733,44 @@ public final class Sieges {
     /** Runs one second of a siege, as if it were night or day. */
     public static void forTestsStep(MinecraftServer server, UUID city, boolean night) {
         Data.get(server).on(city).ifPresent(s -> step(server, s, night));
+    }
+
+    /** One second of the camp with somebody in it or not, by day. */
+    public static void forTestsCamp(ServerLevel level, UUID city, int seconds) {
+        for (int i = 0; i < seconds; i++) step(level.getServer(), Data.get(level.getServer()).on(city).orElseThrow(), false);
+    }
+
+    /** For how many days a besieged city still has food. */
+    public static int forTestsFood(MinecraftServer server, UUID city) {
+        return on(server, city).orElseThrow().food;
+    }
+
+    /** What the walls have lost, 0 to 1. */
+    public static double forTestsWalls(MinecraftServer server, UUID city) {
+        return Data.get(server).on(city).map(s -> s.walls).orElse(0.0);
+    }
+
+    /** The garrison comes out against the camp now. Returns the army it is, if it did. */
+    public static Optional<UUID> forTestsSally(ServerLevel level, UUID city) {
+        Siege s = Data.get(level.getServer()).on(city).orElseThrow();
+        Blockade.sally(level, s, RivalCityData.get(level.getServer()).get(city).orElseThrow(), TownSavedData.get(level.getServer()).get(s.town).orElseThrow());
+        return Optional.ofNullable(s.sally);
+    }
+
+    public static double forTestsSallyChance(ServerLevel level, UUID city) {
+        return Blockade.chance(level, Data.get(level.getServer()).on(city).orElseThrow(), RivalCityData.get(level.getServer()).get(city).orElseThrow());
+    }
+
+    /** The besiegers' own troops who are in the city. */
+    public static List<CreatureEntity> forTestsStormers(UUID city) {
+        return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
+    }
+
+    /** The chief has yielded and the bell rope is held. */
+    public static void forTestsWin(ServerLevel level, UUID city) {
+        Siege s = Data.get(level.getServer()).on(city).orElseThrow();
+        RivalCity c = RivalCityData.get(level.getServer()).get(city).orElseThrow();
+        win(level.getServer(), level, s, c, TownSavedData.get(level.getServer()).get(s.town).orElseThrow(), Geo.of(level.getServer(), c));
     }
 
     public static void forTestsSetMeter(MinecraftServer server, UUID city, double meter) {

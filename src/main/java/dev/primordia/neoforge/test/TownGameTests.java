@@ -2957,7 +2957,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.BELL, "Then the bell");
 
-        // Hold the bell rope 5 seconds: Occupied, with a fifth of its wealth.
+        // Hold the bell rope 5 seconds: Occupied, and what becomes of it is for the town to say.
         long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
         p.moveTo(centre.getX() + 1.5, centre.getY() + 1, centre.getZ() + 0.5);
         for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
@@ -2965,7 +2965,12 @@ public final class TownGameTests {
         var s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && s.bar(Bar.FORCE) == 100,
                 "It joins as Occupied at 50");
-        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 1000,
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth, "Nothing is taken until then");
+        int purse = dev.primordia.neoforge.civ.rival.Markets.purse(server, data.get(cityId).orElseThrow());
+        helper.assertTrue(dev.primordia.neoforge.civ.war.HeldCities.forTestsDecide(p, cityId, town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE)
+                && !dev.primordia.neoforge.civ.war.HeldCities.forTestsDecide(p, cityId, town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.DEVASTATE), "It is pillaged, once");
+        helper.assertTrue(purse > 0 && data.existing(cityId, town.id()).orElseThrow().loyalty() == 40, "Which costs it loyalty: " + purse);
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 1000 + purse,
                 "A fifth of its treasure: " + wealth + " -> " + dev.primordia.neoforge.money.Money.fund(server, town.id())
                         + ", city has " + data.get(cityId).map(x -> x.amount(dev.primordia.core.sim.Resource.WEALTH)).orElse(-1L));
         helper.assertTrue(s.noVisitorsUntil() > towns.onlineDays(town.id()), "No visitors for a while");
@@ -2979,9 +2984,9 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** A failed assault keeps half the meter while the banner stands; knocking it down ends the siege. */
+    /** After a failed assault the siege goes on while the banner stands; knocking it down ends the siege. */
     @GameTest(template = "floor", batch = "town_siege_dawn", timeoutTicks = 200)
-    public static void aSiegeKeepsHalfWhileTheBannerStands(GameTestHelper helper) {
+    public static void aSiegeGoesOnWhileTheBannerStands(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
@@ -3019,8 +3024,8 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.Storm.forTestsTimeUp(server, cityId);
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         var siege = dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).orElseThrow();
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED && Math.abs(siege.meter() - 0.3) < 1e-9,
-                "A failed assault keeps half: " + siege.meter());
+        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED && siege.meter() == 0,
+                "A failed assault keeps the camp and nothing of the square: " + siege.meter());
         // A last stand nobody of the party is at ends with the assault like the rest.
         SiegeGameTests.fight(server, cityId);
         p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 0.5);

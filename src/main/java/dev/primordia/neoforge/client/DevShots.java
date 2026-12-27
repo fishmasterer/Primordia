@@ -114,6 +114,8 @@ public final class DevShots {
     static final boolean PARTY = "party".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=journal}: every word of the Journal, some with a group open, at three sizes, then poked at random ({@link JournalShots}). */
     static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=siege}: the siege screen ({@link SiegeShots}). */
+    static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
@@ -239,8 +241,8 @@ public final class DevShots {
             if (CreaturesShots.run(mc, tick)) mc.stop();
             return;
         }
-        if (PARTY) {
-            if (PartyShots.run(mc, tick)) mc.stop();
+        if (PARTY || SIEGE) {
+            if (SIEGE ? SiegeShots.run(mc, tick) : PartyShots.run(mc, tick)) mc.stop();
             return;
         }
         if (SEATS) {
