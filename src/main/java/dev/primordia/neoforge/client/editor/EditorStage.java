@@ -598,6 +598,7 @@ public final class EditorStage {
                 if (box.skin() == null != (pass == 0)) continue;
                 int tint = pass == 0 ? CreatureRenderer.colour(genome, box.paint()) & WHITE : WHITE;
                 for (int f = 0; f < 6; f++) {
+                    if (box.skin() != null && box.skin().bare(f)) continue;
                     int[] corners = OrientedBox.FACES.get(f);
                     Vec3 n = box.faceNormal(f), seen = new Vec3(n.dot(right), n.y(), n.dot(near));
                     for (int k = 0; k < 4; k++) corner(b, view, box, f, corners[k], k, look, times(light.body(seen, box.corner(corners[k]), glows), tint));
@@ -615,7 +616,7 @@ public final class EditorStage {
         RenderSystem.setShaderTexture(0, look.glow());
         BufferBuilder b = begin();
         for (OrientedBox box : boxes) if (box.skin() != null && box.skin().glow())
-            for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) corner(b, view, box, f, OrientedBox.FACES.get(f)[k], k, look, -1);
+            for (int f = 0; f < 6; f++) for (int k = 0; k < 4 && !box.skin().bare(f); k++) corner(b, view, box, f, OrientedBox.FACES.get(f)[k], k, look, -1);
         end(b);
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
@@ -768,7 +769,7 @@ public final class EditorStage {
             for (OrientedBox box : boxes) {
                 if (box.skin() == null != (pass == 0)) continue;
                 int colour = pass == 0 ? times(tint, CreatureRenderer.colour(genome, box.paint()) & WHITE) : tint;
-                for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) corner(b, view, box, f, OrientedBox.FACES.get(f)[k], k, look, colour);
+                for (int f = 0; f < 6; f++) for (int k = 0; k < 4 && (box.skin() == null || !box.skin().bare(f)); k++) corner(b, view, box, f, OrientedBox.FACES.get(f)[k], k, look, colour);
             }
             RenderSystem.setShaderTexture(0, pass == 0 ? CreatureRenderer.SKIN : look.atlas());
             end(b);
