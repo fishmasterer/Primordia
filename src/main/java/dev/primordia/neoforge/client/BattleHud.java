@@ -189,7 +189,7 @@ public final class BattleHud {
 
     @SubscribeEvent
     public static void putAway(RenderGuiLayerEvent.Pre e) {
-        if (AWAY.contains(e.getName()) && on()) e.setCanceled(true);
+        if (AWAY.contains(e.getName()) && on() || (e.getName().equals(VanillaGuiLayers.CHAT) || e.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE)) && Minecraft.getInstance().screen instanceof BattleWheelScreen) e.setCanceled(true);
     }
 
     private static void draw(GuiGraphics g, DeltaTracker dt) {
@@ -200,7 +200,7 @@ public final class BattleHud {
         drawnAt = now;
         try (Fine f = Fine.open(g)) {
             BattleOrdersClient.shade(f);
-            pennants(f, now, passed);
+            if (!(mc.screen instanceof BattleWheelScreen)) pennants(f, now, passed); // they would lie behind it
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
             top(f, now, passed);
             if (!BattleOrdersClient.overHealth(f)) you(f, mc);
@@ -279,6 +279,12 @@ public final class BattleHud {
         f.alpha(p.alpha);
         f.sprite(pennant(p.ours, p.sort, p.mood), x - 4.75, y - 18, 19, 31);
         f.bar(3, x - 5, y - 3, 9, p.ours ? Fine.US : Fine.THEM, p.left);
+    }
+
+    /** The face of the player's own side, or null before it is told. */
+    @Nullable
+    static FaceStills.Who face() {
+        return ours;
     }
 
     /** The sprite of a group's pennant, 19 by 31 dots. */

@@ -16,12 +16,35 @@ import java.util.UUID;
  * @param name   what it is called, for when its creature isn't loaded
  * @param points what it has learnt in each skill, 0 where it isn't named
  * @param perks  what it chose
+ * @param today  what it learnt on one day, for no day teaches more than so much
+ * @param pay    credits a day that its player's town owes it, before the world's money scale, or 0 for one who came for nothing
+ * @param unpaid dawns in a row without it
  */
-public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, Integer> points, Set<HeroPerk> perks) {
+public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, Integer> points, Set<HeroPerk> perks, Today today, int pay, int unpaid) {
     public enum Kind {
         /** The player's own species, hatched at their Totem. */
         KIN,
         COMPANION
+    }
+
+    /** What was learnt on one day of the world. */
+    public record Today(long day, Map<HeroSkill, Integer> points) {
+        public static final Today NONE = new Today(-1, Map.of());
+
+        public Today {
+            points = Map.copyOf(points);
+        }
+
+        public int of(HeroSkill s, long on) {
+            return on == day ? points.getOrDefault(s, 0) : 0;
+        }
+
+        Today with(HeroSkill s, int n, long on) {
+            Map<HeroSkill, Integer> p = new EnumMap<>(HeroSkill.class);
+            if (on == day) p.putAll(points);
+            p.merge(s, n, Integer::sum);
+            return new Today(on, p);
+        }
     }
 
     public Hero {
@@ -35,7 +58,7 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, I
     }
 
     public static Hero named(UUID id, UUID owner, Kind kind, String name) {
-        return new Hero(id, owner, kind, name, Map.of(), Set.of());
+        return new Hero(id, owner, kind, name, Map.of(), Set.of(), Today.NONE, 0, 0);
     }
 
     public int points(HeroSkill s) {
@@ -51,16 +74,26 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Map<HeroSkill, I
         Map<HeroSkill, Integer> p = new EnumMap<>(HeroSkill.class);
         p.putAll(points);
         p.put(s, n);
-        return new Hero(id, owner, kind, name, p, perks);
+        return new Hero(id, owner, kind, name, p, perks, today, pay, unpaid);
     }
 
     public Hero withPerk(HeroPerk perk) {
         Set<HeroPerk> c = EnumSet.of(perk);
         c.addAll(perks);
-        return new Hero(id, owner, kind, name, points, c);
+        return new Hero(id, owner, kind, name, points, c, today, pay, unpaid);
     }
 
     public Hero called(String n) {
-        return n.equals(name) ? this : new Hero(id, owner, kind, n, points, perks);
+        return n.equals(name) ? this : new Hero(id, owner, kind, n, points, perks, today, pay, unpaid);
+    }
+
+    /** After something taught it {@code n} points of a skill on this day. */
+    public Hero learnt(HeroSkill s, int n, long day) {
+        Hero h = withPoints(s, points(s) + n);
+        return new Hero(id, owner, kind, name, h.points, perks, today.with(s, n, day), pay, unpaid);
+    }
+
+    public Hero withPay(int credits, int dawnsWithout) {
+        return new Hero(id, owner, kind, name, points, perks, today, credits, dawnsWithout);
     }
 }

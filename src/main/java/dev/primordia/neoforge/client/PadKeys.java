@@ -20,6 +20,19 @@ public final class PadKeys {
 
     /** The buttons that stand in for Shift on a screen, that start typing in the Journal, and that press what is picked, while a controller is in use. */
     public static Supplier<Optional<String>> shift = Optional::empty, type = Optional::empty, press = Optional::empty;
+    /** The bumpers and the top button, which turn what a wheel shows ({@link PadWheel}). */
+    public static Supplier<Optional<String>> before = Optional::empty, next = Optional::empty, more = Optional::empty;
+
+    /** A button's name, or the sign on it for one whose name is long. */
+    static String sign(String button) {
+        return switch (button) {
+            case "Cross" -> "\u2715";
+            case "Circle" -> "\u25CB";
+            case "Square" -> "\u25A1";
+            case "Triangle" -> "\u25B3";
+            default -> button;
+        };
+    }
 
     /** Whether to show the details that Shift shows: on a controller, sneaking does. */
     static boolean details() {
@@ -37,14 +50,10 @@ public final class PadKeys {
     /** A key's name for the corner of a slot: one or two letters, or a sign for a button with a long name. */
     static String cap(KeyMapping k) {
         String s = k.getTranslatedKeyMessage().getString();
-        if (names.apply(k).isPresent()) switch (s) {
-            case "Cross": return "\u2715";
-            case "Circle": return "\u25CB";
-            case "Square": return "\u25A1";
-            case "Triangle": return "\u25B3";
-            default:
-                if (s.startsWith("D-pad ")) return s.substring(s.length() - 1);
-                if (s.length() > 2) return ""; // on the action wheel, or on nothing: no letter to show
+        if (names.apply(k).isPresent()) {
+            s = sign(s);
+            if (s.startsWith("D-pad ")) return s.substring(s.length() - 1);
+            if (s.length() > 2) return ""; // on the action wheel, or on nothing: no letter to show
         }
         return s.length() > 2 ? s.substring(0, 1) : s;
     }
