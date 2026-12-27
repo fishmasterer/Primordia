@@ -43,7 +43,6 @@ public final class DevShots {
     /** {@code -Pshots=ship}: the Shipyard from the title screen: a ship being built, the mirror, a failing flight check, Fix it, a starter and paint. */
     static final boolean SHIP = "ship".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=paint}: the Shipyard's paint: the whole ship in three colours, a section of its own, the palettes and Test. */
-    static final boolean VEHICLE = "vehicle".equals(System.getProperty("primordia.shots"));
     static final boolean PAINT = "paint".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=galaxy}: the galaxy map from the title screen, with a made-up team's stars: near, far and in flight. */
     static final boolean GALAXY = "galaxy".equals(System.getProperty("primordia.shots"));
@@ -118,6 +117,8 @@ public final class DevShots {
     static final boolean TRIBE = "tribe".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=journal}: every word of the Journal, some with a group open, at three sizes, then poked at random ({@link JournalShots}). */
     static final boolean JOURNAL = "journal".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=siege}: the siege screen ({@link SiegeShots}). */
+    static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=lived}: a lived-in ship: its screens, tables, bench and lockers ({@link LivedShots}). */
@@ -155,10 +156,6 @@ public final class DevShots {
         }
         if (SHIP) {
             ship(mc);
-            return;
-        }
-        if (VEHICLE) {
-            vehicle(mc);
             return;
         }
         if (PAINT) {
@@ -259,8 +256,8 @@ public final class DevShots {
             if (CreaturesShots.run(mc, tick)) mc.stop();
             return;
         }
-        if (PARTY) {
-            if (PartyShots.run(mc, tick)) mc.stop();
+        if (PARTY || SIEGE) {
+            if (SIEGE ? SiegeShots.run(mc, tick) : PartyShots.run(mc, tick)) mc.stop();
             return;
         }
         if (TRIBE) {
@@ -1070,68 +1067,6 @@ public final class DevShots {
             }
             case 110 -> shot(mc, "title-gui-scale-1");
             case 130 -> mc.stop();
-            default -> {}
-        }
-    }
-
-    /** The vehicle editor, from a list of starters to paint. */
-    static void vehicle(Minecraft mc) {
-        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
-            mc.setScreen(new TitleScreen());
-            return;
-        }
-        if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
-        var looks = new dev.primordia.core.civ.vehicle.VehicleLooks(0x3A5AA8, 0xD8A23A, false, java.util.List.of());
-        var starters = dev.primordia.core.civ.vehicle.VehicleStarter.values();
-        var wagon = dev.primordia.core.civ.vehicle.VehicleStarter.RAM_WAGON.layout(looks);
-        var broken = wagon.withModules(wagon.modules().stream().filter(p -> !p.id().equals("v_wheel") || p.z() > 2).toList());
-        switch (++tick) {
-            case 20 -> {
-                mc.getWindow().setWindowed(1280, 720);
-                mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
-                mc.resizeDisplay();
-            }
-            case 40 -> {
-                String saved = dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[3].layout(looks)).encode();
-                String old = dev.primordia.core.civ.vehicle.VehicleDesign.starter(looks).encode();
-                mc.setScreen(new VehicleEditorScreen(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open(net.minecraft.core.BlockPos.ZERO,
-                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Card(java.util.UUID.randomUUID(), starters[3].title, saved, "Dev", false, true, 1)), java.util.List.of(), true,
-                        java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Lost(java.util.UUID.randomUUID(), starters[4].title, dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[4].layout(looks)).encode(), 12, "")), "", "", 0, "", java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Cart", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.CHANGE),
-                                new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Ram wagon", dev.primordia.core.civ.vehicle.VehicleDesign.framed(wagon).encode(), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.ABOARD)), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Pad.NONE)));
-                if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[0].layout(looks), "STARTERS", null, 0, 0, 0); s.devOpen(1, ""); }
-            }
-            case 70 -> shot(mc, "vehicle-1-starters");
-            case 72 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[1].layout(looks), "WHEELS", null, 0, 0, 0); s.devOpen(1, ""); } }
-            case 100 -> shot(mc, "vehicle-2-wheels");
-            case 102 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(starters[7].layout(looks), "WHEELS", "v_iron_wheel", 3, 0, 2); }
-            case 130 -> shot(mc, "vehicle-3-carry");
-            case 132 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(broken, "FIGHT", null, 0, 0, 0); s.devOpen(2, ""); } }
-            case 160 -> shot(mc, "vehicle-4-check");
-            case 162 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(starters[3].layout(looks), "BOAT", null, 0, 0, 0); }
-            case 190 -> shot(mc, "vehicle-5-barge");
-            case 192 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[2].layout(looks), "BOAT", null, 0, 0, 0); s.devPress(false, 0); } }
-            case 220 -> shot(mc, "vehicle-6-paint");
-            case 222 -> {
-                mc.options.guiScale().set(2);
-                mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) { s.devPress(false, -1); s.devShow(starters[4].layout(looks), "AIR", null, 0, 0, 0); s.devOpen(1, ""); }
-            }
-            case 250 -> shot(mc, "vehicle-7-scale-2");
-            case 252 -> {
-                mc.options.guiScale().set(3);
-                mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) { s.devShow(wagon, "FIGHT", null, 0, 0, 0); s.devOpen(1, ""); }
-            }
-            case 280 -> shot(mc, "vehicle-8-fight");
-            case 282 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[3].layout(looks), "BOAT", null, 0, 0, 0); s.devOpen(1, ""); } }
-            case 310 -> shot(mc, "vehicle-9-water");
-            case 312 -> { if (mc.screen instanceof VehicleEditorScreen s) s.devGarage(false, false); }
-            case 340 -> shot(mc, "vehicle-10-garage");
-            case 342 -> { if (mc.screen instanceof VehicleEditorScreen s) s.devGarage(true, false); }
-            case 370 -> shot(mc, "vehicle-11-same-name");
-            case 372 -> { if (mc.screen instanceof VehicleEditorScreen s) s.devGarage(false, true); }
-            case 400 -> shot(mc, "vehicle-12-lost");
-            case 405 -> mc.stop();
             default -> {}
         }
     }

@@ -124,6 +124,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
 | Stack | Troops of one kind and species, counted together | squad, platoon |
 | Garrison | The troops at home in a town or city | squads, guards |
+| Wage limit | What the garrison of a city you hold may cost a day; its governor hires up to it | budget, cap, upkeep limit |
 | Captive | A beaten foe held by a party or in a Jail (`docs/captives.md`). Never somebody with a name | prisoner, slave, hostage |
 | Jail | Where a town holds captives: in a Barracks of level 2 or more | prison, dungeon |
 | Party | The troops and companions who travel with a player | army, warband |
@@ -137,6 +138,10 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
 | Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
 | Assault | Your town's attack on a rival city, from the signal at the War Banner until the city falls or 15 minutes are up. A siege is the whole of it, camp and all | storm, raid (that comes to you), battle |
+| Starve out | To keep a city shut in until its food is gone and it opens its gates | blockade (a sea word), hunger victory |
+| Raid at dawn | Your garrison's attack on a city, ordered on the Atlas, for captives and loot | foray, sack |
+| Sally | The garrison of a besieged city coming out at night to break your War Banner | sortie, counter-attack |
+| Mercy, pillage, devastate | What a town does with a city it has just taken: nothing, take some of its goods, or take more and leave it a level lower | sack, raze, loot (that is from the fallen) |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its chief does | round, phase |
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A chief is never one | champion (that is a chief), mini-boss, elite |
 | Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
@@ -171,12 +176,14 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
 | Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
-| Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: breaking a rival's Totem. Hand Axe: close fights. War Spear: thrown | armoury, weapon hut |
+| Armoury | The tribe's weapon hut: hunters and guards take a club, an axe or a spear from it, as you pick on the Jobs tab. Use it with an empty hand to hang the weapon you wear as a design. A tribe from before may still have a Club, Axe or Spear Rack | weapon hut, forge |
+| Club, axe, spear (of a kin) | A club stuns with every third hit and breaks a rival's Totem twice as fast; an axe hits hardest and hits two; a spear is thrown, and stops a charge | mace, hatchet, javelin |
+| Design (in the Armoury) | The look and half the strength of a weapon you made, for every kin who carries that kind | skin, template |
 | Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
 | Alarm Drum | Struck in a raid by your side or a guard: every member takes a weapon and holds the Totem until the raid ends | bell, siren |
-| Show | How rival tribes size your tribe up: racks and stands, members, dress and the staff. Never part of a fight | gear score, power, prestige |
-| Instrument stand | A small hut for the Hide Drum, Reed Flute or Tusk Horn: your kin answer a rival's call for it | music hut |
-| Fisher | Tribe job opened by the Larder: fishes ponds near the camp, each holding a day's catch | fisherman |
+| Show | How rival tribes size your tribe up: weapons and instruments, members, dress and the staff. Never part of a fight | gear score, power, prestige |
+| Drum Circle | The hut with the drum, the flute and the horn: your kin answer a rival's calls, and evening drums give Strength. Old camps may still have an instrument stand | music hut |
+| Fisher | A town's job: fishes ponds near the camp, each holding a day's catch. In a tribe the Gatherers fish | fisherman |
 | Firepit | The campfire by the Totem: stoked with two logs from the stores at dusk, dawn meals at it heal more | hearth, campfire |
 | Food pile | The Larder's store shown as stacked blocks, a block per tenth; shrinks when raided | larder pile |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |

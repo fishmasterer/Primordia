@@ -137,9 +137,10 @@ public final class Vehicles {
             Errands.tick(e.getServer());
             Tows.tick(e.getServer());
             Trials.tick(e.getServer());
+            Benches.tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Trials.end(p);
+            if (e.getEntity() instanceof ServerPlayer p) Trials.end(p); // whoever works at a pad is missed by its next tick
         });
         // A stone left over from a crash or a reload has no flight to finish: clear it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
@@ -160,6 +161,8 @@ public final class Vehicles {
         var r = e.registrar("1");
         r.playToClient(WorkshopPayloads.Open.TYPE, WorkshopPayloads.Open.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.open(msg));
+        r.playToClient(WorkshopPayloads.Bench.TYPE, WorkshopPayloads.Bench.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.bench(msg));
         r.playToServer(WorkshopPayloads.Action.TYPE, WorkshopPayloads.Action.STREAM_CODEC, WorkshopPayloads.Action::handle);
     }
 
@@ -242,11 +245,11 @@ public final class Vehicles {
                 .flatMap(e -> e.design().stream()).findFirst().orElseGet(() -> VehicleDesign.starter(speciesLooks(p)));
         Map<UUID, Integer> built = data.built(town);
         boolean leads = dev.primordia.neoforge.civ.Roles.may(p.server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD);
-        List<WorkshopPayloads.Lost> lost = data.lost(town).stream().map(l -> new WorkshopPayloads.Lost(l.id(), l.name(), l.code(), l.day(), l.about())).toList();
+        List<WorkshopPayloads.Lost> lost = data.lost(town).stream().map(l -> new WorkshopPayloads.Lost(l.id(), l.name(), l.code(), l.day(), l.where(p.server), l.carried())).toList();
         String building = "";
         int left = 0;
         WorkshopPayloads.Pad pad = new WorkshopPayloads.Pad(Optional.ofNullable(on).filter(v -> town.equals(v.town())).map(net.minecraft.world.entity.Entity::getUUID),
-                Pads.blocked(level, pos, null).map(Component::getString).orElse(""), Pads.inChests(level, pos), Pads.stock(p, town));
+                Pads.blocked(level, pos, null).map(Component::getString).orElse(""), Pads.inChests(level, pos), Pads.stock(p, town), Benches.other(p, pos).orElse(""));
         if (p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be && be.building().isPresent()) {
             building = be.building().get().name();
             left = (int) Math.min(Integer.MAX_VALUE, be.remaining(p.level().getGameTime()));
@@ -315,8 +318,8 @@ public final class Vehicles {
         List<Far> all = new ArrayList<>();
         VehicleSavedData.get(level.getServer()).fleet(town).forEach((id, name) -> {
             VehicleEntity v = find(level.getServer(), town, id);
-            all.add(v == null ? new Far(new WorkshopPayloads.Mine(id, name, "", VehicleSavedData.get(level.getServer()).tow(id).isPresent() ? WorkshopPayloads.Can.TOWED : WorkshopPayloads.Can.AWAY), Double.MAX_VALUE)
-                    : new Far(new WorkshopPayloads.Mine(id, v.design().name(), v.design().encode(), can(level, workshop, v)), v.level() == level ? v.distanceToSqr(workshop.getCenter()) : Double.MAX_VALUE));
+            all.add(v == null ? new Far(new WorkshopPayloads.Mine(id, name, "", VehicleSavedData.get(level.getServer()).tow(id).isPresent() ? WorkshopPayloads.Can.TOWED : WorkshopPayloads.Can.AWAY, 0), Double.MAX_VALUE)
+                    : new Far(new WorkshopPayloads.Mine(id, v.design().name(), v.design().encode(), can(level, workshop, v), v.plate().built()), v.level() == level ? v.distanceToSqr(workshop.getCenter()) : Double.MAX_VALUE));
         });
         return all.stream().sorted(java.util.Comparator.comparing((Far f) -> f.mine().can()).thenComparingDouble(Far::away).thenComparing(f -> f.mine().name()))
                 .limit(WorkshopPayloads.Mine.MOST).map(Far::mine).toList();
@@ -395,6 +398,24 @@ public final class Vehicles {
         UUID town = t.id();
         if (action == WorkshopPayloads.Action.DELETE || action == WorkshopPayloads.Action.LOCK) {
             if (which != null) dev.primordia.neoforge.network.Net.send(p, view(p, pos, action == WorkshopPayloads.Action.LOCK ? lock(p, t, which) : delete(p, t, which)));
+            return;
+        }
+        if (action == WorkshopPayloads.Action.FORGET) {
+            boolean had = which != null && VehicleSavedData.get(p.server).found(town, which).isPresent();
+            dev.primordia.neoforge.network.Net.send(p, view(p, pos, Notify.text(had ? "civ.vehicles.forgotten" : "civ.vehicles.design_gone").getString()));
+            return;
+        }
+        if (action == WorkshopPayloads.Action.EDIT) {
+            Benches.work(p, pos, encoded);
+            return;
+        }
+        if (action == WorkshopPayloads.Action.LEAVE) {
+            Benches.leave(p, pos);
+            return;
+        }
+        Optional<String> worker = Benches.other(p, pos);
+        if (worker.isPresent() && (action == WorkshopPayloads.Action.BUILD || action == WorkshopPayloads.Action.REFIT || action == WorkshopPayloads.Action.SELL || action == WorkshopPayloads.Action.TOW)) {
+            Notify.bar(p, Notify.text("civ.vehicles.worker", worker.get()).withStyle(ChatFormatting.YELLOW));
             return;
         }
         if (action == WorkshopPayloads.Action.TOW) {

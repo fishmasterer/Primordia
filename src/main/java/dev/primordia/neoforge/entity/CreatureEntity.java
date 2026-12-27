@@ -449,8 +449,22 @@ public class CreatureEntity extends TamableAnimal {
     /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
     public void showWeapon(@Nullable dev.primordia.core.weapon.Weapon w) {
         weapon = Optional.ofNullable(w);
-        String design = w == null ? "" : w.design().code();
+        String design = w == null ? kinDesign : w.design().code();
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
+    }
+
+    /** The look of the weapon its tribe's Armoury gave it, a design's code or ""; set again at each look at its job. */
+    private String kinDesign = "";
+
+    public void setKinDesign(String design) {
+        if (design.equals(kinDesign)) return;
+        kinDesign = design;
+        showWeapon(weapon.orElse(null));
+    }
+
+    /** Stops it where it stands, open, for {@code ticks}. A longer stun it is already in runs its course. */
+    public void stunned(int ticks) {
+        if (!isDowned() && combat.stunLeft() < ticks) combat.stun(ticks);
     }
 
     /** Whose copy this is, for one that only stands in for it in a fight, and the player the original belongs to. */
@@ -1136,7 +1150,7 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());
         setBase(Attributes.FOLLOW_RANGE, s.perception());
-        setBase(Attributes.JUMP_STRENGTH, s.jump());
+        setBase(Attributes.JUMP_STRENGTH, CompanionRules.creatureJump(s.jump()));
         var rank = rank();
         // Nether natives start at the alpha floor: the Nether is for a body that has been rebuilt once or twice.
         if (heatproof && rank == dev.primordia.core.progress.StageGoals.Rank.NORMAL && !isTame()) {
@@ -2578,7 +2592,10 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source) {
-        return !has(Abilities.GLIDE) && super.causeFallDamage(distance, multiplier, source);
+        if (has(Abilities.GLIDE)) return false;
+        // Measured here, not as an attribute: a planet's low gravity makes every jump higher.
+        double forgiven = CompanionRules.fallForgiven(getAttributeValue(Attributes.JUMP_STRENGTH) + getJumpBoostPower(), getGravity());
+        return super.causeFallDamage((float) Math.max(0, distance - forgiven), multiplier, source);
     }
 
     // ---- orders (M4) -------------------------------------------------------------------------------------
@@ -3164,8 +3181,13 @@ public class CreatureEntity extends TamableAnimal {
         setHealth(getMaxHealth() * dev.primordia.core.nest.Recovery.WAKES_AT);
     }
 
+    /** One that is down is carried: it doesn't steer the healer under it, which would stop the healer's own walk. */
+    @Override
+    public boolean canControlVehicle() { return !isDowned() && super.canControlVehicle(); }
+
     /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
     public void getUp(float healthShare) {
+        if (getVehicle() instanceof CreatureEntity) stopRiding(); // a healer was carrying it
         clearOut();
         entityData.set(DOWNED, false);
         downedTicks = 0;

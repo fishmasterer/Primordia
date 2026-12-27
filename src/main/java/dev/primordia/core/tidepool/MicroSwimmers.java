@@ -321,6 +321,18 @@ public final class MicroSwimmers {
         return Kind.GRAZER;
     }
 
+    /** Growth steps with calm water: below this, at most {@link #CALM_MAX} Needlemaw and as many Driftjaws are near. */
+    public static final int CALM_BELOW = 2, CALM_MAX = 1;
+
+    /**
+     * What a rolled kind becomes in the water of a Spawnling at this step, with {@code near} of that kind there
+     * already: a Needlemaw or Driftjaw too many for a hatchling's calm water turns into Glimmerfry.
+     */
+    public static Kind calmed(Kind rolled, int spawnlingStep, long near) {
+        boolean hunter = rolled == Kind.HUNTER || rolled == Kind.DRIFTJAW;
+        return hunter && spawnlingStep < CALM_BELOW && near >= CALM_MAX ? Kind.GRAZER : rolled;
+    }
+
     /** How many of a kind spawn together: Glimmerfry in schools, everything else alone. */
     public static int groupSize(Kind kind, RandomGenerator rng) {
         return kind.mind().flocks() ? 1 + rng.nextInt(SCHOOL_MAX) : 1;

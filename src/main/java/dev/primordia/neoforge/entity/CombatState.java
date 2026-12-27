@@ -198,6 +198,9 @@ final class CombatState {
         set(Phase.STUNNED, ticks);
     }
 
+    /** Ticks it still stands stunned, 0 when it doesn't. */
+    int stunLeft() { return phase == Phase.STUNNED ? left : 0; }
+
     /** Drops whatever move is running, with no recovery (the creature was tamed, calmed or downed). */
     void cancel() {
         if (phase != Phase.NONE) set(Phase.NONE, 0);

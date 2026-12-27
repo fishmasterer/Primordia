@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.OutfitRules;
 import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.RivalTribe;
@@ -56,11 +57,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Spore's tribe tools on the server (brief T-a): the three weapon racks and who they arm, the Chief's Staff, the Alarm
- * Drum and Show. The racks are huts ({@code HutKind.RACK_*}) raised by builders like any other; what each arms is set by
- * the chief using one with an empty hand. Their settings live in {@link TribeGear}, saved with the tribe's work.
+ * Spore's tribe tools on the server (brief T-a): the Armoury and which job takes which of its weapons, the Chief's Staff,
+ * the Alarm Drum and Show. The Armoury is a hut raised by builders like any other; the chief uses it with an empty hand to
+ * hang a design or change the picks. The settings live in {@link TribeGear}, saved with the tribe's work.
  *
- * <p>Multiplayer: only those who may command the tribe set a rack or raise the staff; any player of the tribe's side may
+ * <p>Multiplayer: only those who may command the tribe use the Armoury or raise the staff; any player of the tribe's side may
  * strike its drum. Show is worked out here on the server and sent with the Totem screen; it never touches PvP damage.
  */
 public final class TribeTools {
@@ -121,29 +122,11 @@ public final class TribeTools {
         return out;
     }
 
-    /** Where each weapon the tribe owns is stocked: its rack, or for a free spear the Watch Post (else the Totem). */
-    public static Map<Weapon, BlockPos> racks(MinecraftServer server, Tribe t, TribeWork w) {
-        Map<Weapon, BlockPos> out = new java.util.EnumMap<>(Weapon.class);
-        var board = WorkData.get(server).board();
-        BlockPos post = null;
-        for (HutPlan h : w.huts()) {
-            if (!h.done()) continue;
-            var o = board.get(h.order());
-            if (o.isEmpty()) continue;
-            BlockPos at = new BlockPos(o.get().x(), o.get().y(), o.get().z());
-            Weapon.ofRack(h.kind()).ifPresent(wp -> out.put(wp, at));
-            if (h.kind() == dev.primordia.core.tribe.HutKind.WATCH_POST && post == null) post = at;
-        }
-        if (w.gear().freeSpear() && !out.containsKey(Weapon.SPEAR)) out.put(Weapon.SPEAR, post != null ? post : Tribes.totemPos(t));
-        for (Weapon free : dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id())) out.putIfAbsent(free, Tribes.totemPos(t)); // from an old armoury
+    /** The weapons the tribe owns: its Armoury's or old racks', and those an old camp's armoury gave it. */
+    public static java.util.EnumSet<Weapon> owns(MinecraftServer server, Tribe t) {
+        var out = TribeRoles.work(server, t).weapons();
+        out.addAll(dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id()));
         return out;
-    }
-
-    /** The weapon a member takes now ({@link TribeGear#weaponFor}), by how far each rack stands from it. */
-    public static Optional<Weapon> weaponFor(CreatureEntity c, String role, TribeGear gear, Map<Weapon, BlockPos> racks) {
-        Map<Weapon, Double> d = new java.util.EnumMap<>(Weapon.class);
-        racks.forEach((w, at) -> d.put(w, c.blockPosition().distSqr(at)));
-        return gear.weaponFor(role, d);
     }
 
     /** The weapon a member holds, read from the tool it shows. */
@@ -170,9 +153,7 @@ public final class TribeTools {
     /** The tribe's Show (brief T6): racks and stands, members, its members' average outfit points, the staff. */
     public static double show(MinecraftServer server, Tribe t) {
         TribeWork w = TribeRoles.work(server, t);
-        var weapons = w.weapons();
-        weapons.addAll(dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id())); // racks from an old armoury
-        int tools = weapons.size() + stands(w);
+        int tools = owns(server, t).size() + stands(w);
         ServerLevel level = Tribes.levelOf(server, t);
         double points = 0;
         int dressed = 0;
@@ -187,7 +168,7 @@ public final class TribeTools {
                 + (dev.primordia.neoforge.home.HomeGreatBone.has(server, t.id()) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_SHOW : 0); // a Great Bone at the Totem
     }
 
-    /** Instrument stands the tribe has built (brief T2). */
+    /** Instruments the tribe can play. */
     static int stands(TribeWork w) {
         return w.stands().size();
     }
@@ -214,24 +195,69 @@ public final class TribeTools {
         Optional<Tribe> t = tribeAt(p.server, level, pos);
         if (t.isEmpty() || !TribeRoles.mayCommand(p, t.get())) return;
         Optional<HutPlan> h = TribeHuts.hutAt(p.server, t.get(), level, pos);
-        if (h.isEmpty() || !h.get().kind().rack()) return;
+        if (h.isEmpty() || !h.get().done() || h.get().kind() != dev.primordia.core.tribe.HutKind.ARMOURY && !h.get().kind().rack()) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
-        Weapon w = Weapon.ofRack(h.get().kind()).orElseThrow();
-        cycleArms(p.server, t.get(), w).ifPresent(a -> {
-            Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.rack_arms." + a.id(), h.get().kind().title());
+        if (h.get().kind() == dev.primordia.core.tribe.HutKind.ARMOURY && hang(p, t.get())) {
+            level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
+            return;
+        }
+        nextPicks(p.server, t.get()).ifPresent(g -> {
+            Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.picks", name(g.pick(Roles.HUNTER)), name(g.pick(Roles.GUARD)));
             level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.BLOCKS, 0.8f, 1.0f);
         });
     }
 
-    /** The next setting for whom a rack arms: anyone, hunters, guards. Returns the new one. */
-    public static Optional<TribeGear.Arms> cycleArms(MinecraftServer server, Tribe t, Weapon w) {
-        TribeWorkData data = TribeWorkData.get(server);
-        TribeWork work = data.of(t);
-        TribeGear.Arms next = work.gear().armsOf(w).next();
-        data.put(work.withGear(work.gear().withArms(w, next)));
-        TribeRoles.recheck(server, t);
+    private static net.minecraft.network.chat.Component name(Weapon w) {
+        return Notify.text("tribe.tools.weapon." + w.id());
+    }
+
+    /**
+     * The chief hangs the design of the claws they wear: kin who carry its kind get its look and half its strength
+     * ({@link dev.primordia.core.tribe.KinBlows#designAttack}). The weapon stays theirs. Returns false with nothing new to hang.
+     */
+    public static boolean hang(ServerPlayer p, Tribe t) {
+        Optional<dev.primordia.core.weapon.Design> d = dev.primordia.neoforge.weapon.Weapons.worn(p).stream().map(dev.primordia.core.weapon.Weapon::design)
+                .filter(x -> x.family() == dev.primordia.core.weapon.Piece.Family.CLAW).findFirst();
+        if (d.isEmpty() || !TribeRoles.mayCommand(p, t)) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        TribeWork w = data.of(t);
+        TribeGear g = w.gear().withDesign(d.get());
+        if (g.equals(w.gear())) return false;
+        data.put(w.withGear(g));
+        TribeRoles.recheck(p.server, t);
+        Weapon kind = dev.primordia.core.tribe.KinBlows.kindOf(d.get());
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.hung", name(kind), Math.round(dev.primordia.core.tribe.KinBlows.designAttack(d) * 100));
+        return true;
+    }
+
+    /** Picks the weapon a job takes, or the next one the tribe owns when it doesn't own that. */
+    public static boolean pick(ServerPlayer p, Tribe t, String role, Weapon weapon) {
+        if (!TribeRoles.mayCommand(p, t) || !TribeCombatRules.fighter(role)) return false;
+        var owns = owns(p.server, t);
+        if (owns.isEmpty()) return false;
+        Weapon[] all = Weapon.values();
+        while (!owns.contains(weapon)) weapon = all[(weapon.ordinal() + 1) % all.length];
+        put(p.server, t, TribeRoles.work(p.server, t).gear().withPick(role, weapon));
+        return true;
+    }
+
+    /** The next pair of picks for hunters and guards, out of the weapons the tribe owns. Returns the gear after it. */
+    public static Optional<TribeGear> nextPicks(MinecraftServer server, Tribe t) {
+        List<Weapon> own = List.copyOf(owns(server, t));
+        if (own.isEmpty()) return Optional.empty();
+        TribeGear g = TribeRoles.work(server, t).gear();
+        int n = own.size(), at = Math.max(0, own.indexOf(g.pick(Roles.HUNTER))) * n + Math.max(0, own.indexOf(g.pick(Roles.GUARD)));
+        at = (at + 1) % (n * n);
+        TribeGear next = g.withPick(Roles.HUNTER, own.get(at / n)).withPick(Roles.GUARD, own.get(at % n));
+        put(server, t, next);
         return Optional.of(next);
+    }
+
+    private static void put(MinecraftServer server, Tribe t, TribeGear g) {
+        TribeWorkData data = TribeWorkData.get(server);
+        data.put(data.of(t).withGear(g));
+        TribeRoles.recheck(server, t);
     }
 
     /** The chief raises the staff at the Totem: the whole tribe has it from now on. The item is kept for demands. */
@@ -494,6 +520,7 @@ public final class TribeTools {
     /** The goals a tribe member gets for its weapon. */
     static void addGoals(CreatureEntity c, net.minecraft.world.entity.ai.goal.GoalSelector goals) {
         goals.addGoal(2, new ThrowGoal(c));
+        goals.addGoal(1, new KinFight.BraceGoal(c));
         goals.addGoal(TribeGoals.ROLE_PRIORITY, new ChopGoal(c));
     }
 }

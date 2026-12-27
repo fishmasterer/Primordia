@@ -86,7 +86,7 @@ public final class TribeCampGameTests {
     }
 
     /**
-     * A fisher finds a pond (3 by 3, 2 deep), fishes it out and brings the catch to the store. The spot holds a day's
+     * A gatherer with nothing ripe about finds a pond (3 by 3, 2 deep), fishes it out and brings the catch to the store. The spot holds a day's
      * catch, so with all but one catch already taken it soon runs dry and the fisher goes home with what it has.
      */
     @GameTest(template = "floor", batch = "tribe_camp", timeoutTicks = 900)
@@ -109,15 +109,17 @@ public final class TribeCampGameTests {
         kin.get(0).teleportTo(helper.absolutePos(new BlockPos(1, 1, 4)).getX() + 0.5, helper.absolutePos(new BlockPos(1, 1, 4)).getY(), helper.absolutePos(new BlockPos(1, 1, 4)).getZ() + 0.5);
         targets(helper, t, JobCatalogue.FISHER, 1);
         TribeRoles.recheck(server, t);
-        helper.assertTrue(TribeRoles.roleOf(now(helper, t), kin.get(0).getUUID()).equals(JobCatalogue.FISHER), "The Larder opens the Fisher's seat");
-        helper.assertTrue(kin.get(0).tribeTool().equals("tribe_fishing_spear"), "and the Larder stocks its spear: " + kin.get(0).tribeTool());
+        helper.assertTrue(TribeRoles.roleOf(now(helper, t), kin.get(0).getUUID()).equals(dev.primordia.core.sim.Roles.GATHERER), "A tribe's fisher is a gatherer now");
+        boolean[] spear = new boolean[1];
         var first = Fishers.forTestsFind(kin.get(0), now(helper, t));
         helper.assertTrue(first.isPresent() && first.get().equals(middle), "The fisher picks the pond beside it: " + first.map(helper::relativePos) + " from " + helper.relativeVec(kin.get(0).position()));
+        helper.onEachTick(() -> spear[0] |= kin.get(0).tribeTool().equals("tribe_fishing_spear"));
         helper.succeedWhen(() -> {
             helper.assertTrue(Fishers.left(helper.getLevel(), middle) == 0, "The pond is fished out for today: " + Fishers.left(helper.getLevel(), middle)
                     + " left; the fisher at " + helper.relativeVec(kin.get(0).position()) + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
             helper.assertTrue(now(helper, t).food() > 0, "The catch reached the store: fisher at " + helper.relativeVec(kin.get(0).position())
                     + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
+            helper.assertTrue(spear[0], "It held the fishing spear while it fished");
             TribeSavedData.get(server).remove(t.id());
         });
     }
@@ -260,9 +262,9 @@ public final class TribeCampGameTests {
         helper.succeed();
     }
 
-    /** With Auto on, a Larder and water in reach, the tribe puts a member on fishing by itself. */
+    /** With Auto on, a Larder and water in reach, a tribe sets no fisher apart: its gatherers fish. A pin from before becomes theirs. */
     @GameTest(template = "floor", batch = "tribe_extras")
-    public static void autoSetsAFisher(GameTestHelper helper) {
+    public static void autoLeavesFishingToGatherers(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, UUID.randomUUID(), 5, 100, kin);
@@ -271,10 +273,12 @@ public final class TribeCampGameTests {
         TribeWorkData d = TribeWorkData.get(server);
         d.put(d.of(t).withAuto(true).withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.LARDER, new UUID(4, 4), true, false)));
         helper.assertTrue(Fishers.spotsInReach(helper.getLevel(), t) >= 1, "The pond counts as a spot in reach");
-        TribeRoles.recheck(server, t);
-        helper.assertTrue(d.of(t).targets().getOrDefault(JobCatalogue.FISHER, 0) == 1, "Auto asks for one fisher: " + d.of(t).targets());
-        long fishers = now(helper, t).members().stream().filter(m -> m.role().equals(JobCatalogue.FISHER)).count();
-        helper.assertTrue(fishers == 1, "and one member fishes: " + fishers);
+        d.put(d.of(t).withPin(kin.get(1).getUUID(), JobCatalogue.FISHER));
+        TribeSavedData.get(server).put(now(helper, t).withRole(kin.get(0).getUUID(), JobCatalogue.FISHER));
+        TribeRoles.recheck(server, now(helper, t));
+        helper.assertTrue(d.of(t).targets().getOrDefault(JobCatalogue.FISHER, 0) == 0, "Auto asks for no fisher: " + d.of(t).targets());
+        helper.assertTrue(now(helper, t).members().stream().noneMatch(m -> dev.primordia.core.job.JobFold.INTO.containsKey(m.role())), "nobody holds a job the tribe lost: " + now(helper, t).members());
+        helper.assertTrue(d.of(t).pins().get(kin.get(1).getUUID()).equals(dev.primordia.core.sim.Roles.GATHERER), "the pinned fisher is a pinned gatherer: " + d.of(t).pins());
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
     }

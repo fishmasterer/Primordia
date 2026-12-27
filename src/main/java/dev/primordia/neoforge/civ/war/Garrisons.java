@@ -411,6 +411,7 @@ public final class Garrisons {
         });
         Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), RivalCities.members(server, t));
         Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, jail));
+        payHeld(server, t);
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
         dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
         Armies.dawn(server, t, s -> pay(server, t, SquadRules.healed(s, day), unpaid, left));
@@ -418,6 +419,18 @@ public final class Garrisons {
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
         prune(server);
+        DawnRaids.dawn(server, t);
+    }
+
+    /** The town's fund pays the garrisons of the cities it holds too. */
+    public static void payHeld(MinecraftServer server, Town t) {
+        HeldCities.dawn(server, t, (s, went) -> {
+            int[] without = {0}, gone = {0};
+            Squad after = pay(server, t, s, without, gone);
+            went[0] += without[0];
+            went[1] += gone[0];
+            return after;
+        });
     }
 
     /** A stack after its wage was asked of the town's fund: paid, or a day longer without, when some may leave. */
@@ -474,15 +487,32 @@ public final class Garrisons {
     static boolean unseen(MinecraftServer server, Town t, int raiders) {
         Defence d = defence(server, t);
         boolean won = SquadRules.holdsUnseen(d.strength(), raiders);
+        unseen(server, t, d.strength(), raiders);
+        return won;
+    }
+
+    /** Has the garrison learn from a fight nobody sees, each stack by its share of {@code strength}, and picks who falls in it. */
+    private static void unseen(MinecraftServer server, Town t, double strength, int raiders) {
         long day = day(server, t.id());
         List<UUID> fit = new ArrayList<>();
         for (Squad s : of(server, t.id()).roster().stacks()) {
             fit.addAll(Collections.nCopies(s.fit(day), s.id()));
-            if (d.strength() > 0) learnt(t.id(), s.id(), SquadRules.lessonUnseen(s.rank().tier(), d.strength(), raiders) * SquadRules.strength(s, day) / d.strength());
+            if (strength > 0) learnt(t.id(), s.id(), SquadRules.lessonUnseen(s.rank().tier(), strength, raiders) * SquadRules.strength(s, day) / strength);
         }
         Collections.shuffle(fit, new Random(server.overworld().getRandom().nextLong()));
-        for (UUID stack : fit.subList(0, SquadRules.fallenUnseen(d.strength(), raiders, fit.size()))) Muster.fell(t.id(), UUID.randomUUID(), stack);
-        return won;
+        for (UUID stack : fit.subList(0, SquadRules.fallenUnseen(strength, raiders, fit.size()))) Muster.fell(t.id(), UUID.randomUUID(), stack);
+    }
+
+    /** What a town's garrison could go out with: the strength of those at home who can fight, in Guards. */
+    public static double strength(MinecraftServer server, UUID town) {
+        return SquadRules.strength(of(server, town).roster().stacks(), day(server, town));
+    }
+
+    /** The garrison goes out against foes of this strength, in Guards, where nobody sees it: it learns, and some are hurt or lost. */
+    static void raid(MinecraftServer server, Town t, double foes) {
+        double ours = strength(server, t.id());
+        unseen(server, t, ours, (int) Math.round(foes * 2)); // two raiders to a Guard, as in a raid on the town
+        settle(server, t, ours >= foes, SquadRules.worth(ours, foes));
     }
 
     private static void settle(MinecraftServer server, Town t, boolean won, double worth) {

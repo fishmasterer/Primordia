@@ -34,7 +34,7 @@ At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
 
 - **It hires.** Each of its voices gives it one recruit (`A_VOICE`), the least trained first, while there is room. So a city gets 4 a dawn
   and a village 2. They are the same people a player could have hired there that day (`docs/squads.md`), so a city that has bled has fewer to offer.
-  Nobody joins on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
+  Nobody joins while it has less than a day's food in store, so a city that is robbed stays weak, nor on the day it lost a raid or a siege, nor the next (`SHAKEN`). In a city a town holds, each voice's first place is left for the holder.
 - **It trains.** Those at home drill 100 experience a day until they have the rank the city trains to (`Garrisons.rank`): Levies in a village,
   Guards from level 2, the first eight Veterans from level 4. A Martial city is one rank better, but only one of level 5 has Elites. A Levy is a Guard in
   3 dawns, and a Guard a Veteran in about 6.
@@ -42,6 +42,19 @@ At dawn (`Garrisons.dawn`, `neoforge/civ/war/CityTroops`):
 
 A new city is founded with all its places filled (`RivalCity.mustered`). The hurt serve again after 2 days, or the next day after a siege. Captives sold to their own
 city join its garrison again. What a choice after a win does to Order belongs in the holder's standing progress, as a lean does. Clamp a lean when it is written.
+
+### The garrison of a city you hold
+
+Rules: `core/civ/war/HeldRules`; world side: `neoforge/civ/war/HeldCities`. Open the Party screen in the city to see it.
+
+- **It is yours.** Leaders and stewards move troops between it and their party. It is the garrison that defends the city.
+- **Wages** come from the town's fund at the town's own dawn, as for the troops at home. Without pay for 2 days they leave. A town that
+  held a city before garrisons were paid, or that a city has just joined of its own will, is told a day ahead what it will cost. The city's own stores feed them.
+- **Wage limit.** 200 a day for each level of the city, before the money scale, in steps of 50 up to 5000. Once the city has a governor, which is
+  after its unrest, it hires one troop a dawn from each voice while the wages stay within the limit. The limit only stops hiring: nobody is sent away for it.
+- **Rebellion.** A city whose loyalty is too low doesn't rebel while one troop for every 6 citizens can fight there.
+
+The limit and what became of the city are kept in the holder's standing progress under `held`, so they needed no save change.
 
 ## Voices
 
