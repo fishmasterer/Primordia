@@ -282,6 +282,13 @@ public class EditorScreen extends Screen {
         var leave = button("editor.leave", this::onClose).at(x, y);
         addRenderableWidget(leave);
         x += leave.getWidth() + 2;
+        if (!pen && paintSlot < 0 && mayShape()) {
+            var shape = button("editor.weapon", this::shape).at(x, y);
+            shape.active = dev.primordia.core.look.WeaponLook.arms(draft, PartDataLoader.INSTANCE) >= 0;
+            shape.tip(Tidepool.tr(shape.active ? "editor.weapon.tip" : "editor.weapon.arms"));
+            addRenderableWidget(shape);
+            x += shape.getWidth() + 2;
+        }
         if (!pen && paintSlot < 0) addRenderableWidget(Hide.button("?", () -> { showHints = !hintsShown(); hintsByThemselves = false; hintsSeen = true; rebuildWidgets(); })
                 .on(() -> hintsShown() || !hintsSeen).at(x, y).wide(14).tip(Tidepool.tr("editor.hints.tip")));
 
@@ -388,7 +395,31 @@ public class EditorScreen extends Screen {
         stage = null;
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
-        if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+        if (minecraft != null && target == minecraft.player && !shaping) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
+    }
+
+    /** Off to shape a weapon and back: the editor is still open as far as anyone else can tell. */
+    private boolean shaping;
+
+    private void shape() {
+        shaping = true;
+        minecraft.setScreen(new ShapeScreen(this, target, draft));
+    }
+
+    /** Development screenshots. */
+    public void forTestsShape() { shape(); }
+
+    /** Back from there, with the draft as it was. */
+    EditorScreen again() {
+        shaping = false;
+        stash = null;
+        return this;
+    }
+
+    /** Whether this body may wear a weapon: the player's own or a companion's, once they have a tribe. */
+    private boolean mayShape() {
+        return dev.primordia.neoforge.client.ClientWeapons.openTier() > 0 && !making() && !swimEditor()
+                && (target == minecraft.player || target instanceof CreatureEntity c && c.isOwnedBy(minecraft.player));
     }
 
     /** True when the draft differs from the saved body, so closing would lose work. */
@@ -2138,7 +2169,7 @@ public class EditorScreen extends Screen {
      */
     private dev.primordia.neoforge.client.look.CreatureLooks.Entry washed(Genome shown, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, List<OrientedBox> boxes) {
         if (look.look() == null || stage == null) return look;
-        var skin = look.look().atlas();
+        var skin = look.skin() == null ? look.look().atlas() : look.skin().atlas();
         long now = Util.getMillis();
         if (wore != null && wore != shown && !wore.paint().equals(shown.paint())) {
             boolean same = GenomeEdits.withPaint(wore, shown.paint()).parts().equals(shown.parts()) && wore.segments().equals(shown.segments())

@@ -492,8 +492,9 @@ def kit_home_strider():
 SHAG = ["bbsbbsbbsbbsbb", "bsbbsbbkbsbbsb", "sb.bs.bsb.sb.s", "k..s..k.s..k.."]
 
 
-def skull(k, at, size=(7, 6, 6), eye=None, top=False):
-    """The head every home body ends in: a rounded skull, the place its mouth part goes, and its eyes."""
+def skull(k, at, size=(7, 6, 6), eye=None, top=False, ahead=False):
+    """The head every home body ends in: a rounded skull, the place its mouth part goes, and its eyes (one place a side:
+    `ahead` turns them to look forward)."""
     g = k.group("head", at)
     w, h, d = size
     bean(k, g, (-w / 2, -h / 2, -d / 2), size)
@@ -501,7 +502,7 @@ def skull(k, at, size=(7, 6, 6), eye=None, top=False):
     if top:
         k.eye((w / 2 - 1.5, h / 2 + 1.05, -1), rot=(-90, 0, 0))
     else:
-        k.eye(eye or (w / 2 + 1.05, 0.5, -0.5), rot=(0, -90, 0))
+        k.eye(eye or (w / 2 + 1.05, 0.5, -0.5), rot=None if ahead else (0, -90, 0))
     return g
 
 
@@ -566,8 +567,7 @@ def kit_home_ape():
     k.box(g, (-5, 7, -3), (10, 1, 5))
     g = k.group("neck", (0, 9, -8.5))
     k.box(g, (-4, -4, -2.5), (8, 8, 5))
-    g = skull(k, (0, 9, -12), (8, 7, 6), eye=(2, 1, -4.05))
-    k.eye((2, 1, -4.05))                                                 # eyes that look forward
+    g = skull(k, (0, 9, -12), (8, 7, 6), eye=(2, 1, -4.05), ahead=True)
     k.box(g, (-4.5, 2, -4.5), (9, 2, 2), "mark")                         # a heavy brow
     k.box(g, (-1.5, 4.5, -2), (3, 2, 5))                                 # a crest of hair
     ears(k, g, (4.5, 0, 1), (2, 3), tilt=80)
@@ -637,8 +637,7 @@ def kit_home_walker():
     bean(k, g, (-5, -4.5, -3), (10, 9, 6))                               # shoulders
     g = k.group("neck", (0, 14, -5))
     k.box(g, (-2, -3, -2), (4, 6, 4))
-    g = skull(k, (0, 17, -7), (7, 7, 6), eye=(2, 0.5, -4.05))
-    k.eye((2, 0.5, -4.05))
+    g = skull(k, (0, 17, -7), (7, 7, 6), eye=(2, 0.5, -4.05), ahead=True)
     k.box(g, (-4, 1.5, -4.5), (8, 2, 2), "mark")                         # a brow
     k.box(g, (-3, 4.5, -2.5), (6, 1, 5))                                 # a cap of hair
     k.plane(g, (0, -2, 3.1), (0, 5, 2), ["bs", "bb", "sb", "b.", "s."], PL)
@@ -701,8 +700,7 @@ def kit_home_otter():
     bean(k, g, (-4, -3.5, -5.5), (8, 7, 11), ends=False)
     g = k.group("neck", (0, 4, -12))
     k.box(g, (-3.5, -3, -2.5), (7, 6, 5))
-    g = skull(k, (0, 4.5, -16), (7, 5, 6), eye=(2, 1, -4.05))
-    k.eye((2, 1, -4.05))
+    g = skull(k, (0, 4.5, -16), (7, 5, 6), eye=(2, 1, -4.05), ahead=True)
     for s in (1, -1):
         k.plane(g, (s * 4.6, -3, -4), (0, 3, 4), ["h.h.", ".h.h", "h..."], PL)   # whiskers
     ears(k, g, (3, 2.5, 1.5), (2, 2), tilt=40)

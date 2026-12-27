@@ -48,8 +48,11 @@ final class PartMoves {
 
     boolean ready(Kind k) {
         Long at = lastUsed.get(k);
-        return at == null || c.level().getGameTime() - at >= MoveRules.PART_MOVE_COOLDOWN;
+        return at == null || c.level().getGameTime() - at >= dev.primordia.core.companion.ApexMoves.cooldown(k);
     }
+
+    /** Sets {@code k} recharging as if it had just been made. */
+    void spend(Kind k) { lastUsed.put(k, c.level().getGameTime()); }
 
     /** Starts a part move's tell; the strike lands on whatever is in its shape when the tell ends. */
     void start(Kind k, LivingEntity at) {
@@ -162,6 +165,7 @@ final class PartMoves {
             quake();
             return;
         }
+        if (c.brain().kit().strikes(k)) return;
         area(k);
         if (k == Kind.DOUBLE_SWIPE && !c.combat().parried()) { // a parry ends it there
             secondSwipe = MoveRules.SWIPE_GAP_TICKS + 1; // counted down from this tick on; the combat state waits in its strike phase for the second
@@ -202,7 +206,10 @@ final class PartMoves {
     }
 
     /** Hits everything hostile inside the move's shape. */
-    java.util.List<LivingEntity> area(Kind k) {
+    java.util.List<LivingEntity> area(Kind k) { return area(k, e -> false); }
+
+    /** The same, but for whoever is {@code spared}. */
+    java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) {
         var hit = new java.util.ArrayList<LivingEntity>();
         var shape = MoveRules.shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
@@ -211,6 +218,7 @@ final class PartMoves {
         boolean any = false;
         var source = Stuns.blow(c.damageSources().mobAttack(c), k);
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1), this::isFoe)) {
+            if (spared.test(e)) continue;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if (k == Kind.STOMP && ringTo(dx, dz) < 1) continue; // behind a ridge or a pillar
@@ -243,7 +251,7 @@ final class PartMoves {
             case CRUNCH, BREAK_CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
             case GORE_SWEEP, HAMMER -> c.playSound(PrimordiaSounds.SWING.get(), 1.0f, 0.8f);
             case DOUBLE_SWIPE, CLEAVE, STUN_JAB, STUN_SWEEP -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, 1.1f);
-            case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.85f);
+            case TAIL_SLAM, WHIRL -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.85f);
             case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
             case QUAKE -> c.playSound(PrimordiaSounds.STOMP.get(), 1.4f, 0.7f);
             default -> {}

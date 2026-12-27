@@ -6,7 +6,7 @@ import java.util.List;
 public final class PartyRules {
     private PartyRules() {}
 
-    /** The most squads in one party. */
+    /** The most squads a rival city sends out together. */
     public static final int MOST = 3;
     /** Its place moves this often, in ticks. */
     public static final int STEP = 40;
@@ -24,6 +24,14 @@ public final class PartyRules {
     /** How fast these go together, a plain troop's walk being 1: as fast as the slowest of them. */
     public static double pace(List<Squad> squads) {
         return squads.stream().filter(s -> s.size() > 0).mapToDouble(s -> s.troop().map(t -> t.role().speed()).orElse(1.0)).min().orElse(1);
+    }
+
+    /** What a pace is called. */
+    public enum Gait { SLOW, STEADY, FAST }
+
+    public static Gait gait(List<Squad> squads) {
+        double pace = pace(squads);
+        return pace < 0.95 ? Gait.SLOW : pace <= 1.1 ? Gait.STEADY : Gait.FAST;
     }
 
     /** Where it is after one step towards a place, stopping {@code short} of it. */

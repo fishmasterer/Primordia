@@ -58,6 +58,7 @@ public final class BattleBodiesClient {
         if (c == null) return null;
         c.setId(b.id());
         c.lieStill();
+        if (level.getEntity(b.id()) instanceof CreatureEntity was) c.fallsAs(was); // it went down just now, in sight
         c.getEntityData().assignValues(b.looks().packedItems());
         var scale = c.getAttribute(Attributes.SCALE);
         if (scale != null) scale.setBaseValue(b.scale());

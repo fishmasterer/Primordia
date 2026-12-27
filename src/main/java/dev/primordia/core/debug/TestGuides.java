@@ -34,9 +34,9 @@ public final class TestGuides {
         }
     }
 
-    private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    private static final String TRIBE = "Your tribe", TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0";
 
     private static Step step(String action, String expect) { return new Step(action, expect); }
 
@@ -49,6 +49,14 @@ public final class TestGuides {
             STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
 
     public static final List<Guide> ALL = List.of(
+            new Guide("claws", "Shaping weapons", TRIBE, "0.41.0", "Weapons for your arms, made of four pieces in the editor.",
+                    "A tribe, a body with arms, materials for two weapons, and two won ones. You stand at a Nest.",
+                    List.of(step("Open the editor at the Nest and press Shape weapon. Pick a blade, a knuckle, a bone and a spur.", "The weapon changes as you pick, and each number says what it was."),
+                            step("Press Try it, and put diamond on the post.", "Your creature hits the post. Pierce loses less to armour than Cut."),
+                            step("Press Make, then Make it, then Wear it.", "It says how well it came out. Your arms have the weapon in the world too, and your plain blows hit harder with an empty hand."),
+                            step("Press a dark piece of tier II. Then open Yours and take a weapon apart.", "The piece says how much of it you know. The weapon is gone, some materials come back, and its pieces fill in."),
+                            step("Beat a raid on your tribe, or a rival chief for the first time.", "A message says you won a weapon. It is under Yours.")),
+                    List.of(new Shortcut("Raid my tribe", "test raid tribe", "Rivals attack your village"), GOD, NIGHT)),
             new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
                     "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.",
                     List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),
@@ -158,6 +166,22 @@ public final class TestGuides {
                             step("Beat the chief, then hold the bell rope for 5 seconds.", "The city joins your town as Occupied.")),
                     List.of(new Shortcut("Camp ready", "test town camp", "The assault can be sounded now"), GOD, new Shortcut("Heal all", "test heal", "You and your companions"),
                             new Shortcut("To my banner", "test go banner", "Takes you back to your siege camp"), new Shortcut("Call it off", "test clear", "Ends every raid and removes what the menu spawned"))),
+            new Guide("party", "Your troops and party", WAR, ARMIES, "Troops at home and on the road are stacks on one screen, as in Bannerlord.",
+                    "A town with a Barracks and a dozen troops, some of them ready for an upgrade. You stand at its Hall.",
+                    List.of(step("Press the Party key (O).", "The garrison is on the left and your party on the right. You and your companions are navy cards, troops are cream rows."),
+                            step("Click the arrow on a row, then try it with Shift and Ctrl held.", "One, five or all of them move across, and the numbers at the bottom change."),
+                            step("Click a gold arrow, then press Done.", "One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you."),
+                            step("Walk 100 blocks away and use one of those troops.", "The Party screen opens with orders on the left: follow, camp or go home."),
+                            step("Press Next dawn.", "The party has eaten, and wages have left the town's fund.")),
+                    List.of(HALL, DAWN, STOCK)),
+            new Guide("recruits", "Recruiting", WAR, ARMIES, "Cities, villages and tribes offer their own troops, as Bannerlord's notables do.",
+                    "A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.",
+                    List.of(step("Use the city's chief and choose Recruits.", "Four people of the city are on the left, each with three places. Your party is on the right."),
+                            step("Click some recruits, then point at the numbers below.", "They show green in your party. The fund and the wages show what will change."),
+                            step("Press Recruit.", "The fund pays, their places are empty, and a banner bearer with your troops walks behind you."),
+                            step("Press Troops, click one of the tree and press an arrow by the title.", "The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops."),
+                            step("Press Back and Cancel, press Next dawn and ask the chief again.", "Each of the four has found one new recruit.")),
+                    List.of(CITY, DAWN, STOCK)),
             new Guide("raid", "Town raids", WAR, NEXT, "A rival city raids your town by night.",
                     "A town with a Barracks and a Watchtower. Night falls and a raid starts.",
                     List.of(step("Stay near your Hall.", "Raiders come from outside the wall, and a bar shows how the raid goes."),

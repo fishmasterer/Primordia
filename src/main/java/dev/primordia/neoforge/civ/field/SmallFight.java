@@ -43,14 +43,12 @@ final class SmallFight {
     private static final class Fighter {
         final FieldSide side;
         final FieldForce.Unit unit;
-        @Nullable final UUID member;
         @Nullable CreatureEntity body;
         boolean down;
 
-        Fighter(FieldSide side, FieldForce.Unit unit, @Nullable UUID member) {
+        Fighter(FieldSide side, FieldForce.Unit unit) {
             this.side = side;
             this.unit = unit;
-            this.member = member;
         }
     }
 
@@ -80,7 +78,7 @@ final class SmallFight {
         List<FieldForce.Unit> units = force.units().stream().sorted(Comparator.comparingInt((FieldForce.Unit u) -> -u.troop().tier())).toList();
         List<Fighter> out = new ArrayList<>();
         for (int i = 0; out.size() < force.count(); i++) for (FieldForce.Unit u : units)
-            if (i < u.count()) out.add(new Fighter(side, u, i < u.members().size() ? u.members().get(i) : null));
+            if (i < u.count()) out.add(new Fighter(side, u));
         return out;
     }
 
@@ -120,7 +118,7 @@ final class SmallFight {
             if (f.side != side || f.body != null || f.down) continue;
             left--;
             FieldForce force = forces.get(side);
-            CreatureEntity c = force.made(level, f.unit, f.member).orElse(null);
+            CreatureEntity c = force.made(level, f.unit).orElse(null);
             if (c == null) {
                 f.down = true; // whoever it was is out of the army since
                 continue;
@@ -200,13 +198,16 @@ final class SmallFight {
     private void down(Fighter f, boolean killed) {
         f.down = true;
         quiet = 0;
-        forces.get(f.side).fell(level.getServer(), f.unit, f.member, killed);
+        forces.get(f.side).fell(level.getServer(), f.unit, killed);
     }
 
     /** It is decided, or with null it isn't and both go their way. */
     private void end(@Nullable FieldSide won) {
         over = 1;
-        for (Fighter f : fighters) if (f.body != null) f.body.setTarget(null);
+        for (Fighter f : fighters) if (f.body != null) {
+            f.body.setTarget(null);
+            if (f.side == won && !f.down && f.body.isAlive()) f.body.celebrate();
+        }
         forces.forEach((side, force) -> {
             for (FieldForce.Unit u : force.units()) {
                 Double xp = u.squad() == null ? null : lessons.remove(u.squad());

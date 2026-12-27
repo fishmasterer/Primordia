@@ -1,18 +1,19 @@
 package dev.primordia.core.civ.war;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * Squads that are out together (docs/squads.md, "On the march"): who leads them, which squads they are, and where. Nobody
- * in it stands in the world but one banner bearer, and that one only while somebody is near. Immutable; its rules are {@link PartyRules}.
+ * Troops that are out with a leader (docs/squads.md, "On the march"): who leads them, who they are, and where. Nobody in it
+ * stands in the world but one banner bearer, and that one only while somebody is near. Immutable; its rules are
+ * {@link PartyRules} and {@link RosterRules}.
  *
- * @param town   whose squads they are
- * @param squads by their ids, never more than {@link PartyRules#MOST}
+ * @param town   the town that pays them, and where they go when they are sent home
  * @param dim    the dimension it is in, which it never leaves by itself
+ * @param food   what it carries to eat
+ * @param hungry dawns in a row it had too little
+ * @param spirit what recent fights did to its morale, above 0 for wins and below for losses; it wears off
  */
-public record Party(UUID id, UUID town, Leader leader, List<UUID> squads, State state, String dim, double x, double z) {
+public record Party(UUID id, UUID town, Leader leader, Roster roster, State state, String dim, double x, double z, int food, int hungry, int spirit) {
     /** A player, or a befriended creature that commands in its own right. */
     public record Leader(Kind kind, UUID id) {
         public enum Kind { PLAYER, COMPANION }
@@ -27,7 +28,7 @@ public record Party(UUID id, UUID town, Leader leader, List<UUID> squads, State 
         MARCH,
         /** Where it was told to stay. */
         CAMP,
-        /** Back to its town, where its squads serve again. */
+        /** Back to its town, whose garrison takes them in. */
         HOME;
 
         /** The state a saved id names; one nobody knows goes home. */
@@ -38,26 +39,28 @@ public record Party(UUID id, UUID town, Leader leader, List<UUID> squads, State 
     }
 
     public Party {
-        squads = List.copyOf(squads);
+        food = Math.max(0, food);
+        hungry = Math.max(0, hungry);
     }
 
     public Party with(State s) {
-        return new Party(id, town, leader, squads, s, dim, x, z);
+        return new Party(id, town, leader, roster, s, dim, x, z, food, hungry, spirit);
     }
 
     public Party at(double nx, double nz) {
-        return nx == x && nz == z ? this : new Party(id, town, leader, squads, state, dim, nx, nz);
+        return nx == x && nz == z ? this : new Party(id, town, leader, roster, state, dim, nx, nz, food, hungry, spirit);
     }
 
-    public Party with(UUID squad) {
-        if (squads.contains(squad)) return this;
-        List<UUID> all = new ArrayList<>(squads);
-        all.add(squad);
-        return new Party(id, town, leader, all, state, dim, x, z);
+    public Party with(Roster r) {
+        return new Party(id, town, leader, r, state, dim, x, z, food, hungry, spirit);
     }
 
-    public Party without(UUID squad) {
-        return new Party(id, town, leader, squads.stream().filter(s -> !s.equals(squad)).toList(), state, dim, x, z);
+    public Party withFood(int points, int days) {
+        return new Party(id, town, leader, roster, state, dim, x, z, points, days, spirit);
+    }
+
+    public Party withSpirit(int n) {
+        return new Party(id, town, leader, roster, state, dim, x, z, food, hungry, n);
     }
 
     public double from(double ox, double oz) {

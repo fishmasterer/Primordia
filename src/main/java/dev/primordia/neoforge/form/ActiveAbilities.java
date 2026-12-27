@@ -66,6 +66,8 @@ public final class ActiveAbilities {
     /** True while a lunge deals its damage, so the bite passive doesn't roll on top of it. */
     static boolean lungeHitting;
 
+    public static boolean isLunging() { return lungeHitting; }
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ActiveAbilities::tick);
         NeoForge.EVENT_BUS.addListener(ActiveAbilities::loggedOut);

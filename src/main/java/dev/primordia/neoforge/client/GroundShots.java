@@ -49,6 +49,8 @@ final class GroundShots {
             new Scene("mud", "mangrove_swamp", Blocks.MUD.defaultBlockState(), null, 3, 8500, "clear", 4.2, 1.8, false),
             new Scene("night", "warm_ocean", Blocks.STONE.defaultBlockState(), null, 4, 18000, "clear", 5, 2.4, false),
             new Scene("giant", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.SHORT_GRASS.defaultBlockState(), 0, 9800, "clear", 9, 2.6, true),
+            new Scene("eyes", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 9500, "clear", 2.4, 1.3, false),
+            new Scene("eyes_night", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), null, 3, 13500, "clear", 4.5, 1.2, false),
             new Scene("crowd", "savanna", Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.SHORT_GRASS.defaultBlockState(), 40, 9500, "clear", 13, 6, false))
             .filter(s -> System.getenv("SHOT_ONLY") == null || List.of(System.getenv("SHOT_ONLY").split(",")).contains(s.name())).toList();
 
@@ -84,7 +86,8 @@ final class GroundShots {
             var level = server.overworld();
             var p = server.getPlayerList().getPlayer(mc.player.getUUID());
             double mx = s.herd > 10 ? walkers.stream().mapToDouble(w -> w.getX()).average().orElse(x) : walkers.get(0).getX(), mz = s.herd > 10 ? walkers.stream().mapToDouble(w -> w.getZ()).average().orElse(0) : walkers.get(0).getZ();
-            CivShotsWorld.view(p, mx + s.far * 0.55, Y + s.up, mz + s.far, mx - 0.2, Y + (s.giant ? 3.5 : 0.5), mz);
+            boolean faces = s.name.startsWith("eyes"); // from ahead of them
+            CivShotsWorld.view(p, mx + s.far * (faces ? 1 : 0.55), Y + s.up, mz + s.far * (faces ? 0.35 : 1), mx - 0.2, Y + (s.giant ? 3.5 : 0.5), mz);
         });
         if (t == 199) server.execute(() -> server.tickRateManager().setFrozen(true));
         if (t == 206) {

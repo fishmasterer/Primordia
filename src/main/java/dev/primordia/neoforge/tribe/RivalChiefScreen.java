@@ -34,7 +34,7 @@ public final class RivalChiefScreen {
     /** Every button here starts with this, so {@code CityTalk.act} can hand it on. A trailing "!" closes the screen. */
     static final String PREFIX = "rc:";
     static final String WHO = PREFIX + "who", WANT = PREFIX + "want", GIFT = PREFIX + "gift", PLAY = PREFIX + "play" + CityTalkPayload.CLOSES,
-            DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES;
+            DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES, RECRUITS = PREFIX + "recruits";
 
     /**
      * More choices on a rival chief's screen from elsewhere, such as a trade pact: {@code actions} adds buttons (ids
@@ -123,6 +123,11 @@ public final class RivalChiefScreen {
                 }
                 break;
             }
+            case RECRUITS -> {
+                if (!talks) break;
+                dev.primordia.neoforge.civ.war.Recruits.openTribe(p, r, e);
+                return true;
+            }
             case BYE -> {
                 String line = RivalChiefTalk.reply(r.name(), r.personality().fixed(), Reply.BYE, mood);
                 p.displayClientMessage(Component.literal(title(r) + ": \u201C" + line + "\u201D"), true);
@@ -167,6 +172,8 @@ public final class RivalChiefScreen {
         ItemStack held = p.getMainHandItem();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         acts.add(act(WHO, "Who are you?", "Ask about its tribe.", talks ? null : quiet));
+        boolean town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).isPresent();
+        if (town) acts.add(act(RECRUITS, Notify.text("civ.recruits.ask").getString(), Notify.text("civ.recruits.ask.tribe", r.name()).getString(), talks ? null : quiet));
         if (!won) {
             acts.add(act(WANT, "What you want?", "What it wants carried today, and the songs it listens to.", talks ? null : quiet));
             boolean food = held.get(DataComponents.FOOD) != null;

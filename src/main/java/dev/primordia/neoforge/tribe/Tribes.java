@@ -105,7 +105,7 @@ public final class Tribes {
      */
     static void checkMembership(MinecraftServer server, CreatureEntity c) {
         Optional<Owner> owner = c.groupOwner();
-        if (owner.isEmpty() || owner.get().kind() != Owner.Kind.SETTLEMENT) return;
+        if (owner.isEmpty() || owner.get().kind() != Owner.Kind.SETTLEMENT || dev.primordia.neoforge.civ.war.Armies.madeHere(c)) return; // troops are nobody's members
         TribeSavedData data = TribeSavedData.get(server);
         boolean tribeOwned = data.get(owner.get().id()).isPresent() || OwnershipData.get(server).settlement(owner.get().id())
                 .map(st -> st.species().equals(st.id())).orElse(false);
@@ -299,6 +299,7 @@ public final class Tribes {
 
         level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);
         Notify.event(p, "tribe", "tribe.tribes.founded_first_kin_will", tribeName);
+        Notify.news(p, Notify.Tone.HINT, "weapon.chief_can_shape");
         if (tribe.population() > 0)
             Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population());
         String start = HutKind.startingRole(tribe.copy().diet());
@@ -845,7 +846,7 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, 0, List.of(), cardView(p), 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
+                    true, 0, 0, List.of(), cardView(p), 0, 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
@@ -863,14 +864,13 @@ public final class Tribes {
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
-                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eats(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size()), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
             if (tribe.isPresent()) {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.war.Garrisons.view(p, tribe.get()) : dev.primordia.neoforge.network.TownArmyPayload.NONE);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
@@ -1052,7 +1052,6 @@ public final class Tribes {
                 try { TribeRoles.setLeader(p, id, text.substring(0, bar), bar + 1 == text.length() ? null : UUID.fromString(text.substring(bar + 1))); }
                 catch (IllegalArgumentException ignored) {}
             });
-            case dev.primordia.neoforge.network.TotemActionPayload.ARMY -> totem.tribe().ifPresent(id -> dev.primordia.neoforge.civ.war.Garrisons.act(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));

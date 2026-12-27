@@ -78,6 +78,30 @@ public final class WorldCodecs {
                 .orElseGet(() -> DataResult.error(() -> "Unknown " + what + ": " + s)), id);
     }
 
+    /** The same list, for what players own: {@code skipped} runs when entries were left out, to back the file up before it is saved without them. */
+    public static <A> Codec<List<A>> list(Codec<A> element, Runnable skipped) {
+        Codec<List<A>> all = list(element);
+        return new Codec<>() {
+            @Override
+            public <T> DataResult<Pair<List<A>, T>> decode(DynamicOps<T> ops, T input) {
+                var out = all.decode(ops, input);
+                long there = ops.getStream(input).result().map(Stream::count).orElse(0L);
+                if (out.result().filter(r -> r.getFirst().size() < there).isPresent()) skipped.run();
+                return out;
+            }
+
+            @Override
+            public <T> DataResult<T> encode(List<A> input, DynamicOps<T> ops, T prefix) {
+                return all.encode(input, ops, prefix);
+            }
+
+            @Override
+            public String toString() {
+                return all.toString();
+            }
+        };
+    }
+
     /** A list that skips entries it can't read (an unknown kind, a missing id), as the hand-written loops did. */
     public static <A> Codec<List<A>> list(Codec<A> element) {
         return new Codec<>() {
@@ -113,19 +137,25 @@ public final class WorldCodecs {
      * A compound whose keys are the map's keys (a UUID as text, say), in insertion order. Entries whose key or value
      * can't be read are skipped.
      */
-    public static <K, V> Codec<Map<K, V>> map(Codec<K> key, Codec<V> value) {
+    public static <K, V> Codec<Map<K, V>> map(Codec<K> key, Codec<V> value) { return map(key, value, () -> {}); }
+
+    /** The same map, for what players own: {@code skipped} runs when entries were left out, as in {@link #list(Codec, Runnable)}. */
+    public static <K, V> Codec<Map<K, V>> map(Codec<K> key, Codec<V> value, Runnable skipped) {
         return new Codec<>() {
             @Override
             public <T> DataResult<Pair<Map<K, V>, T>> decode(DynamicOps<T> ops, T input) {
                 Optional<MapLike<T>> map = ops.getMap(input).result();
                 Map<K, V> out = new LinkedHashMap<>();
+                boolean[] left = {false};
                 if (map.isPresent()) {
                     map.get().entries().forEach(e -> {
                         Optional<K> k = key.parse(ops, e.getFirst()).result();
                         Optional<V> v = value.parse(ops, e.getSecond()).result();
                         if (k.isPresent() && v.isPresent()) out.put(k.get(), v.get());
+                        else left[0] = true;
                     });
                 }
+                if (left[0]) skipped.run();
                 return DataResult.success(Pair.of(Collections.unmodifiableMap(out), input));
             }
 

@@ -1560,9 +1560,10 @@ public final class CreatureGameTests {
         boolean[] stunned = new boolean[1];
         helper.onEachTick(() -> {
             long now = helper.getTick();
+            if (toldAt[0] < 0) apex.spendMoves(dev.primordia.core.companion.MoveRules.Kind.FURROW, dev.primordia.core.companion.MoveRules.Kind.DUST_KICK); // only the charge is left to it
             if (apex.isWindingUp() && toldAt[0] < 0) {
                 toldAt[0] = (int) now;
-                helper.assertTrue(apex.combatKind() == dev.primordia.core.companion.MoveRules.Kind.CHARGE, "The apex's tell isn't its charge");
+                helper.assertTrue(apex.combatKind() == dev.primordia.core.companion.MoveRules.Kind.CHARGE, "The apex's tell isn't its charge but " + apex.combatKind());
                 apex.setNoAi(false); // a mob without AI can't move at all; from here on the charge owns its body
             }
             // After the aim locks the pig steps well aside and a wall goes up where it stood.

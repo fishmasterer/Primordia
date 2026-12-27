@@ -45,7 +45,8 @@ public final class CompassHud {
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         on = false;
         entries = List.of();
-        TownArmyPage.forget();
+        PartyScreen.forget();
+        RecruitsScreen.forget();
     }
 
     /** One thing on the strip this frame. */

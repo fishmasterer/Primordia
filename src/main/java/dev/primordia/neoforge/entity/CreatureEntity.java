@@ -299,6 +299,10 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> TRAINING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** The marks of the town squad it serves in ({@link dev.primordia.core.anim.SquadMarks}), 0 for none. Not saved: the town sets them. */
+    /** The design of the weapon it wears, for drawing it; "" for none. */
+    private static final EntityDataAccessor<String> WEAPON = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** That weapon (server). Its owner's book is what counts; this is what it said when last asked. */
+    private Optional<dev.primordia.core.weapon.Weapon> weapon = Optional.empty();
     private static final EntityDataAccessor<Integer> SQUAD_MARKS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** How many march behind the flag it carries; 0 for no flag. */
     private static final EntityDataAccessor<Integer> ARMY_FLAG = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
@@ -355,6 +359,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(GLIDING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
+        builder.define(WEAPON, "");
         builder.define(SQUAD_MARKS, 0);
         builder.define(ARMY_FLAG, 0);
         builder.define(GIVEN_NAME, "");
@@ -426,6 +431,23 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setArmyFlag(int number) {
         if (number != armyFlag()) entityData.set(ARMY_FLAG, number);
+    }
+
+    public Optional<dev.primordia.core.weapon.Weapon> weapon() { return weapon; }
+
+    public String weaponDesign() { return entityData.get(WEAPON); }
+
+    /** Only {@link dev.primordia.neoforge.weapon.Weapons} says what it wears. */
+    public void showWeapon(@Nullable dev.primordia.core.weapon.Weapon w) {
+        weapon = Optional.ofNullable(w);
+        String design = w == null ? "" : w.design().code();
+        if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
+    }
+
+    @Override
+    protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
+        double further = weapon.map(w -> w.stats().reach()).orElse(0.0);
+        return further == 0 ? super.getAttackBoundingBox() : super.getAttackBoundingBox().inflate(further, 0, further);
     }
 
     public int squadMarks() { return entityData.get(SQUAD_MARKS); }
@@ -1615,6 +1637,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (!level().isClientSide && (tickCount + getId()) % 100 == 20) nameIfKept();
         if (!level().isClientSide && (tickCount + getId()) % 20 == 5) refreshBelonging();
+        if (!level().isClientSide && (tickCount + getId()) % 20 == 6 && (isTame() || weapon.isPresent())) dev.primordia.neoforge.weapon.Weapons.refresh(this);
         if (!level().isClientSide) {
             // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
             if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -1768,6 +1791,7 @@ public class CreatureEntity extends TamableAnimal {
                 return;
             }
             combat.stun(dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS);
+            brain.kit().crashed(fx, fz);
             playSound(PrimordiaSounds.CHARGE_CRASH.get(), 1.4f, 0.5f);
             playSound(PrimordiaSounds.CLANG.get(), 0.6f, 0.6f);
             if (level() instanceof ServerLevel sl) {
@@ -2051,6 +2075,9 @@ public class CreatureEntity extends TamableAnimal {
 
     PartMoves partMoves() { return partMoves; }
 
+    /** Sets these moves recharging as if it had just made them, so that a test can watch another. */
+    public void spendMoves(dev.primordia.core.companion.MoveRules.Kind... kinds) { for (var k : kinds) partMoves.spend(k); }
+
     AllyMoves allyMoves() { return allyMoves; }
 
     private final PackFight packFight = new PackFight(this);
@@ -2318,6 +2345,10 @@ public class CreatureEntity extends TamableAnimal {
     /** Bites hit harder on open or soft targets; a pack helps through its signature moves, not a flat bonus. */
     @Override
     public boolean doHurtTarget(Entity target) {
+        return weapon.isEmpty() ? bites(target) : dev.primordia.neoforge.weapon.WeaponBlows.bite(this, () -> bites(target));
+    }
+
+    private boolean bites(Entity target) {
         double mult = moves.ambush();
         // Out of the dark, or out of the sun, at someone who can't see it coming.
         if (target instanceof ServerPlayer p && dev.primordia.neoforge.dwell.PlayerElements.surprises(this, p) && mult == 1)
@@ -3064,7 +3095,21 @@ public class CreatureEntity extends TamableAnimal {
     private int fightsAs;
     @Nullable
     private dev.primordia.core.anim.FightStyle.Kit fightKit;
-    private boolean wasSwinging;
+    private boolean wasSwinging, wasDowned;
+    /** Client only: the game time at which it was seen to go down, or 0. */
+    private long fellAt;
+
+    /** Client: this is the body of a creature that is in the level still, and goes over as it does. */
+    public void fallsAs(CreatureEntity was) {
+        fellAt = was.fellAt != 0 ? was.fellAt : level().getGameTime();
+    }
+
+    /** Client: how a troop that is down lies or falls ({@link dev.primordia.core.anim.FightGestures#tumble}), or null for any other creature. */
+    @Nullable
+    public double[] tumble(float pt) {
+        if (squadMarks() == 0) return null;
+        return dev.primordia.core.anim.FightGestures.tumble(getId(), fellAt == 0 ? 1000 : level().getGameTime() - fellAt + pt);
+    }
 
     private void clientAnimationTick() {
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
@@ -3088,7 +3133,10 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
-        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging);
+        animator.apex(isApex() ? dev.primordia.core.look.ApexLook.of(genome) : null);
+        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
+        if (isDowned() && !wasDowned && tickCount > 2) fellAt = level().getGameTime();
+        wasDowned = isDowned();
         wasSwinging = swinging;
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),

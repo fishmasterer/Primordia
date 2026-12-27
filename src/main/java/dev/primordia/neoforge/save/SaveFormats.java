@@ -324,6 +324,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_weapons} (WeaponsData): every player's weapons, what they know of carving, and the chiefs whose weapon is won. */
+    public static final Migrations<CompoundTag> WEAPONS = Versioned.nbt("weapons")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_money} (MoneyData): every purse and town fund, and the emeralds each player changed last. */
     public static final Migrations<CompoundTag> MONEY = Versioned.nbt("money")
             .step(0, Versioned.introduced())
@@ -944,6 +949,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_recruits} (Recruits): the troops each city, village and tribe has on offer. */
+    public static final Migrations<CompoundTag> RECRUITS = Versioned.nbt("recruits")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())
@@ -1159,15 +1169,31 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_garrisons} (Garrisons): each town's squads and who is in them. A town it doesn't list had plain guards, which become squads. */
+    /** World data {@code primordia_garrisons} (Garrisons): each town's troops, and the bodies of their species. */
     public static final Migrations<CompoundTag> GARRISONS = Versioned.nbt("garrisons")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::squadsAreTroops)
             .build();
 
-    /** World data {@code primordia_armies} (Armies): which squads are out, with whom and where, and the bodies of those who march. */
+    /** World data {@code primordia_armies} (Armies): the troops who are out, with whom and where. */
     public static final Migrations<CompoundTag> ARMIES = Versioned.nbt("armies")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::squadsAreTroops)
             .build();
+
+    /**
+     * v2 of garrisons and armies: squads were citizens, and are troops now. Who they were takes other files to tell, so what
+     * was saved is put aside as it is for OldSquads, which reads it once the world is open.
+     */
+    static CompoundTag squadsAreTroops(CompoundTag in) {
+        for (String key : java.util.List.of("Towns", "Parties", "Bodies")) {
+            net.minecraft.nbt.Tag was = in.get(key);
+            if (was == null) continue;
+            in.remove(key);
+            in.put("Old" + key, was);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")

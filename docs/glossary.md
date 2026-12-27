@@ -105,12 +105,22 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
+| Weapon | What a pair of arms wears in place of its claws, made in the Shape view of four pieces: a Blade, a Knuckle, a Bone and a Spur. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
+| Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
+| Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
+| Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
+| Carving skill | How well you make weapons, 20 to 100: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
-| Squad | Up to eight guards who train, fight and are paid together, in your town or a rival city | platoon, unit |
-| Rank, tier (of a squad) | How good a squad is: Levy, Guard, Veteran, Elite, Champion, Paragon, tiers I to VI | level |
-| Troop | What a squad's members are, by the parts they have: a Sand Levy, a Frillguard | unit, class, kind |
-| Experience (of a squad) | What a squad has learnt from fights and drill towards its next rank | xp, points, wins |
+| Troop | Someone trained who fights for a wage, by the parts they have: a Sand Levy, a Frillguard. Never a citizen, companion or kin | unit, class, kind |
+| Stack | Troops of one kind and species, counted together | squad, platoon |
+| Garrison | The troops at home in a town or city | squads, guards |
+| Party | The troops and companions who travel with a player | army, warband |
+| Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
+| Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
+| Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
+| Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |
+| Experience (of a stack) | What a stack has learnt from fights and drill towards the next tier | xp, points, wins |
 | Militia | Citizens who arm when the bell rings and go home after | reserves |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |

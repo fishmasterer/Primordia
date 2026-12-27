@@ -51,7 +51,18 @@ final class TroopLooks {
     /** Draws a {@link #card} in a box. */
     static void portrait(GuiGraphics g, Genome of, Troop troop, int side, int x, int y, int w, int h) {
         Look l = card(of, troop, side);
-        CreaturePortrait.draw(g, l.genome(), l.rig(), l.body(), x + 1, y + 1, x + w - 1, y + h - 1, CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, of.name().hashCode(), false, true));
+        CreaturePortrait.fill(g, l.genome(), l.rig(), l.body(), x + 1, y + 1, x + w - 1, y + h - 1, new FaceInput(0, 0, of.name().hashCode(), false, true));
+    }
+
+    /** A companion with the weapon it wears. */
+    private static Look armed(Genome g, String weapon, long key) {
+        long mixed = key ^ (weapon.hashCode() * 0xBF58476D1CE4E5B9L | 1);
+        Look was = SEEN.get(mixed);
+        if (was != null && was.of == g) return was;
+        var shown = ClientForms.Shown.of(g, weapon);
+        Look now = new Look(g, shown.genome(), TroopBody.NONE, shown.rig(), mixed);
+        SEEN.put(mixed, now);
+        return now;
     }
 
     /** How a creature is drawn now: its own body, unless it is a town's. Null while its design hasn't come. */
@@ -62,6 +73,7 @@ final class TroopLooks {
         // A line with parts of its own has its side's colour on their tips.
         boolean tips = SquadMarks.troop(marks).filter(t -> !t.parts().isEmpty()).isPresent();
         long key = c.genomeKey();
+        if (body == 0 && key != 0 && !c.weaponDesign().isEmpty()) return armed(g, c.weaponDesign(), key);
         if (body == 0 || key == 0) return new Look(g, g, TroopBody.NONE, c.rig(), key);
         long mixed = key ^ (tips ? body | (long) SquadMarks.rgb(marks) << 32 : body) * 0x9E3779B97F4A7C15L;
         Look was = SEEN.get(mixed);

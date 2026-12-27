@@ -181,6 +181,17 @@ public final class CreatureLook {
     /** Full-bright layer, premultiplied, same size as the atlas; black where nothing glows. */
     public Img glow() { return glow; }
 
+    /** Where the eyes' sheets are in the atlas: x, y, width, height, and how far apart their frames sit across and down. */
+    List<int[]> eyeSheets() {
+        List<int[]> out = new ArrayList<>();
+        for (var e : arts.entrySet()) {
+            if (!e.getKey().contains("eyes")) continue;
+            int[] pos = sheetAt.get(e.getKey()), stride = frameStride(e.getValue());
+            out.add(new int[]{pos[0], pos[1], e.getValue().texture().w(), e.getValue().texture().h(), stride[0], stride[1]});
+        }
+        return out;
+    }
+
     public boolean hasGlow() { return anyGlow; }
 
     public List<Piece> pieces() { return pieces; }
@@ -277,14 +288,18 @@ public final class CreatureLook {
         // Parts with art: one coloured sheet each.
         Map<String, PartArt> used = new LinkedHashMap<>();
         Diet diet = Diet.NONE;
+        String apex = ApexLook.of(g);
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (ApexLook.is(p.partId())) art.get(p.partId()).ifPresent(a -> used.putIfAbsent(p.partId(), a));
             if (def == null) continue;
             if (def.slot().is(PartSlot.MOUTH)) diet = diet.combine(def.diet());
             // A tier id can wear a lower tier's art (tier IV wears tier III's); key it by the placement's own id so
             // the sheet and the art always agree on the name (Sky's crash: a tier IV mouth had no sheet).
             String id = p.partId();
-            art.get(id).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
+            if (apex != null && ApexLook.covers(def)) continue;
+            var own = apex == null ? java.util.Optional.<PartArt>empty() : art.get(ApexLook.limb(apex, def));
+            (own.isPresent() ? own : art.get(id)).map(a -> id.equals(a.partId()) ? a : new PartArt(id, a.geo(), a.texture(), a.mask(), a.glow(), a.anim()))
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }
 
@@ -441,7 +456,7 @@ public final class CreatureLook {
     /** Parts drawn as part of the mouth ({@link #joinMuzzle}). */
     private Map<String, PartArt> joined = Map.of();
     /** Of those that are drawn smaller than the mouth is: what their bones begin with, by how much, and the point that stays where it is. */
-    private record Shrunk(String bones, double by, Vec3 at) {}
+    record Shrunk(String bones, double by, Vec3 at) {}
     private final List<Shrunk> shrunk = new ArrayList<>();
     /** Where along the spine the shoulder is. */
     private static final double SHOULDER = 0.62;
@@ -537,7 +552,8 @@ public final class CreatureLook {
         // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
         double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy()), hop);
         Vec3 tailEnd = joint;
-        // A fighting tail goes no higher than nearly upright.
+        // A fighting tail goes no higher than nearly upright,
+        tilt = Math.max(tilt, Math.min(tilt - fight.get(FightPose.Ch.TAIL), TAIL_LOW)); // nor lower than it can swing free
         tilt = Math.min(tilt, Math.max(tilt - fight.get(FightPose.Ch.TAIL), (TAIL_UPRIGHT - Math.asin(clamp(dir.y(), -1, 1))) / 2.7));
         // Its right is carried along it, and not worked out again from where it points: past upright that would turn it back to front.
         Vec3 tailRight = Vec3.UP.cross(dir.flatDir()).normalize();
@@ -607,7 +623,8 @@ public final class CreatureLook {
         pitch += (troop.level() * Math.asin(clamp(fwd.y(), -1, 1)) + Math.toRadians(troop.droop())) * (1 - life.rest()) * (1 - eatDip) * (face.downed() ? 0 : 1);
         if (fights) { // a head that hangs low goes no further down than the ground
             double size = kit == null ? 1 : kit.headSize(), snout = (kit == null ? head.d : head.d / 2.0 - kit.reach("head")[0]) * size + MOUTH_AHEAD, room = spine.pointAt(neck.s1).y() / PX - 0.5 * head.h * size;
-            double most = Math.asin(clamp(room / snout, -0.2, 1)) + Math.asin(clamp(fwd.y(), -1, 1));
+            double most = Math.asin(clamp(room / snout, -0.2, 1)) + Math.asin(clamp(fwd.y(), -1, 1))
+                    - 0.6 * Math.max(0, fight.get(FightPose.Ch.JAW)); // and its lower jaw, if that hangs open, not either
             pitch -= fight.get(FightPose.Ch.ON) * Math.max(0, pitch - most);
         }
         yaw = yaw * (1 - life.rest()) * (1 - lookAround) + 0.85 * sleepSide * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t)
@@ -698,6 +715,7 @@ public final class CreatureLook {
         if (kit != null) {
             // A sculpted head has its own mouth; the mouth part's art stays off it.
             drawn.add(kit.index());
+            if (ApexLook.of(genome) != null) for (int i = 0; i < placements.size(); i++) if (parts.get(placements.get(i).partId()).filter(ApexLook::covers).isPresent()) drawn.add(i);
             // ...unless the head leaves a place for one (an at_mouth marker): then the creature's own mouth part goes there.
             mouthAt = kit.art().geo().bone("at_mouth").orElse(null);
             if (mouthAt == null) {
@@ -779,7 +797,7 @@ public final class CreatureLook {
                         : Quirks.Eye.OPEN;
                 int[] stride = frameStride(art);
                 int rows = pupilRows(art);
-                int row = pupilRow < rows ? pupilRow : 0;
+                int row = pupilRow < rows && !face.dark() ? pupilRow : 0; // the first is round and wide
                 // Sheets with several eye styles stack them in threes (round, bar, slit pupils); the placement's
                 // shape picks the style.
                 if (rows >= 6 && rows % 3 == 0) row += Math.min(eyeStyle(p.shape()), rows / 3 - 1) * 3;
@@ -1176,7 +1194,8 @@ public final class CreatureLook {
         pose(out, art, new Frame(at, right, BodyMesher.rotate(Vec3.UP, right, tip), BodyMesher.rotate(ahead, right, tip)), bones, 0, 0, b -> true, new Vec3(wide, tall, wide));
     }
 
-    /** How high a fighting tail is held at most, radians. */
+    /** How low a fighting tail is tipped at most, and how high it is held, radians. */
+    private static final double TAIL_LOW = -0.1;
     private static final double TAIL_UPRIGHT = 1.25;
 
     /** About how far a mouth sticks out of the head, pixels. */
@@ -1540,9 +1559,10 @@ public final class CreatureLook {
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel geo = art.geo();
+        Shrunk blade = WeaponLook.blade(art.partId());
         for (GeoModel.Bone b : geo.bones()) {
             if (!which.test(b)) continue;
-            Shrunk less = null;
+            Shrunk less = blade != null && b.name().startsWith(blade.bones) ? blade : null;
             for (Shrunk s : shrunk) if (b.name().startsWith(s.bones)) less = s;
             boolean framed = (du != 0 || dv != 0) && geo.under(b, "eye");
             for (GeoModel.Cube c : b.cubes()) {

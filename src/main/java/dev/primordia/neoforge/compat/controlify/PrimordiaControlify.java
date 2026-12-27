@@ -12,6 +12,9 @@ import dev.isxander.controlify.bindings.BindContext;
 import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.PartyScreen;
+import dev.primordia.neoforge.client.RecruitsScreen;
+import dev.primordia.neoforge.client.TroopScreen;
 import dev.primordia.neoforge.client.BeltClient;
 import dev.primordia.neoforge.client.EvadeClient;
 import dev.primordia.neoforge.client.GiveUpClient;
@@ -182,6 +185,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         // Controlify's screen-processor hook is not part of its public api package, so a future Controlify could
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.editor.ShapeScreen.class, ShapeScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
@@ -199,6 +203,9 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         pointer(TownsScreen.class);
         pointer(TeamScreen.class);
         pointer(TotemScreen.class);
+        pointer(PartyScreen.class);
+        pointer(RecruitsScreen.class);
+        pointer(TroopScreen.class);
         pointer(HailScreen.class);
         pointer(dev.primordia.neoforge.client.ColonyScreen.class);
     }

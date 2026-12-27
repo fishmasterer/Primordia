@@ -30,10 +30,9 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     /**
      * So many of one troop, the first of them their captain if they have one.
      *
-     * @param squad   the squad they are in their army, or null
-     * @param members who they are there, as many as {@code count}; empty for nobody in particular
+     * @param squad the squad or stack they are in their army, or null
      */
-    public record Unit(Troop troop, int count, boolean captain, @Nullable UUID squad, List<UUID> members) {}
+    public record Unit(Troop troop, int count, boolean captain, @Nullable UUID squad) {}
 
     public FieldForce {
         units = List.copyOf(units);
@@ -56,7 +55,7 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         List<Unit> units = new ArrayList<>();
         for (Armies.Unit u : Armies.units(server, army)) {
             Troop troop = u.squad().troop().or(() -> best(Troop.Group.LINE, u.squad().rank().tier())).orElse(null);
-            if (troop != null && !u.fit().isEmpty()) units.add(new Unit(troop, u.fit().size(), u.fit().size() >= CAPTAINED, u.squad().id(), List.copyOf(u.fit())));
+            if (troop != null && u.fit() > 0) units.add(new Unit(troop, u.fit(), u.fit() >= CAPTAINED, u.squad().id()));
         }
         return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.player(), units, new FieldLedger.Own(army)));
     }
@@ -80,7 +79,7 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     }
 
     private static void add(List<Unit> units, Troop.Group group, int tier, int count) {
-        if (count > 0) best(group, tier).ifPresent(t -> units.add(new Unit(t, count, count >= CAPTAINED, null, List.of())));
+        if (count > 0) best(group, tier).ifPresent(t -> units.add(new Unit(t, count, count >= CAPTAINED, null)));
     }
 
     static Optional<Troop> best(Troop.Group group, int tier) {
@@ -90,8 +89,8 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     // ---- what is written down of an army ----------------------------------------------------------------------
 
     /** A creature from the army's own record, or empty for an army made up for this battle. */
-    Optional<CreatureEntity> made(ServerLevel level, Unit unit, @Nullable UUID member) {
-        return ledger == null ? Optional.empty() : ledger.made(level, unit, member);
+    Optional<CreatureEntity> made(ServerLevel level, Unit unit) {
+        return ledger == null ? Optional.empty() : ledger.made(level, unit);
     }
 
     boolean healer(MinecraftServer server) {
@@ -99,8 +98,13 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
     }
 
     /** One of them has fallen. Only an army remembers. */
-    void fell(MinecraftServer server, Unit unit, @Nullable UUID member, boolean killed) {
-        if (ledger != null) ledger.fell(server, unit, member, killed);
+    void fell(MinecraftServer server, Unit unit, boolean killed) {
+        if (ledger != null) ledger.fell(server, unit, killed);
+    }
+
+    /** What their side's nerve begins at, above or below what anyone's does. */
+    double nerve(MinecraftServer server) {
+        return ledger == null ? 0 : ledger.nerve(server);
     }
 
     void learnt(MinecraftServer server, UUID squad, double xp, FieldForce foes) {
