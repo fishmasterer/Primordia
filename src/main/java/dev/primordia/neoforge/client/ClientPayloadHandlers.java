@@ -170,6 +170,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.townPeople = msg);
     }
 
+    public static void afterBattle(dev.primordia.neoforge.network.AfterBattlePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> WonField.open(msg));
+    }
+
     public static void party(dev.primordia.neoforge.network.PartyPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> PartyScreen.got(msg));
     }

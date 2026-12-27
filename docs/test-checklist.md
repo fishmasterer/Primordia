@@ -256,18 +256,22 @@ Foes you beat are taken alive: keep them, take them in, or sell them.
 - [ ] Choose Captives again away from your Hall.
   - **Should happen:** The left side says that there is no Jail here, and that any city buys them.
 
-### Loot
+### A won field
 
-A won fight brings captives, money and food.
+Look over a won field and choose captives and spoils.
 
 **Set it up:** Your party of 16 stands out in the open near your town, and a small army of a rival city is 30 blocks away.
 
 - [ ] Walk up to the army's banner bearer and choose Fight.
   - **Should happen:** They fight on the spot, or on a battlefield if both sides are big enough.
-- [ ] Win. On a battlefield, leave it afterwards.
-  - **Should happen:** A line says how much money and food was found on the fallen, and another how many captives you took.
-- [ ] Press the Party key (O), then choose Captives.
-  - **Should happen:** They are with your party, and its food has grown.
+- [ ] Win. On a battlefield, hold the orders key and F to leave.
+  - **Should happen:** You see your troops at their banner at dusk, the captives on the left and the spoils on the right.
+- [ ] Press Choose and move some captives with the arrows.
+  - **Should happen:** The one you click stands in front. The number at the top right never goes over what you can guard.
+- [ ] Press Next, click a weapon and press Wear it.
+  - **Should happen:** Your body shows it on. The row says that it is on you, and the load bar never goes over its end.
+- [ ] Press Done, then open the Party screen (O).
+  - **Should happen:** You are back where you were, with the weapon on. The captives, food and goods you chose are there.
 
 ### Field battles
 
