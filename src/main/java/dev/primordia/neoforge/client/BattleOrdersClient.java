@@ -5,8 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.GroupMood;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
@@ -14,11 +16,11 @@ import dev.primordia.neoforge.network.FieldOrderPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -71,6 +73,8 @@ public final class BattleOrdersClient {
     /** Where a drag began, and which mouse buttons were pressed as orders, so that letting go of them is one too. */
     @Nullable private static Vec3 from;
     private static boolean leftDown, rightDown;
+    /** Whether an enemy is looked at, for the word beside the right button. */
+    private static boolean foe;
 
     private record Mark(double x, double y, double z, boolean fits) {}
 
@@ -160,6 +164,8 @@ public final class BattleOrdersClient {
             k.setDown(false);
         }
         marks = heldFor > TAP || from != null ? marks(mc) : List.of();
+        EntityHitResult who = who(mc, look(mc).getLocation());
+        foe = who != null && !BattleHud.ours((CreatureEntity) who.getEntity());
     }
 
     private static void open(Minecraft mc, net.minecraft.client.gui.screens.Screen screen) {
@@ -344,12 +350,18 @@ public final class BattleOrdersClient {
         if (l != null) send(new FieldOrderPayload(FieldCommand.Say.GO, picked, l.x, l.z, (float) l.faceX, (float) l.faceZ, (float) l.width, Shape.LINE, -1));
     }
 
+    /** The creature looked at, nearer than {@code end}, or null. */
+    @Nullable
+    private static EntityHitResult who(Minecraft mc, Vec3 end) {
+        Vec3 eye = mc.player.getEyePosition();
+        return ProjectileUtil.getEntityHitResult(mc.level, mc.player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof CreatureEntity && e.isAlive(), 0.6f);
+    }
+
     /** At whoever is looked at, or facing the ground there. Whether they are foes is for the server to say. */
     static void at(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
         BlockHitResult ground = look(mc);
         Vec3 end = ground.getLocation();
-        EntityHitResult who = ProjectileUtil.getEntityHitResult(mc.level, mc.player, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof CreatureEntity && e.isAlive(), 0.6f);
+        EntityHitResult who = who(mc, end);
         if (who != null) {
             Entity t = who.getEntity();
             send(new FieldOrderPayload(FieldCommand.Say.ATTACK, picked, t.getX(), t.getZ(), 0, 0, 0, Shape.LINE, t.getId()));
@@ -402,19 +414,41 @@ public final class BattleOrdersClient {
 
     // ---- the screen -------------------------------------------------------------------------------------------
 
-    private static final int CARD_W = 52, CARD_H = 36, PICKED = 0xFFFFD65A, INK = 0xFFE0ECEF, QUIET = 0xFFB8CCD2;
+    /** The letters' orders, in the order they are listed. */
+    private static final String[] KEYS = {"q", "e", "r", "f", "c", "g"};
+    private static final int WORDS = 0xFFFAEA, PICKED = 0xFFE29A, QUIET = 0xD0BD96, SHADE = 0x780E0806;
+    /** Fine pixels between two orders in the list, and the width your own health takes at the bottom left ({@link BattleHud}). */
+    private static final int LINE = 14, HEALTH = 136;
 
     @SubscribeEvent
     public static void hotbar(RenderGuiLayerEvent.Pre e) {
-        if (!e.getName().equals(VanillaGuiLayers.HOTBAR) || !held()) return;
+        if (!e.getName().equals(VanillaGuiLayers.HOTBAR)) return;
+        if (!held()) {
+            if (BattleHud.on()) e.setCanceled(true);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
         e.setCanceled(true);
-        GuiGraphics g = e.getGuiGraphics();
-        cards(g);
-        hints(g, Tidepool.font());
-        int size = Math.min(110, g.guiHeight() / 3);
-        FieldMapView.draw(g, Tidepool.font(), g.guiWidth() - size - 6, g.guiHeight() / 2 - size / 2, size, false);
+        if (mc.screen != null) return; // the wheel and the map have what they need themselves
+        try (Fine f = Fine.open(e.getGuiGraphics())) {
+            Row row = Row.of(f.w, f.h, sorts().size(), false);
+            aim(f, mc, keysTop(f, row), keys(f, row));
+            int size = f.w < 400 ? 64 : 78;
+            FieldMapView.small(f, f.w - size - 8, 9, size);
+            String key = DeepClient.MAP.getTranslatedKeyMessage().getString();
+            double left = f.w - 7 - Fine.keyWide(key);
+            f.key(key, left, size + 13, false);
+            f.say(Component.literal(Tidepool.tr("battle.say.map")), left - 4, size + 14, 0xECDFBF, 1);
+            cards(f, row);
+        }
+    }
+
+    /** Darkens the edges while the orders are up, under everything else of the battle's, so that their words read without a panel. */
+    static void shade(Fine f) {
+        if (!held() || Minecraft.getInstance().screen != null) return;
+        f.shade(0, 0, 120, f.h, SHADE, false);
+        f.shade(0, f.h - 64, f.w, 64, SHADE, true);
     }
 
     /** The sorts of troop there are, in the order of their cards. */
@@ -422,70 +456,122 @@ public final class BattleOrdersClient {
         return groups.stream().map(FieldGroupsPayload.Row::sort).distinct().sorted().toList();
     }
 
-    /** Picks the group whose card is there. False if none is. */
-    static boolean pickAt(GuiSize gui, double mouseX, double mouseY) {
+    /**
+     * Where the groups stand along the bottom, in fine pixels: the first one's middle, from one to the next, and how high.
+     * {@code words}: whether there is room for what each is called and does. {@code brief}: no words at all, as under the map.
+     */
+    private record Row(double x, double y, int step, boolean words, boolean brief) {
+        static Row of(double w, double h, int n, boolean brief) {
+            int step = (int) Math.min(w < 400 ? 58 : 64, (w - 14) / Math.max(1, n));
+            double x = Math.round((w - step * (n - 1)) / 2);
+            // Over your own health where they would lie on it.
+            double y = brief ? h - 19 : x - step / 2.0 < HEALTH ? h - 60 : h - 46;
+            return new Row(x, y, step, !brief && step >= 50, brief);
+        }
+
+        double top() {
+            return y - 20;
+        }
+    }
+
+    /** Fine pixels the groups take at the bottom of the map's screen. */
+    static final int BRIEF = 42;
+
+    /** Picks the group whose place under the map is there. False if none is. */
+    static boolean pickAt(double width, double height, double mouseX, double mouseY) {
         List<Troop.Group> sorts = sorts();
-        int x = gui.width / 2 - sorts.size() * CARD_W / 2, y = gui.height - CARD_H - 2, at = (int) Math.floor((mouseX - x) / CARD_W);
-        if (mouseY < y || at < 0 || at >= sorts.size()) return false;
+        Row row = Row.of(Fine.from(width), Fine.from(height), sorts.size(), true);
+        int at = (int) Math.floor((Fine.from(mouseX) - row.x) / row.step + 0.5);
+        if (Fine.from(mouseY) < row.top() || at < 0 || at >= sorts.size()) return false;
         pick(1 << sorts.get(at).ordinal(), false);
         return true;
     }
 
-    record GuiSize(int width, int height) {}
+    /** Whether the groups under the map lie where your own health is. */
+    static boolean overHealth(Fine f) {
+        if (!(Minecraft.getInstance().screen instanceof BattleMapScreen)) return false;
+        Row row = Row.of(f.w, f.h, sorts().size(), true);
+        return row.x - row.step / 2.0 < HEALTH;
+    }
 
-    /** The groups along the bottom, in place of the hotbar. */
-    static void cards(GuiGraphics g) {
-        Font font = Tidepool.font();
+    /** The groups under the map. */
+    static void brief(Fine f) {
+        cards(f, Row.of(f.w, f.h, sorts().size(), true));
+    }
+
+    private static void cards(Fine f, Row row) {
         List<Troop.Group> sorts = sorts();
-        int x = g.guiWidth() / 2 - sorts.size() * CARD_W / 2, y = g.guiHeight() - CARD_H - 2;
-        Tidepool.hudPanel(g, x - 3, y - 3, sorts.size() * CARD_W + 6, CARD_H + 5);
-        for (Troop.Group s : sorts) {
-            card(g, font, s, x, y);
-            x += CARD_W;
+        long lit = sorts.stream().filter(s -> (picked & 1 << s.ordinal()) != 0).count();
+        for (int i = 0; i < sorts.size(); i++) {
+            boolean on = (picked & 1 << sorts.get(i).ordinal()) != 0;
+            card(f, sorts.get(i), row.x + i * row.step, row.y - (on && lit < sorts.size() ? 3 : 0), row, on, row.words || on && lit == 1 && !row.brief);
         }
     }
 
-    private static void card(GuiGraphics g, Font font, Troop.Group sort, int x, int y) {
-        int count = 0, came = 0, nerve = 0, broken = 0;
+    /** A group: its number, the pennant it carries on the field, how many stand, and what it is doing. */
+    private static void card(Fine f, Troop.Group sort, double x, double y, Row row, boolean on, boolean words) {
+        int count = 0, came = 0;
         FieldGroupsPayload.Row first = null;
+        GroupMood mood = GroupMood.STEADY;
         for (FieldGroupsPayload.Row r : groups) if (r.sort() == sort) {
             count += r.count();
             came += r.came();
-            nerve += r.nerve() * r.came();
-            if (r.broken() || r.count() == 0) broken += r.came();
-            else if (first == null) first = r;
+            if (r.broken() || r.count() == 0) continue;
+            if (first == null) first = r;
+            if (r.mood().ordinal() > mood.ordinal()) mood = r.mood();
         }
-        boolean on = (picked & 1 << sort.ordinal()) != 0;
-        g.fill(x + 1, y + 1, x + CARD_W - 1, y + CARD_H - 1, on ? 0xFF2A4A55 : 0xC0101C22);
-        if (on) g.renderOutline(x, y, CARD_W, CARD_H, PICKED);
-        g.drawString(font, String.valueOf(sort.ordinal() + 1), x + 4, y + 3, on ? PICKED : QUIET, false);
-        Tidepool.right(g, font, count + "/" + came, x + CARD_W - 4, y + 3, INK, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("battle.group." + sort.name().toLowerCase(Locale.ROOT)), CARD_W - 8), x + 4, y + 13, INK, false);
-        String does = broken == came ? Tidepool.tr("battle.broken") : first.told().map(k -> Tidepool.tr("battle.does." + k.name().toLowerCase(Locale.ROOT))).orElseGet(() -> Tidepool.tr("battle.does.captain"));
-        g.drawString(font, Tidepool.fit(font, does, CARD_W - 8), x + 4, y + 22, broken == came ? Tidepool.BAD_LIGHT : QUIET, false);
-        double left = Mth.clamp(nerve / 100.0 / Math.max(1, came), 0, 1);
-        g.fill(x + 4, y + CARD_H - 4, x + CARD_W - 4, y + CARD_H - 2, Tidepool.TRACK);
-        g.fill(x + 4, y + CARD_H - 4, x + 4 + (int) Math.round((CARD_W - 8) * left), y + CARD_H - 2, left > 0.5 ? Tidepool.GOOD : left > 0.25 ? Tidepool.SAND : Tidepool.BAD);
+        boolean gone = first == null;
+        int bar = row.words ? 34 : 26, ink = gone ? Fine.THEM_TEXT & 0xFFFFFF : on ? PICKED : WORDS;
+        String number = String.valueOf(sort.ordinal() + 1);
+        f.key(number, x - Fine.keyWide(number) / 2.0 - 0.5, y - 17, on);
+        f.sprite(BattleHud.pennant(true, sort, gone ? GroupMood.RUNNING : mood), x - 15, y - 2, 19, 31);
+        f.say(Tidepool.title(String.valueOf(count)), x - 2, y + 1, ink, 0);
+        f.bar(4, x - bar / 2.0 - 0.5, y + 14, bar, Fine.US, count / (double) Math.max(1, came));
+        if (!words) return;
+        Font font = Tidepool.font();
+        String does = gone ? Tidepool.tr("battle.broken") : first.told().map(k -> Tidepool.tr("battle.does." + k.name().toLowerCase(Locale.ROOT))).orElseGet(() -> Tidepool.tr("battle.does.captain"));
+        int room = Math.max(54, row.step - 4);
+        f.say(Component.literal(Tidepool.fit(font, Tidepool.tr("battle.group." + sort.name().toLowerCase(Locale.ROOT)), room)), x, y + 18, ink, 0.5);
+        f.say(Component.literal(Tidepool.fit(font, does, room)), x, y + 28, gone ? Fine.THEM_TEXT & 0xFFFFFF : QUIET, 0.5);
     }
 
-    /** What each key does, down the left side. */
-    private static void hints(GuiGraphics g, Font font) {
-        FieldGroupsPayload.Row first = chosen().stream().findFirst().orElse(null);
-        String[] keys = {"left", "right", "scroll", "q", "e", "r", "f", "c", "g", "wheel", "map"};
-        String[] caps = new String[keys.length], says = new String[keys.length];
-        int cap = 0, w = 0;
-        for (int i = 0; i < keys.length; i++) {
-            caps[i] = keys[i].equals("map") ? DeepClient.MAP.getTranslatedKeyMessage().getString() : Tidepool.tr("battle.key." + keys[i]);
-            says[i] = keys[i].equals("scroll") && first != null ? Tidepool.tr("battle.say.shape_now", Tidepool.tr("battle.shape." + first.shape().name().toLowerCase(Locale.ROOT)))
-                    : keys[i].equals("c") && first != null && chosen().stream().anyMatch(FieldGroupsPayload.Row::holdsShots) ? Tidepool.tr("battle.say.shoot") : Tidepool.tr("battle.say." + keys[i]);
-            cap = Math.max(cap, font.width(caps[i]));
-            w = Math.max(w, font.width(says[i]));
+    private static final int KEYS_H = KEYS.length * LINE + 4 + Fine.KEY_H;
+
+    private static double keysTop(Fine f, Row row) {
+        return Math.round(Math.min((f.h - 40 - KEYS_H) / 2 + 8, row.top() - KEYS_H - 4));
+    }
+
+    /** What each letter orders, down the left side. Returns where the last line ends. */
+    private static double keys(Fine f, Row row) {
+        double y = keysTop(f, row);
+        for (String k : KEYS) {
+            f.key(Tidepool.tr("battle.key." + k), 6, y, k.equals("f") && backFor >= 0);
+            String says = k.equals("c") && chosen().stream().anyMatch(FieldGroupsPayload.Row::holdsShots) ? "shoot" : k.equals("f") && backFor > TAP ? "leave" : k;
+            f.say(Component.literal(Tidepool.tr("battle.say." + says)), 21, y + 1, WORDS, 0);
+            y += LINE;
         }
-        int h = keys.length * 11 + 7, x = 4, y = g.guiHeight() / 2 - h / 2;
-        Tidepool.hudPanel(g, x, y, cap + w + 18, h);
-        for (int i = 0; i < keys.length; i++) {
-            g.drawString(font, caps[i], x + 6, y + 5 + i * 11, PICKED, false);
-            g.drawString(font, says[i], x + 11 + cap, y + 5 + i * 11, INK, false);
+        int wide = f.key(Tidepool.tr("battle.key.wheel"), 6, y + 4, false);
+        f.say(Component.literal(Tidepool.tr("battle.say.wheel")), 11 + wide, y + 5, WORDS, 0);
+        return 11 + wide + Tidepool.font().width(Tidepool.tr("battle.say.wheel"));
+    }
+
+    /** What the mouse would do now, just under the crosshair, and beside the list of orders where it reaches that far: from {@code top} on, its last line {@code left} wide. */
+    private static void aim(Fine f, Minecraft mc, double top, double left) {
+        FieldGroupsPayload.Row first = chosen().stream().findFirst().orElse(null);
+        if (first == null) return;
+        Font font = Tidepool.font();
+        String[] marks = {"left", "right", "wheel"}, says = {Tidepool.tr(from == null ? "battle.say.left" : "battle.say.drag"), Tidepool.tr(foe ? "battle.say.right" : "battle.say.face"),
+                Tidepool.tr("battle.say.shape_now", Tidepool.tr("battle.shape." + first.shape().name().toLowerCase(Locale.ROOT)))};
+        int wide = 9 * 2;
+        for (String s : says) wide += 12 + font.width(s);
+        double y = Math.round(f.h / 2 + 27), last = top + KEYS_H - Fine.KEY_H;
+        // Level with a longer line, it goes down to the last one, which is short.
+        if (Math.abs(y - last) < LINE || y < last && y > top - LINE && f.w < 400) y = last;
+        double x = Math.round(Math.max(f.w / 2 - wide / 2.0, y == last ? left + 8 : 0));
+        for (int i = 0; i < says.length; i++) {
+            f.sprite("mouse_" + marks[i], x, y, 18, 26);
+            f.say(Component.literal(says[i]), x + 12, y + 1, WORDS, 0);
+            x += 21 + font.width(says[i]);
         }
     }
 }

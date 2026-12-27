@@ -52,22 +52,20 @@ Weapons for your arms, made of four pieces in the editor.
 - [ ] Beat a raid on your tribe, or a rival chief for the first time.
   - **Should happen:** A message says you won a weapon. It is under Yours.
 
-### Town sheet
+### A championship
 
-Five numbers for your town, why each moves, and work for idle builders.
+Fight three bouts at your Totem for a weapon that is on show.
 
-**Set it up:** A town with full stores and nothing left to build. It holds one city and has seen another. Start as a new player.
+**Set it up:** A tribe with a championship open, a body with arms, and a weapon to wear. You stand at your Totem.
 
-- [ ] Use the Hall and click each of the five numbers.
-  - **Should happen:** The right side says why it moves, and adds up to the change beside the number.
-- [ ] Click Food, then press Coin and Fields in the builders' card.
-  - **Should happen:** The food change goes down with Coin and up again with Fields. Each day in the tiles below does the opposite.
-- [ ] Note Security, close the sheet, press Next dawn and use the Hall again.
-  - **Should happen:** Security moved a fifth of the way to where it was heading.
-- [ ] Press the arrow by the town's name.
-  - **Should happen:** The city you hold, with the same five numbers and its governor.
-- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
-  - **Should happen:** Words such as Looks well fed, and no numbers.
+- [ ] Use the Totem and press Championship.
+  - **Should happen:** You see the prize, what it teaches, all eight fighters, and whom you meet first.
+- [ ] Press Enter and win the first bout.
+  - **Should happen:** The rival yields and isn't killed. Your health is full again for the next bout.
+- [ ] Win the last bout.
+  - **Should happen:** The prize you saw is under Yours in the Shape view.
+- [ ] Use From scratch, open one again and walk out of the ring of fire.
+  - **Should happen:** You have lost, and a message says who won and when the next is.
 
 ### Your troops and party
 

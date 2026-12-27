@@ -105,7 +105,7 @@ public final class NestFrame {
         return town() ? TownTabs.TOP : TOP;
     }
 
-    private static int[] tabs() {
+    static int[] tabs() {
         return camp ? CAMP_TABS : TABS;
     }
 
@@ -143,6 +143,11 @@ public final class NestFrame {
             return true;
         }
         return false;
+    }
+
+    /** Opens another of the Nest's tabs. */
+    static void go(int tab, BlockPos nest) {
+        PacketDistributor.sendToServer(new NestActionPayload(nest, TAB_ACTION[tab]));
     }
 
     static Tidepool.Rect makeHome(Tidepool.Rect f) {

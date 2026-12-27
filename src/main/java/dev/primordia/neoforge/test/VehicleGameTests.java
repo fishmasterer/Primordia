@@ -628,6 +628,18 @@ public final class VehicleGameTests {
             helper.assertTrue(be.building().filter(cart::equals).isPresent() && Vehicles.count(p, "#minecraft:planks") == 0, "Built from its code, and paid for");
             helper.assertTrue(Vehicles.startBuild(friend, be, t.id(), cart).isPresent(), "One build at a time");
             helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).contains(cart), "It is in the town's book");
+            // One of the same name later, and a book from before the numbers: both keep all they had.
+            VehicleSavedData book = new VehicleSavedData();
+            for (int i = 0; i < 24; i++) book.saveDesign(t.id(), cart.withName("Old " + i));
+            var file = book.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+            var lines = file.getList("Towns", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getList("Book", net.minecraft.nbt.Tag.TAG_STRING);
+            lines.add(net.minecraft.nbt.StringTag.valueOf("v9|from a later version"));
+            book = VehicleSavedData.load(file, level.registryAccess());
+            helper.assertTrue(book.book(t.id()).size() == 24 && book.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()).equals(file), "A line it can't read stays in the file");
+            book.saveDesign(t.id(), cart);
+            book.saveDesign(t.id(), parts(design(VehiclePart.CART, VehiclePart.WHEELS)).withName("Hauler"));
+            var names = book.book(t.id()).stream().map(VehicleDesign::name).toList();
+            helper.assertTrue(names.size() == 26 && names.get(0).equals("Hauler 2") && names.get(1).equals("Hauler") && names.contains("Old 0"), "Nothing falls out of the book: " + names);
             var saved = be.saveWithoutMetadata(level.registryAccess());
             be.loadWithComponents(saved, level.registryAccess());
             helper.assertTrue(be.building().filter(cart::equals).isPresent(), "The build is saved");

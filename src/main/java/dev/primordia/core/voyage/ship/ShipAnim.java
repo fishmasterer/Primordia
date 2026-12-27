@@ -9,7 +9,7 @@ import java.util.List;
  * What moves on a ship. A ship has a few numbers that say what it is doing, its channels ({@link On}), and a box in a module's
  * file says what it does with one of them ({@link Anim}). So a new module, or a maker's, moves without any code of its own.
  *
- * <p>Looks only: a box that moves is hit, measured and joined where it stands still.
+ * <p>Looks only: a box that moves is hit, measured and joined where it stands still. A ramp that is down is also walked on ({@link dev.primordia.core.voyage.ShipRamp}).
  */
 public final class ShipAnim {
     private ShipAnim() {}

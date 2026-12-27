@@ -30,7 +30,7 @@ public final class WorkshopPayloads {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
         private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
-        private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(64));
+        private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(dev.primordia.core.civ.vehicle.VehicleRules.BOOK_SIZE));
         public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             BlockPos.STREAM_CODEC.encode(buf, m.pos());
             LINE.encode(buf, m.design());

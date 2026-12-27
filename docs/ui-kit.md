@@ -17,6 +17,13 @@ section of the art style guide (https://claude.ai/artifact/CGWmU4X4CBh652VyS1fwk
 
 Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by hand: change the script and run it.
 
+## The thin style
+
+Small, fine pieces with no panel behind them, for what lies over the world: the battle screen (docs/battlefields.md) uses it. `client/ui/Fine` draws it:
+bars 3, 4 or 9 dots high in five colours, round face medals (`FaceStills`, each drawn once and kept), outlined text, and any sprite of `tidepool/fine/`.
+Its art has two dots to a GUI pixel. Lay things out by `Fine.w` and `Fine.h`, not the GUI's size: at an odd GUI scale its unit is a little smaller, so that each dot
+covers whole pixels of the screen. The sprites are made by `python3 tools/art/make_ui_fine.py`.
+
 ## Rules
 
 - Everything sits on whole GUI pixels. Text uses Primordia's fonts at 1x: set `this.font = Tidepool.font()` at the
@@ -148,10 +155,24 @@ in a window that scrolls and never cuts through a line. Use it only on screens t
 | `sweep`, `ring` | Clockwise cooldown sweep over a square; progress ring |
 | `tooltip(font, lines, mx, my, w, h)` | First line in sand; lines starting with + or - in green or red |
 
+## The thin style
+
+For screens that look at a creature or at the world, not at a page. No panels: outlined text, thin bone frames and thin
+bars over the scene, drawn at two dots per GUI pixel. The pack column and the Creatures screen use it.
+
+- `Fine.open(g)` scales the drawing so that every dot is whole. Lay out by `Fine.from(width)`, never by GUI pixels: at an
+  odd GUI scale the thin units are smaller. The smallest window is 320x240 of them.
+- `Fine`: `say`, bars, `frame` and `framed` (square faces), `plaque`, `pips`, `rule`, `icon`. `FaceStills` draws the faces.
+- `Fine.key` is a key of the keyboard, `rim` the bone line round a picture, and `shade` a darker edge for words to stand on.
+- `FinePress` is the button: `plaque` for the one likeliest thing to do, `word` for the rest.
+- The sprites are made by `tools/art/make_ui_fine.py`; change that, not the pictures.
+- One page, one row of words at most. A word may change what is on the page, never open another set of tabs.
+- `./gradlew runClient -Pshots=creatures` takes pictures of both at the usual size, half a splitscreen and the smallest.
+
 ## HUD layout (see `client/Hud.java`)
 
-- Top left: pack roster from `HudStatePayload` (portrait medallion, name, order icon, health gauge; coral medallion and
-  a pulsing countdown when downed; free slots up to the pack limit).
+- Top left: the pack from `HudStatePayload`, in the thin style (face, name, order icon, thin health bar; red and a
+  pulsing countdown when downed; faint when far). No free places: the Creatures screen shows those.
 - Under it, near your tribe: its size and food. For a town, only the three stores (food, materials, credits), each an icon and an
   amount; nothing else about a town goes on the HUD. A raid or an order adds a plate while it lasts.
 - Left of the hotbar: level badge and DNA (moves left when the offhand slot shows).

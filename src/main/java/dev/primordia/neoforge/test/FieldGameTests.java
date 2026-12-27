@@ -156,7 +156,9 @@ public final class FieldGameTests {
         boolean[] wound = {false};
         java.util.Set<Integer> lie = new java.util.HashSet<>(), gone = new java.util.HashSet<>();
         java.util.Set<String> shown = new java.util.HashSet<>();
+        var blows = java.util.EnumSet.noneOf(dev.primordia.core.battle.BlowKind.class);
         helper.onEachTick(() -> {
+            for (CreatureEntity c : bodies) if (c.combatCue().blow() != null) blows.add(c.combatCue().blow());
             wound[0] |= bodies.stream().anyMatch(CreatureEntity::isWindingUp);
             for (CreatureEntity c : bodies) shown.add(c.combatKind() + " " + c.combatPhase());
             if (p.level() instanceof FieldLevel field) for (CreatureEntity c : bodies) if (c.isDeadOrDying() && c.isRemoved())
@@ -180,6 +182,8 @@ public final class FieldGameTests {
         }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
         .thenExecute(() -> helper.assertTrue(wound[0], "A blow can be seen coming"))
         .thenExecute(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")), "and so can a guard and a shot: " + shown))
+        .thenWaitUntil(() -> helper.assertTrue(blows.size() >= 3 || p.level() == helper.getLevel(), "Different kinds of blow are made"))
+        .thenExecute(() -> helper.assertTrue(blows.size() >= 3, "and which kind goes along to be seen: " + blows))
         .thenWaitUntil(() -> helper.assertTrue(!lie.isEmpty() || p.level() == helper.getLevel(), "Somebody dies"))
         .thenExecute(() -> helper.assertTrue(!lie.isEmpty() && gone.isEmpty(), "The dead lie where they fell: " + lie.size() + " do, " + gone.size() + " are gone"))
         .thenExecute(() -> {
@@ -237,6 +241,8 @@ public final class FieldGameTests {
         helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(20, () -> {
             var before = Fields.forTestsReport(p).orElseThrow();
             helper.assertTrue(before.groups().size() > 1 && before.foes().isEmpty() && before.plan() == -1, "Before the horn nobody has seen the enemy, and the captains choose: " + before);
+            helper.assertTrue(before.ours() == 16 && before.theirs() == 16 && before.horn() > 0, "The battle's bar counts both sides, and the horn is to come: " + before);
+            helper.assertTrue(before.groups().stream().allMatch(r -> r.mood() == dev.primordia.core.field.GroupMood.STEADY && r.y() > 0), "Everyone is steady: " + before);
             say(p, FieldCommand.Say.PLAN, FieldCommand.ALL, FieldCommand.PLANS.indexOf(dev.primordia.core.battle.Plan.ALL_FORWARD));
             helper.assertTrue(Fields.forTestsReport(p).orElseThrow().plan() == 2, "The plan is picked");
             say(p, FieldCommand.Say.RESERVE, FieldCommand.ALL, -1);
@@ -253,6 +259,7 @@ public final class FieldGameTests {
             helper.assertTrue(Fields.forTestsReport(p).orElseThrow().groups().getFirst().told().orElse(null) == dev.primordia.core.battle.Order.Kind.GO_ROUND_LEFT, "One goes round");
         }).thenWaitUntil(() -> helper.assertTrue(!Fields.forTestsReport(p).orElseThrow().foes().isEmpty(), "The enemy is seen")).thenExecute(() -> {
             var foe = Fields.forTestsReport(p).orElseThrow().foes().getFirst();
+            helper.assertTrue(foe.count() <= foe.came() && foe.came() > 0 && Fields.forTestsReport(p).orElseThrow().horn() == 0, "What came of it is known, and the horn has sounded: " + foe);
             say(p, FieldCommand.Say.ATTACK_GROUP, FieldCommand.ALL, foe.id());
             helper.assertTrue(Fields.forTestsReport(p).orElseThrow().groups().stream().allMatch(r -> r.told().orElse(null) == dev.primordia.core.battle.Order.Kind.CHARGE), "They go for it");
             say(p, FieldCommand.Say.PLAN, FieldCommand.ALL, -1);

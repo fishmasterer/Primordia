@@ -59,14 +59,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         return super.getRenderOffset(entity, partialTick).add(entity.shoved(partialTick));
     }
 
-    /** Red for as long as it is hurt; a troop on a battlefield only as the blow lands, and not where it lies dead. */
+    /** Red for as long as it is hurt or dying, but never a troop on a battlefield: there the shove, the pause and the chips tell of a blow. */
     private static int overlay(CreatureEntity e, float pale) {
-        boolean red = e.squadMarks() != 0 && dev.primordia.neoforge.civ.field.FieldLevel.is(e.level().dimension()) ? e.hurtTime > e.hurtDuration - RED && e.deathTime == 0 : e.hurtTime > 0 || e.deathTime > 0;
+        boolean troop = e.squadMarks() != 0 && dev.primordia.neoforge.civ.field.FieldLevel.is(e.level().dimension());
+        boolean red = !troop && (e.hurtTime > 0 || e.deathTime > 0);
         return net.minecraft.client.renderer.texture.OverlayTexture.pack(net.minecraft.client.renderer.texture.OverlayTexture.u(pale), net.minecraft.client.renderer.texture.OverlayTexture.v(red));
     }
-
-    /** Ticks a troop is red for. */
-    private static final int RED = 3;
 
     @Override
     public void render(CreatureEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
@@ -422,6 +420,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay, int tint) {
         Vec3[] corners = corners(box);
         for (int f = 0; f < OrientedBox.FACES.size(); f++) {
+            if (box.skin().bare(f)) continue;
             int[] idx = OrientedBox.FACES.get(f);
             Vec3 n = box.faceNormal(f);
             for (int k = 0; k < 4; k++) {

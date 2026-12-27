@@ -97,6 +97,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void contest(dev.primordia.neoforge.network.ContestPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientContest.set(msg));
+    }
+
     public static void weaponBook(dev.primordia.neoforge.network.WeaponBookPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientWeapons.set(msg));
     }
@@ -260,7 +264,14 @@ public final class ClientPayloadHandlers {
         });
     }
 
-    public static void fieldGroups(dev.primordia.neoforge.network.FieldGroupsPayload msg) { BattleOrdersClient.accept(msg); }
+    public static void fieldGroups(dev.primordia.neoforge.network.FieldGroupsPayload msg) {
+        BattleOrdersClient.accept(msg);
+        BattleHud.accept(msg);
+    }
+
+    public static void fieldSides(dev.primordia.neoforge.network.FieldSidesPayload msg) { BattleHud.accept(msg); }
+
+    public static void fieldBlow(dev.primordia.neoforge.network.FieldBlowPayload msg) { BattleHud.accept(msg); }
 
     public static void fieldMap(dev.primordia.neoforge.network.FieldMapPayload msg) { FieldMapView.accept(msg); }
 }

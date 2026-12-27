@@ -40,9 +40,10 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
      * @param store   the town's food store, and {@code citizens} who eat from it
      * @param fund    what the town's fund holds
      * @param able    citizens who can still be called up today
+     * @param heroTroops what the heroes with the player add to {@code most}, and {@code heroMorale} to the party's morale
      */
-    public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks) {
-        public static final Numbers NONE = new Numbers(16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0);
+    public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks, int heroTroops, int heroMorale) {
+        public static final Numbers NONE = new Numbers(16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0);
     }
 
     /** One step up for a species: from a troop to the next, what one costs, and what stops it but learning and money. */
@@ -67,7 +68,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         b.writeNbt(t);
         b.writeUtf(m.state);
         Numbers n = m.numbers;
-        for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks}) b.writeInt(i);
+        for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks, n.heroTroops, n.heroMorale}) b.writeInt(i);
         b.writeVarLong(n.day);
         b.writeBoolean(n.marshal);
         b.writeBoolean(m.commands);
@@ -95,9 +96,9 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         if (t == null) t = new CompoundTag();
         Roster party = new Roster(SquadNbt.readAll(t, "Party")), garrison = new Roster(SquadNbt.readAll(t, "Garrison"));
         String state = b.readUtf();
-        int[] n = new int[12];
+        int[] n = new int[14];
         for (int i = 0; i < n.length; i++) n[i] = b.readInt();
-        Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11]);
+        Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
                 b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero));

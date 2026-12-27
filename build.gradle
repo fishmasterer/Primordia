@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'town_sheet', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground', 'opening', 'elements'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'town_sheet', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'editor', 'scenes', 'shape', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try', 'market', 'seats', 'battle', 'party', 'ground', 'opening', 'elements', 'creatures', 'orders'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -311,6 +311,13 @@ tasks.register('weaponTests', JavaExec) {
     mainClass = 'dev.primordia.core.WeaponTests'
 }
 tasks.named('check') { dependsOn 'weaponTests' }
+tasks.register('contestTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of championships.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ContestTests'
+}
+tasks.named('check') { dependsOn 'contestTests' }
 // ./gradlew weaponSheet -Pout=/tmp/weapons.png   (every weapon piece on a body)
 tasks.register('weaponSheet', JavaExec) {
     group = 'verification'
