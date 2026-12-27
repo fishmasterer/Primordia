@@ -49,6 +49,12 @@ public final class SquadNbt {
         return l;
     }
 
+    /** What recent events add to morale. It was a whole number before 0.42, and one that is whole is still saved as one. */
+    public static void writeSpirit(CompoundTag tag, double spirit) {
+        if (spirit == Math.rint(spirit)) tag.putInt("Spirit", (int) spirit);
+        else tag.putDouble("Spirit", spirit);
+    }
+
     /** Captives beside the troops who hold them. */
     public static void writeCaptives(CompoundTag tag, Captives c) {
         if (!c.held().isEmpty()) tag.put("Captives", writeAll(c.held().stacks()));

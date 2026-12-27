@@ -47,7 +47,7 @@ final class PartyShots {
     static PartyPayload held(boolean beaten) {
         Roster city = new Roster(List.of(stack(2, "grass_levy", 9, 3, 0.2), stack(2, Troop.byId("grass_levy").orElseThrow().next().getFirst().id(), 5, 1, 0.4)));
         PartyPayload m = party("", true);
-        return new PartyPayload(true, m.town(), "", m.party(), city, m.state(), m.numbers(), true, true, m.steps(), m.bodies(), m.heroes(), List.of(), m.held(), Captives.NONE, "", new UUID(0, 0),
+        return new PartyPayload(true, m.town(), "", m.party(), city, m.state(), m.numbers(), true, true, m.steps(), m.bodies(), m.heroes(), List.of(), m.held(), Captives.NONE, "",
                 new PartyPayload.Post("Frostgate", beaten, 600, beaten ? 7 : 16), dev.primordia.neoforge.network.PartyActionPayload.GARRISON);
     }
 
@@ -183,7 +183,7 @@ final class PartyShots {
         boolean sells = apart.equals("ransom");
         return new PartyPayload(true, "Saltmere", apart, mine, town, "MARCH", n, true, true, ups, bodies,
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "scouting", 41, true)),
-                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", sells ? FOES : new UUID(0, 0), PartyPayload.Post.NONE,
+                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", PartyPayload.Post.NONE,
                 dev.primordia.neoforge.network.PartyActionPayload.GARRISON);
     }
 

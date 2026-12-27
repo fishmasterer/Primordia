@@ -40,7 +40,7 @@ public final class Duties {
     private Duties() {}
 
     /** Rows that are no duty: set out with a party, change its troops, bring it home, or leave a place that is governed. */
-    static final String LEAD = "lead", TROOPS = "troops", HOME = "home", RELIEVE = "relieve";
+    static final String LEAD = "lead", TROOPS = "troops", HOME = "home", RELIEVE = "relieve", CALL_IN = "call_in";
 
     /** Shows a player what a hero of theirs could do. */
     static void show(ServerPlayer p, UUID hero) {
@@ -72,6 +72,11 @@ public final class Duties {
         List<Row> out = new ArrayList<>();
         if (h.duty().kind().leads()) {
             if (t != null) captain(p, t, h, out);
+            return out;
+        }
+        if (h.duty().kind() == Duty.Kind.CARAVAN) {
+            out.add(new Row(h.id(), CALL_IN, Notify.text("civ.heroes.duty.call_in"), dev.primordia.neoforge.civ.rival.PlayerCaravans.report(p.server, h.duty().of()),
+                    !dev.primordia.neoforge.civ.rival.PlayerCaravans.ending(p.server, h.duty().of()), false));
             return out;
         }
         if (h.duty().kind() == Duty.Kind.GOVERN) out.add(row(h, RELIEVE, "relieve_row", ""));
@@ -145,6 +150,10 @@ public final class Duties {
             }
             case RELIEVE -> {
                 if (h.duty().kind() == Duty.Kind.GOVERN && Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD)) Governance.relieve(server, h);
+                return true;
+            }
+            case CALL_IN -> {
+                if (h.duty().kind() == Duty.Kind.CARAVAN) dev.primordia.neoforge.civ.rival.PlayerCaravans.callIn(server, h.duty().of());
                 return true;
             }
             default -> {}

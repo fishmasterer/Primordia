@@ -273,8 +273,8 @@ final class FieldBattle {
         for (Fighter f : troops) if (f.away() && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) c.discard(); // it got off the field
         if (battle.now() % WRITTEN == 0) writeDown();
         if (battle.now() % 10 == 0) for (Group g : List.copyOf(charging)) {
-            if (g.count() == 0 || g.broken()) charging.remove(g);
-            else if (g.order().target() == null || g.order().target().count() == 0 || g.order().target().broken()) send(g, g.order().kind(), null);
+            if (g.count() == 0) charging.remove(g);
+            else if (g.order().target() == null || g.order().target().count() == 0) send(g, g.order().kind(), null);
         }
         if (battle.over()) return;
         int from = luck.nextInt(troops.size()); // nobody always strikes first
@@ -303,7 +303,7 @@ final class FieldBattle {
     /** A group sent at the enemy roars, on either side, and an army that breaks is heard and seen to. */
     private void voices() {
         if (battle.now() % 5 == 0) for (Army a : battle.armies()) for (Group g : a.groups()) {
-            Order.Kind is = g.count() == 0 || g.broken() || g.order() == null ? null : g.order().kind();
+            Order.Kind is = g.count() == 0 || g.order() == null ? null : g.order().kind();
             if (doing.put(g, is) == is || is != Order.Kind.CHARGE || battle.now() - roared.getOrDefault(g, -ROARS) < ROARS) continue;
             roared.put(g, battle.now());
             List<CreatureEntity> up = up(g.members());
@@ -582,7 +582,7 @@ final class FieldBattle {
 
     void order(ServerPlayer p, FieldOrderPayload o) {
         List<Group> all = led(p);
-        List<Group> to = all.stream().filter(g -> (o.groups() & 1 << g.type.ordinal()) != 0 && g.count() > 0 && !g.broken()).toList();
+        List<Group> to = all.stream().filter(g -> (o.groups() & 1 << g.type.ordinal()) != 0 && g.count() > 0).toList();
         if (to.isEmpty() || battle.over() || !hears(p)) return;
         double x = o.x() - middle, z = o.z();
         boolean on = battle.size.holds(x, z); // as far off as they like: the map reaches everywhere
@@ -619,7 +619,7 @@ final class FieldBattle {
                 boolean known = o.target() >= 0 && o.target() < FieldCommand.PLANS.size();
                 picked.put(to.getFirst().army, known ? o.target() : -1);
                 battle.plan(to.getFirst().army, known ? FieldCommand.PLANS.get(o.target()) : null);
-                for (Group g : all) if (!g.broken() && g.count() > 0) give(g, Order.of(Order.Kind.YOUR_CALL, null, null)); // their captains carry it out
+                for (Group g : all) if (g.count() > 0) give(g, Order.of(Order.Kind.YOUR_CALL, null, null)); // their captains carry it out
             }
             case FACE -> {
                 if (on) for (Group g : to) {
@@ -755,7 +755,7 @@ final class FieldBattle {
 
     FieldGroupsPayload report(Army a) {
         return new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
-                    (float) width(g), (float) deep(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) top(g.x(), g.z()), (float) g.z(), mood(g))).toList(),
+                    (float) width(g), (float) deep(g), g.shape(), g.count() == 0, quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) top(g.x(), g.z()), (float) g.z(), mood(g))).toList(),
                     battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1), standing(a),
                     battle.armies().stream().filter(b -> b != a).mapToInt(FieldBattle::standing).sum(), horn);
     }
@@ -940,7 +940,7 @@ final class FieldBattle {
         writeDown();
         ranks();
         for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) AfterBattle.won(level.getServer(), forces.get(a), beaten(a, false), beaten(a, true));
-        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+        for (var e : forces.entrySet()) for (var foe : forces.entrySet()) if (foe.getKey() != e.getKey()) e.getValue().fought(level.getServer(), outcome(e.getKey()), foe.getValue());
     }
 
     /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */

@@ -53,7 +53,8 @@ public interface FieldLedger {
     /** What a squad has learnt, and what its foes were worth against its own army. */
     void learnt(MinecraftServer server, UUID squad, double xp, double worth);
 
-    void fought(MinecraftServer server, Armies.Outcome how);
+    /** It is over; {@code pride} is what a win is worth to those who won it. */
+    void fought(MinecraftServer server, Armies.Outcome how, double pride);
 
     /** An army that marches with a player, and those of the heroes who go along with it. */
     record Own(Party party, List<Party> more) implements FieldLedger {
@@ -103,9 +104,9 @@ public interface FieldLedger {
         }
 
         @Override
-        public void fought(MinecraftServer server, Armies.Outcome how) {
-            Armies.fought(server, party, how);
-            more.forEach(p -> Armies.fought(server, p, how));
+        public void fought(MinecraftServer server, Armies.Outcome how, double pride) {
+            Armies.fought(server, party, how, pride);
+            more.forEach(p -> Armies.fought(server, p, how, pride));
         }
     }
 }

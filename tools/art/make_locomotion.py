@@ -10,7 +10,7 @@ both of its faces, so the two coplanar faces never flicker against each other.
 Bones the rig animates (see dev.primordia.core.look.LocomotionLook):
 - legs: ik_upper, ik_lower, ik_foot. The first cube of each is the stretched bone; any further cubes ride on
   that bone (plates, knobs, tufts, toes and webbing).
-- wings: wing_arm, then wing_hand (its child). Spread is the rest pose; the rig folds, flaps and glides them.
+- wings: drawn by tools/art/redesign/limbs.py now, which replaces the ones written here.
 - surface fins: fin, then fin_tip (its child) for follow-through.
 - tail-end parts carry a bone named tail_end; the rig mounts them on the tail tip, pointing backwards.
 """

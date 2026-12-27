@@ -24,7 +24,7 @@ public final class Blows {
 
     /** Whether a blow from there lands on the front of one, by where it faces. In a ring nobody has a side or a rear. */
     public static boolean front(Fighter to, double fromX, double fromZ) {
-        if (to.group != null && to.group.shape == Shape.RING && !to.group.broken) return true;
+        if (to.group != null && to.group.shape == Shape.RING && !to.runs) return true;
         double dx = fromX - to.x, dz = fromZ - to.z, d = Math.hypot(dx, dz);
         return d < 1e-6 || (dx * to.faceX + dz * to.faceZ) / d >= SquadRules.FRONT;
     }
@@ -36,7 +36,7 @@ public final class Blows {
 
     /** Whether its shields count: only in a tight shape, and locked against shots only from tier III and not in a ring. */
     static boolean shielded(Fighter f, boolean shot) {
-        if (!f.has(Troop.Trait.SHIELDED) || f.group == null || f.group.broken) return false;
+        if (!f.has(Troop.Trait.SHIELDED) || f.group == null || f.runs) return false;
         return shot ? f.group.shape == Shape.TIGHT && f.tier >= MOVE : f.group.shape == Shape.TIGHT || f.group.shape == Shape.RING;
     }
 
