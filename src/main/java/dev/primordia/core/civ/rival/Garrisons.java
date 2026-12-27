@@ -26,6 +26,9 @@ public final class Garrisons {
     /** Recruits each of a city's voices gives its garrison at a dawn, while it has room. */
     public static final int A_VOICE = 1;
 
+    /** Recruits a city that no town holds takes at a dawn, all its voices together: its lords bring it others (docs/sieges.md). */
+    public static final int A_DAWN = 1;
+
     /** Nobody joins on the day it lost a raid or a siege, nor for so many days after. */
     public static final int SHAKEN = 1;
 

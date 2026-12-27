@@ -179,9 +179,10 @@ public class RecruitGameTests {
         RivalCity robbed = whole;
         for (int i = 0; i < 6; i++) robbed = robbed.withRoster(robbed.roster().fell(robbed.roster().garrison().getFirst().id(), true, today, today));
         RivalCity one = CityTroops.dawn(server, robbed, 1);
-        helper.assertTrue(robbed.roster().size() == full - 6 && one.roster().size() == full - 2 && waiting(at, c) == wait - 4, "One from each voice: " + one.roster().size() + " of " + full);
+        helper.assertTrue(robbed.roster().size() == full - 6 && one.roster().size() == full - 5 && waiting(at, c) == wait - 1, "One a dawn: " + one.roster().size() + " of " + full);
         helper.assertTrue(one.roster().garrison().stream().allMatch(s -> s.species().equals(at.species) && s.troop().filter(t -> t.tier() == s.rank().tier()).isPresent()), "All of them are troops of its people: " + one.roster().garrison());
-        RivalCity later = CityTroops.dawn(server, one, 3);
+        RivalCity later = one;
+        for (int i = 0; i < 3; i++) later = CityTroops.dawn(server, later, 2);
         helper.assertTrue(later.roster().size() == full && later.guards(today) == full, "It is whole again and takes no more: " + later.roster().size());
         helper.assertTrue(CityTroops.dawn(server, one, 0).equals(one), "Nothing happens before a dawn");
         RivalCity shaken = robbed.beaten(robbed.lastDay());
