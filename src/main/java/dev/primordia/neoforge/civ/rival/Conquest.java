@@ -16,6 +16,7 @@ import dev.primordia.core.civ.rival.DryLand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -103,6 +104,7 @@ public final class Conquest {
 
     static void register() {
         WorldClock.every(2, Conquest::tick);
+        ConquestTowns.register();
     }
 
     // ---- asking -----------------------------------------------------------------------------------------------------
@@ -119,12 +121,26 @@ public final class Conquest {
     /** Whether a side of {@link dev.primordia.neoforge.civ.war.RealmWars} is one of the conquest: an empire of it, or a town that joined. */
     public static boolean in(MinecraftServer server, UUID side) {
         ConquestRules.Conquest c = state(server);
-        return c.open() && (c.empires().contains(side) || RivalCityData.get(server).conquest(side) || c.towns().stream().anyMatch(t -> t.left() < 0 && t.town().equals(side)));
+        return c.open() && (c.empires().contains(side) || RivalCityData.get(server).conquest(side) || c.towns().stream().anyMatch(t -> t.in() && t.town().equals(side)));
     }
 
     /** Whether two sides have nothing to do with each other: one is in the conquest and the other is not. */
     public static boolean apart(MinecraftServer server, UUID a, UUID b) {
         return open(server) && in(server, a) != in(server, b);
+    }
+
+    /** Whether a lord leaves a place alone whatever war there is: it is not of the same map as their own city, or a town entered with it. */
+    public static boolean sheltered(MinecraftServer server, RivalCity home, RivalCity c) {
+        if (!open(server)) return false;
+        RivalCityData data = RivalCityData.get(server);
+        return data.conquest(home.id()) != data.conquest(c.id()) || ConquestTowns.entered(server, c.id());
+    }
+
+    /** Whether a side holds more than half of the conquest's cities, and so begins no war. */
+    public static boolean tooMuch(MinecraftServer server, UUID side) {
+        if (!in(server, side)) return false;
+        List<UUID> cities = state(server).places().stream().filter(p -> !p.castle() && p.status() == Status.STANDS).map(p -> RivalCities.idOf(p.seed())).toList();
+        return ConquestRules.tooMuch((int) cities.stream().filter(c -> dev.primordia.neoforge.civ.war.RealmWars.side(server, c).equals(side)).count(), cities.size());
     }
 
     // ---- planning ---------------------------------------------------------------------------------------------------
@@ -139,9 +155,9 @@ public final class Conquest {
 
     /** A town asks for the map: its places are looked for from now on. False if somebody did before, or the town isn't in the Overworld. */
     public static boolean ask(MinecraftServer server, Town t) {
-        if (state(server).stage() != Stage.NONE || !t.hall().dim().equals(server.overworld().dimension().location().toString())) return false;
+        if (!PrimordiaConfig.get(PrimordiaConfig.CONQUEST) || state(server).stage() != Stage.NONE || !t.hall().dim().equals(server.overworld().dimension().location().toString())) return false;
         RivalCityData data = RivalCityData.get(server);
-        List<UUID> own = data.atlas(t.id());
+        List<UUID> own = data.stageAtlas(t.id());
         int castles = (int) data.castles().stream().filter(c -> c.distanceTo(t.hall().x(), t.hall().z()) < data.rings().edge()).count();
         long seed = server.overworld().getSeed() ^ t.id().getLeastSignificantBits();
         Data.get(server).update(c -> ConquestRules.Conquest.plan(seed, t.id(), t.hall().x(), t.hall().z(), WorldClock.day(server),
@@ -291,7 +307,7 @@ public final class Conquest {
 
     /** Opens the map that was planned. False if it isn't ready, or too few of its places are still free. */
     public static boolean begin(MinecraftServer server) {
-        if (state(server).stage() != Stage.READY) return false;
+        if (!PrimordiaConfig.get(PrimordiaConfig.CONQUEST) || state(server).stage() != Stage.READY) return false;
         // Somebody may have settled there since.
         for (Place p : state(server).places())
             if (p.status() == Status.PLANNED && !free(server, p.x(), p.z(), half(p.castle()), List.of())) update(server, c -> c.change(p.seed(), x -> x.dropped("somebody was there first")));
@@ -299,6 +315,7 @@ public final class Conquest {
         update(server, c -> c.at(Stage.OPENING));
         server.overworld().getDataStorage().save(); // on the disk first: whatever happens now, the next start knows what was to be done
         write(server);
+        ConquestTowns.opened(server);
         return true;
     }
 

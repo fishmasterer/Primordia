@@ -157,7 +157,7 @@ public final class RivalCities {
         long today = WorldClock.day(server);
         for (int b = 0; b < quota.length; b++) {
             RivalCityRules.Band band = rings.bands().get(b);
-            List<UUID> mine = data.atlas(town.id());
+            List<UUID> mine = data.stageAtlas(town.id());
             int have = 0;
             for (UUID id : mine) {
                 var c = data.get(id);
@@ -638,7 +638,7 @@ public final class RivalCities {
      */
     static void mopUp(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
-        List<UUID> atlas = new ArrayList<>(data.atlas(t.id()));
+        List<UUID> atlas = new ArrayList<>(data.stageAtlas(t.id()));
         atlas.removeIf(id -> FreeCities.is(server, id));
         if (atlas.isEmpty()) return;
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -718,7 +718,8 @@ public final class RivalCities {
 
     /** Whether the city can't join this town however well it stands there: a free city, one another town holds, or one a rival city took in. */
     static boolean closed(MinecraftServer server, UUID city, UUID town) {
-        return FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town);
+        return FreeCities.is(server, city) || heldByAnother(server, city, town) || RivalActs.absorbedAway(server, city, town)
+                || ConquestTowns.refusal(server, town, city).isPresent();
     }
 
     /**

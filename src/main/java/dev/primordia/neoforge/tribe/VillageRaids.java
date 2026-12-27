@@ -78,6 +78,8 @@ public final class VillageRaids {
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
         if (t == null) return Optional.of(Notify.text("tribe.raid.no.town"));
         if (!Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return Optional.of(Notify.text("tribe.raid.no.role"));
+        Optional<Component> kept = dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, t.id(), c.id());
+        if (kept.isPresent()) return kept;
         Town holder = RivalCities.holder(server, c.id()).flatMap(id -> TownSavedData.get(server).get(id)).orElse(null);
         if (holder != null) {
             if (holder.id().equals(t.id())) return Optional.of(Notify.text("tribe.raid.no.yours"));

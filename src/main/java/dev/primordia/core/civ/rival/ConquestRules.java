@@ -67,6 +67,20 @@ public final class ConquestRules {
         public Member on(long time) {
             return time <= lastOn ? this : new Member(town, joined, entered, left, again, time);
         }
+
+        /** Whether it is in the conquest now. */
+        public boolean in() {
+            return left < 0;
+        }
+
+        /** Whether what it conquered may be attacked with nobody of it on: once nobody has been for {@link #AWAY_DAYS} real days. */
+        public boolean gone(long time) {
+            return time - lastOn > AWAY_DAYS * 86_400_000L;
+        }
+
+        public Member leaves(long day) {
+            return new Member(town, joined, entered, day, day + AGAIN_DAYS, lastOn);
+        }
     }
 
     /**
@@ -120,6 +134,10 @@ public final class ConquestRules {
 
         public Conquest joinedBy(List<Member> towns) {
             return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won);
+        }
+
+        public Conquest wonBy(UUID town, long day) {
+            return new Conquest(Stage.WON, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, Optional.of(town), day);
         }
 
         /** Whether its places stand in the world, or are about to. */
@@ -180,6 +198,37 @@ public final class ConquestRules {
 
     /** The level of every castle's ring. */
     public static final int CASTLE_LEVEL = 3;
+
+    // ---- the towns in it --------------------------------------------------------------------------------------------
+
+    /** Days a town stays at least, and days after leaving before it may come back. */
+    public static final int STAY_DAYS = 5, AGAIN_DAYS = 10;
+    /** Real days with nobody of a town on after which its conquests are no longer safe. What it entered with always is. */
+    public static final int AWAY_DAYS = 7;
+
+    /** Why a town may not attack or win over a place, or OK. */
+    public enum Touch { OK, NOT_IN, STAGE, HOME, AWAY }
+
+    /**
+     * Whether a town may lay hands on a place.
+     *
+     * @param conquest whether the place came with the conquest, and {@code in} whether the town is in it
+     * @param own      whether the place is one of the town's own Civilization stage
+     * @param stage    whether it belongs to the stage of a town that is not in the conquest
+     * @param home     whether another town entered the conquest with it
+     * @param away     whether another town in the conquest holds it with nobody on, and hasn't been away for long
+     */
+    public static Touch touch(boolean conquest, boolean in, boolean own, boolean stage, boolean home, boolean away) {
+        if (conquest && !in) return Touch.NOT_IN;
+        if (home) return Touch.HOME;
+        if (!conquest && in && stage && !own) return Touch.STAGE;
+        return conquest && away ? Touch.AWAY : Touch.OK;
+    }
+
+    /** Whether a side holds too much of the map to begin a war: more than half of its cities. */
+    public static boolean tooMuch(int cities, int all) {
+        return cities * 2 > all;
+    }
 
     // ---- whose they are ---------------------------------------------------------------------------------------------
 

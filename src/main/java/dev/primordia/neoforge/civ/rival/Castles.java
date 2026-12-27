@@ -51,7 +51,7 @@ public final class Castles {
         if (level.isEmpty() || now < after.get().getOrDefault(town.id(), 0L)) return;
         RivalCityData data = RivalCityData.get(server);
         int hx = town.hall().x(), hz = town.hall().z();
-        List<RivalCity> cities = data.atlas(town.id()).stream().map(data::get).flatMap(Optional::stream).filter(c -> !FreeCities.is(server, c.id()) && c.dim().equals(town.hall().dim())).toList();
+        List<RivalCity> cities = data.stageAtlas(town.id()).stream().map(data::get).flatMap(Optional::stream).filter(c -> !FreeCities.is(server, c.id()) && c.dim().equals(town.hall().dim())).toList();
         int[] quota = RivalCityRules.castleQuota(RivalCityRules.castles(cities.size()));
         for (int b = 0; b < quota.length; b++) {
             RivalCityRules.Band band = data.rings().bands().get(b);

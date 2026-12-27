@@ -1199,6 +1199,15 @@ public final class RivalTests {
         check("with fewer than 30 cities it can't open", !fewer.enough());
         var m = new ConquestRules.Member(new UUID(3, 4), 1, List.of(), -1, -1, 5000);
         check("the last time a town was on never goes back", m.on(4000).lastOn() == 5000 && m.on(6000).lastOn() == 6000);
+        check("a town outside the conquest touches none of it", ConquestRules.touch(true, false, false, false, false, false) == ConquestRules.Touch.NOT_IN);
+        check("one in it leaves the stages of others alone, but not its own", ConquestRules.touch(false, true, false, true, false, false) == ConquestRules.Touch.STAGE
+                && ConquestRules.touch(false, true, true, true, false, false) == ConquestRules.Touch.OK);
+        check("what a town entered with is safe from everybody, on or away", ConquestRules.touch(false, false, true, true, true, false) == ConquestRules.Touch.HOME
+                && ConquestRules.touch(false, true, true, false, true, true) == ConquestRules.Touch.HOME);
+        check("a conquest is safe while its town is away", ConquestRules.touch(true, true, true, false, false, true) == ConquestRules.Touch.AWAY && ConquestRules.touch(true, true, true, false, false, false) == ConquestRules.Touch.OK);
+        check("but not for more than a week", !m.gone(5000 + 7 * 86_400_000L) && m.gone(5001 + 7 * 86_400_000L));
+        check("a town that left may come back after 10 days", !m.leaves(20).in() && m.leaves(20).again() == 30);
+        check("half the cities is not too much, and more is", !ConquestRules.tooMuch(23, 46) && ConquestRules.tooMuch(24, 46));
         check("one city in nine is great", ConquestRules.level(0) == 4 && ConquestRules.level(3) == 3 && ConquestRules.level(4) == 2 && ConquestRules.level(9) == 4);
     }
 

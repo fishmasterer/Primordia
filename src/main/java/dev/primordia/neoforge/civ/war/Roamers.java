@@ -311,6 +311,7 @@ public final class Roamers {
      * at war with them and the war goes on ({@code docs/town-wars.md}).
      */
     static boolean foe(MinecraftServer server, RivalCity home, RivalCity c) {
+        if (dev.primordia.neoforge.civ.rival.Conquest.sheltered(server, home, c)) return false;
         if (stands(server, c)) return true;
         return RivalCityData.get(server).onMap(c) && c.dwelling().buildable() && TownSides.enabled() && RivalActs.holder(server, c.id()).isPresent() && RealmWars.atWar(server, home.id(), c.id());
     }

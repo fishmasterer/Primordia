@@ -192,7 +192,7 @@ public final class Spire {
     public static List<Banner> banners(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         List<Banner> out = new ArrayList<>();
-        for (UUID id : data.atlas(t.id())) {
+        for (UUID id : data.stageAtlas(t.id())) {
             if (dev.primordia.neoforge.civ.rival.FreeCities.is(server, id)) continue; // the contested middle never counts (research 13.5)
             Optional<RivalCity> c = data.get(id);
             int colour = c.map(RivalCity::colour).orElse(0xFFFFFF);
@@ -230,6 +230,11 @@ public final class Spire {
 
     public static boolean raised(MinecraftServer server, UUID town) {
         return Data.get(server).raised(town);
+    }
+
+    /** As if a town had finished its Civilization stage, or not. */
+    public static void forTestsRaised(MinecraftServer server, UUID town, boolean raised) {
+        if (raised) Data.get(server).raised.put(town, WorldClock.day(server)); else Data.get(server).raised.remove(town);
     }
 
     /** The Spire's line for the Town Hall: the count, and what's next. */

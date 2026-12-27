@@ -143,6 +143,18 @@ public final class RivalCityData extends SavedData {
         return conquest.contains(place);
     }
 
+    /** Takes places off a town's Atlas: they went with the conquest it left. */
+    void offAtlas(UUID town, java.util.Collection<UUID> places) {
+        List<UUID> l = atlas.get(town);
+        if (l != null && l.removeAll(java.util.Set.copyOf(places))) setDirty();
+    }
+
+    /** The cities of a town's Civilization stage: its Atlas without those of the conquest. */
+    public List<UUID> stageAtlas(UUID town) {
+        List<UUID> all = atlas(town);
+        return conquest.isEmpty() ? all : all.stream().filter(c -> !conquest.contains(c)).toList();
+    }
+
     /**
      * Whether a place is there for lords, wars and roads. The places of the conquest are from the day it opens, though each is only built when
      * somebody first comes near; any other city once it is built.
