@@ -289,7 +289,7 @@ public final class Social {
             if (start > 0) Relations.changeStanding(p, species(c), start); // a Grazer is welcome among plant-eaters
         }
         // Journals the species and pays the study ladder's Meet rung the first time (0.18).
-        dev.primordia.neoforge.progress.StudyLadders.met(p, species(c), c.getName().getString());
+        dev.primordia.neoforge.progress.StudyLadders.met(p, species(c), c.speciesName());
     }
 
     /** Called when an Impress encounter succeeds. */
@@ -306,9 +306,9 @@ public final class Social {
         changeReputation(p, c, Reputation.BEFRIEND);
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
         dev.primordia.neoforge.progress.Goals.followLean(p);
-        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
+        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.speciesName());
         dev.primordia.neoforge.nest.NestUpgrades.befriended(p, c);
-        dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.getName().getString(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
+        dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.speciesName(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
         // Impressed, it may shed a piece for you on the spot (creature loot, step 2).
         if (c.getRandom().nextDouble() < dev.primordia.core.remains.BodyPieces.IMPRESS_SHED_CHANCE)
@@ -328,9 +328,9 @@ public final class Social {
         changeReputation(p, c, Reputation.BEFRIEND);
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
         dev.primordia.neoforge.progress.Goals.followLean(p);
-        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
+        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.speciesName());
         dev.primordia.neoforge.nest.NestUpgrades.befriended(p, c);
-        dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.getName().getString(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
+        dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.speciesName(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
     }
 
@@ -343,8 +343,8 @@ public final class Social {
         changeReputation(p, c, c.isAlpha() || c.isApex() || c.isGiant() ? Reputation.KILL_ALPHA : Reputation.KILL);
         Evolution.set(p, Evolution.get(p).addActs(0, 1));
         dev.primordia.neoforge.progress.Goals.followLean(p);
-        dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.getName().getString());
-        dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.getName().getString(), dev.primordia.core.progress.StudyLadder.Rung.DEFEAT);
+        dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.speciesName());
+        dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.speciesName(), dev.primordia.core.progress.StudyLadder.Rung.DEFEAT);
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
         return dna;
     }

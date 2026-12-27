@@ -1177,19 +1177,31 @@ public class CreatureEntity extends TamableAnimal {
         if (genome != null) showName();
     }
 
-    /** Its species, with its rank in front: "Hobkin", "Alpha Hobkin". Empty before it has a design. */
+    /**
+     * Its species: "Hobkin", for a herd's alpha as much as for the rest. Whatever is kept or told about a species (the
+     * journal, the registry, a census) uses this, never {@link #getName}, which has the rank or a given name in it.
+     * Empty before it has a design.
+     */
     public String speciesName() {
         if (genome == null) return "";
-        String title = rank().title;
-        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
+        return this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
                 ? dev.primordia.core.tidepool.SwimNames.of(genome) : genome.name();
-        return title.isEmpty() ? name : title + " " + name;
     }
 
-    /** Shows the creature's own name where it has one, else its species. */
+    /** Its species' body: its own, without the extra part an alpha carries. */
+    public Optional<dev.primordia.core.genome.Genome> speciesBody() {
+        return genome().map(g -> {
+            if (alphaPart.isEmpty()) return g;
+            for (int i = g.parts().size() - 1; i >= 0; i--) // added last (makeAlpha)
+                if (g.parts().get(i).partId().equals(alphaPart)) return dev.primordia.core.genome.GenomeEdits.removePart(g, i);
+            return g;
+        });
+    }
+
+    /** Shows the creature's own name where it has one, else its species with its rank in front ("Alpha Hobkin"). */
     private void showName() {
         String given = givenName();
-        setCustomName(net.minecraft.network.chat.Component.literal(given.isEmpty() ? speciesName() : given));
+        setCustomName(net.minecraft.network.chat.Component.literal(given.isEmpty() ? rank().named(speciesName()) : given));
     }
 
     /**

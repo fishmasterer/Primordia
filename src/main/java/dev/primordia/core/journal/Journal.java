@@ -142,6 +142,19 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
                 c == j.chronicle ? j.extras : j.extras.markUnread(JournalExtras.CHRONICLE));
     }
 
+    /**
+     * Gives a species its own name where it was written down under its alpha's, giant's or apex's ("Alpha Hobkin", as
+     * journals up to 0.40.1 did when that was the first one met), in its record and its chronicle lines. Counts, bond,
+     * study and the rest stay. Returns this journal if the name is right already.
+     */
+    public Journal plainName(String speciesId, String name) {
+        SpeciesRecord r = species.get(speciesId);
+        if (r == null || !dev.primordia.core.progress.StageGoals.Rank.titled(r.name(), name)) return this;
+        Map<String, SpeciesRecord> m = new HashMap<>(species);
+        m.put(speciesId, r.withName(name));
+        return new Journal(m, parts, dnaBySource, bookGiven, seen, learned, chronicle.renamed(speciesId, name), bodies, extras);
+    }
+
     /** Settles a species' bond (Allied or Dominated). A species met before keeps its counts. */
     public Journal withBond(String speciesId, dev.primordia.core.progress.CreatureGoals.Bond bond) {
         SpeciesRecord r = species.get(speciesId);
