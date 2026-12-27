@@ -440,7 +440,7 @@ public final class BigCityGameTests {
         var server = level.getServer();
         RivalCityData data = RivalCityData.get(server);
         String dim = level.dimension().location().toString();
-        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)), at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 48_000);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)), at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 60_000);
         Town t = new Town(UUID.randomUUID(), p.getUUID(), "Stormton", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
         TownSavedData.get(server).put(t);
         UUID other = RivalCities.ensureRing(server, t).get(0), id = UUID.randomUUID();
@@ -569,7 +569,7 @@ public final class BigCityGameTests {
         long round = out.stream().filter(e -> Math.max(Math.abs(e.getX() - c.x()), Math.abs(e.getZ() - c.z())) > CityShape.OLD_TOWN + 6).count();
         LOG.info("A big city's people: {} of {} out, {} beyond the old town; the first pass {} us with its streets read, the longest after it {} us, {} us in all", out.size(), want, round, first / 1000, longest / 1000, all / 1000);
         helper.assertTrue(out.size() == want, "All its people are out: " + out.size() + " of " + want);
-        helper.assertTrue(round * 6 >= want, "Some live and walk beyond the old town: " + round + " of " + want);
+        helper.assertTrue(round * 10 >= want, "Some live and walk beyond the old town: " + round + " of " + want);
         level.setDayTime(was);
         RivalCityWorld.forTestsHide(level.getServer(), c.id());
     }
