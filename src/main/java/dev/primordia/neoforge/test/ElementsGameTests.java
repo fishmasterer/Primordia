@@ -97,6 +97,26 @@ public final class ElementsGameTests {
         });
     }
 
+    /** A Kelp Wrap keeps a body with only gills as wet as it was, for as long as it is worn. */
+    @GameTest(template = "floor")
+    public static void aKelpWrapKeepsOneWet(GameTestHelper helper) {
+        ServerPlayer p = wearing(helper, "gill_slits");
+        PlayerElements.bear(p, Dwelling.WATER);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.dwell.LowGear.KELP_WRAP.get()));
+        for (int s = 0; s < 10; s++) PlayerElements.secondForTest(p);
+        double before = PlayerElements.dry(p);
+        helper.assertTrue(before > 0.2, "It dries out without one: " + before);
+        dev.primordia.neoforge.dwell.LowGear.KELP_WRAP.get().use(helper.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(p.hasEffect(dev.primordia.neoforge.dwell.LowGear.WRAPPED) && p.getMainHandItem().isEmpty(), "It is put on");
+        for (int s = 0; s < 60; s++) PlayerElements.secondForTest(p);
+        helper.assertTrue(PlayerElements.dry(p) == before, "And it dries no further: " + PlayerElements.dry(p));
+        p.removeEffect(dev.primordia.neoforge.dwell.LowGear.WRAPPED);
+        PlayerElements.secondForTest(p);
+        helper.assertTrue(PlayerElements.dry(p) > before, "Until it has worn off");
+        helper.succeed();
+    }
+
     /** Born to the water with no lungs, it dries out ashore in 30 seconds and is hurt; its feet in water put it right, and a lung sac ends it. */
     @GameTest(template = "floor")
     public static void aWaterBodyDriesOutAshore(GameTestHelper helper) {
