@@ -33,11 +33,14 @@ final class ShapeShots {
     private static final int STEP = 24;
     private static final String IRON = "long_hook.105/ridge_cuff.100/stout_bone.100/thorn_spur.100";
 
+    private static final String TAIL = "scythe_tail.100/ridge_collar.100/slim_tail.100/fin_root.100";
+
     private record Shot(String name, String to, int tab, String design) {}
 
     private static final List<Shot> SHOTS = List.of(new Shot("1-blade", "SHAPE", 0, IRON), new Shot("2-knuckle", "SHAPE", 1, ""), new Shot("3-bone", "SHAPE", 2, ""), new Shot("4-spur", "SHAPE", 3, ""),
             new Shot("5-yours", "YOURS", 0, ""), new Shot("6-make", "MAKE", 0, ""), new Shot("7-made", "MADE", 0, ""), new Shot("8-learn", "LEARN", 0, ""), new Shot("9-apart", "APART", 0, ""),
-            new Shot("10-try", "TRY", 0, ""), new Shot("11-blunt", "SHAPE", 0, "ram_fist.100/wrapped_cuff.100/forearm.100/disc_spur.100"));
+            new Shot("10-try", "TRY", 0, ""), new Shot("11-blunt", "SHAPE", 0, "ram_fist.100/wrapped_cuff.100/forearm.100/disc_spur.100"),
+            new Shot("12-tail-tip", "SHAPE", 0, TAIL), new Shot("13-tail-collar", "SHAPE", 1, ""), new Shot("14-tail-try", "TRY", 0, ""), new Shot("15-tail-blunt", "SHAPE", 2, "maul_tail.100/cage_collar.100/great_tail.100/anvil_root.100"));
     private static final int[][] SIZES = {{1708, 960, 4}, {1920, 1080, 3}, {960, 720, 3}};
 
     static boolean run(Minecraft mc, int t) {
@@ -53,7 +56,8 @@ final class ShapeShots {
                 past.addAll(List.of(Stage.TIDE_POOL, Stage.CREATURE));
                 dev.primordia.neoforge.data.Evolution.set(p, life.withStages(life.stages().withCompleted(past)));
                 p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.TRIBE));
-                Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow())));
+                Forms.set(p, Optional.of(dev.primordia.core.genome.GenomeEdits.addPart(dev.primordia.core.genome.GenomeEdits.addPart(g,
+                        PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow()), PartDataLoader.INSTANCE.get("primordia:detail_tail_club").orElseThrow())));
                 p.getInventory().clearContent();
                 p.getInventory().setItem(9, new ItemStack(Items.BONE, 12));
                 p.getInventory().setItem(10, new ItemStack(Items.IRON_INGOT, 9));
@@ -61,8 +65,8 @@ final class ShapeShots {
                 Weapons.forTest(server, me, b -> {
                     WeaponBook out = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, 25.0, Piece.RIDGE_CUFF, 25.0, Piece.STOUT_BONE, 25.0, Piece.THORN_SPUR, 25.0, Piece.RAM_FIST, 25.0,
                             Piece.DISC_SPUR, 25.0, Piece.BARBED_SPIKE, 11.0), 38, 120, List.of(), List.of());
-                    String[] all = {"fang_spike.100/plain_cuff.100/short_bone.100/no_spur.100", "barbed_spike.95/horn_ring.100/slim_bone.104/no_spur.100", IRON};
-                    for (int i = 0; i < all.length; i++) out = out.with(new Weapon(new UUID(7, i), Design.parse(all[i]).orElseThrow(), i == 2 ? Quality.FINE : Quality.PLAIN, i == 0 ? p.getGameProfile().getName() : "Redcrag", i > 0, Optional.empty()));
+                    String[] all = {TAIL, "fang_spike.100/plain_cuff.100/short_bone.100/no_spur.100", "barbed_spike.95/horn_ring.100/slim_bone.104/no_spur.100", IRON};
+                    for (int i = 0; i < all.length; i++) out = out.with(new Weapon(new UUID(7, i), Design.parse(all[i]).orElseThrow(), i == 3 ? Quality.FINE : Quality.PLAIN, i == 1 ? p.getGameProfile().getName() : "Redcrag", i != 1, Optional.empty()));
                     return out;
                 });
             });
@@ -90,11 +94,15 @@ final class ShapeShots {
             mc.setScreen(null);
             var server = mc.getSingleplayerServer();
             var me = mc.player.getUUID();
-            server.execute(() -> Weapons.act(server.getPlayerList().getPlayer(me), Act.WEAR, new UUID(7, 2), me, ""));
+            server.execute(() -> {
+                for (int i : new int[]{0, 3}) Weapons.act(server.getPlayerList().getPlayer(me), Act.WEAR, new UUID(7, i), me, "");
+            });
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
         if (k == 1 && at == 0) DevShots.shot(mc, "shape-world-front");
-        if (k == 1 && at == 1) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (k == 1 && at == 1) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (k == 1 && at == 12) DevShots.shot(mc, "shape-world-back");
+        if (k == 1 && at == 13) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (k == 2 && at == 0) DevShots.shot(mc, "shape-world-first");
         if (k == 2 && at == 2) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (k == 3 && at == 0) DevShots.shot(mc, "shape-world-inventory");
@@ -105,7 +113,7 @@ final class ShapeShots {
             mc.options.guiScale().set(size[2]);
             mc.resizeDisplay();
             var guests = List.of(new ContestRules.Guest("Redcrag", g.id(), "Kerrak"), new ContestRules.Guest("Mossback", g.id(), "Ooli"));
-            ClientContest.set(new ContestPayload(Optional.of(ContestRules.tribe(guests, WeaponBook.EMPTY.known(), 11)), m % 2 == 0 ? -1 : 2, java.util.Map.of(g.id(), g)));
+            ClientContest.set(new ContestPayload(Optional.of(ContestRules.tribe(guests, java.util.Set.of(), WeaponBook.EMPTY.known(), 11)), m % 2 == 0 ? -1 : 2, java.util.Map.of(g.id(), g)));
             mc.setScreen(new ContestScreen(mc.player.blockPosition(), null));
         }
         if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "contest-" + SIZES[m / 2][0] + (m % 2 == 0 ? "-1-open" : "-2-last"));

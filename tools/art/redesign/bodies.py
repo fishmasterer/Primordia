@@ -63,36 +63,6 @@ def shoulder_spurs():
 # ------------------------------------------------------------------------------------------------ tail ends
 # Bone tail_end sits on the tail's tip: -Z runs on away from the body, +Y is up.
 
-def tail_fins():
-    """New. Twin tail fins: the tail runs on in three thinning steps; a small pair of fins sits at its root and a large
-    swept pair near its tip, each on a real leading spar. They steer a glider and fan out as a display."""
-    p = Part("tail_fins")
-    p.bone("tail_end")
-    end, z = chain_z(p, "ext", "tail_end", (0, 0, 0), [(6, 3, 3, [3, 0, 0]), (6, 2, 2, [4, 0, 0]), (6, 1, 1, [4, 0, 0])],
-                     lambda j, n: sh(BASE) if j < n - 1 else sh(DETAIL))
-
-    def leaf(n_a, n_b, flip):
-        def fn(a, b, na, nb):
-            if flip:
-                a = na - 1 - a
-            lead = nb - 1 - a * 0.55                                            # swept leading edge (nearest the body)
-            trail = (a / (na - 1)) ** 1.6 * (nb - 4) + (1 if a % 3 == 1 else 0)  # curved, notched trailing edge
-            if b > lead or b < trail:
-                return None
-            if b > lead - 1.1:
-                return (LIGHT, DETAIL)
-            if a % 3 == 0 and b > trail + 1:
-                return (MID, DETAIL)                                            # rays
-            return (MID if b > trail + 1 else SHADOW, ACCENT)
-        return fn
-    p.bone("fin", parent="ext1", pivot=(0, 0, -11))
-    for s in (-1, 1):
-        p.box("fin", [0 if s > 0 else -13, 0, -23], [13, 0, 12], pl(leaf(13, 12, s < 0)), rotation=[0, 0, s * 10], pivot=[0, 0, -11])
-        p.box("fin", [0 if s > 0 else -13, -0.5, -11.5], [13, 1, 1], sh(DETAIL), rotation=[0, s * 29, s * 10], pivot=[0, 0, -11])
-        p.box("ext0", [0.5 if s > 0 else -7.5, 0, -8], [7, 0, 7], pl(leaf(7, 7, s < 0)), rotation=[0, 0, s * 14], pivot=[0, 0, -3])
-    finish(p, "DETAIL", 0.6, "tail", 0, 0, False, view="rear", min_w=64)
-
-
 def detail_tail_club():
     """A tail mace: a ringed neck, a heavy head and seven two-step spikes (top, sides, diagonals and one off the end)."""
     p = Part("detail_tail_club")
@@ -138,4 +108,4 @@ def fin_tail():
     finish(p, "FIN", 0.5, "tail", 0, 0, False, view="rear", min_w=64)
 
 
-ALL = [spikes_back, detail_quills, body_plates, shoulder_spurs, tail_fins, detail_tail_club, fin_tail]
+ALL = [spikes_back, detail_quills, body_plates, shoulder_spurs, detail_tail_club, fin_tail]

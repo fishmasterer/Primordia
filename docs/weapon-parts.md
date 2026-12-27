@@ -1,23 +1,30 @@
 # Weapons made of pieces
 
-Weapons for a creature's arms, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
+Weapons for a creature's arms and tail, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
 other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, the Tribe championship, and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves.
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails. Jaws and shooters come next.
 
 ## The rules (`core/weapon`, no Minecraft)
 
 | Class | Holds |
 | --- | --- |
-| `Piece` | The 36 pieces: 12 blades (cut, pierce, blunt), 8 knuckles, 8 bones, 8 spurs ("no spur" is one). Nine of tier I are known from the start |
-| `Design` | One of each and their sizes, 90 to 110%. `code()` is how it is saved and sent, `parse` refuses anything else |
-| `WeaponStats` | What a design does: kind, blows a second, reach, damage, seconds before a dodge |
+| `Piece` | 36 pieces for each `Family` (claws, tails): 12 blades (cut, pierce, blunt), 8 knuckles, 8 bones, 8 spurs ("no spur" is one). A tail's are called tip, collar, tail and root. Nine of tier I of each are known from the start |
+| `Design` | One of each, all of one family, and their sizes, 90 to 110%. `code()` is how it is saved and sent, `parse` refuses anything else |
+| `TailStats` | What a tail makes of the tail slam: damage, recharge, reach, arc, push. `Heft` is what both kinds share |
+| `WeaponStats` | What claws do: kind, blows a second, reach, damage, seconds before a dodge |
 | `Quality` | Poor to Legendary, with the odds for a carving skill and a design |
 | `CarvingRules` | Costs, stamina, what is learned and what a prize is |
 | `WeaponBook` | One player's weapons, designs, learned pieces, skill and stamina. Every change is a method that returns a new book |
 | `Armoury` | Every player's book, and the rival chiefs who have paid a weapon already |
 
-- A weapon counts only with an **empty main hand**. It sets the plain blow's rate, reach and kind. The body's other moves stay as they are.
-- A body wears one weapon and a weapon is on one body: the player's, or one of their own companions'. It needs arms.
+- Claws count only with an **empty main hand**. They set the plain blow's rate, reach and kind. The body's other moves stay as they are.
+- A weapon is on one body: the player's, or one of their own companions'. A player wears one for each way of attacking (`Piece.Way`: claws for the
+  plain blow, a tail for the Heavy key), a companion one in all. Claws need arms, and a tail any part that gives the tail slam (`Weapons.fits`).
+- **A tail** changes only the tail slam, whatever is in the hand. Damage over time stays within 1.15 of the plain slam's and the ground it covers
+  within 1.3, over every combination. Cut sweeps widest, Pierce ignores a fifth of armour and slows for 1.5 s, and Blunt pushes and knocks out one
+  troop a slam. A companion's only pushes. For someone whose mouth is still warm from shooting a slam costs a quarter of full heat, is refused
+  while overheated, and slows nobody.
+- Once a collar, tail or root is fully learned, the piece like it of the other family takes half as much to learn, and so the other way (`WeaponBook.needed`). Tips and blades don't.
 - **Between players** a weapon counts as tier II at most unless `townWar` is on. Each better piece counts as the tier II one of its place and
   kind (`Design.heldTo`, `Weapon.heldStats`), so blow, rate, reach, the wait before a dodge and the Crusher's push are all held. The striker's own
   game refuses a blow from too far (`ClientWeapons`), and the server does a block later, for a slow connection.
@@ -31,11 +38,11 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves.
 - **A raid beaten off** gives the tribe's chief one of tier I.
 - **A rival chief** beaten for the first time gives one of tier II, once for each rival (`Armoury.chiefs`).
 - **A championship** gives the one weapon it has on show (`docs/championships.md`).
-- **A battle** (`docs/loot.md`): `CarvingRules.spoils(beaten, known, random)` takes the tier of each troop beaten and gives designs with qualities,
+- **A battle** (`docs/loot.md`): `CarvingRules.spoils(beaten, fits, known, random)` takes the tier of each troop beaten and gives designs with qualities,
   one for each 8 and 6 at most. Troops of tier I and II leave tier I, III and IV leave II, V and VI leave III. It changes no book: the leader
   chooses from them on the won field, and `Weapons.take` gives each. A market buys them (`Weapons.sold`).
 
-A prize has pieces the winner doesn't know yet, so that taking it apart teaches something.
+Three prizes in four are of a family the winner's body can wear. A prize has pieces the winner doesn't know yet, so that taking it apart teaches something.
 
 ## In the game (`neoforge/weapon`)
 

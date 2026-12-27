@@ -96,6 +96,12 @@ public final class PartDrag {
             body.subList(mesh.headFrom(), mesh.headTo()).clear();
         }
         EditorGeometry.Hit hit = EditorGeometry.raycast(origin, dir, body);
+        if (rides && hit != null && mesh != null && hit.box() >= mesh.headFrom() && hit.box() < mesh.headTo() && overhangs(hit.point(), mesh)) {
+            // A crest or a plume that streams back over the shoulders is no place on the head: the drag goes to the body under it.
+            body = new ArrayList<>(body);
+            body.subList(mesh.headFrom(), mesh.headTo()).clear();
+            return EditorGeometry.moveTo(p, slot, EditorGeometry.surfaceAt(under(origin, dir, body, spine), spine), oneSide);
+        }
         if (rides && hit != null && mesh != null && hit.box() >= mesh.headFrom() && hit.box() < mesh.headTo()) {
             // On the head: horns and frills go over the head's own surface, and eyes back into the face.
             EditorGeometry.Surface surf = EditorGeometry.onHead(hit.point(), mesh.headBox(), slot);
@@ -106,6 +112,16 @@ public final class PartDrag {
         // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
         Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(origin, dir, spine);
         return EditorGeometry.moveTo(p, slot, EditorGeometry.surfaceAt(point, spine), oneSide);
+    }
+
+    /** Whether a point on the head's art is well behind the skull itself. */
+    private static boolean overhangs(Vec3 point, CreatureLook.Mesh mesh) {
+        return point.sub(mesh.head().o()).dot(mesh.head().z()) < -1.5 * mesh.headHalfL();
+    }
+
+    private static Vec3 under(Vec3 origin, Vec3 dir, List<OrientedBox> body, List<Vec3> spine) {
+        EditorGeometry.Hit hit = EditorGeometry.raycast(origin, dir, body);
+        return hit != null ? hit.point() : EditorGeometry.nearestOnRay(origin, dir, spine);
     }
 
     /** Eyes and mouths over the head, and arms over a body that draws their shoulder, by the offset from the place it gives them. */

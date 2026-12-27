@@ -61,7 +61,10 @@ public final class TidePool {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, TidePool::incomingDamage);
         NeoForge.EVENT_BUS.addListener(TidePool::changeTarget);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && isSpawnling(p)) syncProgress(p);
+            if (e.getEntity() instanceof ServerPlayer p && isSpawnling(p)) {
+                PartOffers.settle(p);
+                syncProgress(p);
+            }
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) { Mates.forget(p); DriftFood.forget(p.getUUID()); }
@@ -121,7 +124,7 @@ public final class TidePool {
     /** Sends the player their growth and food log for the growth meter. */
     public static void syncProgress(ServerPlayer p) {
         SpawnlingData d = data(p);
-        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncSpawnlingPayload(d.growth(), d.food().plant(), d.food().meat(), d.moisture()));
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncSpawnlingPayload(d.growth(), d.food().plant(), d.food().meat(), d.moisture(), PartOffers.open(p)));
     }
 
     /** Tools and ranged weapons: what a Spawnling can't use. */
