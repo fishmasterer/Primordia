@@ -283,8 +283,8 @@ public final class Weapons {
         return out.size() == weapons.size() ? Optional.of(out) : Optional.empty();
     }
 
-    /** They are gone for good. Only after {@link #forSale}, and whoever calls it pays. */
-    public static void sold(ServerPlayer p, java.util.Set<UUID> weapons) {
+    /** They are gone for good, sold or given to troops. Only after {@link #forSale}, and whoever calls it pays. */
+    public static void spent(ServerPlayer p, java.util.Set<UUID> weapons) {
         change(p.server, p.getUUID(), b -> {
             for (UUID id : weapons) b = b.without(id);
             return b;
