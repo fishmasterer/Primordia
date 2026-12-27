@@ -757,6 +757,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.evadeState(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.PackFightPayload.TYPE, dev.primordia.neoforge.network.PackFightPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.packFight(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ApexFxPayload.TYPE, dev.primordia.neoforge.network.ApexFxPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ground.ApexFxClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.RhythmCallPayload.TYPE, dev.primordia.neoforge.network.RhythmCallPayload.STREAM_CODEC,
