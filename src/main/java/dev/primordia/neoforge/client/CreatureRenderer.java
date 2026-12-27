@@ -110,6 +110,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     @Override
     protected boolean shouldShowName(CreatureEntity e) {
         if (LookCard.names(e)) return false; // its label is over its head already
+        if (Befriending.shows()) return false; // the picture on top tells you of the one you are befriending, and the others keep out of it
         return super.shouldShowName(e) || FriendTags.job(e) != null && net.minecraft.client.Minecraft.renderNames() && !e.isVehicle();
     }
 
@@ -169,8 +170,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * Draws a creature body at the pose stack's origin. Shared by creature entities and by players who play as
      * their creature.
      */
-    /** True while {@link #renderStill} draws: feet stand on flat ground, not on the world around the display. */
-    private static boolean flatGround;
+    /** The ground feet stand on while {@link #renderStill} or {@link #renderOn} draws, not the world's own; or null. */
+    private static CreatureRig.GroundHeight given;
     private static final CreatureRig.Motion STANDING = new CreatureRig.Motion(0, 0, 0, 0);
 
     /**
@@ -179,25 +180,25 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      */
     public static void renderStill(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, MeshLod.TickCache cache,
                                    float bodyYaw, float scale, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        flatGround = true;
+        given = CreatureRig.FLAT;
         try {
             renderBody(entity, genome, rig, null, cache, true, STANDING, 0, 0, bodyYaw, false, scale,
                     entity.getX(), entity.getY(), entity.getZ(), net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(),
                     false, poseStack, buffers, packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         } finally {
-            flatGround = false;
+            given = null;
         }
     }
 
-    /** A body that moves over flat ground, whatever the world has there: a staged moment's giant crosses a lake that only its own picture has frozen. */
-    public static void renderOnFlat(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion, double pitch, float bodyYaw, float scale,
+    /** A body on ground the caller knows, in the body's own size and place: a staged moment's giant crosses a lake that only its own picture has frozen. */
+    public static void renderOn(CreatureRig.GroundHeight ground, net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion, double pitch, float bodyYaw, float scale,
                                     PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        flatGround = true;
+        given = ground;
         try {
             renderBody(entity, genome, rig, motion, 0, pitch, bodyYaw, false, scale, entity.getX(), entity.getY(), entity.getZ(),
                     net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), false, poseStack, buffers, packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         } finally {
-            flatGround = false;
+            given = null;
         }
     }
 
@@ -256,8 +257,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
         if (posed == null) {
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
-            boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
-            CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
+            boolean near = given == null && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
+            CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : given != null ? given : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
             List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying() && !(l instanceof CreatureEntity c && c.fallsDead()))
                     .watching(near && entity.isAlive() ? seenFrom(x, y, z, bodyYaw, scale) : null));
@@ -412,7 +413,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var talk = l instanceof CreatureEntity c ? c.talk() : l instanceof net.minecraft.world.entity.player.Player p ? ClientForms.talk(p) : dev.primordia.core.anim.BodyTalk.NONE;
         var eyes = switch (talk) {
             case TOUCH, PLAYFUL, DANCE -> dev.primordia.core.look.Quirks.Eye.HAPPY;
-            case SHY -> dev.primordia.core.look.Quirks.Eye.HALF;
+            case SHY, ASIDE -> dev.primordia.core.look.Quirks.Eye.HALF;
             default -> null;
         };
         return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false, eyes).inDark(dev.primordia.neoforge.client.ground.Grounding.dark(l));

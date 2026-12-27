@@ -1,5 +1,5 @@
 {
- "model": "primordia:parts/tail_fins",
+ "model": "primordia:parts/fin_jet",
  "slot": "fin",
  "socket": "spine_end",
  "complexity": 7,

@@ -47,7 +47,7 @@ public final class PartThumbs {
                 var def = PartDataLoader.INSTANCE.get(id).orElse(null);
                 if (def != null) plain = GenomeEdits.addPart(plain, def);
             }
-            paint(to, make(dev.primordia.core.part.HomeBodies.wear(plain, bodyId, PartDataLoader.INSTANCE), true), x, y, size);
+            paint(to, make(dev.primordia.core.part.HomeBodies.wear(plain, bodyId, PartDataLoader.INSTANCE), true, false), x, y, size);
         });
     }
 
@@ -60,19 +60,19 @@ public final class PartThumbs {
             // A whole body is drawn in place of the plain one, so its picture is all of it.
             boolean whole = dev.primordia.core.part.PartCategories.of(def) == dev.primordia.core.part.PartCategories.Category.KITS;
             // Built the way the editor builds the creature (same look, art and placement), keeping only the part's boxes.
-            return make(GenomeEdits.addPart(body.withParts(List.of()), def), whole);
+            return make(GenomeEdits.addPart(body.withParts(List.of()), def), whole, dev.primordia.neoforge.client.look.CreatureLooks.sea(body));
         } catch (RuntimeException e) {
             return null; // a part that can't be built alone just has no picture
         }
     }
 
     /** A picture of all of a creature, or of only its parts. */
-    private static Thumb make(Genome g, boolean whole) {
+    private static Thumb make(Genome g, boolean whole, boolean sea) {
         try {
             if (g.parts().isEmpty()) return null;
             CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
             CreatureRig.Pose pose = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT);
-            var look = dev.primordia.neoforge.client.look.CreatureLooks.get(g, rig);
+            var look = dev.primordia.neoforge.client.look.CreatureLooks.get(g, rig, dev.primordia.core.look.TroopBody.NONE, sea);
             List<OrientedBox> all = BodyMesher.build(g, PartDataLoader.INSTANCE, rig, pose, null, 0, look.look(),
                     dev.primordia.core.look.FaceInput.NONE);
             int body0 = Math.min(all.size(), look.look() != null ? look.look().bodyBoxes() : pose.spine().size() - 1);

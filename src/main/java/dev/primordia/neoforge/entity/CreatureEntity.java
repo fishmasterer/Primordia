@@ -1104,6 +1104,8 @@ public class CreatureEntity extends TamableAnimal {
         // Towards players: a warning before it turns on you, and the curious ones come over to look.
         goalSelector.addGoal(3, new dev.primordia.neoforge.social.WarnGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.social.CuriousGoal(this));
+        goalSelector.addGoal(2, new dev.primordia.neoforge.social.TouchGoal(this)); // a new friend comes to touch heads
+        goalSelector.addGoal(5, new dev.primordia.neoforge.social.HangBackGoal(this)); // while someone befriends another of them
         // A wild herd's young keep to a grown member and play.
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.YoungGoal(this));
         goalSelector.addGoal(5, new dev.primordia.neoforge.social.EatOfferingGoal(this));
@@ -1913,7 +1915,6 @@ public class CreatureEntity extends TamableAnimal {
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
-            impress.touch(this);
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();

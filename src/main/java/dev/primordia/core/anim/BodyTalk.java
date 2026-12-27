@@ -29,7 +29,9 @@ public enum BodyTalk {
     /** Heads together, eyes shut. */
     TOUCH,
     /** The four displays, done once. */
-    CALL, DANCE, FLARE, GLOW;
+    CALL, DANCE, FLARE, GLOW,
+    /** Out of it, while you befriend another: lies down with its lights low. */
+    ASIDE;
 
     /** Ticks a display is held; the touch of heads lasts {@link #TOUCH_TICKS}. */
     public static final int DISPLAY_TICKS = 28, TOUCH_TICKS = 70;
@@ -98,7 +100,7 @@ public enum BodyTalk {
     public FightPose pose(double ticks) {
         double t = ticks / 20, wave = Math.sin(2 * Math.PI * t);
         return switch (this) {
-            case NONE -> FightPose.NONE;
+            case NONE, ASIDE -> FightPose.NONE;
             case WATCH -> FightPose.of(Ch.LEAN, 0.06, Ch.HEAD, -0.2, Ch.ROLL, 0.32 * Math.tanh(3 * Math.sin(2 * Math.PI * 0.35 * t)), Ch.FLARE, 0.25, Ch.TAIL, 0.15);
             case SHY -> FightPose.of(Ch.SINK, 0.6, Ch.REACH, -0.05, Ch.HEAD, 0.35, Ch.YAW, 0.75 - 0.25 * Math.max(0, Math.sin(2 * Math.PI * 0.4 * t)), Ch.TAIL, -0.55, Ch.FLARE, -0.7);
             case PLAYFUL -> {
