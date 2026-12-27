@@ -34,9 +34,12 @@ public final class TestGuides {
         }
     }
 
-    private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War", BODY = "Your body";
     /** The release being worked on. */
     private static final String NEXT = "0.39.0";
+
+    /** The release after it. */
+    private static final String ELEMENTS = "0.41.0";
 
     private static Step step(String action, String expect) { return new Step(action, expect); }
 
@@ -49,6 +52,16 @@ public final class TestGuides {
             STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
 
     public static final List<Guide> ALL = List.of(
+            new Guide("elements", "Sea, land and deep", BODY, ELEMENTS, "Water, dry land, the dark and the sun are hard on a body that isn't made for them. Parts make it at home.",
+                    "A level 3 Nest with creatures, the parts for sea, land and caves, and 1,000 DNA. Stand near deep water for the first steps.",
+                    List.of(step("Dive in Survival with no fins or gills, and wait.", "Your bubbles last 30 seconds, then you begin to drown."),
+                            step("Use the Nest, add Gill slits and save. Look at the line under the body's numbers, then dive again.", "The line says At home in: Land, Sea. You stay under for as long as you like, and walk about on land as before."),
+                            step("Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.", "It turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you."),
+                            step("Press Born to the sea, take off the gills if you have them, and stand on dry land.", "Three bubbles over your hunger bar empty in 30 seconds, then it hurts. Feet in water fill them in 3 seconds."),
+                            step("Press Born to land and shut yourself in without a light.", "The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.")),
+                    List.of(new Shortcut("Born to the sea", "test born water", "Your species has gills and no lungs"), new Shortcut("Born to land", "test born land", "Your species has lungs and no gills"),
+                            new Shortcut("Born to caves", "test born underground", "Your species sees in the dark and is dazzled by day"), new Shortcut("Fill the clocks", "test clocks full", "All your breath and wet, and your pack's"),
+                            new Shortcut("Empty the clocks", "test clocks empty", "No breath or wet left, for your pack too"), NIGHT)),
             new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
                     "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.",
                     List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),

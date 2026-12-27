@@ -7,6 +7,34 @@ If something else happens, press U, then Show, then Bug report, and say which st
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.41.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Sea, land and deep
+
+Water, dry land, the dark and the sun are hard on a body that isn't made for them. Parts make it at home.
+
+**Set it up:** A level 3 Nest with creatures, the parts for sea, land and caves, and 1,000 DNA. Stand near deep water for the first steps.
+
+- [ ] Dive in Survival with no fins or gills, and wait.
+  - **Should happen:** Your bubbles last 30 seconds, then you begin to drown.
+- [ ] Use the Nest, add Gill slits and save. Look at the line under the body's numbers, then dive again.
+  - **Should happen:** The line says At home in: Land, Sea. You stay under for as long as you like, and walk about on land as before.
+- [ ] Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.
+  - **Should happen:** It turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you.
+- [ ] Press Born to the sea, take off the gills if you have them, and stand on dry land.
+  - **Should happen:** Three bubbles over your hunger bar empty in 30 seconds, then it hurts. Feet in water fill them in 3 seconds.
+- [ ] Press Born to land and shut yourself in without a light.
+  - **Should happen:** The screen closes in dark, and names are hidden past 6 blocks. A torch lifts it.
+
 ## 0.39.0
 
 ### Every time

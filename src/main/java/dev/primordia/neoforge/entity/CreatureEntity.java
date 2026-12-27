@@ -682,6 +682,12 @@ public class CreatureEntity extends TamableAnimal {
             moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this);
             setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         }
+        shunLand();
+    }
+
+    /** A wild school that can't live ashore doesn't run, wander or give way up the beach; one washed up still finds its way back. */
+    private void shunLand() {
+        setPathfindingMalus(PathType.WALKABLE, isAquatic() && !elements.canStay(dev.primordia.core.dwell.Dwelling.LAND) ? 8.0f : 0.0f);
     }
 
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
@@ -816,7 +822,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** What the hunting goal asks: a threat in range that it either never warns or has already warned. */
     private boolean attacksNow(LivingEntity e) {
-        return attacksOnSight(e) && e instanceof ServerPlayer p && (!warnsBeforeAttacking(p) || provokedBy(p));
+        return attacksOnSight(e) && elements.hunts(e) && e instanceof ServerPlayer p && (!warnsBeforeAttacking(p) || provokedBy(p));
     }
 
     /** A part only a planet's apex gives up ({@code SurveyRules.apexOnly}): joining your pack doesn't unlock it. */
@@ -904,6 +910,7 @@ public class CreatureEntity extends TamableAnimal {
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
+        goalSelector.addGoal(5, new CreatureElements.WaitGoal(this)); // out of its element too long, it waits at the edge
         goalSelector.addGoal(5, new GiveRoomGoal(this)); // out of its owner's way while they work
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, (float) CompanionRules.CATCH_UP_FROM, 2.0f) {
             /** Left behind, it runs until it is with its owner again. */
@@ -915,10 +922,10 @@ public class CreatureEntity extends TamableAnimal {
 
             // A creature living at its Nest stays there (the Nest order), and so does a tribe's or town's member.
             @Override
-            public boolean canUse() { return followsOwner() && holdAt == null && super.canUse(); }
+            public boolean canUse() { return followsOwner() && holdAt == null && !elements.waits() && super.canUse(); }
 
             @Override
-            public boolean canContinueToUse() { return followsOwner() && holdAt == null && super.canContinueToUse(); }
+            public boolean canContinueToUse() { return followsOwner() && holdAt == null && !elements.waits() && super.canContinueToUse(); }
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
@@ -1028,6 +1035,7 @@ public class CreatureEntity extends TamableAnimal {
         abilities = Set.copyOf(p.abilities());
         if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) || isAmphibious() ? 0.0f : 8.0f);
+        shunLand();
         // A native walks through fire as if it weren't there; anything else keeps the vanilla dread of it.
         setPathfindingMalus(PathType.DANGER_FIRE, heatproof ? 0.0f : 8.0f);
         setPathfindingMalus(PathType.DAMAGE_FIRE, heatproof ? 0.0f : 16.0f);
@@ -1245,7 +1253,7 @@ public class CreatureEntity extends TamableAnimal {
                         // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
                         isTame() && groupOwner == null ? java.util.Map.of() : java.util.Map.copyOf(memory)),
                 bondRec, workRec, new CreatureRecord.NestLife(work.role(), work.pin(), work.days()),
-                dwelling == dev.primordia.core.dwell.Dwelling.LAND ? "" : dwelling.id());
+                new CreatureRecord.Place(dwelling == dev.primordia.core.dwell.Dwelling.LAND ? "" : dwelling.id(), new CreatureRecord.Elements(elements.clock())));
     }
 
     /** Loads a saved record into this creature, in the order the fields depend on each other. Synced data is set from it. */
@@ -1307,7 +1315,8 @@ public class CreatureEntity extends TamableAnimal {
         else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
             setColourVariant(dev.primordia.core.genome.ColourMorph.roll(wild.mark().isPresent() ? wild.mark().get().getLong("Herd")
                     : wild.herdNest().orElse(getUUID().getMostSignificantBits()), getUUID().getLeastSignificantBits()));
-        setDwelling(dev.primordia.core.dwell.Dwelling.byId(r.dwelling()));
+        setDwelling(dev.primordia.core.dwell.Dwelling.byId(r.place().dwelling()));
+        elements.clock(r.place().elements().clock());
         if (wild.mark().isPresent()) {
             setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(wild.mark().get()));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
@@ -1415,6 +1424,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Climbs out of pits an owned creature can't walk out of. */
     private final Unstick unstick = new Unstick();
+    private final CreatureElements elements = new CreatureElements(this);
+
+    /** Water and dry land for this creature (server). */
+    public CreatureElements elements() { return elements; }
+
 
     /** Who is fighting this alpha, giant or apex, and its recovery once they are gone. */
     private final BossRecovery recovery = new BossRecovery(this);
@@ -1603,6 +1617,7 @@ public class CreatureEntity extends TamableAnimal {
             bossUnstick.tick();
             threat.tick();
             leash.tick();
+            elements.tick();
             closedHide.tick();
             weakness.tick();
             phase.tick();
@@ -2433,7 +2448,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
-        return !has(Abilities.SWIM) && !livesInWater() && super.canDrownInFluidType(type);
+        return elements.drowns() && super.canDrownInFluidType(type);
     }
 
     @Override
@@ -2467,6 +2482,7 @@ public class CreatureEntity extends TamableAnimal {
             o = Order.STAY;
         }
         order = o;
+        if (o == Order.FOLLOW) elements.toldToFollow();
         boolean stay = o == Order.STAY;
         setOrderedToSit(stay);
         setInSittingPose(stay);
@@ -2520,7 +2536,7 @@ public class CreatureEntity extends TamableAnimal {
     /** A creature living at its Nest or in a tribe doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return followsOwner() && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
+        return followsOwner() && !elements.waits() && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
     }
 
     /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */

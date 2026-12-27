@@ -146,6 +146,13 @@ public final class JournalGuide {
                     "The right food fills you up and earns DNA. The wrong food barely feeds you and makes you sick.",
                     "Big, complex bodies get hungry faster.",
                     "Herbivores can graze with a wild plant-eating herd: sneak close to it and stay a while, and the herd takes you in as a friend.")),
+            new Page("elements", "Sea, land and deep", List.of(
+                    "Every body is born to a place: land, sea or caves. There it breathes and sees well. Elsewhere it is hard pressed, until it grows the right part. The editor says where your body is at home.",
+                    "Under water you hold your breath for 30 seconds. Fins and paddles make you fast and give you 2 minutes. With Gill slits you stay under for as long as you like, and still live on land.",
+                    "In the dark the screen closes in, names are hidden past 6 blocks, your shots spread and a hunter that sees you gets the first blow. A torch, night eyes, or a Lure light on you or beside you lifts it.",
+                    "A body of the sea dries out ashore in 30 seconds unless it has a Lung sac, and Slime skin gives it 2 minutes. One of the caves is dazzled by day unless it has Lidded eyes. Feet in water or a roof put it right.",
+                    "Your companions have the same clocks. When its time is up, one waits for you at the edge. Tell it to follow and it comes in regardless. Wild hunters let you go once you are where they can't live.",
+                    "Look for Gill slits in the ocean, a Lung sac on beaches and rivers, Slime skin in swamps, Lidded eyes under open sky at dawn, and a Lure light in caves below y 0. Antennae let you sense creatures through rock.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes for stamina.",
@@ -915,7 +922,7 @@ public final class JournalGuide {
             new Chapter("start", List.of("start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
             new Chapter("questions", List.of("ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
+            new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),

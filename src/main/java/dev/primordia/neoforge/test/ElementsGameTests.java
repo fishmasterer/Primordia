@@ -171,6 +171,163 @@ public final class ElementsGameTests {
                 .thenSucceed();
     }
 
+    /** Two deep, with a stone shore along one side: water at x 1 to 3, land from x 4 on, whose top is at y 4. */
+    private static void shore(GameTestHelper helper) {
+        for (int x = 0; x <= 7; x++) for (int z = 0; z <= 5; z++) for (int y = 2; y <= 6; y++) { // the test's roof is too low to climb out under
+            boolean wall = x == 0 || z == 0 || z == 5;
+            helper.setBlock(new BlockPos(x, y, z), y > 4 ? Blocks.AIR : y == 4 ? (wall && x < 4 ? Blocks.GLASS : Blocks.AIR) : x >= 4 ? Blocks.STONE : wall ? Blocks.GLASS : Blocks.WATER);
+        }
+    }
+
+    private static CreatureEntity at(GameTestHelper helper, double x, double y, double z) {
+        CreatureEntity c = Primordia.CREATURE.get().create(helper.getLevel());
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, y, z)));
+        c.setGenome(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        helper.getLevel().addFreshEntity(c);
+        return c;
+    }
+
+    /** Puts a creature in the water of {@link #shore}, and lets it notice. */
+    private static void dunk(GameTestHelper helper, CreatureEntity c) {
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 2, 3.5)));
+        c.setOnGround(false);
+        c.baseTick();
+    }
+
+    /** A land companion follows its owner into the water until its clock runs out, then waits ashore; told to follow, it comes regardless. */
+    @GameTest(template = "floor", timeoutTicks = 500)
+    public static void aLandCompanionWaitsAshore(GameTestHelper helper) {
+        shore(helper);
+        ServerPlayer owner = wearing(helper, "gill_slits");
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.5)));
+        CreatureEntity pet = at(helper, 5.5, 4, 2.5);
+        pet.tame(owner);
+        pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.onEachTick(owner::doTick);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater(), "It stands ashore"))
+                .thenExecuteAfter(25, () -> { // once it has marked the spot
+                    dunk(helper, pet);
+                    pet.elements().secondForTest();
+                    helper.assertTrue(!pet.elements().waits() && pet.elements().clock() > 0, "It goes in after them, and its clock runs");
+                    pet.elements().clock(0.99);
+                    pet.elements().secondForTest();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
+                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.elements().clock() == 0, "Ashore, and rested"))
+                .thenExecuteFor(60, () -> helper.assertTrue(pet.elements().waits() && !pet.isInWater(), "It stays there"))
+                .thenExecute(() -> {
+                    pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+                    dunk(helper, pet);
+                    pet.elements().clock(0.99);
+                    for (int i = 0; i < 5; i++) pet.elements().secondForTest();
+                    helper.assertTrue(pet.elements().clock() == 1 && !pet.elements().waits(), "Told to follow, it comes regardless");
+                })
+                .thenSucceed();
+    }
+
+    /** One of the water with no lungs dries out ashore: a wild one is hurt to the end, a companion is spared at a quarter of its health, one at a Nest is well. */
+    @GameTest(template = "floor", batch = "save")
+    public static void aStrandedSwimmerDriesOut(GameTestHelper helper) {
+        CreatureEntity c = at(helper, 3.5, 2, 3.5);
+        c.setNoAi(true);
+        c.setDwelling(Dwelling.WATER);
+        for (int i = 0; i < 29; i++) c.elements().secondForTest();
+        helper.assertTrue(c.elements().clock() > 0.9 && c.getHealth() == c.getMaxHealth(), "Nearly dry, and not hurt yet");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity back = Primordia.CREATURE.get().create(helper.getLevel());
+        back.load(tag);
+        helper.assertTrue(back.elements().clock() == c.elements().clock() && back.livesInWater(), "Saved and loaded, it is as dry as it was");
+        tag.getCompound(dev.primordia.neoforge.entity.CreatureRecord.KEY).remove("elements");
+        back.load(tag);
+        helper.assertTrue(back.elements().clock() == 0 && back.livesInWater(), "Saved before, it is well, and still of the water");
+        c.elements().secondForTest();
+        helper.assertTrue(c.getHealth() < c.getMaxHealth(), "Dry, and it hurts");
+        ServerPlayer owner = wearing(helper);
+        c.tame(owner);
+        for (int i = 0; i < 200; i++) {
+            c.invulnerableTime = 0;
+            c.elements().secondForTest();
+        }
+        helper.assertTrue(c.isAlive() && !c.isDowned() && c.getHealth() >= c.getMaxHealth() / 4 && c.getHealth() < c.getMaxHealth() / 2, "Spent, not lost: " + c.getHealth() + " of " + c.getMaxHealth());
+        c.setGenome(GenomeEdits.addPart(c.genome().orElseThrow(), PartDataLoader.INSTANCE.get("primordia:lung_sac").orElseThrow()));
+        c.elements().secondForTest();
+        helper.assertTrue(c.elements().clock() == 0, "With lungs it is well");
+        helper.succeed();
+    }
+
+    /** An egg is born to its mother's element. */
+    @GameTest(template = "floor", batch = "breeding")
+    public static void anEggTakesItsMothersElement(GameTestHelper helper) {
+        CreatureEntity fish = at(helper, 2.5, 2, 2.5), walker = at(helper, 4.5, 2, 4.5);
+        walker.setGenome(fish.genome().orElseThrow());
+        fish.setDwelling(Dwelling.WATER);
+        for (boolean wet : new boolean[]{true, false}) {
+            var laid = wet ? dev.primordia.neoforge.breeding.Breeding.layEggs(helper.getLevel(), fish, walker)
+                    : dev.primordia.neoforge.breeding.Breeding.layEggs(helper.getLevel(), walker, fish);
+            var data = laid.get(0).get(Primordia.EGG_DATA.get());
+            var saved = dev.primordia.neoforge.breeding.EggData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+            helper.assertTrue(saved.getAsJsonObject().has("born") == wet, "Only a mother not of the land is written");
+            BlockPos at = new BlockPos(6, 2, wet ? 2 : 5);
+            helper.setBlock(at, Primordia.CREATURE_EGG.get());
+            var egg = (dev.primordia.neoforge.breeding.EggBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(at));
+            egg.start(dev.primordia.neoforge.breeding.EggData.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow(), null);
+            CreatureEntity young = egg.hatch(helper.getLevel(), helper.absolutePos(at));
+            helper.assertTrue(young.livesInWater() == wet, wet ? "A water mother's egg hatches a swimmer" : "A land mother's doesn't");
+        }
+        helper.succeed();
+    }
+
+    /** A wild land hunter lets go of whoever swims off; a school lets go of whoever walks off. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void huntersKeepToTheirElement(GameTestHelper helper) {
+        shore(helper);
+        ServerPlayer swimmer = wearing(helper), walker = wearing(helper);
+        swimmer.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)));
+        walker.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(7.5, 4, 4.5)));
+        CreatureEntity hunter = at(helper, 7.5, 4, 1.5), fish = at(helper, 1.5, 2, 4.5);
+        long now = helper.getLevel().getGameTime();
+        hunter.setWildMark(new dev.primordia.neoforge.wild.spawn.WildMark(9301, "test_hunters", dev.primordia.core.wild.spawn.Niche.Context.LAND, now));
+        fish.setWildMark(new dev.primordia.neoforge.wild.spawn.WildMark(9302, "test_school", dev.primordia.core.wild.spawn.Niche.Context.WATER, now));
+        hunter.setNoAi(true);
+        fish.setNoAi(true);
+        swimmer.doTick();
+        helper.assertTrue(hunter.elements().hunts(walker) && !hunter.elements().hunts(swimmer), "The land hunter goes after the walker only");
+        helper.assertTrue(fish.elements().hunts(swimmer) && !fish.elements().hunts(walker), "The school after the swimmer only");
+        hunter.setTarget(swimmer);
+        fish.setTarget(walker);
+        helper.runAfterDelay(20, () -> helper.assertTrue(hunter.getTarget() == swimmer, "It doesn't give up at once"));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(hunter.getTarget() == null && fish.getTarget() == null, "Both have let go");
+            helper.succeed();
+        });
+    }
+
+    /** Creatures drown by the same rules: fins make the breath last, and only gills or the water they were born to end it. */
+    @GameTest(template = "floor")
+    public static void creaturesHoldTheirBreathToo(GameTestHelper helper) {
+        deepPool(helper);
+        CreatureEntity c = at(helper, 1.5, 2, 1.5);
+        c.setNoAi(true);
+        var g = c.genome().orElseThrow();
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:fin_side").orElseThrow()));
+        c.baseTick();
+        c.setAirSupply(c.getMaxAirSupply());
+        for (int i = 0; i < 80; i++) {
+            c.tickCount++;
+            c.baseTick();
+        }
+        helper.assertTrue(c.getMaxAirSupply() - c.getAirSupply() == 10, "With fins, a breath in eight ticks: " + c.getAirSupply());
+        c.setDwelling(Dwelling.WATER);
+        for (int i = 0; i < 80; i++) {
+            c.tickCount++;
+            c.baseTick();
+        }
+        helper.assertTrue(c.getAirSupply() >= c.getMaxAirSupply() - 10, "Born to the water, it loses no more");
+        helper.succeed();
+    }
+
     private static CreatureEntity creature(GameTestHelper helper, Genome g) {
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 2, 4));
         c.setGenome(g);

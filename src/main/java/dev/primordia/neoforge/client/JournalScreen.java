@@ -1546,7 +1546,7 @@ public class JournalScreen extends Screen {
             iy += 11;
         }
         if (!e.biome().isEmpty()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.species.home", e.biome()), iw), ix, iy, T.muted(), false);
+            g.drawString(font, Tidepool.fit(font, livesIn(e), iw), ix, iy, T.muted(), false);
             iy += 11;
         }
         String habit = habitText(e.habit());
@@ -3590,6 +3590,12 @@ public class JournalScreen extends Screen {
     }
 
     /** "Uncommon · dusk and night · herds of 2 to 3", from a catalogue entry's packed habit; empty if none. */
+    /** "Lives in: Sea (warm ocean)", or by its biome alone for one whose place isn't known. */
+    private static String livesIn(JournalPages.CatalogueEntry e) {
+        return JournalPages.parseHabit(e.habit()).map(h -> Tidepool.tr("journal.species.home_at", Tidepool.tr("dwelling." + h[4]), e.biome()))
+                .orElseGet(() -> Tidepool.tr("journal.species.home", e.biome()));
+    }
+
     static String habitText(String packed) {
         var h = JournalPages.parseHabit(packed);
         if (h.isEmpty()) return "";

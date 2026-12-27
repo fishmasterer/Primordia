@@ -109,6 +109,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
                 case "raid" -> raid(p);
+                case "elements" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });
         } catch (Refused r) {
