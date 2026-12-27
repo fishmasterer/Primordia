@@ -325,3 +325,16 @@ A rival city raids your town by night.
   - **Should happen:** The guards follow the order you give them.
 - [ ] Beat the raiders, or press Next dawn.
   - **Should happen:** A message says how it ended. A beaten raid cheers your town up.
+
+### Heroes
+
+Your companions become heroes and learn by what they do.
+
+**Set it up:** A town, and two or more companions with you.
+
+- [ ] Wait a few seconds.
+  - **Should happen:** A message names those who are heroes now, three at most.
+- [ ] Open the Party screen and point at the party's size after some days on the road with a hero.
+  - **Should happen:** A line says how many troops a hero with you adds.
+- [ ] Let a hero be knocked out and don't help them.
+  - **Should happen:** They are gone for a day, then stand at your Nest again or wait in Storage. They don't die.
