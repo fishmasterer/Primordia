@@ -95,14 +95,14 @@ public final class NestFrame {
         };
     }
 
-    /** The town's tabs and pages, for a Nest tab opened from the Hall; none otherwise. */
+    /** The way back to the town's sheet, for a Nest page opened from it; none otherwise. */
     static List<dev.primordia.neoforge.client.ui.TidepoolButton> townButtons(Font font, Tidepool.Rect f, int selected) {
-        return town() ? TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, townKey(selected), k -> false) : List.of();
+        return town() ? List.of(TownTabs.back(f.x() + 12, f.y())) : List.of();
     }
 
     /** Where a tab's content starts, below the frame's top. */
     static int top() {
-        return town() ? TownTabs.TOP_PAGED : TOP;
+        return town() ? TownTabs.TOP : TOP;
     }
 
     private static int[] tabs() {
@@ -146,7 +146,7 @@ public final class NestFrame {
     }
 
     static Tidepool.Rect makeHome(Tidepool.Rect f) {
-        if (town()) return new Tidepool.Rect(f.right() - 12 - MAKE_HOME_W, f.y() + TownTabs.PAGE_Y - 1, MAKE_HOME_W, TownTabs.PAGE_H + 2); // beside the pages
+        if (town()) return new Tidepool.Rect(f.right() - 12 - MAKE_HOME_W, f.y() + TownTabs.ROW_Y, MAKE_HOME_W, TownTabs.ROW_H); // beside the pages
         return new Tidepool.Rect(f.right() - 10 - MAKE_HOME_W, f.y() + 17, MAKE_HOME_W, MAKE_HOME_H);
     }
 
@@ -160,7 +160,7 @@ public final class NestFrame {
         Theme F = frameTheme();
         shadow(g, f.x() + 1, f.y() + 1, f.w(), f.h());
         F.panel(g, f);
-        F.titlePlate(g, font, Tidepool.fitTitle(font, town() && !TownTabs.name().isEmpty() ? TownTabs.name() : title(owner), 150), f.cx(), f.y() + (town() ? 4 : 3));
+        F.titlePlate(g, font, Tidepool.fitTitle(font, town() ? TownTabs.pageLabel(townKey(selected)) : title(owner), 150), f.cx(), f.y() + (town() ? 4 : 3));
         for (int t : town() ? new int[0] : tabs()) {
             Tidepool.Rect r = tab(font, f, t);
             boolean on = t == selected, lit = on || r.contains(mouseX, mouseY);
@@ -169,7 +169,7 @@ public final class NestFrame {
         }
         if (home) {
             String s = Tidepool.tr("nest.is_home");
-            int x = f.right() - 12 - font.width(s), y = f.y() + (town() ? TownTabs.PAGE_Y - 3 : 17);
+            int x = f.right() - 12 - font.width(s), y = f.y() + (town() ? TownTabs.ROW_Y : 17);
             Tidepool.glyph(g, "nest_home", x - 19, y);
             g.drawString(font, s, x, y + 5, F.head(), false);
         }

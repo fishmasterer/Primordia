@@ -79,7 +79,6 @@ public class TotemScreen extends Screen {
         this.town = TownTabs.on() && totem.founded();
         T = town ? TownTabs.T : Theme.TRIBE;
         if (town) {
-            TownTabs.named(totem.name());
             String asked = TownTabs.takeAsked();
             tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
         }
@@ -144,10 +143,10 @@ public class TotemScreen extends Screen {
         return Tidepool.frame(width, height, W, H);
     }
 
-    /** Where a tab's content starts: under the Totem's tabs, or under the town's rows (lower on People, which has pages). */
+    /** Where a tab's content starts: under the Totem's tabs, or under the way back to the town's sheet. */
     private int top(Tidepool.Rect f) {
         if (!town) return f.y() + 22 + TAB_H + 6;
-        return f.y() + TownTabs.top(townPage());
+        return f.y() + TownTabs.TOP;
     }
 
     /** The town's page this tab is: People's Citizens or Tribe, or Jobs. */
@@ -179,14 +178,7 @@ public class TotemScreen extends Screen {
             return;
         }
         if (town) {
-            // The town's rows: People (Citizens, Players) and Jobs are this screen's; the rest go through the Hall.
-            for (var b : TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, townPage(), k -> {
-                int to = k.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : k.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : k.equals(dev.primordia.neoforge.civ.HallDoors.JOBS) ? 2 : -1;
-                if (to < 0) return false;
-                tab = to;
-                rebuildWidgets();
-                return true;
-            })) addRenderableWidget(b);
+            addRenderableWidget(TownTabs.back(f.x() + 12, f.y())); // what else the town has is opened from its sheet
         }
         // Nine tabs: each as wide as its name, sharing what is left of the row.
         int names = 0, count = TABS.length + DOORS.length;
@@ -315,7 +307,7 @@ public class TotemScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame();
         T.panel(g, f);
-        T.titlePlate(g, font, totem.founded() ? totem.name() : Tidepool.tr("tribe.found_title"), f.cx(), f.y() + 4);
+        T.titlePlate(g, font, town ? TownTabs.pageLabel(townPage()) : totem.founded() ? totem.name() : Tidepool.tr("tribe.found_title"), f.cx(), f.y() + 4);
         if (!totem.founded()) renderFounding(g, f);
         else if (tab == 0) renderTribe(g, f);
         else if (peopleShown()) people.render(g, font, mouseX, mouseY);

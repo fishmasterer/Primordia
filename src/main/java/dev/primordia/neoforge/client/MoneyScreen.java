@@ -20,23 +20,24 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Your purse, and your town's fund. On the first tab: what you have, the players near enough to pay (a second press
- * confirms), and emeralds to change at a Trade Post. On the second: the town's fund, paying into it, and every move in
+ * Your purse, and your town's fund. The purse: what you have, the players near enough to pay (a second press
+ * confirms), and emeralds to change at a Trade Post. The fund, a card opened from the town's sheet: what it holds, paying into it, and every move in
  * or out of it with who made it; its leader can pay some out to a member there. The server sends every number and checks every move.
  */
 public class MoneyScreen extends Screen {
-    private static final Theme T = Theme.VOYAGE;
-    private static final int W = 300, H = 212, TAB_W = 84, TAB_H = 16, BOX_W = 74, ROW = 22, LINE = 11;
+    /** The purse is its owner's anywhere; the fund is a card of its town. */
+    private final Theme T;
+    private static final int W = 300, H = 190, BOX_W = 74, ROW = 22, LINE = 11;
     /** Ticks between looks at who is near. */
     private static final int LOOK = 40;
 
-    /** The screen to go back to and the tab to show, for the answer to {@link #ask}. */
+    /** The screen to go back to and which of the two to show, for the answer to {@link #ask}. */
     @Nullable private static Screen askedFrom;
     private static boolean askedFund;
 
     @Nullable private final Screen parent;
     private CompoundTag data;
-    private boolean fund;
+    private final boolean fund;
     private EditBox amount;
     private int scroll, ticks;
     /** The member the fund would pay, by their place in the list. */
@@ -49,6 +50,7 @@ public class MoneyScreen extends Screen {
         this.data = data;
         this.parent = parent;
         this.fund = fund && data.contains("Town");
+        T = this.fund ? Theme.CIV : Theme.VOYAGE;
     }
 
     /** Asks the server for the purse, to open over {@code from}. */
@@ -92,7 +94,7 @@ public class MoneyScreen extends Screen {
 
     private int wide() { return frame().w() - 24; }
 
-    private int top() { return frame().y() + 46; }
+    private int top() { return frame().y() + 24; }
 
     private int bottom() { return frame().bottom() - 10 - Tidepool.BUTTON_H; }
 
@@ -214,21 +216,6 @@ public class MoneyScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (data.contains("Town")) for (int i = 0; i < 2; i++) {
-            int x = left() + i * (TAB_W + 3), y = top() - 21;
-            if (mx < x || mx >= x + TAB_W || my < y || my >= y + TAB_H) continue;
-            fund = i == 1;
-            scroll = 0;
-            armed = null;
-            Tidepool.click();
-            remake();
-            return true;
-        }
-        return super.mouseClicked(mx, my, button);
-    }
-
-    @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         scroll -= (int) Math.signum(sy);
         remake(); // keeps the scroll inside the list
@@ -261,11 +248,6 @@ public class MoneyScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, fund ? Tidepool.tr("money.tab.fund") : getTitle().getString(), f.cx(), f.y() + 4);
         int x = left(), w = wide();
-        if (data.contains("Town")) for (int i = 0; i < 2; i++) {
-            int tx = x + i * (TAB_W + 3), ty = top() - 21;
-            T.tab(g, tx, ty, TAB_W, TAB_H, fund == (i == 1));
-            Tidepool.centred(g, font, Tidepool.tr(i == 0 ? "money.tab.purse" : "money.tab.fund"), tx + TAB_W / 2, ty + 4, fund == (i == 1) ? T.head() : T.muted(), false);
-        }
         if (fund) fund(g, x, w);
         else purse(g, x, w);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
@@ -293,7 +275,7 @@ public class MoneyScreen extends Screen {
             CompoundTag m = log.get(i);
             int y = listTop() + (i - scroll) * LINE, n = m.getInt("Amount");
             g.drawString(font, Tidepool.tr("money.day", m.getLong("Day") + 1), x, y, T.muted(), false);
-            Tidepool.right(g, font, (n > 0 ? "+" : "") + Tidepool.number(n), x + 92, y, n > 0 ? Tidepool.GOOD : Tidepool.BAD_LIGHT, false);
+            Tidepool.right(g, font, (n > 0 ? "+" : "") + Tidepool.number(n), x + 92, y, n > 0 ? T.cardGood() : PartyKit.BAD, false);
             String to = m.getString("To"), who = to.isEmpty() ? m.getString("Who") : Tidepool.tr("money.who_to", m.getString("Who"), to), why = reason(m.getString("Reason"));
             g.drawString(font, Tidepool.fit(font, who.isEmpty() ? why : why + " · " + who, w - 100), x + 100, y, T.text(), false);
         }
