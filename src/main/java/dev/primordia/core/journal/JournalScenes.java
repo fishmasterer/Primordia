@@ -98,7 +98,7 @@ public final class JournalScenes {
                     step("Man your posts.", "Or meet them on the road.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Or make peace.", "Gifts and trade cool them down.", you(Spot.LEFT), item("primordia:gift_bundle", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("ask_army", List.of(
-                    step("Build a Barracks.", "It holds 24 troops.", item("minecraft:smithing_table", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Build a Barracks.", "It holds 50 troops.", item("minecraft:smithing_table", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Press [key:party].", "Move troops to your party.", you(Spot.LEFT), kin(Spot.MID), key("party", Spot.ABOVE_LEFT)),
                     step("Meet a hostile army.", "Fight, scare it off or leave.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("ask_space", List.of(
@@ -448,7 +448,7 @@ public final class JournalScenes {
                     step("Guards fight with their own parts.", "Those that shoot take the high posts.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put an engine on a bare post.", "Its guard works it when raiders come.", item("primordia:ballista", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("squads", List.of(
-                    step("Build a Barracks.", "It holds 24 troops a level.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Build a Barracks.", "It holds 50 troops a level.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Give them a leader.", "A companion makes them learn faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Order them from the wheel.", "They hold posts, follow or charge.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("heroes", List.of(

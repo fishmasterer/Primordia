@@ -7,7 +7,7 @@ public final class PartyRules {
     private PartyRules() {}
 
     /** The most full squads' worth of troops a rival city sends out together. */
-    public static final int MOST = 3;
+    public static final int MOST = 25;
     /** Its place moves this often, in ticks. */
     public static final int STEP = 40;
     /** Blocks a second a party of plain troops makes: a player's walk, and faster while its leader is ahead. */
@@ -21,9 +21,19 @@ public final class PartyRules {
     /** Ticks a party waits for a leader who has left the game before it goes home. */
     public static final int PATIENCE = 5 * 60 * 20;
 
-    /** How fast these go together, a plain troop's walk being 1: as fast as the slowest of them. */
+    /** How fast one of these goes by themselves, a plain troop's walk being 1. */
+    public static double pace(Squad s) {
+        return s.troop().map(t -> t.role().speed()).orElse(1.0);
+    }
+
+    /** How fast these go together: as fast as the slowest of them, and the slower the more they are. */
     public static double pace(List<Squad> squads) {
-        return squads.stream().filter(s -> s.size() > 0).mapToDouble(s -> s.troop().map(t -> t.role().speed()).orElse(1.0)).min().orElse(1);
+        return squads.stream().filter(s -> s.size() > 0).mapToDouble(PartyRules::pace).min().orElse(1) * crowd(squads.stream().mapToInt(Squad::size).sum());
+    }
+
+    /** What so many in one column do to its pace, as in Bannerlord: 100 are 15 in a hundred slower than a few. */
+    public static double crowd(int troops) {
+        return Math.pow(200.0 / (200 + troops), 0.4);
     }
 
     /** What a pace is called. */
@@ -31,7 +41,7 @@ public final class PartyRules {
 
     public static Gait gait(List<Squad> squads) {
         double pace = pace(squads);
-        return pace < 0.95 ? Gait.SLOW : pace <= 1.1 ? Gait.STEADY : Gait.FAST;
+        return pace < 0.9 ? Gait.SLOW : pace <= 1.05 ? Gait.STEADY : Gait.FAST;
     }
 
     /** Where it is after one step towards a place, stopping {@code short} of it. */

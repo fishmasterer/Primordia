@@ -28,11 +28,11 @@ public final class RoamRules {
     /** Cities further apart than this have no road that a lord would keep. */
     public static final int REACH = 1500;
     /** Troops: a lord's least and most, and a band's. */
-    public static final int LEAST = 12, FULL = 40, BAND_LEAST = 4, BAND_MOST = 8;
+    public static final int LEAST = 30, FULL = 120, BAND_LEAST = 4, BAND_MOST = 8;
 
     /** How many troops ride with the lord of a city of this level, 1 to 5; a ruler brings more. */
     public static int troops(int cityLevel, boolean ruler) {
-        return Math.max(LEAST, Math.min(FULL, 8 + 4 * cityLevel + (ruler ? 8 : 0)));
+        return Math.max(LEAST, Math.min(FULL, 15 + 15 * cityLevel + (ruler ? 30 : 0)));
     }
 
     /** What tiers so many troops are, the first for tier 1: higher ones the higher the city's level, and most always of the lowest. */
@@ -64,7 +64,7 @@ public final class RoamRules {
     // ---- what a lord does -------------------------------------------------------------------------------------------
 
     /** Dawns of food a party carries from a city, and troops it finds there on one visit. */
-    public static final int FOOD = 3, RECRUITS = 8;
+    public static final int FOOD = 3, RECRUITS = 24;
     /** How long a visit to a city takes. */
     public static final int STAY = 60 * 20;
     /** A way this long halves what something at its end is worth. */

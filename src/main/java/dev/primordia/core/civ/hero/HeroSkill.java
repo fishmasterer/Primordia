@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /** What a hero gets better at by doing it (docs/heroes.md). Each gives a little of one thing from the first point on. */
 public enum HeroSkill {
-    LEADING(HeroGift.TROOPS, 10),
+    LEADING(HeroGift.TROOPS, 20),
     FIGHTING(HeroGift.DAMAGE, 0.20),
     TRADING(HeroGift.HIRE, 0.10),
     GOVERNING(HeroGift.LOYALTY, 2),
