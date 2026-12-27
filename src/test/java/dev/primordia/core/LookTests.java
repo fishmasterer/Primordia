@@ -41,9 +41,9 @@ final class LookTests {
     // antlers and spurs looking like bone on every paint.
     static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784,
             0x8F8066, 0x6B5E4C, 0x2A262B);
-    /** The ramps of bone, gum, nose and claw that the finer parts are painted from (tools/art/redesign/sculpt.py and fine.py). */
+    /** The ramps of bone, gum, nose, claw and venom that the finer parts are painted from (tools/art/redesign/sculpt.py and fine.py). */
     static final Set<Integer> FINE = Set.of(0xF3EAD0, 0xDDCFAC, 0xB8A784, 0x8F8066, 0x6B5E4C, 0xB85560, 0x8E3B4A, 0x5A2133, 0x2E101C,
-            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B);
+            0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xD9F07A, 0xA9CF4A, 0x749E34);
 
     static void run() {
         paintPicker();
@@ -430,7 +430,9 @@ final class LookTests {
         PartArt fine = art.get("primordia:mouth_basic").orElseThrow(), joined = art.get("primordia:mouth_crusher").orElseThrow().joined(fine, "x_");
         check("a finer part joined to another keeps its own pixels", joined.geo().bone("x_socket").orElseThrow().cubes().get(0).px()
                 .equals(fine.geo().bone("socket").orElseThrow().cubes().get(0).px()));
-        for (String id : List.of("mouth_basic", "mouth_fangs", "mouth_grazer", "leg_fast", "leg_padded", "detail_horns", "brow_ridges", "back_ridge", "tail_blade"))
+        for (String id : List.of("mouth_basic", "mouth_fangs", "mouth_grazer", "leg_fast", "leg_padded", "detail_horns", "brow_ridges", "back_ridge", "tail_blade",
+                "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "mouth_spitter", "mouth_mandibles", "mouth_proboscis", "leg_stout", "leg_jumper",
+                "leg_armored", "leg_strider", "leg_paddle", "leg_talon", "leg_insect", "detail_frill", "detail_crest", "detail_sail", "tail_fins", "arm_grasper"))
             for (int tier = 2; tier <= 3; tier++)
                 check(id + " is as fine at level " + tier, art.get("primordia:" + id + "_" + tier).orElseThrow().geo().bones().stream()
                         .flatMap(b -> b.cubes().stream()).noneMatch(c -> c.px().equals(c.size()) && c.size().length() > 0));

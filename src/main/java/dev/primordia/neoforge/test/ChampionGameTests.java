@@ -94,7 +94,10 @@ public final class ChampionGameTests {
         /** Runs {@code then} once the camp's people are out. */
         void whenShown(Consumer<CreatureEntity> then) {
             boolean[] ran = {false};
+            int[] waited = {0};
             eachTick(() -> {
+                if (!ran[0] && ++waited[0] == 180) helper.fail("The camp isn't out: chief " + chief() + ", guards " + guards().stream().map(g -> g.blockPosition().toShortString()).toList() + " of " + record().members()
+                        + ", " + record() + ", player at " + p.blockPosition().toShortString() + (p.isAlive() ? "" : ", dead"));
                 if (ran[0] || chief() == null || guards().size() < 6) return;
                 ran[0] = true;
                 then.accept(chief());

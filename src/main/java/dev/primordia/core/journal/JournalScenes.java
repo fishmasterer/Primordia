@@ -413,6 +413,11 @@ public final class JournalScenes {
                     step("They learn by doing.", "Six skills, each from its own work.", kin(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Choose a talent.", "Two are offered at 50, and two at 100.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Knocked out, not lost.", "They are back after a day.", item("primordia:nest", Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("captains", List.of(
+                    step("Give a hero some troops.", "Choose Lead a party on their page.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Give them a duty.", "Click their banner on the war map.", you(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("They fight by themselves.", "Armies and robbers, but none too strong.", kin(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Or have them govern.", "Your town, or a city it holds.", item("primordia:town_hall", Spot.LEFT), kin(Spot.MID)))),
             new Scene("recruits", List.of(
                     step("Speak to a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
