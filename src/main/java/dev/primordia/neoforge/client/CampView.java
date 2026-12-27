@@ -232,7 +232,8 @@ public final class CampView {
         if (on() && e.usedConfiguredFov()) e.setFOV(Mth.lerp(gone(), fromFov, fov));
     }
 
-    @SubscribeEvent
+    /** Before PlayerFormClient, which draws a creature's own limb in the hand's place. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hand(RenderHandEvent e) {
         if (on()) e.setCanceled(true);
     }

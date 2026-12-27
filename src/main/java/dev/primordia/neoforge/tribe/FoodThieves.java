@@ -137,8 +137,8 @@ public final class FoodThieves {
         level.playSound(null, at, PrimordiaSounds.PROWLER_HOWL.get(), SoundSource.HOSTILE, 1.0f, 1.3f);
         boolean watched = TribeRoles.work(server, t).built(HutKind.WATCH_POST) > 0;
         for (ServerPlayer p : TribeTools.side(server, t)) {
-            if (watched) Notify.alert(p, "tribe.food_thieves.coming_from", rival.name(), NightProwlers.compass(Math.atan2(at.getZ() - t.totem().z(), at.getX() - t.totem().x())));
-            else Notify.alert(p, "tribe.food_thieves.coming", rival.name());
+            if (watched) Notify.alert(p, List.of(body.get()), "tribe.food_thieves.coming_from", rival.name(), NightProwlers.compass(Math.atan2(at.getZ() - t.totem().z(), at.getX() - t.totem().x())));
+            else Notify.alert(p, List.of(body.get()), "tribe.food_thieves.coming", rival.name());
         }
         return c;
     }

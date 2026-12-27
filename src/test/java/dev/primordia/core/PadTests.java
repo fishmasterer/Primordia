@@ -109,14 +109,14 @@ public final class PadTests {
 
     private static void screens() throws Exception {
         String bridge = Files.readString(Path.of("src/main/java/dev/primordia/neoforge/compat/controlify/PrimordiaControlify.java"));
-        Pattern plain = Pattern.compile("class (\\w+) extends Screen\\b"), clicked = Pattern.compile("boolean mouse(Clicked|Scrolled)\\(");
+        Pattern plain = Pattern.compile("(?<!abstract )class (\\w+) extends (Screen|SceneScreen)\\b"), clicked = Pattern.compile("boolean mouse(Clicked|Scrolled)\\(");
         List<String> missing;
         try (var files = Files.walk(Path.of("src/main/java/dev/primordia/neoforge"))) {
             missing = files.filter(f -> f.toString().endsWith("Screen.java")).map(f -> {
                 try {
                     String s = Files.readString(f);
                     var m = plain.matcher(s);
-                    return m.find() && clicked.matcher(s).find() && !bridge.contains(m.group(1) + ".class") ? m.group(1) : null;
+                    return m.find() && (m.group(2).equals("SceneScreen") || clicked.matcher(s).find()) && !bridge.contains(m.group(1) + ".class") ? m.group(1) : null;
                 } catch (java.io.IOException e) {
                     return f + ": " + e;
                 }

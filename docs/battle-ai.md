@@ -28,7 +28,7 @@ The commander weighs as Mount & Blade II: Bannerlord's does, in our own words. E
 best, the one in use counted 1.5 times. Nothing else keeps it at a plan. There is no luck in it. `BattleTuning` holds the figures, the `battles` section
 of `civ_tuning.json`.
 
-P is our power left beside theirs (each fighter by its wage, 1 for a Levy), and P0 the same when the battle began. Shares are parts of a side's
+P is our power left beside theirs (each fighter by what its tier is worth in our battles, 1 for a Levy: 1.5, 2.25, 3, 3.75, 4.75), and P0 the same when the battle began. Shares are parts of a side's
 number: foot (line and shock), shots (on foot), riders, and those who shoot while they run. The first three are of all but the last.
 
 | Plan | Who may | Score |
@@ -56,7 +56,7 @@ number: foot (line and shock), shots (on foot), riders, and those who shoot whil
 - **Skill** is which plans a commander knows (`Plan.Nature`), by its city's level: 1 only All forward, as raiders and wild packs; from 2 Push together, Take the hill, Wall and shoot and Wear them down; from 4 all.
   Its troops are never better for it.
 
-**Ours, and not Bannerlord's:** power goes by our wages, which our tests hold each tier to. An army knows only what it has seen. City level
+**Ours, and not Bannerlord's:** power goes by what each tier is worth in our own battles (`Group.WORTH`), which our tests hold it to. An army knows only what it has seen. City level
 stands for the leader's skill, and a player's captains know every plan but leaving. No place to wait is further than 50 blocks from where the army formed up, since our
 fields are small and nobody should have to look for them in a corner. An army that leaves runs from 25 blocks off its edge, not 75. The line stops while its shooters wear the enemy down.
 
@@ -127,11 +127,11 @@ Better troops against Levies, 48 battles for each number on four grounds. This i
 |---|---|---|---|---|---|
 | Before kinds of blow | 1.6 | 2.7 | 3.2 | 3.7 | 4.4 |
 | Now | 1.5 | 2.3 | 3.1 | 3.6 | 4.4 |
-| Wage in Levies' wages | 1.5 | 2.25 | 3 | 3.75 | 4.75 |
+| Wage in Levies' wages | 1.5 | 2.5 | 4 | 6 | 8.5 |
 
 Longer battles leave less to luck, so an army somewhat better than its foe wins more surely than before.
 
-So as many troops as the same pay keeps are close to an even match, whatever their tier. The better ones still take less room in a party and less food.
+So for the same pay many weak troops beat a few good ones, as in Bannerlord. The good ones take less room in a party, eat less and more often live.
 
 ## Running one
 

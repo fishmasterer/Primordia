@@ -89,7 +89,7 @@ party then walks home by itself and joins the garrison, more than it has room fo
   food with a day's left.
 - **What they fight.** Armies of cities that are hostile to the town, within 128 blocks of what they keep, or 40 when they go with somebody, and only when they are a
   tenth stronger. It is settled by the strength of both sides and up to 15% of luck. A winner has up to half its troops fall, the fewer the
-  weaker the other side was, and the loser 60%. As in any fight, most of those are only hurt. The rule is
+  weaker the other side was, and the loser 60%. Who of them dies goes by tier (`docs/knock-outs.md`), a tenth less often than in a fight that is seen, and a healer in their town counts a quarter. The rule is
   `core/civ/war/UnseenFight`, for any two parties that no player sees.
 - **They bring nothing yet.** A captain who wins alone brings neither loot nor captives.
 - **With a player** who fights a battle they come along, with their troops as part of the player's side, up to 96 of theirs together.

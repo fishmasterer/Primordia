@@ -117,9 +117,9 @@ part('bench', 'Bench', 'seats', 4, 'Seats 2. Whoever sits first on the first ben
     b(0.5, 7, 2, 15.5, 15, 3.6, 'hull'), b(0.2, 14, 1.6, 15.8, 16, 4, 'trim')], {PLANKS: 5, 'stick': 2}, kin='seat', limit=6, hull=4, seats=2)
 
 # ---- land -------------------------------------------------------------------------------------------------------
-part('wheel', 'Wheel', 'wheels', 2, 'Carries 20 weight at up to 6 speed on roads, half that on rough ground.',
+part('wheel', 'Wheel', 'wheels', 2, 'Carries 20 weight. Up to 8 speed on roads and 3 on rough ground.',
      wheel(9, 'wood', 'wood'), {PLANKS: 2, 'stick': 2}, join=['left'], hull=2, carry=20, top=6, rough=0.5, ways='ahead', soft=True, skin=DARK, on=['land', 'air'], **{'is': 'wheels'})
-part('iron_wheel', 'Iron-shod wheel', 'wheels', 3, 'Carries 30 weight at up to 7 speed on roads, and rolls better on rough ground.',
+part('iron_wheel', 'Iron-shod wheel', 'wheels', 3, 'Carries 30 weight. Up to 9 speed on roads and 4.2 on rough ground.',
      wheel(9.6, 'engine', 'wood'), {'iron_ingot': 3, PLANKS: 2}, join=['left'], hull=3, carry=30, top=7, rough=0.6, ways='ahead', soft=True, skin=IRON, on=['land', 'air'], **{'is': 'wheels'})
 part('leg', 'Leg', 'wheels', 2, 'Carries 20 weight. Steps up a block and ignores the ground, at three-quarter speed.', [
     b(-4, 7, 6.5, 3, 10, 9.5, 'engine'), b(2.5, 6, 5.5, 6.5, 12, 10.5, 'engine', swing('drift', 'x', [4, 9, 8], 22)),

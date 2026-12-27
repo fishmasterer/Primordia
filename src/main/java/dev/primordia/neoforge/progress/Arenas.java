@@ -49,6 +49,7 @@ public final class Arenas {
             case SWAMP -> Blocks.PACKED_MUD.defaultBlockState();
             case DESERT -> Blocks.CUT_SANDSTONE.defaultBlockState();
             case BADLANDS -> Blocks.RED_TERRACOTTA.defaultBlockState();
+            case REEF -> Blocks.BRAIN_CORAL_BLOCK.defaultBlockState();
         };
     }
 
@@ -59,7 +60,7 @@ public final class Arenas {
             case PLAINS -> Blocks.GRASS_BLOCK.defaultBlockState();
             case SWAMP -> Blocks.MUD.defaultBlockState();
             case SNOWY -> Blocks.SNOW_BLOCK.defaultBlockState();
-            case DESERT -> Blocks.SAND.defaultBlockState();
+            case DESERT, REEF -> Blocks.SAND.defaultBlockState();
             case BADLANDS -> Blocks.COARSE_DIRT.defaultBlockState();
         };
     }
@@ -72,7 +73,11 @@ public final class Arenas {
         return build(level, site, kind(level, site));
     }
 
+    /** The open sea's reef, in a sea a test made, with its highest water at {@code top}. */
+    public static BlockPos forTestsReef(ServerLevel level, BlockPos site, int top) { return ReefArena.build(level, site, top); }
+
     public static BlockPos build(ServerLevel level, BlockPos site, ApexDesigns.Lair kind) {
+        if (kind == ApexDesigns.Lair.REEF) return ReefArena.build(level, site);
         int r = ArenaRules.RADIUS;
         Kept kept = Kept.round(level, site, r + LairSites.SKIRT);
         BlockPos floor = site.atY(middleHeight(level, site, r, kept));
@@ -100,6 +105,7 @@ public final class Arenas {
                 for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++)
                     if (ArenaRules.fallen(x, z) && !kept.at(x, z)) raise(level, floor.offset(x, 0, z), ArenaRules.FALLEN_HEIGHT, stone);
             }
+            case REEF -> {} // built above
         }
         LairSites.skirt(level, floor, r, fill, kept::at);
         return floor.above();

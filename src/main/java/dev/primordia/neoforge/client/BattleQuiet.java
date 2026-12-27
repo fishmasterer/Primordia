@@ -2,7 +2,6 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.field.FieldLevel;
-import dev.primordia.neoforge.client.ui.Toasts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.neoforged.api.distmarker.Dist;
@@ -15,7 +14,7 @@ import net.neoforged.neoforge.client.event.ToastAddEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Keeps toasts back while a player is on a battlefield, where they would cover the battle's screen, and shows them afterwards. */
+/** Keeps the pop-ups of Minecraft and other mods back while a player is on a battlefield, where they would cover the battle's screen, and shows them afterwards ({@link dev.primordia.neoforge.client.ui.Toasts} holds its own). */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class BattleQuiet {
     private BattleQuiet() {}
@@ -31,7 +30,7 @@ public final class BattleQuiet {
 
     @SubscribeEvent
     public static void add(ToastAddEvent e) {
-        if (!battle() || Toasts.pressing(e.getToast())) return;
+        if (!battle()) return;
         kept.add(e.getToast());
         e.setCanceled(true);
     }

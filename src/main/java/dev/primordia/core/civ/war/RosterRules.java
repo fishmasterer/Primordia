@@ -69,13 +69,20 @@ public final class RosterRules {
         return least == null || r.size() <= most ? new Roster.Split(r, java.util.Optional.empty()) : r.take(least.id(), 1, day);
     }
 
-    /** After a fight on {@code day} in which so many of a stack fell: some lost for good if it was lost, the rest hurt. */
-    public static List<Integer> lost(List<Integer> fell, boolean won, java.util.Random luck) {
-        int all = fell.stream().mapToInt(Integer::intValue).sum(), gone = SquadRules.lost(all, won);
-        List<Integer> who = new ArrayList<>(), out = new ArrayList<>(java.util.Collections.nCopies(fell.size(), 0));
-        for (int i = 0; i < fell.size(); i++) for (int k = 0; k < fell.get(i); k++) who.add(i);
-        java.util.Collections.shuffle(who, luck);
-        for (int i : who.subList(0, gone)) out.set(i, out.get(i) + 1);
+    /**
+     * How many of the fallen of each stack of a garrison are dead, whoever won: each lives by the chance of its tier ({@link WoundTuning}), as on a battlefield.
+     *
+     * @param fell   how many of each stack fell
+     * @param tiers  the tier of each stack
+     * @param seen   whether anybody was there to see the fight
+     */
+    public static List<Integer> dead(List<Integer> fell, List<Integer> tiers, boolean seen, java.util.Random luck) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < fell.size(); i++) {
+            int dead = 0;
+            for (int k = 0; k < fell.get(i); k++) if (luck.nextDouble() < WoundTuning.now().diesAtHome(tiers.get(i), seen)) dead++;
+            out.add(dead);
+        }
         return out;
     }
 
