@@ -5,7 +5,7 @@ package dev.primordia.core.civ.rival;
  * (civilization-win-routes.md section 6): liked sources count 1.5 times, resisted ones half. Shown on the Atlas card.
  */
 public enum RivalTrait {
-    MARTIAL("Martial", "Respects strength. Likes sieges and Games festivals; resists trade.", -10),
+    MARTIAL("Martial", "Respects strength. Likes sieges and championships; resists trade.", -10),
     MERCHANT("Merchant", "Lives by trade. Likes routes and Fairs; buys its way out of sieges.", 5),
     DEVOUT("Devout", "Follows its temple. Likes Song festivals and preachers; resists trade.", 0),
     BUILDER("Builder", "Proud of its city. Likes bulk materials and Feasts; resists a less renowned city's influence.", 0),
@@ -29,7 +29,7 @@ public enum RivalTrait {
         if (!source.gain) return 1;
         return switch (this) {
             case MARTIAL -> switch (source) {
-                case SIEGE, GAMES, CHAMPIONSHIP -> 1.5;
+                case SIEGE, CHAMPIONSHIP -> 1.5;
                 case TRADE, TRADE_BULK -> 0.5;
                 default -> 1;
             };
@@ -45,7 +45,7 @@ public enum RivalTrait {
             };
             case BUILDER -> switch (source) {
                 case TRADE_BULK, FEAST -> 1.5;
-                case SONG, GAMES, CHAMPIONSHIP, FAIR, MONUMENT, VISITOR, PREACHING -> lessRenowned ? 0.5 : 1;
+                case SONG, CHAMPIONSHIP, FAIR, MONUMENT, VISITOR, PREACHING -> lessRenowned ? 0.5 : 1;
                 default -> 1;
             };
             case HERMIT -> source == LoyaltySource.FEAST ? 1.5 : source == LoyaltySource.UPKEEP || source == LoyaltySource.REQUEST ? 1 : 0.5;

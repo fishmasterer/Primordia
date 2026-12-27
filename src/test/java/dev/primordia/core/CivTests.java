@@ -1373,7 +1373,7 @@ public final class CivTests {
         }
         check("each source fills its own bar and no other, and never loyalty", one);
         check("trade and Fairs fill Trade, festivals and landmarks Influence, a siege Force", LoyaltySource.FAIR.bar == Bar.TRADE
-                && LoyaltySource.REQUEST.bar == Bar.TRADE && LoyaltySource.MONUMENT.bar == Bar.SWAY && LoyaltySource.GAMES.bar == Bar.SWAY && LoyaltySource.SIEGE.bar == Bar.FORCE);
+                && LoyaltySource.REQUEST.bar == Bar.TRADE && LoyaltySource.MONUMENT.bar == Bar.SWAY && LoyaltySource.CHAMPIONSHIP.bar == Bar.SWAY && LoyaltySource.SIEGE.bar == Bar.FORCE);
         var hostile = RivalCityRules.addLoyalty(s0.withBar(Bar.TRADE, 45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
         check("a hostile city caps a bar at 50", hostile.standing().bar(Bar.TRADE) == 50);
         var join = RivalCityRules.addLoyalty(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1);

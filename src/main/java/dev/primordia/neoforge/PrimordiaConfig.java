@@ -163,7 +163,7 @@ public final class PrimordiaConfig {
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
                 "Town Halls, buildings, chests, land and home cities can never be taken. Players can only hurt each other if the server allows PvP.",
-                "Off by default: towns then compete by trade, festivals, the Games and loyalty only.",
+                "Off by default: towns then compete by trade, festivals and loyalty only.",
                 "Kept so older configs still work: prefer hostility. True here turns it on whatever hostility says.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily money and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its money or work, and nobody protests.").define("townMoods", true);

@@ -27,10 +27,8 @@ public final class InfluenceTests {
         festivals();
         song();
         grandFestival();
-        games();
         fair();
-        teamGames();
-        rivalGames();
+        bout();
         kindred();
         System.out.println("Influence tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -120,20 +118,6 @@ public final class InfluenceTests {
                 && InfluenceRules.songStars(9, 12) == 2 && InfluenceRules.songStars(11, 12) == 3 && InfluenceRules.songStars(0, 0) == 0);
     }
 
-    static void games() {
-        check("the Games are a festival kind", Kind.valueOf("GAMES").displayName.equals("Games"));
-        check("three bouts, each stronger", InfluenceRules.BOUTS == 3
-                && InfluenceRules.champion(0).health() < InfluenceRules.champion(1).health()
-                && InfluenceRules.champion(1).health() < InfluenceRules.champion(2).health()
-                && InfluenceRules.champion(0).damage() < InfluenceRules.champion(2).damage());
-        check("a bout past the last is the champion", InfluenceRules.champion(7).equals(InfluenceRules.champion(2)));
-        check("a fighter yields at 30% health", InfluenceRules.yields(10, 4, 20) && !InfluenceRules.yields(10, 3.9, 20));
-        check("a timed-out bout goes on points", InfluenceRules.hostWinsOnPoints(12, 20, 10, 20)
-                && !InfluenceRules.hostWinsOnPoints(10, 20, 10, 20) && !InfluenceRules.hostWinsOnPoints(8, 20, 12, 20));
-        check("stars are bouts won, 0 to 3", InfluenceRules.gamesStars(0) == 0 && InfluenceRules.gamesStars(2) == 2 && InfluenceRules.gamesStars(5) == 3);
-        check("a Games night is valued like the others", InfluenceRules.value(Kind.GAMES, 3, new Extras(false, false, false), 0, true) == 22);
-    }
-
     static void fair() {
         var everyday = java.util.Map.of("minecraft:bone_meal", 8, "minecraft:arrow", 16);
         var wants = List.of("minecraft:iron_ingot", "minecraft:glass");
@@ -152,39 +136,10 @@ public final class InfluenceTests {
         check("stars as a Song", InfluenceRules.fairStars(6, 6) == 3 && InfluenceRules.fairStars(3, 6) == 1 && InfluenceRules.fairStars(2, 6) == 0);
     }
 
-    static void rivalGames() {
-        check("rival games: stake held to 0..1000", InfluenceRules.stake(1500) == 1000 && InfluenceRules.stake(-3) == 0 && InfluenceRules.stake(7) == 7);
-        check("rival games: both pay the stake or neither", InfluenceRules.stakePaid(10, 10, 30) == 10 && InfluenceRules.stakePaid(10, 9, 30) == 0
-                && InfluenceRules.stakePaid(10, 30, 9) == 0);
+    static void bout() {
         double w = InfluenceRules.wear(0, 7, 20);
-        check("rival games: blows wear a fighter down", Math.abs(w - 0.35) < 1e-9 && !InfluenceRules.wornOut(w));
-        check("rival games: at 70% worn they yield", InfluenceRules.wornOut(InfluenceRules.wear(w, 7, 20)) && !InfluenceRules.wornOut(0.69));
-        check("rival games: a spar, a race, a display round", InfluenceRules.event(0) == InfluenceRules.Event.SPAR
-                && InfluenceRules.event(1) == InfluenceRules.Event.RACE && InfluenceRules.event(2) == InfluenceRules.Event.DISPLAY);
-        check("race: posts north, east, south, west, then north again", InfluenceRules.racePost(0)[1] < 0 && InfluenceRules.racePost(1)[0] > 0
-                && InfluenceRules.racePost(2)[1] > 0 && InfluenceRules.racePost(3)[0] < 0 && InfluenceRules.racePost(4)[1] < 0 && InfluenceRules.raceFinish() == 5);
-        check("race: a post is touched close by, not from the stage", InfluenceRules.touches(0, 1, -InfluenceRules.RACE_RADIUS + 1)
-                && !InfluenceRules.touches(0, 0, 0) && !InfluenceRules.touches(1, 0, -InfluenceRules.RACE_RADIUS));
-        check("events on time: the best does best, then the total, then the home crowd",
-                InfluenceRules.hostWinsEvent(new int[] {3, 0}, new int[] {2, 2}) && !InfluenceRules.hostWinsEvent(new int[] {2, 1}, new int[] {2, 2})
-                        && InfluenceRules.hostWinsEvent(new int[] {1}, new int[] {1}));
-        check("display round: six calls, five seconds each", InfluenceRules.displayAsks(7).size() == 6 && InfluenceRules.displayAsk(0) == 0
-                && InfluenceRules.displayAsk(599) == 5 && InfluenceRules.displayAsk(600) == -1);
-        check("display round: a weak display answers late calls too late", InfluenceRules.inWindow(50, 0) && !InfluenceRules.inWindow(70, 0)
-                && InfluenceRules.inWindow(90, 2) && !InfluenceRules.inWindow(700, 4));
-        check("rival games: best of the bouts", InfluenceRules.rivalWinner(2, 1) == 1 && InfluenceRules.rivalWinner(1, 2) == -1
-                && InfluenceRules.rivalWinner(1, 1) == 0);
-    }
-
-    static void teamGames() {
-        check("a lost bout with 4 blows landed is a good loss", InfluenceRules.goodLoss(4) && !InfluenceRules.goodLoss(3));
-        check("stars: 3 wins 3, 2 wins and a good loss 2, three good losses 1", InfluenceRules.gamesStars(3, 0) == 3
-                && InfluenceRules.gamesStars(2, 1) == 2 && InfluenceRules.gamesStars(0, 3) == 1 && InfluenceRules.gamesStars(0, 1) == 0);
-        check("one against one alone, two against two with company", InfluenceRules.sideSize(1) == 1 && InfluenceRules.sideSize(4) == 2);
-        check("entrants take turns", InfluenceRules.boutFighters(3, 0).equals(List.of(0, 1)) && InfluenceRules.boutFighters(3, 1).equals(List.of(2, 0))
-                && InfluenceRules.boutFighters(1, 2).equals(List.of(0)) && InfluenceRules.boutFighters(0, 0).isEmpty());
-        check("a side wins on total health left", InfluenceRules.sideWinsOnPoints(new double[] {0.5, 0.6}, new double[] {0.9, 0.1})
-                && !InfluenceRules.sideWinsOnPoints(new double[] {0.5}, new double[] {0.5}));
+        check("a friendly bout: blows wear a fighter down", Math.abs(w - 0.35) < 1e-9 && !InfluenceRules.wornOut(w));
+        check("a friendly bout: at 70% worn they yield", InfluenceRules.wornOut(InfluenceRules.wear(w, 7, 20)) && !InfluenceRules.wornOut(0.69));
     }
 
     static void grandFestival() {

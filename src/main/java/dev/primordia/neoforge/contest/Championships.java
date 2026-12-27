@@ -12,7 +12,7 @@ import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.civ.influence.Games;
+import dev.primordia.neoforge.civ.influence.FestivalGuests;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
@@ -201,7 +201,7 @@ public final class Championships {
         }
         s.apart = SparGoal.reaches(s.rival, p) ? 0 : s.apart + LOOK;
         if (s.apart >= ContestRules.APART) {
-            BlockPos at = Games.ring(s.level, p.blockPosition());
+            BlockPos at = FestivalGuests.ring(s.level, p.blockPosition());
             if (at.getY() != p.getBlockY()) at = p.blockPosition(); // no floor beside them: onto their own
             s.rival.teleportTo(at.getX() + .5, at.getY(), at.getZ() + .5);
             s.apart = 0;
@@ -235,7 +235,7 @@ public final class Championships {
     }
 
     private static CreatureEntity fighter(Session s, Fighter f, Genome body) {
-        BlockPos at = Games.ring(s.level, s.middle);
+        BlockPos at = FestivalGuests.ring(s.level, s.middle);
         return fighter(s.level, f, body, TAG, new Vec3(at.getX() + .5, at.getY(), at.getZ() + .5), 0, new UUID(s.contest.seed(), f.grade()), s.contest.seed() + s.round);
     }
 
