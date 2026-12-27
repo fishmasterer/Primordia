@@ -94,6 +94,18 @@ public final class DeathFx {
                 new Cue(54, 0, ApexFx.HAND, Dye.SOUL, 0, -r * 2, 0, 0, 0.9f),
                 new Cue(64, 0, ApexFx.SPLASH, Dye.ASH, 0, r * 0.6, 0, 0, (float) r, (float) r * 2.2f),
                 new Cue(65, 0, ApexFx.CLOUD, Dye.ASH, 0, r * 0.6, 0, 0, (float) r, 26)));
+        OWN.put("sun", r -> List.of(
+                new Cue(6, 20, ApexFx.SUN, Dye.GOLD, r * 0.6, 0, 1.9, 0, 1.3f),
+                new Cue(20, 0, ApexFx.SUNBURST, Dye.GOLD, r * 0.6, 0, 2.2, 0, 6),
+                new Cue(21, 0, ApexFx.FIRE_RING, Dye.FIRE, 0, 0, 0, 0, (float) r * 1.6f, 0.5f, 1.4f),
+                new Cue(29, 0, ApexFx.SUNBURST, Dye.GOLD, r * 0.6, 0, 2.2, 0, 3),
+                new Cue(40, 78, ApexFx.FLAMES, Dye.FIRE, 0, 0, 0, 0, (float) r * 2, 0, 0, 0.45f),
+                new Cue(50, 0, ApexFx.BURST, Dye.EARTH, 0, r, 0, 0, 0.8f),
+                new Cue(58, 0, ApexFx.BURST, Dye.EARTH, 0, -r, 0, 0, 0.8f),
+                new Cue(72, 0, ApexFx.CLOUD, Dye.EARTH, 0, 0, 0, 0, (float) r * 0.9f, 26),
+                new Cue(74, 104, ApexFx.SUN, Dye.GOLD, r * 0.7, 0, 1.0, 0, 0.9f),
+                new Cue(104, 0, ApexFx.FLASH, Dye.GOLD, r, 0, 0, 0, 1.4f),
+                new Cue(84, 112, ApexFx.MOTES, Dye.GOLD, r * 0.8, 0, 0, 0, (float) r * 1.2f, 3)));
         OWN.put("warden", r -> List.of(
                 new Cue(12, 0, ApexFx.BURST, Dye.DUST, 0, -r, 0, 0, 1),
                 new Cue(28, 0, ApexFx.BURST, Dye.DUST, 0, r, 0, 0, 1.1f),

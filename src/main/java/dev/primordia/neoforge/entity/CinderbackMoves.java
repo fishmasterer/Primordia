@@ -33,7 +33,8 @@ final class CinderbackMoves {
     }
 
     private final CreatureEntity boss;
-    private final List<Spot> rocks = new ArrayList<>(), line = new ArrayList<>();
+    private final List<Spot> rocks = new ArrayList<>();
+    private final BurningGround line;
     /** Rocks still to be coughed up, and ticks until the next. */
     private int toCome, untilNext;
     private final March march;
@@ -42,6 +43,7 @@ final class CinderbackMoves {
 
     CinderbackMoves(CreatureEntity boss) {
         this.boss = boss;
+        line = new BurningGround(boss, ApexMoves.HOT_HALF_WIDTH, ApexMoves.HOT_TICKS, ApexMoves.HOT_EVERY_TICKS, ApexMoves.HOT);
         march = new March(boss, Kind.LAVA_TRAIL, ApexMoves.TRAIL_SPEED, ApexMoves.TRAIL_TICKS);
     }
 
@@ -78,11 +80,9 @@ final class CinderbackMoves {
         rocks.removeIf(r -> falls(level, r));
         if (march.on()) {
             march.tick(e -> true);
-            Spot hot = new Spot(StalkerMoves.ground(level, boss.position()), ApexMoves.HOT_TICKS);
-            line.add(hot);
-            if (line.size() % 3 == 1) ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, hot.at, ApexMoves.HOT_HALF_WIDTH, ApexMoves.HOT_TICKS);
+            line.lights(level, boss.position());
         }
-        burns(level);
+        line.tick(level);
         if (burst >= 0) {
             if (combat.phase() != Phase.STRIKE || combat.kind() != Kind.ERUPT) burst = -1;
             else if (--untilBurst <= 0) burst();
@@ -132,24 +132,6 @@ final class CinderbackMoves {
         ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, r.at, wide * 0.6, 30);
         level.playSound(null, r.at.x, r.at.y, r.at.z, PrimordiaSounds.HIT_HEAVY.get(), boss.getSoundSource(), 0.8f, 0.7f);
         return true;
-    }
-
-    // ---- the hot line ---------------------------------------------------------------------------------------
-
-    private void burns(ServerLevel level) {
-        if (line.isEmpty()) return;
-        line.removeIf(p -> --p.left <= 0);
-        AABB all = null;
-        for (Spot p : line) {
-            AABB one = new AABB(p.at, p.at).inflate(ApexMoves.HOT_HALF_WIDTH + 1, 0.6, ApexMoves.HOT_HALF_WIDTH + 1);
-            all = all == null ? one : all.minmax(one);
-        }
-        if (all == null || boss.tickCount % ApexMoves.HOT_EVERY_TICKS != 0) return;
-        float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * ApexMoves.HOT);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, all, boss.partMoves()::isFoe)) {
-            if (line.stream().noneMatch(p -> ApexHits.near(e, p.at, ApexMoves.HOT_HALF_WIDTH) && Math.abs(e.getY() - p.at.y) < 0.6)) continue;
-            if (e.hurt(boss.damageSources().mobAttack(boss), damage)) e.igniteForTicks(ApexMoves.BURN_TICKS / 2);
-        }
     }
 
     // ---- the eruption ---------------------------------------------------------------------------------------

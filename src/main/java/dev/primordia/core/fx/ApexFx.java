@@ -83,6 +83,10 @@ public enum ApexFx {
     SPOT(-1, (p, x, y, z, v, t, s) -> GleamFx.spot(p, x, y, z, v[0], v[1], t)),
     /** v: r. */
     FLASH(GleamFx.FLASH_TICKS, (p, x, y, z, v, t, s) -> GleamFx.flash(p, x, y, z, v[0], t)),
+    /** v: size. */
+    SUN(-1, (p, x, y, z, v, t, s) -> GleamFx.sun(p, x, y, z, v[0], t)),
+    /** v: r. */
+    SUNBURST(GleamFx.SUNBURST_TICKS, (p, x, y, z, v, t, s) -> GleamFx.sunburst(p, x, y, z, v[0], t)),
     /** v: yaw, near, far, high, how strong from 0 to 1. */
     BEAM(-1, (p, x, y, z, v, t, s) -> GleamFx.beam(p, x, y, z, v[0], v[1], v[2], v[3], v[4], t)),
     /** v: size. */

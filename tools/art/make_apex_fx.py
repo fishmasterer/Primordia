@@ -454,6 +454,16 @@ def beam(cols, name, w=64, h=24):
     save('beam_' + name, [paint(tone, alpha, cols, 8)])
 
 
+def ray(cols, w=96, h=24):
+    """One ray of the sun, from where it leaves it on the left: it narrows to nothing and breaks up into motes."""
+    X, Y = grid(w, h); u = X / w; half = (h / 2 - 1) * np.sqrt(np.clip(1 - u, 0, 1)) * (.38 + .62 * smooth(0, .25, u))
+    d = np.abs(Y - h / 2 + .6 * np.sin(X * .21)) / np.maximum(half, .3)
+    seed = np.abs(np.sin(np.floor(X / 2) * 12.9898 + np.floor(Y / 2) * 78.233) * 43758.5453) % 1
+    alpha = np.maximum(smooth(.42, .2, d), .6 * smooth(1, .15, d)) * (1 - u) ** .55 * smooth(0, .08, u)
+    alpha = np.where(seed < (u - .55) * 1.7, 0, alpha); tone = np.clip(1.05 - .6 * d - .35 * u, .2, .99)
+    save('ray', [paint(tone, alpha, cols, 8)])
+
+
 def caps(n=2, s=24):
     """A spore cap on the ground: closed, and ripe."""
     X, Y = grid(s, s); out = []; cols = ['0A2A2C', '10484A', '17746E', '27A890', '62DDB4', 'B0FAD6', 'F2FFF4']
@@ -527,7 +537,7 @@ if __name__ == '__main__':
     for name in ('earth', 'clay', 'sand', 'dust'): crack(STUFF[name], name)
     crack(LIGHT['fire'], 'fire')
     for name in ('fire', 'soul'): flame(LIGHT[name], name)
-    ember(STUFF['magma']); hand(LIGHT['soul']); caps(); mammoth(); plume()
+    ember(STUFF['magma']); hand(LIGHT['soul']); caps(); mammoth(); plume(); ray(LIGHT['gold'])
     for name in ('gold', 'soul', 'green'): beam(LIGHT[name], name)
     for name in ('sand', 'dust', 'water'): spiral(STUFF[name], name)
     for name, cols in LEAVES.items(): leaves(cols, name)

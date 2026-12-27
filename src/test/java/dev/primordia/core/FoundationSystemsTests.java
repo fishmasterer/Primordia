@@ -328,6 +328,14 @@ public final class FoundationSystemsTests {
         check("from afar it hops over", BossMoves.next(fight(reap, -1, 1, false, false, 7, null), k -> true).move() == Kind.HUSK);
         check("its strikes end in time", java.util.stream.Stream.of(Kind.MOW, Kind.HUSK, Kind.STILLNESS).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
         check("while the chaff hangs there is time to walk clear, and between two cuts to step to the other side", ApexMoves.CHAFF_TICKS * walk > MoveRules.shape(Kind.HUSK).reach() && ApexMoves.CUT_EVERY_TICKS * walk > 2);
+        var sun = ApexMoves.moves(Signature.HIGH_NOON, List.of(Kind.DOUBLE_SWIPE, Kind.SNAP, Kind.POUNCE));
+        check("the Sunmane Sovereign swats, leaps and burns the grass", sun.equals(List.of(Kind.SWAT, Kind.PRIDE, Kind.GRASS_FIRE, Kind.SNAP)) && !ApexMoves.charges(Signature.HIGH_NOON));
+        check("from afar it leaps, and with that spent it rings them with fire", BossMoves.next(fight(sun, -1, 1, false, false, 8, null), k -> true).move() == Kind.PRIDE && BossMoves.next(fight(sun, -1, 1, false, false, 8, Kind.PRIDE), k -> true).move() == Kind.GRASS_FIRE);
+        check("its strikes end in time", java.util.stream.Stream.of(Kind.SWAT, Kind.PRIDE, Kind.GRASS_FIRE).allMatch(k -> ApexMoves.lasts(k) + 4 < MoveRules.LEAP_TIMEOUT_TICKS));
+        check("whoever is furthest from the rest is alone", ApexMoves.alone(new double[][]{{0, 0}, {1, 0}, {9, 0}, {0, 6}}) == 2);
+        check("a pack that stays together has nobody alone, and neither has one on their own", ApexMoves.alone(new double[][]{{0, 0}, {2, 0}, {4, 0}}) == -1 && ApexMoves.alone(new double[][]{{5, 5}}) == -1);
+        check("the mark of its leap can be walked off", ApexMoves.PRIDE_TICKS * walk > ApexMoves.PRIDE_RADIUS + 0.3);
+        check("its fire leaves a way out of the ring", ApexMoves.FIRE_SPEED * ApexMoves.FIRE_TICKS < 0.9 * 2 * Math.PI * ApexMoves.FIRE_MIN);
         check("surrounded, it whirls", BossMoves.next(fight(ravager, -1, 3, true, false, 2, null), k -> true).move() == Kind.WHIRL);
         check("from a distance it kicks up dust, and the charge comes out of it", BossMoves.next(fight(ravager, -1, 1, false, false, 8, null), k -> true).move() == Kind.DUST_KICK
                 && BossMoves.next(fight(ravager, -1, 1, false, false, 8, Kind.DUST_KICK), k -> true).move() == Kind.CHARGE);

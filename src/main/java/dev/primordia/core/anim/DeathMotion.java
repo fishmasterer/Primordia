@@ -237,6 +237,21 @@ public final class DeathMotion {
                 beat(62, KEEL, 86, HEAD, 0.1, JAW, 0.3, WORK, 0.3, FLARE, 0, KICK, 0.1),
                 beat(74, KEEL, 86, HEAD, 0.25, JAW, 0.2, WORK, 0.4, FLARE, 0, FEET, 0.3))));
         // It strikes the beat it has always kept, slower and slower, and its last blow never lands. It cools where it stands, and tips.
+        // It blazes once more and it gutters. Then it turns round once, as a lion does where it means to sleep, and lies down for good.
+        OWN.put("sun", new Death(116, 72, 92, clip(ALIVE,
+                beat(5, LEAN, 0.1, REACH, -0.1, HEAD, -0.25, JAW, 0.8, TAIL, 0.5),
+                beat(14, SINK, 0.16, REACH, -0.1, HEAD, 0.6, JAW, 0.1, TAIL, 0.1),
+                beat(20, LEAN, 0.2, REACH, 0.06, HEAD, -0.5, JAW, 1, FEET, 0.4, TAIL, 0.6),
+                beat(30, LEAN, 0.16, REACH, 0.04, HEAD, -0.45, JAW, 0.9, FEET, 0.2, TAIL, 0.5),
+                beat(38, SINK, 0.14, HEAD, 0.3, JAW, 0.3, TAIL, 0),
+                beat(48, SINK, 0.1, SPIN, -120, TWIST, -0.3, HEAD, 0.25, YAW, -0.3, CURL, 0.5),
+                beat(60, SINK, 0.16, SPIN, -300, TWIST, -0.3, HEAD, 0.25, YAW, -0.3, CURL, 0.6),
+                beat(65, SINK, 0.24, SPIN, -345, TWIST, -0.15, HEAD, 0.1, CURL, 0.6),
+                beat(72, SINK, 0.5, SPIN, -360, KEEL, 8, HEAD, -0.2, CURL, 0.7),
+                beat(76, SINK, 0.48, SPIN, -360, KEEL, 7, HEAD, -0.25, CURL, 0.8),
+                beat(88, SINK, 0.5, SPIN, -360, KEEL, 10, HEAD, -0.2, JAW, 0.2, CURL, 1),
+                beat(100, SINK, 0.5, SPIN, -360, KEEL, 24, HEAD, 0.5, YAW, 0.2, TWIST, 0.12, CURL, 1.1),
+                beat(106, SINK, 0.5, SPIN, -360, KEEL, 26, HEAD, 0.55, YAW, 0.25, TWIST, 0.15, CURL, 1.1))));
         OWN.put("keeper", new Death(110, 80, 70, clip(ALIVE,
                 beat(4, LEAN, 0.1, REACH, -0.08, HEAD, -0.2, JAW, 0.5),
                 beat(10, LEAN, 0.12, HEAD, -0.2, ARMS, 2.2, ELBOW, 0.4),

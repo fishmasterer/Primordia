@@ -10,7 +10,7 @@ public enum FxSheet {
     EMBER("ember", 4, false), CAP("cap", 2, false), PLUME("plume", 1, false),
     MIST("mist", 8, true, Dye.GROUND), GAS("gas", 8, true), BUBBLE("bubble", 8, true), BUBBLE_POP("bubble_pop", 7, true),
     SLASH("slash", 1, true, Dye.LIGHT), CLAWS("claws", 1, true, Dye.LIGHT), GLOW("glow", 2, true, Dye.LIGHT), EYES("eyes", 2, true),
-    FLAME("flame", 8, true, Dye.FIRE, Dye.SOUL), HAND("hand", 3, true), BEAM("beam", 1, true, Dye.GOLD, Dye.SOUL, Dye.GREEN), MAMMOTH("mammoth", 4, true), MAMMOTH_FRONT("mammoth_front", 4, true);
+    FLAME("flame", 8, true, Dye.FIRE, Dye.SOUL), HAND("hand", 3, true), BEAM("beam", 1, true, Dye.GOLD, Dye.SOUL, Dye.GREEN), RAY("ray", 1, true), MAMMOTH("mammoth", 4, true), MAMMOTH_FRONT("mammoth_front", 4, true);
 
     private final String file;
     public final int frames;

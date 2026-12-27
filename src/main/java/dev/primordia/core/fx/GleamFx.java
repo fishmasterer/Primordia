@@ -6,7 +6,7 @@ import java.util.Random;
 final class GleamFx {
     private GleamFx() {}
 
-    static final int FLASH_TICKS = 9, SPORE_TICKS = 34;
+    static final int FLASH_TICKS = 9, SUNBURST_TICKS = 24, SPORE_TICKS = 34;
 
     /** Light falls on a round of ground from {@code high} over it. */
     static void spot(FxPen pen, double x, double y, double z, double r, double high, double age) {
@@ -24,6 +24,37 @@ final class GleamFx {
         pen.lying(FxSheet.GLOW, 0, x, y + EarthFx.LOW, z, 3.4 * r, 3.4 * r, 0, FxPen.alpha(1.2 * (1 - u)));
         pen.facing(FxSheet.GLOW, 1, x, y + 0.5, z, 2.6 * r * (1 - 0.5 * u), 2.6 * r * (1 - 0.5 * u), 0.3, FxPen.alpha(1 - u));
         for (int k = 0; k < 3; k++) pen.arc(FxSheet.SLASH, 0, x, z, r - 0.28, y + EarthFx.LOW + EarthFx.LAYER, r, y + EarthFx.LOW + EarthFx.LAYER, 1, k * 2 * Math.PI / 3, 2.05, FxPen.alpha(1 - u));
+    }
+
+    /** A small sun: rays all round it that turn slowly, and are longer the longer it has been there. */
+    static void sun(FxPen pen, double x, double y, double z, double size, double age) {
+        double in = Math.min(1, age / 30), beat = 0.92 + 0.08 * Math.sin(age * 1.1);
+        pen.facing(FxSheet.GLOW, 1, x, y, z, (1 + 1.2 * in) * size * beat, (1 + 1.2 * in) * size * beat, 0, FxPen.alpha(0.4 + 0.5 * in));
+        rays(pen, x, y, z, 14, 0.25 * size, (0.7 + 0.9 * in) * size * beat, 0.42 * size, 0.4 + 0.5 * in, age * 0.03);
+        pen.lying(FxSheet.GLOW, 0, x, y - size + EarthFx.LOW, z, 5 * size * in, 5 * size * in, 0, FxPen.alpha(0.4 * in));
+    }
+
+    /** That sun bursting: its rays shoot out as far as {@code r}, let go of it and are gone. */
+    static void sunburst(FxPen pen, double x, double y, double z, double r, double age) {
+        double u = age / SUNBURST_TICKS, out = 1 - Math.pow(1 - u, 3), left = Math.min(1, 1.5 * (1 - u)), white = Math.max(0, 1 - age / 7);
+        pen.facing(FxSheet.GLOW, 1, x, y, z, 0.8 * r * (1 - 0.4 * u), 0.8 * r * (1 - 0.4 * u), 0, FxPen.alpha(0.35 * left + 0.65 * white));
+        rays(pen, x, y, z, 16, r * (0.08 + 0.6 * u * u), r * (0.4 + 0.6 * out), 0.2 * r, left, 0.2 + age * 0.012);
+        rays(pen, x, y, z, 10, r * (0.05 + 0.4 * u * u), r * (0.3 + 0.35 * out), 0.26 * r, 0.8 * left, 0.5 - age * 0.02);
+    }
+
+    /** Rays round one point, every other one shorter, in the plane one looks at. */
+    private static void rays(FxPen pen, double x, double y, double z, int n, double near, double far, double wide, double strong, double turn) {
+        for (int k = 0; k < n; k++) {
+            double a = turn + k * 2 * Math.PI / n, end = Math.max(near + 0.1, far * (k % 2 == 0 ? 1 : 0.58 + 0.12 * Math.sin(k * 2.3))), w = wide / 2 * (k % 2 == 0 ? 1 : 0.7);
+            float[] p = new float[12];
+            for (int i = 0; i < 4; i++) {
+                double l = i == 1 || i == 2 ? end : near, s = i < 2 ? w : -w, c = Math.cos(a) * l - Math.sin(a) * s, d = Math.sin(a) * l + Math.cos(a) * s;
+                p[3 * i] = (float) (x + pen.rx * c + pen.ux * d);
+                p[3 * i + 1] = (float) (y + pen.ry * c + pen.uy * d);
+                p[3 * i + 2] = (float) (z + pen.rz * c + pen.uz * d);
+            }
+            pen.piece(FxSheet.RAY, p, 0, 0, 1, 1, FxPen.alpha(strong), false);
+        }
     }
 
     /** A band of light from here to (dx, dy, dz) from here, its flat side to the view as far as it can be. */
