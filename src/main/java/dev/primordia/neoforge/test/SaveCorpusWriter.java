@@ -31,6 +31,10 @@ import java.util.Map;
  * player's {@code neoforge:attachments} tag), plus {@code creatures/<state>.snbt}: the fullest saved creature in each
  * state (wild, pack, downed and so on; see {@link #creatureStates}).
  *
+ * <p>{@code -PwriteSaveCorpus=<folder>} writes there instead, for one group of tests out of several ({@link TestGroups}):
+ * each player attachment in a file of its own ({@code player/<name>.snbt}), and {@code sizes.txt} with how full each file
+ * is, from which {@code .github/ci/merge_saves.py} takes the fullest copy any group had. CI does this for each release.
+ *
  * <p>Nothing here runs unless {@value #PROPERTY} is set.
  */
 public final class SaveCorpusWriter {
@@ -38,6 +42,9 @@ public final class SaveCorpusWriter {
 
     private static final Logger LOG = LogUtils.getLogger();
     public static final String PROPERTY = "primordia.saveCorpus.write";
+
+    /** Set when this run is one group of several. */
+    public static final String PARTS = "primordia.saveCorpus.parts";
 
     private static final Map<String, CompoundTag> WORLD = new HashMap<>();
     private static final Map<String, Tag> PLAYER = new HashMap<>();
@@ -136,9 +143,13 @@ public final class SaveCorpusWriter {
         try {
             Files.createDirectories(dir.resolve("world"));
             for (var w : WORLD.entrySet()) write(dir.resolve("world").resolve(w.getKey() + ".snbt"), w.getValue());
-            CompoundTag player = new CompoundTag();
-            for (var p : PLAYER.entrySet()) player.put(SaveFiles.attachmentId(p.getKey()), p.getValue());
-            write(dir.resolve("player.snbt"), player);
+            if (System.getProperty(PARTS) == null) {
+                CompoundTag player = new CompoundTag();
+                for (var p : PLAYER.entrySet()) player.put(SaveFiles.attachmentId(p.getKey()), p.getValue());
+                write(dir.resolve("player.snbt"), player);
+            } else {
+                parts(dir);
+            }
             if (!CREATURES.isEmpty()) {
                 Files.createDirectories(dir.resolve("creatures"));
                 for (var c : CREATURES.entrySet()) write(dir.resolve("creatures").resolve(c.getKey() + ".snbt"), c.getValue());
@@ -147,6 +158,21 @@ public final class SaveCorpusWriter {
         } catch (Exception ex) {
             throw new IllegalStateException("Could not write the save corpus to " + dir, ex);
         }
+    }
+
+    /** What a group's saves need besides, to be put together with the other groups'. */
+    private static void parts(Path dir) throws Exception {
+        java.util.List<String> sizes = new java.util.ArrayList<>();
+        WORLD.forEach((name, tag) -> sizes.add("world/" + name + " " + tag.sizeInBytes()));
+        CREATURES.forEach((name, tag) -> sizes.add("creatures/" + name + " " + tag.sizeInBytes()));
+        Files.createDirectories(dir.resolve("player"));
+        for (var p : PLAYER.entrySet()) {
+            CompoundTag one = new CompoundTag();
+            one.put(SaveFiles.attachmentId(p.getKey()), p.getValue());
+            write(dir.resolve("player").resolve(p.getKey() + ".snbt"), one);
+            sizes.add("player/" + p.getKey() + " " + p.getValue().sizeInBytes());
+        }
+        Files.write(dir.resolve("sizes.txt"), sizes);
     }
 
     private static void write(Path file, CompoundTag tag) throws IOException, com.mojang.brigadier.exceptions.CommandSyntaxException {

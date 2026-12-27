@@ -38,7 +38,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // The golden save corpus that SaveGameTests loads (see PROJECT_CONTEXT.md, "Save corpus").
             systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
-            // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
+            // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter). CI does it in groups, with a folder for each group's.
             // ./gradlew runGameTestServer -PplanetMaps draws each planet's ground to build/planet-maps/ and stops there (PlanetTerrainGameTests).
             // ./gradlew runGameTestServer -PgameTests=<regex> runs only the tests whose name matches, to re-run failures.
             if (project.hasProperty('gameTests')) systemProperty 'primordia.gameTests', project.property('gameTests')
@@ -77,7 +77,11 @@ neoForge {
                 systemProperty 'primordia.fieldBench.to', file('build').absolutePath
             }
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
-            if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
+            if (project.hasProperty('writeSaveCorpus')) {
+                var to = project.property('writeSaveCorpus').toString()
+                systemProperty 'primordia.saveCorpus.write', file(to ?: 'src/test/resources/save-corpus').absolutePath
+                if (to) systemProperty 'primordia.saveCorpus.parts', 'true'
+            }
         }
     }
 
