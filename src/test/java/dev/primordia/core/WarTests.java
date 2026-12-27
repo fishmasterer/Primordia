@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.war.ArmyRules;
 import dev.primordia.core.civ.rival.WarRules.Side;
 import dev.primordia.core.civ.rival.WarPayRules;
+import dev.primordia.core.civ.war.LordRaidRules;
 import dev.primordia.core.civ.rival.WarPayment;
 import dev.primordia.core.civ.rival.Wars;
 
@@ -68,6 +69,7 @@ final class WarTests {
         armies();
         towns();
         payments();
+        lordRaids();
         dawns();
     }
 
@@ -75,6 +77,12 @@ final class WarTests {
 
     /** Dawn after dawn for civilizations of 3, 2 and 2 cities, each touching both others: how many wars there are, and that they end. */
     /** Players as a side: weighed like any other, but only while they may be, with a day's warning, and peace is theirs to answer. */
+    private static void lordRaids() {
+        check("no lord comes to a town in its first days", !LordRaidRules.may(TownWarRules.YOUNG - 1, -1, -1, -1) && LordRaidRules.may(TownWarRules.YOUNG, -1, -1, -1));
+        check("nor in its safe days, nor the same side too soon, nor twice on one day", !LordRaidRules.may(10, 11, -1, -1) && !LordRaidRules.may(10, -1, 12, -1) && !LordRaidRules.may(10, -1, -1, 10) && LordRaidRules.may(10, 10, 10, 9));
+        check("a lord dares it at twice the guards", LordRaidRules.dares(40, 20) && !LordRaidRules.dares(39, 20));
+    }
+
     private static void payments() {
         check("level or ahead pays nothing, a little behind pays the least", WarPayRules.share(100, 100) == 0 && WarPayRules.share(300, 100) == 0 && WarPayRules.share(100, 100 + WarRules.EVEN) == 0.05);
         check("5, 10 and 15 percent by how far behind", WarPayRules.share(0, 200) == 0.05 && WarPayRules.share(0, 400) == 0.10 && WarPayRules.share(0, WarRules.MOST) == 0.15);

@@ -164,6 +164,13 @@ public final class TownSides {
         return new Wars.Realm(s.id(), land, strength + field, strength, troops, s.towns().size() + s.held().size(), 0, 0);
     }
 
+    /** What stands guard in a town itself: its garrison, and the guards it has beyond those posted. */
+    public static double guard(MinecraftServer server, Town t) {
+        Garrisons.Garrison g = Garrisons.of(server, t.id());
+        int guards = Garrisons.guards(server, t.id()), posted = g.roster().fit(Garrisons.day(server, t.id()));
+        return g.roster().strength(Garrisons.day(server, t.id())) + Math.max(0, guards - posted) * Squad.Rank.GUARD.strength();
+    }
+
     // ---- who is there -----------------------------------------------------------------------------------------------
 
     public static boolean on(MinecraftServer server, Side s) {
