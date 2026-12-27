@@ -937,24 +937,81 @@ public final class JournalGuide {
      * knows nothing yet or has a question: the chapter id (a stage id, "start", "questions" or "journal"), and its pages in order. Your stage's chapter is open; finished ones fold with a tick, and the
      * next one is folded and marked "later".
      */
-    public record Chapter(String id, List<String> pages) {
+    public record Chapter(String id, List<Group> groups) {
         public Chapter {
-            pages = List.copyOf(pages);
+            groups = List.copyOf(groups);
+        }
+
+        Chapter(String id, Group... groups) {
+            this(id, List.of(groups));
+        }
+
+        /** All its pages, in order. */
+        public List<String> pages() {
+            return groups.stream().flatMap(g -> g.pages().stream()).toList();
+        }
+
+        /** Whether it is sorted into named groups. A short chapter is one plain list. */
+        public boolean grouped() {
+            return groups.size() > 1;
         }
     }
 
+    /**
+     * Pages of a chapter that belong together, under a heading that folds. Its name is
+     * {@code primordia.ui.journal.guide.group.<chapter>.<id>} in the lang file; the one group of a short chapter has no id and no name.
+     */
+    public record Group(String id, List<String> pages) {
+        public Group {
+            pages = List.copyOf(pages);
+        }
+
+        Group(String id, String... pages) {
+            this(id, List.of(pages));
+        }
+    }
+
+    /** The most pages in one group, and the most in a chapter with none: past that a list is too long to look through. */
+    public static final int MOST_IN_GROUP = 8;
+
+    /** Where every page is. A new page goes into the group a player would look in for it (docs/guidance.md, "Chapters"). */
     public static final List<Chapter> CHAPTERS = List.of(
-            new Chapter("start", List.of("start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
-            new Chapter("questions", List.of("ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
-            new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
-                    "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "town_sheet", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "heroes", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "captives", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
-            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
-                    "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),
-            new Chapter("journal", List.of("journal", "catalogue")));
+            new Chapter("start", new Group("", "start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
+            new Chapter("questions", new Group("", "ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
+            new Chapter("tide_pool", new Group("", "tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
+            new Chapter("creature",
+                    new Group("first", "nest", "editor", "diet", "growing"),
+                    new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
+                    new Group("pack", "pack", "pack_fight", "creature_care", "team"),
+                    new Group("body", "elements", "abilities", "style", "stealth"),
+                    new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
+                    new Group("home", "migration", "eggs", "remains", "handy"),
+                    new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
+            new Chapter("tribe",
+                    new Group("kin", "tribe", "kin", "jobs", "outfits"),
+                    new Group("camp", "huts", "tribe_tools", "camp_rooms"),
+                    new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
+            new Chapter("civilization",
+                    new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
+                    new Group("work", "goods", "wealth", "crews", "crew_goals"),
+                    new Group("people", "mood", "townsfolk", "heroes", "festivals", "scenes", "anthem"),
+                    new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
+                    new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
+                    new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters"),
+                    new Group("chiefs", "dealings", "asks", "demands", "favours"),
+                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
+                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "siege", "siege_vehicles", "last_stand"),
+                    new Group("towns", "allies", "town_wars"),
+                    new Group("end", "spire", "grand_acts")),
+            new Chapter("voyage",
+                    new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
+                    new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
+                    new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
+                    new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
+                    new Group("trade", "colonies", "empires", "empire_jobs", "money"),
+                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
+                    new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
+            new Chapter("journal", new Group("", "journal", "catalogue")));
 
     /** Chapters to look things up in. Their pages teach no one lesson, so they are never ticked off or counted. */
     public static final Set<String> LOOK_UP = Set.of("start", "questions");
@@ -980,6 +1037,12 @@ public final class JournalGuide {
     public static String chapterOf(String pageId) {
         for (Chapter c : CHAPTERS) if (c.pages().contains(pageId)) return c.id();
         return "journal";
+    }
+
+    /** The group of its chapter a page is in; "" in a chapter that has none. */
+    public static String groupOf(String pageId) {
+        for (Chapter c : CHAPTERS) for (Group g : c.groups()) if (g.pages().contains(pageId)) return g.id();
+        return "";
     }
 
     public static Page page(String id) {

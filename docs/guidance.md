@@ -34,6 +34,45 @@ Then one chapter per stage, opened on the player's own: Tide Pool, Creature, Tri
 and This journal. Every page can be read from the start: one whose system the player hasn't met only says "later". A page sits in the chapter of the stage where it is first needed. A chapter past the player's stage is
 ticked off whole, so a Space page must never sit in the Town chapter.
 
+### Groups in a chapter
+
+A long chapter is sorted into groups (`JournalGuide.Group`). The Journal lists every group's heading with one group unfolded, so a player
+sees what the chapter has in a few words. **A new page goes at the end of the group a player would look in for it**, not at the end of the
+chapter. A group holds at most 8 pages and `journalTests` fails past that: split it, or move a page. A new group also needs its name in
+`en_us.json` as `primordia.ui.journal.guide.group.<chapter>.<id>`, in 20 letters or fewer. Start here, Questions, Tide Pool and This journal
+are short, so they are one plain list: `new Group("", ...)`.
+
+| Chapter | Group | What goes in it |
+| --- | --- | --- |
+| Creature | First steps (`first`) | The Nest, evolving, food, levels |
+| Creature | Wild creatures (`wild`) | How wild kinds act, befriending them, herds, giants |
+| Creature | Pack and team (`pack`) | Companions, their care and orders, teammates |
+| Creature | Body and moves (`body`) | Where a body can live, its moves, sneaking |
+| Creature | Fighting (`fight`) | Blows, bosses, going down, the apex |
+| Creature | Nest and tools (`home`) | Moving and using the Nest, eggs, bones, tools and blocks |
+| Creature | Out in the world (`world`) | Places, peoples and events to find, the Nether |
+| Tribe | Your kin (`kin`) | Founding, feeding, jobs, what kin wear |
+| Tribe | Your camp (`camp`) | Huts, tools, camp blocks |
+| Tribe | Rivals (`rivals`) | Meeting, music, trade, gifts, raids |
+| Town | First steps (`first`) | Founding, the Hall, the town sheet, who may do what |
+| Town | Work and money (`work`) | Materials, money, crews |
+| Town | Your people (`people`) | Mood, newcomers, heroes, festivals, town life |
+| Town | Building (`build`) | Districts, plans, wards, town looks |
+| Town | Roads and spice (`roads`) | Roads, vehicles, spice and its caves |
+| Town | Rival cities (`cities`) | What a city is, winning and keeping one |
+| Town | Dealing with chiefs (`chiefs`) | Talks, requests, demands, favours |
+| Town | Guards and troops (`troops`) | Guards, recruiting, better troops, your party |
+| Town | Battles and sieges (`battles`) | Meeting an army, fighting, captives, sieges |
+| Town | Other players' towns (`towns`) | Alliances and wars between players |
+| Town | The last goal (`end`) | The Unity Spire and after |
+| Space | First steps (`first`) | The ship, flying, the map, landing |
+| Space | Your ship (`ship`) | Building, powering and boarding ships |
+| Space | On a planet (`ground`) | Finds, hazards, gear, tools |
+| Space | Planet peoples (`peoples`) | Tribes, cities and creatures of other planets |
+| Space | Posts and money (`trade`) | Outposts, posts, jobs, money |
+| Space | Empires and war (`empires`) | Talks, pacts, war, raiders |
+| Space | Ranks and the Kiln (`end`) | Badges, ranks, powers, the Kiln |
+
 ## The Space road (`VoyageGuide`)
 
 Pinned: reach the Kiln at the heart of the galaxy and rekindle it. Next steps, first undone first, at most three: make
