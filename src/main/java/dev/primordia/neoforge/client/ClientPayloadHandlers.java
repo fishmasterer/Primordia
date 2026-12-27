@@ -97,6 +97,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void contest(dev.primordia.neoforge.network.ContestPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientContest.set(msg));
+    }
+
     public static void weaponBook(dev.primordia.neoforge.network.WeaponBookPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientWeapons.set(msg));
     }

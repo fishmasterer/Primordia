@@ -791,7 +791,7 @@ public final class Voids {
                 // Adrift it stops; over a planet it settles as a hulk does, in the Deep it hangs where it is (4.4).
                 // With terms taken it climbs away under its own power.
                 Vec3 d = leaving() ? new Vec3(0, 0.5, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.4))
-                        : Planets.at(level()).isPresent() && !onGround() ? new Vec3(0, -0.15, 0) : Vec3.ZERO;
+                        : Planets.at(level()).isPresent() ? new Vec3(0, -0.15, 0) : Vec3.ZERO;
                 setDeltaMovement(getDeltaMovement().lerp(d, 0.1));
                 move(MoverType.SELF, getDeltaMovement());
                 return;

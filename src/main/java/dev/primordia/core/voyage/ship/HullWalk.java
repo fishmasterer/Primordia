@@ -49,7 +49,7 @@ public final class HullWalk {
             List<float[]> all = ShipMesh.cells(p);
             List<ShipMesh.Box> of = p.variant().map(ModuleVariant::boxes).orElse(List.of());
             for (int i = 0; i < all.size(); i++) {
-                if (of.get(i).moves() != ShipMesh.Moves.STILL) continue; // gear and ramps fold away
+                if (of.get(i).moves() != ShipMesh.Moves.STILL) continue; // gear and ramps fold away; a ramp that is down has its own steps (ShipRamp)
                 double[] b = new double[6];
                 for (int k = 0; k < 6; k++) b[k] = (all.get(i)[k] + o[k % 3] / ShipLayout.side(k % 3)) * (k % 3 == 1 ? up : across);
                 out.add(b);

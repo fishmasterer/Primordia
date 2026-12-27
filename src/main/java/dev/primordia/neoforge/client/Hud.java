@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.neoforge.client.ui.FaceStills;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
 
 import dev.primordia.core.companion.ActiveAbility;
@@ -21,6 +23,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,8 +36,7 @@ import java.util.Set;
 /**
  * The Tidepool HUD while you are a creature, laid out so it never covers hearts, hunger or the hotbar:
  * <ul>
- *   <li>top left, the pack roster: a medallion portrait, name, order and health per member, a revive countdown
- *       when downed, and free slots up to your pack limit;</li>
+ *   <li>top left, the pack: a face, name, order and health per member, and a revive countdown when downed;</li>
  *   <li>left of the hotbar, the level badge (its ring fills toward the next level) and your DNA;</li>
  *   <li>right of the hotbar, the stance medallion and the ability (or display) slots with clockwise cooldowns;</li>
  *   <li>a diet glyph beside the hunger bar;</li>
@@ -45,8 +47,6 @@ import java.util.Set;
 public final class Hud {
     private Hud() {}
 
-    /** The bond line's colour. */
-    static final int BOND = 0xFFE87AA8;
     /** A pack creature's signature move is charged. */
     static final int MOVE_READY = 0xFFFFD24A;
     static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 118;
@@ -195,68 +195,57 @@ public final class Hud {
 
     // ---- pack roster ---------------------------------------------------------------------------------------
 
-    static final int PORTRAIT_STEP = 33;
+    /** Fine pixels from one member of the pack to the next, and how long their bars are. */
+    private static final int PACK_STEP = 24, PACK_BAR = 34;
 
     /**
-     * Spore's pack column: one round portrait per member down the left edge, each with its own health line and
-     * order glyph; empty slots show as faint outlines once you have a pack, far members dim, downed ones pulse.
+     * The pack down the left edge in the thin style: a face in its ring, the name, one health line and the order it follows. Far members
+     * are faint, and one that has fainted pulses and counts down. A free place shows nothing.
      */
     static int roster(GuiGraphics g, Font font, Minecraft mc) {
-        HudStatePayload hud = ClientState.hud;
-        // Free slots show even before the first companion, so the pack column is always there on land (0.16.0
-        // playtest: after crawling ashore with no companions yet it looked missing).
-        if (hud.pack().isEmpty() && hud.packLimit() <= 0) return ROSTER_Y;
-        int x = ROSTER_X + 2, y = ROSTER_Y + 2;
-        for (HudStatePayload.Member m : hud.pack()) {
-            portrait(g, font, mc, m, x, y);
-            y += PORTRAIT_STEP;
+        var pack = ClientState.hud.pack();
+        if (pack.isEmpty()) return ROSTER_Y;
+        try (Fine f = Fine.open(g)) {
+            // A pack too tall for a small window stands closer, over its own bars but never over each other's faces.
+            double step = Math.min(PACK_STEP, Math.max(Fine.MEDAL + 2, (f.h * 0.6 - 8) / pack.size()));
+            for (int i = 0; i < pack.size(); i++) member(f, mc, pack.get(i), 6, 7 + i * step);
+            return (int) Math.ceil((7 + pack.size() * step) * f.unit); // the tribe strip goes below
         }
-        g.setColor(1, 1, 1, 0.35f);
-        for (int i = hud.pack().size(); i < hud.packLimit(); i++, y += PORTRAIT_STEP) Tidepool.medallionRim(g, x, y, false);
-        g.setColor(1, 1, 1, 1);
-        return y + 2; // the tribe strip goes below
     }
 
-    private static void portrait(GuiGraphics g, Font font, Minecraft mc, HudStatePayload.Member m, int x, int y) {
+    private static void member(Fine f, Minecraft mc, HudStatePayload.Member m, double x, double y) {
         boolean down = m.downed();
-        float alpha = down ? 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0)) : m.near() ? 1f : 0.5f;
-        Tidepool.medallion(g, x, y, down);
+        double alpha = down ? 0.65 + 0.35 * Math.abs(Math.sin(System.currentTimeMillis() / 250.0)) : m.near() ? 1 : 0.55, hp = down ? 0 : m.health() / Math.max(1f, m.maxHealth());
+        boolean hurt = hp < 0.3;
+        f.alpha(alpha);
+        f.bar(6, x + 16, y + 10, PACK_BAR, hurt ? Fine.THEM : Fine.YOU, HudAnim.of("hp:" + m.entityId(), hp).shown());
         var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
-        if (down) {
-            Tidepool.icon(g, "downed", x + 8, y + 8);
-        } else if (entity instanceof CreatureEntity c && c.genome().isPresent()) {
-            CreaturePortrait.draw(g, TroopLooks.of(c).genome(), x + 4, y + 4, x + 20, y + 20, CreaturePortrait.FRONT, 10, false,
-                    new FaceInput(0, 0, c.getId(), false, false));
-        } else {
-            Tidepool.glyph(g, "pack", x + 4, y + 4);
+        if (entity instanceof CreatureEntity c && c.genome().isPresent()) f.medal(FaceStills.Who.of(TroopLooks.of(c).genome()), x, y, false);
+        else {
+            f.sprite("ring_us", x, y, 38, 40);
+            f.icon("parts", x + 6, y + 6);
         }
-        g.setColor(1, 1, 1, alpha);
-        Tidepool.medallionRim(g, x, y, down);
-        g.setColor(1, 1, 1, 1);
-        // Health line under the portrait, then the bond as a thin pink line.
-        double hp = down ? 0 : m.health() / Math.max(1f, m.maxHealth());
-        g.fill(x + 2, y + 26, x + 22, y + 28, 0xC0070D10);
-        HudAnim.fill(g, x + 2, y + 26, 20, 2, HudAnim.of("hp:" + m.entityId(), hp), hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH);
-        HudAnim.fill(g, x + 2, y + 28, 20, 1, HudAnim.of("bond:" + m.entityId(), Math.max(0, Math.min(100, m.bond())) / 100.0), BOND);
+        f.say(Component.literal(Tidepool.fit(Tidepool.font(), m.name(), 70)), x + 21, y + 1, hurt ? Fine.THEM_TEXT : 0xFFFFFAEA, 0);
+        double at = x + 16 + PACK_BAR + 5;
         if (down) {
-            g.drawString(font, Tidepool.tr("seconds", m.downedSeconds()), x + 27, y + 8, Tidepool.BAD_LIGHT, true);
+            f.say(Component.literal(Tidepool.tr("seconds", m.downedSeconds())), at, y + 9, Fine.THEM_TEXT, 0);
             return;
         }
-        if (m.moveReady()) { // its signature move is charged: a small gold spark at the portrait's lower left
-            g.fill(x + 1, y + 19, x + 5, y + 23, 0xFF2A1A05);
-            g.fill(x + 2, y + 20, x + 4, y + 22, MOVE_READY);
-        }
+        f.icon("order_" + Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))].name().toLowerCase(java.util.Locale.ROOT), at, y + 9);
+        at += 9;
         var skill = dev.primordia.core.companion.FieldSkills.Skill.of(m.skill());
-        if (!skill.none()) { // its field skill: the role's mark at the lower right, underlined in gold when strong
-            Tidepool.icon(g, "role_" + skill.role(), x + 18, y + 15);
-            if (skill.strong()) g.fill(x + 19, y + 24, x + 26, y + 25, MOVE_READY);
+        if (!skill.none()) { // its field skill, underlined in gold when strong
+            f.icon("role_" + skill.role(), at, y + 9);
+            if (skill.strong()) f.box(at, y + 16.5, 6.5, 1, MOVE_READY);
+            at += 9;
         }
-        Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
-        Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + 18, y - 1);
-        if (m.want() >= 0) { // a care request: a pulsing heart beside the portrait
-            g.setColor(1, 1, 1, 0.55f + 0.45f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 300.0)));
-            Tidepool.icon(g, "heart_social", x + 26, y + 8);
-            g.setColor(1, 1, 1, 1);
+        if (m.moveReady()) { // its signature move is charged
+            f.pips(1, 1, Fine.GOLD, at, y + 10.5);
+            at += 6;
+        }
+        if (m.want() >= 0) { // it wants to be cared for
+            f.alpha(alpha * (0.55 + 0.45 * Math.abs(Math.sin(System.currentTimeMillis() / 300.0))));
+            f.icon("heart_social", at, y + 9);
         }
     }
 

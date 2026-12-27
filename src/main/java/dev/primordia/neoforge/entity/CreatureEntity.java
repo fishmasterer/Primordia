@@ -442,6 +442,9 @@ public class CreatureEntity extends TamableAnimal {
         if (!design.equals(weaponDesign())) entityData.set(WEAPON, design);
     }
 
+    /** For a weapon that is there to be seen and changes nothing about how it fights. */
+    public void showWeaponOnly(dev.primordia.core.weapon.Design d) { entityData.set(WEAPON, d.code()); }
+
     @Override
     protected net.minecraft.world.phys.AABB getAttackBoundingBox() {
         double further = weapon.map(w -> w.stats().reach()).orElse(0.0) + slimmed();
@@ -2956,7 +2959,8 @@ public class CreatureEntity extends TamableAnimal {
                 && dev.primordia.neoforge.wild.VanillaHunters.hunter(beast)) // or by a wild wolf or fox
             dev.primordia.neoforge.wild.FoodChains.alarm(this, beast);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
-                && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) { // tiny fish aren't a species you meet
+                && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this) // tiny fish aren't a species you meet
+                && !dev.primordia.neoforge.contest.Championships.isFighter(this) && !dev.primordia.neoforge.civ.influence.Games.isGuest(this)) { // and a friendly bout is no attack
             impress.end(this);
             dev.primordia.neoforge.social.Memories.note(this, p, dev.primordia.core.social.Memory.HIT);
             dev.primordia.neoforge.social.Memories.witnessed(this, p, isAlive() ? dev.primordia.core.social.Memory.SAW_HIT : dev.primordia.core.social.Memory.SAW_KILL);
