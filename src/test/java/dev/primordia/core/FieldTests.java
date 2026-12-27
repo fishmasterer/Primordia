@@ -6,6 +6,7 @@ import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlace;
+import dev.primordia.core.field.FieldPlaces;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldNews;
 import dev.primordia.core.field.FieldRules;
@@ -43,8 +44,27 @@ public final class FieldTests {
         zones();
         tally();
         sweep();
+        places();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
+    }
+
+    /** Who stands on the field and who waits. */
+    private static void places() {
+        int[][] cases = {{150, 50, 150, 50}, {900, 300, 150, 50}, {170, 120, 117, 83}, {60, 70, 60, 70}, {1000, 10, 190, 10}, {10, 1000, 10, 190}, {500, 60, 150, 50}};
+        for (int[] c : cases) {
+            int[] is = FieldPlaces.sides(c[0], c[1], 200);
+            check(is[0] == c[2] && is[1] == c[3], c[0] + " against " + c[1] + " stand as " + is[0] + " and " + is[1]);
+        }
+        for (int a = 1; a < 400; a += 7) for (int b = 1; b < 400; b += 11) {
+            int[] is = FieldPlaces.sides(a, b, 200);
+            check(is[0] <= a && is[1] <= b && is[0] + is[1] == Math.min(200, a + b), "Every place is filled and none twice: " + a + " " + b);
+        }
+        check(java.util.Arrays.equals(FieldPlaces.parties(new int[]{100, 50, 50}, 100), new int[]{50, 25, 25}), "Friends share by their size");
+        check(java.util.Arrays.equals(FieldPlaces.parties(new int[]{1, 1, 1}, 2), new int[]{1, 1, 0}), "with none to waste");
+        check(java.util.Arrays.equals(FieldPlaces.first(new int[]{1, 3, 1, 2}, new int[]{40, 10, 20, 15}, 40), new int[]{10, 10, 5, 15}), "The best go first");
+        check(FieldPlaces.wave(100, 51, 70) == 0 && FieldPlaces.wave(100, 50, 70) == 50 && FieldPlaces.wave(100, 45, 20) == 20 && FieldPlaces.wave(100, 0, 0) == 0, "A wave comes when half have gone");
+        check(FieldPlaces.free(200, 0) == 200 && FieldPlaces.free(200, 200) == 200 && FieldPlaces.free(400, 200) == 200 && FieldPlaces.free(200, 320) == 0, "All fields share a server's places");
     }
 
     /** Every kind of land, flat to hilly, open to wooded, dry and with water, comes out fit to fight on. */
