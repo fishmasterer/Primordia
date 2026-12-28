@@ -23,6 +23,8 @@ public final class WayPlan {
     private static final int MOST = 3;
     /** The next point it walks to is no farther on than this; further off its way than the second it has left it; with less than the third to go the next stretch is due. */
     private static final double AHEAD = 14, OFF = 14, LEFT = 24;
+    /** So near a point a wide body is told that it is there, and would stand before it for ever. */
+    private static final double THERE = 3;
 
     private final List<Footing.Spot> points;
     private final double goalX, goalZ;
@@ -59,6 +61,7 @@ public final class WayPlan {
     /** Only the points just ahead count: the way may come back close by, on the other side of a wall. */
     private void pass(double x, double z) {
         for (int i = passed + 1; i <= Math.min(passed + 4, points.size() - 1); i++) if (far(points.get(i), x, z) <= far(points.get(passed), x, z)) passed = i;
+        if (passed + 1 < points.size() - 1 && far(points.get(passed + 1), x, z) <= THERE) passed++;
     }
 
     private static double far(Footing.Spot s, double x, double z) {
