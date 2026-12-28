@@ -3119,6 +3119,7 @@ public final class ShipyardTests {
             int own = ModuleSkin.current().faces(id).size(), seen = ShipMesh.model(new ShipLayout("x", List.of(new Placed(id, 2, 1, 4)), List.of(), -1, -1)).faces().size();
             check(id + " alone looks as it did: " + seen + " of " + own, seen <= own && seen > own * 0.6);
         }
+        flush(ships);
         for (ShipLayout l : ships.subList(0, 12)) {
             List<Placed> turned = new ArrayList<>(l.modules());
             java.util.Collections.reverse(turned);
@@ -3169,6 +3170,47 @@ public final class ShipyardTests {
             check(id + "'s ramp fits between its jambs", v.boxes().stream().filter(x -> x.moves() == ShipMesh.Moves.RAMP).allMatch(x -> (front ? x.x0() : x.z0()) >= mid - wide / 2 - 0.05f && (front ? x.x1() : x.z1()) <= mid + wide / 2 + 0.05f)); // pieces that slide past each other lie a hair apart
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
+    }
+
+    /** Nothing on a hull flickers: no two faces lie in one plane over each other, on any part, any two parts together, or a whole ship. */
+    private static void flush(List<ShipLayout> ships) {
+        List<ShipLayout> all = new ArrayList<>(ships);
+        List<String> ids = new ArrayList<>(Modules.ids());
+        java.util.Collections.sort(ids);
+        Random rnd = new Random(77);
+        int pairs = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            Placed one = new Placed(ids.get(i), 2, 1, 3);
+            all.add(new ShipLayout(one.id(), List.of(one), List.of(), -1, -1));
+            // Beside, over and before it in turn, with a part that joins it there: a new part is tried without being named here.
+            ModuleVariant.Size z = one.size();
+            for (int t = 0; t < 40; t++) {
+                int d = (i + t) % 3;
+                Placed two = new Placed(ids.get(rnd.nextInt(ids.size())), 2 + (d == 0 ? z.wide() : 0), 1 + (d == 1 ? z.high() : 0), 3 + (d == 2 ? z.length() : 0), rnd.nextInt(4), rnd.nextBoolean());
+                ShipLayout l = new ShipLayout(one.id() + " and " + two.id(), List.of(one, two), List.of(), -1, -1);
+                if (one.over(two) || l.touching(one).isEmpty()) continue;
+                all.add(l);
+                pairs++;
+                break;
+            }
+        }
+        check("most parts were tried with another: " + pairs + " of " + ids.size(), pairs > ids.size() * 0.8);
+        List<String> bad = all.parallelStream().flatMap(l -> HullFlush.of(ShipMesh.model(l)).stream().limit(1).map(f -> l.name() + ": " + f)).toList();
+        check("no surfaces flicker through each other: " + bad.size() + " of " + all.size() + ", such as " + bad.stream().limit(3).toList(), bad.isEmpty());
+
+        // A strip made to lie a hair out from its plate still does.
+        Modules.REGISTRY.load(Map.of("test:strip", module("{\"kind\": \"structure\", \"name\": \"Strip\", " + ALL_SIDES
+                + ", \"class\": \"A\", \"mass\": 10, \"cost\": {\"minecraft:iron_ingot\": 1}, \"boxes\": [[0, 0, 0, 16, 16, 16, \"hull\"], [4, 1, 4, 8, 16.01, 8, \"trim\"]]}")));
+        try {
+            float plate = -1000, strip = -1000;
+            for (ShipMesh.Face f : ShipMesh.model(new ShipLayout("x", List.of(new Placed("test:strip", 2, 1, 3)), List.of(), -1, -1)).faces()) if (f.side() == 'u') {
+                if (f.box().mat() == ShipMesh.Mat.HULL) plate = Math.max(plate, f.corners()[0][1]);
+                if (f.box().mat() == ShipMesh.Mat.TRIM) strip = Math.max(strip, f.corners()[0][1]);
+            }
+            check("a strip a hair out from its plate stays in front: " + strip + " over " + plate, plate > -1000 && strip - plate >= 0.05f);
+        } finally {
+            Modules.REGISTRY.load(Map.of());
+        }
     }
 
     private static java.util.Set<String> look(ShipLayout l) {
