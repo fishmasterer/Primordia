@@ -637,6 +637,11 @@ final class LookTests {
                     check("first person " + id + ": off the crosshair at rest", clear);
                     check("first person " + id + ": strikes and comes back to rest", moved && back);
                     handSize(id, frames.get(0), frames.get(1));
+                    // A bite stays in its corner: further out, the neck shows as a long tube.
+                    if (slot.is(PartSlot.MOUTH)) for (double swing = 0.05; swing < 1; swing += 0.05) {
+                        double[] at = dev.primordia.core.look.FirstPersonLook.cover(FirstPersonPreview.boxes(worn, swing));
+                        check("first person " + id + ": bites from its corner at " + swing + ": " + java.util.Arrays.toString(at), at[0] < 0.125 && at[1] < 0.5);
+                    }
                 }
             }
             // Crafted claws and jaws stand in for the part, so they are held to the same size.

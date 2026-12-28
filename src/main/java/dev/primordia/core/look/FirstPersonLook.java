@@ -46,8 +46,11 @@ public final class FirstPersonLook {
     public static final double REST_COVER = 0.05, REST_REACH = 0.36;
     /** The lower right corner of a 16:9 view, where limbs come in: shrinking toward it keeps what is out of view out of view. */
     private static final Vec3 CORNER = new Vec3(0.92, -0.518, -0.74);
-    /** What a strike adds for a part that was shrunk to nothing, so that a small one still gets to the crosshair. */
-    private static final Vec3 ARM_LUNGE = new Vec3(-0.6, 0.36, -0.2), MOUTH_LUNGE = ARM_LUNGE.scale(0.5);
+    /** What a strike adds for an arm that was shrunk to nothing, so that a small one still gets to the crosshair. */
+    private static final Vec3 ARM_LUNGE = new Vec3(-0.6, 0.36, -0.2);
+
+    /** How far a mouth is raised to bite: enough to see the lower jaw, too little to see where the neck goes. */
+    private static final Vec3 BITE_RISE = new Vec3(0.02, 0.12, 0);
 
     /** The size last worked out: only the player's own body is ever drawn this way, so one is enough. */
     private record Size(CreatureLook look, PartPlacement part, double scale) {}
@@ -79,7 +82,8 @@ public final class FirstPersonLook {
      * @param time  seconds, for the idle sway
      */
     public static List<OrientedBox> arm(CreatureLook look, PartPlacement p, double swing, double time) {
-        return sized(armAsMade(look, p, swing, time), scale(look, p, true), ARM_LUNGE, swing);
+        double k = scale(look, p, true);
+        return sized(armAsMade(look, p, swing, time), k, ARM_LUNGE.scale((1 - k) * Math.sin(Math.PI * Math.sqrt(swing))));
     }
 
     private static List<OrientedBox> armAsMade(CreatureLook look, PartPlacement p, double swing, double time) {
@@ -125,15 +129,33 @@ public final class FirstPersonLook {
 
     /**
      * The mouth of a body without arms, on a stretch of neck. Straight ahead and from above, jaws hide themselves, so
-     * it reaches in from the side as an arm does, turned enough to show its teeth in profile. On a bite it lunges at
-     * the crosshair with the jaws wide and snaps shut.
+     * it reaches in from the side as an arm does, turned enough to show its teeth in profile. On a bite it
+     * darts out of its corner with the jaws wide and snaps shut ({@link #thrust}).
      *
      * @param swing attack or mining swing, 0..1
      * @param time  seconds, for the idle breath
      */
     public static List<OrientedBox> mouth(CreatureLook look, PartPlacement p, double swing, double time) {
-        return sized(mouthAsMade(look, p, swing, time), scale(look, p, false), MOUTH_LUNGE, swing);
+        return sized(mouthAsMade(look, p, swing, time), scale(look, p, false) * thrust(swing), BITE_RISE.scale(rise(swing)));
     }
+
+    /**
+     * How far a biting mouth is thrust out of the corner it sits in, as a share of its size: it draws back a little, darts in as the
+     * jaws shut and settles. It grows out of the corner and never leaves it, so no more of the neck shows than at rest.
+     */
+    static double thrust(double swing) {
+        if (swing <= 0 || swing >= 1) return 1;
+        if (swing < 0.2) return 1 - 0.14 * Math.sin(Math.PI / 2 * swing / 0.2);
+        if (swing < 0.45) return 0.86 + 0.29 * smooth((swing - 0.2) / 0.25);
+        return 1.15 - 0.15 * smooth((swing - 0.45) / 0.55);
+    }
+
+    /** How far a biting mouth is raised, 0..1: up as it opens, so the lower jaw is seen to shut, and down again after. */
+    private static double rise(double swing) {
+        return swing <= 0 || swing >= 1 ? 0 : swing < 0.3 ? smooth(swing / 0.3) : swing < 0.55 ? 1 : 1 - smooth((swing - 0.55) / 0.45);
+    }
+
+    private static double smooth(double t) { return t * t * (3 - 2 * t); }
 
     private static List<OrientedBox> mouthAsMade(CreatureLook look, PartPlacement p, double swing, double time) {
         List<OrientedBox> out = new ArrayList<>();
@@ -143,7 +165,7 @@ public final class FirstPersonLook {
         Vec3 st = CreatureLook.stretch(p.shape(), PartSlot.MOUTH, false);
         double fit = Math.min(1, MOUTH_WIDTH / Math.max(1e-6, width(art.geo()) * PX * st.x()));
         st = st.scale(fit);
-        Vec3 at = MOUTH.add(new Vec3(-0.16, 0.12, -0.2).scale(lunge)).add(new Vec3(0, 0.006 * breath, 0));
+        Vec3 at = MOUTH.add(new Vec3(0, 0.006 * breath, 0));
         // The upper jaw lifts a little as the lower one drops, and the head nods down into the snap.
         Vec3 z = BodyMesher.rotate(MUZZLE, RIGHT, 0.25 * open - 0.12 * lunge + 0.012 * breath).normalize();
         Vec3 y = z.upAcross();
@@ -184,16 +206,16 @@ public final class FirstPersonLook {
         double k = 1;
         // What is nearer the eye than the corner shrinks a little less on screen than in space, so look again at the result.
         for (int i = 0; i < 3; i++) {
-            double[] c = cover(sized(new ArrayList<>(made), k, Vec3.ZERO, 0));
+            double[] c = cover(sized(new ArrayList<>(made), k, Vec3.ZERO));
             k *= Math.min(1, Math.min(Math.sqrt(REST_COVER / Math.max(1e-6, c[0])), REST_REACH / Math.max(1e-6, Math.max(c[1], c[2]))));
         }
         last = new Size(look, p, k);
         return k;
     }
 
-    /** The boxes shrunk toward the corner they come in from, and sent further on a strike the smaller they are. */
-    private static List<OrientedBox> sized(List<OrientedBox> boxes, double k, Vec3 lunge, double swing) {
-        Vec3 shift = CORNER.scale(1 - k).add(lunge.scale((1 - k) * Math.sin(Math.PI * Math.sqrt(swing))));
+    /** The boxes shrunk toward the corner they come in from, then moved. */
+    private static List<OrientedBox> sized(List<OrientedBox> boxes, double k, Vec3 move) {
+        Vec3 shift = CORNER.scale(1 - k).add(move);
         boxes.replaceAll(b -> new OrientedBox(b.center().scale(k).add(shift), b.ax(), b.ay(), b.az(), b.hx() * k, b.hy() * k, b.hz() * k, b.paint(), b.skin()));
         return boxes;
     }

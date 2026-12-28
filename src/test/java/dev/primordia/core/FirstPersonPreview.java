@@ -34,7 +34,7 @@ import java.util.UUID;
  * <p>Usage: java -cp ... dev.primordia.core.FirstPersonPreview out.png arm|mouth [part,part]
  */
 public final class FirstPersonPreview {
-    static final double[] SWINGS = {0, 0.15, 0.35, 0.6, 0.85};
+    static final double[] SWINGS = {0, 0.15, 0.3, 0.45, 0.7};
     private static final Path PARTS = Path.of("src/main/resources/data/primordia/parts"), ART = Path.of("src/main/resources/assets/primordia/parts");
 
     /** The part ids of a slot that have art, read from the data files. */
