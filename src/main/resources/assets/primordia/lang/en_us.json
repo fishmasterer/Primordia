@@ -11657,6 +11657,7 @@
   "primordia.ui.tribe_camp.room_for": "Room for %s more",
   "primordia.ui.tribe_camp.won_of": "%s of %s won. Friends stand nearer your fire.",
   "primordia.ui.tribe_camp.how": "How to win",
+  "primordia.ui.tribe_camp.all_rivals": "See all",
   "primordia.ui.tribe_camp.mark": "Mark the way",
   "primordia.ui.tribe_camp.unmark": "Take off the mark",
   "primordia.ui.tribe_camp.mark_tip": "Puts a light over their camp until you get there.",

@@ -90,8 +90,7 @@ public final class NetherCamps {
         RivalSavedData data = RivalSavedData.get(server);
         int won = (int) mine.stream().filter(RivalTribe::won).count();
         while (mine.size() < NetherCampRules.due(mine.size(), won)) {
-            RivalTribe r = create(nether, t, Rivals.of(server, t.id()).size(), mine.size());
-            data.put(r);
+            RivalTribe r = data.put(create(nether, t, Rivals.of(server, t.id()).size(), mine.size()));
             mine.add(r);
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());

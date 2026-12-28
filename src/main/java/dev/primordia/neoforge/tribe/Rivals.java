@@ -277,8 +277,7 @@ public final class Rivals {
                 here++;
                 continue;
             }
-            RivalTribe r = below.isPresent() ? below.get() : create(level, t, have.size());
-            data.put(r);
+            RivalTribe r = data.put(below.isPresent() ? below.get() : create(level, t, have.size()));
             have.add(r);
             here++;
             // First impressions (brief T6): a tribe with more Show is met a little warmer, never colder.
@@ -303,7 +302,11 @@ public final class Rivals {
         // Read without loading the chunk: unloaded spots fall back to the generator's noise biome.
         Holder<Biome> biome = level.getBiome(new BlockPos(spot.x(), t.totem().y(), spot.z()));
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        // A species none of the tribe's other rivals is of, if the land has one.
+        List<UUID> others = of(level.getServer(), t.id()).stream().map(RivalTribe::species).toList();
         Genome body = WildSpawns.designFor(level, biomeId, biome, Math.floorMod(seed, WildSpawns.SPECIES_PER_BIOME));
+        for (int n = 1; n < WildSpawns.SPECIES_PER_BIOME && others.contains(body.id()); n++)
+            body = WildSpawns.designFor(level, biomeId, biome, Math.floorMod(seed + n, WildSpawns.SPECIES_PER_BIOME));
         SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
         Diet diet = Diet.of(body, PartDataLoader.INSTANCE);
         return RivalTribe.appear(UUID.randomUUID(), t.id(), index, body.name() + " Tribe", seed, body.id(), diet,

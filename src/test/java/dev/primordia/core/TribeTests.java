@@ -751,6 +751,26 @@ public final class TribeTests {
         double[] far = chiefs.stream().mapToDouble(c -> Math.hypot(c[0] - fire[0], c[2] - fire[2])).toArray();
         check("camp view: the warmer a chief's people, the nearer your fire", far[0] < far[2] && far[2] < far[1]);
         check("camp view: a chief behind the fire looks at it", Math.abs(dev.primordia.core.tribe.CampShots.facing(new double[]{0, 0, 0}, new double[]{0, 0, 5})) < 1e-9);
+        // Everybody is wholly in the picture and clear of the words, on level ground and on a slope, in any window.
+        double[] cold = {0, 64, 0};
+        for (double size : new double[]{0.8, 1.6, 3}) for (double slope : new double[]{0, 0.5, -0.5}) for (double aspect : new double[]{1.33, 1.54, 2.4}) for (int turn : new int[]{0, 3, 6}) {
+            double[] way = dev.primordia.core.tribe.CampShots.turned(dir, turn);
+            var ring = dev.primordia.core.tribe.CampShots.round(cold, way, java.util.List.of(-90, -60, -60, -95, 40), dev.primordia.core.tribe.CampShots.spread(size));
+            List<double[]> all = new ArrayList<>();
+            for (double[] q : ring) for (double x : new double[]{-size / 2, size / 2}) for (double z : new double[]{-size / 2, size / 2}) for (double y : new double[]{0, size})
+                all.add(new double[]{q[0] + x, 64 + slope * q[0] + y, q[2] + z});
+            for (List<double[]> who : List.of(all, all.subList(32, 40))) for (double down : new double[]{10, 26, 52}) {
+                var whole = dev.primordia.core.tribe.CampShots.whole(who, way, down, 55, aspect, 0.12, 0.2);
+                double[] most = {1, 1, 0, 0};
+                for (double[] q : who) {
+                    double[] on = dev.primordia.core.tribe.CampShots.seen(whole, q, aspect);
+                    if (on == null) on = new double[]{-9, 9};
+                    most = new double[]{Math.min(most[0], on[0]), Math.min(most[1], on[1]), Math.max(most[2], on[0]), Math.max(most[3], on[1])};
+                }
+                check("rivals: all of them are in the picture, " + java.util.Arrays.toString(most), most[0] > 0 && most[2] < 1 && most[1] > 0.119 && most[3] < 0.801);
+                check("rivals: and as near as that allows", most[2] - most[0] > 0.9 || most[3] - most[1] > 0.6 || who.size() == 8);
+            }
+        }
         double[] eye = {0, 66, 10}, seen = {0, 65, 0};
         check("camp view: a big body right before the viewer, or off to the side, is in the way", dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 65, 6}, 1.5)
                 && dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{2.5, 65, 7}, 1.5) && dev.primordia.core.tribe.CampShots.inTheWay(eye, seen, 50, new double[]{0, 66, 10.5}, 0.5));

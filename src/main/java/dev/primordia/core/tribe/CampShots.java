@@ -182,16 +182,70 @@ public final class CampShots {
     private static double side(int i, int of) { return i - (of - 1) / 2.0; }
 
     /** Where {@code n} chiefs stand round the far side of the fire, the warmest nearest to it. */
-    public static List<double[]> round(double[] fire, double[] dir, List<Integer> meters) {
+    public static List<double[]> round(double[] fire, double[] dir, List<Integer> meters) { return round(fire, dir, meters, 1); }
+
+    /** @param wide how much further out than usual they all stand */
+    public static List<double[]> round(double[] fire, double[] dir, List<Integer> meters, double wide) {
         List<double[]> out = new ArrayList<>();
         int n = meters.size();
         for (int i = 0; i < n; i++) {
-            double warm = Math.clamp((meters.get(i) + METER) / (2 * METER), 0, 1), r = COLD + (WARM - COLD) * warm;
+            double warm = Math.clamp((meters.get(i) + METER) / (2 * METER), 0, 1), r = wide * (COLD + (WARM - COLD) * warm);
             double a = n == 1 ? 0 : Math.toRadians(-80 + 160.0 * i / (n - 1));
             out.add(spot(fire, dir, -Math.cos(a) * r * 0.8, Math.sin(a) * r));
         }
         return out;
     }
+
+    /** How much further out chiefs of this size (blocks) stand, for two warm neighbours not to stand in each other. */
+    public static double spread(double size) { return Math.clamp((size + 0.4) / 2, 1, 1.5); }
+
+    /**
+     * The nearest view that has all of these spots in it, whatever the shape of the window.
+     *
+     * @param dir    the way to the viewer
+     * @param down   how steeply it looks down, in degrees, under 90
+     * @param aspect the picture's width over its height
+     * @param top    the share of its height at the top that is kept for names, and {@code bottom} the one at the bottom for words
+     */
+    public static Shot whole(List<double[]> spots, double[] dir, double down, double fov, double aspect, double top, double bottom) {
+        double p = Math.toRadians(down), c = Math.cos(p), s = Math.sin(p), tall = Math.tan(Math.toRadians(fov) / 2);
+        double[] ahead = {-dir[0] * c, -s, -dir[1] * c}, up = {-dir[0] * s, c, -dir[1] * s}, right = {dir[1], 0, -dir[0]};
+        double side = tall * aspect * 0.94, over = tall * (1 - 2 * top), under = tall * (1 - 2 * bottom);
+        double left = Double.MAX_VALUE, rightmost = -Double.MAX_VALUE, low = Double.MAX_VALUE, high = -Double.MAX_VALUE, near = Double.MAX_VALUE, far = -Double.MAX_VALUE;
+        for (double[] q : spots) {
+            double r = dot(q, right), u = dot(q, up), a = dot(q, ahead);
+            left = Math.min(left, r + a * side);
+            rightmost = Math.max(rightmost, r - a * side);
+            low = Math.min(low, u + a * under);
+            high = Math.max(high, u - a * over);
+            near = Math.min(near, a);
+            far = Math.max(far, a);
+        }
+        // How far ahead the viewer may stand for each edge of the picture to still take in the spots beside it.
+        double a = Math.min(near - 1.5, Math.min((left - rightmost) / (2 * side), (low - high) / (over + under)));
+        double r = (left + rightmost) / 2, u = (low - a * under + high + a * over) / 2, look = (near + far) / 2 - a;
+        double[] eye = new double[3], at = new double[3];
+        for (int i = 0; i < 3; i++) {
+            eye[i] = right[i] * r + up[i] * u + ahead[i] * a;
+            at[i] = eye[i] + ahead[i] * look;
+        }
+        return new Shot(eye, at, fov);
+    }
+
+    /** Where a spot is in the picture, 0 to 1 each way from the top left, or null when it is behind the viewer. */
+    public static double[] seen(Shot s, double[] spot, double aspect) {
+        double[] v = new double[3], ahead = new double[3];
+        for (int i = 0; i < 3; i++) {
+            v[i] = spot[i] - s.eye[i];
+            ahead[i] = s.at[i] - s.eye[i];
+        }
+        double len = Math.sqrt(dot(ahead, ahead)), flat = Math.hypot(ahead[0], ahead[2]);
+        double a = dot(v, ahead) / len, r = (-v[0] * ahead[2] + v[2] * ahead[0]) / flat;
+        double u = (v[1] * flat - ahead[1] * (v[0] * ahead[0] + v[2] * ahead[2]) / flat) / len, tall = Math.tan(Math.toRadians(s.fov) / 2) * a;
+        return a < 0.05 ? null : new double[]{(1 + r / (tall * aspect)) / 2, (1 - u / tall) / 2};
+    }
+
+    private static double dot(double[] a, double[] b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
     /** The yaw (degrees, as a creature's body has it) that looks from one spot to another. */
     public static double facing(double[] from, double[] to) { return Math.toDegrees(Math.atan2(from[0] - to[0], to[2] - from[2])); }

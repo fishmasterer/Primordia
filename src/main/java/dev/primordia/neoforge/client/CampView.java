@@ -110,7 +110,7 @@ public final class CampView {
         ghost = List.of();
         ghostTint = 0xFFFFFF;
         more = null;
-        noBeam = false;
+        noBeam = noSmoke = false;
         pointed = null;
         HELD.clear();
         LIT.clear();
@@ -165,6 +165,14 @@ public final class CampView {
     }
 
     private static int ghostTint = 0xFFFFFF;
+
+    /** Whether the smoke of campfires is left out, for a page that has people standing behind the fire. */
+    private static boolean noSmoke;
+
+    static void withoutSmoke(boolean on) { noSmoke = on; }
+
+    /** For {@code CampSmokeMixin}. */
+    public static boolean noSmoke() { return noSmoke && on(); }
 
     static void withoutBeam(boolean on) { noBeam = on; }
 
@@ -338,8 +346,16 @@ public final class CampView {
             Vec3 to = floor(new double[]{at[0] + dir[1] * by[0] - dir[0] * by[1], at[1], at[2] - dir[0] * by[0] - dir[1] * by[1]});
             if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
         }
+        // On a slope the ground can be further up or down than that.
+        for (int by : new int[]{2, -3, 4, -6}) for (double[] aside : ASIDE) {
+            Vec3 to = floor(new double[]{at[0] + dir[1] * aside[0] - dir[0] * aside[1], at[1] + by, at[2] - dir[0] * aside[0] - dir[1] * aside[1]});
+            if (floored(to) && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
+        }
         return floor(at);
     }
+
+    /** Whether there is ground right under a spot. */
+    private static boolean floored(Vec3 at) { return !open(at.subtract(0, 0.1, 0)); }
 
     private static boolean open(Vec3 at) {
         Minecraft mc = Minecraft.getInstance();
