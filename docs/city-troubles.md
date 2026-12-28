@@ -13,7 +13,7 @@ who is sent; tested by `RoamGameTests.whatIsWrongInACityHasACause` and `CaptainG
 | Robbers | Captain | A hideout stands by one of its roads. Both cities of the road have it. Or deserters rob its road (`docs/deserters.md`) | The hideout falls, or the robbers leave it. The deserters are beaten or give up | Clearing it out, or beating the deserters | 8 |
 | Guards | Captain | Less than half of the garrison it fills by itself is left | Half is there again | 12 iron ingots, which arm a quarter of it at once, 2 at least | 5 |
 | Hunger | Market keeper | Its market has less than 60% of the food its people buy | It has 90% | 1 to 4 crates of the food it is shortest of, which go on its shelves | 5 |
-| Raid | Priest | One of its tribes was raided and has not mended | It has mended, or will in 2 days | 128 oak logs, and it needs half the days it still had, 2 at least | None beside what the raid itself takes |
+| Raid | Priest | One of its tribes was raided and has not mended | It has mended, or will in 2 days | 128 oak logs, and it needs half the days it still had, 2 at least, and one of those who left comes back | None beside what the raid itself takes |
 
 - They are looked for at dawn, after the markets and tribes. Nobody has two on their mind at once; robbers come before guards.
 - One takes 2 Security on its first day and one more each day after. It counts inside the most its cause may take, so that it is no second price for the same

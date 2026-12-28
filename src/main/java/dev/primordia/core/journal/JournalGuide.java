@@ -487,6 +487,11 @@ public final class JournalGuide {
                     "A Builder governor sends stone and timber to your stockpile. A Hermit governor tells you where a city is that you haven't found, and puts it on your Atlas. A close governor, from 75, gives twice as much.",
                     "Ask any governor that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
                     "A city you hold gives its large favour for nothing, whatever it once thought of you. Ask its governor there. The same screen shows the city's focus, and moves it to the next one.")),
+            new Page("city_tribes", "The tribes of a city", List.of(
+                    "Most rival cities have two or three tribes round them. They send the city food and carts of goods, and their chiefs offer recruits. Whoever holds the city has its tribes too.",
+                    "A tribe left in peace grows, up to 12 people and their chief. A large tribe sends more food. A small one sends little, and its carts are half empty. Use the chief to hear how they are doing.",
+                    "A raid drives two in five of its people away for good, and the tribe sends nothing for 8 days. Raid it again and again and hardly anyone is left, and its city goes hungry.",
+                    "Look after the tribes of a city you hold. Keep lords and robbers away from them, and help one that was raided when the city's priest asks. It recovers in half the time, and one of those who left comes back.")),
             new Page("road_help", "Help on the road", List.of(
                     "People remember help they did not ask for. Beat robbers who are near a caravan or a tribe's cart, and the city it belongs to likes your town more. So does the tribe.",
                     "Drive off a lord who has come to raid a tribe or to besiege a city, and they thank you too. If several lords came, all of them have to go first. They thank you once a day.",
@@ -1197,9 +1202,9 @@ public final class JournalGuide {
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "tracks", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
-                    new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
+                    new Group("cities", "cities", "city_sheet", "winning", "city_prices", "city_tribes", "civilizations", "low_cities", "charters"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
-                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
+                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders", "war_map"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),

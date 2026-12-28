@@ -45,7 +45,7 @@ public final class TribeCarts {
         long now = WorldClock.now(server);
         double[] door = Roamers.gate(c, x, z);
         Roamer r = new Roamer(Ids.next(), Roamer.Kind.CART, c.id(), t.name(), Roamers.recruited(server, c, Roster.NONE, VillageRules.CREW), new Purpose(Goal.DELIVER, c.id(), door[0], door[1], now),
-                c.dim(), x, z, x, z, 0, WorldClock.day(server), 0, 0, Optional.of(new Roamer.Loot(t.id(), c.id(), good, VillageRules.CRATES)));
+                c.dim(), x, z, x, z, 0, WorldClock.day(server), 0, 0, Optional.of(new Roamer.Loot(t.id(), c.id(), good, Villages.crates(t))));
         Roamers.add(server, r);
         return r;
     }

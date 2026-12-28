@@ -165,8 +165,22 @@ public final class VillageRules {
 
     // ---- its people -------------------------------------------------------------------------------------------------
 
-    /** The most members one grows to, and the days between two that join it. */
-    public static final int MOST = 12, GROWS = 3;
+    /** The most members one grows to, and the days between two that join it. From {@link #SLOWS} members on it grows half as fast. */
+    public static final int MOST = 12, GROWS = 3, SLOWS = 8;
+    /** Members from which a tribe is an ordinary one, and a large one. Fewer than the first are a small one. */
+    public static final int USUAL = 4, LARGE = 10;
+    /** What a raid leaves of a tribe at least, however often it is raided. */
+    public static final int FEWEST = 2;
+
+    /** 0 for a small tribe, 1 for an ordinary one, 2 for a large one. */
+    public static int level(int size) {
+        return size >= LARGE ? 2 : size >= USUAL ? 1 : 0;
+    }
+
+    /** How many are left of a tribe that was raided: two fifths of its people go for good, about what Bannerlord's villages lose. */
+    public static int raided(int size) {
+        return Math.min(size, Math.max(FEWEST, size - (2 * size + 4) / 5));
+    }
 
     /** Members at the start: 4 or 5 in the first band, 5 to 7 in the second and 6 to 8 in the last. */
     public static int size(int ringLevel, long seed) {
@@ -174,9 +188,9 @@ public final class VillageRules {
         return ringLevel >= 4 ? 6 + roll : ringLevel >= 2 ? 5 + roll : 4 + Math.min(1, roll);
     }
 
-    /** Whether one more joins it today: every {@link #GROWS} days, each tribe on a day of its own, while nobody of it is missing. */
+    /** Whether one more joins it today: every {@link #GROWS} days, and half as often from {@link #SLOWS} members on, each tribe on a day of its own, while nobody of it is missing. */
     public static boolean grows(int members, int size, long seed, long day) {
-        return members >= size && size < MOST && Math.floorMod(day + (seed >>> 5), (long) GROWS) == 0;
+        return members >= size && size < MOST && Math.floorMod(day + (seed >>> 5), (long) (size < SLOWS ? GROWS : 2 * GROWS)) == 0;
     }
 
     /** Whether it has anything to give: its Totem stands and at least half its people are there. */
@@ -188,16 +202,27 @@ public final class VillageRules {
 
     /** What a city's own land gives of what it eats, and what its tribes bring together: a tenth over what it needs, as cities always had. */
     public static final double LAND = 0.4, TRIBES = 0.7;
-    /** Days between two carts of one tribe, and the crates in each. */
+    /** Days between two carts of one tribe, and the crates in each of an ordinary one's. */
     public static final int CART_DAYS = 2, CRATES = 2;
 
+    /** The crates a tribe of this size fills a cart with. A large one sends no more goods than others: most are large in time, and prices are set for what comes in now. */
+    public static int crates(int size) {
+        return level(size) == 0 ? 1 : CRATES;
+    }
+
+    /** The food a tribe of this size brings, as a part of what an ordinary one does: a half, all, or half as much again. */
+    public static double food(int size) {
+        return (1 + level(size)) / 2.0;
+    }
+
     /**
-     * How much of what its tribes should bring reaches a city, 0 to 1. A place for a tribe that found no land counts as if it gave.
+     * How much of what its tribes should bring reaches a city, 0 to 1. A place for a tribe that found no land counts as if it gave, and a
+     * large tribe makes up for some of what another doesn't bring.
      *
      * @param places  tribes that were looked for round it, and {@code there} how many there are
-     * @param giving  how many of those have something to give
+     * @param giving  how many of those have something to give, each counted by the {@link #food} it brings
      */
-    public static double share(int places, int there, int giving) {
+    public static double share(int places, int there, double giving) {
         if (places <= 0) return 1;
         return Math.max(0, Math.min(1, (places - there + giving) / (double) places));
     }
