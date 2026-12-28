@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.anim.DeathMotion;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan.Spot;
 import dev.primordia.core.arena.ArenaThing;
@@ -27,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
@@ -266,17 +268,39 @@ public final class ArenaThingGameTests {
         return p;
     }
 
+    /** Its apex falls: it dies its own death where it fell, and is there until that is over. Then they go home. */
+    private static void dies(GameTestSequence test, GameTestHelper helper, ArenaLand land, ServerPlayer p) {
+        CreatureEntity[] it = {null};
+        int[] seen = {0};
+        test.thenExecute(() -> {
+            it[0] = Arenas.forTestsArena(p).apex();
+            p.setHealth(p.getMaxHealth());
+            it[0].setHealth(1);
+            it[0].invulnerableTime = 0;
+            it[0].hurt(p.damageSources().playerAttack(p), 1000);
+            helper.assertTrue(it[0].isDeadOrDying(), land + ": it falls");
+            helper.assertTrue(DeathMotion.own(it[0].apexBody()), land + ": it has a death of its own: " + it[0].apexBody());
+        }).thenWaitUntil(() -> {
+            if (it[0].fallsDead()) seen[0] = Math.max(seen[0], it[0].deathTime);
+            helper.assertTrue(it[0].isRemoved(), "Still dying");
+        }).thenExecute(() -> {
+            int whole = DeathMotion.ticks(it[0].apexBody(), true);
+            helper.assertTrue(seen[0] == whole, land + ": it dies to the end of it: " + seen[0] + " of " + whole);
+            helper.assertTrue(ArenaLevel.is(p.level()), land + ": and they are there to see it");
+            Arenas.leaves(p);
+        }).thenSucceed();
+    }
+
     private static void fights(GameTestHelper helper, ArenaLand land) {
         ServerPlayer p = goes(helper, land);
         Trial[] trial = {null};
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on"))
+        dies(helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on"))
                 .thenExecuteAfter(ArenaRules.READY + 5, () -> trial[0] = new Trial(helper, land, p))
                 .thenWaitUntil(() -> helper.assertTrue(trial[0].over(), "Still at it"))
                 .thenExecute(() -> {
                     if (trial[0].wrong != null) throw trial[0].wrong;
                     System.out.println("Things against the apex of " + land + ": " + trial[0].told);
-                    Arenas.leaves(p);
-                }).thenSucceed();
+                }), helper, land, p);
     }
 
     @GameTest(template = "floor", batch = "apexInGrove", timeoutTicks = PATIENCE)
@@ -316,7 +340,7 @@ public final class ArenaThingGameTests {
     @GameTest(template = "floor", batch = "apexInSavanna", timeoutTicks = PATIENCE)
     public static void theSovereignSetsTheDryGrassAlight(GameTestHelper helper) {
         ServerPlayer p = goes(helper, ArenaLand.SAVANNA);
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecute(() -> {
+        dies(helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecute(() -> {
             p.hasChangedDimension();
             p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); // from the first moment, or it may be beaten before the grass is tried
             p.setHealth(p.getMaxHealth());
@@ -338,6 +362,6 @@ public final class ArenaThingGameTests {
             boolean stuck = it.distanceTo(p) < 4 && (it.brain().lastMove() == MoveRules.Kind.SNAP || it.brain().lastMove() == MoveRules.Kind.SHOVE);
             if (it.distanceTo(p) > 14 || stuck) it.moveTo(middle.x + 5, middle.y, middle.z);
             helper.assertTrue(w.state(grass) == ArenaWorks.State.ACTING, "Not alight yet, last move " + it.brain().lastMove());
-        }).thenExecute(() -> Arenas.leaves(p)).thenSucceed();
+        }), helper, ArenaLand.SAVANNA, p);
     }
 }
