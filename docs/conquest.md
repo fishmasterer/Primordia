@@ -10,6 +10,8 @@ A button on the Towns page (`ConquestTowns.choice` and `press`), once the town h
 opens just the same, but a town has to choose: its Launch Pad takes it out of the conquest. **Conquer the world** begins the search, which changes nothing. Then the button says what was found,
 and **Open the conquest** is pressed twice. Later it is **Join the conquest** for other towns, and **Leave the conquest** for those in it. If a town
 plans a map and doesn't open it, another may plan its own after 3 days. The winners get a title on screen, a banner each, and a line at the Unity Spire.
+Their leader is **King of the world** (`WorldKing`): a crown on the head, a title by the name, and a World Monument for the capital, which counts as a monument for the town's looks
+and puts the crown on or takes it off. Whoever leads the town later has the crown and the title from then on. None of it makes anyone stronger.
 
 | Part | Where |
 | --- | --- |

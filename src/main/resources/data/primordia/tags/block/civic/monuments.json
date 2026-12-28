@@ -7,6 +7,7 @@
     "minecraft:chiseled_quartz_block",
     "minecraft:chiseled_deepslate",
     "minecraft:lodestone",
-    "minecraft:bell"
+    "minecraft:bell",
+    "primordia:world_monument"
   ]
 }

@@ -7,6 +7,7 @@ import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.dwell.Elements;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.civ.rival.WorldKing;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
@@ -102,35 +103,39 @@ public final class Crowns {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && isKing(p)) e.setDisplayname(Component.translatable("primordia.name.king", e.getDisplayname()));
+            if (e.getEntity() instanceof ServerPlayer p && titled(p)) e.setDisplayname(Component.translatable(WorldKing.is(p) ? "primordia.name.world" : "primordia.name.king", e.getDisplayname()));
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.TabListNameFormat e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && isKing(p))
-                e.setDisplayName(Component.translatable("primordia.name.king.long", e.getDisplayName() != null ? e.getDisplayName() : p.getName()));
+            if (e.getEntity() instanceof ServerPlayer p && titled(p))
+                e.setDisplayName(Component.translatable(WorldKing.is(p) ? "primordia.name.world" : "primordia.name.king.long", e.getDisplayName() != null ? e.getDisplayName() : p.getName()));
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             enroll(p);
-            if (isKing(p)) named(p);
+            if (titled(p)) named(p);
             send(p);
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) showCrest(p); });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) showCrest(p); });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && titled(p)) showCrest(p); });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && titled(p)) showCrest(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
-            if (e.getTarget() instanceof ServerPlayer of && e.getEntity() instanceof ServerPlayer to && isKing(of)) Net.send(to, crestOf(of));
+            if (e.getTarget() instanceof ServerPlayer of && e.getEntity() instanceof ServerPlayer to && titled(of)) Net.send(to, crestOf(of));
         });
     }
 
-    /** Whether they won the crown, in whatever stage they are now. */
     /** A king's right: no wild creature of the home world attacks them first, unless its species is Hostile to them. An apex still does. */
     public static boolean spares(CreatureEntity c, ServerPlayer p) {
         var dim = c.level().dimension();
         return isKing(p) && !c.isApex() && (dim == Level.OVERWORLD || dim == Level.NETHER || dim == Level.END) && c.bandFor(p) != Reputation.Band.HOSTILE;
     }
 
+    /** Whether they won the crown, in whatever stage they are now. */
     public static boolean isKing(ServerPlayer p) { return !Evolution.get(p).goals().hunts().crown().isEmpty(); }
 
-    private static void named(ServerPlayer p) {
+    /** Whether their name says that they are a king, of creatures or of the world. */
+    private static boolean titled(ServerPlayer p) { return isKing(p) || WorldKing.is(p); }
+
+    /** Their name and what they wear, as they are now: also once they are King of the world no longer. */
+    public static void named(ServerPlayer p) {
         p.refreshDisplayName();
         p.refreshTabListName();
         showCrest(p);
@@ -138,12 +143,11 @@ public final class Crowns {
 
     private static CrestPayload crestOf(ServerPlayer p) {
         Hunts h = Evolution.get(p).goals().hunts();
-        return new CrestPayload(p.getId(), h.crown(), !h.bare());
+        return new CrestPayload(p.getId(), h.crown(), !h.bare(), WorldKing.is(p), WorldKing.crowned(p));
     }
 
     /** Tells a king and everyone who sees them of their crest. */
     private static void showCrest(ServerPlayer p) {
-        if (!isKing(p)) return;
         Net.send(p, crestOf(p));
         Net.watching(p, crestOf(p));
     }
