@@ -26,7 +26,7 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 | Scouting | Their party sees 0.48 blocks further a point, finds tracks and reads more from them ([scouting](scouting.md)) |
 | Tactics | A party led by a hero does 0.1% better in a fight nobody sees |
 | Looting | 0.25% more money, food and goods after a won fight |
-| Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs |
+| Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs, or in a player's own town while nobody else governs it |
 | Healing | 1% more of a party's hurt mend each dawn, and heroes recover 0.5% faster |
 | Building | A tribe's or town's builders work 0.25% faster (by its leader's), a siege camp 0.1%, and the player digs 0.03% faster |
 | Trading | The keeper's cut, 6% down to 3.75%, and for a player their trade rank, one for each 75 points ([city prices](city-prices.md)) |
@@ -97,6 +97,20 @@ everything of theirs, so that friends can't train on each other. The last does c
 - **Server owners** have `learningSpeed` (0.1 to 10): skills and levels come that much faster, and the day's ceiling with them.
 - Nobody learns while they are away: a workshop or caravan that earns meanwhile teaches no Trading.
 
+## Talents
+
+`core/skill/Talent`: a skill offers one of two at 50, 100, 150, 200 and 250, and one last at 300, for good. The first of two is for whoever takes it, the second for their people. Each is a row of data, one
+`Boon` and one number, and never code of its own; `Boon` has the most each may ever add up to. They are kept on the sheet, so a player and a hero have the same. Numbers follow Bannerlord's where a talent has
+its like there; names and the rest are ours, and none has been playtested.
+
+- **In the game now**: Leading, Healing, Trading, Providing and Building, eleven each. Scouting and a hero's way of fighting have the four they had. The rest come in two more steps. Players get none for fighting until then (`TalentRules.mayHave`).
+- **Whom it counts for** (`Boon.Reach`): `BODY` only whoever has it; `PARTY` the player and their party, the best of the player and the heroes beside them and never the sum, so a hero with Green fingers helps with your harvest;
+  `LED` the tribe or town its leader leads; `GOVERNED` the place a hero governs. A town given to nobody is its leader's own to govern, so it still has one Providing and no more. A held city needs somebody there.
+- **Where it acts**: each boon is asked for in one place, mostly where the skill of the same thing is, by `PartySkills.gift`. Those of a player's own body and hands are in `neoforge/skill/Talents`.
+- "With your troops near" is a battlefield, or a party on the road within 64 blocks (`Talents.led`).
+- Against other players talents and skill together stay under the same 20%, or 40% in a war. No talent does anything only to another player.
+- A talent of a skill that is closed for now, such as after starting over as a Spawnling, waits with it.
+
 ## The page
 
 The Skills key (I) asks the server (`HeroDesk.skills`) for the sheets of the player and all their heroes, and `client/SkillScreen` shows them. The creature stands where its
@@ -104,9 +118,10 @@ stage is at home: in its Nest, at its tribe's camp or before a town's Hall (`Edi
 for the place is a picture and not the player's own.
 
 - The skills of the body are tied to the part they use, and where one is missing the page says what is needed.
-- The others hang as cords from the bone of their attribute, with a bead for every 25 points and a carved one for every 50. Skills of later stages are not shown.
+- The others hang as cords from the bone of their attribute, with a bead for every 25 points: a carved one where a talent was chosen, and a gold one that glows where one waits. Skills of later stages are not shown.
 - A knot marks the limit, five pips the focus, and the bone the attribute, with a gold plus when there is a point for it. Points are placed with the button at the bottom right, never by the first press.
 - What a skill gives comes first in a sentence, then how it trains, and a bar to the next point.
+- A skill's talents have a view of their own, behind the button beside Add focus: one cord, with the two of each level to its sides. A press picks one to read about, and only the button takes it.
 - It is laid out in units of whole screen dots, at least 700 by 400 of them. A smaller window has a plain list.
 
 Pictures: `./gradlew runClient -Pshots=skills`.
@@ -116,7 +131,7 @@ Pictures: `./gradlew runClient -Pshots=skills`.
 Everybody keeps what they had, on the new scale.
 
 - **Heroes** (`heroes` v3): 0 to 100 is 0 to 300. Governing is Providing. Fighting waits as `Fought` until the hero's body is seen and then goes to the
-  way they fight (`Heroes.settle`); until then it counts as it did. Talents stay, those of 50 and 100 being those of 150 and 250.
+  way they fight (`Heroes.settle`); until then it counts as it did. Talents stay, those of 50 and 100 being those of 150 and 250, and move from `Perks` onto the sheet as it is read. Drillmaster is offered at 200 now, so whoever has it may choose at 150 again.
 - **Trade rank** (`city_markets` v3): the profit made is Trading, with the ranks at 75, 150, 225 and 300. What is over 12,000 no longer counts.
 - **Carving** (`weapons` v2): 20 to 100 is 0 to 300, so everybody starts at 0 with the hand they had (`CarvingRules.hand`).
 

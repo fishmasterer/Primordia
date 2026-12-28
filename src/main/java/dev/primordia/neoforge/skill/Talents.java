@@ -1,0 +1,143 @@
+package dev.primordia.neoforge.skill;
+
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.skill.Boon;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TalentRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.field.Fields;
+import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.food.FoodProperties;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * What players choose from as their skills grow, and those talents that act in the world itself (docs/skills.md, "Talents"). Each kind of
+ * {@link Boon} is asked for in one place in the game: most of them where the skill of the same thing is, through {@link PartySkills#gift}.
+ */
+public final class Talents {
+    private Talents() {}
+
+    static void register() {
+        var bus = NeoForge.EVENT_BUS;
+        bus.addListener(EventPriority.LOW, Talents::struck);
+        bus.addListener((LivingHealEvent e) -> { if (!e.getEntity().level().isClientSide) e.setAmount((float) (e.getAmount() * (1 + own(e.getEntity(), Boon.HEAL)))); });
+        bus.addListener((LivingFallEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) e.setDamageMultiplier((float) (e.getDamageMultiplier() * (1 - PartySkills.gift(p, Boon.FALL)))); });
+        WorldClock.everyPlayer(20, Talents::reach);
+        bus.addListener(Talents::ate);
+        bus.addListener(Talents::harvested);
+    }
+
+    // ---- choosing ---------------------------------------------------------------------------------------------------
+
+    /** The skills a player may choose talents of now. */
+    static List<Skill> offers(ServerPlayer p) {
+        return Arrays.stream(Skill.values()).filter(s -> TalentRules.mayHave(s) && Learning.open(p, s)).toList();
+    }
+
+    /** A player takes a talent they are offered. */
+    public static boolean choose(ServerPlayer p, Talent t) {
+        var with = TalentRules.choose(Skills.of(p.server, p.getUUID()), offers(p), s -> Skills.of(p.server, p.getUUID()).level(s), t);
+        with.ifPresent(s -> Skills.change(p.server, p.getUUID(), x -> x.with(t)));
+        return with.isPresent();
+    }
+
+    // ---- what a body has ---------------------------------------------------------------------------------------------
+
+    /** What a player who is on has of something by their own talents. Those of a skill that is closed to them now wait. */
+    static double own(ServerPlayer p, Boon b) {
+        return TalentRules.gives(Skills.of(p.server, p.getUUID()).talents().stream().filter(t -> Learning.open(p, t.skill)).toList(), b);
+    }
+
+    /** What a player, whether they are on or not, chose of something. */
+    public static double of(MinecraftServer server, UUID player, Boon b) {
+        return TalentRules.gives(Skills.of(server, player).talents(), b);
+    }
+
+    /** What somebody's own talents do for their own body: a player's or a hero's. */
+    private static double own(LivingEntity e, Boon b) {
+        if (e instanceof ServerPlayer p) return own(p, b);
+        return e instanceof CreatureEntity c ? Heroes.own(c, b) : 0;
+    }
+
+    /** What their own blows gain from having their troops beside them. */
+    public static double edge(LivingEntity by) {
+        double n = own(by, Boon.EDGE);
+        return n > 0 && led(by) ? n : 0;
+    }
+
+    private static void struck(LivingIncomingDamageEvent e) {
+        if (e.getEntity().level().isClientSide || e.getSource().getEntity() == null) return;
+        double n = own(e.getEntity(), Boon.GUARD);
+        if (n > 0 && led(e.getEntity())) e.setAmount((float) (e.getAmount() * (1 - n)));
+    }
+
+    /** Whether a player, or the one a hero follows, has troops beside them: on a battlefield, or on the road with a party that has caught up. */
+    private static boolean led(LivingEntity e) {
+        ServerPlayer p = e instanceof ServerPlayer x ? x : e instanceof CreatureEntity c ? Heroes.player(c) : null;
+        if (p == null) return false;
+        if (Fields.side(p).isPresent()) return true;
+        Party party = Armies.of(p).orElse(null);
+        return party != null && !party.roster().isEmpty() && party.dim().equals(p.level().dimension().location().toString()) && party.from(p.getX(), p.getZ()) <= PartyRules.WITH;
+    }
+
+    /** What a player's own talents add to their health, as a share of all of it. */
+    public static void toughen(ServerPlayer p) {
+        put(p, Attributes.MAX_HEALTH, "talent_health", own(p, Boon.HEALTH), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+    }
+
+    private static void put(ServerPlayer p, Holder<Attribute> what, String id, double n, AttributeModifier.Operation how) {
+        AttributeInstance a = p.getAttribute(what);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, id);
+        if (a == null || (a.getModifier(key) == null ? 0 : a.getModifier(key).amount()) == n) return;
+        a.removeModifier(key);
+        if (n > 0) a.addPermanentModifier(new AttributeModifier(key, n, how)); // saved, as the body's health is
+    }
+
+    // ---- a player's own hands ----------------------------------------------------------------------------------------
+
+    private static void reach(ServerPlayer p) {
+        put(p, Attributes.BLOCK_INTERACTION_RANGE, "talent_reach", PartySkills.gift(p, Boon.REACH), AttributeModifier.Operation.ADD_VALUE);
+    }
+
+    private static void ate(LivingEntityUseItemEvent.Finish e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        FoodProperties food = e.getItem().getFoodProperties(p);
+        if (food == null) return;
+        double more = food.nutrition() * PartySkills.gift(p, Boon.FEAST);
+        int whole = (int) more + (p.getRandom().nextDouble() < more % 1 ? 1 : 0);
+        if (whole > 0) p.getFoodData().eat(whole, 0);
+    }
+
+    /** What a ripe plant gave, it may give once more. */
+    private static void harvested(BlockDropsEvent e) {
+        if (!(e.getBreaker() instanceof ServerPlayer p) || p.isCreative() || !MinecraftActs.ripe(e.getState())) return;
+        double odds = PartySkills.gift(p, Boon.CROPS);
+        if (odds <= 0 || p.getRandom().nextDouble() >= odds) return;
+        for (ItemEntity i : List.copyOf(e.getDrops())) e.getDrops().add(new ItemEntity(e.getLevel(), i.getX(), i.getY(), i.getZ(), i.getItem().copy()));
+    }
+}

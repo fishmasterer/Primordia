@@ -2669,7 +2669,7 @@ public final class CivTests {
         check("they are well, and have nothing learnt and nothing owed", some.size() == 10 && some.held().stacks().stream().allMatch(s -> s.hurt().isEmpty() && s.xp() == 0 && s.unpaid() == 0));
         dev.primordia.core.civ.war.Captives later = some;
         var luck = new java.util.Random(9);
-        for (int i = 0; i < 4; i++) later = later.dawn(luck);
+        for (int i = 0; i < 4; i++) later = later.dawn(luck, 0);
         check("a dawn loses nobody, and the common ones come round first: " + later, later.size() == 10 && later.willing().size() > 0
                 && later.willing().stacks().stream().filter(s -> s.rank().tier() == 1).mapToInt(Squad::size).sum() >= 4);
         check("whoever gets away is one of the best who won't serve", some.atMost(7).size() == 7 && some.atMost(7).held().stacks().stream().filter(s -> s.rank().tier() == 3).mapToInt(Squad::size).sum() == 1 && later.atMost(later.willing().size()).held().isEmpty());

@@ -1,12 +1,13 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.primordia.core.civ.hero.HeroGift;
-import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.skill.Boon;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.TalentRules;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -129,7 +130,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
 
     private Tidepool.Rect talent(int i) {
         Tidepool.Rect p = popup();
-        return new Tidepool.Rect(p.x() + 8 + i * 128, p.y() + 22, 124, 52);
+        return new Tidepool.Rect(Talent.offers(choosing, choosingAt).size() == 1 ? p.cx() - 62 : p.x() + 8 + i * 128, p.y() + 22, 124, 52);
     }
 
     // ---- widgets -----------------------------------------------------------------------------------------------------
@@ -144,14 +145,17 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     }
 
     @Nullable
-    private HeroPerk had(Skill s, int at) {
-        return HeroPerk.pair(s, at).stream().filter(p -> view.perks().contains(p.id())).findFirst().orElse(null);
+    private Talent had(Skill s, int at) {
+        return Talent.offers(s, at).stream().filter(view.knows().talents()::contains).findFirst().orElse(null);
     }
+
+    /** The levels at which a skill has talents. */
+    private static List<Integer> levels(Skill s) { return Talent.LEVELS.stream().filter(at -> !Talent.offers(s, at).isEmpty()).toList(); }
 
     /** The lowest level at which a skill offers a talent that isn't chosen yet, or 0. */
     private int open(Skill s) {
         if (view.about() != About.HERO) return 0;
-        return HeroRules.CHOICES.stream().filter(at -> level(s) >= at && had(s, at) == null).findFirst().orElse(0);
+        return TalentRules.open(s, level(s), view.knows().talents()).stream().findFirst().map(o -> o.getFirst().at).orElse(0);
     }
 
     @Override
@@ -159,9 +163,9 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         this.font = Tidepool.font();
         PlaceScreen.behind(under);
         if (choosing != null) {
-            List<HeroPerk> two = HeroPerk.pair(choosing, choosingAt);
+            List<Talent> two = Talent.offers(choosing, choosingAt);
             for (int i = 0; i < two.size(); i++) {
-                HeroPerk k = two.get(i);
+                Talent k = two.get(i);
                 addRenderableWidget(new FocusCard(talent(i), Component.literal(name(k)), () -> decide(Action.PERK, k.id())));
             }
             Tidepool.Rect p = popup();
@@ -226,11 +230,11 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         return Tidepool.tr("hero.skill." + s.id());
     }
 
-    private static String name(HeroPerk p) {
+    static String name(Talent p) {
         return Tidepool.tr("hero.talent." + p.id());
     }
 
-    private static String does(HeroPerk p) {
+    static String does(Talent p) {
         return Tidepool.tr("hero.talent." + p.id() + ".does");
     }
 
@@ -319,8 +323,8 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             String say = Tidepool.tr("hero.choose");
             Tidepool.right(g, font, say, right, r.y() + 5, T.cardHead(), false);
             right -= font.width(say) + 5;
-        } else for (int i = HeroRules.CHOICES.size() - 1; i >= 0; i--) {
-            PartyKit.pip(g, right - 2, r.y() + 9, had(s, HeroRules.CHOICES.get(i)) != null ? PartyKit.BRASS : 0xFFCBB98F);
+        } else for (int at : levels(s).reversed()) {
+            PartyKit.pip(g, right - 2, r.y() + 9, had(s, at) != null ? PartyKit.BRASS : 0xFFCBB98F);
             right -= 7;
         }
         double next = level >= Skill.TOP ? 1 : Math.max(0, view.knows().value(s) - level);
@@ -331,8 +335,8 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     private List<String> about(Skill s, int level) {
         List<String> out = new ArrayList<>(List.of(name(s) + " " + level, Tidepool.tr("hero.skill." + s.id() + ".grows"), Tidepool.tr("hero.skill." + s.id() + ".gives", amount(s, level))));
         if (level < Skill.TOP) out.add("\u00a77" + SkillScreen.learns(view.knows().growth(), s, level));
-        for (int at : HeroRules.CHOICES) {
-            HeroPerk k = had(s, at);
+        for (int at : levels(s)) {
+            Talent k = had(s, at);
             out.add(k != null ? "\u00a7a" + name(k) + ": " + does(k) : "\u00a77" + Tidepool.tr("hero.talent.at", at));
         }
         return out;
@@ -342,21 +346,21 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     static String amount(Skill s, int level) {
         java.util.function.ToDoubleFunction<Skill> of = x -> x == s ? level : 0;
         return switch (s) {
-            case LEADING -> String.valueOf((int) HeroRules.points(of, HeroGift.TROOPS));
+            case LEADING -> String.valueOf((int) HeroRules.points(of, Boon.TROOPS));
             case TRADING -> Math.round(100 * (1 - TradeRank.cut(1, level))) + "%";
-            case PROVIDING -> String.format(java.util.Locale.ROOT, "%.1f", HeroRules.points(of, HeroGift.LOYALTY));
-            case HEALING -> Math.round(100 * HeroRules.points(of, HeroGift.MEND)) + "%";
+            case PROVIDING -> String.format(java.util.Locale.ROOT, "%.1f", HeroRules.points(of, Boon.LOYALTY));
+            case HEALING -> Math.round(100 * HeroRules.points(of, Boon.MEND)) + "%";
             case SCOUTING -> String.valueOf((int) ScoutRules.further(level));
-            default -> Math.round(100 * HeroRules.points(of, HeroGift.DAMAGE)) + "%";
+            default -> Math.round(100 * HeroRules.points(of, Boon.DAMAGE)) + "%";
         };
     }
 
-    /** The pop-up: two talents, of which one can be had. */
+    /** The pop-up: two talents of which one can be had, or the last one. */
     private void choose(GuiGraphics g, int mx, int my) {
         Tidepool.Rect p = popup();
         T.panel(g, p);
-        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("hero.pick", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
-        List<HeroPerk> two = HeroPerk.pair(choosing, choosingAt);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr(Talent.offers(choosing, choosingAt).size() == 1 ? "hero.pick.last" : "hero.pick", name(choosing), choosingAt), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
+        List<Talent> two = Talent.offers(choosing, choosingAt);
         for (int i = 0; i < two.size(); i++) {
             Tidepool.Rect r = talent(i);
             int at = i;

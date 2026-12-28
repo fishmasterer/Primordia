@@ -4,7 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
@@ -35,6 +35,7 @@ import dev.primordia.neoforge.network.SkillPagePayload;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.core.stage.StageFlow;
 import dev.primordia.core.genome.Genome;
@@ -95,7 +96,7 @@ public final class HeroDesk {
                 yield true;
             }
             case PERK -> {
-                HeroPerk.byId(m.perk()).ifPresent(k -> Heroes.choose(p, m.id(), k));
+                Talent.byId(m.perk()).ifPresent(k -> Heroes.choose(p, m.id(), k));
                 yield true;
             }
             case DUTIES -> {
@@ -107,6 +108,11 @@ public final class HeroDesk {
                 yield false;
             }
             case SKILLS -> {
+                Net.send(p, skills(p));
+                yield false;
+            }
+            case TALENT -> {
+                Talent.byId(m.perk()).ifPresent(k -> { if (m.id().equals(p.getUUID())) Talents.choose(p, k); else Heroes.choose(p, m.id(), k); });
                 Net.send(p, skills(p));
                 yield false;
             }
@@ -165,7 +171,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), h.perks().stream().map(HeroPerk::id).toList(), outfit(c), KinStories.of(server, id).deeds()));
+                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds()));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();
@@ -173,7 +179,7 @@ public final class HeroDesk {
         String why = t == null ? "no_town" : c.isBaby() ? "young" : kin && member.get().newcomer() ? "newcomer"
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
         return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
-                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), List.of(), outfit(c), KinStories.of(server, id).deeds()));
+                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), outfit(c), KinStories.of(server, id).deeds()));
     }
 
     /** The skill page: the player's own sheet and those of their heroes, or nobody before there is a body to learn with. */
@@ -277,7 +283,7 @@ public final class HeroDesk {
             return;
         }
         Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", "", 0,
-                Heroes.cost(HeroRules.PAY), w.price(), w.knows(), SkillParts.fights(Optional.of(w.body()), PartDataLoader.INSTANCE), List.of(), outfit(null), List.of()));
+                Heroes.cost(HeroRules.PAY), w.price(), w.knows(), SkillParts.fights(Optional.of(w.body()), PartDataLoader.INSTANCE), outfit(null), List.of()));
     }
 
     /** Hires whoever waits: the town's fund pays, and they go with the player from then on. */

@@ -7,6 +7,7 @@ import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
@@ -21,6 +22,7 @@ import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Past;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.skill.SkillsData;
+import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.skill.Tracks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -287,5 +289,38 @@ public final class SkillGameTests {
         dev.primordia.neoforge.network.SkillPagePayload.STREAM_CODEC.encode(buf, page);
         helper.assertTrue(dev.primordia.neoforge.network.SkillPagePayload.STREAM_CODEC.decode(buf).equals(page) && buf.readableBytes() == 0, "It arrives whole");
         helper.succeed();
+    }
+
+    /** One of two is chosen for good, does its work in the world, and is saved. */
+    @GameTest(template = "floor", batch = "skill_talents", timeoutTicks = 100)
+    public static void aTalentIsChosenOnceAndDoesItsWork(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        TestPlayers.ready(p);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        Skills.set(p.server, p.getUUID(), Skill.BUILDING, 200);
+        Skills.set(p.server, p.getUUID(), Skill.HEALING, 100);
+        Forms.applyStats(p);
+        float health = p.getMaxHealth();
+        double far = p.blockInteractionRange();
+        helper.assertTrue(!Talents.choose(p, Talent.GOOD_HEALTH), "Not of a skill that isn't open yet");
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.TALENT, p.getUUID(), "high_scaffolds"));
+        helper.assertTrue(Skills.of(p.server, p.getUUID()).talents().isEmpty(), "Nor before its level");
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.TALENT, p.getUUID(), "long_arms"));
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.TALENT, p.getUUID(), "good_carpenters"));
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.TALENT, p.getUUID(), "sure_footing"));
+        helper.assertTrue(Skills.of(p.server, p.getUUID()).talents().equals(java.util.Set.of(Talent.LONG_ARMS, Talent.SURE_FOOTING)), "One of the two, for good: " + Skills.of(p.server, p.getUUID()).talents());
+        var fall = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 10, 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(fall);
+        helper.assertTrue(Math.abs(fall.getDamageMultiplier() - 0.75) < 1e-6, "A quarter off a fall: " + fall.getDamageMultiplier());
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, Stage.CIVILIZATION);
+        helper.assertTrue(Talents.choose(p, Talent.GOOD_HEALTH) && Math.abs(p.getMaxHealth() / health - 1.05) < 0.001, "A little more health: " + health + " to " + p.getMaxHealth());
+        helper.assertTrue(Talents.choose(p, Talent.QUICK_HEALER), "And it heals");
+        p.setHealth(1);
+        p.heal(10);
+        helper.assertTrue(Math.abs(p.getHealth() - 12.5) < 0.01, "15 in a hundred more of what heals: " + p.getHealth());
+        helper.assertTrue(SkillsData.of(p.server).equals(SkillsData.again(p.server)), "A save keeps them");
+        helper.succeedWhen(() -> helper.assertTrue(p.blockInteractionRange() == far + 0.5, "A longer reach: " + p.blockInteractionRange()));
     }
 }

@@ -15,6 +15,7 @@ import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.Primordia;
@@ -401,13 +402,18 @@ public final class SiegeCamp {
                 && Armies.number(level.getServer(), a) > 0 && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange()));
     }
 
+    /** The players of the besiegers' town who are in its camp. */
+    static List<ServerPlayer> besiegers(ServerLevel level, Sieges.Siege s) {
+        return level.players().stream().filter(p -> inCamp(s, p) && RivalCities.townOf(p.server, p.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).toList();
+    }
+
     /** How fast the camp works: by the besiegers' troops there who are fit, and its players. */
     static double pace(ServerLevel level, Sieges.Siege s) {
         MinecraftServer server = level.getServer();
         int troops = Armies.all(server).stream().filter(a -> a.town().equals(s.town) && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange()))
                 .flatMap(a -> Armies.units(server, a).stream()).mapToInt(Armies.Unit::fit).sum();
-        List<ServerPlayer> here = level.players().stream().filter(p -> inCamp(s, p) && RivalCities.townOf(server, p.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).toList();
-        return AssaultRules.pace(troops + here.size()) * (1 + SkillRules.engines(here.stream().mapToDouble(p -> PartySkills.best(p, Skill.BUILDING)).max().orElse(0)));
+        List<ServerPlayer> here = besiegers(level, s);
+        return AssaultRules.pace(troops + here.size()) * (1 + here.stream().mapToDouble(p -> SkillRules.engines(PartySkills.best(p, Skill.BUILDING)) + PartySkills.gift(p, Boon.ENGINES)).max().orElse(0));
     }
 
     /** Puts a plot's work in the place of what it was. */

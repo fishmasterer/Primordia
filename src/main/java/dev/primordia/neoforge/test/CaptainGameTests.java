@@ -9,7 +9,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -327,7 +327,7 @@ public final class CaptainGameTests {
         RivalArmies.Army raid = at.send(city, x + 8, z);
         helper.assertTrue(RivalArmies.number(server, raid.id()) >= 8, "Far too many for three");
         Hero mine = at.now();
-        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.sheet(), mine.fought(), mine.perks(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut()));
+        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.sheet(), mine.fought(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut()));
         helper.assertTrue(Captains.heads(server, p, at.town) == null, "They stay where they are");
         Captains.meets(server, p, at.town);
         helper.assertTrue(Armies.get(server, p.id()).equals(java.util.Optional.of(p)), "and nobody touches them");
@@ -431,7 +431,7 @@ public final class CaptainGameTests {
         var server = at.server();
         UUID town = at.town.id();
         Heroes.forTestsPut(server, at.now().withSkill(Skill.PROVIDING, 240));
-        helper.assertTrue(Heroes.choose(at.p, at.id(), HeroPerk.BOOKKEEPER), "One who keeps the books");
+        helper.assertTrue(Heroes.choose(at.p, at.id(), Talent.BOOKKEEPER), "One who keeps the books");
         RivalCity city = at.foes(30), free = at.foes(30);
         RivalCityData data = RivalCityData.get(server);
         for (RivalCity c : List.of(city, free)) data.addToAtlas(town, c.id());
