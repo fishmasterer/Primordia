@@ -47,6 +47,9 @@ final class ArmyWalk {
     private int unplanned;
     /** Whether even a short way is planned round what stands in it: Minecraft's own path finding gives up at a wide wall. */
     boolean round;
+    /** Looks in a row that found it standing with nowhere to walk to, and how many of them it takes until a short way of its own is planned as well. */
+    private int halts;
+    private static final int HALTS = 3;
     private static final int AGAIN = 20;
 
     /** How far from its leader a player's own looks for a street, how much nearer to them it has to be, and how often it looks whether it is on a roof. */
@@ -135,12 +138,14 @@ final class ArmyWalk {
             creature.getNavigation().stop();
             headway.reset();
             plan = null;
+            halts = 0;
             return false;
         }
+        if (halts < HALTS) halts = creature.getNavigation().isDone() ? halts + 1 : 0; // it stays with it until it is there
         // A long way is walked a stretch at a time, the next one planned before this one ends, and never down into a hole on the way.
         double stretch = Math.min(1, STRETCH / far);
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-        plan(l, to, stretch < 1 || round);
+        plan(l, to, stretch < 1 || round || halts >= HALTS);
         if (plan != null) {
             Footing.Spot next = plan.next(Grounds.of(l), creature.getX(), creature.getZ());
             x = next.x() + 0.5;
@@ -170,6 +175,7 @@ final class ArmyWalk {
         headway.reset();
         plan = null;
         unplanned = 0;
+        halts = 0;
         Armies.set(l, creature, on.below());
         for (CreatureEntity c : behind.get()) if (!c.isRemoved()) Armies.set(l, c, creature.blockPosition().below());
     }
