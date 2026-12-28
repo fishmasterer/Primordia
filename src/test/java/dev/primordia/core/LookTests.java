@@ -531,6 +531,33 @@ final class LookTests {
         var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
         List<OrientedBox> boxes = built.mesh(LookPreview.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE).boxes();
         check("a dressed redesigned body stays within 185 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 185);
+        // Legs grow out of the flank: on every home body the thigh starts inside the drawn hide, and front and hind thighs leave room between them.
+        for (String home : List.of("stalker", "newt", "glypto", "critter", "tallneck", "grazer", "runner", "brute")) {
+            Genome on = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(new Paint(0x8A6A48, 0xE0D0A8, 0x4A3428, "solid")), "primordia:kit_home_" + home, RealParts.PARTS);
+            CreatureRig legs = new CreatureRig(on, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(on, RealParts.PARTS, legs, RealParts.art());
+            var still = new CreatureRig.Motion(0, 0, 0, 0);
+            var mesh = look.mesh(RealParts.PARTS, legs, legs.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE);
+            double flank = 0;
+            for (OrientedBox b : mesh.boxes().subList(0, look.bodyBoxes())) for (int c = 0; c < 8; c++) flank = Math.max(flank, b.corner(c).x());
+            int thighs = 0, out = 0;
+            for (int i = 0; i < mesh.boxes().size(); i++) {
+                int owner = mesh.owners().get(i);
+                if (owner < 0 || !on.parts().get(owner).partId().contains(":leg_")) continue;
+                OrientedBox b = mesh.boxes().get(i);
+                thighs++;
+                if (Math.abs(b.center().x()) > flank + 0.06) out++;
+            }
+            var walk = legs.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT).legs();
+            var stand = legs.pose(still, CreatureRig.FLAT).legs();
+            double strideZ = 0, standZ = 0;
+            for (int i = 0; i < stand.size(); i++) {
+                strideZ += Math.abs(walk.get(i).foot().z() - walk.get(i).hip().z());
+                standZ += Math.abs(stand.get(i).foot().z() - stand.get(i).hip().z());
+            }
+            check("standing still, " + home + " has its feet under its hips, not in mid-step", standZ < 0.5 * strideZ);
+            check("legs grow out of the flank of " + home + ", not beside it (" + out + " of " + thighs + " pieces out)", thighs > 0 && out == 0);
+        }
         List<OrientedBox> far = dev.primordia.core.anim.MeshLod.withoutSmall(boxes);
         check("far away the smallest pieces drop (" + boxes.size() + " -> " + far.size() + ")", far.size() < boxes.size() * 0.9 && far.size() > boxes.size() / 2);
         check("far away the body kit stays", far.containsAll(boxes.subList(0, built.bodyBoxes())));

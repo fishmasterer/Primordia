@@ -81,7 +81,7 @@ public final class VoiceJobs {
         return out;
     }
 
-    /** A tavern keeper and a gang's leader have a page of their own, and speak for nobody. */
+    /** A tavern keeper, a gang's leader and a jailer have a page of their own, and speak for nobody. */
     private static boolean apart(List<String> trades, int i) {
         return FolkTalk.Folk.of(trades.get(i)).filter(FolkTalk.Folk::apart).isPresent();
     }
