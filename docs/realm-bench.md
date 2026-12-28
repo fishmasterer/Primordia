@@ -19,4 +19,5 @@ What keeps it cheap:
 
 `JAVA_TOOL_OPTIONS=-Dprimordia.realmBench=plan ./gradlew runServer` plans the conquest (`docs/conquest.md`) for two towns 20,000 blocks apart and
 opens the second, then stops. It needs `eula=true` in `run/eula.txt`, a normal `level-type` and `max-tick-time=-1` in `run/server.properties`,
-and a new world. Game tests are played in a flat world, where every spot is dry.
+and a new world. In a world with a town whose Civilization stage is over it opens the conquest for that town, and run again it says what still stands. `plan/30` then plays 30 days of it.
+Game tests are played in a flat world, where every spot is dry.

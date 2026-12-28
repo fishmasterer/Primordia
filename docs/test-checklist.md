@@ -82,6 +82,23 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 - [ ] Follow them for a while.
   - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
 
+### Conquer the world
+
+A town that has finished its Civilization stage opens a far map of about 46 cities and 64 castles under eight empires.
+
+**Set it up:** You lead a town whose Civilization stage is over, and stand at its Town Hall. Use a new world: the far map stays in it for good.
+
+- [ ] Use the Hall, press Your town, then Towns. Press Conquer the world.
+  - **Should happen:** Chat says your people are looking for land. The button now says how many cities and castles they have found.
+- [ ] Wait about two minutes, then press Stop looking.
+  - **Should happen:** Chat says there is land for the conquest, with the numbers.
+- [ ] On the Towns page press Open the conquest, twice.
+  - **Should happen:** Chat says your town has opened the conquest, with its cities, castles and eight empires.
+- [ ] Open the Atlas.
+  - **Should happen:** Many rumoured cities lie far outside the ones you know.
+- [ ] Press Go to one of them, and wait a little.
+  - **Should happen:** A city of an empire is built, with its walls.
+
 ### Your town at war with a rival
 
 Your town is a side in the rivals' wars: its leader declares war and makes peace at a chief's, and rivals may declare war on it.
