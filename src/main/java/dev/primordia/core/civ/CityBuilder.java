@@ -119,6 +119,23 @@ public final class CityBuilder {
 
     /** The whole city, with what its holder has had put in some of its wards. */
     public static Plan build(CityKit k, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
+        Plan p = untidy(k, size, seed, placed);
+        // The feet of the Builder's inner wall stood across the lane behind it, and shut the corner houses in.
+        if (k.look() == CityKit.Look.BUILDER && size != CitySize.VILLAGE && size != CitySize.CASTLE)
+            ring(INNER_RING + 2, (x, z) -> {
+                for (int y = 1; y <= 3; y++) if (innerFoot(k.look(), x, y, z) && p.get(x, y, z) != null) p.set(x, y, z, "air");
+            });
+        PlanTidy.tidy(p, k, (x, z) -> true);
+        return p;
+    }
+
+    /** Whether a spot is where a foot of the Builder's inner wall would stand. */
+    static boolean innerFoot(CityKit.Look look, int x, int y, int z) {
+        return look == CityKit.Look.BUILDER && Math.max(Math.abs(x), Math.abs(z)) == INNER_RING + 2 && Math.min(Math.abs(x), Math.abs(z)) > 6 && y >= 1 && y <= 3;
+    }
+
+    /** As it was built before {@link PlanTidy}, faults and all: only for mending the cities that stand. */
+    public static Plan untidy(CityKit k, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
         int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : size == CitySize.CASTLE ? CastlePlan.HALF : WALLED_HALF;
         Plan p = new Plan(half);
         if (size == CitySize.CASTLE) {
@@ -841,12 +858,20 @@ public final class CityBuilder {
                 for (int[] e : new int[][] {{0, 4}, {len - 5, len - 1}}) {
                     int a = e[0], c = e[1];
                     for (int[] xz : new int[][] {{a, 0}, {c, 0}, {a, 4}, {c, 4}}) for (int y = 1; y <= 8; y++) b.set(xz[0], y, xz[1], k.post() + "[axis=y]");
-                    b.fill(a, 5, 0, c, 5, 4, k.wood() + "_slab[type=top]");
+                    for (int x = a; x <= c; x++) for (int z = 0; z <= 4; z++) {
+                        boolean corner = (x == a || x == c) && (z == 0 || z == 4);
+                        if (!corner && !"ladder".equals(PlanTidy.id(b.get(x, 5, z)))) b.set(x, 5, z, k.wood() + "_slab[type=top]");
+                    }
                     for (int x = a; x <= c; x++)
                         for (int z = 0; z <= 4; z++)
                             if ((x == a || x == c || z == 0 || z == 4) && b.empty(x, 6, z)) b.set(x, 6, z, k.fence());
                     b.hip(a - 1, c + 1, -1, 5, 9, null);
-                    b.set(a + 1, 6, 1, martial ? "campfire" : "lantern");
+                    b.set(a == 0 ? a + 1 : c - 1, 6, 3, martial ? "campfire" : "lantern");
+                    // Up the post nearest the town, onto the walk behind the logs and on to the platform. The other side has its own beside it.
+                    int in = a == 0 ? c : a, next = a == 0 ? c + 1 : a - 1;
+                    for (int y = 1; y <= 5; y++) b.set(in, y, 1, "ladder[facing=south]");
+                    b.set(in, 6, 1, "air");
+                    b.set(next, 3, 1, k.wood() + "_slab[type=top]");
                 }
             for (int x : new int[] {g0, g0 + 1, g1 - 1, g1})
                 for (int z = 1; z <= 4; z++)

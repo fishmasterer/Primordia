@@ -780,7 +780,7 @@ public final class CityWards {
                 boolean inner = (x == 3 || x == 10) && z >= 3 && z <= 10 || (z == 3 || z == 10) && x >= 3 && x <= 10;
                 if (outer) {
                     for (int y = 1; y < 5; y++) b.set(x, y, z, y > 1 ? k.wall() : k.ground());
-                    if ((x % 3 == 1 || z % 3 == 1) && !((x == 0 || x == 13) && (z == 0 || z == 13))) b.set(x, 2, z, "glass_pane");
+                    if ((x == 0 || x == 13 ? z : x) % 3 == 1 && !((x == 0 || x == 13) && (z == 0 || z == 13))) b.set(x, 2, z, "glass_pane");
                 } else for (int y = 1; y < 5; y++) b.set(x, y, z, "air");
                 if (inner && (x + z) % 2 == 0)
                     for (int y = 1; y < 4; y++) b.set(x, y, z, is(k, CityKit.Look.DEVOUT) ? "quartz_pillar" : k.post());
@@ -800,13 +800,14 @@ public final class CityWards {
         b.set(9, 1, 4, k.flowers().get(0));
         for (int z : new int[] {1, 4, 7, 10}) {
             b.bed(1, 1, z, "west");
-            b.set(12, 1, z, "bookshelf");
-            b.set(12, 2, z, "bookshelf");
+            if (z == 1) continue;
+            b.set(12, 1, z, "lectern[facing=west]"); // by the windows, for the light
+            b.set(11, 1, z, hi + "_carpet");
         }
         for (int z : new int[] {2, 5, 8, 11}) {
             b.set(1, 1, z, z % 2 == 1 ? "chest[facing=east]" : "barrel[facing=up]");
-            b.set(12, 1, z, "lectern[facing=west]");
-            b.set(11, 1, z, hi + "_carpet");
+            b.set(12, 1, z, "bookshelf");
+            b.set(12, 2, z, "bookshelf");
         }
         for (int x : new int[] {4, 5, 7, 8}) {
             b.set(x, 1, 1, "spruce_slab[type=top]");
