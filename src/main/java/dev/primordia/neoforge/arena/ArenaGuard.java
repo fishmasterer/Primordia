@@ -36,6 +36,7 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -96,6 +97,17 @@ public final class ArenaGuard {
                 FieldGuard.dropped(arena, item);
             } else if (e.loadedFromDisk() || it instanceof ExperienceOrb
                     || !arena.placing() && (it instanceof Mob && (it instanceof CreatureEntity || !(it instanceof TamableAnimal)) || it instanceof FallingBlockEntity || it instanceof VehicleEntity)) e.setCanceled(true);
+        });
+
+        game.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.EntityInteract e) -> {
+            if (!(e.getTarget() instanceof CreatureEntity c) || !(e.getEntity() instanceof ServerPlayer p) || !c.arenaCopy()) return;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            c.tendCopy(p, e.getHand());
+        });
+        // Nobody dies there, so nothing is spent on not dying.
+        game.addListener((LivingUseTotemEvent e) -> {
+            if (ArenaLevel.is(e.getEntity().level())) e.setCanceled(true);
         });
 
         // The ground can't change (ArenaLevel). These keep what is held from being used up on it, and tell the arena's things.

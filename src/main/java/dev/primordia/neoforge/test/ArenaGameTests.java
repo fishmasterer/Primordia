@@ -217,6 +217,24 @@ public final class ArenaGameTests {
                     helper.assertTrue(arena.packs().size() == 2 && !pets[2].away(), "Each of two brings two companions at most: " + arena.packs().size());
                     for (ServerPlayer p : List.of(a, b)) p.hasChangedDimension();
                     CreatureEntity out = copy(arena, pets[0]);
+                    out.bags.addItem(new ItemStack(Items.CHEST));
+                    for (var tool : List.of(Items.SHEARS, Items.BRUSH, Items.NAME_TAG, Items.LEAD, Items.GOLDEN_CARROT)) {
+                        a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(tool));
+                        a.setShiftKeyDown(tool == Items.GOLDEN_CARROT);
+                        a.interactOn(out, net.minecraft.world.InteractionHand.MAIN_HAND);
+                        helper.assertTrue(a.getMainHandItem().is(tool) && a.getMainHandItem().getCount() == 1 && a.getInventory().countItem(tool) == 1, "A copy takes and gives nothing for good: " + tool);
+                    }
+                    a.setShiftKeyDown(false);
+                    helper.assertTrue(!out.isLeashed() && a.getInventory().countItem(Items.CHEST) == 0, "nor is it led, or stripped of its bags");
+                    a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF, 2));
+                    out.setHealth(2);
+                    a.interactOn(out, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    boolean eats = out.getHealth() > 2;
+                    a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, 2));
+                    a.interactOn(out, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    helper.assertTrue(eats || out.getHealth() > 2, "but food still heals it");
+                    a.getInventory().clearContent();
+                    out.bags.clearContent();
                     out.hurt(out.damageSources().genericKill(), Float.MAX_VALUE);
                     helper.assertTrue(out.isRemoved() && pets[0].isAlive(), "A companion that falls for good is only out of the fight");
                     a.invulnerableTime = b.invulnerableTime = 0;

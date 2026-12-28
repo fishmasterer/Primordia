@@ -33,7 +33,7 @@ public final class ArenaPacks {
     private ArenaPacks() {}
 
     /** What the one that fought brings back. */
-    private record Back(float health, long bond) {}
+    private record Back(float health, long[] bond) {}
 
     private static final class State {
         /** The companions another stands in for now. */
@@ -94,7 +94,7 @@ public final class ArenaPacks {
     /** One lay downed too long, or something made an end of it: it is out of the fight, and the real one comes to at home. */
     public static void fell(CreatureEntity copy) {
         if (copy.isRemoved()) return;
-        state.get().back.put(copy.knownAs(), new Back(ArenaRules.FELL, copy.bond.saveTimes()[0]));
+        state.get().back.put(copy.knownAs(), new Back(ArenaRules.FELL, copy.bond.saveTimes()));
         if (copy.getOwner() instanceof ServerPlayer p) {
             takeThings(p, copy);
             Notify.bar(p, Notify.Tone.NOTE, "progress.arena.companion_fell", copy.getName().getString());
@@ -114,7 +114,7 @@ public final class ArenaPacks {
         for (CreatureEntity copy : here(p, arena)) {
             takeThings(p, copy);
             float health = copy.isDowned() ? ArenaRules.FELL : copy.getHealth() / Math.max(1, copy.getMaxHealth());
-            s.back.put(copy.knownAs(), new Back(health, copy.bond.saveTimes()[0]));
+            s.back.put(copy.knownAs(), new Back(health, copy.bond.saveTimes()));
             copy.ejectPassengers();
             copy.discard();
         }
