@@ -1,0 +1,268 @@
+{
+    DataVersion: 3,
+    Looks: [
+        {
+            author: "04b3ae5c-3eaa-46dc-875f-03bd0d94b35c",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "4a13b65a-c3f1-42f9-80b7-5509f98f1d97",
+            name: "test-mock-player",
+            paint: {
+                accent: "#6DDF73",
+                base: "#B0B864",
+                detail: "#2D2F1C",
+                pattern: "belly"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 1.0374485834288618d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.9900846173062909d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 36.011109820201476d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.9514146978135338d,
+                    seg: 0.9196602750459858d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 1.1732071618360322d,
+                segments: [
+                    {
+                        radius: 0.101d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.176d,
+                        t: 0.3333333333333333d
+                    },
+                    {
+                        radius: 0.162d,
+                        t: 0.6666666666666666d
+                    },
+                    {
+                        radius: 0.159d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8441122822830515d,
+                head_tall: 0.8527995035819794d,
+                head_wide: 1.0535619508231673d
+            },
+            format: 1,
+            id: "ec0afe1b-5312-9741-8dc7-a3cfe64756af",
+            name: "Sholop",
+            paint: {
+                accent: "#8AA06A",
+                base: "#24402E",
+                detail: "#12241A",
+                pattern: "calm"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.9491714873321447d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.3064024958074676d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8193409900189897d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.425332149941146d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.9249060854853157d,
+                    seg: 0.5d,
+                    shape: {
+                        length: 1.3406766583759133d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.897984400925537d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 0.9817707739790871d,
+                        width: 0.9600253642715425d
+                    }
+                },
+                {
+                    angle: 322.192962672303d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.2204150264138147d,
+                    seg: 0.92d
+                },
+                {
+                    part: "primordia:head_dome",
+                    scale: 0.9460628248400871d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:antennae",
+                    scale: 0.912029010946664d,
+                    seg: 0.93d
+                },
+                {
+                    part: "primordia:kit_home_skitter",
+                    scale: 1.1598893513063377d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.7886898462399853d
+                    }
+                },
+                {
+                    part: "primordia:detail_crest",
+                    seg: 0.9d
+                }
+            ],
+            spine: {
+                length: 1.2758782864369715d,
+                segments: [
+                    {
+                        pitch: -11.001998777660102d,
+                        radius: 0.2789302310899573d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 1.0698211768930896d,
+                        radius: 0.34762132257213285d,
+                        t: 0.25d
+                    },
+                    {
+                        pitch: -0.9355219451501515d,
+                        radius: 0.2531531890863492d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 1.369647301057892d,
+                        radius: 0.18313345522909474d,
+                        t: 0.75d
+                    },
+                    {
+                        pitch: 6.80531508758478d,
+                        radius: 0.19934146494366678d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 6.80531508758478d,
+                        radius: 0.22450050081545078d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        }
+    ],
+    Towns: [
+        {
+            Captives: [
+                {
+                    Home: "city/e41aa16a-e7ef-85d1-41c0-47614296163e",
+                    Hurt: [L;],
+                    Id: [I; 810437357, -1168292085, -1530216826, 1540672413],
+                    Rank: "LEVY",
+                    Size: 4,
+                    Species: [I; -334823909, 1393727297, -1916296241, -431532369],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Gone: [],
+            Hungry: 0,
+            Spirit: 0,
+            Stacks: [
+                {
+                    Home: "settlement/3d440604-49a3-46e3-93fd-87ae96a37668",
+                    Hurt: [L;],
+                    Id: [I; 789031608, 912870497, -1593174949, 37759944],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 1242805850, -1007598855, -2135468791, -108061289],
+                    Troop: "meadow_levy",
+                    Unpaid: 0,
+                    Xp: 1200
+                },
+                {
+                    Home: "settlement/3d440604-49a3-46e3-93fd-87ae96a37668",
+                    Hurt: [L;],
+                    Id: [I; 1194360135, -1748152592, -1965375079, 1291454871],
+                    Rank: "GUARD",
+                    Size: 2,
+                    Species: [I; 1242805850, -1007598855, -2135468791, -108061289],
+                    Troop: "domehead",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "settlement/3d440604-49a3-46e3-93fd-87ae96a37668",
+                    Hurt: [L;],
+                    Id: [I; -1754126311, 399785993, -1663118554, 754225405],
+                    Rank: "GUARD",
+                    Size: 2,
+                    Species: [I; 1242805850, -1007598855, -2135468791, -108061289],
+                    Troop: "grasper",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Town: [I; 1027868164, 1235437283, -1812101202, -1767672216]
+        }
+    ]
+}

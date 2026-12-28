@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        15108f96-3c96-4758-8b5e-7561bc793574: {
+            Next: 0L,
+            Open: {
+                Prize: "knuckle_shot.107/ring_muzzle.102/slim_barrel.101/round_sac.100",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 1,
+                        Name: "Brugiath",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 2,
+                        Name: "Vila",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 2,
+                        Name: "Chairal",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 1,
+                        Name: "Liath",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 4,
+                        Name: "Daizeeth",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Zeek",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Re",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    }
+                ],
+                Seed: -8349096684636292946L
+            }
+        }
+    }
+}

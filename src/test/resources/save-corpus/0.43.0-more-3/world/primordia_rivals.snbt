@@ -1,0 +1,41 @@
+{
+    DataVersion: 5,
+    LastRaid: {},
+    LastThief: {},
+    Owed: [],
+    Rivals: [
+        {
+            Camp: [I; -7697506, 2, 7758797],
+            ChiefDownUntil: 0L,
+            Colour: 10703914,
+            Diet: "HERBIVORE",
+            Dim: "minecraft:overworld",
+            Dwelling: "underground",
+            Food: 40,
+            Goodwill: 0,
+            Id: [I; 0, 5, 387276959, 2096007246],
+            Index: 0,
+            Members: 6,
+            Name: "Gorolrax Tribe",
+            Raid: [I; 0, 0],
+            Seed: 5L,
+            Size: 6,
+            Species: [I; 1026910124, 239541098, 1519120672, 614916882],
+            Totem: 1b,
+            Trade: {
+                Deal: 0,
+                DealDay: -1L,
+                Deliveries: 0,
+                LastDay: -1L,
+                LastTick: -9223372036854775808L,
+                Missed: 0,
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 0, 0, 0, 0]
+        }
+    ],
+    SpoilsOwed: [],
+    Version: 1
+}

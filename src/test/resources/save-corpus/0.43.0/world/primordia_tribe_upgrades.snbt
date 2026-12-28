@@ -1,0 +1,17 @@
+{
+    DataVersion: 1,
+    Tribes: [
+        {
+            KinTier: 1,
+            Mastery: {
+                builder: 1,
+                gatherer: 1,
+                guard: 1,
+                healer: 1,
+                hunter: 2,
+                trader: 1
+            },
+            Tribe: [I; 101261716, 601311046, -1796860208, -2015531878]
+        }
+    ]
+}

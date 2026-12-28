@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    Finished: {
+        7020d6ce-99a4-46c7-a925-3b1020d3d8a2: {
+            "primordia:lost_pilgrim": {
+                Day: 3L,
+                Times: 1
+            }
+        },
+        c1b3b810-5a69-4f2e-a821-769f768df2cc: {
+            "primordia:lost_pilgrim": {
+                Day: 3L,
+                Times: 1
+            }
+        }
+    },
+    Ground: {},
+    Runs: {},
+    Serial: 1
+}

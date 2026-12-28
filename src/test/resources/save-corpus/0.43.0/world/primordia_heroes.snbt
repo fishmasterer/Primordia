@@ -1,0 +1,192 @@
+{
+    DataVersion: 4,
+    Begun: [
+        [I; 78884444, 1051346652, -2023816259, 227849052],
+        [I; 405257824, 1939425589, -1462915439, -496668165]
+    ],
+    Heroes: [
+        {
+            Id: [I; -1103760062, 270290364, -1816319147, -1440375192],
+            Kind: "COMPANION",
+            Name: "Drialan",
+            Owner: [I; 405257824, 1939425589, -1462915439, -496668165],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 31.0d
+                },
+                Skills: {
+                    scouting: 4.06625d
+                },
+                Today: {
+                    Day: 0L,
+                    Learnt: {
+                        scouting: 31
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -1613540780, -301710970, -1940532221, -1431806857],
+            Kind: "COMPANION",
+            Name: "Risoon",
+            Owner: [I; 78884444, 1051346652, -2023816259, 227849052],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 3
+                    },
+                    Focus: {
+                        befriending: 1,
+                        building: 3,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        looting: 1,
+                        providing: 1,
+                        scouting: 1,
+                        tactics: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 3004.0d
+                },
+                Skills: {
+                    building: 55.81014150943396d,
+                    leading: 150.0d,
+                    scouting: 0.84d
+                },
+                Today: {
+                    Day: 1L,
+                    Learnt: {
+                        building: 3000,
+                        scouting: 4
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 1231368009, -1961015412, -1217154171, -1179587944],
+            Kind: "COMPANION",
+            Name: "Ban",
+            Owner: [I; 78884444, 1051346652, -2023816259, 227849052],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 3
+                    },
+                    Focus: {
+                        befriending: 1,
+                        building: 3,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        looting: 1,
+                        providing: 1,
+                        scouting: 1,
+                        tactics: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 3005.0d
+                },
+                Skills: {
+                    building: 55.81014150943396d,
+                    scouting: 1.4634146341463414d
+                },
+                Today: {
+                    Day: 1L,
+                    Learnt: {
+                        building: 3000,
+                        scouting: 5
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 728228391, -1888793697, -2051306215, 1267939998],
+            Kind: "COMPANION",
+            Name: "Yoteex",
+            Owner: [I; 78884444, 1051346652, -2023816259, 227849052],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 3
+                    },
+                    Focus: {
+                        befriending: 1,
+                        building: 3,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        looting: 1,
+                        providing: 1,
+                        scouting: 1,
+                        tactics: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 3003.0d
+                },
+                Skills: {
+                    building: 55.81014150943396d,
+                    scouting: 0.8633333333333334d
+                },
+                Today: {
+                    Day: 1L,
+                    Learnt: {
+                        building: 3000,
+                        scouting: 3
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}
