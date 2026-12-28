@@ -7,6 +7,34 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.44.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### A robbers' hideout
+
+Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
+
+**Set it up:** Your party of 16 stands out in the open near your town, and a hideout with 4 stolen crates is 25 blocks away.
+
+- [ ] Walk up to the fire.
+  - **Should happen:** Three tents, a fire with logs, two barrels and four robbers. The one with a flag is their chief.
+- [ ] Right-click the chief.
+  - **Should happen:** The talk says how many they are, that 4 crates lie there, and that only your best 10 go in.
+- [ ] Choose Attack and fight until few are left.
+  - **Should happen:** Your ten fight beside you. The chief comes out last with three others, and all of them stop.
+- [ ] Choose Fight the chief alone, and win.
+  - **Should happen:** The offer shows both healths. Nobody else strikes or is hurt. When the chief falls the others give up.
+- [ ] Look at the fire and read the chat.
+  - **Should happen:** The camp is gone, 64 leather lies there, and the chat names the chest's money and two glad cities.
+
 ## 0.43.0
 
 ### Every time

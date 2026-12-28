@@ -172,6 +172,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
 | Rulers (in the Journal) | The pages of the civilizations, rulers and lords a town has met (`docs/leaders.md`) | encyclopedia, realms |
 | Robbers | A band that waits by a road for traders nobody guards | brigands, looters, outlaws |
+| Hideout | The robbers' camp by a road, where they keep what they steal until somebody clears it out | lair, den (that is a hut), bandit camp |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
 | Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |

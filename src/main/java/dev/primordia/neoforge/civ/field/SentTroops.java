@@ -1,11 +1,14 @@
 package dev.primordia.neoforge.civ.field;
 
 import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.civ.war.Captured;
+import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -39,10 +42,12 @@ public final class SentTroops {
 
     private static boolean fight(ServerPlayer p, FieldForce own, FieldForce foes, double luck) {
         MinecraftServer server = p.server;
-        double ours = strength(server, own);
-        UnseenFight f = UnseenFight.of(ours, strength(server, foes), own.count(), foes.count(), luck);
+        UnseenFight f = UnseenFight.of(strength(server, own), strength(server, foes), own.count(), foes.count(), luck);
         // What they learn goes by who set out, so before anybody falls.
-        if (own.ledger() instanceof FieldLedger.Own) for (Party a : parties(own)) Captains.lesson(server, a, foes.count(), ours <= 0 ? 0 : Captains.unseen(server, a) / ours);
+        if (own.ledger() instanceof FieldLedger.Own) {
+            double all = parties(own).stream().mapToDouble(a -> Captains.unseen(server, a)).sum();
+            for (Party a : parties(own)) Captains.lesson(server, a, foes.count(), all <= 0 ? 0 : Captains.unseen(server, a) / all);
+        }
         Random r = new Random(server.overworld().getRandom().nextLong());
         fall(server, own, f.own(), r);
         Fallen theirs = fall(server, foes, f.foes(), r);
@@ -63,8 +68,20 @@ public final class SentTroops {
 
     /** What a side is worth where nobody sees it: a player's by all that counts for a captain's party, anybody else's by their troops and bodies. */
     public static double strength(MinecraftServer server, FieldForce f) {
-        if (f.ledger() instanceof FieldLedger.Own) return parties(f).stream().mapToDouble(a -> Captains.unseen(server, a)).sum();
+        if (f.ledger() instanceof FieldLedger.Own) return parties(f).stream().mapToDouble(a -> Captains.unseen(server, a) * part(f, a, Garrisons.day(server, a.town()))).sum();
         return f.strength() * Meetings.worth(f.body());
+    }
+
+    /** How much of a party's strength goes to this fight, 0 to 1: only a few of it may (a hideout). */
+    private static double part(FieldForce f, Party a, long day) {
+        double all = 0, there = 0;
+        for (Squad s : a.roster().stacks()) {
+            double worth = SquadRules.strength(s, day);
+            int go = f.units().stream().filter(u -> s.id().equals(u.squad())).mapToInt(FieldForce.Unit::count).sum();
+            all += worth;
+            if (go > 0) there += worth * Math.min(1, go / (double) Math.max(1, s.fit(day)));
+        }
+        return all <= 0 ? 0 : there / all;
     }
 
     /** Those of a side who fell, and of them the knocked out. */

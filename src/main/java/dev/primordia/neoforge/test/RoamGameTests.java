@@ -5,6 +5,8 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.roam.Hideout;
+import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
@@ -24,6 +26,7 @@ import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
@@ -207,6 +210,34 @@ public final class RoamGameTests {
             helper.assertTrue(!at.out(band), "Caught or away, they are gone");
             helper.assertTrue(at.get(lord).purpose().goal() != Goal.HUNT, "And the lord has something else to do: " + at.get(lord).purpose());
         } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** What a band takes goes to its hideout, which stays when the band is gone, is kept in the save, and is left after some days. */
+    @GameTest(template = "floor", batch = "roam_hideout")
+    public static void robbersBringHomeWhatTheyTake(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 14);
+        Hideout h = null;
+        try {
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z());
+            h = Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), band);
+            UUID id = h.id();
+            helper.assertTrue(Hideouts.forTestsSettle(at.server, at.b.id(), at.a.id(), band).id().equals(id), "One hideout for a road, whichever way");
+            helper.assertTrue(h.roster().size() == HideoutRules.guards(at.a.level()) + 1 && Hideouts.band(at.server, h).isPresent(), "Some stay at home with their chief: " + h.roster().size());
+            Roamers.forTestsPut(at.server, band.with(java.util.Optional.of(new Roamer.Loot(at.a.id(), at.b.id(), LEATHER, 4))));
+            ticks(at, 1);
+            helper.assertTrue(!at.out(band) && Hideouts.get(at.server, id).orElseThrow().stash().equals(Map.of(LEATHER, 4)), "Home with it, and it is kept");
+            helper.assertTrue(Hideouts.spot(p, h) && !Hideouts.spot(p, Hideouts.get(at.server, id).orElseThrow()), "Spotted once");
+            helper.assertTrue(Hideouts.forTestsReadsBack(at.server), "It is in the save as it is");
+            Hideouts.forTestsDawn(at.server, h.until());
+            helper.assertTrue(Hideouts.get(at.server, id).isPresent(), "Lived in to its last day");
+            Hideouts.forTestsDawn(at.server, h.until() + 1);
+            helper.assertTrue(Hideouts.get(at.server, id).isEmpty() && Hideouts.forTestsOpen(at.server, at.a.id(), at.b.id(), 99), "Then left, and robbers may come again");
+        } finally {
+            if (h != null) Hideouts.forTestsForget(at.server, h.id());
             at.leave();
         }
         helper.succeed();
