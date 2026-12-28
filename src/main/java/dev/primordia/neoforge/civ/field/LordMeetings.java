@@ -813,7 +813,27 @@ public final class LordMeetings {
         @Override
         public String goods(MinecraftServer server) {
             if (Roamers.get(server, party).filter(Roamer::band).isPresent()) return Roamers.get(server, party).flatMap(Roamer::loot).map(Roamer.Loot::item).orElse(""); // what they carried off, if anything
-            return RivalCityData.get(server).get(city).map(RivalCity::speciality).orElse("");
+            // What a lord carries most of, if he carries anything: that is what lies on the field. Otherwise what his city is known for.
+            Map<String, Integer> packed = new HashMap<>();
+            for (UUID id : had.keySet()) Roamers.get(server, id).filter(Roamer::lord).ifPresent(r -> r.pack().crates().forEach((k, n) -> packed.merge(k, n, Integer::sum)));
+            return packed.entrySet().stream().max(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey())).map(Map.Entry::getKey)
+                    .orElseGet(() -> RivalCityData.get(server).get(city).map(RivalCity::speciality).orElse(""));
+        }
+
+        /** A beaten lord's money, his goods, and those he held: the winner's, as a lord who beats another has them. */
+        @Override
+        public Carried carried(MinecraftServer server, boolean goods) {
+            int money = 0;
+            Map<String, Integer> items = new java.util.TreeMap<>();
+            List<Squad> freed = new ArrayList<>();
+            for (UUID id : had.keySet()) {
+                if (Roamers.get(server, id).filter(Roamer::lord).isEmpty()) continue;
+                dev.primordia.core.civ.roam.Pack took = Roamers.plundered(server, id, goods);
+                money += took.money();
+                took.crates().forEach((k, n) -> items.merge(k, n * dev.primordia.core.civ.rival.TradeRoute.CRATE, Integer::sum));
+                freed.addAll(took.captives().stacks());
+            }
+            return new Carried(money, items, freed);
         }
 
         @Override

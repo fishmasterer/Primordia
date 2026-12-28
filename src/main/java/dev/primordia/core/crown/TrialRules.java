@@ -39,6 +39,11 @@ public final class TrialRules {
     /** A bout is over after this long, even if it has not made all its attacks. The row after it is then worth less, but at least {@link #UNTESTED}. */
     public static final int BOUT_MOST = 20 * 20;
     public static final double UNTESTED = 0.25;
+    /** With no attack at all by now somebody hides from it. They are told so this often, and the bout goes on until they come out. */
+    public static final int HIDDEN = 8 * 20;
+
+    /** Whether a bout is over after so many ticks and attacks. One without any never is: nobody wins its trust by hiding. */
+    public static boolean over(int ticks, int made, int attacks) { return made >= attacks || made > 0 && ticks >= BOUT_MOST; }
     /** It turns to them for at least the first of these before it shows a mood, and comes nearer for at most the second. */
     public static final int TURN = 20, TURN_MOST = 100;
     /** Between two moods of a row. */

@@ -165,7 +165,8 @@ public final class Trial {
             seen = brain.made();
             if (brain.lastWhy() != BossMoves.Why.PHASE) attacks++;
         }
-        boolean over = attacks >= rules.attacks() || ticks >= TrialRules.BOUT_MOST;
+        boolean over = TrialRules.over(ticks, attacks, rules.attacks());
+        if (attacks == 0 && ticks % TrialRules.HIDDEN == 0) Notify.bar(p, Notify.Tone.HINT, "progress.arena.trial.hidden");
         if (over && !apex.midMove()) {
             to(Part.TURN);
             quiet(apex);
@@ -345,4 +346,10 @@ public final class Trial {
 
     /** For tests: the pause between two moods is over. */
     public void forTestsNext() { ask(apex(), tested()); }
+
+    /** For tests: this bout has gone on for so long. */
+    public void forTestsBout(int ticks) {
+        this.ticks = ticks;
+        tick();
+    }
 }
