@@ -107,8 +107,8 @@ public final class CrownTests {
             CreatureRig rig = new CreatureRig(body, CoreTests.PARTS);
             var pose = rig.pose(0, CreatureRig.FLAT);
             var head = pose.spine().get(pose.spine().size() - 1);
-            for (Style s : java.util.List.of(Style.KINDRED, Style.ADAPTIVE, Style.HUNTER)) {
-                var made = CrownMesh.boxes(s, rig, pose, java.util.List.of(), 0);
+            for (Style s : java.util.Arrays.asList(Style.KINDRED, Style.ADAPTIVE, Style.HUNTER, null)) {
+                var made = s == null ? CrownMesh.world(rig, pose, java.util.List.of(), 0) : CrownMesh.boxes(s, rig, pose, java.util.List.of(), 0);
                 check(made.size() >= 12 && made.stream().allMatch(p -> p.box().hx() > 0 && p.box().hy() > 0 && p.box().hz() > 0 && p.box().center().y() > head.y()
                         && p.box().center().distanceTo(head) < 0.6 + 4 * body.maxRadius()), s + " sits on the head of a body " + body.spineLength() + " long");
             }

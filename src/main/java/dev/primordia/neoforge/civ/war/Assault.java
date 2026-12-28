@@ -81,6 +81,33 @@ final class Assault {
     /** Who stood on each side at the last look, those who wait counted (for the bar). */
     int ours, theirs;
 
+    /** Ticks until the horn, while both sides take their places; 0 once it has sounded. */
+    private int horn;
+    /** How long they may form up, and how near the walls somebody has the fight begin at once. */
+    static final int FORMS = 60 * SiegeRules.SECOND;
+    private static final double AT_THE_WALL = 12;
+
+    /** Both sides take their places first, and nobody shoots until the horn. */
+    void form() {
+        horn = FORMS;
+    }
+
+    boolean forming() {
+        return horn > 0;
+    }
+
+    int horn() {
+        return horn / SiegeRules.SECOND;
+    }
+
+    /** The horn: it begins. */
+    void sound(ServerLevel level, Sieges.Geo g, List<? extends LivingEntity> near) {
+        if (horn <= 0) return;
+        horn = 0;
+        quiet = 0;
+        for (LivingEntity e : near) if (e instanceof ServerPlayer p) level.playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 4, 1);
+    }
+
     boolean inHall() {
         return hall >= 0;
     }
@@ -118,6 +145,15 @@ final class Assault {
         boolean players = attackers.stream().anyMatch(ServerPlayer.class::isInstance);
         away = players || level.players().stream().anyMatch(p -> SiegeCamp.inCamp(s, p) && dev.primordia.neoforge.civ.rival.RivalCities.members(server, t).contains(p.getUUID())) ? 0 : away + SiegeRules.SECOND;
         quiet += SiegeRules.SECOND;
+        if (horn > 0) {
+            quiet = 0;
+            horn -= SiegeRules.SECOND;
+            boolean near = attackers.stream().anyMatch(a -> g.out(a.getX() - g.x() - 0.5, a.getZ() - g.z() - 0.5) < AT_THE_WALL);
+            if (horn <= 0 || near || g.walled() && n.stormers.count() + n.stormers.waiting(level) == 0 && n.spawned) {
+                horn = 1;
+                sound(level, g, attackers);
+            }
+        }
         Ways ways = Ways.of(level, s, g, n, now);
         n.stormers.muster(level, t, attackers);
         if (retreating >= 0) n.stormers.runAll();
@@ -136,6 +172,7 @@ final class Assault {
             feel(level, s, g, n);
             seek(level, g, n, attackers, now);
         }
+        n.stormers.report(level, nerves, n.stormers.standing() + n.stormers.waiting(level), CityGuards.fighting(level, n).size() + n.reserves.left(), horn());
     }
 
     private void begin(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Night n, int people) {
@@ -161,10 +198,6 @@ final class Assault {
             if (e.isDowned() || running.containsKey(id)) continue;
             if (known.add(id)) {
                 Squad who = n.who.get(id);
-                if (CityGuards.isRelief(e)) {
-                    nerves.more(false, 1);
-                    all++;
-                }
                 nerves.join(id, false, who == null ? CityGuards.isMilitia(e) ? 0 : 1 : who.rank().tier(), false, morale);
             }
             nerves.at(id, CityGuards.placeOf(n, e), e.getX(), e.getY(), e.getZ());
@@ -221,7 +254,7 @@ final class Assault {
         known.remove(e.getUUID());
         hunts.remove(e.getUUID());
         if (nerves != null) nerves.left(e.getUUID());
-        boolean soldier = !CityGuards.isMilitia(e) && !CityGuards.isRelief(e);
+        boolean soldier = !CityGuards.isMilitia(e);
         Squad who = CityGuards.leaves(n, e);
         if (who != null) ran.add(who); else if (soldier) hired++;
     }

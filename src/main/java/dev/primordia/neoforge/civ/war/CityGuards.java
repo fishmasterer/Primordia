@@ -171,9 +171,10 @@ final class CityGuards {
         Map<Vec3, List<CreatureEntity>> at = new java.util.LinkedHashMap<>();
         for (int i = 0; i < split.gate(); i++) {
             // A breach is held as a gate is, and first of all.
-            boolean gap = s.breach != null && i % 5 == 0;
-            SiegeRules.Gate gate = gap ? s.breach.gate() : gates.get((s.breach == null ? i : i - 1 - i / 5) % gates.size());
-            Vec3 hold = gap ? s.breach.face(-2) : g.face(gate, -2);
+            List<Breaches.Breach> gaps = s.gaps();
+            Breaches.Breach gap = i % 5 < gaps.size() ? gaps.get(i % 5) : null;
+            SiegeRules.Gate gate = gap != null ? gap.gate() : gates.get((i - Math.min(i % 5 + 1, gaps.size()) - i / 5 * gaps.size()) % gates.size());
+            Vec3 hold = gap != null ? gap.face(-2) : g.face(gate, -2);
             CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, ground(level, hold));
             if (e == null) n.reserves.placed(GuardRules.Line.GATE, gate, ground(level, hold));
             else at.computeIfAbsent(hold, k -> new ArrayList<>()).add(e);
@@ -1015,7 +1016,7 @@ final class CityGuards {
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
             if (shoots && !close) {
-                if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && !Storm.forming(d.city) && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
                     struck(c);
                     cooldown = 30;

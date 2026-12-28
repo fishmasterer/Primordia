@@ -45,7 +45,7 @@ final class Blockade {
         if (manned) bombard(server, level, s, c, t);
         if (Breaches.open(server, level, s, Sieges.Geo.of(server, c))) {
             PartySkills.together(server, t.leader(), Skill.BUILDING, SkillRules.BREACHED);
-            Sieges.tell(server, t, Notify.text("civ.siege.walls_down", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
+            Sieges.tell(server, t, Notify.text(s.breach2 == null ? "civ.siege.walls_down" : "civ.siege.walls_down_again", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
         }
         // A camp has the time to set itself up that an assault on foot takes. From then on the city looks at it six times a day, and at once when its friends fight there.
         long now = WorldClock.now(server) / Sieges.SECOND;
@@ -78,12 +78,14 @@ final class Blockade {
         double blow = stones == 0 ? 1 : 1 + SiegeCamp.besiegers(level, s).stream().mapToDouble(p -> PartySkills.gift(p, Boon.WALLS)).max().orElse(0);
         for (int i = 0; i < stones * with; i++) {
             // One stone at the gate and the next at the wall, or whichever still stands.
-            boolean atGate = s.gates[gate.ordinal()] < 1 && ((s.bombard / Sieges.SECOND / SiegeTuning.now().bombardSeconds() + i) % 2 == 0 || s.walls >= 1);
+            boolean atGate = s.gates[gate.ordinal()] < 1 && ((s.bombard / Sieges.SECOND / SiegeTuning.now().bombardSeconds() + i) % 2 == 0 || s.walls >= 1 && s.more >= 1);
             if (atGate) {
                 double now = s.gates[gate.ordinal()] = AssaultRules.struckGate(s.gates[gate.ordinal()], stone, blow * SiegeTuning.now().catapultBlow());
                 if (now >= 1) Sieges.tell(server, t, Notify.text("civ.siege.gate_down", gate.name().toLowerCase(java.util.Locale.ROOT), c.name()).withStyle(ChatFormatting.GOLD));
             } else if (s.walls < 1) {
                 s.walls = BlockadeRules.struckWalls(s.walls, stone, blow);
+            } else if (s.more < 1) {
+                s.more = BlockadeRules.struckWalls(s.more, stone, blow / BlockadeRules.AGAIN);
             } else return;
             lands(level, g, gate, atGate);
         }
@@ -139,9 +141,17 @@ final class Blockade {
         return RivalArmies.near(level, s.banner.getX(), s.banner.getZ(), FRIENDS).stream().filter(a -> Civilizations.together(level.getServer(), c.id(), a.city())).toList();
     }
 
-    /** Whether friends of the city are fighting the besiegers now. */
+    /** The lords of the city's side near the camp, who come to break the siege as they would a rival lord's ({@link Roamers}). */
+    private static java.util.List<dev.primordia.core.civ.roam.Roamer> lords(ServerLevel level, Sieges.Siege s, RivalCity c) {
+        java.util.List<UUID> realm = Roamers.realm(level.getServer(), c.id());
+        return Roamers.all(level.getServer()).stream().filter(r -> r.lord() && !r.inside(WorldClock.now(level.getServer())) && r.dim().equals(s.dim) && realm.contains(r.city())
+                && r.from(s.banner.getX(), s.banner.getZ()) <= FRIENDS).toList();
+    }
+
+    /** Whether friends of the city are fighting the besiegers now: an army of theirs, or a lord who has met somebody of the camp. */
     private static boolean relief(ServerLevel level, Sieges.Siege s, RivalCity c) {
-        return friends(level, s, c).stream().anyMatch(a -> RivalArmies.held(a.id()));
+        return friends(level, s, c).stream().anyMatch(a -> RivalArmies.held(a.id()))
+                || !lords(level, s, c).isEmpty() && level.players().stream().anyMatch(p -> SiegeCamp.inCamp(s, p) && dev.primordia.neoforge.civ.field.LordMeetings.fights(p.getUUID()));
     }
 
     /** Whether the garrison comes out as it looks at the camp. Only somebody with troops can meet it, so nobody else has to. The city counts a player as one Guard: it can't tell how well they fight. */
@@ -149,7 +159,8 @@ final class Blockade {
         MinecraftServer server = level.getServer();
         double ours = troops(level, s);
         if (ours <= 0 || c.roster().army().isPresent()) return false;
-        double friends = friends(level, s, c).stream().flatMap(a -> RivalArmies.units(server, a.id()).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
+        double friends = friends(level, s, c).stream().flatMap(a -> RivalArmies.units(server, a.id()).stream()).mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum()
+                + lords(level, s, c).stream().mapToDouble(r -> Roamers.strength(server, r)).sum();
         return BlockadeRules.sally(c.guards(WorldClock.day(server)), CityTroops.strength(server, c) + friends, ours + players(level, s), relief(level, s, c));
     }
 

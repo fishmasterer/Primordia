@@ -178,7 +178,7 @@ recap card at each stage change.
 - Grand acts (`docs/grand-acts.md`, `core/civ/act`, `neoforge/civ/act/GrandActs`, `neoforge/civ/war/SiegeActs`): Spore's super weapons, called from
   anywhere on a city no town holds. In the town's own siege an act waits, saved, until `SiegeActs.fall` finds the siege being fought. A last act only ever takes cities no town holds.
 - Sieges (`docs/sieges.md`, `core/civ/war/AssaultRules`, `neoforge/civ/war/Storm`): a rival city no other town holds is stormed on the town's
-  own signal, with gate health and ladders, and won once every defender is down or has run (`Assault`, `core/civ/war/AssaultEnd`, `core/battle/Nerves`). A war between towns keeps `SiegeRules`' night. Anything new in a siege asks `Storm.on` which it is.
+  own signal, with gate health and ladders, and won once every defender is down or has run (`Assault`, `core/civ/war/AssaultEnd`, `core/battle/Nerves`). Its troops form up first, hear their leader (`StormOrders`, sent by `Fields.order` and `Storm.order`) and work the engines (`EngineCrews`). A war between towns keeps `SiegeRules`' night. Anything new in a siege asks `Storm.on` which it is.
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): four vehicles with a siege job or plating count in a siege (three in a war
   between towns), first come. The camp at the War Banner builds them (saved with the siege); before the siege opens the engines' crews shoot at
   vehicles and at what the camp builds only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
