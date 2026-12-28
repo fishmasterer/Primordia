@@ -156,8 +156,8 @@ public final class JournalGuide {
                     "Your companions have the same clocks. When its time is up, one waits for you at the edge. Tell it to follow and it comes in regardless. Wild hunters let you go once you are where they can't live.",
                     "Look for Gill slits in the ocean, a Lung sac on beaches and rivers, Slime skin in swamps, Lidded eyes under open sky at dawn, and a Lure light in caves below y 0. Antennae let you sense creatures through rock.")),
             new Page("sea", "Life in the sea", List.of(
-                    "Kelp grazers, pickers and shellers eat plants. Lurkers lie on the bottom, packs of three go round a school, and glow hunters keep to dark water. Don't touch a drifter: it stings. Every sea has reefs with caves to hide in, and their anemones glow at night.",
-                    "A school that sees a hunter balls up, and half the bites at it miss. Pick off one at its edge, or go for a sheller before it closes.",
+                    "Kelp grazers, pickers and shellers eat plants. Lurkers lie on the bottom, packs of three go round a school, and glow hunters keep to dark water. Don't touch a drifter: it stings.",
+                    "A school that sees a hunter balls up, and half the bites at it miss. Pick off one at its edge, or go for a sheller before it closes. Every sea has reefs with caves to hide in, and their anemones glow at night.",
                     "With an empty hand, a plant eater bites off kelp, seagrass and sea pickles. A mouth that bites cracks a Shell Bed on the seabed for meat. The shells fill again in a day.",
                     "A current runs along every coast and carries you the way its streaks go. Sneak to hold your place. Swim with a school along one at dawn or dusk and it counts as a migration.",
                     "Shots go half as far in water, and a Dash takes you the way you look. A Side line, found in the ocean, shows schools and big bodies on a strip at the top.",
