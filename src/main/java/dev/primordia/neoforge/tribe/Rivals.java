@@ -82,6 +82,7 @@ public final class Rivals {
     public static void register() {
         WorldClock.every(CHECK, Rivals::check);
         RivalCamps.register();
+        CampFight.register();
         EarlyPeoples.register();
         Villages.register();
         NetherCamps.register();
@@ -1547,13 +1548,12 @@ public final class Rivals {
     }
 
     /**
-     * Where a creature stands at {@code x, z}: the top of the ground in the Overworld; in a world with a roof (the
+     * Where a creature stands at {@code x, z}: the ground in the Overworld, beside a hut and never on it; in a world with a roof (the
      * Nether) the open floor nearest {@code nearY}, so nobody is put on the roof.
      */
-    public static int standY(ServerLevel level, int x, int z, int nearY) {
-        if (!level.dimensionType().hasCeiling() || nearY == RivalTribe.UNPLACED)
-            return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        return NetherCamps.floorNear(level, x, z, nearY, 8).orElse(nearY);
+    public static BlockPos stand(ServerLevel level, int x, int z, int nearY) {
+        if (!level.dimensionType().hasCeiling() || nearY == RivalTribe.UNPLACED) return dev.primordia.neoforge.civ.road.Grounds.ground(level, x, z);
+        return new BlockPos(x, NetherCamps.floorNear(level, x, z, nearY, 8).orElse(nearY), z);
     }
 
     static ServerLevel levelOf(MinecraftServer server, String dim) {

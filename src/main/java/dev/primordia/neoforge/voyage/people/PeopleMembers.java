@@ -243,10 +243,10 @@ public final class PeopleMembers {
     @Nullable
     private static CreatureEntity place(PlanetLevel level, PlanetPeople p, Camp c, Genome body, int x, int z, int nearY, boolean chief, boolean raider) {
         if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
-        int y = Rivals.standY(level, x, z, nearY);
+        BlockPos at = Rivals.stand(level, x, z, nearY);
         CreatureEntity m = Primordia.CREATURE.get().create(level);
         if (m == null) return null;
-        m.moveTo(x + 0.5, y, z + 0.5, level.getRandom().nextFloat() * 360f, 0);
+        m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.EVENT, null);
         m.setGenome(body);
         m.setGroupOwner(Owner.settlement(settlement(p.planet(), c.index())));
@@ -264,7 +264,7 @@ public final class PeopleMembers {
         EquipmentSlot slot = piece instanceof ArmorItem a ? a.getEquipmentSlot() : EquipmentSlot.HEAD;
         m.setItemSlot(slot, new ItemStack(piece));
         m.setDropChance(slot, 0f);
-        if (!raider) m.restrictTo(new BlockPos(c.x(), y, c.z()), WANDER);
+        if (!raider) m.restrictTo(new BlockPos(c.x(), at.getY(), c.z()), WANDER);
         ours.get().add(m.getUUID());
         if (!level.addFreshEntity(m)) {
             ours.get().remove(m.getUUID());
@@ -590,7 +590,7 @@ public final class PeopleMembers {
         if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
         CreatureEntity m = Primordia.CREATURE.get().create(level);
         if (m == null) return null;
-        m.moveTo(x + 0.5, Rivals.standY(level, x, z, fire.getY() + 1), z + 0.5, level.getRandom().nextFloat() * 360f, 0);
+        m.moveTo(Vec3.atBottomCenterOf(Rivals.stand(level, x, z, fire.getY() + 1)), level.getRandom().nextFloat() * 360f, 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.EVENT, null);
         m.setGenome(dev.primordia.neoforge.progress.WildSpawns.designForNative(level.recipe(), hunter.get()));
         m.setPersistenceRequired();

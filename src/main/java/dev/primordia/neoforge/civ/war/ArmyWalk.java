@@ -113,13 +113,13 @@ final class ArmyWalk {
             late = left(creature, bearer) ? late + 1 : 0;
             if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
             // Its bearer is down in the street again, and it isn't.
-            if (led && creature.getY() - bearer.getY() > PartyRules.CLOSE - 1 && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+            if (creature.getY() - bearer.getY() > PartyRules.CLOSE - 1 && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
                 Armies.set(l, creature, bearer.blockPosition().below());
                 headway.reset();
                 return true;
             }
-        } else if (led && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
-            Vec3 by = to == null ? creature.position() : to;
+        } else if (++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+            Vec3 by = to == null || !led ? creature.position() : to;
             BlockPos down = Grounds.street(l, by.x, by.z, STREET, creature.blockPosition().getY()).or(() -> Grounds.street(l, creature.getX(), creature.getZ(), STREET, creature.blockPosition().getY())).orElse(null);
             if (down != null) {
                 move(l, down);
@@ -203,12 +203,12 @@ final class ArmyWalk {
         Footing.Ground g = Grounds.of(l);
         if (far - 1 > HELP) {
             Footing.Spot s = Footing.along(g, x, z, to.x, to.z, HELP, Math.min(far - 1, HELP_MOST)).or(() -> Grounds.hole(l, x, z) ? Footing.near(g, x, z, OUT) : java.util.Optional.empty()).orElse(null);
-            if (s != null) return Grounds.top(l, s);
+            if (s != null) return Grounds.ground(l, s.x(), s.z());
         }
         // Nothing firm: where it is going may be such a place itself, and a wide water is swum.
         double go = Math.min(far - 1, PartyRules.WALK * PartyRules.HURRY * 2 * PartyRules.STEP / 20);
         Footing.Spot s = new Footing.Spot((int) Math.floor(x + (to.x - x) * go / far), (int) Math.floor(z + (to.z - z) * go / far));
         if (!l.hasChunk(s.x() >> 4, s.z() >> 4) || go < far - 1 && Footing.hole(g, s.x(), s.z())) return null;
-        return Grounds.top(l, s);
+        return Grounds.ground(l, s.x(), s.z());
     }
 }

@@ -54,12 +54,14 @@ public final class VillageRaids {
         final UUID town;
         double done;
         long seen;
+        /** Whether its people are beaten and its goods are being taken. */
+        boolean looting;
         final ServerBossEvent bar;
 
         Raid(UUID town, String tribe, long now) {
             this.town = town;
             seen = now;
-            bar = new ServerBossEvent(Notify.text("tribe.raid.bar", tribe), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+            bar = new ServerBossEvent(Notify.text("tribe.raid.fight", tribe), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
         }
     }
 
@@ -113,6 +115,7 @@ public final class VillageRaids {
         RivalCities.holder(server, c.id()).flatMap(id -> TownSavedData.get(server).get(id))
                 .ifPresent(h -> Notify.alertAll(server, RivalCities.members(server, h), "tribe.raid.on_yours", t.name(), r.name(), c.name()));
         RivalCamps.caughtStealing(p, r.id());
+        if (Armies.of(p).isPresent() && Armies.with(p).isEmpty()) Notify.bar(p, Notify.Tone.NOTE, "tribe.camp_fight.far");
         return true;
     }
 
@@ -144,23 +147,47 @@ public final class VillageRaids {
         Vec3 camp = Vec3.atBottomCenterOf(RivalCamps.campPos(r));
         List<UUID> members = RivalCities.members(server, t);
         List<ServerPlayer> here = level.getPlayers(p -> p.isAlive() && !p.isSpectator() && members.contains(p.getUUID()) && p.position().closerThan(camp, VillageRules.RAID_RANGE));
-        for (ServerPlayer p : List.copyOf(raid.bar.getPlayers())) if (!here.contains(p)) raid.bar.removePlayer(p);
+        // Whoever walks off still sees the bar for a way, which says why it stands still.
+        List<ServerPlayer> see = level.getPlayers(p -> !p.isSpectator() && members.contains(p.getUUID()) && p.position().closerThan(camp, VillageRules.RAID_SEEN));
+        for (ServerPlayer p : List.copyOf(raid.bar.getPlayers())) if (!see.contains(p)) raid.bar.removePlayer(p);
+        see.forEach(raid.bar::addPlayer);
         if (here.isEmpty()) {
+            raid.bar.setName(Notify.text("tribe.raid.paused", VillageRules.RAID_RANGE, clock(VillageRules.RAID_LEFT - (now - raid.seen))));
             if (now - raid.seen < VillageRules.RAID_LEFT) return false;
             Notify.newsAll(server, members, Notify.Tone.NOTE, "tribe.raid.off", r.name());
             return true;
         }
         raid.seen = now;
-        here.forEach(raid.bar::addPlayer);
         boolean fights = !RivalCamps.folk(server, r.id()).isEmpty();
-        if (fights) here.forEach(p -> RivalCamps.caughtStealing(p, r.id()));
-        else raid.done += VillageRules.raids(men(here, WorldClock.day(server))) * SECOND;
-        raid.bar.setName(Notify.text(fights ? "tribe.raid.fight" : "tribe.raid.bar", r.name()));
+        double fast = VillageRules.raids(men(here, WorldClock.day(server)));
+        if (fights) for (ServerPlayer p : here) {
+            RivalCamps.caughtStealing(p, r.id());
+            CampFight.join(p, r);
+        }
+        else {
+            if (!raid.looting) for (ServerPlayer p : here) Notify.news(p, Notify.Tone.NEWS, "tribe.raid.loots", r.name(), VillageRules.RAID_RANGE, clock((1 - raid.done) / fast));
+            raid.done += fast * SECOND;
+            here.forEach(p -> CampFight.loot(p, r));
+        }
+        raid.looting = !fights;
+        raid.bar.setName(fights ? Notify.text("tribe.raid.fight", r.name()) : Notify.text("tribe.raid.bar", r.name(), clock((1 - raid.done) / fast)));
         raid.bar.setProgress((float) Math.min(1, raid.done));
         if (raid.done < 1) return false;
         done(level, r, c);
         Notify.eventAll(server, members, "town", "tribe.raid.done", t.name(), r.name(), c.name(), VillageRules.MENDS);
         return true;
+    }
+
+    /** So many ticks as minutes and seconds. */
+    private static String clock(double ticks) {
+        int s = (int) Math.max(0, Math.ceil(ticks / SECOND));
+        return "%d:%02d".formatted(s / 60, s % 60);
+    }
+
+    /** A player beat the last of a camp without having ordered a raid: they are told how to take its goods, if they may. */
+    static void beaten(ServerPlayer p, RivalTribe r) {
+        if (r.members() > 0 || !RivalCamps.folk(p.server, r.id()).isEmpty() || Villages.city(p.server, r.id()).isEmpty() || refusal(p, r).isPresent()) return;
+        Notify.news(p, Notify.Tone.NOTE, "tribe.raid.none_yet", r.name());
     }
 
     /** The raiders: the players there, and those of their parties who can fight. */

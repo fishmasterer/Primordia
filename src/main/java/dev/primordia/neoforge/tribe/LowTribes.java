@@ -138,7 +138,7 @@ public final class LowTribes {
             Vec3 at = floorAt(level, p.getX(), p.getZ(), y, false);
             if (at != null) return BlockPos.containing(at);
         }
-        return new BlockPos(x, Rivals.standY(level, x, z, y), z);
+        return Rivals.stand(level, x, z, y);
     }
 
     /** A strong beast of the camp's own layer that isn't its people's species. */
