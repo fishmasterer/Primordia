@@ -147,6 +147,7 @@ final class ArmyWalk {
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
         plan(l, to, stretch < 1 || round || halts >= HALTS);
         if (plan != null) {
+            if (!creature.getNavigation().isInProgress()) plan.stopped(creature.getX(), creature.getZ());
             Footing.Spot next = plan.next(Grounds.of(l), creature.getX(), creature.getZ());
             x = next.x() + 0.5;
             z = next.z() + 0.5;
