@@ -456,7 +456,7 @@ public final class TestGuides {
                     List.of(step("Walk up to the fire.", "Three tents, a fire with logs, two barrels and four robbers. The one with a flag is their chief."),
                             step("Right-click the chief.", "The talk says how many they are, that 4 crates lie there, and that only your best 10 go in."),
                             step("Choose Attack and fight until few are left.", "Your ten fight beside you. The chief comes out last with three others, and all of them stop."),
-                            step("Choose Fight the chief alone, and win.", "Nobody else strikes or is hurt meanwhile. When the chief falls the others give themselves up."),
+                            step("Choose Fight the chief alone, and win.", "The offer shows both healths. Nobody else strikes or is hurt. When the chief falls the others give up."),
                             step("Look at the fire and read the chat.", "The camp is gone, 64 leather lies there, and the chat names the chest's money and two glad cities.")),
                     List.of(HALL, GOD, new Shortcut("Hideout here", "test roam hideout", "Robbers settle 25 blocks ahead, with 4 stolen crates"), new Shortcut("Open the Atlas", "test town atlas", "Opens your map of cities"),
                             new Shortcut("Send them home", "test clear", "Takes every party and hideout off the map"))),

@@ -270,6 +270,7 @@ final class RoamTests {
             check("and all of them are of some tier, none above Veteran", java.util.Arrays.stream(t).sum() == HideoutRules.guards(level) && t.length <= 3 && t[0] * 2 > HideoutRules.guards(level));
         }
         check("ten go in, the best first", HideoutRules.goIn(List.of(20, 4, 3), List.of(1, 3, 2)).equals(List.of(3, 4, 3)) && HideoutRules.goIn(List.of(2), List.of(1)).equals(List.of(2)));
+        check("a chief alone is tougher, most of all at level 5", HideoutRules.aloneHealth(1) > 1 && HideoutRules.aloneBlow(1) > 1 && HideoutRules.aloneHealth(5) > HideoutRules.aloneHealth(4) && HideoutRules.aloneBlow(5) > HideoutRules.aloneBlow(4));
         check("a few come with the chief, never more than a third", HideoutRules.about(8) == 2 && HideoutRules.about(16) == 3 && HideoutRules.about(2) == 0);
         var h = new Hideout(HOME, HOME, new UUID(9, 9), "", 0, 0, "", 1, dev.primordia.core.civ.war.Roster.NONE, HOME, java.util.Map.of(), 8, java.util.Set.of());
         check("it holds so many crates and no more", h.stashed("a", 5).stashed("b", 20).stashed("a", 1).stash().equals(java.util.Map.of("a", 5, "b", HideoutRules.STASH - 5)));

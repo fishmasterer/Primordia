@@ -679,8 +679,10 @@ public final class GarrisonGameTests {
                 .thenExecute(() -> {
                     var chief = (CreatureEntity) helper.getLevel().getEntity(asked(at));
                     helper.assertTrue(chief.isInvulnerable(), "Nobody strikes while the chief talks");
+                    float plain = chief.getMaxHealth();
                     dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, chief.getId(), "alone!");
                     helper.assertTrue(!chief.isInvulnerable(), "The two of them fight");
+                    helper.assertTrue(Math.abs(chief.getHealth() - plain * dev.primordia.core.civ.roam.HideoutRules.aloneHealth(1)) < 0.1, "The chief is tougher alone: " + chief.getHealth() + ", not " + plain);
                     var own = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), c -> c.isBattling() && !c.isInvulnerable() && c != chief).getFirst();
                     float health = chief.getHealth();
                     chief.hurt(helper.getLevel().damageSources().mobAttack(own), 5);

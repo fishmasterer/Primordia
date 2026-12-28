@@ -50,6 +50,16 @@ public final class HideoutRules {
         return level >= 5 ? Squad.Rank.CHAMPION : level >= 3 ? Squad.Rank.ELITE : Squad.Rank.VETERAN;
     }
 
+    /** How many times their health a chief has who fights a player alone, as a leader stands out from a line troop. Not playtested. */
+    public static double aloneHealth(int level) {
+        return level >= 5 ? 3 : 2.5;
+    }
+
+    /** How many times as hard they strike then. */
+    public static double aloneBlow(int level) {
+        return level >= 5 ? 1.75 : 1.5;
+    }
+
     /** What the chest holds, before the money scale. */
     public static double chest(int level) {
         return CHEST * guards(level);

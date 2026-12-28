@@ -31,7 +31,7 @@ Go into a robbers' hideout with ten troops, face their chief and take back what 
 - [ ] Choose Attack and fight until few are left.
   - **Should happen:** Your ten fight beside you. The chief comes out last with three others, and all of them stop.
 - [ ] Choose Fight the chief alone, and win.
-  - **Should happen:** Nobody else strikes or is hurt meanwhile. When the chief falls the others give themselves up.
+  - **Should happen:** The offer shows both healths. Nobody else strikes or is hurt. When the chief falls the others give up.
 - [ ] Look at the fire and read the chat.
   - **Should happen:** The camp is gone, 64 leather lies there, and the chat names the chest's money and two glad cities.
 

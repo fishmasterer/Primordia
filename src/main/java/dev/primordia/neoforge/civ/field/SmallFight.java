@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.field;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.MeetingRules;
+import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.civ.war.Captured;
@@ -10,11 +11,17 @@ import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.Raids;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -38,6 +45,7 @@ final class SmallFight {
     /** Ticks between looks, and how many step out on each side at one. */
     static final int LOOK = 10;
     private static final int A_LOOK = 2;
+    private static final ResourceLocation ALONE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "chief_alone");
     /** How far above or below their banner they step out at most. */
     private static final int STEP = 3;
     /** How far one looks for somebody to fight. */
@@ -63,9 +71,11 @@ final class SmallFight {
      * @param squad  the squad they are, of one
      * @param about  how many come with them
      * @param answer ticks they wait for an answer before all of them fight
+     * @param health how many times their health they have alone against the player
+     * @param blow   how many times as hard they strike then
      * @param asks   puts the question
      */
-    record Chief(UUID squad, int about, int answer, BiConsumer<ServerPlayer, CreatureEntity> asks) {}
+    record Chief(UUID squad, int about, int answer, double health, double blow, BiConsumer<ServerPlayer, CreatureEntity> asks) {}
 
     /** How far it is with the chief: not come yet, come and asking, fighting the player alone, or fighting beside the others. */
     private enum Last { WAITS, ASKS, ALONE, ALL }
@@ -173,6 +183,16 @@ final class SmallFight {
         opponent = p;
         for (Fighter f : held) if (f.body != null && (!alone || f == held.getLast())) stand(f.body, false);
         for (Fighter f : fighters) if (f.body != null) f.body.setTarget(null);
+        CreatureEntity c = held.getLast().body;
+        if (!alone || c == null) return;
+        times(c, Attributes.MAX_HEALTH, chief.health);
+        times(c, Attributes.ATTACK_DAMAGE, chief.blow);
+        c.setHealth(c.getMaxHealth());
+    }
+
+    private static void times(CreatureEntity c, Holder<Attribute> what, double n) {
+        AttributeInstance a = c.getAttribute(what);
+        if (a != null) a.addOrUpdateTransientModifier(new AttributeModifier(ALONE, n - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     /** Has one stand and wait, out of the fight, or lets them go on. */

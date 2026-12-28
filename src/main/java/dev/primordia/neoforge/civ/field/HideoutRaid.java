@@ -121,7 +121,7 @@ public final class HideoutRaid {
     private static void asks(ServerPlayer p, Hideout h, SmallFight fight, CreatureEntity chief) {
         asked.get().put(p.getUUID(), new Asked(fight, chief.getId()));
         Net.send(p, new CityTalkPayload(chief.getId(), h.a().toString(), Hideouts.name(h), Notify.text("civ.hideout.chief"),
-                List.of(Notify.text("civ.hideout.alone"), Notify.text("civ.hideout.answer", HideoutRules.ANSWER / 20)), List.of(action(ALONE, "alone", true, ""), action(ALL, "all", true, ""))));
+                List.of(Notify.text("civ.hideout.alone"), Notify.text("civ.hideout.odds", Math.round(chief.getMaxHealth() * HideoutRules.aloneHealth(h.level())), Math.round(p.getHealth())), Notify.text("civ.hideout.answer", HideoutRules.ANSWER / 20)), List.of(action(ALONE, "alone", true, ""), action(ALL, "all", true, ""))));
     }
 
     private static CityTalkPayload.Action action(String id, String key, boolean enabled, String hint) {
@@ -162,7 +162,7 @@ public final class HideoutRaid {
         ServerLevel level = p.serverLevel();
         BlockPos fire = Hideouts.middle(level, h);
         SmallFight[] fight = new SmallFight[1];
-        fight[0] = new SmallFight(p, own, p.position(), foes, Vec3.atBottomCenterOf(fire), new SmallFight.Chief(h.chief(), HideoutRules.about(foes.count() - 1), HideoutRules.ANSWER, (who, body) -> asks(who, h, fight[0], body)));
+        fight[0] = new SmallFight(p, own, p.position(), foes, Vec3.atBottomCenterOf(fire), new SmallFight.Chief(h.chief(), HideoutRules.about(foes.count() - 1), HideoutRules.ANSWER, HideoutRules.aloneHealth(h.level()), HideoutRules.aloneBlow(h.level()), (who, body) -> asks(who, h, fight[0], body)));
         Meetings.fight(p.getUUID(), fight[0]);
         Notify.bar(p, Notify.Tone.DANGER, "civ.hideout.begins");
         p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.BATTLE_HORN_OURS.get(), SoundSource.NEUTRAL, 1, 1);

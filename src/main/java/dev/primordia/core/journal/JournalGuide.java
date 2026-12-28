@@ -713,7 +713,7 @@ public final class JournalGuide {
                     "Robbers live in hideouts by the roads between cities. By night a band goes out for traders, and carries what it takes home. A good scout spots a hideout from afar, and anyone within 40 blocks. Your Atlas then shows it.",
                     "Take troops along, walk up to their fire and right-click one of them. You see how many they are and what they hold. Attack leads your troops in. Send your troops lets them fight without you, which costs more of them.",
                     "Only 10 of your troops go in with you, the best first: more would be heard. Your companions fight too. Go 80 blocks from the fight and you have lost.",
-                    "The chief comes out last with up to 3 others and offers to fight you alone. Win and the others give themselves up. Lose and you live, but the fight is lost. Say no and everybody fights.",
+                    "The chief comes out last with up to 3 others and offers to fight you alone, and is much tougher then: compare your health. Win and the others give up. Lose and you live, but the fight is lost. Say no and everybody fights.",
                     "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road like you 5 more, and no robbers come there for 5 days.",
                     "Lose, and your party goes home. Those you beat are missing there until others join, 2 each dawn. A hideout nobody clears is left after 8 days.")),
             new Page("captives", "Captives", List.of(
