@@ -265,7 +265,7 @@ public final class ApexGateGameTests {
             helper.assertTrue(!other.befriending() && foe.attacksOnSight(b), "Struck, it fights");
             Arenas.leaves(b);
             helper.assertTrue(Crowns.hunts(b).dealt().isEmpty() && Arenas.rest(b) > 0, "Leaving it is losing it");
-            a.moveTo(it.getX() + 4, it.getY(), it.getZ());
+            beside(a, it, 4);
             it.setNoAi(true);
             Trial trial = mine.trial();
             helper.assertTrue(trial != null && other.trial() == null && Trial.of(a) == trial, "One is on trial, the other fights");
@@ -299,6 +299,12 @@ public final class ApexGateGameTests {
         }).thenSucceed();
     }
 
+    /** Puts a player so far east of an apex, on top of the ground there: it may be a step higher, and nothing sees a player who is in the ground. */
+    private static void beside(ServerPlayer p, CreatureEntity it, double east) {
+        p.moveTo(it.getX() + east, it.getY(), it.getZ());
+        for (int up = 0; up < 8 && !p.level().noCollision(p); up++) p.moveTo(p.getX(), Math.floor(p.getY()) + 1, p.getZ());
+    }
+
     private static Display other(Display d) { return d == Display.CALL ? Display.DANCE : Display.CALL; }
 
     /** Every mood of one row, answered as it wishes. */
@@ -327,7 +333,7 @@ public final class ApexGateGameTests {
             p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             p.setHealth(1000);
             TestPlayers.ready(p);
-            p.moveTo(it.getX() + 5, it.getY(), it.getZ());
+            beside(p, it, 5);
         }).thenWaitUntil(() -> {
             Arena mine = Arenas.forTestsArena(p);
             helper.assertTrue(mine != null, "Still there");
