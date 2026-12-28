@@ -139,7 +139,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         boolean hurt = e.isDowned() || frac < 0.999f;
         boolean seeThrough = !e.isDiscrete();
         pose.pushPose();
-        pose.translate(at.x, at.y + 0.5, at.z);
+        pose.translate(at.x, at.y + (e.armyFlag() > 0 ? dev.primordia.core.anim.ArmyFlag.POLE + 0.7 : 0.5), at.z); // over a flag, whose pole would cut it in two
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         pose.scale(0.025f, -0.025f, 0.025f);
         org.joml.Matrix4f m = pose.last().pose();

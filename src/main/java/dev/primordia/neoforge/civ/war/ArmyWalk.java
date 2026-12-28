@@ -1,6 +1,10 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.civ.road.Footing;
+import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.neoforge.civ.road.Grounds;
+import dev.primordia.neoforge.civ.vehicle.RoadDriver;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -8,18 +12,27 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** How the banner bearer of an army walks, a player's ({@link Armies}) or a rival's ({@link RivalArmies}): asked every 10 ticks. */
+/**
+ * How the banner bearer of an army walks, a player's ({@link Armies}), a rival's ({@link RivalArmies}) or a party's on the roads
+ * ({@link Roamers}): asked every 10 ticks. One that gets nowhere is helped along, out of a ravine too, and while it can only if nobody sees it.
+ */
 final class ArmyWalk {
-    /** Looks it may stand still on its way before it is helped along. */
-    private static final int STUCK = 12;
+    /** Looks a stuck one waits for a moment when nobody sees it go or come: as long as a cart. After that there is no other way left. */
+    private static final int SEEN = RoadDriver.SEEN_AFTER * 2;
+    /** How far it walks at a time, and how much farther on it looks for ground that is in no hole. */
+    private static final double STRETCH = 24, PAST_HOLE = 16;
+    /** How far ahead one that is stuck is put at least and at most, and how far to any side out of a hole. */
+    private static final double HELP = 12, HELP_MOST = 64;
+    private static final int OUT = 48;
 
     private final CreatureEntity creature;
-    private Vec3 last;
-    private int still;
+    /** A player's own, which has to keep up with them and doesn't wait to be out of sight. */
+    private final boolean led;
+    private final Headway headway = new Headway();
 
-    ArmyWalk(CreatureEntity creature) {
+    ArmyWalk(CreatureEntity creature, boolean led) {
         this.creature = creature;
-        this.last = creature.position();
+        this.led = led;
     }
 
     /**
@@ -31,27 +44,51 @@ final class ArmyWalk {
         to(to, level, speed, PartyRules.CLOSE);
     }
 
-    /** The same, to within {@code close} blocks of it. */
-    void to(@Nullable Vec3 to, boolean level, double speed, double close) {
+    /** The same, to within {@code close} blocks of it. Returns whether it was stuck and has been put further on. */
+    boolean to(@Nullable Vec3 to, boolean level, double speed, double close) {
         creature.setTarget(null);
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
         creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
-        if (far <= close) {
+        if (far <= close || !(creature.level() instanceof ServerLevel l)) {
             creature.getNavigation().stop();
-            still = 0;
-            return;
+            headway.reset();
+            return false;
         }
-        // A long way is walked a stretch at a time.
-        double stretch = Math.min(1, 24 / far);
+        // A long way is walked a stretch at a time, and never down into a hole on the way.
+        double stretch = Math.min(1, STRETCH / far);
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-        double y = stretch == 1 && level ? to.y : creature.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        if (stretch < 1 && Grounds.hole(l, x, z)) {
+            Footing.Spot past = Footing.along(Grounds.of(l), creature.getX(), creature.getZ(), to.x, to.z, STRETCH, STRETCH + PAST_HOLE).orElse(null);
+            if (past != null) {
+                x = past.x() + 0.5;
+                z = past.z() + 0.5;
+            }
+        }
+        double y = stretch == 1 && level ? to.y : l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         creature.getNavigation().moveTo(x, y, z, speed);
-        still = creature.position().distanceToSqr(last) < 0.25 ? still + 1 : 0;
-        last = creature.position();
-        if (still < STUCK) return;
-        still = 0; // water, a wall or a ravine: the army finds its own way round
+        int stuck = headway.look(creature.getX(), creature.getZ(), to.x, to.z);
+        if (stuck == 0) return false;
+        // Water, a wall or a ravine: it finds its own way round.
+        BlockPos on = further(l, to, far);
+        if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)))) return false;
+        headway.reset();
+        Armies.set(l, creature, on.below());
+        return true;
+    }
+
+    /** Where one that is stuck goes on from: firm ground further on, or out of the hole it is in. Null if it is best off where it is. */
+    @Nullable
+    private BlockPos further(ServerLevel l, Vec3 to, double far) {
+        double x = creature.getX(), z = creature.getZ();
+        Footing.Ground g = Grounds.of(l);
+        if (far - 1 > HELP) {
+            Footing.Spot s = Footing.along(g, x, z, to.x, to.z, HELP, Math.min(far - 1, HELP_MOST)).or(() -> Grounds.hole(l, x, z) ? Footing.near(g, x, z, OUT) : java.util.Optional.empty()).orElse(null);
+            if (s != null) return Grounds.top(l, s);
+        }
+        // Nothing firm: where it is going may be such a place itself, and a wide water is swum.
         double go = Math.min(far - 1, PartyRules.WALK * PartyRules.HURRY * 2 * PartyRules.STEP / 20);
-        BlockPos at = BlockPos.containing(creature.getX() + (to.x - creature.getX()) * go / far, creature.getY(), creature.getZ() + (to.z - creature.getZ()) * go / far);
-        if (creature.level() instanceof ServerLevel l && l.isLoaded(at)) Armies.set(l, creature, l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).below());
+        Footing.Spot s = new Footing.Spot((int) Math.floor(x + (to.x - x) * go / far), (int) Math.floor(z + (to.z - z) * go / far));
+        if (!l.hasChunk(s.x() >> 4, s.z() >> 4) || go < far - 1 && Footing.hole(g, s.x(), s.z())) return null;
+        return Grounds.top(l, s);
     }
 }

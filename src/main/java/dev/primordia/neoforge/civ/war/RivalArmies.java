@@ -34,7 +34,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -444,10 +443,11 @@ public final class RivalArmies {
         e.setInvulnerable(true);
         e.setArmyFlag(number);
         e.setCustomName(Notify.text("civ.army.of_city", c.name()).withStyle(ChatFormatting.RED));
-        Armies.set(level, e, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).below());
+        Vec3 to = heads(server, level, c, a, TownSavedData.get(server).get(a.town()).orElse(null), 48);
+        Armies.set(level, e, dev.primordia.neoforge.civ.road.Grounds.stand(level, a.x(), a.z(), to == null ? a.x() : to.x, to == null ? a.z() : to.z).below());
         if (!level.addFreshEntity(e)) return;
         e.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
-        BEARERS.get().put(a.id(), new Bearer(e, new ArmyWalk(e)));
+        BEARERS.get().put(a.id(), new Bearer(e, new ArmyWalk(e, false)));
     }
 
     private static void putAway(UUID army) {

@@ -278,7 +278,7 @@ public final class TestGuides {
                     "A town that has met two cities of one civilization. You stand outside its capital by day, and its lord has just set out beside you. The cities take a while to build the first time.",
                     List.of(step("Look at the party before you.", "A cloaked lord carries the banner before a short column. A ruler has a crown too. The name says who it is and what they are doing."),
                             step("Right-click the bearer.", "A line above your hotbar says who leads, how many they are and what they are about."),
-                            step("Walk beside them for a while.", "They keep to their way towards the city they named, and go round your town's land."),
+                            step("Walk beside them for a while.", "They keep to their way towards the city they named, and go round your town's land. They stay out of ravines, and never vanish before your eyes."),
                             step("Press Robbers here, a little ahead of the lord.", "Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone."),
                             step("Fly 100 blocks away and come back.", "The party is gone while nobody is near and stands on its road again when you return, further along.")),
                     List.of(new Shortcut("Lord here", "test roam lord", "The nearest city's lord sets out before you"), new Shortcut("Robbers here", "test roam robbers", "Robbers hide before you, by the nearest city's road"),

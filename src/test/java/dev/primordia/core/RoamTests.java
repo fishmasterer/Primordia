@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.road.Footing;
+import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
@@ -32,6 +34,46 @@ final class RoamTests {
         ways();
         war();
         leaders();
+        footing();
+        headway();
+    }
+
+    /** Land by its heights, dry unless it is below zero. */
+    private static Footing.Ground land(java.util.function.IntBinaryOperator y) {
+        return new Footing.Ground() {
+            @Override public int y(int x, int z) { return y.applyAsInt(x, z); }
+            @Override public boolean wet(int x, int z) { return y(x, z) < 0; }
+        };
+    }
+
+    private static void footing() {
+        Footing.Ground ravine = land((x, z) -> Math.abs(x) <= 4 ? 20 : 64), valley = land((x, z) -> 64 + Math.min(40, Math.abs(x))), flat = land((x, z) -> 64);
+        Footing.Ground cliff = land((x, z) -> 64 - 4 * Math.max(0, Math.min(10, x))), wood = land((x, z) -> Math.floorMod(x, 5) == 0 && Math.floorMod(z, 5) == 0 && (x != 0 || z != 0) ? 80 : 64);
+        check("the floor of a ravine is a hole, its rim, a valley, a wood and open land are none", Footing.hole(ravine, 0, 0) && Footing.hole(ravine, 4, 9) && !Footing.hole(ravine, 6, 0) && !Footing.hole(valley, 0, 0) && !Footing.hole(wood, 0, 0) && !Footing.hole(flat, 0, 0));
+        var over = Footing.along(ravine, -10, 0.5, 100, 0.5, 6, 64).orElseThrow();
+        check("one who is helped over a ravine comes down past it", over.x() > 4 && over.x() < 12);
+        var out = Footing.near(ravine, 0.5, 0.5, 48).orElseThrow();
+        check("and one at the bottom comes out beside it", Math.abs(out.x()) > 4 && Math.abs(out.x()) < 16);
+        check("nobody is put on a cliff or on water", !Footing.firm(cliff, 5, 0) && Footing.firm(cliff, -3, 0) && !Footing.firm(land((x, z) -> -1), 0, 0));
+        check("what nobody has loaded is no place to stand", !Footing.firm(land((x, z) -> Footing.Ground.UNKNOWN), 0, 0));
+        double[] runs = Footing.run(cliff, -3, 0, 29, 0), free = Footing.run(flat, -3, 0, 29, 0);
+        check("one who runs doesn't run down a cliff, and runs straight where it can", runs[0] < 0 && Math.abs(Math.hypot(runs[0] + 3, runs[1]) - 32) < 1e-6 && free[0] == 29 && free[1] == 0);
+    }
+
+    private static void headway() {
+        Headway walks = new Headway(), stands = new Headway(), paces = new Headway(), behind = new Headway(), waits = new Headway();
+        boolean moved = true;
+        int stood = 0, paced = 0;
+        for (int i = 1; i <= 400; i++) {
+            moved &= walks.look(i * 1.5, 0, 1000, 0) == 0 && behind.look(i * 1.5, 0, i * 1.5 + 24, 0) == 0;
+            if (stands.look(0, 0, 100, 0) > 0 && stood == 0) stood = i;
+            if (paces.look(i % 4 < 2 ? 0 : 2, 0, 100, 0) > 0 && paced == 0) paced = i;
+        }
+        check("one who walks is not stuck, towards a place or after something that moves", moved);
+        check("one who stands still is after 6 seconds, and one who paces after half a minute", stood > 10 && stood < 15 && paced > 55 && paced < 65);
+        for (int i = 0; i < 30; i++) waits.look(0, 0, 100, 0);
+        waits.reset();
+        check("one who has been helped along begins anew", waits.look(0, 0, 100, 0) == 0);
     }
 
     private static void leaders() {

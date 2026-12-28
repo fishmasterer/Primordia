@@ -375,6 +375,49 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * The 0.42.0 playtest: a lord paced two blocks at the bottom of a ravine for ever, and then was gone before the player's eyes. A party
+     * comes into the world beside a hole, not in it. One that is in one gets out though it never stands still, and not while a player sees it.
+     */
+    @GameTest(template = "floor", batch = "roam_ravine", timeoutTicks = 1200)
+    public static void aPartyGetsOutOfARavine(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 3);
+        var level = helper.getLevel();
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)), pit = by.offset(12, 0, 0);
+        List<BlockPos> walls = new java.util.ArrayList<>();
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) if (Math.max(Math.abs(x), Math.abs(z)) > 3) for (int y = 0; y < 14; y++) walls.add(pit.offset(x, y, z));
+        walls.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+        p.setNoGravity(true);
+        p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Roamers.forTestsPut(at.server, lord.at(pit.getX() + 0.5, pit.getZ() + 0.5));
+        java.util.function.Predicate<CreatureEntity> in = c -> Math.max(Math.abs(c.getX() - pit.getX() - 0.5), Math.abs(c.getZ() - pit.getZ() - 0.5)) < 4 && c.getY() < pit.getY() + 10;
+        java.util.function.Supplier<CreatureEntity> bearer = () -> Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The party is still seen"));
+        boolean[] pacing = {false};
+        int[] tick = {0};
+        helper.onEachTick(() -> {
+            if (pacing[0] && tick[0]++ % 10 == 0) Roamers.bearer(lord.id()).filter(in).ifPresent(c -> c.teleportTo(pit.getX() + (tick[0] / 10 % 2 == 0 ? -0.5 : 1.5), pit.getY(), pit.getZ() + 0.5));
+        });
+        helper.startSequence().thenExecute(() -> {
+            ticks(at, 1);
+            helper.assertTrue(!in.test(bearer.get()), "A party whose place is in a hole comes into the world beside it: " + bearer.get().position());
+            BlockPos beside = dev.primordia.neoforge.civ.road.Grounds.stand(level, pit.getX() + 0.5, pit.getZ() + 0.5, at.b.x(), at.b.z());
+            helper.assertTrue(beside.getX() > pit.getX() + 3, "On its far side: " + beside);
+            bearer.get().teleportTo(pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5);
+            p.teleportTo(level, pit.getX() + 0.5, pit.getY(), pit.getZ() - 1.5, 0, 0);
+            pacing[0] = true;
+        }).thenIdle(720).thenExecute(() -> {
+            helper.assertTrue(in.test(bearer.get()), "Nobody vanishes before a player's eyes: " + bearer.get().position());
+            p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 90, 0);
+        }).thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(!in.test(bearer.get()), "Unseen, it gets out: " + bearer.get().position());
+            helper.assertTrue(at.get(lord).roster().size() == lord.roster().size() && at.get(lord).from(bearer.get().getX(), bearer.get().getZ()) < 12, "With all its troops, and the party is where its bearer is");
+            walls.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** Two sides weigh each other at dawn: war when there is more to win than to risk, and no new war while a truce holds. */
     @GameTest(template = "floor", batch = "roam_war_dawn")
     public static void sidesGoToWarAndMakePeace(GameTestHelper helper) {

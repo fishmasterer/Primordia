@@ -113,6 +113,10 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   Bodies: at most 5 for each party near a player.
 - A party, a stack or a report that can't be read is left out alone, and the file is backed up first. A body is never saved; one
   that was, by a crash, is dropped when it loads (`Armies`).
+- **Ground** (`Footing`, `Headway`, `ArmyWalk`). The game's height for a column is the floor of a ravine or an open cave. So nobody comes into the
+  world, or is helped along, in a hole with sheer walls, on a cliff or on water while firm ground is near, and robbers in view who run pick a way without a drop.
+  One that stands still for 6 seconds or gets no nearer for 30 is stuck: it is put on firm ground 12 to 64 blocks on, or beside the hole, once no
+  player sees it go or come; after 5 minutes in plain sight it goes anyway, as carts do. A player's own army doesn't wait. Bodies aren't saved, so parties stuck in old worlds come right by themselves.
 - On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`).
 
 Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers|caravan>`.

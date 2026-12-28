@@ -191,7 +191,7 @@ public final class RoadCaravans {
         if (s.pack().distanceToSqr(c) > 9) s.pack().getNavigation().moveTo(c, 1.2);
         double d = Math.hypot(c.getX() - at.getX(), c.getZ() - at.getZ());
         s.held()[0] = d > 32 ? s.held()[0] + 1 : 0;
-        if (d > 32 && dev.primordia.neoforge.civ.vehicle.RoadDriver.lost(r.level(), c, net.minecraft.world.phys.Vec3.atBottomCenterOf(at), s.held()[0])) {
+        if (d > 32 && dev.primordia.neoforge.civ.vehicle.RoadDriver.lost(r.level(), c, net.minecraft.world.phys.Vec3.atBottomCenterOf(at), s.held()[0]) && !Grounds.hole(r.level(), at.getX(), at.getZ())) {
             c.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             s.pack().teleportTo(at.getX() + 0.5, at.getY(), at.getZ() - 1.5);
         } else if (d > 2 && c.getTarget() == null) c.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, d > 12 ? 1.1 : 0.7); // it hurries while it is behind

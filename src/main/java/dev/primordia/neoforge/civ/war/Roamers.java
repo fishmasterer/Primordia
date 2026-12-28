@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RoadParties;
+import dev.primordia.core.civ.road.Footing;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.RoamRules;
@@ -32,6 +33,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -54,7 +56,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
@@ -775,6 +776,8 @@ public final class Roamers {
         switch (goal) {
             case FLEE -> {
                 double[] to = RoamRules.away(r.x(), r.z(), lord.x(), lord.z(), 32);
+                ServerLevel level = SHOWN.get().containsKey(r.id()) ? RivalCities.level(server, r.dim()).orElse(null) : null;
+                if (level != null) to = Footing.run(Grounds.of(level), r.x(), r.z(), to[0], to[1]); // seen, it runs where one can
                 now = aimed(w, r, Goal.FLEE, lord.id(), to[0], to[1]);
             }
             case CARRY -> {
@@ -1160,13 +1163,17 @@ public final class Roamers {
 
         Shown(CreatureEntity bearer) {
             this.bearer = bearer;
-            this.walk = new ArmyWalk(bearer);
+            this.walk = new ArmyWalk(bearer, false);
         }
 
         void walk(@Nullable Vec3 to) {
             if (bearer.isRemoved()) return;
             double own = bearer.getAttributeValue(Attributes.MOVEMENT_SPEED);
-            walk.to(to, false, Math.max(1, CompanionRules.catchUp(own) * 0.8), 2);
+            if (walk.to(to, false, Math.max(1, CompanionRules.catchUp(own) * 0.8), 2) && bearer.level() instanceof ServerLevel level) {
+                // Those behind it come along, and don't look for the way it never walked.
+                trail.clear();
+                for (CreatureEntity c : column) if (!c.isRemoved()) Armies.set(level, c, bearer.blockPosition().below());
+            }
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(bearer.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(bearer.position());
             while (trail.size() > COLUMN + 1) trail.removeLast();
             List<Vec3> way = List.copyOf(trail);
@@ -1216,7 +1223,7 @@ public final class Roamers {
         Genome body = stacks.isEmpty() ? null : SpeciesRegistry.get(server).find(stacks.get(0).species()).map(x -> x.body()).orElse(null);
         if (body == null) return;
         int colour = r.lord() ? RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080) : 0x3A3A3A;
-        BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).below();
+        BlockPos ground = Grounds.stand(level, r.x(), r.z(), r.purpose().x(), r.purpose().z()).below();
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
@@ -1226,7 +1233,7 @@ public final class Roamers {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
             if (c == null) break;
             made.column.add(c);
-            made.walks.add(new ArmyWalk(c));
+            made.walks.add(new ArmyWalk(c, false));
         }
         SHOWN.get().put(r.id(), made);
         name(server, r, made);
