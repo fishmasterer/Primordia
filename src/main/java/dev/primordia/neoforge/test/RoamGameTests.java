@@ -562,7 +562,7 @@ public final class RoamGameTests {
         p.setNoGravity(true);
         p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
         Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
-        java.util.function.IntConsumer stands = x -> Roamers.forTestsPut(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.HOME, at.a.id(), by.getX() - 300, by.getZ() + 0.5, 0)).at(by.getX() + x + 0.5, by.getZ() + 0.5));
+        java.util.function.IntConsumer stands = x -> Roamers.forTestsPutUnseen(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.HOME, at.a.id(), by.getX() - 300, by.getZ() + 0.5, 0)).at(by.getX() + x + 0.5, by.getZ() + 0.5));
         List<BlockPos> wall = new java.util.ArrayList<>();
         for (int z = -8; z <= 8; z++) for (int y = 0; y < 7; y++) wall.add(by.offset(35, y, z));
         helper.startSequence().thenIdle(20).thenExecute(() -> {
@@ -932,9 +932,7 @@ public final class RoamGameTests {
             Roamers.forTestsPut(at.server, at.get(lord).with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.MUSTER, c.id(), 0, 0, 0)).at(face.apply(16).getX() + 0.5, face.apply(16).getZ() + 0.5));
             most[0] = 0;
         }).thenExecute(() -> {
-            p.setXRot(-90); // nobody comes into the world where a player looks
             Roamers.forTestsShow(at.server, lord.id());
-            p.setXRot(90);
             on[0] = true;
             helper.assertTrue(all.get().size() > 1 && all.get().stream().allMatch(e -> out.applyAsDouble(e.position()) > 3), "They are before the gate: " + how.get());
             Roamers.forTestsHome(at.server, lord.id());

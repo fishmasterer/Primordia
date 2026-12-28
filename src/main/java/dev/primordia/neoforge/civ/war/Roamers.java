@@ -434,6 +434,7 @@ public final class Roamers {
             if (!w.out.containsKey(e.getKey())) enter(server, e.getKey(), last.lord() ? w.city(last.city()).orElse(null) : null); // home
         }
         HEADS.get().keySet().retainAll(w.out.keySet());
+        PUT.get().retainAll(w.out.keySet());
         PLANS.get().keySet().retainAll(w.out.keySet());
         GAVE_UP.get().values().removeIf(until -> until <= w.now);
         for (Roamer r : w.out.values()) show(server, r, w.now);
@@ -1429,6 +1430,7 @@ public final class Roamers {
     private static final ServerScoped<Map<UUID, Shown>> SHOWN = ServerScoped.of(HashMap::new); // memory-only: put back from each party's place
     private static final ServerScoped<Map<UUID, Shown>> ENTERING = ServerScoped.of(HashMap::new); // memory-only: bodies on their way into a city that their party is in already
     private static final ServerScoped<Map<UUID, UUID>> FROM = ServerScoped.of(HashMap::new); // memory-only: the city a party has come out of at this step
+    private static final ServerScoped<Set<UUID>> PUT = ServerScoped.of(java.util.HashSet::new); // memory-only: whom a test or the Test menu has put somewhere, to be seen there at once
     private static final ServerScoped<Map<UUID, Vec3>> HEADS = ServerScoped.of(HashMap::new); // memory-only: where each bearer walks next, worked out again at every step
 
     /** The party a creature walks for, if it is one of these. */
@@ -1488,7 +1490,7 @@ public final class Roamers {
         if (body == null) return;
         int colour = r.lord() ? RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080) : 0x3A3A3A;
         Gateway gateway = Optional.ofNullable(FROM.get().remove(r.id())).flatMap(RivalCityData.get(server)::get).map(c -> Gateway.of(level, c, r.x(), r.z())).orElse(null);
-        Vec3 from = gateway != null ? new Vec3(r.x(), 0, r.z()) : unseen(level, r, near);
+        Vec3 from = gateway != null ? new Vec3(r.x(), 0, r.z()) : PUT.get().remove(r.id()) ? new Vec3(r.x(), 0, r.z()) : unseen(level, r, near);
         if (from == null) return; // a player looks at the spot, and there is nowhere to come from: it waits until they look away
         BlockPos ground = (gateway != null ? gateway.door() : Grounds.stand(level, from.x, from.z, r.purpose().x(), r.purpose().z())).below();
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
@@ -1534,9 +1536,19 @@ public final class Roamers {
                 Vec3 at = here.add(Math.cos(a) * far, 0, Math.sin(a) * far);
                 if (!level.isPositionEntityTicking(BlockPos.containing(at)) || town(level.getServer(), level, at.x, at.z) || cities.stream().anyMatch(c -> at(r.at(at.x, at.z), c))) continue; // never inside anybody's walls
                 double player = level.players().stream().filter(p -> !p.isSpectator()).mapToDouble(p -> Math.hypot(p.getX() - at.x, p.getZ() - at.z)).min().orElse(Double.MAX_VALUE);
-                if (player >= APART && (player >= edge(level) || !sighted(level, at))) return at;
+                if (player >= APART && (player >= edge(level) || !sighted(level, at)) && dry(level, at, here)) return at;
             }
         return null;
+    }
+
+    /** Whether no water lies between two spots, so that nobody has to swim over a river and back again. */
+    private static boolean dry(ServerLevel level, Vec3 a, Vec3 b) {
+        int steps = (int) Math.ceil(a.distanceTo(b) / 3);
+        for (int i = 0; i < steps; i++) {
+            BlockPos at = BlockPos.containing(a.lerp(b, (double) i / steps));
+            if (!level.getFluidState(level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).below()).isEmpty()) return false;
+        }
+        return true;
     }
 
     /** From this far off a party may come into the world before a player's eyes: where they see hardly anything of it, or nothing. */
@@ -1668,6 +1680,7 @@ public final class Roamers {
         w.out.values().removeIf(o -> o.lord() && o.city().equals(city));
         w.out.put(set.id(), set);
         w.keep();
+        PUT.get().add(set.id());
         return set;
     }
 
@@ -1688,6 +1701,7 @@ public final class Roamers {
         Roamer r = band(server, w.city(from).orElseThrow(), w.city(to).orElseThrow(), x, z, w.now).orElseThrow();
         w.out.put(r.id(), r);
         w.keep();
+        PUT.get().add(r.id());
         return r;
     }
 
@@ -1711,7 +1725,14 @@ public final class Roamers {
     /** Changes one party as a test wants it. */
     public static void forTestsPut(MinecraftServer server, Roamer r) {
         putAway(r.id());
+        PUT.get().add(r.id());
         change(server, k -> new Kept(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+    }
+
+    /** Puts one party somewhere, and it comes into the world there as any other would. */
+    public static void forTestsPutUnseen(MinecraftServer server, Roamer r) {
+        forTestsPut(server, r);
+        PUT.get().remove(r.id());
     }
 
     /** Nobody is on the roads any more, and nothing is remembered of them. */
