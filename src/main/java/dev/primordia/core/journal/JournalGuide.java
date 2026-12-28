@@ -416,12 +416,12 @@ public final class JournalGuide {
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: open your Journal at Rulers. It has a page for every ruler and lord whose city you have met: what they hold, whom they fight and what they think of you. Win a ruler over first if you want peace with all their cities.")),
             new Page("colosseum", "The colosseum", List.of(
-                    "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate.",
+                    "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate, and takes you to a far larger one of that land for each fight.",
                     "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
                     "Sixteen enter and fight in four rounds. Sides of up to four are drawn anew each round, half of them go on, and the last round is one against one. Up to three of your heroes who are beside you enter too.",
                     "You fight in your own body with your own weapons. Nobody dies: whoever is nearly beaten yields, and their side can still win the round for them. You have one try.",
                     "You can bet up to 150 on yourself before each round. The bets are paid only if you win it all, and early ones pay more. The champion also gains Influence with the city.",
-                    "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat.")),
+                    "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat. Others can watch a fight from the seats: speak to the keeper while one is on.")),
             new Page("war_map", "The war map", List.of(
                     "Use the Hall, press Your town, then War map. It is your Atlas with War chosen: each side's borders, the cities you have met, the lords and armies your town can see, and red banners where a siege or raid is due.",
                     "What is due is told at the top right. Click a city to read, at the bottom left, who rules its civilization and how it stands to you. Point at that line to read all of it.",
@@ -491,7 +491,8 @@ public final class JournalGuide {
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
                     "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more standing than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
-                    "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.")),
+                    "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.",
+                    "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. It costs the city Security until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
             new Page("winning", "Winning a city", List.of(
                     "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so look at it on your Atlas first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
@@ -701,7 +702,7 @@ public final class JournalGuide {
                     "A banner bearer walks behind you for all of them, with up to 8 more outside cities and towns. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
                     "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
                     "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
-                    "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
+                    "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. Strike a tribe's camp with them near and they join in. If you leave the game they wait 5 minutes, then go home by themselves.")),
             new Page("meeting", "Meeting an army", List.of(
                     "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",
                     "Come within 40 blocks and its bearer speaks. Choose Fight, Tell them to go home, or Turn away. If you say nothing for 30 seconds, an army as strong as yours attacks.",
@@ -753,7 +754,7 @@ public final class JournalGuide {
             new Page("siege", "Laying siege", List.of(
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square.",
                     "Its defenders wind up each blow, so step aside. Only two at a time strike at one of you while the others try to get behind you. One can dodge or brace against a companion's signature move, at most once in 8 seconds.",
-                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. If too many of your troops fall, the rest run and are out of this assault.",
+                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. If too many of your troops fall, the rest run. Fetch them at your War Banner.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),

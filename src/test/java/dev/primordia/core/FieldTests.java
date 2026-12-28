@@ -195,6 +195,8 @@ public final class FieldTests {
         check(MeetingRules.toll(0, 10, 1000) == 31 && MeetingRules.toll(5, 10, 1000) == 19 && MeetingRules.toll(5, 10, 0) == MeetingRules.TOLL_LEAST, "robbers ask an eighth of what a lord would, and never nothing");
         check(MeetingRules.caravanPays(3000) == 150 && MeetingRules.caravanPays(100_000) == MeetingRules.CARAVAN_BRIBE_MOST && MeetingRules.caravanPays(-5) == 0, "a caravan pays a twentieth of what it has, and no more than the most");
         check(Math.abs(MeetingRules.gives(10, 3, MeetingRules.CARAVAN_SURRENDERS) - 0.5) < 1e-6 && MeetingRules.gives(10, 5.2, MeetingRules.CARAVAN_BRIBES) > MeetingRules.gives(10, 5.2, MeetingRules.CARAVAN_SURRENDERS) && MeetingRules.gives(10, 10, MeetingRules.CARAVAN_BRIBES) == 0, "a caravan pays sooner than it hands its goods over, and does neither when as strong");
+        check(dev.primordia.core.civ.roam.CaptiveLord.ransom(1, false, 0) == 300 && dev.primordia.core.civ.roam.CaptiveLord.ransom(5, false, 0) == 700 && dev.primordia.core.civ.roam.CaptiveLord.ransom(5, true, 0) == 1680, "a captive leader's ransom goes by their city's level, and a ruler's is worth more");
+        check(dev.primordia.core.civ.roam.CaptiveLord.ransom(1, false, 6) == 300 && dev.primordia.core.civ.roam.CaptiveLord.ransom(1, false, 7) == 390 && dev.primordia.core.civ.roam.CaptiveLord.ransom(1, false, 1000) == 1020, "it grows by three tenths a week held, eight times at most");
         check(MeetingRules.robbed(1000) == 100 && MeetingRules.robbed(0) == 0, "and take a tenth from one they bring down");
         check(MeetingRules.alone(20, 0, 1) == 20 && Math.abs(MeetingRules.alone(20, 20, 8) - 800) < 1e-6 && MeetingRules.alone(20, 40, 8) == MeetingRules.alone(20, 20, 8), "one alone is worth their health behind their armour times their blow");
         check(MeetingRules.gives(100, 10, MeetingRules.BAND_SURRENDERS) == 0.5 && MeetingRules.gives(100, 20, MeetingRules.BAND_BRIBES) == 0.5, "robbers give in at even odds where the rule says");
@@ -296,6 +298,18 @@ public final class FieldTests {
         }
         check(over, "the look across never goes through a hill");
         check(on && last > 44, "and goes one way, to where the enemy stands, looking ahead: " + last);
+        // Rough ground with a tree here and there: at 60 frames a second no frame may jerk the view.
+        java.util.Random luck = new java.util.Random(4);
+        double[] rough = new double[33];
+        for (int i = 0; i < rough.length; i++) rough[i] = 70 + 4 * Math.sin(i * 0.25) + (luck.nextInt(4) == 0 ? 6 : 0);
+        FieldSweep r = new FieldSweep(new double[]{0, -90}, new double[]{0, 70}, rough);
+        double jerk = 0, nod = 0;
+        for (double t = 0.1; t < FieldSweep.ACROSS - 0.1; t += 1 / 60.0) {
+            View a = r.view(t - 1 / 60.0), b = r.view(t), c = r.view(t + 1 / 60.0);
+            jerk = Math.max(jerk, Math.abs(a.y() - 2 * b.y() + c.y()) * 3600);
+            nod = Math.max(nod, Math.abs(c.pitch() - a.pitch()) * 30);
+        }
+        check(jerk < 20 && nod < 8, "it rises and sinks evenly over rough ground: " + jerk + " blocks a second faster each second, " + nod + " degrees a second");
         View end = s.view(FieldSweep.ACROSS + 0.01);
         check(end.own() == 1 && Math.abs(end.yaw()) < 1e-6 && Math.abs(end.pitch()) < 1e-6 && end.black() > 0.9 && s.view(FieldSweep.LENGTH).black() < 1e-6, "then the leader looks out of their own eyes at the enemy");
     }

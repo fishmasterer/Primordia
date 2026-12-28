@@ -8,6 +8,7 @@ import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.TradeRoute;
@@ -152,7 +153,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
-                case "leaders", "city_security" -> lords(p);
+                case "leaders", "city_security", "city_troubles" -> lords(p);
                 case "town_wars" -> townWars(p);
                 case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
@@ -1167,6 +1168,14 @@ public final class CivTests {
             else dev.primordia.neoforge.civ.rival.Safety.beaten(server, near.dim(), near.x(), near.z());
             return near.name() + "'s Security is " + Math.round(dev.primordia.neoforge.civ.rival.Safety.of(server, near));
         }
+        if (what.equals("trouble")) {
+            RivalCity near = RivalCityData.get(server).all().stream().filter(c -> !c.castle() && c.dim().equals(p.level().dimension().location().toString())).min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "no rival city is here";
+            var all = java.util.Arrays.stream(CityTroubles.Kind.values()).filter(k -> k == CityTroubles.Kind.HUNGER || k == CityTroubles.Kind.GUARDS)
+                    .map(k -> new CityTroubles.Trouble(k, CityTroubles.ITSELF, k == CityTroubles.Kind.HUNGER ? "minecraft:wheat" : "minecraft:iron_ingot", k == CityTroubles.Kind.HUNGER ? 32 : CityTroubles.IRON, 2)).toList();
+            dev.primordia.neoforge.civ.rival.Troubles.forTestsPut(server, near.id(), all);
+            return near.name() + "'s market keeper and captain ask for help";
+        }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         if (what.equals("cart")) return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString())
                 .orElse(NO + "no rival city here has a tribe yet. They are looked for one city at a time, so wait a minute");
@@ -1175,7 +1184,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {

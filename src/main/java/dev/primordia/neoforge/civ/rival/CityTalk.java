@@ -775,6 +775,7 @@ public final class CityTalk {
             return;
         }
         if (action.startsWith("voice:")) {
+            if (CityVoices.askHero(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action)) return;
             keeper(p, c, e, CityVoices.act(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action).orElse(null));
             return;
         }

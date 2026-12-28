@@ -45,7 +45,7 @@ public final class GateClient {
         });
     }
 
-    private static boolean there(Minecraft mc) { return mc.player != null && mc.level != null && ArenaLevel.is(mc.level) && !GiveUpClient.downed(); }
+    private static boolean there(Minecraft mc) { return mc.player != null && mc.level != null && ArenaLevel.borrowed(mc.level) && !GiveUpClient.downed(); }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {

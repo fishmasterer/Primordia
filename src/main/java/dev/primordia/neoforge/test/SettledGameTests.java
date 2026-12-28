@@ -39,9 +39,7 @@ public final class SettledGameTests {
 
     private static final BlockPos NEST = new BlockPos(3, 1, 3);
 
-    private static void inCity(GameTestHelper helper, Runnable checks) {
-        inCity(helper, helper.absolutePos(NEST), checks);
-    }
+    private static void inCity(GameTestHelper helper, Runnable checks) { inCity(helper, helper.absolutePos(NEST), checks); }
 
     private static void inCity(GameTestHelper helper, BlockPos at, Runnable checks) {
         var server = helper.getLevel().getServer();
@@ -76,7 +74,7 @@ public final class SettledGameTests {
     @GameTest(template = "floor", batch = "settled_spawns")
     public static void noHerdSpawnsInACity(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(NEST).offset(0, 0, -97_000); // away from the camps and cities other tests leave standing
+        BlockPos at = helper.absolutePos(NEST).offset(-80000, 0, 0); // where no other test has left a city, a camp or a claim
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "Wild ground takes herds");
         inCity(helper, at, () -> {
             RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();

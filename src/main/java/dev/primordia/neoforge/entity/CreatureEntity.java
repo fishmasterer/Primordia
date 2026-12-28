@@ -2002,6 +2002,7 @@ public class CreatureEntity extends TamableAnimal {
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             else if (entityData.get(SETTLED) && !champion.on() && !isApex()) unstick.tick(this, true); // and so do visitors and other cities' folk
+            if (!isTame() && entityData.get(SETTLED) && dev.primordia.neoforge.util.Ticks.every(this, OffRoofs.EVERY)) OffRoofs.look(this);
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
             if (canBeImpressed()) {
@@ -3410,7 +3411,7 @@ public class CreatureEntity extends TamableAnimal {
     /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.borrowed(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
     }
 
