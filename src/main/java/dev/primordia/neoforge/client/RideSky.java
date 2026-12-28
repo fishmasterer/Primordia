@@ -151,16 +151,25 @@ final class RideSky extends DimensionSpecialEffects {
         return true;
     }
 
+    /** How much of a day it is outside, 0 to 1, from how dark the game has its sky. */
+    static float day(float skyDarken) {
+        return Mth.clamp((skyDarken - 0.2f) / 0.8f, 0, 1);
+    }
+
+    /** The colour of the light in a ship's rooms: also of rooms seen from outside through an open door ({@link DoorView}), which must look the same. */
+    static void lamps(Vector3f colours, int block, float blockLight, long time, float day) {
+        float share = Math.max(0, block - DIMMER - LATE * Lamps.night(time)) / 15, lit = Mth.lerp(EVERYWHERE, share / (4 - 3 * share), 1) * blockLight;
+        colours.set(lit, lit * ((lit * 0.6f + 0.4f) * 0.6f + 0.4f), lit * (lit * lit * 0.6f + 0.4f)).add(0.05f, 0.05f, 0.05f).lerp(new Vector3f(0.75f), 0.04f);
+        float dim = Mth.lerp(day, NIGHT, 1);
+        colours.mul(Mth.lerp(block / 15f, dim, 1));
+    }
+
     /** The rooms are lit by their lamps, and a little darker away from their lamps when there is no daylight outside. */
     @Override
     public void adjustLightmapColors(ClientLevel level, float partial, float skyDarken, float blockLight, float skyLight, int block, int sky, Vector3f colours) {
         if (sky > 0) return; // no sky is ever let in, so this is what shines of itself: lamps, words and screens
-        float share = Math.max(0, block - DIMMER - LATE * Lamps.night(level.getDayTime())) / 15, lit = Mth.lerp(EVERYWHERE, share / (4 - 3 * share), 1) * blockLight;
-        colours.set(lit, lit * ((lit * 0.6f + 0.4f) * 0.6f + 0.4f), lit * (lit * lit * 0.6f + 0.4f)).add(0.05f, 0.05f, 0.05f).lerp(new Vector3f(0.75f), 0.04f);
         VoyagePayloads.Ride r = over();
-        float day = r == null ? 0 : Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
-        float dim = Mth.lerp(day, NIGHT, 1);
-        colours.mul(Mth.lerp(block / 15f, dim, 1));
+        lamps(colours, block, blockLight, level.getDayTime(), r == null ? 0 : day(level.getSkyDarken(partial)));
         // Red while a system is out, coming and going slowly: never a flash.
         if (RideClient.boards().out().isPresent()) {
             float red = 0.45f + 0.2f * Mth.sin((level.getGameTime() % 60 + partial) / 60f * Mth.TWO_PI);

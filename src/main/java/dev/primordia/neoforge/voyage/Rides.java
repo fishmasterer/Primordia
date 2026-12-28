@@ -76,6 +76,11 @@ public final class Rides {
         return out;
     }
 
+    /** Tells someone who has just come in what the ship does and what is outside, before anything is drawn for them there. */
+    static void tell(ServerPlayer p, ShipEntity ship) {
+        Net.send(p, of(ship));
+    }
+
     /** Everyone in the rooms of a ship. */
     public static List<ServerPlayer> inside(ShipEntity ship) {
         ServerLevel rooms = ship.getServer().getLevel(Interiors.KEY);

@@ -2107,6 +2107,10 @@ public final class ShipyardTests {
             check("a step out is one" + on, wall.crossed(wall.at(-0.1, -0.9, 0), wall.at(0.1, -0.9, 0), true));
             check("not one that never reaches it" + on, !hull.crossed(hull.at(0.5, 0, 0), hull.at(0.1, 0, 0), false));
             check("nor past its side" + on, !hull.crossed(hull.at(0.2, 1.3, 0.1), hull.at(-0.2, 1.3, 0.1), false));
+            // Someone on the roof behind the doorway, as high as its upper half, walks on over it: no way in, and no look into the rooms.
+            check("nor off the roof behind it" + on, !hull.crossed(hull.at(-0.2, 0, 1.8), hull.at(0.2, 0, 1.8), false));
+            check("the roof behind it shows the roof" + on, hull.holds(hull.at(-0.5, 0, 0)[0], hull.y() + 1.8, hull.at(-0.5, 0, 0)[2], 0.1)
+                    && !dev.primordia.core.voyage.ShipDoor.fills(-0.5, false, true));
             check("nor over its top" + on, !hull.crossed(hull.at(0.2, 0, 2.6), hull.at(-0.2, 0, 2.6), false));
             double[] l = hull.lands(wall, hull.at(-0.1, 0.95, -0.4)[0], hull.y() - 0.4, hull.at(-0.1, 0.95, -0.4)[2]);
             check("nobody lands in a jamb or under the sill" + on, Math.abs(wall.across(l[0], l[2]) - (dev.primordia.core.voyage.ShipDoor.WIDE / 2 - dev.primordia.core.voyage.ShipDoor.JAMB)) < eps
@@ -2114,6 +2118,10 @@ public final class ShipyardTests {
             double[] far = wall.at(4, 0.2, -3), h = wall.held(far[0], far[1], far[2], true);
             check("on the way through nobody walks off or falls" + on, Math.abs(wall.out(h[0], h[2]) - dev.primordia.core.voyage.ShipDoor.ON) < eps && Math.abs(h[1] - wall.y()) < eps);
         }
+        check("the other side fills the picture for an eye in the doorway, and for one that went through and waits",
+                dev.primordia.core.voyage.ShipDoor.fills(0.05, false, true) && dev.primordia.core.voyage.ShipDoor.fills(-0.5, true, true));
+        check("and for no one before it, beside it or long past it", !dev.primordia.core.voyage.ShipDoor.fills(0.2, true, true)
+                && !dev.primordia.core.voyage.ShipDoor.fills(-0.5, true, false) && !dev.primordia.core.voyage.ShipDoor.fills(-3, true, true));
         // Someone who comes in by the door stands a block in from the wall, facing the room: the doorway is the far face of that wall.
         var w = dev.primordia.core.voyage.ShipDoor.inWall(10.5, 5, 20.5, 0);
         check("a door in a north wall", Math.abs(w.x() - 10.5) < eps && Math.abs(w.z() - 19) < eps && w.oz() == -1 && Math.abs(w.ox()) < eps && w.y() == 5);
