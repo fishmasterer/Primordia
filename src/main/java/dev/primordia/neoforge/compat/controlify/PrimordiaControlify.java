@@ -192,6 +192,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.YardScreen.class, YardScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.DockScreen.class, DockScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(TownWheelScreen.class, s -> new WheelScreenProcessor<>(s, orders));
@@ -203,6 +204,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
                 MoneyScreen.class, TownHallScreen.class, AnthemScreen.class, CityTalkScreen.class, dev.primordia.neoforge.client.CityTakenScreen.class, dev.primordia.neoforge.client.MarketScreen.class, dev.primordia.neoforge.client.BargainScreen.class, SiegeCampScreen.class, WalkListScreen.class, TestMenuScreen.class)) pointer(c);
         pointer(ReadoutScreen.class);
         pointer(dev.primordia.neoforge.client.ColosseumScreen.class);
+        pointer(dev.primordia.neoforge.client.ShipStatusScreen.class);
         pointer(dev.primordia.neoforge.client.BattleMapScreen.class);
         pointer(GalaxyMapScreen.class);
         pointer(TownsScreen.class);

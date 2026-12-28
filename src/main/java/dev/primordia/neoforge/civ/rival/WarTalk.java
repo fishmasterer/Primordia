@@ -63,21 +63,43 @@ public final class WarTalk {
         }
         if (HeldTowns.sells(server, c, t)) acts.add(action(TOWN_BACK, "Buy your town back (" + sum(HeldTowns.price(server, t)) + ")",
                 Civilizations.label(server, c) + " holds " + t.name() + ". For this its troops march home and the town is yours as it was. Any peace does the same.", HeldTowns.buyRefusal(p, t)));
-        // Leaders of this side whom the town holds (LordCaptives): their side pays for them, or the town lets them go.
-        for (dev.primordia.core.civ.roam.CaptiveLord held : theirs(server, c, t)) {
-            Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
-            String who = dev.primordia.neoforge.civ.war.LordCaptives.name(server, held), of = RivalCityData.get(server).get(held.city()).map(RivalCity::name).orElse("?");
-            acts.add(action(RANSOM + held.city(), "Take ransom for " + who + " (" + sum(dev.primordia.neoforge.civ.war.LordCaptives.price(server, held)) + ")",
-                    who + " of " + of + " is your town's captive. Their side pays this into your town's fund, and they go home. The longer you hold them, the more it pays.", leader));
-            acts.add(action(FREE + held.city(), "Let " + who + " go", "For nothing. " + of + " thinks better of your town for it (+" + dev.primordia.core.civ.roam.CaptiveLord.GOODWILL + ").", leader));
-        }
+        // Leaders of this side whom the town holds: their side pays for them, or the town lets them go.
+        acts.addAll(captives(p, t, theirs(server, c, t)));
         WarPayments.between(server, t.id(), RealmWars.side(server, c.id())).filter(x -> x.from().equals(t.id())).ifPresent(x ->
                 acts.add(action(PAY_OFF, "Pay off the peace (" + sum(x.rest()) + ")", "Your town pays " + sum(x.daily()) + " a day for " + x.left() + " more days. This pays all of it now.", WarPayments.payOffRefusal(p, t, x))));
         return acts;
     }
 
+    /** What a town can do with leaders it holds ({@link dev.primordia.neoforge.civ.war.LordCaptives}). */
+    static List<CityTalkPayload.Action> captives(ServerPlayer p, Town t, List<dev.primordia.core.civ.roam.CaptiveLord> all) {
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
+        for (dev.primordia.core.civ.roam.CaptiveLord held : all) {
+            String who = dev.primordia.neoforge.civ.war.LordCaptives.name(p.server, held), of = RivalCityData.get(p.server).get(held.city()).map(RivalCity::name).orElse("?");
+            acts.add(action(RANSOM + held.city(), "Take ransom for " + who + " (" + sum(dev.primordia.neoforge.civ.war.LordCaptives.price(p.server, held)) + ")",
+                    who + " of " + of + " is your town's captive. Their side pays this into your town's fund, and they go home. The longer you hold them, the more it pays.", leader));
+            acts.add(action(FREE + held.city(), "Let " + who + " go", "For nothing. " + of + " thinks better of your town for it (+" + dev.primordia.core.civ.roam.CaptiveLord.GOODWILL + ").", leader));
+        }
+        return acts;
+    }
+
+    /** One of those is done, by the town's leader. Empty if it isn't one of those, or can't be done. */
+    static Optional<Answer> settle(ServerPlayer p, Town t, String action, List<dev.primordia.core.civ.roam.CaptiveLord> all) {
+        boolean ransom = action.startsWith(RANSOM);
+        if (!ransom && !action.startsWith(FREE)) return Optional.empty();
+        String id = action.substring((ransom ? RANSOM : FREE).length());
+        dev.primordia.core.civ.roam.CaptiveLord held = all.stream().filter(h -> h.city().toString().equals(id)).findFirst().orElse(null);
+        if (held == null || !t.leader().equals(p.getUUID())) return Optional.empty();
+        String who = dev.primordia.neoforge.civ.war.LordCaptives.name(p.server, held);
+        if (ransom) {
+            int paid = dev.primordia.neoforge.civ.war.LordCaptives.ransom(p.server, held.city());
+            return paid <= 0 ? Optional.empty() : Optional.of(new Answer("Here is your " + sum(paid) + ". Send " + who + " home to us."));
+        }
+        return dev.primordia.neoforge.civ.war.LordCaptives.release(p.server, held.city(), true) ? Optional.of(new Answer("You let " + who + " go for nothing? We will remember that, " + t.name() + ".")) : Optional.empty();
+    }
+
     /** The leaders of a city's side whom a town holds. */
-    private static List<dev.primordia.core.civ.roam.CaptiveLord> theirs(MinecraftServer server, RivalCity c, Town t) {
+    static List<dev.primordia.core.civ.roam.CaptiveLord> theirs(MinecraftServer server, RivalCity c, Town t) {
         java.util.UUID side = RealmWars.side(server, c.id());
         return dev.primordia.neoforge.civ.war.LordCaptives.held(server, t.id()).stream().filter(h -> side.equals(RealmWars.side(server, h.city()))).toList();
     }
@@ -104,18 +126,7 @@ public final class WarTalk {
             }
             return Optional.of(new Answer(TownSides.buy(p, c, t, pay) ? "Then it is peace, as long as " + t.name() + " pays what it said." : "That is no longer the price. Ask me again."));
         }
-        if (action.startsWith(RANSOM) || action.startsWith(FREE)) {
-            boolean ransom = action.startsWith(RANSOM);
-            String id = action.substring((ransom ? RANSOM : FREE).length());
-            dev.primordia.core.civ.roam.CaptiveLord held = theirs(p.server, c, t).stream().filter(h -> h.city().toString().equals(id)).findFirst().orElse(null);
-            if (held == null || !t.leader().equals(p.getUUID())) return Optional.empty();
-            String who = dev.primordia.neoforge.civ.war.LordCaptives.name(p.server, held);
-            if (ransom) {
-                int paid = dev.primordia.neoforge.civ.war.LordCaptives.ransom(p.server, held.city());
-                return paid <= 0 ? Optional.empty() : Optional.of(new Answer("Here is your " + sum(paid) + ". Send " + who + " home to us."));
-            }
-            return dev.primordia.neoforge.civ.war.LordCaptives.release(p.server, held.city(), true) ? Optional.of(new Answer("You let " + who + " go for nothing? We will remember that, " + t.name() + ".")) : Optional.empty();
-        }
+        if (action.startsWith(RANSOM) || action.startsWith(FREE)) return settle(p, t, action, theirs(p.server, c, t));
         switch (action) {
             case WAR -> {
                 if (TownSides.mayDeclare(p.server, c, t) && TownSides.declareRefusal(p, c, t).isEmpty())

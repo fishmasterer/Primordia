@@ -4,7 +4,7 @@ A tribe's people show on their bodies what they do, how good they are at it, and
 changes no number.
 
 Code: `core/look/Dress` (what someone wears, packed in one synced number on the creature), `core/look/DressPainter` (paint and
-cloth), `core/look/KinWear` (worn pieces, and how a tool is held), `neoforge/tribe/KinDress` (who wears what),
+cloth), `core/look/KinWear` (worn pieces), `core/look/ToolHold` (how a tool is held), `neoforge/tribe/KinDress` (who wears what),
 `neoforge/client/TroopLooks` (drawing it). Pictures without the game: `src/test/.../KinLineUp`.
 
 | Job | Paint | Cloth | Worn |
@@ -33,6 +33,9 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 - **A town's people** wear the town's clothes instead. A creature that leaves its tribe leaves its clothes too.
 - **Tools** (`tools/art/make_tribe_tools.py`) are sculpted item models; in a slot they are still the flat picture. A tool someone
   already wears, such as the gatherer's basket, isn't drawn a second time.
+- **How a tool is held** (`core/look/ToolHold`, `./gradlew toolHoldTests`) is found once for each body, so that nothing goes through a head or before the eyes. A
+  hand leans the shaft to the side that is free. Jaws have it crosswise before the snout, and stand it up only while they work with it. A chief without hands
+  has the staff upright at the shoulder. Other items in the jaws are crosswise too.
 - **Cloaks** (`core/anim/Cloak`) are the one cloth that moves: cut once for each body, then laid over its back and hung round its flanks in
   84 thin pieces that sway as it walks. Seen from far away it is 16 pieces that hang still. A governor wears none; a ruler wears it at the bell and at the bargaining table (`Hall`).
   Look at them, and what they cost a frame, with `-Pshots=lords`.

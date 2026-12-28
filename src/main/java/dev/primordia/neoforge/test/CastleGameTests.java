@@ -152,6 +152,7 @@ public final class CastleGameTests {
         RivalCityData data = RivalCityData.get(server);
         keep(helper, level, c);
         court(helper, level, p, c, List.of("court:CASTELLAN", "court:GUEST", "court:GUARD", "court:OTHER_GUARD"));
+        guards(helper, level, p, t, c, lord);
         int ring = CastlePlan.RING, inner = ring - CastlePlan.INNER_GATE;
         BlockPos o = new BlockPos(c.x(), c.y(), c.z());
         // The banner: near its one gate, and nowhere behind it.
@@ -246,6 +247,43 @@ public final class CastleGameTests {
             helper.assertTrue(List.of("lord", "court", "castellan", "guard").contains(read), "Read as " + read);
             dev.primordia.neoforge.civ.rival.CityTalk.act(p, e.getId(), role(e).startsWith("lord:") ? "hall:about" : "court:lord");
         }
+    }
+
+    /** Strangers are put out until they pay, enemies until they slip in, and friends walk in. */
+    private static void guards(GameTestHelper helper, ServerLevel level, ServerPlayer p, Town t, RivalCity c, UUID lord) {
+        MinecraftServer server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        var hall = HallCourt.place(server, c).orElseThrow();
+        BlockPos inside = HallCourt.at(c, hall, GreatHall.HOLDING), step = HallCourt.at(c, hall, GreatHall.DOORSTEP);
+        java.util.function.IntConsumer liked = n -> RivalCities.addRelation(server, lord, t.id(), n - RivalCities.relation(server, data.get(lord).orElseThrow(), t), "test");
+        java.util.function.BooleanSupplier stays = () -> {
+            stand(p, inside);
+            HallCourt.forTestsWatch(level, c);
+            boolean in = p.blockPosition().equals(inside);
+            helper.assertTrue(in || p.blockPosition().equals(step), "Inside, or on the doorstep: " + p.blockPosition());
+            return in;
+        };
+        int had = RivalCities.relation(server, data.get(lord).orElseThrow(), t);
+        liked.accept(40);
+        helper.assertTrue(stays.getAsBoolean(), "A friend walks in");
+        liked.accept(-60);
+        helper.assertTrue(!stays.getAsBoolean(), "An enemy is put out: " + RivalCities.relation(server, data.get(lord).orElseThrow(), t));
+        helper.assertTrue(HallCourt.forTestsSneak(p, c, 0.99) && !stays.getAsBoolean(), "and is caught");
+        helper.assertTrue(!HallCourt.forTestsSneak(p, c, 0), "Only once a day");
+        liked.accept(0);
+        helper.assertTrue(!stays.getAsBoolean(), "A stranger is put out");
+        var guard = RivalCityWorld.folk(server, c.id()).stream().filter(e -> role(e).equals("court:GUARD")).findFirst().orElseThrow();
+        java.util.function.IntSupplier purse = () -> dev.primordia.neoforge.money.Money.balance(p);
+        dev.primordia.neoforge.money.Money.pay(p, purse.getAsInt(), "test");
+        stand(p, step);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, guard.getId(), "court:bribe");
+        helper.assertTrue(!stays.getAsBoolean(), "Without money nobody looks away");
+        dev.primordia.neoforge.money.Money.earn(p, 10_000, "test");
+        int full = purse.getAsInt();
+        stand(p, step);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, guard.getId(), "court:bribe");
+        helper.assertTrue(purse.getAsInt() < full && stays.getAsBoolean(), "Paid, a stranger gets in: " + purse.getAsInt());
+        liked.accept(had);
     }
 
     private static String role(net.minecraft.world.entity.Entity e) {
