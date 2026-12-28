@@ -12,6 +12,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
   no other within 1,500 blocks stands alone until one comes.
 - **Capital**: the highest level, then the most citizens; a Hermit city only if there is no other, as its governor
   keeps out of all dealings. Who stands by its bell is the ruler ("Ruler of Aurmark"); the others are "Governor of" their city.
+  In a capital with a great hall (`docs/castles.md`) the ruler is there instead, and a governor who deals for them stands by the bell.
   The ruler is also the lord who leads the capital's troops, so while they are out on the roads (`docs/roaming-parties.md`) the bell has a
   "Governor of" the capital instead, who deals for them. Tribes and camps have chiefs; cities don't.
 - Each civilization has a name, a colour that no other in its world has while there are colours left, and the look of its capital.

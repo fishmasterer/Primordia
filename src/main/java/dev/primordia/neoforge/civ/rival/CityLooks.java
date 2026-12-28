@@ -303,7 +303,7 @@ public final class CityLooks {
         Optional<CitySize> stands = RivalCityWorld.builtSize(shown);
         if (stands.isEmpty() || !big && stands.get() != c.size() || BigCityWorld.busy(server, c.id())) return false; // a big one may be waiting for its day to grow
         CitySize size = old(c, stands.get());
-        if (shown[0] != 0 || shown[2] < dev.primordia.core.civ.rival.RivalCityLayout.PLAN_VERSION) return false;
+        if (shown[0] != 0 || shown[2] < dev.primordia.core.civ.rival.RivalCityLayout.version(c.castle())) return false;
         if (!RivalCityWorld.loaded(level, c.x(), c.z(), CityBuilder.WALLED_HALF) || Sieges.on(server, c.id()).isPresent()) return false;
         Data data = Data.get(server);
         Optional<Holder> h = holder(server, c.id());
@@ -340,7 +340,7 @@ public final class CityLooks {
             List<String> then = List.copyOf(next);
             // A big one's pieces are its old town; the rest goes by its wall's, a strip at a time.
             var work = changes(c.id(), wait, List.of(now, then, was.shown(), ruins, stood, stand, size, big),
-                    () -> drawn(now, size, seed, stood, was.shown(), big, true), () -> drawn(then, size, seed, stand, ruins, big, true));
+                    () -> drawn(now, size, seed, stood, was.shown(), big, NOW), () -> drawn(then, size, seed, stand, ruins, big, NOW));
             if (work.isEmpty()) return false; // nothing is written down before it shows
             change(level, c, work.get());
         }
@@ -354,8 +354,8 @@ public final class CityLooks {
     }
 
     /**
-     * Goes over a city that stands, or the old town of a big one, for the faults its plan had before {@code PlanTidy}: lamps
-     * hung from nothing, half beds, windows onto a wall. Only what still stands as it was built changes, so what anyone has
+     * Goes over a city that stands, or the old town of a big one, for what its plan had before {@code PlanTidy}: lamps
+     * hung from nothing, half beds, windows onto a wall. A castle gets its great hall this way too. Only what still stands as it was built changes, so what anyone has
      * put there since stays. Whether it is done; until then it waits for its ground, for a siege to end or for its plans.
      */
     static boolean mend(ServerLevel level, RivalCity c, boolean wait) {
@@ -364,21 +364,30 @@ public final class CityLooks {
         if (stands.isEmpty() || Sieges.on(server, c.id()).isPresent()) return false;
         boolean big = c.ground().planned();
         int far = CityShape.OLD_TOWN;
-        if (big ? !RivalCityWorld.ask(level, c.x() - far, c.x() + far, c.z() - far, c.z() + far) : !RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityData.get(server).half(c))) return false;
+        if (c.castle()) {
+            far = RivalCityData.get(server).half(c);
+            // Nobody is walled in while its keep is built anew.
+            net.minecraft.world.phys.AABB keep = new net.minecraft.world.phys.AABB(c.x() - 19, c.y() - 1, c.z() - 40, c.x() + 20, c.y() + 40, c.z() - 8);
+            if (level.players().stream().anyMatch(p -> !p.isSpectator() && keep.intersects(p.getBoundingBox()))) return false;
+        }
+        if (big || c.castle() ? !RivalCityWorld.ask(level, c.x() - far, c.x() + far, c.z() - far, c.z() + far) : !RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityData.get(server).half(c))) return false;
         CitySize size = old(c, stands.get());
         List<String> now = pieces(level, c);
         List<Integer> ruins = Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of());
         var placed = CityPlanning.shown(server, c.id());
-        int seed = seed(c);
-        var work = changes(c.id(), wait, List.of("mend", now, ruins, placed, size, big),
-                () -> drawn(now, size, seed, placed, ruins, big, false), () -> drawn(now, size, seed, placed, ruins, big, true));
+        int seed = seed(c), as = RivalCityData.get(server).shown(c.id())[2];
+        var work = changes(c.id(), wait, List.of("mend", now, ruins, placed, size, big, as),
+                () -> drawn(now, size, seed, placed, ruins, big, as), () -> drawn(now, size, seed, placed, ruins, big, NOW));
         work.ifPresent(w -> change(level, c, w));
         return work.isPresent();
     }
 
-    /** @param tidy whether as it is drawn today, or with the faults it once had */
-    private static CityBuilder.Plan drawn(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed, List<Integer> ruins, boolean big, boolean tidy) {
-        CityBuilder.Plan p = CityRuins.ruined(tidy ? CityDress.plan(pieces, size, seed, placed) : CityDress.untidy(pieces, size, seed, placed), ruins, seed);
+    /** Stands for the plan as it is drawn today ({@link #drawn}). */
+    private static final int NOW = Integer.MAX_VALUE;
+
+    /** @param as the version of the plan to draw, as it once was, or {@link #NOW} */
+    private static CityBuilder.Plan drawn(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed, List<Integer> ruins, boolean big, int as) {
+        CityBuilder.Plan p = CityRuins.ruined(as == NOW ? CityDress.plan(pieces, size, seed, placed) : CityDress.before(pieces, size, seed, placed, as), ruins, seed);
         return big ? oldTown(p, pieces) : p;
     }
 

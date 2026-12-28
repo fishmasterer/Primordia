@@ -682,6 +682,41 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
+    /** A city's leader whom a town holds: their city sends no lord, their side pays ransom for them or the town lets them go, and without a war they go home. */
+    @GameTest(template = "floor", batch = "lord_captive")
+    public static void aCaptiveLeaderIsRansomedOrLetGo(GameTestHelper helper) {
+        Place at = place(helper, "Holdwall", 0, 0);
+        var city = foeholm(helper, at, 2, 4);
+        var server = at.p.server;
+        try {
+            String who = dev.primordia.neoforge.civ.war.Leaders.name(server, city.id());
+            dev.primordia.neoforge.civ.war.LordCaptives.take(server, city.id(), at.town);
+            var held = dev.primordia.neoforge.civ.war.LordCaptives.held(server, at.town.id());
+            helper.assertTrue(held.size() == 1 && dev.primordia.neoforge.civ.war.LordCaptives.captive(server, city.id()) && dev.primordia.neoforge.civ.war.Leaders.hiding(server, city.id()), "Taken, they are the town's, and their city has nobody to send");
+            int price = dev.primordia.neoforge.civ.war.LordCaptives.price(server, held.getFirst());
+            helper.assertTrue(price == dev.primordia.core.civ.roam.CaptiveLord.ransom(city.level(), false, 0), "Their ransom goes by their city: " + price);
+            var acts = dev.primordia.neoforge.civ.rival.WarTalk.peace(at.p, city, at.town);
+            helper.assertTrue(acts.stream().anyMatch(a -> a.id().equals("captive:ransom:" + city.id()) && a.enabled() && a.label().contains(who)) && acts.stream().anyMatch(a -> a.id().equals("captive:free:" + city.id())),
+                    "Whoever speaks for their side is offered both: " + acts.stream().map(a -> a.id()).toList());
+            int fund = Money.fund(server, at.town.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WarTalk.act(at.p, city, at.town, "captive:ransom:" + city.id()).isPresent() && Money.fund(server, at.town.id()) == fund + price, "Their side pays the town's fund: " + (Money.fund(server, at.town.id()) - fund));
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.LordCaptives.captive(server, city.id()) && !dev.primordia.neoforge.civ.war.Leaders.hiding(server, city.id()), "And they are home, and lead again");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WarTalk.act(at.p, city, at.town, "captive:ransom:" + city.id()).isEmpty() && Money.fund(server, at.town.id()) == fund + price, "Nobody is paid for twice");
+            dev.primordia.neoforge.civ.war.LordCaptives.take(server, city.id(), at.town);
+            int thinks = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, at.town);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WarTalk.act(at.p, city, at.town, "captive:free:" + city.id()).isPresent() && !dev.primordia.neoforge.civ.war.LordCaptives.captive(server, city.id()), "Let go for nothing, they are home");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(city.id()).orElseThrow(), at.town) == thinks + dev.primordia.core.civ.roam.CaptiveLord.GOODWILL, "And their city thinks better of the town");
+            dev.primordia.neoforge.civ.war.LordCaptives.take(server, city.id(), at.town);
+            dev.primordia.neoforge.civ.war.LordCaptives.newDay(server);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.LordCaptives.captive(server, city.id()) && !dev.primordia.neoforge.civ.war.Leaders.hiding(server, city.id()), "With no war between them, the next dawn sends them home");
+        } finally {
+            dev.primordia.neoforge.civ.war.LordCaptives.forTestsForget(server, java.util.Set.of(city.id()));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(city.id(), at.town.id()));
+            unmeet(helper, at);
+        }
+        helper.succeed();
+    }
+
     /**
      * Robbers go for one who travels alone near where they hide: they come up and want money, and whoever pays is left be. Others who get no
      * answer in money are fought by the traveller alone, and take a tenth of the purse of one they bring down.

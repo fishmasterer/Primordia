@@ -107,6 +107,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.Hideouts.Data.NAME, SaveFormats.HIDEOUTS, dev.primordia.neoforge.civ.war.Hideouts.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Leaders.Data.NAME, SaveFormats.LEADERS, dev.primordia.neoforge.civ.war.Leaders.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.LordCaptives.Data.NAME, SaveFormats.LORD_CAPTIVES, dev.primordia.neoforge.civ.war.LordCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.HeldTowns.Data.NAME, SaveFormats.HELD_TOWNS, dev.primordia.neoforge.civ.war.HeldTowns.Data.FACTORY);

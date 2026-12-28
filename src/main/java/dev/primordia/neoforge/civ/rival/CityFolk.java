@@ -329,7 +329,7 @@ public final class CityFolk {
         out.add(way(p, Notify.text("civ.folk_talk.place.governor"), c.x() + RivalCityLayout.CHIEF_HALL[0], c.z() + RivalCityLayout.CHIEF_HALL[1]));
         out.add(way(p, Notify.text("civ.folk_talk.place.market"), c.x() + RivalCityLayout.KEEPER[0], c.z() + RivalCityLayout.KEEPER[1]));
         for (java.util.UUID of : HallLords.in(p.server, c))
-            out.add(way(p, dev.primordia.neoforge.civ.war.Roamers.leader(p.server, of), c.x() + RivalCityLayout.CHIEF_HALL[0], c.z() + RivalCityLayout.CHIEF_HALL[1]));
+            out.add(way(p, dev.primordia.neoforge.civ.war.Roamers.leader(p.server, of), HallCourt.door(p.server, c).getX(), HallCourt.door(p.server, c).getZ()));
         List<Map.Entry<String, CityWards.Job>> all = places(p.server, c);
         Map<Integer, Voice.Role> seats = seats(all);
         seats.forEach((i, r) -> {

@@ -78,14 +78,19 @@ buttons: `neoforge/civ/rival/CityJailDesk`.
 
 ## Lords in the Hall
 
-A lord who isn't on the road is in a Hall (`neoforge/civ/rival/HallLords`), at the back of the room, day and night: their own city's while they rest at home, and
-any of their ruler's while they are inside for food, for troops or to be safe. At most three in one Hall. A ruler at home stands by the bell of the capital instead, a leader in
-hiding is nowhere, and nobody is there in a siege. They look as they do at the head of their troops.
+A lord who isn't on the road is in a Hall (`neoforge/civ/rival/HallLords`), day and night: their own city's while they rest at home, and any of their ruler's while they
+are inside for food, for troops or to be safe. At most three in one Hall. A leader in hiding is nowhere, and nobody is there in a siege. They look as they do at the head
+of their troops.
 
+- **In a great hall** (`docs/castles.md`) the city's own lord stands before the high seat and the others at the ends of the dais. A ruler at home is there too, and
+  a governor stands by the bell. In a square city, or one still growing, they stand at the back of the Hall on the square, and a ruler at home stands by the bell.
+- **The lord's court** (`HallCourt`) is in a great hall with them: two of the family by the high seat, two guests at the tables and two guards at the door. A new lord has a
+  family of their own. A castle has a castellan on the high seat and one guest, as its lord lives in their city. Each says whether the lord is in and where they are if not,
+  though not to a town at war with them. A town that holds the place finds its hall empty.
 - They say what keeps them, bargain and buy captives, as on the road (`docs/roaming-parties.md`). A city on its own has a lord who speaks of war and peace.
 - **Where are the other lords?** They tell where each lord of the same ruler is and what they are about. Not to a town at war with them, nor to one they can't stand (-50 or less).
 - Anybody at work who is asked the way names the lords who are in.
-- Where they stand is found on the Hall's own floor (`core/civ/HallSeats`), so any Hall will do.
+- In a Hall on the square, where they stand is found on its own floor (`core/civ/HallSeats`), so any Hall will do.
 
 ## The rest
 
