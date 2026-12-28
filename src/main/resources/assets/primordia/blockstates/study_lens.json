@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/study_lens"
+    },
+    "facing=east": {
+      "model": "primordia:block/study_lens",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/study_lens",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/study_lens",
+      "y": 270
+    }
+  }
+}

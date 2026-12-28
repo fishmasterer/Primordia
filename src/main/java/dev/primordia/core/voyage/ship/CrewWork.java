@@ -153,6 +153,14 @@ public final class CrewWork {
         return by(pips, 1.15, 1.3, 1.5, 1);
     }
 
+    /** How far off a Watch Bell hears a hostile ship: as far as a lookout of one pip sees one. */
+    public static final double BELL = 96;
+
+    /** How far off one is called out by whichever of the two finds it first. */
+    public static double calls(int pips, boolean bell) {
+        return Math.max(calls(pips), bell ? BELL : 0);
+    }
+
     /** Lookout: how far off a hostile ship is called out, in blocks. */
     public static double calls(int pips) {
         return by(pips, 96, 128, 160, 0);

@@ -30,7 +30,25 @@ public enum AddOn {
     /** What milk would cure fades aboard, out of a fight. */
     HERB_CABINET(RoomKind.SICK_BAY),
     /** Its owner's fainted creatures get well in a third of the time. */
-    TIDE_CRADLE(RoomKind.SICK_BAY);
+    TIDE_CRADLE(RoomKind.SICK_BAY),
+    /** The creatures aboard are studied one after another, with nobody at the bench. */
+    RECORDER(RoomKind.LAB),
+    /** Surveys pay {@link dev.primordia.core.voyage.SurveyRules#FRIDGE_MORE} more, not a quarter. */
+    SAMPLE_FRIDGE(RoomKind.LAB),
+    /** A study takes a third of the time. */
+    STUDY_LENS(RoomKind.LAB),
+    /** Hostile ships are called out {@link CrewWork#BELL} blocks off, with no creature at the lookout. */
+    WATCH_BELL(RoomKind.CHART_ROOM),
+    /** A star nobody of the team had been to charts its nearest neighbour too. */
+    STAR_GLASS(RoomKind.CHART_ROOM),
+    /** The Chart table shows today's prices of every place its reader has been to. */
+    PRICE_RADIO(RoomKind.CHART_ROOM),
+    /** Seekers lock on in {@link Combat#SCOPED} hundredths of the time. */
+    AIMING_SCOPE(RoomKind.GUNNERY),
+    /** Turrets reach {@link Combat#FOUND} times as far. */
+    RANGE_FINDER(RoomKind.GUNNERY),
+    /** Turrets fire for half the energy. */
+    SHELL_HOIST(RoomKind.GUNNERY);
 
     public final RoomKind room;
     public final String id = name().toLowerCase(Locale.ROOT);

@@ -55,8 +55,8 @@ public final class SurveyRules {
         };
     }
 
-    /** A survey made while a player's ship has a working Lab pays this share more, rounded down. */
-    public static final double LAB_MORE = 0.25;
+    /** A survey made while a player's ship has a working Lab pays this share more, rounded down: the second with a Sample Fridge aboard. */
+    public static final double LAB_MORE = 0.25, FRIDGE_MORE = 0.35;
 
     /** Whether a first is a survey's, which a Lab pays more for: what the lens records, not what is fought or made. */
     public static boolean scan(String first) {
@@ -65,8 +65,8 @@ public final class SurveyRules {
     }
 
     /** What a Lab adds to a survey's pay. Paid with the first, so never twice. */
-    public static int labMore(int dna) {
-        return (int) Math.floor(dna * LAB_MORE);
+    public static int labMore(int dna, boolean fridge) {
+        return (int) Math.floor(dna * (fridge ? FRIDGE_MORE : LAB_MORE));
     }
 
     /** What surveying every one of a planet's species pays, once: a rich world is worth the longer stay. */

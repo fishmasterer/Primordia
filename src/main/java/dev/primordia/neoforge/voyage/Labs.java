@@ -5,6 +5,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.StudyLadder;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.core.voyage.ship.AddOn;
 import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.neoforge.data.Journals;
@@ -30,6 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The Lab ({@link RoomKind#LAB}): surveys a player makes while it is their ship pay {@link SurveyRules#LAB_MORE} more DNA
@@ -41,12 +43,14 @@ import java.util.UUID;
 public final class Labs {
     private Labs() {}
 
-    /** How long a study takes, at the bench, and how near it to stay. */
-    public static final int STUDY_SECONDS = 30;
+    /** How long a study takes, at the bench, and with a Study Lens aboard, and how near it to stay. */
+    public static final int STUDY_SECONDS = 30, LENS_SECONDS = 10;
+    /** How often a Recorder with nothing to do looks for a creature to study, in seconds. */
+    private static final int LOOKS = 5;
     public static final double NEAR = 3;
 
     /** A study under way. */
-    record Study(int plot, String species, String name, String from, long began) {}
+    record Study(int plot, String species, String name, String from, long began, int seconds) {}
 
     private static final ServerScoped<Map<UUID, Study>> studies = ServerScoped.perPlayer(HashMap::new); // memory-only: a restart only means starting again
     /** When each study was last kept up at the bench: a gap means its student went away, and it starts again. */
@@ -55,6 +59,11 @@ public final class Labs {
     /** Whether the ship a player came in has a working Lab: the one they ride or stand in, else their own close by. */
     static boolean helps(ServerPlayer p) {
         return Cargo.shipOf(p).map(s -> s.stats().has(RoomKind.LAB)).orElse(false);
+    }
+
+    /** What the Lab aboard adds to a survey's pay. */
+    static int more(ServerPlayer p, int dna) {
+        return Cargo.shipOf(p).filter(s -> s.stats().has(RoomKind.LAB)).map(s -> SurveyRules.labMore(dna, AddOns.has(s, AddOn.SAMPLE_FRIDGE))).orElse(0);
     }
 
     /** A creature aboard, read: its species if it is a wild one of its world's, else empty. */
@@ -80,7 +89,7 @@ public final class Labs {
     /** The study bench: opens its screen, or says how to fill the pens. */
     static void open(ServerPlayer p, ShipEntity ship) {
         if (Specimens.aboard(ship).stream().anyMatch(s -> genome(p, s).isPresent())) tell(p, ship, true);
-        else Notify.bar(p, Notify.Tone.NOTE, "voyage.lab.none", Math.round(SurveyRules.LAB_MORE * 100));
+        else Notify.bar(p, Notify.Tone.NOTE, "voyage.lab.none", Math.round((AddOns.has(ship, AddOn.SAMPLE_FRIDGE) ? SurveyRules.FRIDGE_MORE : SurveyRules.LAB_MORE) * 100));
     }
 
     private static Optional<Genome> genome(ServerPlayer p, Specimens.Specimen s) {
@@ -122,8 +131,10 @@ public final class Labs {
         Study now = running(p);
         if (now != null) {
             t.putString("Studying", now.species());
-            t.putLong("Left", STUDY_SECONDS * 20L - (p.serverLevel().getGameTime() - now.began()));
+            t.putLong("Left", now.seconds() * 20L - (p.serverLevel().getGameTime() - now.began()));
         }
+        t.putInt("Seconds", seconds(ship));
+        t.putBoolean("Recorder", AddOns.has(ship, AddOn.RECORDER));
         if (opens) Interiors.table(p, Rooms.Piece.STUDY_BENCH).ifPresent(at -> t.put("Table", at));
         t.putBoolean("Open", opens);
         Net.send(p, new VoyagePayloads.Study(t));
@@ -159,25 +170,49 @@ public final class Labs {
         ShipEntity ship = plot == 0 ? null : Interiors.body(p.server, plot).orElse(null);
         if (ship == null || !p.isAlive() || p.isSpectator() || !ship.stats().has(RoomKind.LAB) || !Interiors.near(p, plot, Rooms.Piece.STUDY_BENCH, NEAR)) return;
         Study now = running(p);
-        if ((now == null || !now.species().equals(species)) && !studied(p, species)) for (Specimens.Specimen s : Specimens.aboard(ship)) {
-            if (read(p, s).species().filter(species::equals).isEmpty()) continue;
-            studies.get().put(p.getUUID(), new Study(plot, species, s.name(), s.from(), p.serverLevel().getGameTime()));
-            kept.get().put(p.getUUID(), p.serverLevel().getGameTime());
-            break;
-        }
+        if ((now == null || !now.species().equals(species)) && !studied(p, species)) start(p, plot, ship, species::equals);
         tell(p, ship, false);
     }
 
-    /** Once a second for each player inside a ship: a study goes on while they stay at the bench, and ends when it is done. */
+    private static int seconds(ShipEntity ship) {
+        return AddOns.has(ship, AddOn.STUDY_LENS) ? LENS_SECONDS : STUDY_SECONDS;
+    }
+
+    /** Starts the study of the first creature aboard whose species is one of these. Whether there was one. */
+    private static boolean start(ServerPlayer p, int plot, ShipEntity ship, Predicate<String> which) {
+        for (Specimens.Specimen s : Specimens.aboard(ship)) {
+            String species = read(p, s).species().filter(which).orElse(null);
+            if (species == null) continue;
+            studies.get().put(p.getUUID(), new Study(plot, species, s.name(), s.from(), p.serverLevel().getGameTime(), seconds(ship)));
+            kept.get().put(p.getUUID(), p.serverLevel().getGameTime());
+            return true;
+        }
+        return false;
+    }
+
+    /** Whether a Recorder studies for whoever is in this ship's rooms. */
+    private static boolean records(ServerPlayer p, int plot, boolean lab) {
+        return lab && Interiors.body(p.server, plot).filter(s -> AddOns.has(s, AddOn.RECORDER)).isPresent();
+    }
+
+    /** Once a second for each player inside a ship: a study goes on while they stay at the bench, and ends when it is done. A Recorder needs nobody there, and goes on to the next. */
     static void second(ServerPlayer p, int plot, boolean lab) {
+        second(p, plot, lab, p.serverLevel().getGameTime() / 20 % LOOKS == 0);
+    }
+
+    private static void second(ServerPlayer p, int plot, boolean lab, boolean look) {
         Study s = studies.get().get(p.getUUID());
-        if (s == null) return;
-        if (s.plot() != plot || !lab || away(p) || !Interiors.near(p, plot, Rooms.Piece.STUDY_BENCH, NEAR)) {
+        boolean records = records(p, plot, lab);
+        if (s == null) {
+            if (records && look) Interiors.body(p.server, plot).filter(ship -> start(p, plot, ship, id -> !studied(p, id))).ifPresent(ship -> tell(p, ship, false));
+            return;
+        }
+        if (s.plot() != plot || !lab || away(p) || !records && !Interiors.near(p, plot, Rooms.Piece.STUDY_BENCH, NEAR)) {
             stop(p, s);
             return;
         }
         kept.get().put(p.getUUID(), p.serverLevel().getGameTime());
-        if (p.serverLevel().getGameTime() - s.began() < STUDY_SECONDS * 20L) return;
+        if (p.serverLevel().getGameTime() - s.began() < s.seconds() * 20L) return;
         if (!stillAboard(p, s)) {
             stop(p, s);
             return;
@@ -237,12 +272,12 @@ public final class Labs {
 
     /** Starts a study of a species as the bench would, without a creature aboard. */
     public static void forTestsBegin(ServerPlayer p, String species, String name, String from) {
-        studies.get().put(p.getUUID(), new Study(Interiors.plotOf(p), species, name, from, p.serverLevel().getGameTime()));
+        studies.get().put(p.getUUID(), new Study(Interiors.plotOf(p), species, name, from, p.serverLevel().getGameTime(), STUDY_SECONDS));
         kept.get().put(p.getUUID(), p.serverLevel().getGameTime());
     }
 
     public static void forTestsSecond(ServerPlayer p, int plot, boolean lab) {
-        second(p, plot, lab);
+        second(p, plot, lab, true);
     }
 
     public static void forTestsForget(ServerPlayer p) {

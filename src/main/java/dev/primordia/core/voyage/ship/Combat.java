@@ -116,6 +116,13 @@ public final class Combat {
         return LOCK_TICKS * Math.max(100, lock) * Math.clamp(aim, 50, 100) / 10_000;
     }
 
+    /** Hundredths of that time with an Aiming Scope aboard, whatever else helps. */
+    public static final int SCOPED = 75;
+
+    public static int lockTicks(int lock, int aim, boolean scope) {
+        return lockTicks(lock, aim) * (scope ? SCOPED : 100) / 100;
+    }
+
     // ---- turrets ----------------------------------------------------------------------------------------------
 
     /**
@@ -129,6 +136,18 @@ public final class Combat {
     public static final double TURRET_RANGE = 32;
     public static final float TURRET_DAMAGE = 2.5f;
     public static final int TURRET_ENERGY = 2;
+    /** A Range Finder's: how many times as far every turret reaches, never past {@link #FARTHEST}. */
+    public static final double FOUND = 1.25;
+
+    /** How far a turret reaches. */
+    public static double turretRange(double range, boolean finder) {
+        return finder ? Math.min(Math.max(range, FARTHEST), range * FOUND) : range;
+    }
+
+    /** What a volley costs: half with a Shell Hoist, rounded up. */
+    public static int volleyEnergy(int cost, boolean hoist) {
+        return hoist ? (cost + 1) / 2 : cost;
+    }
     /** Ticks after a hit before a struck thing can be hurt again: no gun fires faster. */
     public static final int HURT_TICKS = 10;
     /** The farthest any gun reaches. Ships are seen well past it, so nobody is shot by what their game doesn't show. */

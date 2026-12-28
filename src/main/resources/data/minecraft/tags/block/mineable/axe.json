@@ -43,6 +43,9 @@
     "primordia:hut_floor",
     "primordia:hut_rail",
     "primordia:spice_rack",
-    "primordia:herb_cabinet"
+    "primordia:herb_cabinet",
+    "primordia:recorder",
+    "primordia:price_radio",
+    "primordia:watch_bell"
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MIM",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "M": {
+      "item": "primordia:moonpearl"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "primordia:range_finder",
+    "count": 1
+  }
+}

@@ -208,7 +208,7 @@ public final class PlanetLife {
     static boolean first(ServerPlayer p, String planetId, Planet planet, String first) {
         if (!Voyage.Data.get(p.server).addFirst(p.getUUID(), planetId, first)) return false;
         int dna = SurveyRules.dna(first);
-        if (dna > 0 && SurveyRules.scan(first) && Labs.helps(p)) dna += SurveyRules.labMore(dna); // a Lab aboard the ship they came in
+        if (dna > 0 && SurveyRules.scan(first)) dna += Labs.more(p, dna); // a Lab aboard the ship they came in
         if (dna > 0) Progression.giveDna(p, dna, "a first on " + planet.name());
         return true;
     }
@@ -338,7 +338,7 @@ public final class PlanetLife {
         recorded(p, c, "voyage.life.lens.species", name, n, ids.size());
         if (n >= ids.size() && Voyage.Data.get(p.server).addFirst(p.getUUID(), planetId, SurveyRules.ALL_SPECIES)) {
             int all = SurveyRules.allSpeciesDna(ids.size());
-            Progression.giveDna(p, all + (Labs.helps(p) ? SurveyRules.labMore(all) : 0), "a first on " + planet.name());
+            Progression.giveDna(p, all + Labs.more(p, all), "a first on " + planet.name());
             Notify.event(p, "voyage", planet.life().hasApex() ? "voyage.life.all_species_apex" : "voyage.life.all_species", planet.name());
         }
     }

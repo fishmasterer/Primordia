@@ -579,7 +579,10 @@ public final class TownScenes {
         if (spots.isEmpty()) return false;
         Playing p = new Playing(s, id, scene, at, spots.get(), cast, focus, fire);
         playing.get().computeIfAbsent(s.id, k -> new ArrayList<>()).add(p);
-        for (CreatureEntity c : cast) held.get().put(c.getUUID(), p);
+        for (CreatureEntity c : cast) {
+            held.get().put(c.getUUID(), p);
+            c.getNavigation().stop(); // else it finishes the stroll it is on first, away from here, and the scene is given up waiting for it
+        }
         shownLast.get().put(s.id, id);
         return true;
     }

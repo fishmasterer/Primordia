@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/shell_hoist"
+    },
+    "facing=east": {
+      "model": "primordia:block/shell_hoist",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/shell_hoist",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/shell_hoist",
+      "y": 270
+    }
+  }
+}

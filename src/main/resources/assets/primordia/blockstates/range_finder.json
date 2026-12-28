@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/range_finder"
+    },
+    "facing=east": {
+      "model": "primordia:block/range_finder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/range_finder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/range_finder",
+      "y": 270
+    }
+  }
+}

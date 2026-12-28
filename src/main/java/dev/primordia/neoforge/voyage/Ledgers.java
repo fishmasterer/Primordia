@@ -43,20 +43,35 @@ public final class Ledgers {
 
     /** A post's screen opened there: what it buys, what it sells, what it holds, today. */
     static void post(ServerPlayer p, UUID town, String place) {
+        seen(p, postNow(p, town, place));
+    }
+
+    private static Ledger.Line postNow(ServerPlayer p, UUID town, String place) {
         Map<String, Integer> buys = new LinkedHashMap<>();
         for (Spice s : Spice.values()) if (Empires.wants(p.server, place).contains(s)) buys.put(s.id, Empires.pays(p.server, town, place, s));
         String name = place.startsWith(Galaxies.STAR) ? EmpireRealms.starOf(p.server, place).map(Star::name).orElse(place) : Climates.name(place);
         String empire = Empires.postEmpire(p.server, place).flatMap(Empires::get).map(Empire::name).orElse("");
         Spice sells = Empires.nativeSpice(p.server, place).orElse(null);
-        seen(p, new Ledger.Line("post:" + place, empire.isEmpty() ? name : name + " (" + empire + ")", WorldClock.day(p.server), false, buys,
-                sells == null ? "" : sells.id, sells == null ? 0 : Empires.asks(p.server, town, place).orElse(0), sells == null ? 0 : Empires.stockLeft(p.server, town, place)));
+        return new Ledger.Line("post:" + place, empire.isEmpty() ? name : name + " (" + empire + ")", WorldClock.day(p.server), false, buys,
+                sells == null ? "" : sells.id, sells == null ? 0 : Empires.asks(p.server, town, place).orElse(0), sells == null ? 0 : Empires.stockLeft(p.server, town, place));
     }
 
     /** A colony's screen opened there: the spice it makes and how much is stored. */
     static void colony(ServerPlayer p, Outpost o) {
+        seen(p, colonyNow(p, o));
+    }
+
+    /** What a place would show its visitor today, as a Price Radio aboard hears it. A post that is no more, or one whose empire is gone, keeps its old line. */
+    private static Ledger.Line today(ServerPlayer p, Ledger.Line was) {
+        if (was.colony()) return Voyage.Data.get(p.server).allOutposts().stream().filter(o -> was.place().equals("colony:" + o.key())).findFirst().map(o -> colonyNow(p, o)).orElse(was);
+        String place = was.place().substring(was.place().indexOf(':') + 1);
+        return Empires.postEmpire(p.server, place).isEmpty() ? was : Voyage.town(p).map(t -> postNow(p, t.id(), place)).orElse(was);
+    }
+
+    private static Ledger.Line colonyNow(ServerPlayer p, Outpost o) {
         Spice s = Climates.spice(p.server, o.planet()).orElse(null);
-        seen(p, new Ledger.Line("colony:" + o.key(), Climates.name(o.planet()), WorldClock.day(p.server), true, Map.of(),
-                s == null ? "" : s.id, 0, s == null ? 0 : Empires.stored(p.server, o.town(), o.key())));
+        return new Ledger.Line("colony:" + o.key(), Climates.name(o.planet()), WorldClock.day(p.server), true, Map.of(),
+                s == null ? "" : s.id, 0, s == null ? 0 : Empires.stored(p.server, o.town(), o.key()));
     }
 
     // ---- the Chart table ---------------------------------------------------------------------------------------
@@ -78,7 +93,9 @@ public final class Ledgers {
             at.put("Jobs", jobs);
         }
         long today = WorldClock.day(p.server);
-        for (Ledger.Line l : of(p).lines()) {
+        boolean radio = AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.PRICE_RADIO);
+        for (Ledger.Line was : of(p).lines()) {
+            Ledger.Line l = radio ? today(p, was) : was;
             String id = l.place().substring(l.place().indexOf(':') + 1);
             if (l.colony()) id = Voyage.Data.get(p.server).allOutposts().stream().filter(o -> l.place().equals("colony:" + o.key())).map(Outpost::planet).findFirst().orElse("");
             if (id.isEmpty()) continue; // a colony that is no more
@@ -223,6 +240,11 @@ public final class Ledgers {
 
     public static void forTestsForget(ServerPlayer p) {
         Voyage.Data.get(p.server).ledgers.remove(p.getUUID());
+    }
+
+    /** As if every line of a player's Ledger were written days ago, when nobody bought anything. */
+    public static void forTestsAge(ServerPlayer p, int days) {
+        Voyage.Data.get(p.server).ledgers.put(p.getUUID(), new Ledger(of(p).lines().stream().map(l -> new Ledger.Line(l.place(), l.name(), l.day() - days, l.colony(), Map.of(), l.sells(), l.price(), l.stock())).toList()));
     }
 
     public static CompoundTag forTestsTable(ServerPlayer p, ShipEntity ship) {
