@@ -28,6 +28,9 @@ public final class TownTabs {
     /** Where the way back sits below a frame's top, its height, and where a screen's content starts under it. */
     static final int ROW_Y = 20, ROW_H = 15, TOP = 40;
 
+    /** The pages along the bottom of each other: the town's people, their work, its goods and its Totem. */
+    static final java.util.List<String> LIFE = java.util.List.of(HallDoors.CITIZENS, HallDoors.JOBS, HallDoors.GOODS, HallDoors.TRIBE);
+
     /** The Hall the open screens were reached from, or null when they weren't. */
     private static BlockPos hall;
     /** The page last asked for: the screen that opens next starts on it. */

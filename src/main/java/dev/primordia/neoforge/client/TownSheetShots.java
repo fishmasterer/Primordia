@@ -62,6 +62,8 @@ final class TownSheetShots {
             new Shot("fund", mc -> MoneyScreen.askFund(mc.screen)),
             new Shot("town-again", TownSheetShots::open),
             new Shot("goods", mc -> TownTabs.go(HallDoors.GOODS)),
+            new Shot("goods-materials", mc -> TownGoodsScreen.show("materials")),
+            new Shot("goods-fund", mc -> TownGoodsScreen.show("money")),
             new Shot("look", mc -> TownTabs.go(HallDoors.LOOK)),
             new Shot("citizens", mc -> TownTabs.go(HallDoors.CITIZENS)),
             new Shot("jobs", mc -> TownTabs.go(HallDoors.JOBS)),
@@ -70,6 +72,9 @@ final class TownSheetShots {
             new Shot("small-loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
             new Shot("small-town", mc -> TownSheetScreen.show("town")),
             new Shot("small-held", mc -> city(mc, 0)),
+            new Shot("small-again", TownSheetShots::open),
+            new Shot("small-goods", mc -> TownTabs.go(HallDoors.GOODS)),
+            new Shot("small-goods-fund", mc -> TownGoodsScreen.show("money")),
             new Shot("large-food", mc -> { size(mc, 1600, 900, 2); open(mc); TownSheetScreen.show(Kind.FOOD.name()); }),
             new Shot("large-town", mc -> TownSheetScreen.show("town")),
             new Shot("recap", mc -> mc.setScreen(null)), // the stage's card has waited for the screens to close

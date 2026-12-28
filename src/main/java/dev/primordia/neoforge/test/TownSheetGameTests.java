@@ -187,4 +187,24 @@ public final class TownSheetGameTests {
         }
         helper.succeed();
     }
+
+    /** The Goods page finds the town's own chest, the nearest one to the Hall, and says nothing of a place the town doesn't have. */
+    @GameTest(template = "floor", batch = "town_sheet_goods", timeoutTicks = 100)
+    public static void theGoodsPageFindsTheTownsChest(GameTestHelper helper) {
+        var at = GarrisonGameTests.place(helper, "Chestford", 0, 2);
+        Town t = at.town();
+        var level = helper.getLevel();
+        CompoundTag none = TownSheets.goodSites(level, t);
+        helper.assertTrue(!none.contains("food") && !none.contains("money"), "A new town has no Granary and no Works: " + none);
+        var hall = new net.minecraft.core.BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        var near = hall.offset(2, 0, 0);
+        var far = hall.offset(4, 0, 0);
+        level.setBlockAndUpdate(far, Primordia.TOWN_CHEST.get().defaultBlockState());
+        level.setBlockAndUpdate(near, Primordia.TOWN_CHEST.get().defaultBlockState());
+        CompoundTag sites = TownSheets.goodSites(level, t);
+        for (var chest : List.of(near, far)) level.removeBlock(chest, false); // or the next town founded near has them
+        helper.assertTrue(sites.contains("materials") && sites.getLong("materials") == near.asLong(), "The one nearest the Hall: " + sites);
+        helper.assertTrue(dev.primordia.neoforge.civ.Towns.goods(level.getServer(), t.id()).stream().map(g -> g.id()).toList().equals(List.of("food", "materials", "money")), "The page goes by these names");
+        helper.succeed();
+    }
 }

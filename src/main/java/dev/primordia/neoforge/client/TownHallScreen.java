@@ -5,8 +5,6 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownRules;
-import dev.primordia.core.social.Feeling;
-import dev.primordia.neoforge.client.ui.CityBar;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -23,8 +21,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Town Hall's screen, on the camp skin like the Totem's. Before founding: "Found a town", with what comes with you,
- * what changes, the style from tribe play, the checklist and the town's name (mock-up 01-found-a-town.png). After: two
- * pages that are opened from the town's sheet ({@link TownSheetScreen}), its look and what its stores hold.
+ * what changes, the style from tribe play, the checklist and the town's name (mock-up 01-found-a-town.png). After: the page
+ * of its look, opened from the town's sheet ({@link TownSheetScreen}).
  */
 public class TownHallScreen extends Screen {
     private static final Theme T = Theme.CIV;
@@ -35,10 +33,7 @@ public class TownHallScreen extends Screen {
     private OpenTownHallPayload hall;
     private EditBox name;
     /** Showing the looks and colours the town can be built in, and the ones picked so far (null: the town's own). */
-    private boolean palette;
     private TownDress.Choice picked;
-    /** The page shown (a page opened from the town's sheet); {@link #palette} follows it. */
-    private String page = dev.primordia.neoforge.civ.HallDoors.GOODS;
     private static final int SWATCH = 12;
     /** The look buttons' rows on the Look page, short enough to leave the note room under the way back. */
     private static final int LOOK_ROW = 18;
@@ -55,28 +50,17 @@ public class TownHallScreen extends Screen {
     /** Opens the screen, or refreshes it in place if it's already open for this Hall. */
     static void open(OpenTownHallPayload msg) {
         Minecraft mc = Minecraft.getInstance();
+        TownTabs.takeAsked();
         if (mc.screen instanceof TownHallScreen s && s.hall.pos().equals(msg.pos()) && s.hall.founded() == msg.founded()) {
             s.hall = msg;
-            String asked = TownTabs.takeAsked();
-            if (dev.primordia.neoforge.civ.HallDoors.HALL_PAGES.contains(asked)) s.page(asked);
             s.rebuildWidgets();
         } else {
-            TownHallScreen s = new TownHallScreen(msg);
-            String asked = TownTabs.takeAsked(); // a page asked for from another of the town's screens
-            if (dev.primordia.neoforge.civ.HallDoors.HALL_PAGES.contains(asked)) s.page(asked);
-            mc.setScreen(s);
+            mc.setScreen(new TownHallScreen(msg));
         }
     }
 
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
-    }
-
-    /** Sets the page, and the views that follow it. */
-    private void page(String p) {
-        page = p;
-        palette = p.equals(dev.primordia.neoforge.civ.HallDoors.LOOK);
-        if (!palette) picked = null;
     }
 
     /** Where a founded town's page starts: under the way back to its sheet. */
@@ -120,7 +104,7 @@ public class TownHallScreen extends Screen {
         }
         addRenderableWidget(TownTabs.back(f.x() + 12, f.y()));
         int bx = f.x() + 12, by = f.bottom() - 30;
-        if (palette) initPalette(f, bx, by);
+        initPalette(f, bx, by);
     }
 
     @Override
@@ -138,40 +122,16 @@ public class TownHallScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame();
         T.panel(g, f);
-        T.titlePlate(g, font, hall.founded() ? TownTabs.pageLabel(page) : Tidepool.tr("town.found_title"), f.cx(), f.y() + 4);
+        T.titlePlate(g, font, hall.founded() ? TownTabs.pageLabel(dev.primordia.neoforge.civ.HallDoors.LOOK) : Tidepool.tr("town.found_title"), f.cx(), f.y() + 4);
         if (!hall.founded()) renderFounding(g, f);
-        else if (palette) renderPalette(g, f);
-        else renderGoods(g, f);
+        else renderPalette(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (!hall.founded() || palette) return;
-        String tip = goodAt(f, mouseX, mouseY);
-        if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
-    }
-
-    /** Which good's column the mouse is over on the Goods page, for its "where this comes from" tooltip. */
-    private String goodAt(Tidepool.Rect f, int mx, int my) {
-        int gy = top(f), x = f.x() + 12, w = f.w() - 24;
-        if (my >= gy + 14 && my < gy + 46 && mx >= x + 6 && !hall.goods().isEmpty()) {
-            int i = (mx - x - 6) / Math.max(1, (w - 12) / hall.goods().size());
-            if (i < hall.goods().size()) return known(hall.goods().get(i).id());
-        }
-        return null;
-    }
-
-    private static String known(String id) {
-        return java.util.List.of("food", "materials", "money").contains(id) ? id : null;
     }
 
     /** Draws {@code text} wrapped to {@code w}, one line per "\n" paragraph, and returns the y under it. */
     private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour) {
-        return wrap(g, text, x, y, w, colour, Integer.MAX_VALUE);
-    }
-
-    /** The same, as far as the lines start above {@code bottom}. */
-    private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour, int bottom) {
         for (String para : text.split("\n"))
             for (var line : font.split(Component.literal(para), w)) {
-                if (y >= bottom) return y;
                 g.drawString(font, line, x, y, colour, false);
                 y += 10;
             }
@@ -220,36 +180,6 @@ public class TownHallScreen extends Screen {
         int fy = f.bottom() - 26;
         if (hall.refusal().isEmpty()) g.drawString(font, Tidepool.tr("town.cost"), f.x() + 14, fy + 4, T.text(), false);
         else wrap(g, hall.refusal(), f.x() + 14, fy - 1, f.w() - 220, BAD);
-    }
-
-    /**
-     * The Goods page: one column per good with today's Town Chest intake as a bar against its cap, and under it where
-     * each comes from (the lines of its tooltip).
-     */
-    private void renderGoods(GuiGraphics g, Tidepool.Rect f) {
-        int x = f.x() + 12, w = f.w() - 24, gy = top(f), gh = 48;
-        T.card(g, x, gy, w, gh);
-        T.heading(g, font, Tidepool.tr("town.goods"), x + 6, gy + 4, w - 12);
-        int n = Math.max(1, hall.goods().size()), colW = (w - 12) / n;
-        for (int i = 0; i < hall.goods().size(); i++) {
-            var good = hall.goods().get(i);
-            int cx = x + 6 + i * colW, bw = colW - 12;
-            g.drawString(font, Tidepool.tr("town.good." + good.id(), Tidepool.number((int) Math.min(good.amount(), Integer.MAX_VALUE))), cx, gy + 17, T.head(), false);
-            g.fill(cx, gy + 29, cx + bw, gy + 33, 0x55000000);
-            int filled = good.cap() <= 0 ? 0 : (int) Math.round(bw * Math.min(1.0, good.today() / (double) good.cap()));
-            g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
-        }
-        int wy = gy + gh + 6, wh = f.bottom() - 12 - wy;
-        T.card(g, x, wy, w, wh);
-        T.heading(g, font, Tidepool.tr("town.goods_from"), x + 6, wy + 4, w - 12);
-        for (int i = 0; i < hall.goods().size(); i++) {
-            String id = known(hall.goods().get(i).id());
-            if (id == null) continue;
-            String[] lines = Tidepool.tr("town.tip." + id).split("\\|");
-            int cx = x + 6 + i * colW, y = wy + 18;
-            for (int l = 1; l < lines.length && y < wy + wh - 10; l++) y = wrap(g, lines[l], cx, y, colW - 10, T.cardText(), wy + wh - 9);
-        }
     }
 
     // ---- the palette ----------------------------------------------------------------------------------------------

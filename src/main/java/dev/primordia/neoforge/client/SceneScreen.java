@@ -53,13 +53,13 @@ abstract class SceneScreen extends PlaceScreen {
         rebuildWidgets();
     }
 
-    /** A town's row: its people, their work, the Totem, and the way back to the town's sheet. */
+    /** A town's row: its people, their work, its goods, the Totem, and the way back to the town's sheet. */
     void townWords(String on) {
         FinePress back = addRenderableWidget(FinePress.word(Tidepool.tr("town.back"), () -> TownTabs.go(HallDoors.OVERVIEW)));
         back.at(w - EDGE - back.wide(), wordsY());
         List<FinePress> row = new ArrayList<>();
-        for (String page : List.of(HallDoors.CITIZENS, HallDoors.JOBS, HallDoors.TRIBE))
-            row.add(FinePress.word(TownTabs.pageLabel(page), () -> TownLifeScreen.turn(totem, page)).on(() -> page.equals(on)));
+        for (String page : TownTabs.LIFE)
+            row.add(FinePress.word(TownTabs.pageLabel(page), page.equals(HallDoors.GOODS) ? () -> TownTabs.go(page) : () -> TownLifeScreen.turn(totem, page)).on(() -> page.equals(on)));
         words(row, w - EDGE - back.wide() - 13);
     }
 
