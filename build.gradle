@@ -145,6 +145,13 @@ tasks.register('poseThreadsTests', JavaExec) {
     mainClass = 'dev.primordia.core.PoseThreadsTests'
 }
 tasks.named('check') { dependsOn 'poseThreadsTests' }
+tasks.register('wallSightTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that a body is called hidden behind walls only when no line from the camera reaches it.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WallSightTests'
+}
+tasks.named('check') { dependsOn 'wallSightTests' }
 tasks.register('groundTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of shadows, footprints, bending plants and what bodies carry on them.'
