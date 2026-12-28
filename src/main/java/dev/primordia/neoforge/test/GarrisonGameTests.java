@@ -807,19 +807,36 @@ public final class GarrisonGameTests {
             dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
             return dev.primordia.neoforge.civ.war.Roamers.get(server, few.id()).orElseThrow();
         };
-        // Whoever beats a lord has what he carried: money for the town, the goods on the ground, and nothing left in his pack.
-        var rich = sets.apply(2);
-        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, rich.with(new dev.primordia.core.civ.roam.Pack(300, java.util.Map.of("minecraft:clay_ball", 2), Roster.NONE, java.util.Map.of())));
-        int fund = dev.primordia.neoforge.money.Money.fund(server, at.town.id());
-        dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpoils(at.p, at.town, rich);
-        var emptied = dev.primordia.neoforge.civ.war.Roamers.get(server, rich.id()).orElseThrow().pack();
-        int clay = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, at.p.getBoundingBox().inflate(4), i -> i.getItem().is(net.minecraft.world.item.Items.CLAY_BALL)).stream().mapToInt(i -> i.getItem().getCount()).sum();
-        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, at.town.id()) == fund + 300 && emptied.money() == 0 && emptied.crates().isEmpty() && clay == 2 * dev.primordia.core.civ.rival.TradeRoute.CRATE,
-                "The town has his 300 and his two crates lie there: " + (dev.primordia.neoforge.money.Money.fund(server, at.town.id()) - fund) + ", " + clay + ", " + emptied);
-        dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpoils(at.p, at.town, rich);
-        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, at.town.id()) == fund + 300, "Only once");
-        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, at.p.getBoundingBox().inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
-        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+        // Whoever beats a lord has what he carried: his money with the loot, and his goods on the pile to choose from.
+        {
+            var rich = sets.apply(2);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, rich.with(new dev.primordia.core.civ.roam.Pack(300, java.util.Map.of("minecraft:clay_ball", 2, "minecraft:brick", 1), Roster.NONE, java.util.Map.of())));
+            FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
+                    theirs = dev.primordia.neoforge.civ.field.LordMeetings.forTestsFoes(server, rich.id()).orElseThrow();
+            helper.assertTrue(theirs.ledger().goods(server).equals("minecraft:clay_ball"), "What he carries most of lies on the field: " + theirs.ledger().goods(server));
+            FieldForce bare = dev.primordia.neoforge.civ.field.LordMeetings.forTestsFoes(server, rich.id()).orElseThrow(); // the same fight without his pack, to measure by
+            List<Captured.Down> down = new ArrayList<>();
+            for (FieldForce.Unit u : theirs.units()) down.add(new Captured.Down(theirs, u, u.count()));
+            int fund = Money.fund(server, at.town.id());
+            AfterBattle.forTestsWon(server, ours, down);
+            var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
+            var left = dev.primordia.neoforge.civ.war.Roamers.get(server, rich.id()).orElseThrow().pack();
+            int crate = dev.primordia.core.civ.rival.TradeRoute.CRATE;
+            helper.assertTrue(field.numbers().money() >= 300 && Money.fund(server, at.town.id()) - fund == field.numbers().money(), "His 300 is in the loot: " + field.numbers().money());
+            helper.assertTrue(field.spoils().good().equals("minecraft:clay_ball") && field.spoils().goods() >= 2 * crate, "His two crates are on the pile: " + field.spoils().goods());
+            helper.assertTrue(left.money() == 0 && left.crates().equals(java.util.Map.of("minecraft:brick", 1)), "He has them no more, only the other kind: " + left);
+            AfterBattle.forTestsLeft(at.p);
+            int again = Money.fund(server, at.town.id());
+            List<Captured.Down> twice = new ArrayList<>();
+            for (FieldForce.Unit u : bare.units()) twice.add(new Captured.Down(bare, u, u.count()));
+            AfterBattle.forTestsWon(server, ours, twice);
+            var second = AfterBattle.forTestsField(at.p.getUUID());
+            helper.assertTrue(Money.fund(server, at.town.id()) - again == field.numbers().money() - 300 && second.map(f -> f.spoils().good()).orElse("").equals("minecraft:brick")
+                            && dev.primordia.neoforge.civ.war.Roamers.get(server, rich.id()).orElseThrow().pack().crates().isEmpty(),
+                    "His money isn't taken twice, and now the other kind lies there: " + (Money.fund(server, at.town.id()) - again) + ", " + second.map(f -> f.spoils().good()));
+            AfterBattle.forTestsLeft(at.p);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+        }
         var lord = sets.apply(2);
         var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(lord.id()).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, lord, bearer), "He speaks");

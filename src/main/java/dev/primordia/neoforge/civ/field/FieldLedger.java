@@ -42,6 +42,20 @@ public interface FieldLedger {
         return "";
     }
 
+    /** What a beaten side had along besides its troops' own: money, so many of {@link #goods}, and how many it held who go free. */
+    record Carried(int money, int goods, int freed) {
+        public static final Carried NONE = new Carried(0, 0, 0);
+    }
+
+    /**
+     * The winner takes what this side carried, and it has it no more. Asked once, when the fight is won and before {@link #fought}.
+     *
+     * @param goods whether the winner can take its goods as well: only a player chooses from them
+     */
+    default Carried carried(MinecraftServer server, boolean goods) {
+        return Carried.NONE;
+    }
+
     /** Its city, for whoever takes something of theirs; "" for none. */
     default String from(MinecraftServer server) {
         return "";

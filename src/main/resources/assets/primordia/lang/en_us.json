@@ -9197,7 +9197,7 @@
   "primordia.msg.civ.lord_talk.act.yield.hint_no": "They only give way to an army three times as strong, and a martial lord never does.",
   "primordia.msg.civ.lord_talk.act.yield.hint_none": "You have no army with you that can fight.",
   "primordia.msg.civ.lord_talk.yielded": "%s gives way and turns for home.",
-  "primordia.msg.civ.lord_talk.spoils": "What %s carried is yours: %s [money] into your town's fund, %s crates of goods at your feet, and %s captives go free.",
+  "primordia.msg.civ.loot.freed": "%s captives the beaten held go free.",
   "primordia.msg.civ.lord_talk.beaten.home": "%s is beaten, and makes for home with what is left.",
   "primordia.msg.civ.lord_talk.beaten.broken": "%s is beaten. Their party is broken and off the roads.",
   "primordia.msg.civ.lord_talk.beaten.down": "%s went down in the fight, and is carried off into hiding.",

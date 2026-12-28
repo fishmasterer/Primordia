@@ -103,13 +103,24 @@ public final class AfterBattle {
             if (good.isEmpty()) good = d.force().ledger().goods(server);
             if (from.isEmpty()) from = d.force().ledger().from(server);
         }
-        int money = PartySkills.loot(server, had, CivTuning.money(LootRules.money(tiers)));
+        // What the beaten carried besides (a lord's pack): their money with the rest, their goods on the pile if it is their kind that lies there, and whoever they held goes free.
+        boolean leads = had.leader().kind() == Party.Leader.Kind.PLAYER;
+        int purse = 0, packed = 0, freed = 0;
+        Set<FieldLedger> asked = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own) && asked.add(d.force().ledger())) {
+            FieldLedger.Carried c = d.force().ledger().carried(server, leads && good.equals(d.force().ledger().goods(server)));
+            purse += c.money();
+            packed += c.goods();
+            freed += c.freed();
+        }
+        int money = PartySkills.loot(server, had, CivTuning.money(LootRules.money(tiers))) + purse;
         if (money > 0) Money.earnFund(server, had.town(), money, MoneyRules.LOOT);
         Party p = Armies.get(server, had.id()).orElse(had);
         UUID leader = p.leader().id();
         boolean player = p.leader().kind() == Party.Leader.Kind.PLAYER;
+        if (freed > 0 && player && server.getPlayerList().getPlayer(leader) != null) Notify.news(server.getPlayerList().getPlayer(leader), Notify.Tone.NEWS, "civ.loot.freed", freed);
         FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(each, fits(server, leader), Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
-                player ? good : "", PartySkills.loot(server, had, LootRules.goods(each.size())), PartySkills.loot(server, had, LootRules.food(each.size())));
+                player ? good : "", PartySkills.loot(server, had, LootRules.goods(each.size())) + packed, PartySkills.loot(server, had, LootRules.food(each.size())));
         PartySkills.looted(server, had, LootRules.money(tiers), caught.held().stream().mapToInt(n -> n).sum());
         if (spoils.isEmpty() && caught.isEmpty()) return;
         Won before = WON.get().remove(leader);
