@@ -1296,6 +1296,8 @@ Everybody in a rival city can be talked to, and those at work do something for y
   - **Should happen:** The city's troops are shown, as at the governor.
 - [ ] Use a stall-holder and press Open the market.
   - **Should happen:** The same goods and prices as at the market keeper.
+- [ ] Go to the smith and press Use the forge.
+  - **Should happen:** Weapons are made there as at a Nest.
 - [ ] Take a candle to a shrine keeper and press Light a candle.
   - **Should happen:** One candle is gone and you heal. It works once a day.
 
