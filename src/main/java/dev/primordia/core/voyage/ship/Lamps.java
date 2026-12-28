@@ -35,6 +35,18 @@ public enum Lamps {
     /** Where in the ceiling of its cell a lamp is, from the cell's corner. */
     public static final int X = 3, Z = 2;
 
+    /**
+     * How far from the middle of its block a lamp is drawn, with all that hangs round it: a room is four blocks wide, so its middle is
+     * where four blocks meet.
+     */
+    public static final double OFF_X = (Rooms.ACROSS + 1) / 2.0 - (X + 0.5), OFF_Z = (Rooms.ACROSS + 1) / 2.0 - (Z + 0.5);
+
+    /** Whether a place in a ceiling is one of the four blocks a lamp is drawn on. */
+    public static boolean lit(int x, int z) {
+        int cx = Math.floorMod(x, Rooms.ACROSS), cz = Math.floorMod(z, Rooms.ACROSS);
+        return (cx == 2 || cx == 3) && (cz == 2 || cz == 3);
+    }
+
     /** The lamp over the cell a place on a floor is in; {@code floor} is how high that floor is. */
     public static Rooms.Spot over(int x, int floor, int z) {
         return new Rooms.Spot(Math.floorDiv(x, Rooms.ACROSS) * Rooms.ACROSS + X, floor + Rooms.UP, Math.floorDiv(z, Rooms.ACROSS) * Rooms.ACROSS + Z);

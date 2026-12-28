@@ -1915,6 +1915,17 @@ public class InteriorGameTests {
             for (int i = 0; i < LOW.ordinal(); i++) in.getBlockState(one).useWithoutItem(in, p, hit);
             var set = lamps.apply(dart);
             helper.assertTrue(set.get(one) == LOW && in.getBlockState(one).getLightEmission(in, one) == 11, "Turned low: " + set);
+            // It is drawn over the middle of the room, on four blocks, and each of them is it.
+            for (int dx = -2; dx <= 1; dx++) for (int dz = -1; dz <= 2; dz++) {
+                BlockPos by = one.offset(dx, 0, dz);
+                boolean lit = dx >= -1 && dx <= 0 && dz >= 0 && dz <= 1;
+                helper.assertTrue(one.equals(Interiors.LampBlock.at(in, by)) == lit, "The lamp is drawn on it: " + dx + " " + dz);
+                if (!(in.getBlockState(by).getBlock() instanceof Interiors.DeckBlock)) continue;
+                var was = lamps.apply(dart).get(one);
+                in.getBlockState(by).useWithoutItem(in, p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(by).add(0, -0.5, 0), net.minecraft.core.Direction.DOWN, by, false));
+                helper.assertTrue(lamps.apply(dart).get(one) == (lit ? was.next() : was), "Using the ceiling there sets it if it is: " + dx + " " + dz);
+            }
+            helper.assertTrue(lamps.apply(dart).equals(set), "Four times round, and as it was");
             set.forEach((at, l) -> helper.assertTrue(l == ROOM || room.apply(at) == dev.primordia.core.voyage.ship.Zone.BRIDGE, "And no other room's: " + room.apply(at)));
             Interiors.forTestsRedraw(p.server, plot, dart);
             helper.assertTrue(lamps.apply(dart).equals(set), "Mending the rooms leaves them");
