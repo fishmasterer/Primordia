@@ -56,10 +56,13 @@ final class ShellCourt {
         if (t <= 0) { // a star of the sea in the sand
             double d = Math.hypot(x / LONG, z / SHORT), a = Math.atan2(z / SHORT, x / LONG), arm = Math.abs(Math.cos(a * 2.5));
             boolean star = d < .14 + .42 * Math.pow(arm, 3), edge = star && d > .14 + .42 * Math.pow(arm, 3) - .06, ring = Math.abs(d - .7) < .02;
-            bowl.sand(c, x, z, edge ? DARK : star ? BRICK : ring && c.noise(x, z, .5, 4) > .3 ? BRICK : c.noise(x, z, .25, 5) > .75 ? "gravel" : "sand", "sandstone");
+            bowl.sand(c, x, z, (x + 200) % 8 == 4 && (z + 200) % 8 == 4 ? "sea_lantern" : edge ? DARK : star ? BRICK : ring && c.noise(x, z, .5, 4) > .3 ? BRICK : c.noise(x, z, .25, 5) > .75 ? "gravel" : "sand", "sandstone");
             return;
         }
-        if (bowl.stands(c, STANDS, x, z, t)) return;
+        if (bowl.stands(c, STANDS, x, z, t)) {
+            if (t > 2 && (x + 200) % 7 == 0 && (z + 200) % 7 == 0) c.set(x, STANDS.wall() + (int) Math.ceil(t) - 2, z, "sea_lantern");
+            return;
+        }
         for (int y = -4; y < STANDS.top(); y++) c.set(x, y, z, y == STANDS.top() - 1 ? (x + z) % 5 == 0 ? "sea_lantern" : DARK : BRICK);
     }
 

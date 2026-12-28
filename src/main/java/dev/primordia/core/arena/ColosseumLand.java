@@ -21,6 +21,29 @@ public enum ColosseumLand {
         this.lay = lay;
     }
 
+    /** The one of a city whose biome is in this group of the camps' ({@link dev.primordia.core.tribe.CampPlan#biome}). */
+    public static ColosseumLand of(String group) {
+        return switch (group) {
+            case "desert" -> DESERT;
+            case "snow" -> SNOW;
+            case "jungle" -> JUNGLE;
+            case "savanna" -> SAVANNA;
+            case "swamp" -> SWAMP;
+            case "taiga" -> TAIGA;
+            default -> PLAINS;
+        };
+    }
+
+    /** The game's biome whose sky and leaves it has. */
+    public String biome() {
+        return switch (this) {
+            case SNOW -> "snowy_plains";
+            case SEA -> "warm_ocean";
+            case CAVES -> "lush_caves";
+            default -> id();
+        };
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

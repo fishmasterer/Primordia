@@ -57,10 +57,13 @@ final class GeodeHall {
         if (t <= 0) { // a cut stone, facet by facet
             double d = Math.hypot(x / LONG, z / SHORT), a = Math.atan2(z / SHORT, x / LONG), face = a / (Math.PI / 4), off = (face - Math.floor(face) - .5) * Math.PI / 4, hex = d * Math.cos(off) / Math.cos(Math.PI / 8);
             boolean line = Math.abs(hex - .52) < .026 || Math.abs(hex - .26) < .026 || hex > .26 && hex < .52 && Math.abs(Math.abs(off) - Math.PI / 8) < .035 / d;
-            bowl.sand(c, x, z, line ? GEM : c.noise(x, z, .2, 4) > .7 ? "tuff" : c.noise(x, z, .5, 5) > .8 ? "calcite" : "polished_tuff", "deepslate");
+            bowl.sand(c, x, z, (x + 200) % 8 == 4 && (z + 200) % 8 == 4 ? GLOW : line ? GEM : c.noise(x, z, .2, 4) > .7 ? "tuff" : c.noise(x, z, .5, 5) > .8 ? "calcite" : "polished_tuff", "deepslate");
             return;
         }
-        if (bowl.stands(c, STANDS, x, z, t)) return;
+        if (bowl.stands(c, STANDS, x, z, t)) {
+            if (t > 2 && (x + 200) % 7 == 0 && (z + 200) % 7 == 0) c.set(x, STANDS.wall() + (int) Math.ceil(t) - 2, z, "sea_lantern");
+            return;
+        }
         if (t < 33) for (int y = 0; y < STANDS.top(); y++) c.set(x, y, z, y < STANDS.top() - 1 ? "deepslate_bricks" : t < WALK ? "polished_deepslate" : c.noise(x, z, .25, 6) > .55 ? "moss_block" : "tuff");
     }
 

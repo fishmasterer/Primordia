@@ -1,6 +1,11 @@
 package dev.primordia.core.arena;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
+import java.util.Set;
 
 /**
  * One colosseum, worked out block by block with no world running, as {@link ArenaPlan} does an apex's arena. Its middle is
@@ -47,6 +52,66 @@ public final class ColosseumPlan {
     /** Every seat that is free, the ruler's not among them. */
     public List<Seat> seats() {
         return seats;
+    }
+
+    /** Seats for {@code n} who come to watch, no two side by side, most of them low down. The same ones each time. */
+    public List<Seat> crowd(int n) {
+        Random dice = new Random(seats.size());
+        List<double[]> order = new ArrayList<>();
+        for (int i = 0; i < seats.size(); i++) order.add(new double[]{seats.get(i).y() + dice.nextDouble() * 9, i});
+        order.sort(Comparator.comparingDouble(o -> o[0]));
+        List<Seat> out = new ArrayList<>();
+        Set<Long> taken = new HashSet<>();
+        for (double[] o : order) {
+            if (out.size() >= n) break;
+            Seat s = seats.get((int) o[1]);
+            boolean beside = false;
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) beside |= taken.contains((s.x() + x) * 1000L + s.z() + z);
+            if (beside) continue;
+            taken.add(s.x() * 1000L + s.z());
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** Where fighter {@code i} of {@code n} on one of {@code sides} begins, round the middle and looking at it: x, y, z and yaw in degrees. */
+    public double[] start(int side, int sides, int i, int n) {
+        double turn = 2 * Math.PI * side / sides + (sides == 4 ? Math.PI / 4 : 0), ax = Math.cos(turn) * ColosseumBowl.LONG * .6, az = Math.sin(turn) * ColosseumBowl.SHORT * .6, len = Math.hypot(ax, az);
+        List<int[]> before = new ArrayList<>(); // whoever stands beside them has their own spot, also where a rock moves them closer
+        int[] at = null;
+        for (int j = 0; j <= i; j++) {
+            double off = (j - (n - 1) / 2.0) * 2.4;
+            at = near((int) Math.floor(ax - az / len * off), (int) Math.floor(az + ax / len * off), before);
+            before.add(at);
+        }
+        return new double[]{at[0] + .5, floor(at[0], at[1]), at[1] + .5, Math.toDegrees(Math.atan2(ax, -az))};
+    }
+
+    /** The nearest spot to this one, on the sand, that has room for somebody big. */
+    public int[] near(int x, int z) { return near(x, z, List.of()); }
+
+    private int[] near(int x, int z, List<int[]> but) {
+        int[] best = {0, 0};
+        double least = Double.MAX_VALUE;
+        for (int a = -(int) ColosseumBowl.LONG; a <= ColosseumBowl.LONG; a++) for (int b = -(int) ColosseumBowl.SHORT; b <= ColosseumBowl.SHORT; b++) {
+            double d = Math.hypot(a - x, b - z);
+            if (d < least && roomy(a, b) && apart(a, b, but)) {
+                least = d;
+                best = new int[]{a, b};
+            }
+        }
+        return best;
+    }
+
+    private static boolean apart(int x, int z, List<int[]> from) {
+        for (int[] f : from) if (Math.max(Math.abs(f[0] - x), Math.abs(f[1] - z)) < 2) return false;
+        return true;
+    }
+
+    private boolean roomy(int x, int z) {
+        if (!onSand(x, z, 3)) return false;
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (!open(x + a, z + b) || !clear(x + a, floor(x + a, z + b) + 2, z + b)) return false;
+        return true;
     }
 
     public Seat throne() {
