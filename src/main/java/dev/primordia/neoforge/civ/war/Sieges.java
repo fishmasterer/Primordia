@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.AssaultEnd;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.EngineRules;
@@ -174,8 +175,8 @@ public final class Sieges {
         boolean surveyed;
         dev.primordia.core.civ.war.HarbourRules.Harbour harbour;
 
-        /** Of a siege under {@link dev.primordia.core.civ.war.AssaultRules}: ticks this assault has gone on, ticks the camp has stood since the last, the wave in the square (0 before the first). */
-        int assault, camp, wave;
+        /** Of a siege under {@link dev.primordia.core.civ.war.AssaultRules}: ticks the camp has stood, and ticks until it has gathered again after an assault that failed (memory-only: a world that opens finds it gathered). */
+        int camp, gathers;
         /** What the camp's catapults have shot out of the walls, 0 to 1. */
         double walls;
         /** Since the last dawn: ticks the camp stood, and ticks of those somebody was there. */
@@ -329,9 +330,7 @@ public final class Sieges {
                 });
                 t.put("Engines", engines);
                 t.put("Builds", SiegeCamp.save(s.builds));
-                if (s.assault > 0) t.putInt("Assault", s.assault);
                 if (s.camp > 0) t.putInt("Camp", s.camp);
-                if (s.wave > 0) t.putInt("Wave", s.wave);
                 if (s.walls > 0) t.putDouble("Walls", s.walls);
                 if (s.stood > 0) t.putIntArray("Stood", new int[]{s.stood, s.manned});
                 if (s.bombard > 0) t.putInt("Bombard", s.bombard);
@@ -387,9 +386,7 @@ public final class Sieges {
                     s.setEngine(e.getString("At"), new EngineRules.State(e.getInt("Hits"), e.getLong("SilentUntil"), e.getInt("Mended")));
                 }
                 s.builds.addAll(SiegeCamp.load(t.getList("Builds", Tag.TAG_COMPOUND)));
-                s.assault = t.getInt("Assault");
                 s.camp = t.getInt("Camp");
-                s.wave = Math.max(0, Math.min(AssaultRules.WAVES, t.getInt("Wave")));
                 s.walls = Math.max(0, Math.min(1, t.getDouble("Walls")));
                 int[] stood = t.getIntArray("Stood");
                 if (stood.length == 2) {
@@ -438,9 +435,10 @@ public final class Sieges {
         final long[] ramUntil = new long[4];
         /** Ticks a ram has been at each gate without a break (memory-only). */
         final int[] ramFor = new int[4];
-        /** The wave in the square, once one has begun, and who has been a captain (memory-only: {@link Storm} begins it again after a restart). */
-        Storm.Wave wave;
-        final java.util.Set<UUID> captains = new java.util.HashSet<>();
+        /** The assault, in a siege on a city no other town holds (memory-only: the world closing calls it off), and how many defenders have a place in the world as it begins. */
+        @javax.annotation.Nullable
+        Assault fight;
+        int places = AssaultEnd.PLACES;
         long catapultUntil;
         /** The city's war wagon (memory-only: the world closing takes it back in), when it may strike again, and whether it has been out tonight. */
         UUID sortie;
@@ -580,6 +578,7 @@ public final class Sieges {
 
     /** The world is closing: save tonight's progress, then stand the guards down and take the bar away. */
     public static void stopping(MinecraftServer server) {
+        for (Siege s : Data.get(server).all()) if (s.fighting() && Storm.on(server, s)) callOff(server, s);
         Nights.get(server).sync(nights.get());
         for (Siege s : Data.get(server).all()) {
             SiegeLadders.clear(server, s, true); // no ladder is left in the world's save
@@ -597,12 +596,25 @@ public final class Sieges {
         CityGuards.reset();
     }
 
+    /** No assault outlives the world's closing: it is as if the besiegers had pulled back. */
+    private static void callOff(MinecraftServer server, Siege s) {
+        Assault.toCamp(server, s);
+        s.gathers = 0;
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+        Night n = nights.get().remove(s.city);
+        if (n == null || level == null) return;
+        n.bar.removeAllPlayers();
+        CityGuards.settle(level, s.city, n, WorldClock.day(server) + RivalArmies.HEALED);
+        CityGuards.dismiss(level, n);
+    }
+
     /** The world has opened: each saved night goes on, with a fresh garrison and the gates still open shut again. */
     public static void restore(MinecraftServer server) {
+        for (Siege s : Data.get(server).all()) if (s.fighting() && Storm.on(server, s)) callOff(server, s); // it was saved in the middle of an assault
         for (var e : Nights.get(server).get().entrySet()) {
             Optional<Siege> s = Data.get(server).on(e.getKey());
             Optional<RivalCity> c = RivalCityData.get(server).get(e.getKey());
-            if (s.isEmpty() || c.isEmpty()) continue;
+            if (s.isEmpty() || c.isEmpty() || !s.get().fighting() && Storm.on(server, s.get())) continue;
             e.getValue().into(night(s.get(), c.get()));
         }
         Nights.get(server).sync(nights.get());
@@ -1019,14 +1031,15 @@ public final class Sieges {
                 s.camp += SECOND;
                 Data.get(server).setDirty();
             }
+            s.gathers = Math.max(0, s.gathers - SECOND);
             CityEngines.mend(server, s, c, true);
             CityEngines.day(server, level, s, c, town.get());
             Blockade.tick(server, level, s, c, town.get());
             return;
         }
-        if (storm) {
-            s.assault += SECOND;
-            night = AssaultRules.left(s.assault, Geo.of(server, c).way()) > 0;
+        if (storm) { // it lasts until one side is beaten
+            fight(server, level, s, c, town.get());
+            return;
         }
         if (s.phase == SiegeRules.Phase.DECLARED) {
             if (!night) watch(server, s);
@@ -1044,8 +1057,8 @@ public final class Sieges {
                 dawn(server, s, c, town.get());
                 return;
             }
-            if (n.overtime == 0) tell(server, town.get(), Notify.text(storm ? "civ.storm.time_held" : "civ.sieges.dawn_held", c.name(), SiegeRules.OVERTIME / SiegeRules.MINUTE).withStyle(ChatFormatting.GOLD));
-            if (n.overtime == SiegeRules.OVERTIME - SiegeRules.MINUTE) tell(server, town.get(), Notify.text(storm ? "civ.storm.time_soon" : "civ.sieges.dawn_soon", c.name()).withStyle(ChatFormatting.YELLOW));
+            if (n.overtime == 0) tell(server, town.get(), Notify.text("civ.sieges.dawn_held", c.name(), SiegeRules.OVERTIME / SiegeRules.MINUTE).withStyle(ChatFormatting.GOLD));
+            if (n.overtime == SiegeRules.OVERTIME - SiegeRules.MINUTE) tell(server, town.get(), Notify.text("civ.sieges.dawn_soon", c.name()).withStyle(ChatFormatting.YELLOW));
             n.overtime += SECOND;
         }
         fight(server, level, s, c, town.get());
@@ -1061,14 +1074,13 @@ public final class Sieges {
         }
         s.phase = SiegeRules.Phase.OPEN;
         s.nights++;
-        s.assault = 0;
         Geo g = Geo.of(server, c);
         if (!g.walled()) java.util.Arrays.fill(s.open, true); // a village has no wall: the siege starts at the square
         Data.get(server).setDirty();
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
         // The besiegers answer the bell with war drums.
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
-        tell(server, t, Notify.text(Storm.on(server, s) ? "civ.storm.sounded" : "civ.sieges.dusk_siege_opens_bell", c.name(), AssaultRules.length(g.way()) / SiegeRules.MINUTE).withStyle(ChatFormatting.GOLD));
+        tell(server, t, Notify.text(Storm.on(server, s) ? "civ.storm.sounded" : "civ.sieges.dusk_siege_opens_bell", c.name()).withStyle(ChatFormatting.GOLD));
         long engines = CityEngines.places(s, c, g).stream().filter(p -> !s.engine(p.key()).out()).count();
         if (s.harbour != null) tell(server, t, Notify.text("civ.sieges.harbour_chain", c.name(), s.harbour.gate().name().toLowerCase()).withStyle(ChatFormatting.GOLD));
         if (engines > 0) tell(server, t, Notify.text("civ.sieges.engines_stand", c.name(), engines).withStyle(ChatFormatting.RED));
@@ -1082,20 +1094,16 @@ public final class Sieges {
             beatenOff(server, war.get(), c);
             return;
         }
-        boolean storm = Storm.on(server, s);
-        // Under Storm's rules nothing of the square is kept: whoever fell there is out of the next fight instead.
-        double kept = storm ? 0 : SiegeRules.kept(s.meter, true);
-        int[] fell = {0, 0};
+        double kept = SiegeRules.kept(s.meter, true);
         Night over = nights.get().get(s.city);
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
-        if (over != null && level != null) fell = CityGuards.settle(level, s.city, over, WorldClock.day(server) + RivalArmies.HEALED);
-        tell(server, t, (storm ? Notify.text("civ.storm.failed", c.name(), fell[0] + fell[1], fell[0], RivalCityData.get(server).get(s.city).orElse(c).guards(WorldClock.day(server)))
-                : Notify.text("civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100))).withStyle(ChatFormatting.YELLOW));
+        if (over != null && level != null) CityGuards.settle(level, s.city, over, WorldClock.day(server) + RivalArmies.HEALED);
+        tell(server, t, Notify.text("civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100)).withStyle(ChatFormatting.YELLOW));
         s.meter = kept;
         s.phase = SiegeRules.Phase.DECLARED;
         RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
-        if (!storm) java.util.Arrays.fill(s.gates, 0); // under Storm's rules what a gate has lost stays lost
-        s.assault = s.camp = s.wave = 0;
+        java.util.Arrays.fill(s.gates, 0);
+        s.camp = 0;
         SiegeLadders.clear(server, s, true);
         java.util.Arrays.fill(s.open, false);
         Data.get(server).setDirty();
@@ -1114,6 +1122,13 @@ public final class Sieges {
         List<LivingEntity> attackers = attackers(server, level, g, t);
         n.attackers.clear();
         for (LivingEntity a : attackers) n.attackers.add(a.getUUID());
+        if (storm && n.fight == null) n.fight = new Assault();
+        if (storm && n.fight.inHall()) {
+            CityGuards.recover(level, n, now);
+            n.fight.hallSecond(server, level, s, c, t, g, n, attackers);
+            if (nights.get().get(s.city) == n) bar(server, level, s, c, g, n);
+            return;
+        }
         // A big city's gate may be there while its square isn't: the wall is manned then, and the square as it comes in sight.
         boolean loaded = level.isLoaded(g.keep() ? BlockPos.containing(g.face(g.gates().getFirst(), 0)) : g.hall());
         if (g.walled() && !n.gatesShut && loaded) {
@@ -1124,6 +1139,7 @@ public final class Sieges {
             n.gatesShut = true;
         }
         if (!n.spawned && loaded && !attackers.isEmpty()) {
+            if (storm) n.fight.places(server, level, s, c, t, n, attackers);
             CityGuards.garrison(server, level, s, c, g, n);
             n.spawned = true;
         }
@@ -1133,17 +1149,12 @@ public final class Sieges {
         Harbours.chain(level, s, g, n);
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
-        Ways ways = storm ? Ways.of(level, s, g, n, now) : null;
-        if (storm) n.stormers.tick(level, s, g, n, t, attackers, ways);
-        if (storm && n.spawned && !still) {
-            n.reserves.tick(level, c, g, n);
-            LaneGuards.tick(level, s, g, n, ways, attackers);
-        }
+        if (storm) n.fight.second(server, level, s, c, t, g, n, attackers, still);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
-        if (!dark && CityGuards.atBanner(level, n, s.banner)) {
+        if (!storm && !dark && CityGuards.atBanner(level, n, s.banner)) {
             n.sallyTicks += SECOND;
             if (n.sallyTicks >= SiegeRules.SALLY_TICKS && level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) {
                 tell(server, t, Notify.text("civ.sieges.sally_has_knocked_down", c.name()).withStyle(ChatFormatting.RED));
@@ -1185,13 +1196,13 @@ public final class Sieges {
         }
         if (storm) SiegeLadders.tick(level, s, g, n, t, attackers);
         Data.get(server).setDirty();
+        if (storm) {
+            n.fight.end(server, level, s, c, t, g, n, attackers.stream().filter(ServerPlayer.class::isInstance).toList());
+            return;
+        }
 
         switch (s.phase) {
             case OPEN -> {
-                if (storm) {
-                    Storm.square(server, level, s, c, t, g, n, attackers, now);
-                    return;
-                }
                 boolean attacker = false, large = false, defender = false;
                 boolean held = g.innerHolds(c, n);
                 for (LivingEntity a : attackers) if (g.inSquare(a) && !held && !PlayerSieges.benched(server, a.getUUID())) {
@@ -1432,7 +1443,7 @@ public final class Sieges {
             }
         };
         double full = s.phase == SiegeRules.Phase.OPEN ? s.meter : 1;
-        if ((s.phase == SiegeRules.Phase.DECLARED || s.phase == SiegeRules.Phase.OPEN) && Storm.on(server, s)) {
+        if (Storm.on(server, s)) {
             Storm.Bar b = Storm.bar(level, s, c, g, n);
             what = b.text();
             full = b.share();
@@ -1660,7 +1671,7 @@ public final class Sieges {
         return RivalCityWorld.cityOf(c).filter(city -> nights.get().containsKey(city)).flatMap(city -> {
             Night n = nights.get().get(city);
             boolean stands = c.getUUID().equals(n.chief) && !n.yielded
-                    && Data.get(c.getServer()).on(city).filter(s -> s.fighting() && s.phase == SiegeRules.Phase.CAPTAIN).isPresent();
+                    && n.fight == null && Data.get(c.getServer()).on(city).filter(s -> s.fighting() && s.phase == SiegeRules.Phase.CAPTAIN).isPresent();
             return stands ? RivalCityData.get(c.getServer()).get(city).map(r -> Geo.of(c.getServer(), r).bell()) : Optional.empty();
         });
     }
@@ -1684,11 +1695,17 @@ public final class Sieges {
         Night n = nights.get().get(city.get());
         if (n == null || !e.getEntity().getUUID().equals(n.chief)) return;
         LivingEntity chief = e.getEntity();
-        if (n.yielded) { e.setCanceled(true); return; }
+        if (n.yielded || n.fight != null && n.fight.governorDown) { e.setCanceled(true); return; }
         float floor = (float) (chief.getMaxHealth() * SiegeRules.CHIEF_YIELDS);
         if (chief.getHealth() - e.getAmount() <= floor && fightable(chief.getServer(), chief, e.getSource().getEntity())) {
             e.setCanceled(true);
             chief.setHealth(floor);
+            if (n.fight != null) {
+                n.fight.governorDown = true;
+                TownSavedData.get(chief.getServer()).get(Data.get(chief.getServer()).on(city.get()).orElseThrow().town).ifPresent(t -> tell(chief.getServer(), t,
+                        Notify.text("civ.storm.governor_yields", chief.getName()).withStyle(ChatFormatting.GOLD)));
+                return;
+            }
             n.yielded = true;
             if (chief instanceof CreatureEntity c) c.champion().over();
         }
@@ -1892,9 +1909,8 @@ public final class Sieges {
         String name = RivalCityData.get(server).get(s.city).map(RivalCity::name).orElse("the city");
         return switch (s.phase) {
             case DECLARED -> "Siege of " + name + (Storm.on(server, s) ? ": in camp" : ": opens at dusk") + (s.meter > 0 ? ", " + Math.round(s.meter * 100) + "% kept" : "") + ".";
-            case OPEN -> "Siege of " + name + ": square " + Math.round(s.meter * 100) + "%"
-                    + (Storm.on(server, s) && s.wave > 0 ? ", wave " + s.wave + " of " + AssaultRules.WAVES : "") + ".";
-            case CAPTAIN -> "Siege of " + name + ": the " + head(RivalCityData.get(server).get(s.city).map(RivalCity::castle).orElse(false)) + " stands by the bell.";
+            case OPEN -> "Siege of " + name + (Storm.on(server, s) ? ": the assault is on, " + Math.round(s.meter * 100) + "% of its defenders beaten." : ": square " + Math.round(s.meter * 100) + "%.");
+            case CAPTAIN -> Storm.on(server, s) ? "Siege of " + name + ": the fight for its hall." : "Siege of " + name + ": the " + head(RivalCityData.get(server).get(s.city).map(RivalCity::castle).orElse(false)) + " stands by the bell.";
             case BELL -> "Siege of " + name + ": hold the bell rope.";
         };
     }
@@ -1968,12 +1984,6 @@ public final class Sieges {
         Data.get(server).on(city).ifPresent(s -> s.war = true);
     }
 
-    /** Whether the square is won: only the last stand is left, or the bell. */
-    public static boolean forTestsDone(UUID city) {
-        Night n = nights.get().get(city);
-        return n != null && n.wave == null && n.rallied;
-    }
-
     /** Runs one second of a siege, as if it were night or day. */
     public static void forTestsStep(MinecraftServer server, UUID city, boolean night) {
         Data.get(server).on(city).ifPresent(s -> step(server, s, night));
@@ -2026,13 +2036,9 @@ public final class Sieges {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
     }
 
-    /** Whether the besiegers' troops have been sent in, and whether they have given up. */
+    /** Whether the besiegers' troops have been sent in. */
     public static boolean forTestsSentIn(UUID city) {
         return nights.get().get(city).stormers.sentIn();
-    }
-
-    public static boolean forTestsBeaten(UUID city) {
-        return nights.get().get(city).stormers.beaten();
     }
 
     /** The way in that a defender holds: "gate/NORTH", "breach", "ladder/..", "tower/..", or nothing. */

@@ -10,7 +10,6 @@ import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.nest.Raids;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,16 +30,19 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The troops of the besiegers' parties in an assault (docs/sieges.md, "How both sides fight"): so many step out of the record beside their
- * leader, and the next when one falls. They wait out of range for the ram or the tower, those who can shoot at the walls; then all go in at
- * once, by every way there is, open the gates from inside, and give up when too few of them are left. With their leader inside they keep up
- * with them. Who falls is written down at once. The rules are {@link AssaultLanes}.
+ * The troops of the besiegers' parties in an assault (docs/sieges.md, "How both sides fight"): they come up from the camp's side of the city,
+ * as many as have a place in the world and the next as they fall. They wait out of range for the ram or the tower, those who can shoot at the
+ * walls; then all go in at once, by every way there is, open the gates from inside, and go for whoever still stands. Each has courage of
+ * its own, and one who loses it runs for the War Banner and is out of this assault. Who falls is written down at once. The rules are {@link AssaultLanes}.
  */
 final class Stormers {
-    /** The most in the city at one time, all parties together, and how many step out in a second. */
-    static final int OUT = 40, A_SECOND = 4;
-    /** How far one looks for a defender, inside and on its way in, how far above or below itself, and how far it lets its leader get. */
-    private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, KEEPS_UP = 6;
+    /** How many step out in a second until all who have a place are there, and ticks between the lots who come after that. */
+    private static final int A_SECOND = 4, EVERY = 10 * SiegeRules.SECOND;
+    /** How far before the wall they come up, how many stand in a row there, and how far apart. */
+    private static final int BEFORE = 22, ROW = 9;
+    private static final double ABREAST = 1.6;
+    /** How far one looks for a defender, inside and on its way in, how far above or below itself, and how much further off somebody up on a wall counts. */
+    private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, UP_THERE = 40;
     /** How near a ladder's foot or a tower one starts up it, how fast it climbs, and how far apart two of them are on a ladder. */
     private static final double UP_FROM = 2.5, TOWER_FROM = 6, CLIMBS = 0.15, APART = 2.5;
     /** They spread out over the defenders. So many go for one at no cost; each more who goes for the same one makes it count as this many blocks further off. */
@@ -48,24 +50,29 @@ final class Stormers {
     private static final double CROWDED = 6;
     /** What one of the militia is worth, against a Guard's 1. */
     private static final double MILITIA = 0.5;
-    /** Seconds between two shots, and those that beaten troops run before they are out of the fight. */
-    private static final int SHOOTS = 2, RUNS = 12;
+    /** Seconds between two shots. */
+    private static final int SHOOTS = 2;
+    /** How near the War Banner one who runs is safe. */
+    private static final double SAFE = 6;
+
+    /** One who fell since the last look: who, to whom, and whether to a shot. */
+    record Fall(UUID who, @Nullable UUID by, boolean shot) {}
 
     /** One in the world: whose party, which of its stacks, and who leads it. */
     private static final class Body {
         final Party party;
         final Squad stack;
-        final UUID leader;
         final CreatureEntity creature;
         /** The way in it takes, the ladder it is on, and how high up it. */
         String way;
         SiegeLadders.Ladder ladder;
         double up;
+        /** Ticks it has run, or -1. */
+        int runs = -1;
 
-        Body(Party party, Squad stack, UUID leader, CreatureEntity creature) {
+        Body(Party party, Squad stack, CreatureEntity creature) {
             this.party = party;
             this.stack = stack;
-            this.leader = leader;
             this.creature = creature;
         }
 
@@ -74,18 +81,17 @@ final class Stormers {
         }
     }
 
-    /** How near the War Banner a leader fetches those who ran. */
-    private static final double FETCH = 12;
-
-    /** Whether the waiting is over, which is never undone, and for how many seconds they have been running, or -1. */
-    private boolean in;
-    private int running = -1;
-    /** Whether some who ran wait at the banner for a leader. */
-    private boolean waits;
-    /** How strong they were against the defenders as it began, or 0 before both sides were there; and the least the defenders have been worth: whoever joins them later was counted from the start or doesn't count. */
-    private double first, theirs = Double.MAX_VALUE;
+    /** Whether the waiting is over, which is never undone, and whether all who had a place have been there. */
+    private boolean in, filled;
+    private int since;
+    /** How strong they were against the defenders as it began, or 0 before both sides were there. */
+    private double first;
     /** How many the parties were as the assault began, and the most ways in they have had at once. */
     private int began, most;
+    /** The parties that came, and how many of each of their stacks have run from this assault. */
+    private final Map<UUID, Party> parties = new LinkedHashMap<>();
+    private final Map<UUID, Integer> away = new LinkedHashMap<>();
+    private final List<Fall> falls = new ArrayList<>();
 
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     /** Those who fell, until everybody is put away. */
@@ -97,7 +103,7 @@ final class Stormers {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((BattleFallEvent e) -> {
-            for (Sieges.Night n : Sieges.nights().values()) n.stormers.fell(e.troop(), e.killed());
+            for (Sieges.Night n : Sieges.nights().values()) n.stormers.fell(e.troop(), e.killed(), e.blow());
         });
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getSource().getEntity() != null) for (Sieges.Night n : Sieges.nights().values()) if (n.stormers.friendly(n, e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
@@ -111,56 +117,86 @@ final class Stormers {
         return bodies.containsKey(e.getUUID());
     }
 
-    /** Whether they have been sent in, and whether they have given up (tests). */
+    /** Whether they have been sent in (tests). */
     boolean sentIn() {
         return in;
-    }
-
-    boolean beaten() {
-        return running >= 0;
     }
 
     int count() {
         return bodies.size();
     }
 
+    /** Those of them who don't run. */
+    int standing() {
+        return (int) bodies.values().stream().filter(b -> b.runs < 0).count();
+    }
+
+    /** How many have run and are back with their party's record. */
+    int ran() {
+        return away.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /** Who fell since this was last asked. */
+    List<Fall> fallen() {
+        List<Fall> out = List.copyOf(falls);
+        falls.clear();
+        return out;
+    }
+
     List<CreatureEntity> all() {
         return bodies.values().stream().map(Body::creature).toList();
     }
 
-    /** One second: some step out, everyone is sent somewhere, and all of them count among the {@code attackers}. */
-    void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, Town t, List<LivingEntity> attackers, Ways ways) {
+    /** The parties of the town's players who are here now are in it, and stay in it when their leader falls or goes. */
+    void muster(ServerLevel level, Town t, List<LivingEntity> attackers) {
+        for (LivingEntity a : attackers) if (a instanceof ServerPlayer p) Armies.with(p).filter(x -> x.town().equals(t.id())).ifPresent(x -> parties.put(x.id(), x));
+        parties.replaceAll((id, p) -> Armies.get(level.getServer(), id).orElse(p));
+        parties.keySet().removeIf(id -> Armies.get(level.getServer(), id).isEmpty());
+        began = Math.max(began, count() + waiting(level));
+    }
+
+    /** How many of a stack can still step out. */
+    private int left(Party party, Armies.Unit u) {
+        return u.fit() - away.getOrDefault(u.squad().id(), 0) - (int) bodies.values().stream().filter(b -> b.party.id().equals(party.id()) && b.stack.id().equals(u.squad().id())).count();
+    }
+
+    /** How many of all the parties can still step out. */
+    int waiting(ServerLevel level) {
+        int n = 0;
+        for (Party p : parties.values()) for (Armies.Unit u : Armies.units(level.getServer(), p)) n += Math.max(0, left(p, u));
+        return n;
+    }
+
+    /** What the parties are worth, those who ran left out. */
+    double strength(ServerLevel level) {
+        double n = 0;
+        for (Party p : parties.values()) for (Armies.Unit u : Armies.units(level.getServer(), p)) n += Math.max(0, u.fit() - away.getOrDefault(u.squad().id(), 0)) * u.squad().rank().strength();
+        return n;
+    }
+
+    /** One second: some come up while there are places for them, everyone is sent somewhere, and all of them count among the {@code attackers}. */
+    void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, List<LivingEntity> attackers, Ways ways, int places, Assault fight) {
         this.level = level;
         area = g.area();
-        for (Body b : List.copyOf(bodies.values())) if (b.creature.isRemoved() || !b.creature.isAlive()) fell(b.creature, false); // gone some other way
-        List<ServerPlayer> leaders = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).toList();
-        fetch(level, s, t);
-        int more = running >= 0 ? 0 : A_SECOND, party0 = 0;
-        for (ServerPlayer p : leaders) {
-            Party party = Armies.with(p).filter(x -> x.town().equals(t.id())).orElse(null);
-            if (party != null) party0 += Armies.units(level.getServer(), party).stream().mapToInt(Armies.Unit::fit).sum();
-            while (party != null && more > 0 && bodies.size() < OUT && stepOut(level, p, party)) more--;
-        }
+        for (Body b : List.copyOf(bodies.values())) if (b.creature.isRemoved() || !b.creature.isAlive()) fell(b.creature, false, null); // gone some other way
+        since += SiegeRules.SECOND;
+        int waits = waiting(level), room = places - bodies.size();
+        filled |= !bodies.isEmpty() && (room <= 0 || waits == 0);
+        int more = fight.retreats() ? 0 : filled ? since >= EVERY ? dev.primordia.core.civ.war.AssaultEnd.stepIn(waits, room) : 0 : Math.min(A_SECOND, room);
+        if (filled && more > 0) since = 0;
+        while (more > 0 && stepOut(level, s, g, attackers)) more--;
         List<CreatureEntity> foes = CityGuards.standing(level, n);
-        began = Math.max(began, party0);
         List<Ways.Way> use = take(ways, began);
         most = Math.max(most, use.size());
         in |= !g.walled() || AssaultLanes.goIn(ways.arrived, ways.opened, ways.coming);
-        if (running < 0 && gaveUp(level, g, n, use, leaders, foes)) {
-            running = 0;
-            for (ServerPlayer p : leaders) Notify.alert(p, "civ.storm.troops_run");
-        }
-        if (running >= 0) {
-            run(s);
-            return;
-        }
-        for (Body b : bodies.values()) {
-            if (b.ladder != null) continue;
-            if (!(level.getEntity(b.leader) instanceof ServerPlayer p) || !p.isAlive() || !area.contains(p.position())) {
-                b.creature.setTarget(null);
-                continue; // they hold where they are until somebody leads them again
+        if (gaveUp(level, g, n, use, foes) && fight.away() >= Assault.LEADERLESS) runAll();
+        ServerPlayer lead = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
+        for (Body b : List.copyOf(bodies.values())) {
+            if (b.runs >= 0) {
+                run(b, s);
+                continue;
             }
-            order(b, p, s, g, foes, use);
+            if (b.ladder == null) order(b, lead, s, g, foes, use);
         }
         for (Body b : bodies.values()) {
             attackers.add(b.creature);
@@ -168,47 +204,55 @@ final class Stormers {
         }
     }
 
-    /** A leader who comes to the War Banner takes those who ran in again: from then on it is as if they had just come. */
-    private void fetch(ServerLevel level, Sieges.Siege s, Town t) {
-        waits = false;
-        if (running < RUNS) return;
-        Vec3 banner = Vec3.atBottomCenterOf(s.banner);
-        for (ServerPlayer p : level.players()) {
-            Party party = Armies.of(p).filter(x -> x.town().equals(t.id())).orElse(null);
-            int fit = party == null ? 0 : Armies.number(level.getServer(), party);
-            if (fit == 0) continue;
-            waits = true;
-            if (!p.isAlive() || p.isSpectator() || Armies.with(p).isEmpty() || !p.position().closerThan(banner, FETCH)) continue;
-            running = -1;
-            first = 0;
-            theirs = Double.MAX_VALUE;
-            began = most = 0;
-            waits = false;
-            Notify.alert(p, "civ.storm.troops_back", fit);
-            return;
+    /** Tells their courage who is new and where everybody is. */
+    void feel(ServerLevel level, dev.primordia.core.battle.Nerves nerves, java.util.Set<UUID> known) {
+        for (Body b : bodies.values()) {
+            UUID id = b.creature.getUUID();
+            if (b.runs < 0 && known.add(id)) nerves.join(id, true, b.stack.rank().tier(), false, dev.primordia.core.civ.war.RosterRules.morale(Armies.morale(level.getServer(), b.party)));
+            nerves.at(id, b.way, b.creature.getX(), b.creature.getY(), b.creature.getZ());
         }
     }
 
-    /** Whether some who ran wait at the War Banner. */
-    boolean waits() {
-        return waits;
+    /** One has had enough. */
+    void breaks(UUID id) {
+        Body b = bodies.get(id);
+        if (b != null && b.runs < 0) b.runs = 0;
     }
 
-    /** The next of a party steps out beside its leader, from the best stack that has somebody left. */
-    private boolean stepOut(ServerLevel level, ServerPlayer p, Party party) {
-        Armies.Unit next = Armies.units(level.getServer(), party).stream()
-                .filter(u -> u.fit() > bodies.values().stream().filter(b -> b.party.id().equals(party.id()) && b.stack.id().equals(u.squad().id())).count())
-                .max(Comparator.comparingInt(u -> u.squad().rank().tier())).orElse(null);
+    /** All of them turn back. */
+    void runAll() {
+        for (Body b : bodies.values()) if (b.runs < 0) b.runs = 0;
+    }
+
+    /** The next steps out before the wall on the camp's side, or beside a player where nobody can stand there: from the best stack that has somebody left. */
+    private boolean stepOut(ServerLevel level, Sieges.Siege s, Sieges.Geo g, List<LivingEntity> attackers) {
+        Party party = null;
+        Armies.Unit next = null;
+        for (Party p : parties.values()) for (Armies.Unit u : Armies.units(level.getServer(), p))
+            if (left(p, u) > 0 && (next == null || u.squad().rank().tier() > next.squad().rank().tier())) {
+                party = p;
+                next = u;
+            }
         CreatureEntity c = next == null ? null : Armies.fighter(level, party, next.squad().id()).orElse(null);
         if (c == null) return false;
-        double turn = bodies.size() * Math.PI * 2 / 6, out = 1.5 + bodies.size() / 6 * 0.8;
-        Vec3 at = p.position().add(Math.cos(turn) * out, 0, Math.sin(turn) * out);
-        c.moveTo(at.x, at.y, at.z, p.getYRot(), 0);
-        if (!level.noCollision(c)) c.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
-        c.enterBattle(next.squad().rank().tier(), Armies.healer(level.getServer(), party), true);
+        Vec3 at = comesUp(level, s, g, bodies.size());
+        if (at == null) {
+            LivingEntity beside = attackers.stream().filter(ServerPlayer.class::isInstance).findFirst().orElse(null);
+            if (beside == null) return false;
+            double turn = bodies.size() * Math.PI * 2 / 6, out = 1.5 + bodies.size() / 6 % 6 * 0.8;
+            at = beside.position().add(Math.cos(turn) * out, 0, Math.sin(turn) * out);
+            c.moveTo(at.x, at.y, at.z, beside.getYRot(), 0);
+            if (!level.noCollision(c)) at = beside.position();
+        }
+        return enters(level, party, next.squad(), c, at, (float) Math.toDegrees(Math.atan2(at.x - g.x(), g.z() - at.z)));
+    }
+
+    private boolean enters(ServerLevel level, Party party, Squad stack, CreatureEntity c, Vec3 at, float yaw) {
+        c.moveTo(at.x, at.y, at.z, yaw, 0);
+        c.enterBattle(stack.rank().tier(), Armies.healer(level.getServer(), party), true);
         CityGuards.harder(c);
         c.setNoAi(false);
-        bodies.put(c.getUUID(), new Body(party, next.squad(), p.getUUID(), c));
+        bodies.put(c.getUUID(), new Body(party, stack, c));
         if (level.addFreshEntity(c)) {
             c.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
             return true;
@@ -216,6 +260,64 @@ final class Stormers {
         bodies.remove(c.getUUID());
         Armies.forget(c);
         return false;
+    }
+
+    /** The {@code i}th place in the ranks before the wall, or null where nobody can stand. */
+    @Nullable
+    private static Vec3 comesUp(ServerLevel level, Sieges.Siege s, Sieges.Geo g, int i) {
+        SiegeRules.Gate gate = Blockade.gate(s, g);
+        double along = (i % ROW - ROW / 2) * ABREAST;
+        Vec3 at = g.face(gate, BEFORE + i / ROW % 3).add(gate.dx == 0 ? along : 0, 0, gate.dz == 0 ? along : 0);
+        net.minecraft.core.BlockPos b = net.minecraft.core.BlockPos.containing(at);
+        if (!level.isLoaded(b)) return null;
+        b = CityGuards.ground(level, at);
+        return !level.getFluidState(b.below()).isEmpty() || !level.getFluidState(b).isEmpty() || Math.abs(b.getY() - at.y) > 12 ? null : Vec3.atBottomCenterOf(b);
+    }
+
+    // ---- the hall --------------------------------------------------------------------------------------------------
+
+    /** Everybody in the world is a record again, for the hall: those who ran are still out of it. */
+    void putAway() {
+        for (Body b : bodies.values()) {
+            if (b.runs >= 0) away.merge(b.stack.id(), 1, Integer::sum);
+            Armies.forget(b.creature);
+            b.creature.discard();
+        }
+        bodies.clear();
+        falls.clear();
+    }
+
+    /** The best of them go into the hall. */
+    void enterHall(ServerLevel level, int many, int from, HallSpots spots) {
+        this.level = level;
+        for (int i = 0; i < many; i++) {
+            Party party = null;
+            Armies.Unit next = null;
+            for (Party p : parties.values()) for (Armies.Unit u : Armies.units(level.getServer(), p))
+                if (left(p, u) > 0 && (next == null || u.squad().rank().tier() > next.squad().rank().tier())) {
+                    party = p;
+                    next = u;
+                }
+            CreatureEntity c = next == null ? null : Armies.fighter(level, party, next.squad().id()).orElse(null);
+            if (c == null) return;
+            enters(level, party, next.squad(), c, spots.attacker(level, from + i), spots.yaw());
+        }
+    }
+
+    /** One second of them in the hall: each goes for the nearest who still fights. Nobody runs. */
+    void inHall(ServerLevel level, Sieges.Night n, List<CreatureEntity> foes, Vec3 mid, List<LivingEntity> attackers) {
+        this.level = level;
+        for (Body b : List.copyOf(bodies.values())) {
+            if (b.creature.isRemoved() || !b.creature.isAlive()) {
+                fell(b.creature, false, null);
+                continue;
+            }
+            aim(b.creature, foes, 2 * SIGHT);
+            if (b.creature.getTarget() == null) go(b.creature, mid, 4);
+            attackers.add(b.creature);
+            n.attackers.add(b.creature.getUUID());
+        }
+        falls.clear();
     }
 
     // ---- the ways in -----------------------------------------------------------------------------------------------
@@ -237,20 +339,13 @@ final class Stormers {
         return use;
     }
 
-    /** Whether they have lost too much to go on, all of the party counted and each player as one Guard, and the militia with the defenders before it comes. */
-    private boolean gaveUp(ServerLevel level, Sieges.Geo g, Sieges.Night n, List<Ways.Way> use, List<ServerPlayer> leaders, List<CreatureEntity> foes) {
-        if (leaders.isEmpty()) return false; // they hold where they are until somebody leads them again
-        Map<UUID, Party> parties = new LinkedHashMap<>();
-        for (Body b : bodies.values()) parties.putIfAbsent(b.party.id(), b.party);
-        for (ServerPlayer p : leaders) Armies.with(p).ifPresent(x -> parties.putIfAbsent(x.id(), x));
-        double ours = leaders.size(), up = n.rallied ? 0 : GuardRules.militia(n.garrison) * MILITIA;
-        for (Party party : parties.values()) for (Armies.Unit u : Armies.units(level.getServer(), Armies.get(level.getServer(), party.id()).orElse(party))) ours += u.fit() * u.squad().rank().strength();
-        for (CreatureEntity f : foes) up += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : f.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.MILITIA) ? MILITIA : 1;
-        if (foes.isEmpty()) return false;
-        for (Squad s : n.pool) up += s.rank().strength(); // those who still wait to step in
-        theirs = Math.min(theirs, up);
-        if (bodies.isEmpty() || theirs <= 0) return false;
-        double now = ours / theirs;
+    /** Whether they have lost too much to go on without anybody to lead them. */
+    private boolean gaveUp(ServerLevel level, Sieges.Geo g, Sieges.Night n, List<Ways.Way> use, List<CreatureEntity> foes) {
+        if (!n.spawned || bodies.isEmpty()) return false;
+        double theirs = n.reserves.left();
+        for (CreatureEntity f : foes) theirs += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : CityGuards.isMilitia(f) ? MILITIA : 1;
+        if (theirs <= 0) return false;
+        double now = strength(level) / theirs;
         if (first <= 0) first = now;
         int inside = 0, open = 0;
         for (Ways.Way w : use) {
@@ -261,18 +356,19 @@ final class Stormers {
         return AssaultLanes.flee(now, first, inside, open, most);
     }
 
-    /** One second of beaten troops: back to the War Banner, and then they are a record again. */
-    private void run(Sieges.Siege s) {
+    /** One second of one who runs: back to the War Banner, and then it is a record again, whole, but not in this assault. */
+    private void run(Body b, Sieges.Siege s) {
+        b.creature.setTarget(null);
         Vec3 to = Vec3.atBottomCenterOf(s.banner);
-        for (Body b : List.copyOf(bodies.values())) {
-            b.creature.setTarget(null);
-            if (running >= RUNS || b.ladder != null) {
-                bodies.remove(b.creature.getUUID());
-                Armies.forget(b.creature);
-                b.creature.discard();
-            } else b.creature.getNavigation().moveTo(to.x, to.y, to.z, 1.3);
+        b.runs += SiegeRules.SECOND;
+        if (b.ladder == null && b.runs < dev.primordia.core.civ.war.AssaultEnd.RUNS && b.creature.position().distanceTo(to) > SAFE) {
+            b.creature.getNavigation().moveTo(to.x, to.y, to.z, 1.3);
+            return;
         }
-        running++;
+        bodies.remove(b.creature.getUUID());
+        away.merge(b.stack.id(), 1, Integer::sum);
+        Armies.forget(b.creature);
+        b.creature.discard();
     }
 
     /** Whether the way from somewhere in a castle's yard to its gate still leads through the shut inner gate: that one is opened first. */
@@ -281,33 +377,38 @@ final class Stormers {
         return g.oneGate() && n != null && !Sieges.anyOpen(n.innerOpen) && g.line().along(g.gates().getFirst(), c.getX() - g.x(), c.getZ() - g.z()) < g.innerRing();
     }
 
+    /** Picks whom one goes for: whoever is near and has the fewest on them. */
+    private void aim(CreatureEntity c, List<CreatureEntity> foes, double sight) {
+        if (c.getTarget() instanceof CreatureEntity f && f.isAlive() && !f.isDowned() && foes.contains(f) && f.distanceTo(c) <= sight + 4) return;
+        c.setTarget(foes.stream().filter(f -> f.distanceTo(c) <= sight && Math.abs(f.getY() - c.getY()) <= HEIGHT)
+                .min(Comparator.comparingDouble(f -> f.distanceTo(c) + CROWDED * Math.max(0, on(f) + 1 - TOGETHER))).orElse(null));
+    }
+
     /** What one does in this second. */
-    private void order(Body b, ServerPlayer p, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> foes, List<Ways.Way> use) {
+    private void order(Body b, @Nullable ServerPlayer lead, Sieges.Siege s, Sieges.Geo g, List<CreatureEntity> foes, List<Ways.Way> use) {
         CreatureEntity c = b.creature;
-        boolean inside = !g.walled() || Ways.inside(g, c.position()), leads = !g.walled() || Ways.inside(g, p.position());
+        boolean inside = !g.walled() || Ways.inside(g, c.position());
         Ways.Way way = use.stream().filter(w -> w.lane().id().equals(b.way)).findFirst().orElse(null);
         // On the way in only whoever stands in it is fought, and nobody stops to shoot.
-        double sight = inside ? SIGHT : IN_THE_WAY;
-        if (!(c.getTarget() instanceof CreatureEntity f && f.isAlive() && !f.isDowned() && foes.contains(f) && f.distanceTo(c) <= sight + 4)) {
-            c.setTarget(foes.stream().filter(f -> f.distanceTo(c) <= sight && Math.abs(f.getY() - c.getY()) <= HEIGHT)
-                    .min(Comparator.comparingDouble(f -> f.distanceTo(c) + CROWDED * Math.max(0, on(f) + 1 - TOGETHER))).orElse(null));
-        }
+        aim(c, foes, inside ? SIGHT : IN_THE_WAY);
         if (c.getTarget() != null) return;
         if (inside) {
-            // Whoever is in opens the gate from inside, until one is open; then to their leader, or on to the square.
+            // Whoever is in opens the gate from inside, until one is open; then for the nearest who still stands, wherever that is.
             SiegeRules.Gate gate = Ways.nearest(g, c.position());
             if (g.walled() && !Sieges.anyOpen(s.open) && s.breach == null) go(c, g.winch(gate, innerFirst(s, g, c) ? g.innerRing() : g.ring()), 1.5);
-            else go(c, leads ? p.position() : Vec3.atBottomCenterOf(g.bell()), KEEPS_UP);
+            else {
+                shoot(c, foes);
+                foes.stream().min(Comparator.comparingDouble(f -> f.distanceTo(c) + (Math.abs(f.getY() - c.getY()) > HEIGHT ? UP_THERE : 0))).ifPresent(f -> go(c, f.position(), 3));
+            }
             return;
         }
         if (!in) {
-            Vec3 at = way == null ? p.position() : way.waits();
-            go(c, spread(c, at), 2.5);
+            go(c, spread(c, way == null ? g.face(Blockade.gate(s, g), BEFORE) : way.waits()), 2.5);
             shoot(c, foes);
             return;
         }
         if (way == null) { // nothing to go in by: at the nearest gate, with their own blows
-            go(c, g.face(Ways.nearest(g, p.position()), 2), 1.5);
+            go(c, g.face(lead == null ? Blockade.gate(s, g) : Ways.nearest(g, lead.position()), 2), 1.5);
             return;
         }
         switch (way.kind()) {
@@ -394,10 +495,12 @@ final class Stormers {
         }
     }
 
-    private void fell(CreatureEntity c, boolean killed) {
+    private void fell(CreatureEntity c, boolean killed, @Nullable net.minecraft.world.damagesource.DamageSource blow) {
         Body b = bodies.remove(c.getUUID());
         if (b == null || level == null) return;
         Armies.fell(level.getServer(), b.party, b.stack.id(), killed);
+        Entity by = blow == null ? null : blow.getEntity();
+        falls.add(new Fall(c.getUUID(), by == null ? null : by.getUUID(), blow != null && blow.getDirectEntity() != by));
         down.add(c);
     }
 
@@ -409,8 +512,6 @@ final class Stormers {
 
     /** What the besiegers' troops learnt from the defenders who lie there, shared among those of each party who came. */
     void taught(ServerLevel level, List<Squad> fallen) {
-        Map<UUID, Party> parties = new LinkedHashMap<>();
-        for (Body b : bodies.values()) parties.putIfAbsent(b.party.id(), b.party);
         for (Party p : parties.values()) {
             List<Armies.Unit> units = Armies.units(level.getServer(), Armies.get(level.getServer(), p.id()).orElse(p));
             int all = units.stream().mapToInt(Armies.Unit::fit).sum();

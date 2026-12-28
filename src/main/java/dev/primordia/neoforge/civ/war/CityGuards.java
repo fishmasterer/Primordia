@@ -79,6 +79,9 @@ final class CityGuards {
         /** Crew of one of the city's engines: stays by it, and shoots its own bow only while the engine has no work. */
         boolean engine;
         long duckUntil, busyUntil;
+        /** Has lost heart and runs to its post, which is the hall; goes for somebody inside the walls; and when it last struck, shot or was struck. */
+        boolean runs, hunts;
+        long struck;
 
         Duty(UUID city, Sieges.Geo geo, SiegeRules.Gate gate, GuardRules.Line line, BlockPos post) {
             this.city = city;
@@ -111,6 +114,11 @@ final class CityGuards {
         n.garrison = guards;
         n.pool.clear();
         n.pool.addAll(CityTroops.defenders(server, c, guards)); // those hired are nobody's troops
+        boolean storm = n.fight != null;
+        if (storm) {
+            man(level, s, c, g, n, guards);
+            return;
+        }
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) sally(level, s, c, g, n);
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) guards = Math.max(0, guards - SiegeRules.SALLY); // they went out
         int out = Math.min(guards, GuardRules.AT_ONCE);
@@ -119,7 +127,29 @@ final class CityGuards {
             more = new GuardRules.Split(more.wall(), more.gate(), more.square() + split.square());
             split = new GuardRules.Split(split.wall(), split.gate(), 0);
         }
-        n.reserves.wait(more);
+        take(level, s, c, g, n, split, guards);
+        if (more.total() == 0) n.pool.clear();
+    }
+
+    /**
+     * In an assault everybody defends the ways in: those who shoot are on the wall, as many as there are posts, and the rest behind the gates, or in the
+     * streets of a place without walls. The militia is among them. Whoever has no place in the world yet waits.
+     */
+    private static void man(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n, int guards) {
+        int militia = GuardRules.militia(guards), all = guards + militia;
+        int out = Math.min(all, n.places), citizens = all == 0 ? 0 : (int) Math.round(militia * (out / (double) all)), own = out - citizens;
+        int bows = (int) n.pool.stream().filter(q -> q.troop().filter(t -> t.role().kit() == GuardRules.Kit.WATCHER).isPresent()).count();
+        int wall = !g.walled() ? 0 : Math.min(g.line().posts().size(), Math.min(own * 2 / 3, Math.max(bows, own / 3)));
+        take(level, s, c, g, n, new GuardRules.Split(wall, g.walled() ? own - wall : 0, g.walled() ? 0 : own), guards);
+        for (int i = 0; i < citizens; i++) {
+            SiegeRules.Gate gate = g.walled() ? g.gates().get(i % g.gates().size()) : SiegeRules.Gate.values()[i % 4];
+            citizen(level, c, g, n, gate, g.walled() ? GuardRules.Line.GATE : GuardRules.Line.SQUARE, g.walled() ? ground(level, g.face(gate, -3)) : squareSpot(level, g, gate));
+        }
+        n.rallied = true;
+        n.reserves.wait(guards - own, militia - citizens);
+    }
+
+    private static void take(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n, GuardRules.Split split, int guards) {
         List<SiegeRules.Gate> gates = g.gates();
         // Watchers on the wall posts: tower tops first, then the gatehouse roofs, a second round a block over.
         List<dev.primordia.core.civ.war.Walls.Post> posts = g.line().posts(); // where one side is stormed, that side first
@@ -148,36 +178,56 @@ final class CityGuards {
         }
         for (int i = 0; i < split.square(); i++) {
             SiegeRules.Gate gate = SiegeRules.Gate.values()[i % 4];
-            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, squareSpot(level, g, gate));
+            BlockPos at = squareSpot(level, g, gate);
+            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, at);
+            n.reserves.placed(GuardRules.Line.SQUARE, gate, at);
         }
-        if (n.reserves.left() == 0) n.pool.clear();
     }
 
     /** One of the reserve steps in: up on the wall at once, and else from the street behind the gate on that side. */
     @javax.annotation.Nullable
-    static CreatureEntity comesUp(ServerLevel level, RivalCity c, Sieges.Geo g, Sieges.Night n, SiegeRules.Gate gate, GuardRules.Line line, BlockPos post) {
+    static CreatureEntity comesUp(ServerLevel level, RivalCity c, Sieges.Geo g, Sieges.Night n, SiegeRules.Gate gate, GuardRules.Line line, BlockPos post, boolean soldier) {
         GuardRules.Kit kit = line == GuardRules.Line.WALL ? GuardRules.Kit.WATCHER : line == GuardRules.Line.GATE ? GuardRules.Kit.WARDEN : GuardRules.Kit.BRAWLER;
-        CreatureEntity e = post(level, c, g, n, Sieges.GUARD, kit, gate, line, post);
+        CreatureEntity e = soldier ? post(level, c, g, n, Sieges.GUARD, kit, gate, line, post) : citizen(level, c, g, n, gate, line, post);
         if (e == null || line == GuardRules.Line.WALL) return e;
         BlockPos from = ground(level, g.keep() && line == GuardRules.Line.GATE ? g.innerFace(gate, -4) : g.street(gate));
         e.teleportTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
         return e;
     }
 
-    /** Takes one who lies there out of the fight for whoever steps in: one of this line if there is one, any if {@code line} is null. Returns who, if anybody lay there. */
-    @javax.annotation.Nullable
-    static CreatureEntity carryOff(ServerLevel level, Sieges.Night n, @javax.annotation.Nullable GuardRules.Line line) {
+    /** Takes one who lies there out of the fight for whoever steps in. */
+    static void carryOff(ServerLevel level, Sieges.Night n) {
         for (CreatureEntity e : all(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (!e.isDowned() || d == null || d.engine || d.relief || line != null && d.line != line || !e.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.GUARD) || n.captains.contains(e.getUUID())) continue;
-            var squad = n.who.remove(e.getUUID());
-            if (squad != null) n.reserves.carried.add(squad);
-            forget(e.getUUID());
-            n.guards.remove(e.getUUID());
-            e.discard();
-            return e;
+            if (!e.isDowned() || d == null || d.engine) continue;
+            fallen(n, e);
+            return;
         }
-        return null;
+    }
+
+    /** Everybody who defended the walls is put away: whoever lies there is written down with the fallen later. */
+    static void clearField(ServerLevel level, Sieges.Night n) {
+        for (CreatureEntity e : all(level, n)) if (e.isDowned()) fallen(n, e); else leaves(n, e);
+        for (UUID id : List.copyOf(n.guards)) forget(id);
+        n.guards.clear();
+        n.who.clear();
+        CityEngines.lower(level, n);
+        Sortie.end(level, n);
+        Harbours.end(level, n);
+    }
+
+    private static void fallen(Sieges.Night n, CreatureEntity e) {
+        var squad = leaves(n, e);
+        if (squad != null) n.reserves.carried.add(squad);
+    }
+
+    /** One goes out of the world. Returns which of the city's troops it was, if any. */
+    @javax.annotation.Nullable
+    static dev.primordia.core.civ.war.Squad leaves(Sieges.Night n, CreatureEntity e) {
+        forget(e.getUUID());
+        n.guards.remove(e.getUUID());
+        e.discard();
+        return n.who.remove(e.getUUID());
     }
 
     private static void forget(UUID id) {
@@ -193,7 +243,7 @@ final class CityGuards {
         int up = 0;
         for (CreatureEntity e : standing(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (d != null && d.line == line && !d.engine && !d.sally) up++;
+            if (d != null && d.line == line && !d.engine && !d.sally && !d.runs) up++;
         }
         return up;
     }
@@ -327,6 +377,12 @@ final class CityGuards {
     static void softenBlow(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
         if (e.getEntity() instanceof net.minecraft.world.entity.player.Player && e.getSource().getDirectEntity() instanceof CreatureEntity c
                 && onDuty(c) && !c.champion().on()) e.setAmount((float) Math.min(e.getAmount(), GuardRules.SIEGE_BLOW_MOST));
+        struck(e.getSource().getEntity());
+        struck(e.getEntity());
+    }
+
+    private static void struck(@javax.annotation.Nullable Entity e) {
+        if (e != null && e.getServer() != null && duties.get().get(e.getUUID()) instanceof Duty d) d.struck = WorldClock.now(e.getServer());
     }
 
     /** Makes a posted guard the crew of the engine beside it. */
@@ -366,8 +422,7 @@ final class CityGuards {
         for (GuardRules.Line line : new GuardRules.Line[]{GuardRules.Line.SQUARE, GuardRules.Line.GATE})
             for (CreatureEntity e : standing(level, night)) {
                 Duty d = duties.get().get(e.getUUID());
-                boolean waved = night.wave != null && night.wave.members.contains(e.getUUID()); // the square's wave stays there
-                if (out.size() < n && d != null && d.line == line && !d.engine && !d.sally && !d.charge && !e.isPassenger() && !waved) out.add(e);
+                if (out.size() < n && d != null && d.line == line && !d.engine && !d.sally && !d.charge && !d.runs && !e.isPassenger()) out.add(e);
             }
         return out;
     }
@@ -400,10 +455,8 @@ final class CityGuards {
         List<CreatureEntity> out = new ArrayList<>();
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
         for (int i = 0; i < GuardRules.militia(n.garrison); i++) {
-            CreatureEntity m = post(level, c, g, n, Sieges.MILITIA, GuardRules.Kit.BRAWLER, gates[i % 4], GuardRules.Line.SQUARE, bellSpot(g, i));
+            CreatureEntity m = citizen(level, c, g, n, gates[i % 4], GuardRules.Line.SQUARE, bellSpot(g, i));
             if (m == null) continue;
-            GuardPosts.scale(m.getAttribute(Attributes.ATTACK_DAMAGE), MILITIA_DAMAGE, 0.5);
-            m.setHealth(m.getMaxHealth() * 0.5f);
             duties.get().get(m.getUUID()).charge = true;
             recovered.get().add(m.getUUID()); // the militia doesn't get up again
             out.add(m);
@@ -411,96 +464,103 @@ final class CityGuards {
         return out;
     }
 
-    // ---- the three waves (AssaultRules) --------------------------------------------------------------------------
-
-    /** The square's own share of the garrison, on its feet or not: the first wave. */
-    static List<CreatureEntity> squareShare(ServerLevel level, Sieges.Night n) {
-        List<CreatureEntity> out = new ArrayList<>();
-        for (CreatureEntity e : all(level, n)) {
-            Duty d = duties.get().get(e.getUUID());
-            if (d != null && d.line == GuardRules.Line.SQUARE && !d.fellBack && !d.engine && !d.sally && !d.relief && !e.isPassenger()) out.add(e);
-        }
-        return out;
-    }
-
-    /** Everyone on their feet who can come to the square: all but the engines' crews and the wagon's. */
-    static List<CreatureEntity> free(ServerLevel level, Sieges.Night n) {
-        List<CreatureEntity> out = new ArrayList<>();
-        for (CreatureEntity e : standing(level, n)) {
-            Duty d = duties.get().get(e.getUUID());
-            if (d != null && !d.engine && !e.isPassenger()) out.add(e);
-        }
-        return out;
-    }
-
-    /** The guards that are down and have not had their one recovery get up for the last wave. */
-    static void lastRecovery(ServerLevel level, Sieges.Night n) {
-        for (CreatureEntity e : all(level, n)) {
-            Duty d = duties.get().get(e.getUUID());
-            if (d != null && !d.engine && e.isDowned() && recovered.get().add(e.getUUID())) rise(level, e);
-        }
-    }
-
-    /** A downed guard gets up in the square, at half health. */
-    static void rise(ServerLevel level, CreatureEntity e) {
-        gettingUp.get().remove(e.getUUID());
-        e.getUp((float) GuardRules.RECOVER_HEALTH);
-        toSquare(level, e);
-    }
-
-    /** Puts a guard down on its own side of the square. */
-    static void toSquare(ServerLevel level, CreatureEntity e) {
-        Duty d = duties.get().get(e.getUUID());
-        if (d == null) return;
-        BlockPos at = squareSpot(level, d.geo, d.gate);
-        e.getNavigation().stop();
-        e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-    }
-
-    /** Sends a guard to the square to charge whoever is in it, off its wall or out of its gateway. */
-    static void charge(ServerLevel level, CreatureEntity e) {
-        Duty d = duties.get().get(e.getUUID());
-        if (d == null) return;
-        d.charge = d.fellBack = true;
-        d.retakes = false;
-        d.sally = false;
-        d.home = null;
-        d.line = GuardRules.Line.SQUARE;
-        d.post = squareSpot(level, d.geo, d.gate);
-        if (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER) arm(e, GuardRules.Kit.BRAWLER); // off the wall
+    /** One of the militia, at half health and strength. */
+    @javax.annotation.Nullable
+    private static CreatureEntity citizen(ServerLevel level, RivalCity c, Sieges.Geo g, Sieges.Night n, SiegeRules.Gate gate, GuardRules.Line line, BlockPos at) {
+        CreatureEntity m = post(level, c, g, n, Sieges.MILITIA, GuardRules.Kit.BRAWLER, gate, line, at);
+        if (m == null) return null;
+        GuardPosts.scale(m.getAttribute(Attributes.ATTACK_DAMAGE), MILITIA_DAMAGE, 0.5);
+        m.setHealth(m.getMaxHealth() * 0.5f);
+        return m;
     }
 
     private static final ResourceLocation CAPTAIN_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "captain_health");
 
-    /**
-     * One of a wave's defenders steps forward as its captain: a guard before a citizen, and one that is down if nobody
-     * stands. It has half as much health again, its own name over its head, and a glow anyone can see.
-     */
-    static Optional<CreatureEntity> captain(ServerLevel level, RivalCity c, Sieges.Night n, List<CreatureEntity> wave) {
-        java.util.Comparator<CreatureEntity> best = java.util.Comparator.comparingDouble(CreatureEntity::getMaxHealth);
-        java.util.function.Predicate<CreatureEntity> guard = e -> !e.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.MILITIA);
-        java.util.function.Predicate<CreatureEntity> fresh = e -> !n.captains.contains(e.getUUID());
-        CreatureEntity e = wave.stream().filter(guard.and(fresh)).max(best).orElse(null);
-        if (e == null) {
-            e = all(level, n).stream().filter(x -> x.isDowned() && guard.test(x) && !duties.get().get(x.getUUID()).engine).max(best).orElse(null);
-            if (e != null) {
-                recovered.get().add(e.getUUID());
-                rise(level, e);
-            }
-        }
-        if (e == null) e = wave.stream().max(best).orElse(null);
-        if (e == null) return Optional.empty();
-        n.captains.add(e.getUUID());
-        var health = e.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) health.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(CAPTAIN_HEALTH, SiegeTuning.now().captainHealth() - 1,
-                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)); // of what its kit gives it
-        e.setHealth(e.getMaxHealth());
-        List<String> taken = all(level, n).stream().map(x -> x.getName().getString()).toList();
-        String name = dev.primordia.core.species.GivenNames.pick(c.species().toString(), c.id().getLeastSignificantBits() ^ e.getUUID().getMostSignificantBits(), taken);
-        e.setCustomName(net.minecraft.network.chat.Component.translatable("primordia.siege.captain", name).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        e.setCustomNameVisible(true);
-        e.setGlowingTag(true);
-        return Optional.of(e);
+    // ---- an assault (Assault) ---------------------------------------------------------------------------------------
+
+    /** Those who still fight: on their feet, and not on the run. */
+    static List<CreatureEntity> fighting(ServerLevel level, Sieges.Night n) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (CreatureEntity e : standing(level, n)) if (duties.get().get(e.getUUID()) instanceof Duty d && !d.runs) out.add(e);
+        return out;
+    }
+
+    static boolean isMilitia(CreatureEntity e) {
+        return e.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.MILITIA);
+    }
+
+    static boolean isRelief(CreatureEntity e) {
+        return duties.get().get(e.getUUID()) instanceof Duty d && d.relief;
+    }
+
+    /** Whether it mans an engine or rides in the city's wagon. */
+    static boolean crews(CreatureEntity e) {
+        return e.isPassenger() || duties.get().get(e.getUUID()) instanceof Duty d && d.engine;
+    }
+
+    static boolean onTheWall(CreatureEntity e) {
+        return duties.get().get(e.getUUID()) instanceof Duty d && d.line == GuardRules.Line.WALL;
+    }
+
+    static long struckAt(CreatureEntity e) {
+        return duties.get().get(e.getUUID()) instanceof Duty d ? d.struck : 0;
+    }
+
+    /** Whom one stands with: the others of its way in, or of its side of the wall. */
+    static String placeOf(Sieges.Night n, CreatureEntity e) {
+        String way = LaneGuards.holds(n, e.getUUID());
+        Duty d = duties.get().get(e.getUUID());
+        return !way.isEmpty() || d == null ? way : d.line + "/" + d.gate;
+    }
+
+    /** One has had enough: it runs for the hall. */
+    static void runs(CreatureEntity e, BlockPos hall) {
+        Duty d = duties.get().get(e.getUUID());
+        if (d == null) return;
+        e.stopRiding();
+        d.runs = true;
+        d.engine = d.retakes = d.hunts = false;
+        d.home = null;
+        d.post = hall;
+    }
+
+    /** One goes for somebody at {@code at}, or back to its place if that is null. */
+    static void hunts(CreatureEntity e, @javax.annotation.Nullable BlockPos at) {
+        Duty d = duties.get().get(e.getUUID());
+        if (d == null || at == null && !d.hunts) return;
+        d.hunts = d.charge = at != null;
+        d.retakes = false;
+        d.post = at != null ? at : postOn(e.serverLevel(), d, d.line);
+    }
+
+    /** The governor in the hall: a leader with a captain's health, who yields at a quarter of it. */
+    static void governor(ServerLevel level, RivalCity c, Sieges.Geo g, Sieges.Night n, BlockPos at) {
+        CreatureEntity chief = null;
+        for (Entity e : RivalCityWorld.folk(level.getServer(), c.id()))
+            if (e instanceof CreatureEntity ce && "chief".equals(ce.getPersistentData().getString("PrimordiaCityRole"))) chief = ce;
+        if (chief == null) chief = RivalCityWorld.spawn(level, c, "chief", at);
+        if (chief == null) return;
+        chief.clearRestriction();
+        if (chief.isDowned()) chief.getUp(1);
+        chief.stopRiding();
+        chief.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        var health = chief.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) health.addOrReplacePermanentModifier(new AttributeModifier(CAPTAIN_HEALTH, SiegeTuning.now().captainHealth() - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        harder(chief);
+        chief.setHealth(chief.getMaxHealth());
+        Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, at);
+        d.charge = true;
+        duties.get().put(chief.getUUID(), d);
+        chief.goalSelector.addGoal(0, new DefendGoal(chief, d));
+        n.chief = chief.getUUID();
+    }
+
+    /** One of those who ran makes a stand in the hall. */
+    static void inHall(ServerLevel level, RivalCity c, Sieges.Geo g, Sieges.Night n, GuardRules.Kit kit, Vec3 at) {
+        CreatureEntity e = post(level, c, g, n, Sieges.GUARD, kit, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, BlockPos.containing(at));
+        if (e == null) return;
+        e.teleportTo(at.x, at.y, at.z);
+        duties.get().get(e.getUUID()).charge = kit != GuardRules.Kit.WATCHER || !GuardPosts.shoots(e);
     }
 
     // ---- the ways in ------------------------------------------------------------------------------------------------
@@ -519,7 +579,7 @@ final class CityGuards {
         List<CreatureEntity> out = new ArrayList<>();
         for (CreatureEntity e : standing(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (d != null && d.line == line && !d.engine && !d.sally && !d.charge && !d.fellBack && !d.relief && !e.isPassenger()) out.add(e);
+            if (d != null && d.line == line && !d.engine && !d.sally && !d.charge && !d.fellBack && !d.relief && !d.runs && !e.isPassenger()) out.add(e);
         }
         return out;
     }
@@ -550,7 +610,7 @@ final class CityGuards {
     static Optional<CreatureEntity> onWall(ServerLevel level, Sieges.Night n, Vec3 top, double reach) {
         return standing(level, n).stream().filter(e -> {
             Duty d = duties.get().get(e.getUUID());
-            return d != null && d.line == GuardRules.Line.WALL && !d.engine && !d.sally && e.position().distanceTo(top) <= reach;
+            return d != null && d.line == GuardRules.Line.WALL && !d.engine && !d.sally && !d.runs && e.position().distanceTo(top) <= reach;
         }).min(java.util.Comparator.comparingDouble(e -> e.position().distanceToSqr(top)));
     }
 
@@ -593,7 +653,6 @@ final class CityGuards {
             e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " relief").withStyle(ChatFormatting.RED));
             Duty d = duties.get().get(e.getUUID());
             if (d != null) d.charge = d.relief = true;
-            if (n.wave != null && n.wave.number == AssaultRules.WAVES) n.wave.members.add(e.getUUID()); // the last wave takes all comers
             came++;
         }
         return came;
@@ -633,14 +692,14 @@ final class CityGuards {
             post(level, c, g, n, Sieges.HONOUR, GuardRules.Kit.WARDEN, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, standSpot(g, i));
     }
 
-    /** Downed guards get up once, at their line, 40 s later; the rest stay down until dawn (nobody dies). In a wave they get up by its own rules ({@link Storm}). */
+    /** Downed guards get up once, at their line, 40 s later; the rest stay down until dawn (nobody dies). In an assault whoever falls is out of it ({@link Assault}). */
     static void recover(ServerLevel level, Sieges.Night n, long now) {
         for (CreatureEntity e : all(level, n)) {
             if (!e.isDowned()) continue;
             UUID id = e.getUUID();
-            if (n.wave == null && !recovered.get().contains(id) && !gettingUp.get().containsKey(id)) gettingUp.get().put(id, now + GuardRules.RECOVER_TICKS);
+            if (n.fight == null && !recovered.get().contains(id) && !gettingUp.get().containsKey(id)) gettingUp.get().put(id, now + GuardRules.RECOVER_TICKS);
             Long at = gettingUp.get().get(id);
-            if (n.wave == null && at != null && now >= at) {
+            if (n.fight == null && at != null && now >= at) {
                 gettingUp.get().remove(id);
                 recovered.get().add(id);
                 e.getUp((float) GuardRules.RECOVER_HEALTH);
@@ -883,6 +942,15 @@ final class CityGuards {
             if (cooldown > 0) cooldown--;
             ServerLevel level = (ServerLevel) c.level();
             Sieges.Night night = Sieges.nights().get(d.city);
+            if (d.runs || night != null && night.fight != null && night.fight.governorDown && c.getUUID().equals(night.chief)) {
+                letGo();
+                if (!d.runs) c.getNavigation().stop();
+                else if (c.level().getGameTime() >= walkAt) {
+                    walkAt = c.level().getGameTime() + 20;
+                    c.getNavigation().moveTo(d.post.getX() + 0.5, d.post.getY(), d.post.getZ() + 0.5, 1.3);
+                }
+                return;
+            }
             if (night != null && night.yielded) { // the battle ends with the chief: the rest break and run
                 letGo();
                 if (c.getUUID().equals(night.chief)) c.getNavigation().stop();
@@ -896,7 +964,7 @@ final class CityGuards {
             }
             CreatureEntity champion = night == null || !honour(c) ? null : champion(level, night);
             if (champion != null) standBy(champion);
-            if (!d.sally && !d.engine && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
+            if ((night == null || night.fight == null) && !d.sally && !d.engine && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);
                 d.retakes = false;
@@ -932,6 +1000,7 @@ final class CityGuards {
             if (shoots && !close) {
                 if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
+                    struck(c);
                     cooldown = 30;
                 }
                 return;
