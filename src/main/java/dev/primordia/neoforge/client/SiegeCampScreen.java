@@ -369,7 +369,14 @@ public class SiegeCampScreen extends WordsScreen {
     private void standing(Choice c, PoseStack pose, MultiBufferSource buffers, int light) {
         VehicleDesign d = c.looks();
         if (d == null) {
-            for (int i = -1; i <= 1; i++) for (int up = 0; up < 3; up++) block(pose, buffers, light, Blocks.LADDER.defaultBlockState(), i * 1.05 - 0.45, up * 0.9, 0, 0.9, 0.9, 1);
+            for (dev.primordia.core.civ.war.CampModels.Part x : dev.primordia.core.civ.war.CampModels.of(CampWork.LADDERS)) {
+                pose.pushPose();
+                pose.translate(x.aside(), x.up(), -x.ahead());
+                pose.mulPose(Axis.XP.rotation((float) Math.atan(x.tilt())));
+                block(pose, buffers, light, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(x.block())).defaultBlockState(),
+                        -x.width() / 2, -x.height() / 2, -x.length() / 2, x.width(), x.height(), x.length());
+                pose.popPose();
+            }
             return;
         }
         pose.pushPose();

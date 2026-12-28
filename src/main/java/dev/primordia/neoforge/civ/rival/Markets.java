@@ -692,6 +692,11 @@ public final class Markets {
         Skills.set(server, player, Skill.TRADING, TradeRank.skill(profit));
     }
 
+    /** As if the player holds a lot of a good bought at this price each. */
+    public static void forTestsLot(MinecraftServer server, UUID player, String item, int crates, double paid) {
+        Data.get(server).traders.computeIfAbsent(player, k -> new Trader()).lots.put(item, new TradeRank.Lot(crates, paid));
+    }
+
     public static void forTestsPurse(MinecraftServer server, RivalCity c, int left) {
         pay(server, c, left - purse(server, c));
     }

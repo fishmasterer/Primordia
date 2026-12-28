@@ -380,10 +380,7 @@ public final class Hideouts {
     /** A fire with logs to sit on, three tents round it, and a barrel for every few crates they have. */
     private static List<Display.BlockDisplay> camp(ServerLevel level, BlockPos at, int crates) {
         List<Display.BlockDisplay> out = new ArrayList<>();
-        add(level, out, at, Blocks.CAMPFIRE.defaultBlockState());
-        BlockState log = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState();
-        add(level, out, ground(level, at, 2, 0), log.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
-        add(level, out, ground(level, at, 0, 2), log.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+        fire(level, out, at);
         tent(level, out, ground(level, at, -7, 0), Direction.EAST);
         tent(level, out, ground(level, at, 0, -7), Direction.SOUTH);
         tent(level, out, ground(level, at, 7, 3), Direction.WEST);
@@ -392,8 +389,16 @@ public final class Hideouts {
         return out;
     }
 
+    /** A fire with two logs to sit on. */
+    static void fire(ServerLevel level, List<Display.BlockDisplay> out, BlockPos at) {
+        add(level, out, at, Blocks.CAMPFIRE.defaultBlockState());
+        BlockState log = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState();
+        add(level, out, ground(level, at, 2, 0), log.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        add(level, out, ground(level, at, 0, 2), log.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+    }
+
     /** Three blocks wide and three deep, its open end this way. */
-    private static void tent(ServerLevel level, List<Display.BlockDisplay> out, BlockPos at, Direction open) {
+    static void tent(ServerLevel level, List<Display.BlockDisplay> out, BlockPos at, Direction open) {
         Direction side = open.getClockWise();
         for (int d = -1; d <= 1; d++) {
             BlockPos row = at.relative(open, d);

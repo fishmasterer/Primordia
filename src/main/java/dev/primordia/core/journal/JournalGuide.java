@@ -812,7 +812,7 @@ public final class JournalGuide {
                     "Try this: make the player who likes battles your Marshal, and the one who trades your Treasurer.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. They are built one after another, faster with more troops in the camp.",
-                    "A ram breaks a gate, and a catapult hits engines, then gates. Carry a ladder to a plain stretch of wall and raise it; stand at its top, or a guard pushes it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
+                    "A ram breaks a gate, and a catapult hits engines, then gates. Your troops raise ladders on plain walls, and so can you. Stand at the top or guards push it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out. Its crew mends it in a minute, but not during the assault.",
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. Before the assault the crews shoot only at vehicles and at what your camp builds, which sets the work back. Knock out what you can with catapults.",
                     "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Whoever you beat in an assault stays down.",

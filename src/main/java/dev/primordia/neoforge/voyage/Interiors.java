@@ -716,6 +716,7 @@ public final class Interiors {
         }
         for (Rooms.Spot s : was.pieces().keySet()) if (now.at(s.x(), s.y(), s.z()) == null) clear(level, place(plot, s), loose);
         Furniture.Taken refit = taken;
+        if (taken == null) Beds.rehouse(level, plot, now);
         now.pieces().forEach((s, piece) -> {
             BlockPos at = place(plot, s);
             BlockState there = level.getBlockState(at);
@@ -819,9 +820,9 @@ public final class Interiors {
         return left(server, plot, free(server, plot), "voyage.inside.not_empty");
     }
 
-    /** Whether something lies on a table or a counter, or grows in a bed. */
+    /** Whether something lies on a table or a counter, or grows in a bed, one from before an update too. */
     private static boolean laid(MinecraftServer server, int plot) {
-        return shellOf(server, plot).pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.TABLE || e.getValue() == Rooms.Piece.COUNTER || e.getValue() == Rooms.Piece.PLANTER)
+        return shellOf(server, plot).pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.FREE || e.getValue() == Rooms.Piece.TABLE || e.getValue() == Rooms.Piece.COUNTER || e.getValue() == Rooms.Piece.PLANTER)
                 .anyMatch(e -> level(server).getBlockEntity(place(plot, e.getKey())) instanceof Tops.TopEntity top && !top.item().isEmpty());
     }
 

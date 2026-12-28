@@ -2,7 +2,11 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.core.civ.war.CampModels;
+import dev.primordia.core.civ.war.CampWork;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.level.block.Blocks;
@@ -17,17 +21,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import javax.annotation.Nullable;
+
 /**
- * What stands on a siege camp's plot while something is built there: four poles that grow as the work goes on, a deck
- * once they are half up, and a rack when what it held is ready to be carried off. Shown with block displays: no block is
- * placed, and one that a crash left in the save is refused when its chunk loads.
+ * What stands on a siege camp's plot while something is built there: the engine itself, piece by piece ({@link CampModels}), or for a
+ * vehicle of the town's own design four poles that grow and a deck once they are half up. Ladders that are made lean on a rack, which is
+ * bare once they are carried off. Shown with block displays: no block is placed, and one that a crash left in the save is refused when its
+ * chunk loads.
  */
 final class CampFrames {
     private CampFrames() {}
 
     static final String TAG = "primordia_camp_frame";
-    /** Steps a frame grows in, and the one a finished rack shows. */
-    static final int STEPS = 6, RACK = STEPS + 1;
+    /** Steps a frame grows in, the one a finished rack shows, and that rack with its ladders taken. */
+    static final int STEPS = 6, RACK = STEPS + 1, BARE = RACK + 1;
 
     private record Frame(int step, List<Display.BlockDisplay> parts) {}
 
@@ -39,27 +46,48 @@ final class CampFrames {
         });
     }
 
-    /** Shows a plot's work at {@code step} (0 to {@link #STEPS}, or {@link #RACK}), if it doesn't already. */
-    static void show(ServerLevel level, UUID city, int plot, BlockPos at, int step) {
+    /**
+     * Shows a plot's work at {@code step} (0 to {@link #STEPS}, {@link #RACK} or {@link #BARE}), if it doesn't already.
+     *
+     * @param work what is built, or null for a vehicle of the town's own design
+     * @param dir  the way to the gate, which its front looks
+     */
+    static void show(ServerLevel level, UUID city, int plot, BlockPos at, int step, @Nullable CampWork work, double[] dir) {
         Map<Integer, Frame> mine = frames.get().computeIfAbsent(city, k -> new HashMap<>());
         Frame was = mine.get(plot);
         if (was != null && was.step == step && was.parts.stream().noneMatch(net.minecraft.world.entity.Entity::isRemoved)) return;
         clear(city, plot);
         List<Display.BlockDisplay> parts = new ArrayList<>();
         Vec3 mid = Vec3.atBottomCenterOf(at);
-        double high = step == RACK ? 1.2 : 0.4 + 1.8 * step / STEPS;
-        BlockState pole = Blocks.STRIPPED_OAK_LOG.defaultBlockState(), deck = Blocks.OAK_PLANKS.defaultBlockState();
-        for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) add(level, parts, mid.add(x * 0.9, high / 2, z * 0.9), pole, new Vec3(0.18, high, 0.18));
-        if (step == RACK) add(level, parts, mid.add(0, 1.1, 0), Blocks.LADDER.defaultBlockState(), new Vec3(1.6, 1, 1));
-        else if (step * 2 >= STEPS) add(level, parts, mid.add(0, high * 0.6, 0), deck, new Vec3(1.9, 0.12, 1.9));
+        List<CampModels.Part> all = work == null ? List.of() : CampModels.of(work);
+        if (!all.isEmpty()) {
+            int n = step == RACK ? all.size() : step == BARE ? CampModels.RACK : Math.max(1, all.size() * (step + 1) / (STEPS + 2));
+            for (CampModels.Part p : all.subList(0, n)) add(parts, part(level, mid, dir[0], dir[1], p));
+        } else {
+            double high = 0.4 + 1.8 * Math.min(step, STEPS) / STEPS;
+            BlockState pole = Blocks.STRIPPED_OAK_LOG.defaultBlockState(), deck = Blocks.OAK_PLANKS.defaultBlockState();
+            for (int x : new int[]{-1, 1}) for (int z : new int[]{-1, 1}) add(parts, tagged(Vehicles.missile(level, mid.add(x * 0.9, high / 2, z * 0.9), pole, new Vec3(0.18, high, 0.18), null)));
+            if (step * 2 >= STEPS) add(parts, tagged(Vehicles.missile(level, mid.add(0, high * 0.6, 0), deck, new Vec3(1.9, 0.12, 1.9), null)));
+        }
         mine.put(plot, new Frame(step, parts));
     }
 
-    private static void add(ServerLevel level, List<Display.BlockDisplay> parts, Vec3 at, BlockState block, Vec3 scale) {
-        Display.BlockDisplay d = Vehicles.missile(level, at, block, scale, null);
-        if (d == null) return;
-        d.addTag(TAG);
-        parts.add(d);
+    /** One piece of an engine that stands at {@code mid} and whose front looks along {@code x}, {@code z}. */
+    @Nullable
+    static Display.BlockDisplay part(ServerLevel level, Vec3 mid, double x, double z, CampModels.Part p) {
+        Vec3 at = mid.add(x * p.ahead() - z * p.aside(), p.up(), z * p.ahead() + x * p.aside());
+        return tagged(Vehicles.missile(level, at, BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(p.block())).defaultBlockState(),
+                new Vec3(p.width(), p.height(), p.length()), new Vec3(x, p.tilt(), z)));
+    }
+
+    @Nullable
+    private static Display.BlockDisplay tagged(@Nullable Display.BlockDisplay d) {
+        if (d != null) d.addTag(TAG);
+        return d;
+    }
+
+    private static void add(List<Display.BlockDisplay> parts, @Nullable Display.BlockDisplay d) {
+        if (d != null) parts.add(d);
     }
 
     static void clear(UUID city, int plot) {

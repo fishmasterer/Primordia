@@ -7,12 +7,12 @@ Rules: `core/civ/roam/Deserters`, tested by `RoamTests` in `./gradlew civTests`.
 The Journal has a page "Deserters", the Test menu a guide "Deserters after a battle".
 
 - **After which battles.** Two lords on the road, a sally that beats the besiegers off, a storm that fails, a lord beaten at a player town, and a lord beaten by a player. The beaten side has to
-  have lost 15 troops, all its lords together, and then it happens nine times in ten.
+  have lost 15 troops, the hurt with them and all its lords together, and then it happens nine times in ten. A storm counts from its first round to its last.
 - **How many.** One band for every 15 lost, two at most, three where lords stood together on both sides. A band has 6 to 12 in a conquest, and at most half of the lost have run: the others fell.
 - **Before a conquest** a band has 8 at most and is worth 8 at most (8 Levies are worth 4.8): the best trained are left out until it fits, so that it doesn't go for every small
   party of a new town. With fewer than 4 left there is no band. This is by rule only: the run below is of the full map.
 - **Who they are.** Real troops out of those the lords lost, picked by chance, each still the troop they were. A player who takes them captive can take them in as that.
-  They come out of the fallen, never out of whom the winner takes captive, and their lord doesn't get them back.
+  They come out of those who are gone for good, never out of whom the winner takes captive or the hurt their lord keeps, so a band can be smaller than the numbers above, and their lord doesn't get them back.
 - **Where.** By a road that has traders and no other robbers or hideout, beside its middle third, within one and a half times the usual gap between cities from the battle. If there is none,
   nobody comes. Chat tells the towns that know a city at either end.
 - **What they do.** Rob traders and carts, go for players they can beat, run from stronger lords, as any band. They have no hideout, so what they took they share out, and wait for more.
