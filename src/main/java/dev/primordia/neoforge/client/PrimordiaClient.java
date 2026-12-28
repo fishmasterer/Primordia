@@ -14,6 +14,7 @@ public final class PrimordiaClient {
     public static void menuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(Primordia.TOTEM_STORES_MENU.get(), TotemStoresScreen::new);
         event.register(Primordia.NEST_STORES_MENU.get(), NestStoresScreen::new);
+        event.register(Primordia.BENCH_MENU.get(), net.minecraft.client.gui.screens.inventory.CraftingScreen::new);
         event.register(Primordia.TOWN_CHEST_MENU.get(), TownChestScreen::new);
     }
 

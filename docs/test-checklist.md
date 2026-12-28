@@ -1047,11 +1047,11 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
 **Set it up:** A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.
 
 - [ ] Use the city's governor and choose Recruits.
-  - **Should happen:** Four people of the city are on the left, each with three places. Your party is on the right.
-- [ ] Click some recruits, then point at the numbers below.
-  - **Should happen:** They show green in your party. The fund and the wages show what will change.
-- [ ] Press Recruit.
-  - **Should happen:** The fund pays, their places are empty, and a banner bearer with your troops walks behind you.
+  - **Should happen:** Four people of the city stand there with their recruits, and you stand in front.
+- [ ] Click a recruit twice, then another.
+  - **Should happen:** They walk over to you. At the top right your party, the fund and the wages show what will change.
+- [ ] Press Hire.
+  - **Should happen:** The fund pays and they stay with you. Once you close it, a banner bearer with your troops walks behind you.
 - [ ] Press Troops, click one of the tree and press an arrow by the title.
   - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
 - [ ] Press Back and Cancel, press Next dawn and ask the governor again.

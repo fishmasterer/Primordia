@@ -227,6 +227,17 @@ public class ShipmateGameTests {
             SickBays.forTestsTend(s, p);
             helper.assertTrue(p.getHealth() > 11, "The medic mends more than the Sick bay alone: " + p.getHealth());
 
+            // One of its owner's that fainted is well in half the time while the Sick bay works, and not while the ship is crippled.
+            UUID fern = stored(helper, p, "Fern");
+            dev.primordia.neoforge.nest.Fainting.hurt(p.server, p.getUUID(), fern);
+            Voyage.Data d = Voyage.Data.get(p.server);
+            d.putShip(d.ship(p.getUUID()).orElseThrow().withCrippled(true));
+            dev.primordia.neoforge.nest.Fainting.pass(p.server, dev.primordia.core.nest.Recovery.TICKS / 2);
+            helper.assertTrue(dev.primordia.neoforge.nest.Fainting.recovers(p.server, p.getUUID(), fern), "Half a day is not enough by itself");
+            d.putShip(d.ship(p.getUUID()).orElseThrow().withCrippled(false));
+            dev.primordia.neoforge.nest.Fainting.pass(p.server, dev.primordia.core.nest.Recovery.TICKS / 4);
+            helper.assertTrue(!dev.primordia.neoforge.nest.Fainting.recovers(p.server, p.getUUID(), fern), "The Sick bay does the other half in a quarter");
+
             // The engineer mends what is knocked out, until a player sits down there.
             Berths.forTestsJob(p.server, plot, moss, "engineer");
             helper.assertTrue(Berths.pips(s, Job.ENGINEER) > 1, "An engineer");

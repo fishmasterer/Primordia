@@ -650,7 +650,7 @@ public final class JournalGuide {
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
                     "Hire troops from other peoples. In a city or village speak to its governor, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",
-                    "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one to put them in your party, or Take all, look at the price and the wages below, then press Recruit.",
+                    "A city has four people who offer troops, a village two, a tribe one. Each has up to three. Click one twice and they walk over to you, or press Take all. Look at the fund and the wages at the top, then press Hire.",
                     "The first place is open to anyone but an enemy. The second needs a standing of 10 and the third 30, and the best troops wait there. Trade, gifts and missions raise it.",
                     "Each of them finds one new recruit at dawn. Whoever isn't hired gets better: a tier every 3 days, up to III, or IV in a city where a ruler sits.",
                     "A place that came over to you in peace asks half. A village or tribe you beat can be made to give everyone it has for nothing, once a day, but thinks less of you for it.",

@@ -44,6 +44,11 @@ public final class SickBays {
         if (p.getVehicle() instanceof ShipEntity s && s.stats().has(RoomKind.SICK_BAY)) tend(s, p);
     }
 
+    /** Whether a player's fainted creatures get well faster: the ship they have out has a Sick bay that works, and isn't crippled. */
+    public static boolean cares(MinecraftServer server, UUID owner) {
+        return Voyage.Data.get(server).ship(owner).filter(r -> !r.crippled() && r.stats().has(RoomKind.SICK_BAY)).isPresent();
+    }
+
     /** Mends one aboard this ship, if the rule says so now. */
     static void tend(ShipEntity ship, LivingEntity who) {
         long now = who.level().getGameTime();

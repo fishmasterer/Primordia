@@ -1221,7 +1221,7 @@ public final class Interiors {
                 if (furnishes(p, p.blockPosition())) Lockers.openLarder(p, plot);
             }
             case STOVE -> Galleys.open(p);
-            case BENCH -> bench(p, plot);
+            case BENCH -> BenchMenu.open(p, ship, plot);
             case MEDIC -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY) ? "voyage.inside.sick_bay" : "voyage.inside.room_cut",
                     dev.primordia.core.voyage.ship.SickBay.UNHURT_SECONDS, dev.primordia.core.voyage.ship.SickBay.QUIET_SECONDS);
             case ENGINE_BOARD -> Notify.bar(p, Notify.Tone.NOTE, ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM) ? "voyage.inside.engine_room" : "voyage.inside.room_cut",
@@ -1375,34 +1375,6 @@ public final class Interiors {
         net.minecraft.nbt.CompoundTag chart = Jumps.chart(p, ship);
         chart.putBoolean("ReadOnly", true);
         dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.Chart(chart));
-    }
-
-    /** The Fitter's bench: a crafting grid, for as long as its user stays in the room. */
-    private static void bench(ServerPlayer p, int plot) {
-        p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, who) -> new BenchMenu(id, inv, plot),
-                net.minecraft.network.chat.Component.translatable("primordia.ui.voyage.inside.bench")));
-    }
-
-    /** A crafting grid that stays open while its user is inside the ship it belongs to. */
-    static final class BenchMenu extends net.minecraft.world.inventory.CraftingMenu {
-        final int plot;
-
-        BenchMenu(int id, net.minecraft.world.entity.player.Inventory inv, int plot) {
-            super(id, inv, net.minecraft.world.inventory.ContainerLevelAccess.NULL);
-            this.plot = plot;
-        }
-
-        @Override
-        public boolean stillValid(Player player) {
-            return plotOf(player) == plot;
-        }
-
-        @Override
-        public void removed(Player player) {
-            super.removed(player);
-            // With no place in the world, what is left on the grid goes back to its owner.
-            if (player instanceof ServerPlayer) clearContainer(player, getSlot(1).container); // slot 0 is the result, 1 to 9 the grid
-        }
     }
 
     /** The name of the star or planet a ship is at, or nothing between stars and at the home world. */
