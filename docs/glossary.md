@@ -1,5 +1,25 @@
 # Primordia glossary and style
 
+## The rule
+
+**Minecraft is the world and your hands. Spore is who you are. Bannerlord is who you lead.**
+
+- Minecraft owns the land, its materials, time, and everything done by hand: mining, crafting, building, farming, exploring.
+- Spore owns the self: your body, your species, and how every living thing feels about you.
+- Bannerlord owns other people: heroes, troops, lords, cities, wars, and learning by doing.
+
+A new feature passes three tests:
+
+1. **Hands.** Something from Minecraft goes in, and something is left standing in the world. Nothing works from a screen alone.
+2. **Self.** Getting stronger comes from the body or from what was learnt. Minecraft's gear is material for the body, never its rival.
+3. **People.** Anyone you lead or face follows Bannerlord's rules. A Minecraft trick may never beat them, and a Bannerlord scene
+   may never switch the hands off without giving them a job.
+
+Which game is loudest changes by stage: Spore in Tide Pool and Creature, Spore handing over to Bannerlord in Tribe, Bannerlord
+in Civilization, Spore again in Space. Minecraft is never the loudest and never absent.
+
+## How to use this page
+
 Read this before writing anything a player sees: lang values, item names, screen text, chat lines, journal pages.
 Every thread works from it, so the mod uses one word for one thing in every stage. If a new thing needs a name, add
 it here in the same PR.
@@ -27,13 +47,14 @@ means the thing ("your tribe").
 Every stage has a peaceful, a middle and an aggressive way through. Each stage keeps its own names for flavour, but
 a path always has the same colour and icon, after Spore's green, blue and red cards.
 
-| Path | Colour | Icon | Tide Pool mark | Creature play style | Tribe mark | Town style | Civilization route | A city you won |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Peaceful | Green `#5FB04A` | `path_peaceful` (leaf) | Grazer | Kindred | Welcoming | Hearthbound | Influence | Befriended |
-| Middle | Blue `#4A8FD0` | `path_middle` (hand) | Forager | Adaptive | Industrious | Mercantile | Trade | Partner |
-| Aggressive | Red `#C8463C` | `path_aggressive` (fang) | Stalker | Hunter | Aggressive | Martial | Force | Occupied |
+| Path | Colour | Icon | Tide Pool mark | Creature play style | Tribe mark | Town style | Civilization route | A city you won | Civilization mark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Peaceful | Green `#5FB04A` | `path_peaceful` (leaf) | Grazer | Kindred | Welcoming | Hearthbound | Influence | Befriended | Uniter |
+| Middle | Blue `#4A8FD0` | `path_middle` (hand) | Forager | Adaptive | Industrious | Mercantile | Trade | Partner | Broker |
+| Aggressive | Red `#C8463C` | `path_aggressive` (fang) | Stalker | Hunter | Aggressive | Martial | Force | Occupied | Victor |
 
-Landborn (the mark for skipping the Tide Pool) sits outside the three and is drawn grey, as are cities that joined
+Landborn (the mark for skipping the Tide Pool) and Settler (the Civilization mark when no city was won, or as many one way as
+another) sit outside the three and are drawn grey, as are cities that joined
 or were founded by charter. A display name appears in one column only: "Kindred" is the play style and nothing
 else, and "Friendly" is a standing band and nothing else (`CoreTests.pathsAreOneColourEach` checks this).
 
@@ -45,16 +66,15 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | Meter | Between | Scale | Words |
 | --- | --- | --- | --- |
 | Rapport | You and one wild creature you are impressing | 0 to 100 | "rapport" |
-| Standing | You and a wild species | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied |
-| Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
+| Standing | You, your tribe or your town, and whoever has a view of it: a wild species, a rival tribe or city, a planet's people, an empire | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied. With a rival there is a stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
 | Loyalty | Your town, or a city you hold | 0 to 100 | "loyalty". Your town's is its citizens' mood; a held city's is its one bar |
 | Bar (of a city) | Your town and a city it doesn't hold | One bar, 0 to 100, filled in the colour of the way you are furthest along, with the other two as marks on it | "Trade", "Influence", "Force"; never "loyalty" |
 | Pull | Your town and the cities round it | Its own scale, on the Influence line at the Hall | "pull on rival cities"; "renown" is only its name in code |
 
-Standing and relation use one bar and the same five band names everywhere. "Allied" is a band; the declared
+Standing is the only word for this, with one bar and the same five band names everywhere; "relation" and "warmth" are only names in code. "Allied" is a band; the declared
 state with a rival is an "alliance". In Civilization a feeling is one of five faces (`core/social/Feeling`), for a city's
-relation and a town's mood alike, with the number and its reasons on hover. "Friendly" is a band and nothing else.
+standing and a town's mood alike, with the number and its reasons on hover. "Friendly" is a band and nothing else.
 
 ## Things
 
@@ -105,9 +125,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
 | Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
-| Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
-| Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
-| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
+| Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), the cheap early armour, worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
+| Bead | Threaded on any armour, Hide or not, at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
+| Prowess, Charisma, Gathering, Hardiness | What beads give, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Weapon | What a creature wears in place of its own claws, mouth, tail tip or the part it shoots from, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. **Jaws**: Teeth, a Brow, a Jaw bone and a Hinge, for plain blows too. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. A **shooter**: a Dart, a Muzzle, a Barrel and a Sac, for shots. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
 | Made part | A weapon you own, won or made, on the Made parts tab of the creature editor. **Put on**, **Take off** and **Shape another** are its words | crafted part, equip, unequip |
@@ -117,7 +137,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Carving skill | How well you make weapons, 0 to 300: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Championship | A contest in a city's colosseum: sixteen fighters, four rounds, and one weapon that is on show from the start. Whoever is beaten yields | tournament, Games |
 | Colosseum | The oval of sand and seats that every city has, outside a gate or inside the walls. Its keeper stands by the front gate | arena, stadium |
-| Warmth (of a rival tribe) | How much a rival tribe likes yours. At 90 it offers to join, and you accept at its Totem with an empty hand | friendship points, reputation, progress |
+| Standing (with a rival tribe) | How much a rival tribe likes yours. At 90 it offers to join, and you accept at its Totem with an empty hand | warmth, friendship points, reputation, progress |
 | Best fighter (of a rival tribe) | The one a proud rival sends out to meet your best kin. Nobody dies | champion (that is a struck chief) |
 | Trail | The path that shows between your camp and a rival's once you have been there twice. Your tribe goes faster on it | road (that is a town's), track |
 | Bout | One fight between two in the last round of a championship, or between your best kin and a rival tribe's best fighter. It ends when one yields, or on points | match, round, duel |
@@ -238,8 +258,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Sell | Give a packed-up building or a parked vehicle back for a share of what it cost | scrap, refund |
 | Street party | A small feast in the square that lifts a town's mood; not a festival | celebration |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
-| Chronicle | The Journal's dated list of your firsts, the first row of the Lineage tab; kept for good | log, diary, history |
-| Lineage mark | The one mark each stage leaves, with one small effect in the next | perk, trait card |
+| Chronicle | The Journal's dated list of your firsts, in its Story; kept for good | log, diary, history |
+| Lineage mark | The one mark each stage leaves, with one small effect in the next. Civilization's only names the stage power it brings | perk, trait card |
+| Your past | The Journal's page of the stages you finished, each a life on one cord, with everything it gave you | lineage page |
 | Play style | Kindred, Adaptive or Hunter, from how you played Creature | |
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |

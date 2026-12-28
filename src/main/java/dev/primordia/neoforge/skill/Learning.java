@@ -73,7 +73,7 @@ public final class Learning {
     public static void learn(ServerPlayer p) {
         Lesson l = LESSONS.get().get(p.getUUID());
         if (l == null) return;
-        long day = WorldClock.day(p.server);
+        long day = WorldClock.playedDay(p.server);
         double speed = Skills.speed() * (1 + Talents.own(p, Boon.LESSONS));
         Skills.change(p.server, p.getUUID(), s -> put(put(s, l.own, false, day, speed), l.minecraft, true, day, speed));
     }

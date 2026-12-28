@@ -1,7 +1,25 @@
 # Primordia: project context (handoff)
 
-Last updated: 17 Dec 2026 (cohesion pass). Paste or upload this into the Claude Project's knowledge so a new chat starts
+Last updated: 28 Dec 2026 (small fixes between the stages; the rule, limits by time played, beads on any armour). Paste or upload this into the Claude Project's knowledge so a new chat starts
 with full context. Read `docs/glossary.md` before writing any player-facing text.
+
+## The rule
+
+**Minecraft is the world and your hands. Spore is who you are. Bannerlord is who you lead.**
+
+- Minecraft owns the land, its materials, time, and everything done by hand: mining, crafting, building, farming, exploring.
+- Spore owns the self: your body, your species, and how every living thing feels about you.
+- Bannerlord owns other people: heroes, troops, lords, cities, wars, and learning by doing.
+
+A new feature passes three tests:
+
+1. **Hands.** Something from Minecraft goes in, and something is left standing in the world. Nothing works from a screen alone.
+2. **Self.** Getting stronger comes from the body or from what was learnt. Minecraft's gear is material for the body, never its rival.
+3. **People.** Anyone you lead or face follows Bannerlord's rules. A Minecraft trick may never beat them, and a Bannerlord scene
+   may never switch the hands off without giving them a job.
+
+Which game is loudest changes by stage: Spore in Tide Pool and Creature, Spore handing over to Bannerlord in Tribe, Bannerlord
+in Civilization, Spore again in Space. Minecraft is never the loudest and never absent.
 
 ## What it is
 A Minecraft Java mod inspired by Spore (no Spore names, art or sounds). Players design a creature, evolve it
@@ -69,7 +87,9 @@ are in the merged pull requests.
 | Civilization | Town Hall, goods, streets and buildings, jobs, vehicles, rival cities won by influence, trade or force, charters, Unity Spire, Star Core | Partly, at 0.35.0 (`-Pshots=civ`): screens, streets and buildings, two rival cities, vehicles standing; not sieges, grand acts, levels 2 and 3, or vehicles on the move |
 
 Shared across stages: one UI kit with a skin per stage (`docs/ui-kit.md`), one journal, one goal tracker on the HUD,
-DNA as the only currency, lineage marks carried from each stage into the next, land claims and the world clock.
+two currencies (DNA is what a body grows with, in every stage; credits, from the Tribe stage on, buy goods, troops and ships), one sheet of 15 skills
+under five attributes for players and heroes alike, a lineage mark from every stage into the next (all of them, with everything each stage gave, are on the Journal's
+Your past page: `core/lineage/YourPast`), one word for how anyone sees you (standing, in five bands: `docs/glossary.md`), land claims and the world clock.
 
 The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
@@ -88,7 +108,7 @@ Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder
 The ending of the Creature stage is the King of creatures: the apex of each of the twelve lands beaten or befriended (`docs/crowns.md`, `core/crown/Crown`, `neoforge/progress/Crowns`).
 
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
-Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
+Heroes are kin and companions with the same 15 skills as their player, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
 What players and heroes learn is on one sheet each (`docs/skills.md`, `core/skill/Sheet`, `neoforge/skill/Skills`, world data `primordia_skills`).
 
 Rival sides go to war and make peace by themselves (`docs/wars.md`, `core/civ/rival/WarRules` and `Wars`, `neoforge/civ/war/RealmWars`, world data `primordia_realm_wars`); ask `RealmWars.atWar` whether two cities' sides are at war and tell `RealmWars.count` what one lost to the other. Rival lords gather armies to besiege (`docs/lord-armies.md`, `core/civ/war/ArmyRules`, `neoforge/civ/war/LordArmies`, world data `primordia_lord_armies`). Each rival city's lord or ruler is a saved person who can fall in battle and be followed by an heir (`docs/leaders.md`, `core/civ/roam/Leader`, `neoforge/civ/war/Leaders`, world data `primordia_leaders`); ask `Leaders.of(server, city)` for name and look seeds. Lords and robbers travel the roads by themselves, each always with a purpose (`docs/roaming-parties.md`, `core/civ/roam`, `neoforge/civ/war/Roamers`, world data `primordia_roamers`). A new kind of party that travels goes there, and fights nobody sees use `core/civ/war/UnseenFight`. A town of players with its allies is a side too (`docs/town-wars.md`, `TownSides`, `TownWarRules`, world data `primordia_town_sides`): `RealmWars.side` of a town or a held city is its players' side, and `RealmWars.atWar` is false while such a war stands still or has not begun.

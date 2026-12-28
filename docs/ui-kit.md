@@ -314,6 +314,9 @@ always play.
 - **Guide:** a lesson is acted out with short captions. Read it all brings its words, one paragraph at a time. A lesson with no
   scene is read straight away.
 - **Search:** typing anywhere looks through every page. Esc goes back.
+- **Your past** (the Story's first tile, `headPast` and `drawCord`): each finished stage is a round face on one cord, ringed in its path's colour and gold when it
+  is looked at, with the player now at the end. The picture is where that life was lived (the sea floor, a Nest, a camp, a town), with the body it had. Beside it stands
+  everything the stage gave, by whether it stays, works now, is over or is to come (`core/lineage/YourPast`; the rules of each gift are in their own classes).
 - **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
   clicks about at random and logs what throws.
 

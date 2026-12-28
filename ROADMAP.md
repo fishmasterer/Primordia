@@ -1,6 +1,6 @@
 # Primordia roadmap
 
-Last updated: 17 Dec 2026, at the start of the cohesion pass (https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT).
+Last updated: 28 Dec 2026, with the small fixes from the cohesion report (https://claude.ai/artifact/19zEPoaFMkVdkqs9nSnALG).
 The top of this file describes the game on main now. The creature-stage release notes further down are history,
 kept for the reasoning behind the numbers.
 
@@ -36,10 +36,10 @@ Four stages are playable, and the first step of the fifth. Each player moves thr
 | Tide Pool (optional, chosen at a Nest by water) | You are a tiny Spawnling. Eat plants or meat to grow, hide from hunters in kelp, find a mate. What you ate sets your mouth and your mark (Grazer, Forager or Stalker). | Crawl ashore at full size. Skipping the stage gives the Landborn mark. |
 | Creature | You are your body. Evolve at your Nest with DNA from firsts, kills, meals, biomes, fossils, Daily Instincts and befriending. Impress or hunt wild species; standing with each species sets how it treats you. Befriended creatures form your pack, the rest live at the Nest. Alphas, giants, raids and migrations along the way. | Level 5 and the apex dealt with. Your play style (Kindred, Adaptive or Hunter) gives a lasting ability. |
 | Tribe (starts when you place a Totem) | You are chief. Kin hatch at the Totem, take roles, eat from its stores and live in huts you stake. Five rival tribes nearby are won one of two ways: befriended by music (play the instruments their chief calls for: Hide Drum, Reed Flute, Tusk Horn) or conquered (break their Totem, beat their chief). Kin you Rally to the rival's Totem play along as a band (3 make a good performance count double), and friends made by music bring food each dusk. Trade deliveries still befriend one too. Each tribe won adds a carving to your Totem and room for one more member, and makes the tribes still unwon 10% stronger; from the second win their raiders burn a hut if they reach your Totem. | All five rivals won and 14 members. The route you won most sets your mark (Welcoming, Industrious or Aggressive). |
-| Civilization (starts when the chief places a Town Hall) | Your town turns items in Town Chests into food, materials and wealth, lays streets, raises buildings and grows from village to town to city. Citizens take jobs; you build vehicles. Rival cities on the Atlas are won by influence, trade or force. | The last banner at the Unity Spire; a star falls and leaves the Star Core. Taking it finishes the stage. |
-| Voyage (starts when you place the Launch Pad, crafted from the Star Core, in your town) | Steps 1 and 2 (0.25.0, 0.25.1): the pad makes your ship, a Dart, and calls it back and refuels it. Climb above the clouds to open the galaxy map and jump to Hush (an airless low-gravity moon), Selke (a storm ocean) or the End, and with a stronger drive to Scald (lava and ash), Brumal (heavy ice), Verdance (overgrown, always dusk), Loft (islands over an endless drop) and Fallow (a dead world); landing on two planets of a drive's level teaches the next drive, and first landings pay DNA; going home is free. The map holds about 300 stars from the world seed: a hop within your drive's range charts a star, and the server remembers who charted it first. Only the Home Cluster's planets can be landed on so far. Planets have hazards that fill an exposure meter unless your body's parts or a worn piece cover them; a Landing Beacon marks where you land, shelters you and is your respawn point there. Alien life, more planets, colonies and the Kiln follow `research/space-stage-plan.md`. | Not yet: the Kiln ends it. |
+| Civilization (starts when the chief places a Town Hall) | Your town turns items in Town Chests into food, materials and wealth, lays streets, raises buildings and grows from village to town to city. Citizens take jobs; you build vehicles. Rival cities on the Atlas are won by influence, trade or force. | The last banner at the Unity Spire; a star falls and leaves the Star Core. Taking it finishes the stage. The way you won most cities sets your mark (Uniter, Broker, Victor, or Settler for none). |
+| Voyage (starts when you place the Launch Pad, crafted from the Star Core, in your town) | Steps 1 and 2 (0.25.0, 0.25.1): the pad makes your ship, a Dart, and calls it back and refuels it. Climb above the clouds to open the galaxy map and jump to Hush (an airless low-gravity moon), Selke (a storm ocean) or the End, and with a stronger drive to Scald (lava and ash), Brumal (heavy ice), Verdance (overgrown, always dusk), Loft (islands over an endless drop) and Fallow (a dead world); landing on two planets of a drive's level teaches the next drive, and first landings pay DNA; going home is free. The map holds about 300 stars from the world seed: a hop within your drive's range charts a star, and the server remembers who charted it first. Only the Home Cluster's planets can be landed on so far. Planets have hazards that fill an exposure meter unless your body's parts or a worn piece cover them; a Landing Beacon marks where you land, shelters you and is your respawn point there. Alien life, more planets, colonies and the Kiln follow `research/space-stage-plan.md`. | Rekindling the Kiln (the Kindler mark). The galaxy stays open to play in. |
 
-Shared by every stage: DNA as the one currency, the journal (J), one goal tracker on the HUD, lineage marks, land
+Shared by every stage: DNA to grow the body with, credits to buy things with (from Tribe on), one sheet of 15 skills, the journal (J), one goal tracker on the HUD, lineage marks, land
 claims, the world clock and one UI kit with a skin per stage. Words, path colours, message channels and keys are in
 `docs/glossary.md`.
 
@@ -47,7 +47,7 @@ claims, the world clock and one UI kit with a skin per stage. Words, path colour
 
 | Stage | Target |
 | --- | --- |
-| Tide Pool | 30 to 60 minutes |
+| Tide Pool | 12 to 16 minutes (what its numbers give, `docs/tide-pool.md`) |
 | Creature | About 8 hours to level 5 (measured by the balance model) |
 | Tribe | About 3 hours from the Totem to the Town Hall |
 | Civilization | About 6 hours from the Town Hall to the Star Core |
@@ -377,7 +377,7 @@ planning goes one stage ahead and no further.
 2. **Tribe world.** Wild tribes, trade and raids, the Outfit Editor. Befriending a tribe reuses the Impress
    encounter, not a rhythm prompt.
 3. **Tide Pool: built (Tide Pool PRs 1 to 5), ahead of Tribe at the owner's request (15 Dec).** It is optional
-   and takes 30 to 60 minutes. It starts from a choice at a crafted Nest with water nearby. A Spawnling keeps its
+   and takes 12 to 16 minutes. It starts from a choice at a crafted Nest with water nearby. A Spawnling keeps its
    inventory and hunger, but its gear does nothing, and it respawns in the pool by its Nest. How it plays, the
    numbers and how it shares the world with other stages: docs/tide-pool.md. Not yet played in a real client.
 4. **Civilization** and **Voyage** are a vision, not a schedule. Each holds several large systems (citizens
