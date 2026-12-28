@@ -13,7 +13,7 @@ A crown is an ending of a stage. This page covers the **King of creatures**. It 
 - **The crest.** A king wears a crest on the head: a wreath (Kindred), a gold crown (Adaptive) or a crown of fangs (Hunter), made by `core/anim/CrownMesh` for the head box that is really drawn. It does nothing, and goes on and off on the Journal's page. The King of the world's crown goes in its place while they wear it ([conquest](conquest.md)). Look at all four with `CrownSheet` (a main class of the core tests).
 - **A king's right.** No wild creature of the home world attacks a king first, unless its species is Hostile to them (`Crowns.spares`). Apexes still do, and so do monsters.
 - **The title.** A king's name reads "Fern the King" in chat, over their head and "Fern, King of creatures" in the player list (`Crowns.register`), in every later stage.
-- **Maps at the Nest.** After the first apex, a Creature within 16 blocks of their own Nest asks there for the map to any land not dealt with (`Crowns.askMap`). The first map of all leads to the nearest home land (`StageGoals.FIRST_MAP_HOME`).
+- **Maps at the Nest.** After the first apex, a Creature within 16 blocks of their own Nest asks there for the map to any land not dealt with (`Crowns.askMap`). The first map of all leads to the nearest home land (`StageGoals.FIRST_MAP_HOME`). How they look: [lair maps](lair-maps.md).
 - **Water and caves.** The reef needs a body that breathes water, the caves one that breathes air. Who can't go to the reef gets Gill slits at the Nest for DNA (`Crown.OFFER_DNA`).
 - **Whose friend you must be** before an apex can be calmed: `ApexKin` gives the species that really live round its lair, in water and underground too.
 

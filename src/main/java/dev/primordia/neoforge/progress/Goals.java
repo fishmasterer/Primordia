@@ -226,7 +226,7 @@ public final class Goals {
         BlockPos lair = found.getFirst();
         EvolutionData d = Evolution.get(player);
         Evolution.set(player, d.withGoals(d.goals().withLair(lair.getX(), lair.getZ()).withHunts(past.to(kind.name()))));
-        ItemStack map = net.minecraft.world.item.MapItem.create(level, lair.getX(), lair.getZ(), (byte) 2, true, true);
+        ItemStack map = LairMaps.create(level, lair, kind);
         net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, lair, "+",
                 dev.primordia.neoforge.MapMarkers.TUSKED_SKULL);
         map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Notify.text("progress.goals.apex_lair_map"));

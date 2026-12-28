@@ -8,6 +8,7 @@ import dev.primordia.core.arena.ThingBody;
 import dev.primordia.core.arena.ThingRule;
 import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.LairGround;
+import dev.primordia.core.arena.LairMapArt;
 import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayDeque;
@@ -29,6 +30,7 @@ public final class ArenaTests {
         gathering();
         rules();
         works();
+        lairMaps();
         System.out.println("Arena tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -349,5 +351,43 @@ public final class ArenaTests {
                 check(log.count(i + " strikes 9 for 1") >= 1, land + ": thing " + i + " " + t + " strikes whoever is in its way");
             }
         }
+    }
+
+    /** Every land's lair map (docs/lair-maps.md): its picture is whole, its ground is all drawn, and it looks the same each time. */
+    private static void lairMaps() {
+        for (dev.primordia.core.crown.Crown.Land land : dev.primordia.core.crown.Crown.Land.values()) {
+            int[] art;
+            try {
+                art = LairMapPreview.art(land);
+            } catch (Exception e) {
+                check(false, "lair map: the picture of " + land + ": " + e);
+                continue;
+            }
+            int w = LairMapArt.WIDE, s = LairMapArt.SIZE, signs = LairMapArt.Sign.values().length;
+            for (int n = 0; n <= signs; n++) {
+                int drawn = 0;
+                for (int j = 0; j < 10; j++) for (int i = 0; i < 14; i++) if (art[(s + n / 27 * 10 + j) * w + n % 27 * 14 + i] >>> 24 != 0) drawn++;
+                check(drawn > 0 == n < signs, "lair map: " + land + " drawing " + n + " of " + signs + " has " + drawn + " pixels");
+            }
+            for (int n = 0; n <= LairMapArt.Ground.values().length; n++)
+                check(art[n * w + 2 * s] >>> 24 > 0 == n < LairMapArt.Ground.values().length, "lair map: " + land + " paint for ground " + n);
+            int[] dry = LairMapArt.compose(art, LairMapArt.all(LairMapArt.Ground.PLAINS), 3), wet = LairMapArt.compose(art, LairMapArt.all(LairMapArt.Ground.WATER), 3);
+            int open = 0, changed = 0;
+            boolean solid = true;
+            for (int i = 0; i < dry.length; i++) {
+                if (art[i / s * w + i % s] >>> 24 == 255) open++;
+                if (dry[i] != wet[i]) changed++;
+                solid &= dry[i] >>> 24 == 255 || dry[i] >>> 24 == 0;
+            }
+            check(open > 128 * 128 * 0.85, "lair map: " + land + " has room for " + open + " pixels of land");
+            check(changed > open * 0.75, "lair map: " + land + " shows " + changed + " of them");
+            check(solid, "lair map: " + land + " is nowhere half clear");
+            int middle = (LairMapArt.MARGIN + 64) * s + LairMapArt.MARGIN + 64;
+            check(art[middle / s * w + s + middle % s] >>> 24 == 255, "lair map: " + land + " has its lair marked in the middle");
+            check(java.util.Arrays.equals(dry, LairMapArt.compose(art, LairMapArt.all(LairMapArt.Ground.PLAINS), 3)), "lair map: " + land + " looks the same each time");
+        }
+        LairMapArt.Ground a = LairMapArt.Ground.SNOW, b = LairMapArt.Ground.WATER;
+        LairMapArt.Ground[] fine = LairMapArt.finer(new LairMapArt.Ground[]{a, b, a, b}, 2);
+        for (int i = 0; i < 16; i++) check(fine[i] == (i % 4 < 2 ? a : b), "lair map: a straight shore stays straight, at " + i);
     }
 }

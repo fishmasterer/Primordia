@@ -18,7 +18,7 @@ public final class MapMarkers {
 
     /** A herd nest whose herd lets you rest there. */
     public static final DeferredHolder<MapDecorationType, MapDecorationType> NEST_RING = marker("nest_ring");
-    /** A herd that defends its nest from you, or an apex lair: the tusked face stands for threat. */
+    /** A herd that defends its nest from you, or an apex lair (on a lair map from before they were painted): the tusked face stands for threat. */
     public static final DeferredHolder<MapDecorationType, MapDecorationType> TUSKED_SKULL = marker("tusked_skull");
     /** A herd that watches you warily. */
     public static final DeferredHolder<MapDecorationType, MapDecorationType> PAW_PRINT = marker("paw_print");
