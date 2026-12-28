@@ -157,8 +157,12 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   stretch before this one ends. One party plans in any tick. Cities' armies and players' parties on their way home or under a captain walk the same way.
   A block of water counts as 1.6 of dry land: a wide river is swum unless a ford or a bridge is near. Everybody in a party swims 3 blocks a second
   (a land animal by itself makes half a block), and a leader who has to wait for someone gets out of the water first.
-- Nobody who belongs to a city or a town hunts animals, though they count as wild: leaders, soldiers, robbers and armies alike.
   Carts keep to the long way too, but drive round what is in front of them as before (`RoadDriver`).
+- Nobody who belongs to a city or a town hunts animals, though they count as wild: leaders, soldiers, robbers and armies alike.
+- **In and out of a city** (`Gateway`). A lord's party in view goes in by the nearest gate it can walk through, or the edge of a village without a wall, and
+  through the nearest house door, one after the other; it comes out the same way. The record is where the party is, so it counts as home
+  meanwhile, and one that sets out waits before the gate until all are there. A city under siege, or one that isn't built or loaded, has no such way: there the bodies
+  come and go at once. So do those that can't get through in 2 minutes, once nobody sees them, and after 5 anyway. Robbers and carts don't use it.
 - On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`).
 
 Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers|caravan>`.
