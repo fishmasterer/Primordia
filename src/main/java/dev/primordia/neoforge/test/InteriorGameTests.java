@@ -1050,6 +1050,48 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** Whoever dies by their ship wakes up in its Quarters, and where they always did if another player killed them or there are none. */
+    @GameTest(template = "floor", batch = "inside_wake", timeoutTicks = 100, skyAccess = true)
+    public static void whoDiesByTheirShipWakesAboard(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), with(collared(), "quarters", Rooms.Piece.NEST).withName("Hearth"));
+            s.setOnGround(true);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0, false, false);
+            p.teleportTo(y.level, s.getX() + 20, s.getY(), s.getZ(), 0, 0);
+            p = dies(p, p.damageSources().fall());
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Spot n = Rooms.of(record(p).design()).all(Rooms.Piece.NEST).get(0);
+            helper.assertTrue(inside(p, record(p).plot()) && p.distanceToSqr(c.x() + n.x() + 0.5, c.y() + n.y(), c.z() + n.z() + 0.5) < 9 && p.serverLevel().noCollision(p), "By the Ship's Nest, with room to stand: " + p.position());
+            helper.assertTrue(p.getHealth() == p.getMaxHealth() && p.getRespawnPosition() == null, "Well, and no place to wake up is set");
+            p = dies(p, p.damageSources().starve());
+            helper.assertTrue(inside(p, record(p).plot()), "A death inside does the same");
+
+            p.teleportTo(y.level, s.getX() + 20, s.getY(), s.getZ(), 0, 0);
+            ServerPlayer foe = TestPlayers.mock(helper);
+            p = dies(p, p.damageSources().playerAttack(foe));
+            foe.discard();
+            helper.assertTrue(!Interiors.is(p.level()), "Not after another player's blow");
+            p.teleportTo(y.level, s.getX() + 20, s.getY(), s.getZ(), 0, 0);
+            p.setRespawnPosition(y.level.dimension(), p.blockPosition(), 0, true, false);
+            p = dies(p, p.damageSources().fall());
+            helper.assertTrue(!Interiors.is(p.level()), "Nor where their own place is nearer");
+        } finally {
+            if (p != y.p) p.server.getPlayerList().remove(p);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static ServerPlayer dies(ServerPlayer p, net.minecraft.world.damagesource.DamageSource by) {
+        p.setHealth(0);
+        p.die(by);
+        return p.server.getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+    }
+
     /** The Sick bay mends a player aboard out of a fight, slowly; its station is drawn and answers to Use. */
     @GameTest(template = "floor", batch = "inside_sick_bay", timeoutTicks = 100, skyAccess = true)
     public static void theSickBayMendsYouAtRest(GameTestHelper helper) {

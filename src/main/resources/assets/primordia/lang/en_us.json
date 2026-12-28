@@ -9943,6 +9943,7 @@
   "primordia.msg.voyage.hunt.guarded": "Corsairs got here first. Bring them down before you board.",
   "primordia.msg.voyage.hulk.too_far": "Come closer to the hulk.",
   "primordia.msg.voyage.hulk.dead": "This ship is dead. Claim it or strip it.",
+  "primordia.msg.voyage.inside.woke": "You wake up in the Quarters of %s.",
   "primordia.msg.voyage.inside.in": "Inside %s. Use the door to go out, or sneak and use it to go to the pad.",
   "primordia.msg.voyage.inside.no_door": "This ship has no bay door.",
   "primordia.msg.voyage.inside.someone": "Someone is inside that ship.",

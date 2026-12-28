@@ -148,7 +148,7 @@ can't be carried off, only a player with the Furnish right can use or break it, 
 Creatures and things that lie about are never packed: they come to the door if their room is gone. A crippled ship keeps its
 rooms as they are.
 
-Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
+Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none; a death near a ship with Quarters is another matter, below). Players can't hurt each other.
 
 ### Rooms to live aboard
 
@@ -160,7 +160,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 
 | Room | Cap | Opens | Pieces | What it does |
 | --- | --- | --- | --- | --- |
-| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below) |
+| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below). Whoever dies inside, or within 96 blocks of the hull, wakes up beside it if the ship is theirs to board and nearer than their own place to wake up (`WakeAboard`): not if another player killed them, on land of somebody who isn't their friend, or while the ship is crippled |
 | Bunk room | 2 | the pad | two bunks | 2 bunks for shipmates each |
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation, and the stove cooks meals ("Meals", below) |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting table whose recipe book counts what is in the hold too, and takes from it what you don't carry (`BenchMenu`), for whoever may open the hold; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
