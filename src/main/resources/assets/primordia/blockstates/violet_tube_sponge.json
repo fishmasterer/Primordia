@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "primordia:block/violet_tube_sponge"
+   },
+   {
+    "model": "primordia:block/violet_tube_sponge",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/violet_tube_sponge",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/violet_tube_sponge",
+    "y": 270
+   }
+  ]
+ }
+}
