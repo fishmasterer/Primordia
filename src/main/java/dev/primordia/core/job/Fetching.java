@@ -10,7 +10,11 @@ import java.util.Optional;
 public final class Fetching {
     private Fetching() {}
 
-    public enum Kind { WOOD, STONE }
+    public enum Kind {
+        WOOD, STONE,
+        /** Off the sea floor: stone, sand, gravel or clay, whichever lies nearest. */
+        BED
+    }
 
     /**
      * One fetch: {@code source} is the log block to chop (empty for any log, or for stone), {@code item} what goes into
@@ -52,6 +56,27 @@ public final class Fetching {
         if (logs < STOCK) return Optional.of(STOCK_WOOD);
         if (cobblestone < STOCK) return Optional.of(STOCK_STONE);
         return Optional.empty();
+    }
+
+    /** What a Builder at a Reef Nest fetches with nothing to build: no tree grows there, so it digs in the bed, which stays whole. */
+    public static final Want STOCK_BED = new Want(Kind.BED, "", "", STONE_PER_TRIP);
+
+    /** Everything {@link #fromBed} gives. */
+    public static final java.util.List<String> BED_ITEMS = java.util.List.of("minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:clay_ball", "minecraft:cobblestone");
+
+    /** That, while the stores hold less than {@link #STOCK} of it. */
+    public static Optional<Want> reefStock(int fromBed) {
+        return fromBed < STOCK ? Optional.of(STOCK_BED) : Optional.empty();
+    }
+
+    /** What digging in a block of the sea floor gives, or empty for a block nothing is dug from. */
+    public static Optional<String> fromBed(String block) {
+        return Optional.ofNullable(switch (block) {
+            case "minecraft:sand", "minecraft:red_sand", "minecraft:gravel" -> block;
+            case "minecraft:clay" -> "minecraft:clay_ball";
+            case "minecraft:stone", "minecraft:cobblestone", "minecraft:andesite", "minecraft:diorite", "minecraft:granite" -> "minecraft:cobblestone";
+            default -> null;
+        });
     }
 
     /** The sapling that replants a tree of this log, or empty if none grows back that way. */
