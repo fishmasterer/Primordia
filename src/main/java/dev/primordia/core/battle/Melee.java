@@ -178,7 +178,7 @@ final class Melee {
                 default -> n * 9;
             };
             // Through a guard, or on one who can't step aside.
-            case HEAVY -> helpless >= k.wind * 6 / 10 || e.guards(now) ? n * 7 : e.landsAt >= 0 && e.foe == f ? n * 0.2 : e.group != null && e.group.stance == Group.Stance.HOLD ? n * 1.5 : n;
+            case HEAVY -> helpless < k.wind * 6 / 10 && stops(e, f) ? n * 0.2 : helpless >= k.wind * 6 / 10 || e.guards(now) ? n * 7 : e.landsAt >= 0 && e.foe == f ? n * 0.2 : e.group != null && e.group.stance == Group.Stance.HOLD ? n * 1.5 : n;
             case SHOVE -> Blows.braced(e) || size(e) > size(f) * TOPPLES * TOPPLES ? 0.02 : helpless > 0 ? n * 0.2 : f.foes >= SoldierMind.CROWD ? n * 9 : e.group != null && e.group.shape == Shape.TIGHT && f.group != null && f.group.stance != Group.Stance.HOLD ? n * 3 : n;
             // For a friend to strike.
             case HOLD -> e.pinned(now) || e.leader() || e.played || size(e) > size(f) * TOPPLES * TOPPLES ? 0 : e.foes >= 2 && f.foes < 2 ? n * 7 : 0.05;
@@ -224,6 +224,7 @@ final class Melee {
             if (to.tier < STEPS_ASIDE) return; // there is no guard against it
             to.landsAt = -1;
             to.bracedFor = by;
+            to.guardSide = null;
             to.bracedUntil = by.landsAt + 1;
             return;
         }
@@ -254,7 +255,7 @@ final class Melee {
         to.guardFor = by;
         to.guardSide = by.side == null ? null : by.side.across();
         // A good one sees that and changes its blow for one that goes through a guard.
-        if (by.blow != null && by.blow.guarded() && by.knows.contains(HEAVY) && luck.nextDouble() < Skill.changes(by)) {
+        if (by.blow != null && by.blow.guarded() && by.knows.contains(HEAVY) && !stops(to, by) && luck.nextDouble() < Skill.changes(by)) {
             by.blow = HEAVY;
             by.side = to.guardSide = Side.HIGH;
             by.landsAt = Math.max(by.landsAt, now + HEAVY.wind);
@@ -307,7 +308,7 @@ final class Melee {
             if (kind == null || kind.guarded()) return turned(by, to, now);
             if (kind == HEAVY) {
                 if (to.shielded()) {
-                    if (!by.arms.crushes()) return turned(by, to, now); // too light to beat a shield down
+                    if (stops(to, by)) return turned(by, to, now);
                     wears(by, to, kind);
                     to.guardUntil = 0;
                     return new Battle.Blow(Battle.Met.BROKEN, times * Arms.THROUGH_SHIELD, false);
@@ -362,9 +363,14 @@ final class Melee {
         return a.wards() && by.off(to) < SoldierMind.gap(by, to) - a.reach() - Arms.INSIDE ? n * Arms.INSIDE_HITS : n;
     }
 
+    /** Whether one's shield stops even the heavy blows of the other. */
+    private static boolean stops(Fighter to, Fighter by) {
+        return to.shielded() && !by.arms.crushes();
+    }
+
     /** A shield took a blow. */
     private static void wears(Fighter by, Fighter to, BlowKind kind) {
-        to.shieldWorn += (kind == null ? 1 : kind.times) * (by.arms.crushes() ? 2 : 1) * by.damage / to.damage / Arms.SHIELD_LASTS;
+        to.shieldWorn += (kind == null ? 1 : kind.times) * (by.arms.crushes() ? 2 : 1) * (by.played || to.damage <= 0 ? 1 : by.damage / to.damage) / Arms.SHIELD_LASTS; // a player's strength is on another scale
     }
 
     private Battle.Blow turned(Fighter by, Fighter to, int now) {

@@ -86,7 +86,7 @@ Twice a second a group weighs the jobs its plan offers it and does the best (`Gr
 - A line that was sent in stands and sets itself when riders come at it within 6 seconds.
 - **All forward** has everybody charge, shooters too: they shoot as they go and strike from 6 blocks.
 
-**How a group turns** (`Drill`). It takes its new front at once, and each soldier walks to a place in it by itself; the shape never swings round. Told to turn 45° or more, the places are dealt out anew,
+**How a group turns** (`Drill`). When it isn't fighting, it takes a new front all at once, a moment after it was told and if that is 10° off or more (30° on the march), and each soldier walks to a place in it by itself; the shape doesn't swing round. In a fight it wheels slowly. Told to turn 45° or more, the places are dealt out anew,
 so that nobody walks further than need be. Each heeds an order a moment after the one beside it, stands a little off its exact place, less so in a tight shape, and goes
 faster or slower as it is behind or ahead.
 
@@ -207,7 +207,7 @@ each other: what it stops of them all is in a troop's health.
 | Hump | Blunt | 0 | 1.15, 1.09 | As a club against shields |
 | Jaws | Pierce | 0 | 1, 1 | |
 | A made claw, or arms of its own | Cut | +0.35 | 0.95, 0.95 | Not a troop's |
-| A shield too | | | 1.1, 0.8 of the above | Up 1.1 times as often. Lighter heavy blows don't get through it |
+| A shield too | | | 1.1, 0.8 of the above | Up 1.1 times as often. Heavy blows of what isn't blunt or a tusk don't get through it, and are seldom tried |
 
 A shield is beaten down after about seven blows of its own tier, half as many from a club, and is no more use in that battle. Of two alike but for this, clubs beat
 shields (about 65 in 100), high tiers' shields beat blades, horns and jaws, and the rest are within ten of even at low tiers (`BoutSim`).
@@ -221,9 +221,9 @@ lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_sh
 | | A first group runs | An army runs |
 |---|---|---|
 | 24 a side, before kinds of blow | 21 | 34 |
-| 24 a side, now | 47 | 115 |
+| 24 a side, now | 51 | 112 |
 | 48 a side, before | 18 | 37 |
-| 48 a side, now | 61 | 138 |
+| 48 a side, now | 56 | 148 |
 
 About 60% of a beaten army have fallen when it is over; the rest ran.
 
@@ -232,7 +232,7 @@ Better troops against Levies, 48 battles for each number on four grounds. This i
 | Tier | II | III | IV | V | VI |
 |---|---|---|---|---|---|
 | Before kinds of blow | 1.6 | 2.7 | 3.2 | 3.7 | 4.4 |
-| Now | 1.6 | 2.3 | 3.3 | 4.3 | 5.4 |
+| Now | 1.6 | 2.3 | 3.3 | 4.5 | 5.5 |
 | Wage in Levies' wages | 1.5 | 2.5 | 4 | 6 | 8.5 |
 
 Longer battles leave less to luck, so an army somewhat better than its foe wins more surely than before.

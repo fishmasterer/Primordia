@@ -13,6 +13,8 @@ final class Drill {
     private static final double TURNS = 10, TURNS_MARCHING = 30;
     /** Ticks it has to be so, and the degrees from which everyone takes the nearest new place and not the one they had. */
     private static final int MEANT = 8;
+    /** The cosine from which a side that fights the old way turns about at once. */
+    private static final double ABOUT = -0.35;
     private static final double DEALS = 45;
     /** The most ticks anyone takes to see that the others have turned or set off, what each rank further back takes more, and the share of both in a tight shape. */
     private static final int SEES = 11, RANK = 4;
@@ -50,12 +52,13 @@ final class Drill {
         }
     }
 
-    /** Everyone sees in their own time that the group has turned or set off: the ranks in front first. */
+    /** Everyone sees in their own time that the group has turned or set off: the ranks in front first. One who hasn't seen the last yet isn't put off by the next. */
     private void heed(int now) {
+        if (g.army.timed) return;
         for (int i = 0; i < g.count(); i++) {
             Fighter f = g.standing.get(i);
             double rank = g.places == null || i >= g.places.length || g.shape == Shape.RING ? 0 : Math.min(3, -g.places[i][1] / Math.max(1, g.deep));
-            f.heedsAt = now + (int) ((own(f, 1) * SEES + rank * RANK) * (g.shape == Shape.TIGHT ? DRILLED : 1));
+            if (f.heedsAt <= now) f.heedsAt = now + (int) ((own(f, 1) * SEES + rank * RANK) * (g.shape == Shape.TIGHT ? DRILLED : 1));
         }
     }
 
@@ -314,7 +317,10 @@ final class Drill {
         boolean stood = !g.moving;
         g.moving = left > 0.6;
         g.stepX = g.stepZ = 0;
-        if (stood && left > 3) heed(now);
+        if (stood && left > 3) {
+            g.setOff = now;
+            heed(now);
+        }
         double wx = 0, wz = 0;
         if (g.moving) {
             if (left < 5) { // the last steps need no way found
@@ -344,14 +350,23 @@ final class Drill {
         fz /= want;
         double dot = fx * g.faceX + fz * g.faceZ, cross = g.faceX * fz - g.faceZ * fx;
         double off = Math.toDegrees(Math.abs(Math.atan2(cross, dot)));
-        if (!g.engaged(now)) { // the shape is there anew at once, and each walks to their place in it: nothing swings round like a gate
+        if (g.army.timed && dot < ABOUT && !g.engaged(now)) {
+            g.faceX = fx;
+            g.faceZ = fz;
+            g.placed = -10_000;
+            return;
+        }
+        if (!g.army.timed && !g.engaged(now)) { // the shape is there anew at once, and each walks to their place in it: nothing swings round like a gate
             if (off < (g.moving && left > 14 ? TURNS_MARCHING : TURNS)) g.turnSince = -1;
             else if (g.turnSince < 0) g.turnSince = now;
             else if (now - g.turnSince >= MEANT) {
                 g.turnSince = -1;
                 g.faceX = fx;
                 g.faceZ = fz;
-                if (off >= DEALS) g.placed = -10_000;
+                if (off >= DEALS) {
+                    g.placed = -10_000;
+                    place(now, false);
+                }
                 heed(now);
             }
             return;
@@ -396,7 +411,7 @@ final class Drill {
             left.remove(best);
             g.standing.add(best);
         }
-        shorten();
+        if (!g.army.timed) shorten();
     }
 
     /** Two whose ways would be shorter the other way round change places, so that nobody has to walk right through the rest. */
@@ -438,6 +453,9 @@ final class Drill {
                 f.mindZ = g.markZ;
                 f.mindFaceX = g.faceX;
                 f.mindFaceZ = g.faceZ;
+            } else if (now - g.setOff > SEES + 3 * RANK) { // it hasn't seen the turn yet, and walks on as it did
+                f.mindX += g.stepX;
+                f.mindZ += g.stepZ;
             }
             double left = p[0], front = p[1];
             if (!g.army.timed && now > 0) { // nobody stands on a line drawn with a ruler
