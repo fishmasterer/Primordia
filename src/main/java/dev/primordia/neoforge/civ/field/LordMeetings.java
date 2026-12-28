@@ -70,6 +70,8 @@ public final class LordMeetings {
         boolean caught;
         /** When the lord called out. */
         long since;
+        /** The player fights with nobody beside them. */
+        boolean alone;
         /** The lords who stand with it in the fight. */
         List<UUID> beside = List.of();
 
@@ -216,7 +218,7 @@ public final class LordMeetings {
         CreatureEntity bearer = Roamers.bearer(m.party).orElse(null);
         if (m.fighting) return true;
         if (r != null && r.band()) {
-            if (bearer == null || bearer.distanceTo(p) > HEARS) end(server, p.getUUID(), m);
+            if (bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) end(server, p.getUUID(), m);
             else bandAct(p, r, m, action);
             return true;
         }
@@ -296,7 +298,9 @@ public final class LordMeetings {
 
     private static void band(ServerPlayer p, Roamer r, int speaker, Component said) {
         MinecraftServer server = p.server;
-        listen(server, r.id());
+        Met m = met.get().get(p.getUUID());
+        boolean caught = m != null && m.caught;
+        if (!caught) listen(server, r.id());
         Party own = Meetings.ready(p).orElse(null);
         FieldForce foes = foes(server, r).orElse(null);
         List<Component> notes = new ArrayList<>();
@@ -312,11 +316,20 @@ public final class LordMeetings {
             notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
         } else notes.add(Notify.text("civ.lord_talk.with", there));
         if (paid) notes.add(Notify.text("civ.band_talk.paid"));
-        boolean can = own != null && foes != null && !paid;
+        boolean can = own != null && foes != null && !paid, lone = own == null && foes != null && !paid;
         String why = paid ? "_paid" : own == null ? "_no" : "_none";
-        acts.add(new CityTalkPayload.Action(FIGHT, Notify.text("civ.lord_talk.act.fight").getString(), Notify.text(can ? "civ.band_talk.act.fight.hint" : "civ.band_talk.act.hint" + why).getString(), can));
+        acts.add(new CityTalkPayload.Action(FIGHT, Notify.text("civ.lord_talk.act.fight").getString(),
+                Notify.text(lone ? "civ.band_talk.act.fight.hint_alone" : can ? "civ.band_talk.act.fight.hint" : "civ.band_talk.act.hint" + why).getString(), can || lone));
         FieldForce ours = can ? ours(p, foes) : null;
         acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.band_talk.act.hint" + why).getString(), ours != null));
+        if (caught) { // they came for money: there is nothing to ask of them
+            int price = MeetingRules.toll(own == null ? alone(p) : Meetings.ours(p, own), strength(server, r), dev.primordia.neoforge.money.Money.balance(p));
+            boolean has = dev.primordia.neoforge.money.Money.balance(p) >= price;
+            acts.add(new CityTalkPayload.Action(PASSAGE, Notify.text("civ.band_talk.act.toll", dev.primordia.neoforge.money.Money.number(price)).getString(), Notify.text(has ? "civ.band_talk.act.toll.hint" : "civ.lord_talk.act.passage.hint_no").getString(), has));
+            notes.add(Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20));
+            Net.send(p, new CityTalkPayload(speaker, r.city().toString(), Roamers.who(server, r), said, notes, acts));
+            return;
+        }
         boolean ask = can && !said_no;
         acts.add(new CityTalkPayload.Action(GIVE_UP, Notify.text("civ.band_talk.act.give_up").getString(), Notify.text(ask ? "civ.band_talk.act.give_up.hint" : can ? "civ.band_talk.act.hint_asked" : "civ.band_talk.act.hint" + why).getString(), ask));
         acts.add(new CityTalkPayload.Action(BRIBE, Notify.text("civ.band_talk.act.bribe").getString(), Notify.text(ask ? "civ.band_talk.act.bribe.hint" : can ? "civ.band_talk.act.hint_asked" : "civ.band_talk.act.hint" + why).getString(), ask));
@@ -327,9 +340,19 @@ public final class LordMeetings {
         MinecraftServer server = p.server;
         Pair pair = new Pair(p.getUUID(), r.id());
         Party own = Meetings.ready(p).orElse(null);
-        FieldForce foes = own == null || bribed.get().containsKey(pair) ? null : foes(server, r).orElse(null), ours = foes == null ? null : ours(p, foes);
-        if (ours == null) return;
         long now = WorldClock.now(server);
+        if (action.equals(PASSAGE)) {
+            int price = MeetingRules.toll(own == null ? alone(p) : Meetings.ours(p, own), strength(server, r), dev.primordia.neoforge.money.Money.balance(p));
+            if (!m.caught || !dev.primordia.neoforge.money.Money.pay(p, price, dev.primordia.core.money.MoneyRules.ROBBED)) return;
+            Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.tolled", dev.primordia.neoforge.money.Money.number(price), Roamers.who(server, r));
+            Roamers.hold(r.id(), 0);
+            end(server, p.getUUID(), m);
+            parted.get().put(pair, now + MeetingRules.PASSAGE_LASTS);
+            return;
+        }
+        FieldForce foes = bribed.get().containsKey(pair) ? null : foes(server, r).orElse(null), ours = foes == null || own == null ? null : ours(p, foes);
+        if (foes != null && own == null && action.equals(FIGHT)) alone(p, r, m, foes);
+        if (ours == null) return;
         double us = Meetings.ours(p, own), them = strength(server, r), luck = server.overworld().getRandom().nextDouble();
         switch (action) {
             case FIGHT -> start(p, r, null, m);
@@ -396,6 +419,21 @@ public final class LordMeetings {
         here(p, party, r, own, foes);
     }
 
+    /** One with nobody beside them fights robbers where they stand: lost if they die, and nobody's if they get away. */
+    private static void alone(ServerPlayer p, Roamer r, Met m, FieldForce foes) {
+        m.fighting = m.formed = m.fought = m.alone = true;
+        Roamers.hold(r.id(), WorldClock.now(p.server) + FIGHTS);
+        Vec3 theirs = Roamers.bearer(r.id()).map(CreatureEntity::position).orElseGet(() -> Meetings.ground(p.serverLevel(), r.x(), r.z()));
+        Meetings.fight(p.getUUID(), new SmallFight(p, new FieldForce(foes.body(), 0x3F6FD8, foes.nature(), List.of(), null), p.position(), foes, theirs));
+        Notify.bar(p, Notify.Tone.DANGER, "civ.band_talk.alone");
+        p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.BATTLE_HORN_OURS.get(), SoundSource.NEUTRAL, 1, 1);
+    }
+
+    /** What a player with no army is worth in a fight, on the measure an army's strength is ({@link Meetings#ours}). */
+    static double alone(ServerPlayer p) {
+        return MeetingRules.alone(p.getMaxHealth(), p.getArmorValue(), p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+    }
+
     @Nullable
     private static FieldForce ours(ServerPlayer p, FieldForce foes) {
         return FieldForce.of(p, foes.body(), RivalCities.townOf(p.server, p.getUUID()).map(t -> Garrisons.colour(p.server, t)).orElse(0x3F6FD8)).orElse(null);
@@ -425,6 +463,55 @@ public final class LordMeetings {
             } else if (m.caught && now - m.since >= MeetingRules.ANSWER) attack(p, m);
         }
         if (TownSides.enabled()) for (ServerPlayer p : server.getPlayerList().getPlayers()) look(p, now);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) robbers(p, now);
+    }
+
+    /**
+     * Robbers who go for a player ({@link Roamers} weighs that, for one with an army and one alone) have come up to them and want their money.
+     * The player pays, fights, or is attacked.
+     */
+    private static void robbers(ServerPlayer p, long now) {
+        MinecraftServer server = p.server;
+        if (Meetings.busy(p.getUUID()) || met.get().containsKey(p.getUUID()) || !p.isAlive() || !p.gameMode.isSurvival() || !p.serverLevel().canSeeSky(p.blockPosition().above())) return;
+        UUID as = Meetings.ready(p).map(Party::id).orElse(p.getUUID());
+        String dim = p.level().dimension().location().toString();
+        for (Roamer r : Roamers.all(server)) {
+            if (!r.band() || !r.dim().equals(dim) || r.from(p.getX(), p.getZ()) > MeetingRules.CALL || !r.purpose().same(Roamer.Goal.HUNT, as) || spared(p.getUUID(), r)) continue;
+            CreatureEntity bearer = Roamers.bearer(r.id()).orElse(null);
+            if (bearer == null || foes(server, r).isEmpty() || met.get().values().stream().anyMatch(m -> m.party.equals(r.id()))) continue;
+            Met m = new Met(r.id(), bearer.getId());
+            m.caught = true;
+            m.since = now;
+            met.get().put(p.getUUID(), m);
+            Roamers.hold(r.id(), now + MeetingRules.ANSWER + 2 * SmallFight.LOOK);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 32, 1.3f);
+            band(p, r, bearer.getId(), Notify.text("civ.band_talk.said.caught"));
+            return;
+        }
+    }
+
+    /** Whether robbers leave a player be for now: they fought, the player paid them, or they paid the player. */
+    public static boolean spared(UUID player, Roamer r) {
+        Pair pair = new Pair(player, r.id());
+        return parted.get().containsKey(pair) || bribed.get().containsKey(pair);
+    }
+
+    /**
+     * Everybody on the road robbers could go for: a player with their army, and one alone, who counts as their own strength and has
+     * their own id for the party's. The town is null for one who has none.
+     */
+    public static List<Army> travellers(MinecraftServer server) {
+        List<Army> out = new ArrayList<>();
+        List<ServerPlayer> all = new ArrayList<>(server.getPlayerList().getPlayers());
+        all.addAll(onRoad.get());
+        for (ServerPlayer p : all) {
+            if (p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD || !p.isAlive() || !p.gameMode.isSurvival() || Fields.phase(p).isPresent()) continue;
+            Party own = Meetings.ready(p).orElse(null);
+            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
+            out.add(new Army(p.getUUID(), own == null ? p.getUUID() : own.id(), RivalCities.townOf(server, p.getUUID()).orElse(null), p.level().dimension().location().toString(), p.getX(), p.getZ(),
+                    own == null ? alone(p) : Meetings.ours(p, own), dev.primordia.core.civ.war.PartyRules.WALK * (own == null ? p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) / 0.1 : Armies.pace(server, own)), open));
+        }
+        return out;
     }
 
     /**
@@ -496,7 +583,12 @@ public final class LordMeetings {
         Roamer r = Roamers.get(server, m.party).orElse(null);
         RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
         p.closeContainer(); // the talk, if it is still open
-        if (c != null) {
+        if (r != null && r.band()) {
+            FieldForce foes = foes(server, r).orElse(null);
+            Notify.news(p, Notify.Tone.DANGER, "civ.lord_talk.they_attack", Roamers.who(server, r));
+            if (Meetings.ready(p).isPresent()) start(p, r, c, m);
+            else if (foes != null) alone(p, r, m, foes);
+        } else if (c != null) {
             Notify.news(p, Notify.Tone.DANGER, "civ.lord_talk.they_attack", Roamers.who(server, r));
             start(p, r, c, m);
         }
@@ -638,6 +730,7 @@ public final class LordMeetings {
             UUID player = met.get().entrySet().stream().filter(e -> e.getValue().party.equals(party) && e.getValue().fighting).map(Map.Entry::getKey).findFirst().orElse(null);
             Town t = player == null ? null : RivalCities.townOf(server, player).orElse(null);
             ServerPlayer p = player == null ? null : server.getPlayerList().getPlayer(player);
+            boolean alone = player != null && met.get().get(player).alone;
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;
@@ -645,7 +738,11 @@ public final class LordMeetings {
                     if (how == Armies.Outcome.LOST) {
                         if (p != null) Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.scattered", Roamers.who(server, r));
                         Roamers.scattered(server, r.id());
-                    } else Roamers.hold(r.id(), 0);
+                    } else {
+                        Roamers.hold(r.id(), 0);
+                        int took = how == Armies.Outcome.WON && alone ? MeetingRules.robbed(dev.primordia.neoforge.money.Money.balance(server, player)) : 0;
+                        if (took > 0 && dev.primordia.neoforge.money.Money.pay(server, player, took, dev.primordia.core.money.MoneyRules.ROBBED) && p != null) Notify.news(p, Notify.Tone.DANGER, "civ.band_talk.robbed", Roamers.who(server, r), dev.primordia.neoforge.money.Money.number(took));
+                    }
                     continue;
                 }
                 if (t != null) RealmWars.count(server, r.city(), t.id(), Math.max(0, e.getValue() - r.roster().size()), 0, 0);
@@ -669,6 +766,21 @@ public final class LordMeetings {
     /** One look round a player for a lord who would come after them. Returns whether one called out. */
     public static boolean forTestsLook(ServerPlayer p) {
         look(p, WorldClock.now(p.server));
+        Met m = met.get().get(p.getUUID());
+        return m != null && m.caught;
+    }
+
+    private static final ServerScoped<List<ServerPlayer>> onRoad = ServerScoped.of(ArrayList::new); // memory-only: players a test has on the road who are not on the server's list
+
+    /** A test's own player is one robbers can go for, or with false no longer. */
+    public static void forTestsOnRoad(ServerPlayer p, boolean on) {
+        onRoad.get().remove(p);
+        if (on) onRoad.get().add(p);
+    }
+
+    /** One look round a player for robbers who have come for them. Returns whether they called out. */
+    public static boolean forTestsRobbers(ServerPlayer p) {
+        robbers(p, WorldClock.now(p.server));
         Met m = met.get().get(p.getUUID());
         return m != null && m.caught;
     }
