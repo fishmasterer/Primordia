@@ -180,7 +180,7 @@ final class Stops {
         Roster now = r.roster();
         int paid = 0;
         for (Recruits.Band b : who) {
-            now = now.with(Squad.trained(UUID.randomUUID(), Squad.Rank.at(b.troop().tier()), Optional.of(b.troop()), Offers.BAND, b.species(), b.home()));
+            now = now.with(Squad.trained(dev.primordia.core.util.Ids.next(), Squad.Rank.at(b.troop().tier()), Optional.of(b.troop()), Offers.BAND, b.species(), b.home()));
             paid += b.price();
         }
         return r.with(now).with(r.pack().withMoney(r.pack().money() - paid));

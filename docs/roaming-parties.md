@@ -165,6 +165,7 @@ A no to either ends the asking for five minutes. Robbers don't come after a play
   take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
   road until tomorrow) and **carry it** back at three quarters of their pace. The crates stay in the hideout, and the band is off the road.
 - They leave alone traders bound for a city a town holds while nobody of that town is on.
+- The nearest city is less safe for each robbery and safer for each band beaten: `docs/city-safety.md`.
 - A stronger lord within 64 blocks: they **run**, a tenth faster than they walk.
 - A band that has taken nothing is gone after a day, and so is one driven more than 220 blocks from its hideout.
 
