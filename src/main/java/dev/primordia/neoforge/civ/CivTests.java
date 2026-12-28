@@ -118,6 +118,13 @@ public final class CivTests {
                     Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
                     yield at;
                 }
+                case "city_jail" -> {
+                    String at = crowds(p);
+                    Town t = town(p, CitySize.TOWN);
+                    Money.earnFund(p.server, t.id(), MONEY, MoneyRules.DEBUG);
+                    dev.primordia.neoforge.civ.war.CityCaptives.forTestsHold(p.server, city(p.server, t, true, CitySize.CITY), t, 6);
+                    yield at;
+                }
                 case "gang" -> {
                     for (var i : java.util.List.of(net.minecraft.world.item.Items.LEATHER, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.COOKED_BEEF, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.EMERALD))
                         p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(i, 16));

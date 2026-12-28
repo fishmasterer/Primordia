@@ -32,6 +32,28 @@ public final class CityPlans {
     /** The most a plan's links move a city's loyalty a day, either way (ours). */
     public static final int MOST_MOOD = 3;
 
+    /** What a town's or city's own people put up besides its tavern, by the name each is saved under, the first to choose its ward first. */
+    public static final Map<String, CityWards.Kind> OWN = own();
+    private static final List<CityWards.Kind> GIVES_WAY = List.of(CityWards.Kind.HOMES, CityWards.Kind.HOMES_GARDEN, CityWards.Kind.SHOPS, CityWards.Kind.GARDENS);
+
+    private static Map<String, CityWards.Kind> own() {
+        Map<String, CityWards.Kind> out = new LinkedHashMap<>();
+        out.put("back_street", CityWards.Kind.BACK_STREET);
+        out.put("jail", CityWards.Kind.JAIL);
+        return out;
+    }
+
+    /**
+     * The ward for one of {@link #OWN}: the last of the city's houses, or of what else can give way. None if there is nothing left that can.
+     *
+     * @param built what the city's own people build in each ward
+     * @param taken the wards that have something else put in them, the tavern among them
+     */
+    public static Optional<Integer> spare(List<CityWards.Kind> built, Map<Integer, CityWards.Kind> taken) {
+        for (CityWards.Kind k : GIVES_WAY) for (int i = built.size() - 1; i >= 0; i--) if (built.get(i) == k && !taken.containsKey(i)) return Optional.of(i);
+        return Optional.empty();
+    }
+
     /** The ward building a kind goes up as. */
     public static CityWards.Kind ward(TownBuilding kind) {
         return switch (kind) {

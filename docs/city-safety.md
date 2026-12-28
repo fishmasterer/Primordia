@@ -20,7 +20,7 @@ A quiet city stands at 60, and there nothing is other than it was before there w
 no loyalty is lost: that takes a second thing, such as too few guards, a raided tribe or a siege.
 
 - **A robbery** is a trader, a caravan or a tribe's cart that robbers beat, or that a player stops, or a tribe's cart that an enemy lord takes. It counts for the nearest city within 1,000 blocks of the spot, whosever cart it was.
-- **Robbers are beaten** by a lord who scatters them or by a caravan's guards, if too few are left to rob anyone.
+- **Robbers are beaten** by a player who fights them on the road or makes them give up, by a lord who scatters them, or by a caravan's guards, if too few are left to rob anyone.
 - **A hideout that falls** (`docs/roaming-parties.md`) gives both cities of its road 10, whoever took it.
 - An eighth of what is left of either fades each day, so half is forgotten in five days.
 - Nothing is counted for a city whose town has nobody on.

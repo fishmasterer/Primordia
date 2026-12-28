@@ -379,7 +379,7 @@ public final class RoamGameTests {
             double lawless = Safety.of(at.server, at.a);
             long day = dev.primordia.neoforge.clock.WorldClock.day(at.server);
             helper.assertTrue(lawless == quiet - CitySafety.ROBBED_MOST && dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day, lawless) < dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day), "Its people are afraid: " + lawless);
-            Safety.beaten(at.server, at.a.dim(), at.a.x() + 100, at.a.z());
+            Roamers.scattered(at.server, Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z()).id()); // as a player's army leaves them
             helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "Robbers beaten there make up for some of it");
             double b = Safety.of(at.server, at.b);
             Hideouts.fallen(at.server, Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 200, at.a.z())).id());

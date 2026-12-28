@@ -12,7 +12,6 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.CityPlans;
-import dev.primordia.core.civ.rival.GangRules;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.TavernRules;
@@ -162,13 +161,13 @@ public final class CityPlanning {
     static Map<Integer, CityWards.Kind> shown(MinecraftServer server, UUID city) {
         List<Order> shown = Data.get(server).of(city).shown();
         Map<Integer, CityWards.Kind> out = CityPlans.wards(map(shown));
-        for (Order o : shown) if (o.kind().equals(GangRules.ID) && o.ward() >= 0 && o.ward() < CityPlans.WARDS) out.put(o.ward(), CityWards.Kind.BACK_STREET);
+        for (Order o : shown) if (CityPlans.OWN.containsKey(o.kind()) && o.ward() >= 0 && o.ward() < CityPlans.WARDS) out.put(o.ward(), CityPlans.OWN.get(o.kind()));
         return out;
     }
 
     static Map<Integer, CityWards.Kind> standing(MinecraftServer server, UUID city) {
         Map<Integer, CityWards.Kind> out = CityPlans.wards(stands(server, city));
-        backStreet(server, city).ifPresent(i -> out.put(i, CityWards.Kind.BACK_STREET));
+        out.putAll(theirs(server, city));
         return out;
     }
 
@@ -179,14 +178,24 @@ public final class CityPlanning {
         return built;
     }
 
-    /** The ward with the city's back street ({@link GangRules#ward}), once it stands as a town. It stays there unless its holder builds over it. */
-    private static Optional<Integer> backStreet(MinecraftServer server, UUID city) {
+    /**
+     * The wards with what the city's people put up themselves ({@link CityPlans#OWN}), once it stands as a town. Each stays where it is
+     * unless the city's holder builds over it.
+     */
+    private static Map<Integer, CityWards.Kind> theirs(MinecraftServer server, UUID city) {
+        Map<Integer, CityWards.Kind> out = new LinkedHashMap<>();
         List<CityWards.Kind> own = own(server, city);
-        if (own.isEmpty()) return Optional.empty();
+        if (own.isEmpty()) return out;
         Map<Integer, CityWards.Kind> taken = CityPlans.wards(placed(server, city));
         tavern(server, city).ifPresent(i -> taken.put(i, CityWards.Kind.TAVERN));
-        Optional<Integer> stands = shownBackStreet(server, city).filter(i -> !taken.containsKey(i));
-        return stands.isPresent() ? stands : GangRules.ward(own, taken);
+        shown(server, city).forEach((i, k) -> {
+            if (CityPlans.OWN.containsValue(k) && taken.putIfAbsent(i, k) == null) out.put(i, k);
+        });
+        for (CityWards.Kind k : CityPlans.OWN.values()) if (!out.containsValue(k)) CityPlans.spare(own, taken).ifPresent(i -> {
+            taken.put(i, k);
+            out.put(i, k);
+        });
+        return out;
     }
 
     /** What a town's or city's own people build in each ward; empty while it is neither. */
@@ -220,7 +229,9 @@ public final class CityPlanning {
     static void show(MinecraftServer server, UUID city) {
         Planned p = Data.get(server).of(city);
         List<Order> now = new ArrayList<>(stands(server, city).entrySet().stream().map(e -> new Order(e.getKey(), e.getValue().id, 0, false)).toList());
-        backStreet(server, city).ifPresent(i -> now.add(new Order(i, GangRules.ID, 0, false)));
+        theirs(server, city).forEach((i, k) -> CityPlans.OWN.forEach((id, own) -> {
+            if (own == k) now.add(new Order(i, id, 0, false));
+        }));
         Data.get(server).put(city, new Planned(p.orders(), now));
     }
 
@@ -232,7 +243,12 @@ public final class CityPlanning {
 
     /** The ward with a back street that stands in the world. */
     public static Optional<Integer> shownBackStreet(MinecraftServer server, UUID city) {
-        return shown(server, city).entrySet().stream().filter(e -> e.getValue() == CityWards.Kind.BACK_STREET).map(Map.Entry::getKey).findFirst();
+        return shown(server, city, CityWards.Kind.BACK_STREET);
+    }
+
+    /** The ward with something of the city's own that stands in the world. */
+    public static Optional<Integer> shown(MinecraftServer server, UUID city, CityWards.Kind kind) {
+        return shown(server, city).entrySet().stream().filter(e -> e.getValue() == kind).map(Map.Entry::getKey).findFirst();
     }
 
     /** The ward a spot, from the city's centre, is in, if that stands otherwise than the city's plan has it (tests). */
@@ -245,7 +261,7 @@ public final class CityPlanning {
 
     /** The ward with a tavern that stands in the world. */
     public static Optional<Integer> shownTavern(MinecraftServer server, UUID city) {
-        return shown(server, city).entrySet().stream().filter(e -> e.getValue() == CityWards.Kind.TAVERN).map(Map.Entry::getKey).findFirst();
+        return shown(server, city, CityWards.Kind.TAVERN);
     }
 
     /** The city changed hands: days are counted by another town now, so what was going up is finished. */

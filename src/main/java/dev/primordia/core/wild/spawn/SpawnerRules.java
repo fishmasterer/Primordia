@@ -26,6 +26,10 @@ public final class SpawnerRules {
     /** Despawn rule 2: older than a day and nobody within {@link #NEAR} blocks. */
     public static final int NEAR = 48;
     public static final long DAY_TICKS = 24000;
+    /** No herd spawns on settled ground or this close to it, as its members stand a few blocks apart. */
+    public static final int TOWN_MARGIN = 8;
+    /** Time enough to walk across a city's corner. After it, a wild creature still there goes once no player is within {@link #TOWN_NEAR} or sees it. */
+    public static final int TOWN_TICKS = 60 * 20, TOWN_CHECK = 40, TOWN_NEAR = 16;
     /** A wild creature someone fed, groomed or impressed is kept this long after the last time. */
     public static final long REMEMBER_TICKS = 3 * DAY_TICKS;
 
@@ -118,6 +122,11 @@ public final class SpawnerRules {
     public static boolean despawn(long age, int farTicks, double nearestSq) {
         if (farTicks >= FAR_TICKS) return true;
         return age > DAY_TICKS && nearestSq > (double) NEAR * NEAR;
+    }
+
+    /** Whether a wild creature has been in a city or camp for longer than passing through takes. */
+    public static boolean overstayed(int townTicks) {
+        return townTicks >= TOWN_TICKS;
     }
 
     /** Whether a creature someone interacted with at {@code rememberedUntil} is still kept at {@code now}. */

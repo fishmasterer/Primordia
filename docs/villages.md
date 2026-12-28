@@ -42,6 +42,9 @@ A tribe gives while its Totem stands, at least half its people are there, and it
 | Goods | One good of its land. A cart brings 2 crates to its city's market every 2 days ("On the road" below). None comes in while the city is besieged, by a town or by lords |
 | Recruits | Its chief's three places (`docs/squads.md`). The garrison takes one a day at most and leaves the first place for others |
 
+What a city's people eat they partly buy: with too little food on its market's shelves up to 0.35 of what it eats doesn't come in (`docs/city-prices.md`). A castle has no market and
+isn't touched by it.
+
 A town of 24 with one of two tribes giving goes short in 13 days, and with neither in 6. The city sheet shows both halves of its food. The food of a tribe whose last cart was taken doesn't come in until its next one gets through.
 
 Bannerlord's land and villages come to about the same shares: 15 a day from the land, and 6, 12 or 18 from each village.

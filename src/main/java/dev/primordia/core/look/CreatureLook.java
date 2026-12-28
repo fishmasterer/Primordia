@@ -636,6 +636,7 @@ public final class CreatureLook {
         }
         look.kit = BodyKit.of(g, parts, look.arts, seed, troop);
         look.troop = troop;
+        look.carryHide(ramps);
         look.joined = joined;
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
         look.lift = look.lift(parts, rig); // before it is dressed: the cloth round its feet would count as the body's
@@ -645,6 +646,50 @@ public final class CreatureLook {
             look.mesh(parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, FaceInput.NONE);
         }
         return look;
+    }
+
+    /**
+     * The thighs of legs that have a haunch wear the body's own markings: its nets, bars and patches run on down the leg, so that the
+     * leg reads as grown from the flank. Taken from the middle of the sculpted hips' side, clear of the dark back and the pale belly.
+     */
+    private void carryHide(int[][] ramps) {
+        if (kit == null || kit.art().mask() == null || !anyHaunch()) return;
+        GeoModel.Cube flank = null;
+        for (GeoModel.Bone b : kit.art().geo().bones()) if (kit.has(b.name()) && kit.groupOf(b).equals("hips")) for (GeoModel.Cube c : b.cubes())
+            if (flank == null || side(c, 1) > side(flank, 1)) flank = c;
+        if (flank == null) return;
+        int fu = (int) flank.u(), fv = (int) (flank.v() + flank.px().z()), long0 = (int) flank.px().z(), high = (int) flank.px().y();
+        int top = (int) Math.round(high * 0.24), rows = Math.max(2, (int) Math.round(high * 0.4)), cols = Math.max(1, long0 - 2);
+        for (var e : arts.entrySet()) {
+            PartArt leg = e.getValue();
+            if (leg.mask() == null || leg.geo().bone("ik_haunch").isEmpty()) continue;
+            int[] at = sheetAt.get(e.getKey());
+            for (String name : List.of("ik_haunch", "ik_upper")) for (GeoModel.Cube c : leg.geo().bone(name).orElseThrow().cubes()) {
+                int w = (int) c.px().x(), h = (int) c.px().y(), d = (int) c.px().z();
+                if (w == 0 || h == 0 || d == 0) continue;
+                double grain = h / c.size().y();
+                int down = (int) Math.round((4 - c.origin().y() - c.size().y()) * grain), back = (int) Math.round((c.origin().z() + 16) * grain);
+                for (int fy = 0; fy < h; fy++) for (int fx = 0; fx < 2 * (w + d); fx++) {
+                    int x = (int) c.u() + fx, y = (int) c.v() + d + fy;
+                    if (leg.channel(x, y) != 0) continue; // plates, horns and claws are the leg's own
+                    // Round the box: outer side, front, inner side, back.
+                    int along = fx < d ? back + d - fx : fx < d + w ? back - (fx - d) : fx < 2 * d + w ? back + fx - d - w : back + d + fx - 2 * d - w;
+                    int sx = fu + 1 + fold(along, cols), row = down + fy, sy = fv + top + (row < rows ? row : rows - 1 - fold(row - rows, rows / 2)), ch = kit.art().channel(sx, sy);
+                    if (ch < 0 || ch > 2) continue;
+                    int grey = kit.art().texture().get(sx, sy) >> 16 & 255;
+                    if (ch == 0) grey = Math.min(grey, leg.texture().get(x, y) >> 16 & 255); // the leg's own hair and shading show between the markings
+                    atlas.set(at[0] + x, at[1] + y, 0xFF000000 | Ramp.tone(ramps[ch], Ramp.toneOf(grey)));
+                }
+            }
+        }
+    }
+
+    private boolean anyHaunch() { return arts.values().stream().anyMatch(a -> a.geo().bone("ik_haunch").isPresent()); }
+
+    /** A step along something {@code n} long, there and back again. */
+    private static int fold(int i, int n) {
+        int k = Math.floorMod(i, 2 * n);
+        return k < n ? k : 2 * n - 1 - k;
     }
 
     private double lift;
@@ -1416,7 +1461,12 @@ public final class CreatureLook {
             int[] at = art == null || def == null ? null : sheetOrWarn(this, id);
             int first = out.size();
             if (at == null) BodyMesher.plainLeg(out, leg, spine);
-            else LocomotionLook.leg(out, art, at, leg, spine, lp.scale(), lp.shape().width());
+            else if (apex) LocomotionLook.leg(out, art, at, leg, spine, lp.scale(), lp.shape().width());
+            else {
+                LegSeat seat = seat(art, pose.legs(), leg, spine, rig, lp.scale(), lp.shape().width());
+                leg = seat.pose();
+                LocomotionLook.leg(out, art, at, leg, spine, seat.size(), lp.shape().width());
+            }
             // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
             if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
             nth++;
@@ -1433,6 +1483,47 @@ public final class CreatureLook {
             own(owners, out, -1);
         }
         return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
+    }
+
+    /** A leg as it is drawn on this body, and the size of its art. */
+    private record LegSeat(CreatureRig.LegPose pose, double size) {}
+
+    /** How far a drawn knee stands out of the line from hip to foot, of how far the walk bends it: any more and front and hind thighs fold into one another. */
+    private static final double KNEE_OUT = 0.5;
+    /** The most of the room to the next leg on its side that a thigh takes up, and the most of the body's width. */
+    private static final double THIGH_ROOM = 0.68, THIGH_ACROSS = 0.42;
+    /** How much of a thigh's width stands out of the flank it grows from. */
+    private static final double THIGH_OUT = 0.3;
+    /** How far a thigh's top is taken up into the body, of the body's radius there. */
+    private static final double THIGH_UP = 0.35;
+
+    /**
+     * A leg made to fit the body it is on. The walk works on a tube of a body, and leg art comes in one size; here the thigh is
+     * no bigger than the body has room for, and it starts up inside the drawn flank with only its outer side standing out of it.
+     */
+    private LegSeat seat(PartArt art, List<CreatureRig.LegPose> legs, CreatureRig.LegPose leg, BodyMesher.Spine spine, CreatureRig rig, double k, double thick) {
+        double seg = leg.leg().seg(), r = rig.radiusAt(seg), wide = across(seg > 0.5 ? "chest" : "hips"), w = 0, d = 0, room = 9;
+        List<GeoModel.Cube> meat = new ArrayList<>();
+        for (String b : List.of("ik_upper", "ik_haunch")) art.geo().bone(b).ifPresent(x -> meat.addAll(x.cubes()));
+        for (GeoModel.Cube c : meat) {
+            if (Math.min(c.size().x(), c.size().z()) <= 0) continue; // feathers
+            w = Math.max(w, c.size().x() * PX);
+            d = Math.max(d, c.size().z() * PX);
+        }
+        for (CreatureRig.LegPose other : legs) if (other.leg().side() == leg.leg().side() && Math.abs(other.leg().seg() - seg) > 0.01)
+            room = Math.min(room, Math.abs(other.leg().seg() - seg) * genome.spineLength());
+        double size = Math.max(0.6, k);
+        if (w > 0 && d > 0) size = Math.min(size, Math.max(0.5 * size, Math.min(THIGH_ROOM * room / (d * thick), THIGH_ACROSS * wide / (w * thick))));
+        Vec3 outward = Vec3.UP.cross(spine.tangentAt(seg).flatDir()).normalize().scale(leg.leg().side() >= 0 ? 1 : -1);
+        double in = clamp(wide / 2 - (0.5 - THIGH_OUT) * w * size * thick - r * 0.8, -0.6 * r, 0.3 * r);
+        Vec3 by = outward.scale(in), hip = leg.hip().add(by).add(new Vec3(0, THIGH_UP * r, 0)), foot = leg.foot().add(by);
+        Vec3 line = foot.sub(leg.hip().add(by)), knee = leg.knee().add(by);
+        double l2 = line.dot(line);
+        if (l2 > 1e-9) {
+            Vec3 on = leg.hip().add(by).add(line.scale(clamp(knee.sub(leg.hip().add(by)).dot(line) / l2, 0, 1)));
+            knee = on.add(knee.sub(on).scale(KNEE_OUT));
+        }
+        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail()), size);
     }
 
     /** How a part of a troop's line was settled on this body: moved by so much along its root's own axes, and drawn so much smaller about its root. */
