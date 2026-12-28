@@ -160,7 +160,7 @@ public class SiegeCampScreen extends WordsScreen {
             for (int i = 0; i < choices.size(); i++) out.add(BUILD + i);
             return out;
         }
-        out.addAll(msg.storm() ? List.of("assault", "starve", "sally") : List.of("dusk"));
+        out.addAll(msg.storm() ? List.of("assault", "send", "starve", "sally") : List.of("dusk"));
         if (msg.state().walled()) out.addAll(List.of("walls", "gate"));
         out.add("inside");
         for (int i = 0; i < msg.plots().size(); i++) out.add(PLOT + i);
@@ -240,7 +240,7 @@ public class SiegeCampScreen extends WordsScreen {
 
     private String timed() {
         SiegeCamp.Plot p = on();
-        return plot >= 0 ? "" : p != null ? time(left(p)) : picked.equals("assault") && msg.refusal().equals("wait") ? time(Math.max(0, msg.onFoot() - gone())) : "";
+        return plot >= 0 ? "" : p != null ? time(left(p)) : (picked.equals("assault") || picked.equals("send")) && msg.refusal().equals("wait") ? time(Math.max(0, msg.onFoot() - gone())) : "";
     }
 
     // ---- the camp ----------------------------------------------------------------------------------------------------
@@ -397,7 +397,7 @@ public class SiegeCampScreen extends WordsScreen {
         }
         if (picked.startsWith(PLOT) && on() == null) picked = ids().getFirst();
         List<FinePress> words = new ArrayList<>();
-        for (String id : msg.storm() ? List.of("assault", "starve", "sally") : List.of("dusk")) words.add(word(id));
+        for (String id : msg.storm() ? List.of("assault", "send", "starve", "sally") : List.of("dusk")) words.add(word(id));
         words.add(FinePress.word(Tidepool.tr("siege.party"), PartyScreen::ask));
         List<FinePress> right = new ArrayList<>();
         if (!msg.refusal().equals("rank")) right.add(word("lift"));
@@ -409,6 +409,12 @@ public class SiegeCampScreen extends WordsScreen {
                 leave();
             });
             gold.active = msg.refusal().isEmpty();
+        } else if (picked.equals("send")) {
+            gold = FinePress.gold(Tidepool.tr("siege.send"), () -> {
+                PacketDistributor.sendToServer(new SiegeCamp.Send(msg.banner()));
+                leave();
+            });
+            gold.active = msg.refusal().isEmpty() && msg.state().sent() != SiegeCamp.State.NOBODY;
         } else if (picked.equals("lift")) gold = FinePress.gold(Tidepool.tr("siege.lift"), () -> {
             PacketDistributor.sendToServer(new SiegeCamp.Lift(msg.banner()));
             leave();
@@ -453,6 +459,14 @@ public class SiegeCampScreen extends WordsScreen {
                 String how = !msg.refusal().isEmpty() ? msg.refusal() : !s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready";
                 yield List.of(new Said(Tidepool.tr("siege.assault.how") + " " + Tidepool.tr("siege.outlook." + s.outlook()), WHITE),
                         new Said(Tidepool.tr("siege.storm." + how, time(Math.max(0, msg.onFoot() - gone()))), msg.refusal().isEmpty() ? SOFT : BAD));
+            }
+            case "send" -> {
+                boolean nobody = s.sent() == SiegeCamp.State.NOBODY;
+                List<Said> out = new ArrayList<>();
+                out.add(new Said(Tidepool.tr("siege.send.how") + (nobody ? "" : " " + Tidepool.tr("siege.outlook." + s.sent()) + " " + Tidepool.tr("siege.send.fall", s.fall())), WHITE));
+                if (!msg.refusal().isEmpty()) out.add(new Said(Tidepool.tr("siege.storm." + msg.refusal(), time(Math.max(0, msg.onFoot() - gone()))), BAD));
+                else out.add(new Said(Tidepool.tr(nobody ? "siege.send.nobody" : "siege.send.then"), nobody ? BAD : SOFT));
+                yield out;
             }
             case "starve" -> List.of(new Said(Tidepool.tr("siege.starve.how"), WHITE), new Said((s.food() > 0 ? Tidepool.tr("siege.starve.left", s.food()) : Tidepool.tr("siege.starve.now")) + " " + Tidepool.tr("siege.starve.then"), SOFT));
             case "sally" -> List.of(new Said(Tidepool.tr("siege.sally.how") + " " + Tidepool.tr(s.sally() ? "siege.sally.sure" : "siege.sally.none"), WHITE), new Said(Tidepool.tr("siege.sally.then"), SOFT));

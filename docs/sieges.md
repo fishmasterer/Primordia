@@ -80,6 +80,29 @@ settled as on a battlefield, and a player counts as 6 troops in what the screen 
 What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
 city's allies after 4 minutes, and the war wagon.
 
+### Sending your troops in
+
+`SentStorm`, as in Bannerlord: at the War Banner, **Send your troops** stands beside Assault, for the same people and as soon as an assault could be sounded. The party with
+the player, and the captains who go along, storm the city while their leader stays in the camp, and it is over at once.
+
+- It goes by the rule rival lords storm by (`LordSiegeRules.sent`): rounds of blows in which the walls give the defenders more, though not as many as against a lord (0.4 for each of their share, and 0.7). The besiegers' strength is as in any
+  fight they are sent to (`docs/battlefields.md`, "Sending your troops"). Against them stands the whole garrison at home, and the militia at half a Guard each.
+- **The walls** make 5 or, of stone, 6 of the defenders' share of the blows. Every ram, tower and catapult at the camp that isn't knocked out takes some of it off, and a broken wall or a gate that is down most of what
+  stone adds. Ladders do nothing here. A place without a wall
+  is fought for as a field is when nobody sees it (`UnseenFight`).
+- The screen says how it looks and about how many would fall, from 40 tries (`LordSiegeRules.forecast`).
+- Worked out for 60 defenders, not playtested. The share of yours that falls when they take it:
+
+| Your strength over theirs | 1.5 | 2 | 3 | 5 |
+| --- | --- | --- | --- | --- |
+| Stone, nothing built | hopeless | 89%, taken 2 times in 5 | 70% | 42% |
+| Stone, a ram and a tower | 88%, taken half the time | 75% | 50% | 30% |
+| Broken stone, a ram, a tower, 2 catapults | 81% | 63% | 42% | 25% |
+
+- **Taken**, all behind its walls are down and the city falls as after a fought assault: go there before the next dawn to say what becomes of it.
+- **Beaten off** when their odds are down to four tenths of what they were: the siege stands and its camp starts over, as after an assault that failed. The city's fallen stay lost, and the party stays with you.
+- While its garrison is out against the camp nobody can be sent.
+
 ### Reserves
 
 A garrison can have up to 200 troops. 60 of them stand in the world at once (`GuardRules.AT_ONCE`): 20 on the wall, 20 at the ways in and 20 in the
