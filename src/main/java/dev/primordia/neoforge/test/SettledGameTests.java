@@ -38,11 +38,14 @@ public final class SettledGameTests {
     private static final BlockPos NEST = new BlockPos(3, 1, 3);
 
     private static void inCity(GameTestHelper helper, Runnable checks) {
+        inCity(helper, helper.absolutePos(NEST), checks);
+    }
+
+    private static void inCity(GameTestHelper helper, BlockPos at, Runnable checks) {
         var server = helper.getLevel().getServer();
         UUID folk = UUID.randomUUID(), maker = UUID.randomUUID();
         var body = Presets.ALL.get("starter").apply(maker);
         SpeciesRegistry.get(server).player(maker, folk, body, body, body.name(), "TRIBAL");
-        BlockPos at = helper.absolutePos(NEST);
         RivalCity c = new RivalCity(UUID.randomUUID(), "Fernhaven", folk, 0, RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
                 at.getX(), at.getY(), at.getZ(), 2, 2, 24, RivalCityRules.start(2).buildings(), Stockpile.of(Map.of(Resource.FOOD, 432L), Stockpile.DEFAULT_CAP),
                 0, -1, List.of(), "minecraft:clay_ball", WorldClock.day(server), Long.MAX_VALUE, true);
@@ -71,9 +74,9 @@ public final class SettledGameTests {
     @GameTest(template = "floor", batch = "settled_spawns")
     public static void noHerdSpawnsInACity(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(NEST);
+        BlockPos at = helper.absolutePos(NEST).offset(0, 0, -97_000); // away from the camps and cities other tests leave standing
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "Wild ground takes herds");
-        inCity(helper, () -> {
+        inCity(helper, at, () -> {
             RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();
             helper.assertTrue(Settled.refusesHerds(level, at.getX(), at.getZ()), "None by the bell stone");
             helper.assertTrue(Settled.refusesHerds(level, at.getX() + c.reach() + 4, at.getZ()), "None just outside the edge");
