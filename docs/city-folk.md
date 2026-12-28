@@ -91,6 +91,20 @@ of their troops.
 - Anybody at work who is asked the way names the lords who are in.
 - In a Hall on the square, where they stand is found on its own floor (`core/civ/HallSeats`), so any Hall will do.
 
+## Who gets in
+
+The guards at the door of a great hall let in whom `core/civ/rival/HallGate` says. In a castle it is the lord's city that counts.
+
+| Who | At the door |
+|---|---|
+| Of a town the place thinks 20 or more of | Walks in |
+| Of any other town, or of none | Pays the guards from their own purse: 100, and 50 more for each level of the place over the first. It holds 3 days |
+| Of a town at war with it, or that it can't stand (-50 or less) | Kept out. They can try to slip in: 50 in 100, 20 better at night, 10 worse in a war. It holds for the day. Caught, they can try nowhere until tomorrow |
+
+- Whoever is inside without leave is put back on the doorstep and told to talk to a guard (`HallGuards`). In creative mode nobody is stopped.
+- No guards stand there in a siege, nor where a town holds the place, so anybody can walk in.
+- **From Bannerlord:** free, bribed and shut halls, by standing and enmity, and a disguise with a chance. **Ours:** the numbers, a bribe that holds for days, and that being caught costs a day and no fight.
+
 ## The rest
 
 - **News** comes from `CrowdTalk`. Three different people in a day and the town knows the city's numbers for 10 online days; people at work count.
