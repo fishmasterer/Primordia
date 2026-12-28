@@ -3220,42 +3220,15 @@ public final class TownGameTests {
         helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.OPEN, "Open at the signal");
         int garrison = dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(cityId);
         var guards = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId);
-        helper.assertTrue(garrison > 0 && guards.size() == garrison, "The garrison stands: " + guards.size() + " of " + garrison);
+        helper.assertTrue(garrison > 0 && guards.size() == SiegeGameTests.militiaToo(garrison), "The garrison and its militia stand: " + guards.size() + " of " + garrison);
 
         // Nobody dies: guards go down.
         for (var g : guards) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         helper.assertTrue(guards.stream().allMatch(g -> g.isAlive() && g.isDowned()), "Beaten guards go down, alive");
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Storm.forTestsWave(cityId) == 1 && siege.meter() == 0, "The garrison of a village is the first wave");
 
-        // Beaten to the last guard, at half meter: the militia rallies, and a captain with it.
-        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
-        helper.assertTrue(siege.meter() == 0.5 && dev.primordia.neoforge.civ.war.Storm.forTestsWave(cityId) == 2, "The second wave, at half meter: " + siege.meter());
-        var rallied = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId);
-        helper.assertTrue(rallied.size() == garrison + dev.primordia.core.civ.war.GuardRules.militia(garrison), "A militia joins: " + rallied.size());
-        var captain = dev.primordia.neoforge.civ.war.Storm.forTestsCaptain(level, cityId).orElseThrow();
-        helper.assertTrue(guards.contains(captain) && !captain.isDowned() && guards.stream().filter(g -> !g.isDowned()).count() == 1, "One guard is up again to lead it; the rest stay down");
-
-        // The third: whoever has one recovery left. Then the chief by the bell.
-        for (var g : rallied) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
-        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
-        helper.assertTrue(siege.meter() == 0.75 && dev.primordia.neoforge.civ.war.Storm.forTestsWave(cityId) == 3, "The third wave: " + siege.meter());
-        for (var g : rallied) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
-        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN, "The captain's stand: " + siege.phase());
-        var chief = dev.primordia.neoforge.civ.war.Sieges.forTestsChief(level, cityId).orElseThrow();
-        SiegeGameTests.timeUp(server, cityId);
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN && dev.primordia.neoforge.civ.war.Sieges.forTestsChief(level, cityId).orElse(null) == chief,
-                "A last stand that has begun goes on past the assault's time");
-        chief.invulnerableTime = 0;
-        chief.hurt(level.damageSources().playerAttack(p), 1000);
-        helper.assertTrue(chief.isAlive() && !chief.isDowned() && Math.abs(chief.getHealth() - chief.getMaxHealth() * 0.25) < 0.01, "The chief yields at a quarter");
-        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.BELL, "Then the bell");
-
-        // Hold the bell rope 5 seconds: Occupied, and what becomes of it is for the town to say.
+        // Beaten to the last of them: Occupied, and what becomes of it is for the town to say.
         long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
-        p.moveTo(centre.getX() + 1.5, centre.getY() + 1, centre.getZ() + 0.5);
-        for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty(), "The siege is won");
         var s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && s.bar(Bar.FORCE) == 100,
@@ -3297,41 +3270,19 @@ public final class TownGameTests {
         BlockPos banner = helper.absolutePos(new BlockPos(1, 1, 6));
         helper.setBlock(new BlockPos(1, 1, 6), dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get().defaultBlockState());
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared");
-        // The first wave is beaten; then everyone is out of the square, with a crewed catapult watching it.
+        // Some fall, and then nobody of the town is there any more.
         p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 0.5);
         for (int i = 0; i < 2; i++) SiegeGameTests.fight(server, cityId);
-        SiegeGameTests.down(p, cityId);
-        SiegeGameTests.fight(server, cityId);
-        p.moveTo(helper.absoluteVec(new Vec3(1, 1, 16))); // outside the 21 x 21 square
-        SiegeGameTests.down(p, cityId);
-        dev.primordia.neoforge.civ.war.Storm.forTestsCaptain(level, cityId).orElseThrow().getUp(1);
-        for (int i = 0; i < 35; i++) {
-            dev.primordia.neoforge.civ.war.Sieges.catapultWatching(server, cityId);
-            SiegeGameTests.fight(server, cityId);
-        }
-        var watched = dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).orElseThrow();
-        double won = watched.meter();
-        helper.assertTrue(won > 0.5, "Under a watching catapult nobody gets up: " + won);
-        dev.primordia.neoforge.civ.war.Sieges.forTestsExpireCatapult(cityId);
-        for (int i = 0; i < 30; i++) SiegeGameTests.fight(server, cityId);
-        helper.assertTrue(watched.meter() < won, "Without it half of them do, after half a minute: " + watched.meter());
-        dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, cityId, 0.6);
-        dev.primordia.neoforge.civ.war.Storm.forTestsTimeUp(server, cityId);
-        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         var siege = dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).orElseThrow();
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED && siege.meter() == 0,
-                "A failed assault keeps the camp and nothing of the square: " + siege.meter());
-        // A last stand nobody of the party is at ends with the assault like the rest.
+        var one = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId).getFirst();
+        one.invulnerableTime = 0;
+        one.hurt(level.damageSources().playerAttack(p), 100000);
         SiegeGameTests.fight(server, cityId);
-        p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 0.5);
-        for (int i = 0; i < 8 && siege.phase() != dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN; i++) {
-            SiegeGameTests.down(p, cityId);
-            SiegeGameTests.fight(server, cityId);
-        }
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.CAPTAIN, "The last stand: " + siege.phase());
+        helper.assertTrue(siege.fighting() && siege.meter() > 0, "One of them is beaten: " + siege.meter());
         p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 400.5);
-        SiegeGameTests.timeUp(server, cityId);
-        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED, "With nobody there it ends when the time is up: " + siege.phase());
+        for (int i = 0; i < 125 && siege.fighting(); i++) SiegeGameTests.fight(server, cityId);
+        helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.DECLARED && siege.meter() == 0,
+                "With nobody there it is called off, and the camp stands: " + siege.meter());
         helper.setBlock(new BlockPos(1, 1, 6), Blocks.AIR);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty(), "The banner down ends it");
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, false), "No declaring at night");
@@ -3476,7 +3427,7 @@ public final class TownGameTests {
                 c.ringLevel(), c.level(), c.citizens(), c.buildings(), c.stock(), 0, -1, c.wants(), c.speciality(), c.wantsDay(), c.lastDay(), c.met());
     }
 
-    /** Each trait defends its way: a Merchant hires guards and pays you to leave, a Devout city's second bell, a Martial sally. */
+    /** Each trait defends its way: a Merchant hires guards and pays you to leave, and a Devout city has a second bell. */
     @GameTest(template = "floor", batch = "town_siege_traits", timeoutTicks = 200)
     public static void citiesDefendByTheirTrait(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -3510,35 +3461,29 @@ public final class TownGameTests {
         int base = dev.primordia.core.civ.war.SiegeRules.defending(data.get(merchant).orElseThrow().guards(dev.primordia.neoforge.clock.WorldClock.day(server)), 0);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 2
                 && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth: " + (dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) - base) + " for what leaves " + data.get(merchant).orElseThrow().amount(W));
-        helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half meter");
-        for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half of them are beaten");
+        var bought = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant);
+        for (var g : bought.subList(0, (bought.size() + 1) / 2)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         SiegeGameTests.fight(server, merchant);
         long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "The pay-off is taken");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 800 && dev.primordia.neoforge.civ.war.Sieges.on(server, merchant).isEmpty()
                 && !data.existing(merchant, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false), "800 credits, the siege over, the city not won");
 
-        // A Devout city rings its second bell at three quarters: its downed guards rise.
+        // A Devout city rings its second bell once a third are beaten. It gives heart to those who stand; nobody gets up.
         UUID devout = besiege.apply(1, dev.primordia.core.civ.rival.RivalTrait.DEVOUT);
         var guards = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, devout);
-        for (int wave = 1; wave <= 2; wave++) {
-            helper.assertTrue(dev.primordia.neoforge.civ.war.Storm.forTestsWave(devout) == wave, "Wave " + wave);
-            SiegeGameTests.down(p, devout);
-            SiegeGameTests.fight(server, devout);
-        }
-        helper.assertTrue(guards.stream().noneMatch(dev.primordia.neoforge.entity.CreatureEntity::isDowned), "The second bell gets them up");
+        var beaten = guards.subList(0, (guards.size() + 2) / 3);
+        for (var g : beaten) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
+        SiegeGameTests.fight(server, devout);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Storm.forTestsSecondBell(devout) && beaten.stream().allMatch(dev.primordia.neoforge.entity.CreatureEntity::isDowned), "The second bell rings, and whoever is down stays down");
         dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, devout);
 
-        // A Martial city sallies for the banner: standing by it 5 seconds knocks it down.
+        // A Martial city keeps everybody on its walls: a sally is for the camp, before the assault.
         UUID martial = besiege.apply(2, dev.primordia.core.civ.rival.RivalTrait.MARTIAL);
-        var sally = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, martial).stream()
-                .filter(g -> g.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(banner)) < 40).limit(2).toList();
-        helper.assertTrue(!sally.isEmpty(), "A sally comes out");
-        sally.get(0).teleportTo(banner.getX() + 1.5, banner.getY(), banner.getZ() + 0.5);
-        for (int i = 0; i < 5 && dev.primordia.neoforge.civ.war.Sieges.on(server, martial).isPresent(); i++)
-            SiegeGameTests.fight(server, martial);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, martial).isEmpty(), "The banner is down and the siege over");
-        helper.assertTrue(!level.getBlockState(banner).is(dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get()), "No banner");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, martial).size() == SiegeGameTests.militiaToo(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(martial)), "Nobody is out for the banner");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, martial);
+        helper.setBlock(new BlockPos(1, 1, 6), Blocks.AIR);
 
         cleanUp(helper, tribe);
         helper.succeed();
@@ -5265,9 +5210,9 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    /** A siege night's progress is saved; the world closing stands the guards down, and the night goes on afterwards. */
+    /** The world closing calls an assault off: the guards stand down, who fell is written down, and the camp is there when it opens. */
     @GameTest(template = "floor", batch = "restart_siege", timeoutTicks = 200)
-    public static void aSiegeNightSurvivesARestart(GameTestHelper helper) {
+    public static void anAssaultEndsWithTheWorldClosing(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
@@ -5289,24 +5234,19 @@ public final class TownGameTests {
         for (int i = 0; i < 2; i++) SiegeGameTests.fight(server, cityId);
         var guards = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId);
         helper.assertTrue(!guards.isEmpty(), "The garrison stands");
-        for (var g : guards) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
-        // The rally: an assault's progress that must not happen twice.
+        guards.get(0).invulnerableTime = 0;
+        guards.get(0).hurt(level.damageSources().playerAttack(p), 1000);
         SiegeGameTests.fight(server, cityId);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsRallied(cityId), "Rallied");
-        var rallied = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId);
 
         dev.primordia.neoforge.civ.war.Sieges.stopping(server);
-        helper.assertTrue(rallied.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The guards stand down before the world is saved");
+        helper.assertTrue(guards.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The guards stand down before the world is saved");
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(cityId) == 0, "Tonight's live state is gone");
         WorldStoreGameTests.reload(server, dev.primordia.neoforge.civ.war.Sieges.Nights.KIND);
         dev.primordia.neoforge.civ.war.Sieges.restore(server);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsRallied(cityId), "The assault came back, rally done");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).filter(x -> !x.fighting() && x.meter() == 0).isPresent(), "The camp is there, and no assault");
         SiegeGameTests.fight(server, cityId);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Storm.forTestsWave(cityId) == 2 && dev.primordia.neoforge.civ.war.Storm.forTestsCaptain(level, cityId).isPresent(), "In the wave it was in, with a captain");
-        int again = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId).size();
-        helper.assertTrue(again > 0 && again == dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(cityId),
-                "The city raises its garrison again, with no second militia: " + again);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).map(x -> x.meter() >= 0.5).orElse(false), "The siege's meter is where it was");
+        SiegeGameTests.fight(server, cityId);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, cityId).size() > 0, "It can be stormed again");
         dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, cityId);
         dev.primordia.neoforge.civ.war.Sieges.stopping(server);
         cleanUp(helper, tribe);

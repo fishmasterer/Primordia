@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One rung of a siege ladder that leans on a city's wall, for whoever climbs it. It stands only while a siege keeps track of it: every few seconds
- * each rung asks {@link SiegeLadders}, and one that no assault knows any more takes itself away, so none is left in a
+ * each rung asks {@link SiegeLadders}, and one that no siege knows any more takes itself away, so none is left in a
  * city even after a crash. Its {@code FACING} looks away from the wall.
  */
 public class SiegeLadderBlock extends HorizontalDirectionalBlock implements dev.primordia.neoforge.claim.ClaimExempt {

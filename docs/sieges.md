@@ -2,7 +2,7 @@
 
 Winning a rival city by Force. The rules are in `core/civ/war/AssaultRules`, `CampWork`, `BlockadeRules` and `HeldRules`, with what every siege shares in `SiegeRules`,
 `GuardRules` and `EngineRules`, tested by `./gradlew civTests`. The world side is `neoforge/civ/war`: `Sieges` runs a siege, `Storm` the
-assault, `Blockade` what the camp does day by day, `SiegeCamp` the camp and its screen, `Stormers` your party in the assault, `CityTroops` the
+assault, `Assault` how it is fought out, `Blockade` what the camp does day by day, `SiegeCamp` the camp and its screen, `Stormers` your party in the assault, `CityTroops` the
 garrison, `HeldCities` a city you took, `SiegeLadders` the ladders. Game tests: `SiegeGameTests`. Numbers: `civ_tuning.json`, section `sieges`.
 
 This is a siege on a rival city no other town holds. Raids on your town and wars between towns (`docs/player-wars.md`) keep the older
@@ -12,14 +12,14 @@ rules: they are fought at night, a gate has a meter that fills with time, and th
 
 1. **Declare.** Plant a War Banner by day within 64 blocks of a gate.
 2. **Camp.** Build ladders and engines, and duel with the city's own. Then assault it at once, or first let hunger, your catapults and a beaten sally wear it down.
-3. **Assault.** The leader or a steward sounds it at the banner, day or night. It lasts 15 minutes.
+3. **Assault.** The leader or a steward sounds it at the banner, day or night. It has no time limit.
 4. **The wall.** Beat a gate down, climb over, ride a siege tower to the winch, or walk in through a breach.
-5. **The square.** Three waves hold it.
-6. **The chief.** It makes its last stand by the bell (`docs/rival-chiefs.md`). Beat it, hold the bell rope for 5 seconds, and the city joins as Occupied.
+5. **Beat its defenders.** Once every one of them is down or has run, the walls are yours. There is no square to hold.
+6. **The hall.** If enough of them ran, their governor leads them in a last fight there. Win it and the city joins as Occupied.
 7. **What becomes of it.** See "When you win".
 
-If time runs out the siege goes back to camp. Nothing of the square is kept, but whoever fell is missing next time, and the damage to walls and gates stays. Once
-the chief is out, the assault goes on for 5 minutes more while one of you stays in the city. If the banner is broken the siege is over.
+If the assault fails the siege goes back to camp. Whoever fell is missing next time, and the damage to walls and gates stays. The camp gathers for 2 minutes before
+the next one. If the banner is broken the siege is over.
 
 ## The camp
 
@@ -75,11 +75,46 @@ A sally is fought at the banner. If it breaks the banner the siege is over. Beat
 ## The assault
 
 The defenders are the city's real troops: every one who goes down is one the garrison no longer has. Each dies by the chance of its tier (`docs/knock-outs.md`), and the rest are hurt for a day.
-Citizens and militia never die. Your party comes with you: 40 troops at a time, others taking the place of whoever falls. Who falls of yours is
+Citizens and militia never die. Your party comes with you. Who falls of yours is
 settled as on a battlefield, and a player counts as 6 troops in what the screen promises.
 
 What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
 city's allies after 4 minutes, and the war wagon.
+
+### How it ends
+
+The rules are in `core/civ/war/AssaultEnd`, as in Bannerlord. Nobody holds a square, rings a bell or runs out of time.
+
+| What happens | The assault |
+| --- | --- |
+| Every defender is down or has run, and few ran | is won: the city is yours |
+| The same, and a tenth of the garrison ran (at least 4, at most 20) | goes on in the hall |
+| You have no troops left, and no player of the town is there for 30 seconds | is lost |
+| No player of the town is in the city or the camp for 2 minutes, or nobody falls on either side for 5 | is called off |
+| The leader, a steward or the Marshal uses the War Banner twice within 10 seconds | is called off, once your troops have got away or after 20 seconds |
+
+- **The hall.** 10 seconds after the walls are won up to 11 of you go in: players and companions first, then the best of your troops. Against you stand those who ran, up to 16
+  with the governor, up to 12 of them shooting. The governor yields when beaten. Beat all of them and the city is yours. With all of you down, or no blow for a minute, the assault is lost.
+  It is fought in the great hall of a city's keep or a castle (`civ/war/HallSpots`), and on the ground before the Hall of a place that has none.
+- **Nobody is left out.** A defender who has struck nobody for a minute while you are inside goes to look for you. One who can't get to you gives up their place and counts as having run.
+- **A Devout city** rings its second bell once a third of its defenders are gone: all who stand take heart. A **Merchant city** offers to pay you off at half.
+- The bar at the top says how many on each side still fight, those who wait counted.
+- All of this is for the time it is fought. If the world closes during an assault, it is called off.
+
+### Courage
+
+`core/battle/Nerves`: everyone on both sides feels fear for themselves, by the sums of a battlefield (`docs/battlefields.md`). A fall takes heart from a few comrades and gives
+some to a few foes, those at the same way in first, and trained soldiers feel it less. What is lost weighs 1.5 times as much as on a field, since few see any one fall. One whose
+courage is gone runs for good: a defender to the hall, one of yours to the camp. A runner can still be cut down. A garrison comes with a morale of 50, less 10 for each day without food, and half of the difference counts.
+
+Worked out, not playtested:
+
+| Yours against theirs | Of theirs, how many run | The first of them runs |
+| --- | --- | --- |
+| 12 against 30 | 1 | with 79% gone |
+| 60 against 40 | 6 | |
+| 60 against 90 | 18 | with 43% gone |
+| 200 against 170 | 15 | |
 
 ### Sending your troops in
 
@@ -106,12 +141,10 @@ the player, and the captains who go along, storm the city while their leader sta
 
 ### Reserves
 
-A garrison can have up to 200 troops. 60 of them stand in the world at once (`GuardRules.AT_ONCE`): 20 on the wall, 20 at the ways in and 20 in the
-square. The others wait as numbers. Every 5 seconds up to 6 step in for whoever fell on the same line, the best trained first, and the fallen are carried off:
-they are out of this assault and count with the dead and the hurt after it. From the second wave on, those who still wait are shared between the last two waves.
-A wave is beaten once nobody of it stands and nobody waits for it. The militia is 20 at the most.
-
-Timed on a machine with no screen, 40 of yours against 60 of theirs with 90 waiting took about 8 ms of the 50 the server has for each step of the game.
+Up to 100 bodies fight at once, both sides together (`AssaultEnd.places`). They are shared by how many each side has, and neither gets more than 75; places one side can't fill go
+to the other. The rest wait as numbers. Every 10 seconds a sixth of those who wait, at least one, step in where there is room, the best trained first. Yours come from the camp's side
+of the wall, theirs from inside to the lines that are short. The fallen are carried off: they are out of this assault and count with the dead and the hurt after it. The militia is 20 at the most, and none
+of it goes to the hall.
 
 ### How both sides fight
 
@@ -123,12 +156,12 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 - A party that begins with more than 25 takes up to three ways in, the best first, in equal groups. A smaller one takes the best. Where the wall is broken nobody climbs a ladder.
 - They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
 - On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
-- They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. They run for the banner and are a party again after 12 seconds. You can go on without them, or come within 12 blocks of the banner and lead them in again, when it is weighed afresh. The bar says so (ours: in Bannerlord they are gone). While no player of the town is in the city's area they hold where they are and nothing is weighed.
+- With nobody to lead them for a minute they may give up as a whole. They do when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. While a player of the town is there they never do: each runs only when their own courage is gone.
 
 **The defenders**
 
 - The gates' guards go to the ways you use. 4 are set aside for each that is quiet, and the rest go by worth. When a way has too many by more than a fifth of all of them, and another too few, one moves every 5 seconds.
-- An open way with 8 or more of you on that side, 4 of them right there, and fewer than 4 guards is lost, until 4 guards stand there again. They take back one at a time, the nearest to a way they still hold: they gather there for up to 10 seconds, then go together. With 8 of you inside they stop taking ways back and stay at their posts.
+- An open way with 8 or more of you on that side, 4 of them right there, and fewer than 4 guards is lost, until 4 guards stand there again. They take back one at a time, the nearest to a way they still hold: they gather there for up to 10 seconds, then go together. With 8 of you inside they stop taking ways back, and the largest group at a quiet way in comes down on you.
 - Guards on the wall come down for good when those on foot are under a third of both, or when a way within 16 blocks of them is lost.
 - At a way in they stand in lines across it, each with room for their size, and only where they can walk to. When one falls, the nearest from behind steps up (`GuardLines`).
 - A gate that was opened at its winch is shut again by a guard who stands there for 10 seconds with none of you within 8 blocks.
@@ -136,7 +169,7 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 **Alike on both sides**
 
 - A garrison's soldier has a soldier's health (`Armies.ownHealth`), as your troops have. It had a wild creature's before, more than twice that. Captains and chiefs still have more.
-- Both sides' blows do 1.4 times their own (`GuardRules.SIEGE_BLOW`), both go round behind a foe who is held by a comrade, both hit every foe in a wide blow, and neither runs off hurt.
+- Both sides' blows do 1.4 times their own (`GuardRules.SIEGE_BLOW`), both go round behind a foe who is held by a comrade, both hit every foe in a wide blow, and neither runs off for being hurt, only for want of courage.
 - Your troops spread out over the defenders instead of all going for the nearest.
 - In a test of 2 minutes with the same species on both sides, 40 of a party of 170 against 60 of a garrison of 190, each side did about as much harm as the other.
 
@@ -158,7 +191,7 @@ and they are whole again for each assault.
 
 Your troops bring them up themselves. As soon as the assault begins up to 4 of them fetch a ladder from the camp, carry it to a bare stretch of
 the wall on the side where their leader is, at least 6 blocks from the next one, and swing it up in 2.5 seconds (`LadderCrews`). They keep one
-at the wall, and one more for every 8 of them, up to 4. Fewer than 2 can't carry one, and whoever is let go drops it with the rest of them.
+at the wall, and one more for every 8 of them, up to 4. A party of 25 or fewer goes in by one way only, so it raises none while a gate or a breach is open to it. Fewer than 2 can't carry one, and whoever is let go drops it with the rest of them.
 
 You can raise one too: use a ladder on the outer face of the wall, away from gates and towers. It goes up only through air. Where it can't,
 it says why and shows the nearest places where it can. The land is the city's, but its claim and the siege's lock let ladders be.
@@ -171,19 +204,10 @@ players are thrown off. It lies there until your troops raise it again, or someb
 to take it down. Companions climb one once their owner is on the wall or over it.
 
 What one climbs are blocks that aren't seen, along the ladder. They are kept with the siege and taken away when the ladder falls, when the
-assault or the siege ends, and when the world closes. A rung that no siege knows takes itself away within 3 seconds of its chunk ticking.
+siege ends, and when the world closes. A ladder that stands when an assault is over still does in the next one. A rung that no siege knows takes itself away within 3 seconds of its chunk ticking.
 
-### The square
+### How a defender fights
 
-| Wave | Who | The siege's meter |
-| --- | --- | --- |
-| 1 | the guards posted in the square, a third of the garrison | 0 to 50% |
-| 2 | those left from the wall and the gates, and the militia, under a captain | 50 to 75% |
-| 3 | everyone left, and those who have not got up once yet, under another captain | 75 to 100% |
-
-- The meter is the share of the waves beaten. A Merchant city offers to pay you off at half, and a Devout city rings its second bell at 75%.
-- A **captain** has half as much health again, a gold name and a glow. A large body's blows count 1.5 times on one.
-- Leave the square for 30 seconds and half of the wave's beaten get up. A crewed war vehicle there, or a catapult that sees it, prevents that.
 - Up close a defender fights as a wild creature does. It winds up every blow, uses the moves its parts give it, and only two at a time
   strike at one of you while the rest circle or go round behind. It gets out of the way of a companion's signature move, or braces for
   it, at most once in 8 seconds. Guards with a post stay at it: they never charge, lunge or pounce away.
@@ -276,7 +300,7 @@ Not built: lords who gather for one siege on purpose, and a part for players in 
 
 ## Where the numbers come from
 
-Spore's cities are taken by vehicles alone, and have no gates, ladders or waves. The siege follows Mount & Blade II: Bannerlord, by its source
+Spore's cities are taken by vehicles alone, and have no gates or ladders. The siege follows Mount & Blade II: Bannerlord, by its source
 (`bannerlord-rules/2-garrisons-and-sieges.md` in the project's files). None of it has been playtested.
 
 **Taken as they are:** when a garrison comes out and that all of it does, how often it looks, a tenth a day lost to hunger and gates that stay shut, camp first and one engine at a time, the square root
@@ -292,9 +316,9 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 | Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are at most 200, and one that is beaten has to come back |
 | Several breaches, one for each section of wall | one | a city block has one plain stretch a side of each gate, and what falls has to be put back |
 | A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 8, 4 and 4 | 40 of yours are out at a time |
-| Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the square's guards are the waves |
-| Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds the three waves and the chief |
-| With enemies inside, the strongest free group hunts them | the guards of the square do, as the waves | they are there for it |
+| Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the guards inside are for those who get in |
+| Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds somebody there |
+| With enemies inside, the strongest free group hunts them | the guards inside do, and once 8 are in the largest group at a quiet way does too | nothing is held back for later |
 | Beaten attackers end the assault | the players may go on | a player decides that |
 | A destroyed engine costs its side 2 men | its crew mends it in a minute between assaults | a siege here is short, and the engines are part of how a city looks |
 
@@ -304,7 +328,7 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`. v4 adds `Breach` (its gate, its middle and every block that stood there) and,
 beside the sieges, `Worn`: what a city's walls lacked as its last siege ended, and the day. `SallyDay` is gone.
 `primordia_lord_sieges` (`SaveFormats.LORD_SIEGES` v1) keeps the camps of rival lords: `City`, `By`, `Plan`, `Built`, `Work`, `Stood`, `Walls`.
-A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes on as an assault with 15 minutes left.
+A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes back to its camp.
 
 ## Not built yet
 

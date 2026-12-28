@@ -59,7 +59,7 @@ import javax.annotation.Nullable;
  * during an assault. It is swung up from the ground and leans on the wall's edge ({@link LadderLean}). A guard on the wall by its top pushes it
  * off unless somebody stops them: it tips over with whoever is on it, and lies there until somebody raises it again. What is seen is a
  * {@link SiegeLadderEntity}. What one climbs are blocks along it, put only where there was air. Each ladder that stands is kept with its siege
- * and taken down when the assault or the siege ends, and before the world is saved for closing.
+ * and taken down when the siege ends, and before the world is saved for closing.
  */
 public final class SiegeLadders {
     private SiegeLadders() {}
@@ -650,11 +650,11 @@ public final class SiegeLadders {
         LOOSE.get().remove(s.city);
     }
 
-    /** Whether a rung belongs to a ladder of an assault going on now. */
+    /** Whether a rung belongs to a ladder of a siege. They stay up from one assault to the next. */
     static boolean known(ServerLevel level, BlockPos at) {
         String dim = level.dimension().location().toString();
         for (Sieges.Siege s : Sieges.Data.get(level.getServer()).all())
-            if (s.fighting() && s.dim.equals(dim)) for (Ladder l : s.ladders) if (l.has(at)) return true;
+            if (s.dim.equals(dim)) for (Ladder l : s.ladders) if (l.has(at)) return true;
         return false;
     }
 
