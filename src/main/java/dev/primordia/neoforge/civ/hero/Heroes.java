@@ -181,6 +181,7 @@ public final class Heroes {
             Captains.look(p.server, h);
             HeroFights.look(p, h);
             Governance.look(p.server, h);
+            Helpers.look(p, h);
             CaravanLeaders.look(p.server, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
                 WALKED.get().remove(h.id());

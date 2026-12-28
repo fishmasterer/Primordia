@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /** Client → server: what a player chose on a colosseum's screen. {@code bet} is what they put on themselves for the round. */
 public record ColosseumActionPayload(UUID city, int action, int bet) implements CustomPacketPayload {
-    public static final int FIGHT = 0, PRACTICE = 1, GIVE_UP = 2;
+    public static final int FIGHT = 0, PRACTICE = 1, GIVE_UP = 2, WATCH = 3;
     public static final Type<ColosseumActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "colosseum_action"));
     public static final StreamCodec<ByteBuf, ColosseumActionPayload> STREAM_CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, ColosseumActionPayload::city,
             ByteBufCodecs.VAR_INT, ColosseumActionPayload::action, ByteBufCodecs.VAR_INT, ColosseumActionPayload::bet, ColosseumActionPayload::new);

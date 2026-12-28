@@ -296,6 +296,18 @@ public final class FieldTests {
         }
         check(over, "the look across never goes through a hill");
         check(on && last > 44, "and goes one way, to where the enemy stands, looking ahead: " + last);
+        // Rough ground with a tree here and there: at 60 frames a second no frame may jerk the view.
+        java.util.Random luck = new java.util.Random(4);
+        double[] rough = new double[33];
+        for (int i = 0; i < rough.length; i++) rough[i] = 70 + 4 * Math.sin(i * 0.25) + (luck.nextInt(4) == 0 ? 6 : 0);
+        FieldSweep r = new FieldSweep(new double[]{0, -90}, new double[]{0, 70}, rough);
+        double jerk = 0, nod = 0;
+        for (double t = 0.1; t < FieldSweep.ACROSS - 0.1; t += 1 / 60.0) {
+            View a = r.view(t - 1 / 60.0), b = r.view(t), c = r.view(t + 1 / 60.0);
+            jerk = Math.max(jerk, Math.abs(a.y() - 2 * b.y() + c.y()) * 3600);
+            nod = Math.max(nod, Math.abs(c.pitch() - a.pitch()) * 30);
+        }
+        check(jerk < 20 && nod < 8, "it rises and sinks evenly over rough ground: " + jerk + " blocks a second faster each second, " + nod + " degrees a second");
         View end = s.view(FieldSweep.ACROSS + 0.01);
         check(end.own() == 1 && Math.abs(end.yaw()) < 1e-6 && Math.abs(end.pitch()) < 1e-6 && end.black() > 0.9 && s.view(FieldSweep.LENGTH).black() < 1e-6, "then the leader looks out of their own eyes at the enemy");
     }

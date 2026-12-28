@@ -29,6 +29,7 @@ The captain is the city's first soldier at work and the priest its first shrine 
   and a lean of +10. Whoever gets a message thinks 3 better of the town. There is no penalty for leaving one.
 - An ask of the governor's done (`docs/city-missions.md`) gives the governor a lean of +10 too, and a candle one of +2 with the priest.
 - Everybody in the city says who has a job for the town. Numbers: `pay_voice`, `voice_lean` and `voice_letter` in the `missions` part of `civ_tuning.json`.
+- What is really wrong in the city comes before any of these favours: `docs/city-troubles.md`.
 - Kept in the standing's progress under `voices` and `voice_jobs`, so the save format is unchanged.
 
 **Not as in Bannerlord:** its notables also own workshops and caravans, hold power over each other, and can be sent a companion to do their job. A failed
@@ -73,6 +74,17 @@ buttons: `neoforge/civ/rival/CityJailDesk`.
 - **Captives** you bring are bought as the governor buys them (`docs/captives.md`).
 
 **Not as in Bannerlord:** nobody breaks out or bribes a guard. Lords aren't held yet.
+
+## Lords in the Hall
+
+A lord who isn't on the road is in a Hall (`neoforge/civ/rival/HallLords`), at the back of the room, day and night: their own city's while they rest at home, and
+any of their ruler's while they are inside for food, for troops or to be safe. At most three in one Hall. A ruler at home stands by the bell of the capital instead, a leader in
+hiding is nowhere, and nobody is there in a siege. They look as they do at the head of their troops.
+
+- They say what keeps them, bargain and buy captives, as on the road (`docs/roaming-parties.md`). A city on its own has a lord who speaks of war and peace.
+- **Where are the other lords?** They tell where each lord of the same ruler is and what they are about. Not to a town at war with them, nor to one they can't stand (-50 or less).
+- Anybody at work who is asked the way names the lords who are in.
+- Where they stand is found on the Hall's own floor (`core/civ/HallSeats`), so any Hall will do.
 
 ## The rest
 

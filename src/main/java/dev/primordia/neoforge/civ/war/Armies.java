@@ -480,11 +480,11 @@ public final class Armies {
             return street;
         }
 
-        /** One of each stack walks behind it, those who are better first. In a city or a town nobody does: it is crowded enough. */
+        /** One of each stack walks behind it, those who are better first. In a city or a town nobody does: it is crowded enough. Nor while they fight in a camp, each for themselves. */
         void fall(MinecraftServer server, ServerLevel level, Party p) {
             long day = Garrisons.day(server, p.town());
             int colour = TownSavedData.get(server).get(p.town()).map(t -> Garrisons.colour(server, t)).orElse(0);
-            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(built(server, p, column.isEmpty() ? 0 : -LEAVE) ? 0 : COLUMN).toList());
+            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(dev.primordia.neoforge.tribe.CampFight.fights(p.id()) || built(server, p, column.isEmpty() ? 0 : -LEAVE) ? 0 : COLUMN).toList());
             for (Walker w : List.copyOf(column)) {
                 if (!w.creature().isRemoved() && want.removeIf(s -> Roster.alike(s, w.as()))) continue;
                 column.remove(w);

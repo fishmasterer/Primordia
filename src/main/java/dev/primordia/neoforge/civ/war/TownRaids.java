@@ -511,11 +511,11 @@ public final class TownRaids {
                 loaded = level.isLoaded(new BlockPos(x, 0, z));
             }
             if (!loaded) continue;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos at = dev.primordia.neoforge.civ.road.Grounds.ground(level, x, z);
             CreatureEntity e = Primordia.CREATURE.get().create(level);
             if (e == null) continue;
             e.setGenome(body.get());
-            e.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360, 0);
             e.setGroupOwner(Owner.settlement(c.id()));
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);

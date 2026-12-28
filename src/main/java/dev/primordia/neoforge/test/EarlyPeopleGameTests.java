@@ -128,6 +128,56 @@ public final class EarlyPeopleGameTests {
         });
     }
 
+    /** Whoever a camp shows stands on the ground among its huts, and one who got onto a hut comes down (0.43.0 playtest: "why their chief on the roof"). */
+    @GameTest(template = "floor", batch = "early_roofs", timeoutTicks = 400)
+    public static void aCampsPeopleStandOnTheGround(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        clear(server);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(300, 0, 0);
+        for (int cx = at.getX() - 64 >> 4; cx <= at.getX() + 64 >> 4; cx++) for (int cz = at.getZ() - 64 >> 4; cz <= at.getZ() + 64 >> 4; cz++) level.setChunkForced(cx, cz, true);
+        Runnable away = () -> {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-40, 0, -40), at.offset(40, 30, 40))) if (!level.getBlockState(p).isAir()) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (int cx = at.getX() - 64 >> 4; cx <= at.getX() + 64 >> 4; cx++) for (int cz = at.getZ() - 64 >> 4; cz <= at.getZ() + 64 >> 4; cz++) level.setChunkForced(cx, cz, false);
+            clear(server);
+        };
+        CreatureEntity[] up = {null};
+        var p = TestPlayers.mock(helper); // or the camp is put away
+        p.setNoGravity(true);
+        p.moveTo(at.getX() + 20, at.getY(), at.getZ());
+        helper.runAfterDelay(40, () -> {
+            RivalTribe r = EarlyPeoples.forTests(level, at, 6);
+            r = r.placedAt(dev.primordia.neoforge.tribe.RivalCampBuilder.build(level, r, at.getX(), at.getZ()).getY());
+            RivalSavedData.get(server).put(r);
+            int floor = r.camp().y(), high = 0;
+            BlockPos hut = null;
+            for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+                BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.offset(x, 0, z));
+                if (top.getY() <= floor + 3) continue;
+                high++;
+                hut = top;
+            }
+            System.out.println("Camp: " + high + " of 121 spots are on a hut");
+            helper.assertTrue(hut != null, "It has huts by its Totem");
+            for (int i = 0; i < 25; i++) {
+                RivalCamps.forTestsHide(server, r.id());
+                RivalCamps.forTestsShow(server, r);
+                for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(at).inflate(48), c -> c.isAlive() && RivalCamps.rivalOf(c).isPresent()))
+                    helper.assertTrue(c.getY() <= floor + 3, "Nobody is put on a hut: " + c.position().subtract(Vec3.atLowerCornerOf(at)) + ", " + level.getBlockState(c.blockPosition().below()));
+            }
+            up[0] = RivalCamps.chief(server, r.id());
+            helper.assertTrue(up[0] != null, "Its chief is there");
+            up[0].moveTo(Vec3.atBottomCenterOf(hut));
+        });
+        helper.runAfterDelay(260, () -> {
+            boolean down = up[0].isAlive() && up[0].getY() <= at.getY() + 4;
+            Vec3 where = up[0].position().subtract(Vec3.atLowerCornerOf(at));
+            away.run();
+            helper.assertTrue(down, "The chief came down: " + where);
+            helper.succeed();
+        });
+    }
+
     /** It lets go of whoever is far from the camp, and calls it even. */
     @GameTest(template = "floor", batch = "early_chase")
     public static void aFreeCampChasesNobodyFar(GameTestHelper helper) {

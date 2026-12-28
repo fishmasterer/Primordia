@@ -47,6 +47,7 @@ public final class ColosseumScreen extends Screen {
         boolean entered = is.standing().entered();
         addRenderableWidget(Hide.plaque(tr(contest == null ? "practise" : entered ? "fight" : "enter"), () -> act(contest == null ? ColosseumActionPayload.PRACTICE : ColosseumActionPayload.FIGHT)).at(x, y + 4).wide(BUTTON).tall(22));
         addRenderableWidget(Hide.button(tr(entered ? "give_up" : "not_now"), entered ? () -> act(ColosseumActionPayload.GIVE_UP) : this::onClose).at(x, y + 29).wide(BUTTON));
+        if (is.watch()) addRenderableWidget(Hide.button(tr("watch"), () -> act(ColosseumActionPayload.WATCH)).at(x, f.y() + 6).wide(BUTTON));
         if (contest == null) return;
         var less = Hide.button("-", () -> bet(-ColosseumRules.BET_STEP)).at(f.x() + 14, y + 4).wide(20);
         var more = Hide.button("+", () -> bet(ColosseumRules.BET_STEP)).at(f.x() + 14 + 22 + BET, y + 4).wide(20);
@@ -85,7 +86,7 @@ public final class ColosseumScreen extends Screen {
         if (body != null && contest != null) drawing.frame(g, body);
         renderBackground(g, mx, my, pt);
         Hide.patch(g, f.x(), f.y(), f.w(), f.h());
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), f.w() - 28)), f.x() + 14, f.y() + 10, Hide.CREAM, true);
+        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), f.w() - 28 - (is.watch() ? BUTTON : 0))), f.x() + 14, f.y() + 10, Hide.CREAM, true);
         if (contest == null) quiet(g);
         else {
             int left = f.w() * 2 / 5, x = f.x() + left + 6, right = f.right() - 12, bottom = f.bottom() - FOOT - 8;
