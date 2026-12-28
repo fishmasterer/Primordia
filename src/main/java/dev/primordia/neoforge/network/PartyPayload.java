@@ -149,7 +149,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         Captives held = captives(t, "Held"), jail = captives(t, "Jail");
         String buyer = b.readUtf();
         String state = b.readUtf();
-        int[] n = new int[17];
+        int[] n = new int[18];
         for (int i = 0; i < n.length; i++) n[i] = b.readInt();
         Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14], n[15], n[16], n[17]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
