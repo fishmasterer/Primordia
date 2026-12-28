@@ -949,12 +949,15 @@ public final class CivTests {
         throw new Refused(why + ". Try Start as a new player");
     }
 
-    /** Has a capital trade with the nearest other civilization, and meets cities until there is one it could fight. That civilization's, or empty if it can offer nothing. */
+    /**
+     * Has a capital trade with the farthest city of another civilization, and meets cities until there is one it could fight: never the one
+     * it trades with, so that isn't one of the few in its reach. The city it trades with, or empty if it can offer nothing.
+     */
     private static Optional<RivalCity> dealings(ServerPlayer p, Town t, RivalCity c, List<RivalCity> free) {
         MinecraftServer server = p.server;
         // A city that is a whole civilization by itself isn't together with anyone, itself included.
         List<RivalCity> others = free.stream().filter(x -> !x.id().equals(c.id()) && !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
-        Optional<RivalCity> enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst();
+        Optional<RivalCity> enemy = others.reversed().stream().flatMap(x -> built(server, t, x, x.size()).stream()).findFirst();
         if (enemy.isEmpty()) return enemy;
         relation(server, t, c, 40);
         meet(server, t, c);

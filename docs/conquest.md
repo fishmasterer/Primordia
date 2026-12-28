@@ -59,7 +59,7 @@ to 0.14 ms on average, with its longest at 12 to 19 ms on most days.
 | One another town conquered, nobody of it on | Nobody, until it has been away for 7 real days |
 
 Lords keep to the same (`Conquest.sheltered`): an empire's lords never go for a place of a Civilization stage, nor its lords for one of the
-conquest. The last two rows wait for Sky's choice; this is what was recommended.
+conquest. The last two rows are Sky's choice (27 December).
 
 A town in it is raided and besieged itself as any town at war is (`docs/held-towns.md`): only while its people are on, and it always comes back. A
 town outside is never at war with an empire, so none comes.
