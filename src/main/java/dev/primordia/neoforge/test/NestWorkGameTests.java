@@ -734,8 +734,8 @@ public final class NestWorkGameTests {
         ServerPlayer p = owner;
         CreatureEntity c = resident(helper, nest, p, JobCatalogue.SCOUT);
         BlockPos fossil = nest.getBlockPos().offset(40, 0, 0);
-        // A boss a failed arena test left in the air above would be the better lead; nothing on the ground is touched.
-        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c && e.getY() > nest.getBlockPos().getY() + 60)
+        // A boss or a wild creature another test left about would be the better lead. This one is a batch of its own, so whoever is wild here is a leftover.
+        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(96, 128, 96), e -> e != c && (!e.isTame() || e.getY() > nest.getBlockPos().getY() + 60))
                 .forEach(net.minecraft.world.entity.Entity::discard);
         // And so would a fossil one left in a nearer arena.
         for (BlockPos b : BlockPos.betweenClosed(nest.getBlockPos().offset(-64, -2, -64), nest.getBlockPos().offset(64, 6, 64)))

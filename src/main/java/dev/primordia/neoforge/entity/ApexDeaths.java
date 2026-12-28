@@ -11,8 +11,13 @@ final class ApexDeaths {
 
     static void sound(CreatureEntity boss, String body, int tick) {
         if (tick == DeathMotion.lands(body, true)) say(boss, PrimordiaSounds.STOMP.get(), 1.6f, 0.45f);
-        if (!"mire".equals(body)) return;
-        switch (tick) {
+        if ("mantis".equals(body)) switch (tick) {
+            case 36 -> say(boss, PrimordiaSounds.APEX_MANTIS_SCYTHE.get(), 2, 0.7f); // both of them into the ground
+            case 55 -> say(boss, PrimordiaSounds.APEX_MANTIS_SCYTHE.get(), 1.2f, 1.3f); // one of them out again
+            default -> {}
+        }
+        if ("bellow".equals(body) && tick == 36) say(boss, PrimordiaSounds.APEX_BELLOW_ROAR.get(), 1.6f, 0.7f); // the one that breaks
+        if ("mire".equals(body)) switch (tick) {
             case 26 -> say(boss, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.2f, 0.5f);
             case 48 -> say(boss, SoundEvents.FROG_LONG_JUMP, 2, 0.35f);
             case 55 -> say(boss, SoundEvents.FROG_LONG_JUMP, 1, 0.3f);
