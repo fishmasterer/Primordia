@@ -141,3 +141,16 @@ All of a body shows over the ground, whatever its shape (Sky, 27 Dec 2026: "half
 lowest point of its spine, and keeps it there while it breathes, slithers or lies low. Heads, tails and parts are bigger than the spine knows of, so
 `CreatureLook.lift` measures the drawn boxes at rest and says how much higher the body has to be. Whoever draws a creature passes it to `CreatureRig.pose`,
 so new art needs nothing done for it. In the editor's sea a body with no legs hangs a little over the sand. `GroundedBodyTests` tries hundreds of designs.
+
+## Out of walls and ledges
+
+A body beside a wall or a ledge is drawn a little off its place, so that it isn't inside the blocks (Sky, 28 Dec 2026: "why he clipping through
+the ground?"). The game's hitboxes are square and slim, and a long body's head, tail and legs reach out of them. Hitboxes stay as they are: a box as
+long as the body would get stuck in every gap. `core/anim/KeepClear` takes the design's outline as it is drawn at rest and picks the shortest way that
+leaves the least of it in blocks, never further than the body reaches past its hitbox (1 block at most, times its scale), never through a wall and never
+out over a cliff. `client/ClearOfWalls` asks it for creatures within 40 blocks, every 3 ticks while they move and every 10 while they stand, and the body
+glides there. Its feet, shadow and light go with it. Only the picture moves: ways, blows and clicks go by the hitbox.
+
+Left out: anyone ridden or riding, gliding, hanging, burrowed or on a battlefield, and players' own bodies. One that goes down stays where it was drawn. A foot that
+is inside a wall all the same stays level with the others (`LevelGround`). `KeepClearTests` stands wild species in every direction by a wall, a ledge, in a corner and on a
+hillside; `KeepClearPreview` draws them before and after.

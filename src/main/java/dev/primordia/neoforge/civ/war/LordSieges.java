@@ -282,7 +282,7 @@ public final class LordSieges {
         int rams = camp.count(CampWork.RAM), towers = camp.count(CampWork.TOWER), wall = wall(server, c);
         double advantage = LordSiegeRules.advantage(wall, camp.walls() >= 1 || wall == 0, rams, towers, camp.count(CampWork.CATAPULT));
         double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, rams > 0, towers > 0);
-        if (luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
+        if (HELD.get().contains(c.id()) || luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
         int militia = GuardRules.militia(home.size());
         Storm begins = new Storm(LordSiegeRules.ratio(many, own / Math.max(1, many), home.size() + militia, inside / Math.max(1, home.size() + militia)), many, home.size(), militia, advantage, new java.util.HashMap<>());
         STORMS.get().put(c.id(), begins);
@@ -391,7 +391,7 @@ public final class LordSieges {
         MinecraftServer server = w.server;
         RivalCityData data = RivalCityData.get(server);
         RealmWars.count(server, c.id(), by.id(), 0, 1, 0);
-        HeldRules.Spoils how = LordSiegeRules.spoils(c.species().equals(by.species()), 0, server.overworld().getRandom().nextDouble());
+        HeldRules.Spoils how = LordSiegeRules.spoils(c.species().equals(by.species()), dev.primordia.core.civ.roam.TargetRules.mercy(by.trait()), server.overworld().getRandom().nextDouble());
         for (Resource r : Resource.values()) {
             long n = RivalCities.takeStock(server, c.id(), r, how.of(c.amount(r)));
             if (n > 0) RivalCities.payStock(server, by.id(), r, n);
@@ -509,6 +509,18 @@ public final class LordSieges {
         LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));
     }
 
+    /** Cities that are not stormed before a test says so: the chance of it is there from the first engine on. */
+    private static final ServerScoped<Set<UUID>> HELD = ServerScoped.of(HashSet::new); // memory-only: for tests
+
+    public static boolean forTestsStorms(UUID city) {
+        return STORMS.get().containsKey(city);
+    }
+
+    public static void forTestsHold(UUID city, boolean hold) {
+        if (hold) HELD.get().add(city);
+        else HELD.get().remove(city);
+    }
+
     public static void forTestsCamp(MinecraftServer server, Camp camp) {
         STORMS.get().remove(camp.city());
         LIFTED.get().keySet().removeIf(l -> l.city().equals(camp.city()));
@@ -517,6 +529,7 @@ public final class LordSieges {
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
         STORMS.get().keySet().removeAll(cities);
+        HELD.get().removeAll(cities);
         LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));
         Data.get(server).update(l -> l.stream().filter(c -> !cities.contains(c.city()) && !cities.contains(c.by())).toList());
     }

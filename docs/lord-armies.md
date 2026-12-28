@@ -69,7 +69,8 @@ Its lords then think for themselves again at once. The towns that know its side 
 - With 3 lords or more, one stays behind while an enemy lord is making for a city of theirs.
 - "48 idle hours" is left out: an army here has nothing idle it may do.
 - An army goes at its leader's pace. Theirs moves as one big party, slower than its leader alone.
-- An army is not noticed from further off than a single lord, and a called lord on the way runs from a stronger enemy as any lord.
+- An army on the march is noticed, and run from, from further off than a single lord: a quarter more for each lord who has joined, up to twice as far, 144 blocks (`PartyWits.looms`). Only another army doesn't mind one sooner than it minds a lord.
+  It marches past anybody of less than half its strength, robbers too, unless they are about to raid or besiege somebody. A called lord on the way runs from a stronger enemy as any lord.
 
 ## Trying it
 
