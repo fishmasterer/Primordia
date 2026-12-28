@@ -9,7 +9,9 @@ import java.util.List;
  */
 final class ColosseumBowl {
     /** The sand reaches this far from the middle, along x and along z. */
-    static final double LONG = 28.5, SHORT = 22.5;
+    static final double LONG = 42.5, SHORT = 34.5;
+    /** A colosseum and the land round it reach this far from the middle, along x and along z. */
+    static final int HALF = 104;
     /** Half the width of a gate, and how high it is. */
     static final int GATE = 3, GATE_HEIGHT = 7;
     /** Half the width of the ruler's box. */
@@ -19,10 +21,35 @@ final class ColosseumBowl {
     final List<ColosseumPlan.Seat> seats = new ArrayList<>();
     ColosseumPlan.Seat throne;
 
+    /** How the sand rises and falls. It runs out flat to the wall and the gates, whatever this says. */
+    ArenaCanvas.Lie rise = (x, z) -> 0;
+
+    /** The height somebody's feet are at on the sand here, on the bare ground. */
+    int floor(int x, int z) {
+        double edge = (1 - Math.hypot(x / LONG, z / SHORT)) * SHORT, gate = Math.hypot(Math.max(0, Math.abs(z) - 6), LONG - Math.abs(x)) - 3;
+        double k = Math.clamp(Math.min(edge / 9, gate / 10), 0, 1);
+        return (int) Math.round(rise.at(x, z) * k * k * (3 - 2 * k));
+    }
+
+    /** One column of the sand: {@code top} at the height it has here, {@code under} below. */
+    void sand(ArenaCanvas c, int x, int z, String top, String under) {
+        int y = floor(x, z);
+        for (int h = -8; h < y - 1; h++) c.set(x, h, z, under);
+        c.set(x, y - 1, z, top);
+        for (int h = y; h < 1; h++) c.set(x, h, z, ArenaCanvas.AIR);
+    }
+
+    /** {@link #sand}, with a pool a block deep wherever it lies below the level of the gates. */
+    void wet(ArenaCanvas c, int x, int z, String top, String under, String bed, String water) {
+        boolean pool = floor(x, z) < 0;
+        sand(c, x, z, pool ? bed : top, under);
+        for (int h = floor(x, z); h < 0; h++) c.set(x, h, z, water);
+    }
+
     /** How many blocks from the edge of the sand a column is; 0 or less on it. */
     static double out(double x, double z) {
         if (x * x / (LONG * LONG) + z * z / (SHORT * SHORT) <= 1) return 0;
-        double low = 0, high = 130;
+        double low = 0, high = 150;
         for (int i = 0; i < 18; i++) {
             double t = (low + high) / 2, a = LONG + t, b = SHORT + t;
             if (x * x / (a * a) + z * z / (b * b) <= 1) high = t;
@@ -69,6 +96,43 @@ final class ColosseumBowl {
     /** A seat with somebody's feet at {@code y}, who looks down at the sand. */
     void seat(int x, int y, int z, String up) {
         seats.add(new ColosseumPlan.Seat(x, y, z, switch (up) { case "south" -> 180; case "north" -> 0; case "east" -> 90; default -> 270; }));
+    }
+
+    /** The way straight out from the middle at a turn, one block long: x and z. The way along the oval is {@code -z, x}. */
+    static double[] away(double turn) {
+        double x = Math.cos(turn * 2 * Math.PI) / LONG, z = Math.sin(turn * 2 * Math.PI) / SHORT, d = Math.hypot(x, z);
+        return new double[]{x / d, z / d};
+    }
+
+    /**
+     * Stands of one tier: a wall of {@code wall} blocks round the sand with a {@code rim} on it, then {@code rows} of seats, each a block higher.
+     *
+     * @param ways  how many ways up cut through them, and {@code way} the stairs of those
+     * @param steps the stairs of the seats, by name
+     */
+    record Stands(int wall, int rows, int ways, ArenaCanvas.Brush stone, String rim, ArenaCanvas.Brush steps, String way) {
+        /** The height somebody behind the last row stands at. */
+        int top() {
+            return wall + rows;
+        }
+    }
+
+    /** One column of stands, {@code t} blocks from the sand; false where it isn't one of theirs. */
+    boolean stands(ArenaCanvas c, Stands s, int x, int z, double t) {
+        int k = (int) Math.ceil(t);
+        if (k < 1 || k > s.rows + 1) return false;
+        int top = k == 1 ? s.wall : s.wall + k - 2;
+        for (int y = -4; y < top; y++) c.set(x, y, z, s.stone.at(x, y, z));
+        if (k == 1) {
+            c.set(x, top, z, s.rim);
+            return true;
+        }
+        boolean way = spoke(turn(x, z, t), t, s.ways) < 1.2;
+        String up = up(x, z, t);
+        c.set(x, top, z, stair(way ? s.way : s.steps.at(x, top, z), up));
+        for (int y = top + 1; y < top + 4; y++) c.set(x, y, z, ArenaCanvas.AIR);
+        if (!way) seat(x, top + 1, z, up);
+        return true;
     }
 
     /** Barred gates at both ends, through everything to the outside: {@code frame} round them and {@code floor} below. */

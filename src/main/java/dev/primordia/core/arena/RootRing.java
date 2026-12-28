@@ -3,12 +3,12 @@ package dev.primordia.core.arena;
 import static dev.primordia.core.arena.ArenaCanvas.AIR;
 import static dev.primordia.core.arena.ColosseumBowl.SHORT;
 
-/** The jungle's colosseum: a ruined ring of mossy stone in the hold of eight great trees, with galleries hung between them under the leaves. */
+/** The jungle's colosseum: a ruined ring of mossy stone in the hold of great trees, with galleries hung between them under the leaves. */
 final class RootRing {
     private RootRing() {}
 
     private static final String BARK = "jungle_wood", PLANK = "jungle_planks";
-    private static final int WALL = 4, ROWS = 11, TREES = 8, DECK = 21, HIGH_DECK = 32;
+    private static final int WALL = 4, ROWS = 11, TREES = 12, DECK = 21, HIGH_DECK = 32;
     private static final double TREE_OUT = 17;
 
     static void lay(ArenaCanvas c, ColosseumBowl bowl) {
@@ -16,7 +16,8 @@ final class RootRing {
             double t = ColosseumBowl.out(x, z);
             return t <= ROWS + 1 ? 0 : Math.min(1, (t - ROWS - 1) / 5) * (9 + c.noise(x, z, .07, 1) * 6) + Math.max(0, t - 30) * .35;
         }, (x, y, z) -> c.noise(x, z, .3, 2) > .72 ? "podzol" : c.noise(x, z, .24, 3) > .62 ? "moss_block" : "grass_block", "dirt", "stone");
-        for (int x = -ArenaPlan.HALF; x < ArenaPlan.HALF; x++) for (int z = -ArenaPlan.HALF; z < ArenaPlan.HALF; z++) column(c, bowl, x, z);
+        bowl.rise = (x, z) -> ColosseumGround.hill(x, z, -21, -13, 14, 4.6) + ColosseumGround.ridge(x, z, 12, 18, 29, 10, 11, 3.6) + ColosseumGround.hill(x, z, 20, -17, 10, 2.6) + ColosseumGround.ridge(x, z, -24, 17, -2, 9, 8, -1.4);
+        for (int x = -ColosseumBowl.HALF; x < ColosseumBowl.HALF; x++) for (int z = -ColosseumBowl.HALF; z < ColosseumBowl.HALF; z++) column(c, bowl, x, z);
         for (int i = 0; i < TREES; i++) tree(c, (i + .5) / TREES);
         for (int i = 0; i < TREES; i++) {
             double from = (i + .5) / TREES, to = (i + 1.5) / TREES;
@@ -24,17 +25,24 @@ final class RootRing {
             if (i % 2 == 1) gallery(c, bowl, from, to, HIGH_DECK, true);
         }
         canopy(c);
+        ColosseumGround g = new ColosseumGround(c, bowl);
+        g.log(-4, -20, 13, -11, 2.2, BARK, "moss_carpet");
+        g.rocks(-22, -13, 3.4, (x, y, z) -> stone(c, x, y, z));
+        g.column(20, 14, 7, 3.6, "mossy_stone_bricks", "chiseled_stone_bricks");
+        g.column(28, -10, 10, 1.4, "mossy_stone_bricks", "chiseled_stone_bricks");
+        g.deadTree(5, 20, 13, 1.2, BARK);
+        g.strew(9, "moss_block", "moss_carpet", "fern", "short_grass");
         ColosseumBowl.gates(c, 26, "mossy_stone_bricks", "mossy_cobblestone");
         for (int s = -1; s <= 1; s += 2) arch(c, s);
         box(c, bowl);
         hang(c);
-        for (int i = 0; i < 90; i++) { // the wood behind
-            double a = c.roll(0, Math.PI * 2), r = c.roll(66, 84);
+        for (int i = 0; i < 130; i++) { // the wood behind
+            double a = c.roll(0, Math.PI * 2), r = c.roll(80, 101);
             int x = (int) (Math.cos(a) * r), z = (int) (Math.sin(a) * r);
             if (ColosseumBowl.out(x, z) < 34 || Math.abs(z) < 7) continue;
             int y = c.ground(x, z), tall = 16 + c.dice.nextInt(16);
             c.trunk("jungle_log", x, y - 1, z, x, y + tall, z, 1, .8);
-            c.ball(x, y + tall, z, 6, 4, .5, false, (q, w, e) -> "jungle_leaves");
+            c.ball(x, y + tall, z, 6, 4, .5, false, (q, w, e) -> "jungle_leaves[persistent=true]");
         }
     }
 
@@ -42,11 +50,10 @@ final class RootRing {
         double t = ColosseumBowl.out(x, z);
         if (t > ROWS + 2) return;
         int k = (int) Math.ceil(t);
-        double turn = ColosseumBowl.turn(x, z, t), spoke = ColosseumBowl.spoke(turn, t, 16), old = c.noise(x, z, .22, 4);
+        double turn = ColosseumBowl.turn(x, z, t), spoke = ColosseumBowl.spoke(turn, t, 24), old = c.noise(x, z, .22, 4);
         if (k == 0) {
             double d = Math.hypot(x / ColosseumBowl.LONG, z / SHORT), n = c.noise(x, z, .16, 5);
-            c.set(x, -1, z, d > .5 && d < .56 && n > .3 ? "mossy_cobblestone" : n > .7 ? "moss_block" : n < .28 ? "podzol" : c.noise(x, z, .5, 6) > .6 ? "rooted_dirt" : "packed_mud");
-            if (d > .8 && n > .74 && c.dice.nextInt(4) == 0) c.set(x, 0, z, "fern");
+            bowl.wet(c, x, z, d > .5 && d < .56 && n > .3 ? "mossy_cobblestone" : n > .7 ? "moss_block" : n < .28 ? "podzol" : c.noise(x, z, .5, 6) > .6 ? "rooted_dirt" : "packed_mud", "dirt", "mud", "water");
             return;
         }
         for (int y = -4; y < 0; y++) c.set(x, y, z, "stone");
@@ -98,7 +105,7 @@ final class RootRing {
 
     /** A deck between two of the trees, with a rail, benches and a thatched roof. */
     private static void gallery(ArenaCanvas c, ColosseumBowl bowl, double from, double to, int y, boolean roofed) {
-        for (int x = -62; x <= 62; x++) for (int z = -56; z <= 56; z++) {
+        for (int x = -78; x <= 78; x++) for (int z = -70; z <= 70; z++) {
             double t = ColosseumBowl.out(x, z);
             if (t < 9 || t > 21) continue;
             double turn = ColosseumBowl.turn(x, z, t);
@@ -110,7 +117,7 @@ final class RootRing {
                 if (roofed && (k == 10 || k == 20)) c.fill(x, floor + 7, z, "bamboo_mosaic");
                 continue;
             }
-            boolean beam = Math.floorMod((long) Math.floor(turn * 56), 7) == 0;
+            boolean beam = Math.floorMod((long) Math.floor(turn * 84), 7) == 0;
             c.fill(x, floor, z, k == 11 || k == 19 || beam ? "stripped_jungle_log[axis=" + (Math.abs(x) * SHORT > Math.abs(z) * ColosseumBowl.LONG ? "z" : "x") + "]" : PLANK);
             if (k == 11) c.fill(x, floor + 1, z, "jungle_fence");
             if (k == 14 || k == 17) {
@@ -124,22 +131,22 @@ final class RootRing {
             if (!roofed) continue;
             if ((k == 11 || k == 19) && beam) for (int h = 1; h < 8; h++) c.set(x, floor + h, z, "stripped_jungle_log[axis=y]");
             int rise = 7 + Math.min(k - 9, 21 - k) / 2 + 1;
-            c.fill(x, floor + rise, z, Math.floorMod((long) Math.floor(turn * 170), 6) == 0 ? "lime_wool" : "bamboo_mosaic");
+            c.fill(x, floor + rise, z, Math.floorMod((long) Math.floor(turn * 255), 6) == 0 ? "lime_wool" : "bamboo_mosaic");
         }
     }
 
     /** Leaves over everything but the middle, where the light falls in. */
     private static void canopy(ArenaCanvas c) {
-        for (int i = 0; i < 260; i++) {
-            double a = c.roll(0, Math.PI * 2), r = 23 + 45 * Math.sqrt(c.dice.nextDouble());
-            double x = Math.cos(a) * r * 1.12, z = Math.sin(a) * r * .95, y = 57 - Math.abs(r - 42) * .22 + c.roll(-3, 4);
+        for (int i = 0; i < 420; i++) {
+            double a = c.roll(0, Math.PI * 2), r = 36 + 48 * Math.sqrt(c.dice.nextDouble());
+            double x = Math.cos(a) * r * 1.12, z = Math.sin(a) * r * .95, y = 57 - Math.abs(r - 56) * .22 + c.roll(-3, 4);
             boolean bloom = c.dice.nextInt(9) == 0;
-            c.ball(x, y, z, c.roll(4.5, 8), c.roll(2.2, 3.6), .45, false, (q, w, e) -> bloom ? "flowering_azalea_leaves" : "jungle_leaves");
+            c.ball(x, y, z, c.roll(4.5, 8), c.roll(2.2, 3.6), .45, false, (q, w, e) -> bloom ? "flowering_azalea_leaves[persistent=true]" : "jungle_leaves[persistent=true]");
         }
     }
 
     private static void hang(ArenaCanvas c) {
-        for (int i = 0; i < 700; i++) { // vines from the leaves and off the decks
+        for (int i = 0; i < 1000; i++) { // vines from the leaves and off the decks
             double a = c.roll(0, Math.PI * 2), t = c.roll(1, 30);
             double[] p = ColosseumBowl.at(a / Math.PI / 2, t);
             int x = (int) Math.round(p[0]), z = (int) Math.round(p[1]), y = c.dice.nextInt(3) == 0 ? 34 : 60;
@@ -149,8 +156,8 @@ final class RootRing {
             int len = 3 + c.dice.nextInt(y > 40 ? 16 : 6);
             c.vine(x, y, z, Math.max(y - len, 13));
         }
-        for (int i = 0; i < 30; i++) {
-            double[] p = ColosseumBowl.at((i + .5) / 30, i % 2 == 0 ? 3 : 8);
+        for (int i = 0; i < 42; i++) {
+            double[] p = ColosseumBowl.at((i + .5) / 42, i % 2 == 0 ? 3 : 8);
             int x = (int) Math.round(p[0]), z = (int) Math.round(p[1]), y = 64;
             while (y > 30 && c.free(x, y, z)) y--;
             while (y > 30 && !c.free(x, y, z)) y--;
@@ -188,7 +195,7 @@ final class RootRing {
         }
         c.trunk("jungle_wood", -6, 6, z0 - 8, -2, 17, z0 - 6, 1.3, .8);
         c.trunk("jungle_wood", 6, 6, z0 - 8, 2, 17, z0 - 6, 1.3, .8);
-        c.ball(0, 17, z0 - 4, 8, 2.6, .25, false, (x, y, z) -> c.noise(x, z, .4, 9) > .6 ? "flowering_azalea_leaves" : "azalea_leaves");
+        c.ball(0, 17, z0 - 4, 8, 2.6, .25, false, (x, y, z) -> c.noise(x, z, .4, 9) > .6 ? "flowering_azalea_leaves[persistent=true]" : "azalea_leaves[persistent=true]");
         for (int y = 7; y < 12; y++) for (int x = -1; x <= 1; x++) c.set(x, y, z0 - 7, y == 11 && x != 0 ? AIR : "stripped_jungle_wood[axis=y]");
         c.set(0, 7, z0 - 6, "jungle_slab[type=bottom]");
         bowl.throne = new ColosseumPlan.Seat(0, 8, z0 - 6, 0);

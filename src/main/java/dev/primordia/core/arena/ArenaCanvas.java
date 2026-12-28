@@ -8,14 +8,13 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-import static dev.primordia.core.arena.ArenaPlan.HALF;
 import static dev.primordia.core.arena.ArenaPlan.HIGH;
 import static dev.primordia.core.arena.ArenaPlan.LOW;
 
 /** The blocks of an arena while it is being laid, and the brushes that lay them. */
 final class ArenaCanvas {
     static final String AIR = "air";
-    private static final int WIDE = HALF * 2, TALL = HIGH - LOW + 1;
+    private static final int TALL = HIGH - LOW + 1;
 
     /** A block for each spot. */
     @FunctionalInterface
@@ -29,7 +28,9 @@ final class ArenaCanvas {
         double at(int x, int z);
     }
 
-    private final byte[] cells = new byte[WIDE * WIDE * TALL];
+    /** It reaches this far from its middle, along x and along z. */
+    private final int half;
+    private final byte[] cells;
     private final List<String> palette = new ArrayList<>(List.of(AIR));
     private final Map<String, Integer> numbers = new HashMap<>(Map.of(AIR, 0));
     /** Its own dice, so an arena comes out the same whoever asks for it. */
@@ -37,14 +38,20 @@ final class ArenaCanvas {
     private final int salt;
 
     ArenaCanvas(long seed) {
+        this(seed, ArenaPlan.HALF);
+    }
+
+    ArenaCanvas(long seed, int half) {
+        this.half = half;
+        cells = new byte[half * 2 * half * 2 * TALL];
         dice = new Random(seed);
         salt = (int) (seed ^ seed >>> 32);
     }
 
     // ---- one block ---------------------------------------------------------------------------------------------
 
-    private static int cell(int x, int y, int z) {
-        return x < -HALF || x >= HALF || z < -HALF || z >= HALF || y < LOW || y > HIGH ? -1 : ((x + HALF) * WIDE + z + HALF) * TALL + y - LOW;
+    private int cell(int x, int y, int z) {
+        return x < -half || x >= half || z < -half || z >= half || y < LOW || y > HIGH ? -1 : ((x + half) * half * 2 + z + half) * TALL + y - LOW;
     }
 
     int number(int x, int y, int z) {
@@ -136,7 +143,7 @@ final class ArenaCanvas {
 
     /** Ground: {@code height} is the first free block of a column, with one block of {@code cover} and three of {@code under}. */
     void land(Lie height, Brush cover, String under, String deep) {
-        for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+        for (int x = -half; x < half; x++) for (int z = -half; z < half; z++) {
             int top = Math.min(HIGH, (int) Math.round(height.at(x, z)));
             for (int y = LOW; y < top - 4; y++) set(x, y, z, deep);
             for (int y = Math.max(LOW, top - 4); y < top - 1; y++) set(x, y, z, under);
@@ -197,7 +204,7 @@ final class ArenaCanvas {
 
     /** Rock in bands by height, bent a little, under one block of {@code cover}. */
     void bands(Lie height, Brush cover, String... bands) {
-        for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+        for (int x = -half; x < half; x++) for (int z = -half; z < half; z++) {
             int top = Math.min(HIGH, (int) Math.round(height.at(x, z))), bend = (int) (noise(x, z, 0.05, 90) * 3);
             for (int y = LOW; y < top - 1; y++) set(x, y, z, bands[Math.floorMod(y + bend, bands.length)]);
             set(x, top - 1, z, cover.at(x, top - 1, z));

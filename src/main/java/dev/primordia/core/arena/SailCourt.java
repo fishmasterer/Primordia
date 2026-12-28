@@ -10,7 +10,7 @@ final class SailCourt {
 
     private static final String STONE = "sandstone", CUT = "cut_sandstone", SMOOTH = "smooth_sandstone", CARVED = "chiseled_sandstone", RED = "cut_red_sandstone";
     private static final int WALL = 4, ROWS = 13, WALK = 17, STEP = 23, TIER = 27, END = 32, ROOF = 41;
-    private static final int SPOKES = 16;
+    private static final int SPOKES = 22;
 
     static void lay(ArenaCanvas c, ColosseumBowl bowl) {
         c.land((x, z) -> {
@@ -19,7 +19,16 @@ final class SailCourt {
             double k = t - END - 2;
             return Math.min(1, k / 12) * (c.noise(x, z, .045, 1) * 15 - 3 + c.noise(x, z, .13, 2) * 2);
         }, (x, y, z) -> "sand", "sand", STONE);
-        for (int x = -ArenaPlan.HALF; x < ArenaPlan.HALF; x++) for (int z = -ArenaPlan.HALF; z < ArenaPlan.HALF; z++) column(c, bowl, x, z);
+        bowl.rise = (x, z) -> ColosseumGround.ridge(x, z, -30, -14, -6, -20, 12, 4) + ColosseumGround.ridge(x, z, 4, 17, 28, 9, 13, 4.4) + ColosseumGround.hill(x, z, -20, 14, 11, 2.6) + ColosseumGround.hill(x, z, 17, -14, 10, -2.4);
+        for (int x = -ColosseumBowl.HALF; x < ColosseumBowl.HALF; x++) for (int z = -ColosseumBowl.HALF; z < ColosseumBowl.HALF; z++) column(c, bowl, x, z);
+        ColosseumGround g = new ColosseumGround(c, bowl);
+        g.deadTree(-13, 11, 19, 2.4, "stripped_oak_wood");
+        g.rocks(20, 14, 3.4, (x, y, z) -> c.noise(x, y + z, .4, 20) > .5 ? "smooth_red_sandstone" : RED);
+        g.rocks(-27, -13, 2.6, (x, y, z) -> c.noise(x, y + z, .4, 20) > .5 ? "smooth_red_sandstone" : RED);
+        g.column(9, -19, 9, 2.6, SMOOTH, CARVED);
+        g.column(27, -5, 5, 1.9, SMOOTH, CARVED);
+        g.bones(-24, 20, .12, 3.4);
+        g.strew(70, "sand", "dead_bush");
         ColosseumBowl.gates(c, END + 2, RED, SMOOTH);
         for (int s = -1; s <= 1; s += 2) beast(c, s);
         box(c, bowl);
@@ -43,7 +52,7 @@ final class SailCourt {
         if (k == 0) {
             double d = Math.hypot(x / LONG, z / SHORT);
             boolean sign = d > .34 && d < .38 || d > .43 && d < .455 || d < .34 && Math.abs(Math.sin(turn * Math.PI * 8)) < .10 + (.34 - d) * .5;
-            c.set(x, -1, z, sign && c.noise(x, z, .7, 5) > .2 ? "red_sand" : c.noise(x, z, .25, 4) > .8 ? SMOOTH : "sand");
+            bowl.sand(c, x, z, sign && c.noise(x, z, .7, 5) > .2 ? "red_sand" : c.noise(x, z, .25, 4) > .8 ? SMOOTH : "sand", "sandstone");
             return;
         }
         for (int y = -4; y < 0; y++) c.set(x, y, z, STONE);
@@ -66,7 +75,7 @@ final class SailCourt {
         int foot = walk + STEP - WALK;
         if (k <= TIER + 1 && k > WALK) { // the upper seats stand on a wall of arches
             boolean face = k == WALK + 1;
-            double arch = Math.floorMod((long) Math.floor(turn * 240), 6);
+            double arch = Math.floorMod((long) Math.floor(turn * 360), 6);
             boolean hole = arch >= 1 && arch <= 4;
             for (int y = 0; y < foot; y++) {
                 int h = y - walk;
@@ -83,10 +92,10 @@ final class SailCourt {
         }
         // the colonnade round the top, and the outer wall
         int top = foot + TIER - WALK;
-        long post = Math.floorMod((long) Math.floor(turn * 320), 5);
+        long post = Math.floorMod((long) Math.floor(turn * 480), 5);
         for (int y = 0; y < top; y++) {
             boolean outer = k > END - 1;
-            long arch = Math.floorMod((long) Math.floor(turn * 160), 5);
+            long arch = Math.floorMod((long) Math.floor(turn * 240), 5);
             boolean hole = outer && arch >= 1 && arch <= 3 && Math.floorMod(y, 9) < 6 && !(Math.floorMod(y, 9) == 5 && arch != 2);
             c.set(x, y, z, hole ? k > END ? AIR : "brown_terracotta" : Math.floorMod(y, 9) == 7 ? RED : y == top - 1 ? SMOOTH : CUT);
         }
@@ -107,19 +116,19 @@ final class SailCourt {
 
     /** Sails of wool from the colonnade in over the seats, two sectors in three. */
     private static void sails(ArenaCanvas c) {
-        for (int x = -80; x <= 80; x++) for (int z = -72; z <= 72; z++) {
+        for (int x = -90; x <= 90; x++) for (int z = -82; z <= 82; z++) {
             double t = ColosseumBowl.out(x, z);
             if (t < 7 || t > TIER + 2) continue;
-            double turn = ColosseumBowl.turn(x, z, t), s = turn * 24, in = s - Math.floor(s);
+            double turn = ColosseumBowl.turn(x, z, t), s = turn * 36, in = s - Math.floor(s);
             int sector = (int) Math.floor(s);
             if (sector % 3 == 2 || Math.abs(z) < 11 && t < 16) continue;
             double from = 11 - 4 * Math.pow(Math.abs(in - .5) * 2, 2); // the inner edge hangs in a curve
             if (t < from) continue;
             double k = (t - 7) / (TIER + 2 - 7.0), y = 33 + 8 * k - 2.4 * Math.sin(k * Math.PI);
-            c.fill(x, (int) Math.round(y), z, Math.floorMod((int) Math.floor(turn * 96), 2) == 0 ? "magenta_wool" : "white_wool");
+            c.fill(x, (int) Math.round(y), z, Math.floorMod((int) Math.floor(turn * 144), 2) == 0 ? "magenta_wool" : "white_wool");
         }
-        for (int i = 0; i < 24; i++) {
-            double[] rim = ColosseumBowl.at(i / 24.0, TIER + 3), in = ColosseumBowl.at(i / 24.0, 9);
+        for (int i = 0; i < 36; i++) {
+            double[] rim = ColosseumBowl.at(i / 36.0, TIER + 3), in = ColosseumBowl.at(i / 36.0, 9);
             int x = (int) Math.round(rim[0]), z = (int) Math.round(rim[1]);
             for (int y = ROOF; y < ROOF + 9; y++) c.set(x, y, z, "stripped_jungle_log[axis=y]");
             c.set(x, ROOF + 9, z, "gold_block");

@@ -11,7 +11,7 @@ final class RibHall {
     private static final String LOG = "stripped_spruce_log", DARK = "dark_oak_planks", BONE = "bone_block";
     private static final int WALL = 4, ROWS = 14, WALK = 17;
     /** Where round the bowl a longhouse stands. */
-    private static final double[] HALLS = {.135, .25, .365, .635, .75, .865};
+    private static final double[] HALLS = {.1, .175, .25, .325, .4, .6, .675, .75, .825, .9};
 
     static void lay(ArenaCanvas c, ColosseumBowl bowl) {
         c.land((x, z) -> {
@@ -20,21 +20,28 @@ final class RibHall {
             double k = t - WALK, cliff = 18 + Math.min(4, k * .3);
             return cliff + (k > 11 ? Math.pow(k - 11, 1.12) * (.45 + 1.25 * c.noise(x, z, .05, 1)) + c.noise(x, z, .16, 2) * 4 : c.noise(x, z, .2, 3) * 1.5);
         }, (x, y, z) -> y > 24 && c.noise(x, z, .14, 4) > .74 ? "stone" : "snow_block", "snow_block", "packed_ice");
-        for (int x = -ArenaPlan.HALF; x < ArenaPlan.HALF; x++) for (int z = -ArenaPlan.HALF; z < ArenaPlan.HALF; z++) column(c, bowl, x, z);
+        bowl.rise = (x, z) -> ColosseumGround.ridge(x, z, -28, 13, -10, 19, 12, 4) + ColosseumGround.hill(x, z, 24, -13, 13, 4.2) + ColosseumGround.hill(x, z, -18, -16, 10, 2.8) + ColosseumGround.hill(x, z, 14, 13, 13, -2);
+        for (int x = -ColosseumBowl.HALF; x < ColosseumBowl.HALF; x++) for (int z = -ColosseumBowl.HALF; z < ColosseumBowl.HALF; z++) column(c, bowl, x, z);
         for (double h : HALLS) hall(c, h, h == .75);
+        ColosseumGround g = new ColosseumGround(c, bowl);
+        g.deadTree(-19, -14, 18, .6, "stripped_birch_wood");
+        g.deadTree(-22, 15, 11, 4, "stripped_birch_wood");
+        g.rocks(25, -14, 3.6, (x, y, z) -> !c.free(x, y, z) || c.noise(x + y, z, .4, 20) < .55 ? "deepslate" : "snow_block");
+        for (int[] p : new int[][]{{-3, -21, 9}, {-7, -19, 6}, {0, -18, 5}, {30, 11, 8}, {32, 14, 5}, {27, 15, 5}}) c.beam(p[0], bowl.floor(p[0], p[1]) - 1, p[1], p[0] + p[2] * .3, bowl.floor(p[0], p[1]) + p[2], p[1] + 1, 1.7, .1, (x, y, z) -> c.noise(x, y, .6, 21) > .5 ? "blue_ice" : "packed_ice");
+        g.log(3, 22, -6, 25, 1.5, "stripped_spruce_wood", "snow[layers=2]");
         ColosseumBowl.gates(c, 40, LOG + "[axis=y]", "packed_mud");
         box(c, bowl);
-        for (int i = 0; i < 5; i++) for (int s = -1; s <= 1; s += 2) rib(c, -20 + i * 11, s, i == 0 || i == 4 ? .9 : 1);
+        for (int i = 0; i < 7; i++) for (int s = -1; s <= 1; s += 2) rib(c, -33 + i * 11, s, i == 0 || i == 6 ? .88 : 1);
         spine(c);
         skull(c);
-        for (int i = 0; i < 14; i++) {
-            double[] p = ColosseumBowl.at((i + .5) / 14, 1);
+        for (int i = 0; i < 20; i++) {
+            double[] p = ColosseumBowl.at((i + .5) / 20, 1);
             if (p[1] < 0 && Math.abs(p[0]) < ColosseumBowl.BOX + 2 || Math.abs(p[1]) < 5) continue;
             ColosseumBowl.brazier(c, (int) Math.round(p[0]), WALL + 1, (int) Math.round(p[1]), 2, "polished_deepslate", "chiseled_deepslate");
         }
         shields(c);
-        for (int i = 0; i < 260; i++) {
-            double a = c.roll(0, Math.PI * 2), r = c.roll(58, 86);
+        for (int i = 0; i < 380; i++) {
+            double a = c.roll(0, Math.PI * 2), r = c.roll(72, 103);
             int x = (int) (Math.cos(a) * r), z = (int) (Math.sin(a) * r);
             if (ColosseumBowl.out(x, z) < WALK + 14 || Math.abs(z) < 8) continue;
             int y = c.ground(x, z);
@@ -46,10 +53,10 @@ final class RibHall {
         double t = ColosseumBowl.out(x, z);
         if (t > WALK + 3) return;
         int k = (int) Math.ceil(t);
-        double turn = ColosseumBowl.turn(x, z, t), spoke = ColosseumBowl.spoke(turn, t, 14);
+        double turn = ColosseumBowl.turn(x, z, t), spoke = ColosseumBowl.spoke(turn, t, 20);
         if (k == 0) {
             double n = c.noise(x, z, .13, 5);
-            c.set(x, -1, z, n > .8 ? "packed_ice" : n < .3 && c.noise(x, z, .4, 6) > .35 ? "coarse_dirt" : "snow_block");
+            bowl.sand(c, x, z, bowl.floor(x, z) < 0 ? n > .5 ? "blue_ice" : "packed_ice" : n > .88 ? "packed_ice" : n < .3 && c.noise(x, z, .4, 6) > .35 ? "coarse_dirt" : "snow_block", "packed_ice");
             return;
         }
         String up = ColosseumBowl.up(x, z, t);
@@ -73,7 +80,7 @@ final class RibHall {
         int walk = WALL + ROWS - 1;
         if (k <= WALK) {
             for (int y = 0; y < walk; y++) c.set(x, y, z, y == walk - 1 ? "spruce_planks" : "deepslate_bricks");
-            if (k == ROWS + 1 && Math.floorMod((long) Math.floor(turn * 90), 6) == 0) {
+            if (k == ROWS + 1 && Math.floorMod((long) Math.floor(turn * 135), 6) == 0) {
                 for (int y = walk; y < walk + 4; y++) c.set(x, y, z, "spruce_fence");
                 c.set(x, walk + 4, z, "lantern");
             }
@@ -86,8 +93,8 @@ final class RibHall {
     /** Round shields hung on the palisade, a boss in the middle of each. */
     private static void shields(ArenaCanvas c) {
         String[] paint = {"light_blue_terracotta", "white_concrete", "yellow_terracotta", "blue_wool"};
-        for (int i = 0; i < 26; i++) {
-            double[] mid = ColosseumBowl.at((i + .5) / 26, .5);
+        for (int i = 0; i < 38; i++) {
+            double[] mid = ColosseumBowl.at((i + .5) / 38, .5);
             if (mid[1] < 0 && Math.abs(mid[0]) < ColosseumBowl.BOX + 2 || Math.abs(mid[1]) < 6) continue;
             for (int x = (int) mid[0] - 4; x <= mid[0] + 4; x++) for (int z = (int) mid[1] - 4; z <= mid[1] + 4; z++) for (int y = 1; y < WALL; y++) {
                 double d = Math.hypot(Math.hypot(x - mid[0], z - mid[1]), y - 2);
@@ -138,14 +145,14 @@ final class RibHall {
     }
 
     private static void spine(ArenaCanvas c) {
-        for (int x = -26; x <= 31; x++) {
-            double y = 50 - Math.pow((x - 3) / 32.0, 2) * 5;
+        for (int x = -40; x <= 46; x++) {
+            double y = 50 - Math.pow((x - 3) / 46.0, 2) * 5;
             boolean lump = Math.floorMod(x, 5) < 3;
             c.ball(x, y, 0, lump ? 2.4 : 1.4, lump ? 2.2 : 1.3, 0, true, (a, b, d) -> BONE + "[axis=x]");
             if (Math.floorMod(x, 5) == 1) c.beam(x, y + 2, 0, x + 1.5, y + 7, 0, 1.2, .3, (a, b, d) -> BONE + "[axis=y]");
         }
-        for (int z = -30; z <= 30; z++) for (int i = 0; i < 5; i++) { // icicles
-            int x = -20 + i * 11 + 2;
+        for (int z = -42; z <= 42; z++) for (int i = 0; i < 7; i++) { // icicles
+            int x = -33 + i * 11 + 2;
             if (c.dice.nextInt(3) != 0) continue;
             int y = 56;
             while (y > 20 && c.free(x, y, z)) y--;
@@ -159,7 +166,7 @@ final class RibHall {
         double x0 = LONG + 16;
         ArenaCanvas.Brush bone = (x, y, z) -> c.noise(x + y, z + y, .3, 10) > .82 ? "white_terracotta" : BONE + "[axis=y]";
         for (int x = (int) LONG + 2; x < LONG + 18; x++) for (int z = -10; z <= 10; z++) for (int y = GATE_TOP + 2; y < 46; y++) c.set(x, y, z, AIR);
-        c.beam(34, 47, 0, x0 + 6, 30, 0, 2.6, 4, bone); // the neck
+        c.beam(48, 47, 0, x0 + 6, 30, 0, 2.6, 4, bone); // the neck
         c.ball(x0 + 2, 25, 0, 10, 9, 0, true, bone);
         c.ball(x0 - 5, 21, 0, 7.5, 6, 0, true, bone);
         c.ball(x0 - 10, 18.5, 0, 5.5, 4.2, 0, true, bone);
