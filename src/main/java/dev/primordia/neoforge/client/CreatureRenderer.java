@@ -59,7 +59,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** A blow throws a troop back from its place for a moment. */
     @Override
     public net.minecraft.world.phys.Vec3 getRenderOffset(CreatureEntity entity, float partialTick) {
-        return super.getRenderOffset(entity, partialTick).add(entity.shoved(partialTick));
+        return super.getRenderOffset(entity, partialTick).add(entity.shoved(partialTick)).add(ClearOfWalls.offset(entity, partialTick));
     }
 
     /** Red for as long as it is hurt, but never a troop on a battlefield: there the shove, the pause and the chips tell of a blow. */
@@ -86,9 +86,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         double stepOffset = entity.stepOffset(partialTick);
-        double x = Mth.lerp(partialTick, entity.xo, entity.getX());
+        var clear = ClearOfWalls.offset(entity, partialTick); // its feet, shadow and light go where the body is drawn
+        double x = Mth.lerp(partialTick, entity.xo, entity.getX()) + clear.x;
         double y = Mth.lerp(partialTick, entity.yo, entity.getY()) + stepOffset;
-        double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
+        double z = Mth.lerp(partialTick, entity.zo, entity.getZ()) + clear.z;
 
         long key = look.key();
         CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig, look.body()) : null;

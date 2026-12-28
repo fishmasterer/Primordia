@@ -334,6 +334,14 @@ public final class RealmWars {
         return true;
     }
 
+    /** A city has thrown out its ruler: its side is at war with that one's from now, truce or not. */
+    public static void revolt(MinecraftServer server, UUID city, UUID ruler, long day) {
+        UUID a = side(server, city), b = side(server, ruler);
+        if (!enabled()) return;
+        endTruce(server, a, b);
+        begin(server, a, b, day);
+    }
+
     /** Peace between two sides from now, with the truce that follows, and everybody who knows them hears of it. */
     static void peace(MinecraftServer server, UUID a, UUID b) {
         boolean was = state(server).war(a, b).isPresent();

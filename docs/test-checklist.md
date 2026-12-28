@@ -7,6 +7,30 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.45.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### A city rises against its ruler
+
+A city that has had enough of its ruler throws them out.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Restless city, then go to the city it names and talk to people in the street.
+  - **Should happen:** One of them says it can't go on much longer under the city that rules them.
+- [ ] Look at that city on the Atlas.
+  - **Should happen:** A line says its people are restless and may rise.
+- [ ] Press Revolt.
+  - **Should happen:** Chat says the city has thrown its ruler out and that they are at war. On the Atlas it no longer belongs to that civilization.
+
 ## 0.44.0
 
 ### Every time
@@ -66,6 +90,34 @@ The largest size, for your own town only, after a Great City.
   - **Should happen:** The town has 84 wards. The three corners hold no plots.
 - [ ] Try to place a building on the Great Market.
   - **Should happen:** It is refused. Beside it, buildings go up as anywhere.
+
+### Thanks for help on the road
+
+Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Caravan here, then Robbers here, and right-click the robbers' bearer.
+  - **Should happen:** They talk to you, with the caravan's cart on the road near by.
+- [ ] Choose Fight and beat them.
+  - **Should happen:** Two lines in chat say you beat the robbers who were after a caravan, and that the city's market keeper thanks you.
+- [ ] Go into that city and talk to people in the street.
+  - **Should happen:** One of them speaks of the cart and names your town.
+- [ ] Press Robbers here again with no caravan near, and beat them.
+  - **Should happen:** They are gone, and nobody thanks you.
+
+### Deserters after a battle
+
+Troops of a beaten lord run for good and rob a road near by.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Deserters here and read the name above their bearer.
+  - **Should happen:** It says they are deserters of the nearest city.
+- [ ] Press Next dawn, then find that city's captain and talk to them.
+  - **Should happen:** The captain says how many deserters rob a road and where they wait, and what it costs the city.
+- [ ] Go back, right-click the bearer, choose Fight and beat them.
+  - **Should happen:** Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.
 
 ### A robbers' hideout
 
@@ -1550,34 +1602,6 @@ The Hall's map of who holds what, where fights are due and what your town plans.
   - **Should happen:** It is gone from the map.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
-
-### Thanks for help on the road
-
-Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.
-
-**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
-
-- [ ] Press Caravan here, then Robbers here, and right-click the robbers' bearer.
-  - **Should happen:** They talk to you, with the caravan's cart on the road near by.
-- [ ] Choose Fight and beat them.
-  - **Should happen:** Two lines in chat say you beat the robbers who were after a caravan, and that the city's market keeper thanks you.
-- [ ] Go into that city and talk to people in the street.
-  - **Should happen:** One of them speaks of the cart and names your town.
-- [ ] Press Robbers here again with no caravan near, and beat them.
-  - **Should happen:** They are gone, and nobody thanks you.
-
-### Deserters after a battle
-
-Troops of a beaten lord run for good and rob a road near by.
-
-**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
-
-- [ ] Press Deserters here and read the name above their bearer.
-  - **Should happen:** It says they are deserters of the nearest city.
-- [ ] Press Next dawn, then find that city's captain and talk to them.
-  - **Should happen:** The captain says how many deserters rob a road and where they wait, and what it costs the city.
-- [ ] Go back, right-click the bearer, choose Fight and beat them.
-  - **Should happen:** Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.
 
 ### Lords raid tribes
 
