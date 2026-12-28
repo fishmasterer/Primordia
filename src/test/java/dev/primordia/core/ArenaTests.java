@@ -4,6 +4,7 @@ import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.arena.ArenaThing;
 import dev.primordia.core.arena.ArenaWorks;
+import dev.primordia.core.arena.ThingBody;
 import dev.primordia.core.arena.ThingRule;
 import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.LairGround;
@@ -115,6 +116,17 @@ public final class ArenaTests {
         }
         check(holes == 0, of + holes + " holes in the floor");
         check(p.things().stream().map(ArenaThing::kind).collect(java.util.stream.Collectors.toSet()).equals(Set.copyOf(land.kinds)), of + "its kinds of things are the ones it names");
+        java.util.Map<ArenaPlan.Spot, ArenaThing> whose = new java.util.HashMap<>();
+        for (ArenaThing t : p.things()) {
+            ThingRule r = ThingRule.of(t.kind());
+            List<ArenaPlan.Spot> body = ThingBody.of(p, t);
+            boolean touched = r.by().contains(ThingRule.Touch.STRUCK) || r.by().contains(ThingRule.Touch.USED) || r.by().contains(ThingRule.Touch.SHOT);
+            check(!body.isEmpty() || !touched && ThingBody.motion(t.kind()) == ThingBody.Motion.STAY, of + "has blocks to touch: " + t);
+            check(body.size() < 700, of + "takes no more than its own: " + t + " " + body.size());
+            int shared = 0;
+            for (ArenaPlan.Spot s : body) if (whose.put(s, t) != null) shared++;
+            check(shared == 0, of + "shares no block with another thing: " + t + " " + shared);
+        }
         check(p.palette().size() < 80, of + "few kinds of block");
         check(ArenaLand.of(land.design) == land, of + "found by its apex");
     }
