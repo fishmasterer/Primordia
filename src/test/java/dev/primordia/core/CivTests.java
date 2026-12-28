@@ -1717,6 +1717,7 @@ public final class CivTests {
                 crowded |= o != s && Math.hypot(o.x() - s.x(), o.z() - s.z()) < (o.size() * sites.get(o.site()).kind().room + s.size() * Site.Kind.CAMP.room) * 0.99;
         }
         check("every city shows from any distance, and no camp stands in another place's way", cities && !crowded);
+        atlasSpots();
         var empty = new Ground(AtlasLand.Grid.EMPTY, java.util.List.of(), java.util.List.of(), java.util.List.of()).tile(0, 0, 0);
         check("land nobody has seen is clouds", empty.faces() == 16 * 16 * 5);
         long t = System.nanoTime();
@@ -1738,6 +1739,64 @@ public final class CivTests {
             double[] back = lens.project(at[0] / lens.wide(), 2, at[1] / lens.wide(), 200, 110, 240);
             check("a spot on the screen is the spot on the land under it", Math.hypot(back[0] - 260, back[1] - 150) < 1e-6);
         }
+    }
+
+    /** Places are drawn larger than they are, and whoever is near one must still be seen on the right side of its wall. */
+    private static void atlasSpots() {
+        var two = List.of(new Site(Site.Kind.CITY, 0, 0, 0, ""), new Site(Site.Kind.TOWN, 700, -600, 0, ""));
+        var ground = new Ground(AtlasLand.Grid.EMPTY, two, List.of(), List.of());
+        int reach = two.get(0).reach();
+        boolean in = true, out = true, way = true, exact = true, back = true;
+        for (double far : new double[]{Lens.CLOSEST, 700, 1500, 2600}) {
+            int level = Lens.level(far);
+            double room = Site.Kind.CITY.room * ground.shown(level).get(0).size() * far / 100;
+            for (int a = 0; a < 360; a += 15) {
+                double c = Math.cos(Math.toRadians(a)), s = Math.sin(Math.toRadians(a)), edge = reach / Math.max(Math.abs(c), Math.abs(s));
+                double[] inside = ground.drawn(level, far, c * edge * 0.95, s * edge * 0.95), outside = ground.drawn(level, far, c * edge * 1.05, s * edge * 1.05);
+                in &= Math.hypot(inside[0], inside[1]) < room * 0.8;
+                out &= Math.hypot(outside[0], outside[1]) > room;
+                way &= Math.abs(outside[0] * s - outside[1] * c) < 1e-6 && outside[0] * c + outside[1] * s > 0;
+                double[] meant = ground.meant(level, far, c * room * 0.9, s * room * 0.9);
+                back &= Math.hypot(meant[0], meant[1]) <= reach;
+            }
+            double[] open = ground.drawn(level, far, -900, 400);
+            exact &= open[0] == -900 && open[1] == 400;
+        }
+        check("whoever is in a city is drawn within its walls, from any distance", in);
+        check("whoever is outside a city is drawn outside it, the way they are", out && way);
+        check("in the open the spot is the very spot", exact);
+        check("a click on a city as it is drawn means the city", back);
+        // Beside a place, nothing that is still there may stand before the middle of it.
+        var luck = new java.util.Random(11);
+        var crowd = new java.util.ArrayList<Site>(List.of(new Site(Site.Kind.VILLAGE, 0, 0, 0, ""), new Site(Site.Kind.CASTLE, 40, 110, 0, ""), new Site(Site.Kind.CITY, -60, -400, 0, "")));
+        for (int i = 0; i < 40; i++) crowd.add(new Site(Site.Kind.values()[luck.nextInt(5)], luck.nextInt(1600) - 800, luck.nextInt(1600) - 800, 0, ""));
+        var full = new Ground(AtlasLand.Grid.EMPTY, crowd, List.of(), List.of());
+        boolean clear = true;
+        for (double far : new double[]{Lens.CLOSEST, 900, 2200}) {
+            int level = Lens.level(far);
+            for (var s : full.shown(level)) {
+                var lens = full.beside(level, far, s);
+                var away = full.before(lens, s);
+                double room = lens.room() * lens.size();
+                double[] low = lens.project(s.x() - room * 0.8, s.y(), s.z(), 0, 0, 100), high = lens.project(s.x() + room * 0.8, s.y() + room * 0.5, s.z(), 0, 0, 100);
+                for (var o : full.shown(level)) if (o != s && !away.contains(o.site())) {
+                    var m = Models.of(crowd.get(o.site()), o.soil());
+                    double k = o.size() * lens.size();
+                    for (int f = 0; f < m.faces(); f++) {
+                        double[] p = lens.project(o.x() + m.at(f, 0) * k, o.y() + m.at(f, 1) * k, o.z() + m.at(f, 2) * k, 0, 0, 100);
+                        clear &= p[2] < 0.01 || p[2] > low[2] - room || p[0] < low[0] || p[0] > high[0] || p[1] > low[1] || p[1] < high[1];
+                    }
+                }
+            }
+        }
+        check("beside a place nothing stands before it, however crowded the land is", clear);
+        var village = full.shown(Lens.level(900)).stream().filter(s -> s.site() == 0).findFirst().orElseThrow();
+        var hidden = full.before(full.beside(Lens.level(900), 900, village), village);
+        check("the castle before a village sinks away, and the city behind it stays", hidden.contains(1) && !hidden.contains(2));
+        var dart = Models.of(Models.Token.YOU, 0xE03030);
+        float tip = Float.MAX_VALUE;
+        for (int f = 0; f < dart.faces(); f++) for (int i = 0; i < 4; i++) tip = Math.min(tip, dart.at(f, i * 5 + 2));
+        check("your dart lies on the ground and turns about its tip", tip == 0 && dart.low() == 0);
     }
 
     static void atlasView() {
