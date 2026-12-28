@@ -1097,6 +1097,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_lord_captives} (LordCaptives): the leaders of rival cities whom a town holds (docs/leaders.md). */
+    public static final Migrations<CompoundTag> LORD_CAPTIVES = Versioned.nbt("lord_captives")
+            .step(0, Versioned.introduced())
+            .build();
     /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */
     public static final Migrations<CompoundTag> CITY_CAPTIVES = Versioned.nbt("city_captives")
             .step(0, Versioned.introduced())

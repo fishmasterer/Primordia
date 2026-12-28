@@ -113,11 +113,16 @@ public final class Leaders {
         });
     }
 
-    /** Each dawn a leader in hiding may be back. */
+    /** A leader is somebody's captive, or free again: held, their city has nobody to send out, as while they hide ({@link LordCaptives}). */
+    static void held(MinecraftServer server, UUID city, boolean now) {
+        of(server, city).filter(l -> l.hiding() != now).ifPresent(l -> put(server, l.hiding(now)));
+    }
+
+    /** Each dawn a leader in hiding may be back. Not one who is held. */
     public static void newDay(MinecraftServer server) {
         if (SharedTestWorld.is(server)) return;
         for (Leader l : Data.get(server).get().all())
-            if (l.hiding() && server.overworld().getRandom().nextDouble() < LeaderRules.BACK) put(server, l.hiding(false));
+            if (l.hiding() && !LordCaptives.captive(server, l.city()) && server.overworld().getRandom().nextDouble() < LeaderRules.BACK) put(server, l.hiding(false));
     }
 
     /**
