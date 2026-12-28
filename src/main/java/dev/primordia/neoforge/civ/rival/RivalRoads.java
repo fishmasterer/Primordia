@@ -155,7 +155,7 @@ public final class RivalRoads {
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
-            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent())) {
+            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.shut(server, c.id()) || Sieges.shut(server, o.id()))) {
                 end(key);
                 continue;
             }

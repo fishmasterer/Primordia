@@ -866,6 +866,25 @@ public final class RoamGameTests {
             int before = LordSieges.on(server, at.b.id()).orElseThrow().work();
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.on(server, at.b.id()).orElseThrow().work() > before && RivalActs.free(server, at.b.id()), "They work on it, and nobody storms with nothing built");
+            // It is as shut in as by a town's siege: nothing is made, traded or brought in, and with its store empty its garrison falls out.
+            RivalCity shut = RivalCityData.get(server).get(at.b.id()).orElseThrow();
+            helper.assertTrue(Sieges.shut(server, shut.id()) && !Sieges.shutIn(server, shut.id()), "Besieged, but not for half a day yet");
+            String clay = "minecraft:clay_ball";
+            Markets.forTestsStock(server, shut, clay, 9);
+            Markets.forTestsAge(server, shut, 1);
+            helper.assertTrue(Markets.stock(server, shut, clay) < 9 && dev.primordia.neoforge.civ.rival.CityMarket.of(server, shut, null).events().contains(dev.primordia.core.civ.rival.CityPrices.Event.SIEGE), "It makes no clay, only uses it: " + Markets.stock(server, shut, clay));
+            var begun = LordSieges.on(server, shut.id()).orElseThrow();
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(shut.id(), begun.by(), begun.plan(), begun.built(), begun.work(), 12000, begun.walls()));
+            helper.assertTrue(Sieges.shutIn(server, shut.id()), "Half a day of siege: nothing got in");
+            long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+            var garrison = List.of(new Squad(UUID.randomUUID(), Squad.Rank.LEVY, java.util.Optional.empty(), 20, List.of(), shut.species(), home, 0, 0));
+            Sieges.dayOver(server, shut.withGarrison(garrison), true);
+            helper.assertTrue(RivalCityData.get(server).get(shut.id()).orElseThrow().equals(shut), "With food left nobody goes hungry");
+            RivalCity empty = shut.withGarrison(garrison).withStock(Stockpile.of(Map.of(), Stockpile.DEFAULT_CAP));
+            Sieges.dayOver(server, empty, true);
+            helper.assertTrue(RivalCityData.get(server).get(shut.id()).orElseThrow().guards(day) == 18, "With none a tenth is too weak to fight: " + RivalCityData.get(server).get(shut.id()).orElseThrow().guards(day));
+            RivalCityData.get(server).put(shut);
+            LordSieges.forTestsCamp(server, begun);
             Roamer help = Roamers.forTestsLord(server, far.id(), at.b.x() + 150, at.b.z());
             Roamers.forTestsPut(server, help.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 60, List.of(), far.species(), help.roster().stacks().get(0).home(), 0, 0)))));
             Roamers.forTestsLook(server);

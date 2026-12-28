@@ -269,7 +269,7 @@ public final class RivalActs {
     /** The same, with raiders and preachers sent {@code byRoad} if they can go that way ({@link RivalRoads}). */
     private static boolean act(MinecraftServer server, RivalCity c, long today, boolean byRoad) {
         Data data = Data.get(server);
-        if (!RivalCityData.get(server).onMap(c) || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
+        if (!RivalCityData.get(server).onMap(c) || !free(server, c.id()) || Sieges.shut(server, c.id())) return false;
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
         if (dev.primordia.neoforge.civ.act.GrandActs.staysIn(server, c.id())) return false; // paid off, or becalmed
         Optional<RivalAims.Leaning> leaning = RivalMinds.enabled() ? RivalMinds.leaning(server, c) : Optional.empty();
@@ -420,6 +420,7 @@ public final class RivalActs {
                         .withStyle(ChatFormatting.YELLOW));
         }
         RivalCity p = partner.get();
+        if (Sieges.shut(server, p.id())) return; // nobody gets in there
         RivalCities.payStock(server, c.id(), Resource.WEALTH, RivalActRules.routeWealth(c.citizens()));
         RivalCities.payStock(server, p.id(), Resource.WEALTH, RivalActRules.routeWealth(p.citizens()));
         // On dry land goods go by the caravans that choose their road ({@link Caravans}). Elsewhere each sends the other what makes the most there.
