@@ -108,7 +108,7 @@ It has no store and no screen of its own: all it uses and makes goes through tha
 
 ## Knowing prices
 
-The keeper's screen shows what each want pays now. The Atlas's Trade page shows them too while the town knows the city's true numbers
+The keeper's screen shows what each want pays now. The Atlas shows them too, beside the city under Trade, while the town knows the city's true numbers
 (`docs/city-sheet.md`). A chief's **News** ends with one line of price news: the most urgent trouble at a met city, or else the best
 good to carry from one met city to another.
 

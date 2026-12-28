@@ -82,6 +82,23 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 - [ ] Follow them for a while.
   - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
 
+### Conquer the world
+
+A town that has finished its Civilization stage opens a far map of about 46 cities and 64 castles under eight empires.
+
+**Set it up:** You lead a town whose Civilization stage is over, and stand at its Town Hall. Use a new world: the far map stays in it for good.
+
+- [ ] Use the Hall, press Your town, then Towns. Press Conquer the world.
+  - **Should happen:** Chat says your people are looking for land. The button now says how many cities and castles they have found.
+- [ ] Wait about two minutes, then press Stop looking.
+  - **Should happen:** Chat says there is land for the conquest, with the numbers.
+- [ ] On the Towns page press Open the conquest, twice.
+  - **Should happen:** Chat says your town has opened the conquest, with its cities, castles and eight empires.
+- [ ] Open the Atlas.
+  - **Should happen:** Many rumoured cities lie far outside the ones you know.
+- [ ] Press Go to one of them, and wait a little.
+  - **Should happen:** A city of an empire is built, with its walls.
+
 ### Your town at war with a rival
 
 Your town is a side in the rivals' wars: its leader declares war and makes peace at a chief's, and rivals may declare war on it.
@@ -1260,8 +1277,8 @@ Rival cities stand in groups of two or three under one ruler.
   - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
 - [ ] Press Its other city, then use the governor there.
   - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
-- [ ] Open the Atlas and click both cities.
-  - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
+- [ ] Open the Atlas and come closer to both cities.
+  - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
@@ -1303,16 +1320,16 @@ Take a city by force: camp, assault, square, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
-- [ ] Use the War Banner, press Build and order Ladders.
-  - **Should happen:** A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready.
+- [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
+  - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
-- [ ] Fight your way to the square.
-  - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
-- [ ] Beat the governor, then hold the bell rope for 5 seconds.
-  - **Should happen:** The city joins your town as Occupied.
+- [ ] Fight your way to the square, and beat the governor there.
+  - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
+- [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.
+  - **Should happen:** The governor stands before you, and crates show what each would take.
 
 ### A lord's castle
 

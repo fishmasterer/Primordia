@@ -9,6 +9,7 @@ import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
+import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Party;
@@ -66,7 +67,7 @@ public final class SiegeCamp {
 
     /** How near the banner you must be to give the camp work, and how far from it a finished vehicle stands. */
     static final double REACH = 8;
-    private static final int BESIDE = 5;
+    private static final int BESIDE = 9;
 
     /**
      * What a plot holds: work the camp was ordered to do, or a blueprint ({@code work} null) being assembled; whose order,
@@ -131,9 +132,10 @@ public final class SiegeCamp {
         return Sieges.Data.get(p.server).all().stream().filter(s -> s.dim.equals(dim) && s.banner.equals(banner)).findFirst();
     }
 
-    /** The first plot nothing is built on and no vehicle stands on, or the first with no work on it. */
-    private static int plot(ServerLevel level, Sieges.Siege s) {
+    /** The plot asked for if nothing is on it, or the first nothing is built on and no vehicle stands on, or the first with no work on it. */
+    private static int plot(ServerLevel level, Sieges.Siege s, int want) {
         int places = Sieges.places(level.getServer(), s), free = 0;
+        if (want >= 0 && want < places && open(level, s, want)) return want;
         boolean found = false;
         for (int i = 0; i < places; i++) {
             int at = i;
@@ -143,6 +145,10 @@ public final class SiegeCamp {
             found = true;
         }
         return free;
+    }
+
+    private static boolean open(ServerLevel level, Sieges.Siege s, int i) {
+        return s.builds.stream().noneMatch(b -> b.plot() == i) && !parked(level, spot(level, s, i));
     }
 
     private static boolean parked(ServerLevel level, BlockPos at) {
@@ -189,12 +195,12 @@ public final class SiegeCamp {
         Sieges.party(p.serverLevel(), s);
         List<Plot> plots = new ArrayList<>();
         int firing = storm ? Blockade.catapults(p.serverLevel(), s) : 0;
-        for (UUID id : s.party) if (p.serverLevel().getEntity(id) instanceof VehicleEntity v) plots.add(new Plot(v.design().name(), v.design().encode(), 0, 0, firing > 0 && !v.knockedOut() && v.stats().catapult()));
+        for (UUID id : s.party) if (p.serverLevel().getEntity(id) instanceof VehicleEntity v) plots.add(new Plot(v.design().name(), v.design().encode(), 0, 0, firing > 0 && !v.knockedOut() && v.stats().catapult(), v.blockPosition()));
         double pace = storm ? pace(p.serverLevel(), s) : 1;
         double before = storm ? AssaultRules.wait(0, s.camp) : 0;
         for (Build b : s.builds) {
             double left = b.ready() ? 0 : Math.max(0, b.done() - WorldClock.now(p.server)) / pace;
-            plots.add(new Plot(b.name(), b.design() == null ? "" : b.design().encode(), left <= 0 ? 0 : (int) Math.round(before + left), (int) Math.round(b.whole() / pace), false));
+            plots.add(new Plot(b.name(), b.design() == null ? "" : b.design().encode(), left <= 0 ? 0 : (int) Math.round(before + left), (int) Math.round(b.whole() / pace), false, spot(p.serverLevel(), s, b.plot())));
             if (storm) before += left; // one after another
         }
         var places = CityEngines.places(s, c, Sieges.Geo.of(p.server, c));
@@ -205,7 +211,24 @@ public final class SiegeCamp {
         String wait = !storm ? "" : t == null || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER) ? "rank"
                 : Storm.refusal(p.serverLevel(), s).isPresent() ? "wait" : "";
         int stock = (int) Math.min(Integer.MAX_VALUE, dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(s.town).amount(dev.primordia.core.sim.Resource.MATERIALS));
-        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, AssaultRules.wait(0, s.camp), (int) Math.round(100 * pace), state(p, s, c));
+        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, AssaultRules.wait(0, s.camp), (int) Math.round(100 * pace), state(p, s, c), ground(p, s, c));
+    }
+
+    private static Ground ground(ServerPlayer p, Sieges.Siege s, RivalCity c) {
+        ServerLevel level = p.serverLevel();
+        List<BlockPos> plots = new ArrayList<>();
+        List<Integer> free = new ArrayList<>();
+        for (int i = 0; i < Sieges.places(p.server, s); i++) {
+            plots.add(spot(level, s, i));
+            if (open(level, s, i)) free.add(i);
+        }
+        return new Ground(gate(level, s, c), plots, free, Armies.seen(p));
+    }
+
+    /** The foot of the gate the camp lies before, or the edge of the square of a city without walls. */
+    private static BlockPos gate(ServerLevel level, Sieges.Siege s, RivalCity c) {
+        Sieges.Geo g = Sieges.Geo.of(level.getServer(), c);
+        return BlockPos.containing(g.face(Blockade.gate(s, g), 0));
     }
 
     /** Who holds a besieged city: a town, or the city its civilization is ruled from; "" for one that answers to nobody. */
@@ -250,7 +273,7 @@ public final class SiegeCamp {
     }
 
     /** Pays for a blueprint and sets the crews to it, or says why not. */
-    static Optional<net.minecraft.network.chat.Component> start(ServerPlayer p, BlockPos banner, VehicleDesign d, boolean byDay) {
+    static Optional<net.minecraft.network.chat.Component> start(ServerPlayer p, BlockPos banner, VehicleDesign d, boolean byDay, int plot) {
         Optional<Sieges.Siege> found = at(p, banner);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         if (found.isEmpty() || town.isEmpty() || !town.get().id().equals(found.get().town)) return Optional.of(Notify.text("civ.siege_camp.not_yours"));
@@ -270,13 +293,13 @@ public final class SiegeCamp {
             if (lacks.isPresent()) return lacks;
             for (var e : cost.entrySet()) Vehicles.take(p, e.getKey(), e.getValue());
         }
-        add(p, s, null, d, VehicleRules.campTicks(d), !free);
+        add(p, s, null, d, VehicleRules.campTicks(d), !free, plot);
         return Optional.empty();
     }
 
-    private static void add(ServerPlayer p, Sieges.Siege s, @Nullable CampWork work, @Nullable VehicleDesign d, int ticks, boolean paid) {
+    private static void add(ServerPlayer p, Sieges.Siege s, @Nullable CampWork work, @Nullable VehicleDesign d, int ticks, boolean paid, int plot) {
         if (Sieges.party(p.serverLevel(), s) >= Sieges.places(p.server, s)) clearRack(p.serverLevel(), s);
-        s.builds.add(new Build(work, d, p.getUUID(), WorldClock.now(p.server) + ticks, paid, plot(p.serverLevel(), s), false));
+        s.builds.add(new Build(work, d, p.getUUID(), WorldClock.now(p.server) + ticks, paid, plot(p.serverLevel(), s, plot), false));
         Sieges.Data.get(p.server).setDirty();
         if (d != null) Vehicles.keep(p, d);
         p.level().playSound(null, s.banner, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
@@ -301,7 +324,7 @@ public final class SiegeCamp {
      * The leader or a steward orders ladders or an engine for a plot: its wood from the town's stockpile, the rest from
      * their own hands. Returns why not, if not.
      */
-    static Optional<net.minecraft.network.chat.Component> order(ServerPlayer p, BlockPos banner, CampWork w) {
+    static Optional<net.minecraft.network.chat.Component> order(ServerPlayer p, BlockPos banner, CampWork w, int plot) {
         Sieges.Siege s = at(p, banner).orElse(null);
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         if (s == null || t == null || !t.id().equals(s.town)) return Optional.of(Notify.text("civ.siege_camp.not_yours"));
@@ -323,7 +346,7 @@ public final class SiegeCamp {
                     dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(t.id()).amount(dev.primordia.core.sim.Resource.MATERIALS)));
             for (var e : w.items().entrySet()) Vehicles.take(p, e.getKey(), e.getValue());
         }
-        add(p, s, w, d, w.ticks(), !free);
+        add(p, s, w, d, w.ticks(), !free, plot);
         return Optional.empty();
     }
 
@@ -409,10 +432,15 @@ public final class SiegeCamp {
                 && p.position().distanceTo(s.banner.getCenter()) <= SiegeTuning.now().campRange()) Notify.bar(p, Notify.Tone.DANGER, "civ.siege_camp.struck", b.name());
     }
 
-    /** The ground beside the banner where the {@code i}th vehicle goes, on the side away from the others there. */
+    /** The ground of the {@code i}th plot: they lie in a row before the banner, on the side of the gate ({@link CampGround}). */
     static BlockPos spot(ServerLevel level, Sieges.Siege s, int i) {
-        double a = Math.PI * 2 / Sieges.places(level.getServer(), s) * i;
-        return CityGuards.ground(level, new net.minecraft.world.phys.Vec3(s.banner.getX() + 0.5 + Math.cos(a) * BESIDE, 0, s.banner.getZ() + 0.5 + Math.sin(a) * BESIDE));
+        double[] banner = middle(s.banner), dir = RivalCityData.get(level.getServer()).get(s.city).map(c -> CampGround.dir(banner, middle(gate(level, s, c)))).orElse(new double[]{0, 1});
+        double[] at = CampGround.plot(banner, dir, i, Sieges.places(level.getServer(), s));
+        return CityGuards.ground(level, new net.minecraft.world.phys.Vec3(at[0], 0, at[2]));
+    }
+
+    private static double[] middle(BlockPos p) {
+        return new double[]{p.getX() + 0.5, p.getY(), p.getZ() + 0.5};
     }
 
     private static void finish(ServerLevel level, Sieges.Siege s, Build b) {
@@ -500,7 +528,7 @@ public final class SiegeCamp {
                 if (ctx.player() instanceof ServerPlayer p) assemble(p, msg);
             }));
             r.playToServer(Order.TYPE, Order.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
-                if (ctx.player() instanceof ServerPlayer p && near(p, msg.banner())) CampWork.of(msg.work()).ifPresent(w -> answer(p, msg.banner(), order(p, msg.banner(), w)));
+                if (ctx.player() instanceof ServerPlayer p && near(p, msg.banner())) CampWork.of(msg.work()).ifPresent(w -> answer(p, msg.banner(), order(p, msg.banner(), w, msg.plot())));
             }));
             r.playToServer(Sound.TYPE, Sound.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p && near(p, msg.banner())) answer(p, msg.banner(), Storm.sound(p, msg.banner()));
@@ -525,7 +553,7 @@ public final class SiegeCamp {
         if (!near(p, msg.banner())) return;
         Optional<VehicleDesign> d = VehicleDesign.decode(msg.design());
         if (d.isEmpty()) return;
-        var why = start(p, msg.banner(), d.get(), !WorldClock.isNight(p.server));
+        var why = start(p, msg.banner(), d.get(), !WorldClock.isNight(p.server), msg.plot());
         answer(p, msg.banner(), why);
     }
 
@@ -534,11 +562,20 @@ public final class SiegeCamp {
 
     /**
      * One plot of the camp. {@code design} is the vehicle's blueprint, or "" for ladders; {@code left} the ticks until it is made and
-     * {@code whole} all it takes, both 0 for a vehicle that stands there; {@code firing}: a catapult at work on the walls.
+     * {@code whole} all it takes, both 0 for a vehicle that stands there; {@code firing}: a catapult at work on the walls; {@code at}: where it is.
      */
-    public record Plot(String name, String design, int left, int whole, boolean firing) {
+    public record Plot(String name, String design, int left, int whole, boolean firing, BlockPos at) {
         static final StreamCodec<ByteBuf, Plot> STREAM_CODEC = StreamCodec.composite(LINE, Plot::name, LINE, Plot::design, ByteBufCodecs.VAR_INT, Plot::left,
-                ByteBufCodecs.VAR_INT, Plot::whole, ByteBufCodecs.BOOL, Plot::firing, Plot::new);
+                ByteBufCodecs.VAR_INT, Plot::whole, ByteBufCodecs.BOOL, Plot::firing, BlockPos.STREAM_CODEC, Plot::at, Plot::new);
+    }
+
+    /**
+     * How the camp lies in the world, for the screen that looks at it: the foot of the gate it is before, the ground of each plot and the
+     * numbers of those that are free, and who of the player's party stands in the world.
+     */
+    public record Ground(BlockPos gate, List<BlockPos> plots, List<Integer> free, List<UUID> party) {
+        static final StreamCodec<ByteBuf, Ground> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Ground::gate, BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(16)), Ground::plots,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)), Ground::free, net.minecraft.core.UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(32)), Ground::party, Ground::new);
     }
 
     /**
@@ -569,7 +606,7 @@ public final class SiegeCamp {
      * the ticks until it may go on foot, and {@code pace}: how fast the camp works, out of 100 for nine hands.
      */
     public record Open(BlockPos banner, String city, String holder, List<Plot> plots, int engines, int allEngines,
-                       List<String> book, boolean storm, int stock, String refusal, int onFoot, int pace, State state) implements CustomPacketPayload {
+                       List<String> book, boolean storm, int stock, String refusal, int onFoot, int pace, State state, Ground ground) implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_siege_camp"));
         private static final StreamCodec<ByteBuf, List<Plot>> PLOTS = Plot.STREAM_CODEC.apply(ByteBufCodecs.list(64));
         public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
@@ -586,9 +623,10 @@ public final class SiegeCamp {
             ByteBufCodecs.VAR_INT.encode(buf, m.onFoot());
             ByteBufCodecs.VAR_INT.encode(buf, m.pace());
             State.STREAM_CODEC.encode(buf, m.state());
+            Ground.STREAM_CODEC.encode(buf, m.ground());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINE.decode(buf), PLOTS.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), LINES.decode(buf),
-                buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), State.STREAM_CODEC.decode(buf)));
+                buf.readBoolean(), ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), State.STREAM_CODEC.decode(buf), Ground.STREAM_CODEC.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -596,10 +634,10 @@ public final class SiegeCamp {
         }
     }
 
-    /** Client to server: assemble this blueprint at the banner. The server checks everything again. */
-    public record Assemble(BlockPos banner, String design) implements CustomPacketPayload {
+    /** Client to server: assemble this blueprint at the banner, on that plot if it is free. The server checks everything again. */
+    public record Assemble(BlockPos banner, String design, int plot) implements CustomPacketPayload {
         public static final Type<Assemble> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "siege_camp_assemble"));
-        public static final StreamCodec<ByteBuf, Assemble> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Assemble::banner, LINE, Assemble::design, Assemble::new);
+        public static final StreamCodec<ByteBuf, Assemble> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Assemble::banner, LINE, Assemble::design, ByteBufCodecs.VAR_INT, Assemble::plot, Assemble::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -607,10 +645,10 @@ public final class SiegeCamp {
         }
     }
 
-    /** Client to server: build this ({@link CampWork#id}) on a free plot. The server checks everything again. */
-    public record Order(BlockPos banner, String work) implements CustomPacketPayload {
+    /** Client to server: build this ({@link CampWork#id}) on that plot, or on another if something is there. The server checks everything again. */
+    public record Order(BlockPos banner, String work, int plot) implements CustomPacketPayload {
         public static final Type<Order> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "siege_camp_order"));
-        public static final StreamCodec<ByteBuf, Order> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Order::banner, LINE, Order::work, Order::new);
+        public static final StreamCodec<ByteBuf, Order> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Order::banner, LINE, Order::work, ByteBufCodecs.VAR_INT, Order::plot, Order::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -643,7 +681,7 @@ public final class SiegeCamp {
     // ---- for tests ---------------------------------------------------------------------------------------------
 
     public static boolean forTestsOrder(ServerPlayer p, BlockPos banner, CampWork w) {
-        return order(p, banner, w).isEmpty();
+        return order(p, banner, w, 0).isEmpty();
     }
 
     /** As if {@code ticks} of the work on every plot had been done. */
@@ -663,7 +701,7 @@ public final class SiegeCamp {
 
     /** Starts a build as if by day. Returns whether the camp took it. */
     public static boolean forTestsStart(ServerPlayer p, BlockPos banner, VehicleDesign d, boolean byDay) {
-        return start(p, banner, d, byDay).isEmpty();
+        return start(p, banner, d, byDay, 0).isEmpty();
     }
 
     /** Finishes everything the camp is assembling. */

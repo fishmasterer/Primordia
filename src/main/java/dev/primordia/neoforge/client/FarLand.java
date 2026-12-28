@@ -84,7 +84,7 @@ public final class FarLand {
     /** Blocks that the land reaches in under real ones, so that no gap shows where one stands a little higher than the other. */
     private static final int LAP = 6;
     /** Added to where a block's picture lies if its top may be turned any way. */
-    private static final int TURNS = 16384;
+    static final int TURNS = 16384;
 
     /** A tile's faces lie in five heaps, those that look up and those to each side, as only some of its sides can be seen from any place. */
     private static final int HEAPS = 5;
@@ -144,6 +144,13 @@ public final class FarLand {
         e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "far_land"), FORMAT), s -> whole = s);
         e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "far_land_cuts"), FORMAT), s -> cuts = s);
     }
+
+    /** Draws faces that carry their own light, each with a block's picture on it as often as it is long. Null until the game has read it. */
+    @Nullable
+    static ShaderInstance blocks() { return whole; }
+
+    /** How {@link #blocks}' vertices are laid out. */
+    static final VertexFormat LAYOUT = FORMAT;
 
     // ---- what is known ----------------------------------------------------------------------------------------
 
