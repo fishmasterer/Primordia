@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.skill.Talent;
 import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.Recovery;
 import dev.primordia.core.ownership.Owner;
@@ -16,8 +17,10 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.hero.ForHire;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
@@ -264,6 +267,70 @@ public final class HeroGameTests {
         Heroes.payDawn(p.server, at.town());
         helper.assertTrue(Heroes.get(p.server, is.id()).isEmpty() && h.isRemoved(), "gone after the third");
         RecruitGameTests.done(helper, at, c.id());
+    }
+
+    /** A land city offers nobody without legs or from the sea. The sea's own come with lungs, one hired before that gets them, and with a full pack they go to Storage. */
+    @GameTest(template = "floor", batch = "hero_hire_home", timeoutTicks = 100)
+    public static void whoIsForHireSuitsTheCity(GameTestHelper helper) {
+        RecruitGameTests.Place at = RecruitGameTests.place(helper, "Shoreton");
+        ServerPlayer p = at.p();
+        var data = RivalCityData.get(p.server);
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        var walker = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        var eel = walker.withParts(walker.parts().stream().filter(x -> !parts.get(x.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.LEG)).toList());
+        var fish = new java.util.ArrayList<dev.primordia.core.genome.Genome>();
+        for (int i = 0; i < 2; i++) {
+            var g = Presets.ALL.get("starter").apply(UUID.randomUUID());
+            fish.add(g.withParts(eel.parts()));
+        }
+        for (var g : fish) dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).ensureWild(g, "Swimmer");
+        var land = at.city(45, 20);
+        var marsh = at.city(45, 20).withSpecies(fish.get(0).id());
+        var by = at.city(45, 20);
+        var sea = by.withSpecies(fish.get(1).id()).at(by.x(), dev.primordia.core.civ.rival.RivalCity.UNPLACED, by.z()).living(Dwelling.WATER).at(by.x(), by.y(), by.z()); // only before it is built
+        data.put(marsh);
+        data.put(sea);
+        var here = ForHire.peoples(p.server, land);
+        helper.assertTrue(!here.isEmpty() && here.stream().noneMatch(g -> g.id().equals(fish.get(0).id()) || g.id().equals(fish.get(1).id())), "On land only who has legs and comes from there");
+        var there = ForHire.peoples(p.server, sea);
+        helper.assertTrue(there.stream().anyMatch(g -> g.id().equals(fish.get(1).id())) && there.stream().noneMatch(g -> g.id().equals(at.species())), "In the sea its own");
+
+        dev.primordia.neoforge.civ.war.Recruits.openCity(p, sea, at.speaker());
+        Money.earnFund(p.server, at.town().id(), 5_000, MoneyRules.WAGES);
+        var page = HeroDesk.forHire(p).orElseThrow();
+        helper.assertTrue(page.why().isEmpty() && page.place().equals(sea.name()) && page.offer().orElseThrow().fund() == Money.fund(p.server, at.town().id()) && !page.offer().orElseThrow().stored(), "The page says where and what there is to pay with: " + page.why());
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.encode(buf, page);
+        helper.assertTrue(dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.decode(buf).offer().equals(page.offer()) && !buf.isReadable(), "and all of it is sent");
+        CreatureEntity h = HeroDesk.hire(p).orElseThrow();
+        helper.assertTrue(h.dwelling() == Dwelling.WATER && h.elements().canStay(Dwelling.LAND) && h.elements().canStay(Dwelling.WATER), "At home in both");
+        for (int s = 0; s < 200; s++) h.elements().secondForTest();
+        helper.assertTrue(h.getHealth() == h.getMaxHealth(), "They don't dry out ashore");
+
+        h.setGenome(fish.get(1));
+        h.setDwelling(Dwelling.LAND);
+        ForHire.settle(p.server, h);
+        helper.assertTrue(h.dwelling() == Dwelling.WATER && h.elements().canStay(Dwelling.LAND) && h.elements().canStay(Dwelling.WATER), "Nor drown, if they were hired before");
+
+        // With the pack full they go to Storage, and without a Nest nobody can be hired.
+        List<CreatureEntity> pack = new java.util.ArrayList<>(List.of(h));
+        while (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) pack.add(companion(helper, p));
+        dev.primordia.neoforge.civ.war.Recruits.openCity(p, land, at.speaker());
+        p.setData(Primordia.HOME, List.of());
+        helper.assertTrue(HeroDesk.forHire(p).orElseThrow().why().equals("no_nest") && HeroDesk.hire(p).isEmpty(), "No room and no Nest");
+        p.setData(Primordia.HOME, List.of(net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1)))));
+        page = HeroDesk.forHire(p).orElseThrow();
+        helper.assertTrue(page.why().isEmpty() && page.offer().orElseThrow().stored(), "With one there is room in its Storage: " + page.why());
+        CreatureEntity second = HeroDesk.hire(p).orElseThrow();
+        var kept = HeroDesk.view(p, second.getUUID()).orElseThrow();
+        helper.assertTrue(second.isRemoved() && kept.task().equals("stored") && kept.body().isPresent() && Heroes.get(p.server, second.getUUID()).orElseThrow().pay() == HeroRules.PAY, "They wait there, a hero with a page: " + kept.task());
+
+        dev.primordia.neoforge.nest.CreatureStorage.get(p.server).take(p.getUUID(), second.getUUID());
+        Heroes.dismiss(p.server, second.getUUID());
+        Heroes.dismiss(p.server, h.getUUID());
+        pack.forEach(CreatureEntity::discard);
+        p.setData(Primordia.HOME, List.of());
+        RecruitGameTests.done(helper, at, land.id(), marsh.id(), sea.id());
     }
 
     /** The page shows a player their own, and what could be made of a companion or kin; never anybody else's. */

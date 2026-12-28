@@ -26,6 +26,7 @@ import dev.primordia.neoforge.data.GenomeCodecs;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.CreatureRecord;
+import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
@@ -41,7 +42,6 @@ import dev.primordia.core.stage.StageFlow;
 import dev.primordia.core.genome.Genome;
 import java.util.Arrays;
 import dev.primordia.neoforge.network.PartyPayload;
-import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.KinStories;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
@@ -171,7 +171,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds()));
+                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds(), Optional.empty()));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();
@@ -179,7 +179,7 @@ public final class HeroDesk {
         String why = t == null ? "no_town" : c.isBaby() ? "young" : kin && member.get().newcomer() ? "newcomer"
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
         return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
-                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), outfit(c), KinStories.of(server, id).deeds()));
+                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), outfit(c), KinStories.of(server, id).deeds(), Optional.empty()));
     }
 
     /** The skill page: the player's own sheet and those of their heroes, or nobody before there is a body to learn with. */
@@ -259,7 +259,7 @@ public final class HeroDesk {
         long time = HeroRules.time(WorldClock.day(server));
         if (city == null || Heroes.book(server).hired().getOrDefault(city.id(), -1L) == time) return Optional.empty();
         long seed = city.id().getMostSignificantBits() ^ time * 0x9E3779B97F4A7C15L;
-        List<Genome> peoples = RivalCityData.get(server).all().stream().map(RivalCity::species).distinct().sorted().flatMap(s -> SpeciesRegistry.get(server).find(s).stream()).map(s -> s.body()).toList();
+        List<Genome> peoples = ForHire.peoples(server, city);
         if (peoples.isEmpty()) return Optional.empty();
         Genome body = peoples.get((int) Math.floorMod(seed >>> 7, (long) peoples.size()));
         Sheet knows = HeroRules.wanderer(seed, SkillParts.fights(Optional.of(body), PartDataLoader.INSTANCE));
@@ -271,13 +271,18 @@ public final class HeroDesk {
         String no = Recruits.stop(p, t, w.city());
         if (!no.isEmpty()) return no;
         if (Heroes.room(p.server, p.getUUID(), Hero.Kind.COMPANION) == 0) return "full.companion";
-        if (CreatureEntity.packSize(p) >= CreatureEntity.packLimit(p)) return "pack";
+        if (!CreatureEntity.hasRoomFor(p)) return p.getData(Primordia.HOME).isEmpty() ? "no_nest" : "pack";
         return Money.fund(p.server, t.id()) < w.price() ? "poor" : "";
     }
 
     /** Somebody at a tavern who looks for work: their name and price. The player has to be standing by whoever speaks for the city. */
     public static Optional<Map.Entry<String, Integer>> waiting(ServerPlayer p) {
         return waits(p).map(w -> Map.entry(w.name(), w.price()));
+    }
+
+    /** Whether one more creature has no room beside the player, and goes to their Storage. */
+    private static boolean stored(ServerPlayer p) {
+        return CreatureEntity.packSize(p) >= CreatureEntity.packLimit(p);
     }
 
     /** Shows a player who waits at the Playhouse of the city they hire in. */
@@ -288,25 +293,39 @@ public final class HeroDesk {
             Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.nobody");
             return;
         }
-        Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", "", 0,
-                Heroes.cost(HeroRules.PAY), w.price(), w.knows(), SkillParts.fights(Optional.of(w.body()), PartDataLoader.INSTANCE), outfit(null), List.of()));
+        Net.send(p, view(p, t, w));
     }
 
-    /** Hires whoever waits: the town's fund pays, and they go with the player from then on. */
+    /** The page of whoever waits in the city a player hires in. */
+    public static Optional<HeroPayload> forHire(ServerPlayer p) {
+        return RivalCities.townOf(p.server, p.getUUID()).flatMap(t -> waits(p).map(w -> view(p, t, w)));
+    }
+
+    private static HeroPayload view(ServerPlayer p, Town t, Wanderer w) {
+        int left = HeroRules.left(WorldClock.day(p.server));
+        return new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "", w.city().name(), 0,
+                Heroes.cost(HeroRules.PAY), w.price(), w.knows(), SkillParts.fights(Optional.of(w.body()), PartDataLoader.INSTANCE), outfit(null), List.of(),
+                Optional.of(new HeroPayload.Offer(left, Money.fund(p.server, t.id()), stored(p))));
+    }
+
+    /** Hires whoever waits: the town's fund pays, and they go with the player from then on, or to their Storage while the pack is full. */
     public static Optional<CreatureEntity> hire(ServerPlayer p) {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         Wanderer w = t == null ? null : waits(p).orElse(null);
         if (w == null || !stop(p, t, w).isEmpty() || !Roles.check(p, t, TownRoles.Act.FUND)) return Optional.empty();
+        boolean stored = stored(p);
         CreatureEntity c = Primordia.CREATURE.get().create(p.serverLevel());
         if (c == null || !Money.charge(p.server, t.id(), w.price(), MoneyRules.RECRUITS)) return Optional.empty();
         c.setGenome(w.body());
+        c.setDwelling(w.city().dwelling());
         c.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
         c.tame(p);
         c.setGivenName(w.name());
         c.setHealth(c.getMaxHealth());
         p.serverLevel().addFreshEntity(c);
         Heroes.hired(p.server, p.getUUID(), c, w.knows(), w.city().id(), w.time());
-        Notify.event(p, "town", "civ.heroes.hired", w.name());
+        if (stored) Nests.sendHome(p, c);
+        else Notify.event(p, "town", "civ.heroes.hired", w.name());
         return Optional.of(c);
     }
 }
