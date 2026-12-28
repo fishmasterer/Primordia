@@ -405,7 +405,7 @@ public final class CivilizationGameTests {
             var all = sale(p, a, t);
             helper.assertTrue(all.keySet().equals(java.util.Set.of("city:" + a.id(), "city:" + b.id(), "ours:" + far.id())), "The ruler's two, and the town's one: " + all);
             int price = all.get("city:" + b.id()), ours = all.get("ours:" + far.id());
-            helper.assertTrue(price > 100_000 && ours > 0, "Each at a high price: " + all);
+            helper.assertTrue(price > 100_000 && ours > 0, "Each at a high price: " + all + " beside " + RivalCityData.get(server).all().stream().map(x -> x.name() + " " + x.x()).toList());
             Money.earnFund(server, t.id(), price, "test");
             int fund = Money.fund(server, t.id());
             helper.assertTrue(!Bargains.forTestsDeal(p, a, t, price - 1, 0, Map.of(), List.of("city:" + b.id())) && RivalCities.holder(server, b.id()).isEmpty() && Money.fund(server, t.id()) == fund, "Not a credit under it");
