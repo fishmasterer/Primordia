@@ -105,8 +105,10 @@ cost half of the difference between two tiers.
   a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
   While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.
   Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
-- **Seen as a column.** One banner bearer and up to 7 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
+- **Seen as a column.** One banner bearer and up to 8 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
+- **Never on a roof.** While its leader is on a roof or flies over one, the column waits in the street by it, and one that ends up on a roof is put back
+  down within a few seconds (`Grounds.roof`, `Footing.perched`). A roof is ground that nobody can walk to from around it, with a drop at its rim and a room under it.
 - **Pace.** As fast as the slowest troop, and slower the more there are (100 troops: 15% slower; `PartyRules.crowd`), a third faster while its leader is ahead. With no player near, the record walks a straight
   line. It never changes dimension: it waits for its leader. Within 64 blocks it is with them (`Armies.with`).
 - **Orders** on the Party screen, or the order wheel off the town's land: follow, camp, go home.

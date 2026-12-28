@@ -62,6 +62,81 @@ public final class Footing {
         return off > 2;
     }
 
+    /** One that could be walked this far off is no roof, and how far behind a rim, such as a parapet, the drop is looked for. */
+    static final int ISLAND = 32;
+    private static final int RIM = 4;
+
+    /**
+     * Whether nobody could walk here from the land around, or back: a roof, or a rock with sheer sides. Its ground, by steps of a block, ends on
+     * every side, and on a quarter of its rim or more in a drop. A yard with walls round it ends on every side too, but nowhere in a drop.
+     */
+    public static boolean perched(Ground g, int x, int z) {
+        int wide = 2 * ISLAND + 1, drops = 0, walls = 0;
+        if (g.y(x, z) == Ground.UNKNOWN) return false;
+        java.util.BitSet seen = new java.util.BitSet(wide * wide);
+        java.util.ArrayDeque<int[]> open = new java.util.ArrayDeque<>();
+        open.push(new int[]{0, 0, g.y(x, z)});
+        seen.set(ISLAND * wide + ISLAND);
+        while (!open.isEmpty()) { // the last one found first: over open land that is a straight line out
+            int[] at = open.pop();
+            for (int i = 0; i < WAYS.length; i += 2) {
+                int[] way = WAYS[i];
+                int dx = at[0] + way[0], dz = at[1] + way[1], h = g.y(x + dx, z + dz);
+                if (h == Ground.UNKNOWN || Math.max(Math.abs(dx), Math.abs(dz)) >= ISLAND) return false;
+                if (Math.abs(h - at[2]) > 1) {
+                    if (falls(g, x + dx, z + dz, way, at[2])) drops++;
+                    else walls++;
+                    continue;
+                }
+                int k = (dx + ISLAND) * wide + dz + ISLAND;
+                if (seen.get(k)) continue;
+                seen.set(k);
+                open.push(new int[]{dx, dz, h});
+            }
+        }
+        return drops * 4 >= drops + walls;
+    }
+
+    private static boolean falls(Ground g, int x, int z, int[] way, int y) {
+        for (int i = 0; i < RIM; i++) {
+            int h = g.y(x + way[0] * i, z + way[1] * i);
+            if (h != Ground.UNKNOWN && y - h > STEEP) return true;
+        }
+        return false;
+    }
+
+    /** Whether a drop is close by on more than two sides, as on top of a city's wall. */
+    private static boolean narrow(Ground g, int x, int z) {
+        int y = g.y(x, z), off = 0;
+        for (int[] way : WAYS) {
+            int h = g.y(x + way[0] * 3, z + way[1] * 3);
+            if (h != Ground.UNKNOWN && y - h > STEEP) off++;
+        }
+        return off > 2;
+    }
+
+    /**
+     * Whether one who follows a player can be put down here: dry, on no roof and no wall, and in no hole but one they are in already, at the height
+     * {@code level}. A street between high houses is as good as a hole.
+     */
+    public static boolean street(Ground g, int x, int z, int level) {
+        int y = g.y(x, z);
+        return y != Ground.UNKNOWN && !g.wet(x, z) && !narrow(g, x, z) && !perched(g, x, z) && (Math.abs(y - level) <= STEEP || !hole(g, x, z));
+    }
+
+    /** The nearest such place to (x, z), no farther off than {@code within}. If all there is is between high walls, one of those. */
+    public static Optional<Spot> street(Ground g, double x, double z, int within, int level) {
+        Spot shut = null;
+        for (int r = 0; r <= within; r += 2) for (int i = 0; i < 16; i++) {
+            double a = Math.PI * 2 * i / 16;
+            Spot s = new Spot((int) Math.floor(x + Math.cos(a) * r), (int) Math.floor(z + Math.sin(a) * r));
+            if (street(g, s.x, s.z, level)) return Optional.of(s);
+            if (shut == null && street(g, s.x, s.z, g.y(s.x, s.z))) shut = s;
+            if (r == 0) break;
+        }
+        return Optional.ofNullable(shut);
+    }
+
     /** Whether one could walk the straight line from one place to another: no drop, wall or water on it, as far as it is known. */
     public static boolean walkable(Ground g, double x, double z, double tx, double tz) {
         double far = Math.hypot(tx - x, tz - z);

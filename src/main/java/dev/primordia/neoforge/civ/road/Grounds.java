@@ -9,11 +9,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** The surface of a world as {@link Footing} sees it: only what is loaded. */
@@ -88,6 +90,23 @@ public final class Grounds {
 
     public static boolean hole(ServerLevel level, double x, double z) {
         return Footing.hole(of(level), (int) Math.floor(x), (int) Math.floor(z));
+    }
+
+    /** How deep under a roof a room may begin. */
+    private static final int ROOM = 8;
+
+    /** Whether somebody stands on a roof, or hovers over one, that nobody could walk up to from outside. A rock with sheer sides has no room under it. */
+    public static boolean roof(ServerLevel level, Vec3 at) {
+        int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z), y = of(level).y(x, z);
+        if (y == Footing.Ground.UNKNOWN || at.y < y - 1) return false; // indoors
+        boolean room = false;
+        for (int i = 2; i <= ROOM && !room; i++) room = level.getBlockState(new BlockPos(x, y - i, z)).getCollisionShape(level, new BlockPos(x, y - i, z)).isEmpty();
+        return room && Footing.perched(of(level), x, z);
+    }
+
+    /** The street nearest to a place, for one whose own height is {@code level}: on no roof and no wall. */
+    public static Optional<BlockPos> street(ServerLevel level, double x, double z, int within, int height) {
+        return Footing.street(of(level), x, z, within, height).map(s -> top(level, s)).filter(level::isPositionEntityTicking);
     }
 
     /** The first free block above the surface at a spot. */
