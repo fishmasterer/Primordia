@@ -79,7 +79,7 @@ public final class TestGuides {
                     "A tribe, a body with arms, two won pairs of claws, an anvil, two enchanted books, 30 experience levels, an iron sword and a diamond sword. You have a Nest, if none is near.",
                     List.of(step("Point at the diamond sword in your inventory.", "It says your body does the hitting, and that it adds 0.5."),
                             step("Strike an animal with an empty hand, then another with the diamond sword.", "Both take as many blows, or one fewer with the sword."),
-                            step("Open the editor at a Nest, put a pair of claws on under Made parts and save. Place the anvil, then sneak and use the Sharpness book on it.", "A line says the book is on your weapon, and 15 levels are gone. The card under Made parts names it."),
+                            step("Use the Nest, put claws on under Made parts and save. Then sneak and use the Sharpness book on an anvil.", "A line says the book is on your weapon, and 15 levels are gone. The card under Made parts names it."),
                             step("Do the same with the Smite book.", "It says the weapon has a book that adds damage already. The book and your levels stay."),
                             step("Open the Journal's Guide at Your blow and your weapons.", "It tells all of this.")),
                     List.of(GOD, NIGHT)),
