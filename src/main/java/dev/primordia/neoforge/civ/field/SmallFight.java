@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.field;
 
+import dev.primordia.core.anim.FightStyle;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.MeetingRules;
@@ -8,6 +9,7 @@ import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.entity.BattleBodies;
+import dev.primordia.neoforge.contest.RingFight;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.Raids;
 import net.minecraft.core.BlockPos;
@@ -26,6 +28,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -39,7 +42,8 @@ import java.util.function.BiConsumer;
 
 /**
  * A fight too small for a battlefield (docs/battlefields.md, "Where they stand"): eight a side step out of their armies'
- * records at the two banners, and the next when one falls. They fight with their own minds, beside the player and their companions. Who falls is written down at once.
+ * records at the two banners, and the next when one falls. They fight by the rules of a {@link RingFight}, and so does the player; those who shoot
+ * and the player's companions have minds of their own. Who falls is written down at once.
  */
 final class SmallFight {
     /** Ticks between looks, and how many step out on each side at one. */
@@ -52,6 +56,9 @@ final class SmallFight {
     private static final int STUCK = 20 * 20;
     /** How far one looks for somebody to fight. */
     private static final double SIGHT = 48;
+
+    /** Blocks beyond the banners that they may go in the fight. */
+    private static final double ROOM = 32;
 
     /** One who is to fight. */
     private static final class Fighter {
@@ -104,6 +111,8 @@ final class SmallFight {
     /** The player has nobody with them: it is lost when they die, and nobody's if they get away. */
     private final boolean lone;
     private boolean died;
+    /** How they fight hand to hand. */
+    private RingFight ring;
 
     SmallFight(ServerPlayer p, FieldForce own, Vec3 ownBanner, FieldForce foes, Vec3 foesBanner) {
         this(p, own, ownBanner, foes, foesBanner, null);
@@ -118,12 +127,50 @@ final class SmallFight {
         forces.put(FieldSide.SOUTH, foes);
         banners.put(FieldSide.NORTH, ownBanner);
         banners.put(FieldSide.SOUTH, foesBanner);
+        ring = ring(foesBanner);
         forces.forEach((side, force) -> fighters.addAll(pick(side, force)));
         if (chief != null) {
             List<Fighter> theirs = fighters.stream().filter(f -> f.side == FieldSide.SOUTH && !chief.squad.equals(f.unit.squad())).toList();
             held.addAll(theirs.subList(theirs.size() - Math.min(chief.about, theirs.size()), theirs.size()));
             fighters.stream().filter(f -> f.side == FieldSide.SOUTH && chief.squad.equals(f.unit.squad())).findFirst().ifPresentOrElse(held::add, held::clear); // hurt, they are not there
         }
+    }
+
+    private RingFight ring(Vec3 foesBanner) {
+        Vec3 own = banners.get(FieldSide.NORTH);
+        double wide = own.distanceTo(foesBanner) / 2 + ROOM;
+        return new RingFight(level, own.add(foesBanner).scale(0.5), wide, wide, level.getRandom().nextLong());
+    }
+
+    /** Every tick: how they fight. */
+    void fights() {
+        ring.tick(over == 0 && last != Last.ASKS);
+    }
+
+    /** Before a blow between two of them lands. */
+    void struck(LivingIncomingDamageEvent e) {
+        if (over == 0) ring.struck(e);
+    }
+
+    /** Whoever is in it now that wasn't, or isn't any more: the player and their companions come and go. */
+    private void joins() {
+        if (last == Last.ALONE) return;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(banners.get(FieldSide.NORTH).add(banners.get(FieldSide.SOUTH)).scale(0.5), 2 * SIGHT, 2 * SIGHT, 2 * SIGHT), this::ours)) {
+            boolean in = e.isAlive() && foe(FieldSide.SOUTH, e);
+            if (in == ring.has(e)) continue;
+            if (!in) ring.out(e);
+            else if (e instanceof ServerPlayer p) ring.add(p, side(FieldSide.NORTH));
+            else if (e instanceof CreatureEntity c) ring.beside(c, side(FieldSide.NORTH));
+        }
+    }
+
+    private static int side(FieldSide s) {
+        return s == FieldSide.NORTH ? 0 : 1;
+    }
+
+    /** Whether one keeps its distance and shoots, and so fights with its own mind. */
+    private static boolean shoots(Fighter f) {
+        return f.unit.troop().role().range() > 0;
     }
 
     /** All of them in the order they step out: one of each squad in turn, the best squads first. */
@@ -150,6 +197,7 @@ final class SmallFight {
         }
         if (!held.isEmpty() && last == Last.WAITS && fighters.stream().allMatch(f -> f.side == FieldSide.NORTH || f.down || held.contains(f))) last = Last.ASKS;
         for (FieldSide side : forces.keySet()) stepOut(side);
+        joins();
         for (Fighter f : List.copyOf(fighters)) if (f.body != null && !f.down && (f.body.isRemoved() || !f.body.isAlive())) down(f, false); // gone some other way
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(player);
         boolean here = p != null && p.level() == level && p.position().distanceTo(banners.get(FieldSide.NORTH)) <= MeetingRules.LEFT;
@@ -197,6 +245,10 @@ final class SmallFight {
         times(c, Attributes.MAX_HEALTH, chief.health);
         times(c, Attributes.ATTACK_DAMAGE, chief.blow);
         c.setHealth(c.getMaxHealth());
+        ring.tick(false); // the others stand where they are
+        ring = ring(banners.get(FieldSide.SOUTH));
+        ring.add(p, side(FieldSide.NORTH));
+        ring.add(c, side(FieldSide.SOUTH), held.getLast().unit.troop().tier(), FightStyle.of(held.getLast().unit.troop()));
     }
 
     private static void times(CreatureEntity c, Holder<Attribute> what, double n) {
@@ -253,8 +305,11 @@ final class SmallFight {
             stand(c, last == Last.ASKS && held.contains(f));
             f.body = c;
             bodies.put(c.getUUID(), f);
-            if (level.addFreshEntity(c)) c.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
-            else {
+            if (level.addFreshEntity(c)) {
+                c.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
+                if (shoots(f)) ring.beside(c, side(side));
+                else ring.add(c, side(side), f.unit.troop().tier(), FightStyle.of(f.unit.troop()));
+            } else {
                 bodies.remove(c.getUUID());
                 f.down = true;
                 Armies.forget(c);
@@ -269,6 +324,10 @@ final class SmallFight {
         if (last == Last.ASKS || last == Last.ALONE && f != held.getLast()) { // everybody looks on
             c.setTarget(null);
             c.getNavigation().stop();
+            return;
+        }
+        if (!shoots(f)) {
+            c.setTarget(ring.foe(c));
             return;
         }
         if (c.getTarget() != null && c.getTarget().isAlive() && foe(f.side, c.getTarget())) return;
@@ -315,6 +374,7 @@ final class SmallFight {
     }
 
     void took(LivingDamageEvent.Post e) {
+        ring.took(e);
         Entity by = e.getSource().getEntity();
         Fighter a = by == null ? null : bodies.get(by.getUUID()), b = bodies.get(e.getEntity().getUUID());
         if (a != null && b != null && a.side != b.side) teach(a, b, e.getNewDamage() / e.getEntity().getMaxHealth(), false);
@@ -333,6 +393,7 @@ final class SmallFight {
 
     private void down(Fighter f, boolean killed) {
         f.down = true;
+        if (f.body != null) ring.out(f.body);
         quiet = 0;
         if (!killed) knocked.computeIfAbsent(f.side, s -> new java.util.LinkedHashMap<>()).merge(f.unit, 1, Integer::sum);
         forces.get(f.side).fell(level.getServer(), f.unit, killed);

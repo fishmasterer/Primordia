@@ -146,7 +146,7 @@ public final class HandsClient {
     }
 
     private static boolean works(Minecraft mc) {
-        return on && mc.player != null && !mc.player.isSpectator() && !mc.player.isPassenger() && !ShotClient.on();
+        return on && mc.player != null && !mc.player.isSpectator() && !mc.player.isPassenger() && !ShotClient.on() && !BattleView.watches();
     }
 
     /** The attack button draws a blow, and does nothing else. */

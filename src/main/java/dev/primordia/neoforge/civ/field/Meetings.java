@@ -95,11 +95,13 @@ public final class Meetings {
 
     static void register() {
         WorldClock.every(SmallFight.LOOK, Meetings::tick);
+        WorldClock.every(1, server -> fights.get().values().forEach(SmallFight::fights));
         NeoForge.EVENT_BUS.addListener((BattleFallEvent e) -> fight(e.troop()).ifPresent(f -> f.fell(e.troop(), e.blow().getEntity(), e.killed())));
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             for (SmallFight f : fights.get().values()) if (f.friendly(e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
+            else if (!e.isCanceled()) f.struck(e);
         });
-        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> fight(e.getEntity()).ifPresent(f -> f.took(e)));
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> fights.get().values().forEach(f -> f.took(e)));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             SmallFight f = e.getEntity() instanceof ServerPlayer p ? fights.get().get(p.getUUID()) : null;
             if (f != null) f.died();
