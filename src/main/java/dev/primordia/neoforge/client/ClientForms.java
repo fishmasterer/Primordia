@@ -23,7 +23,17 @@ public final class ClientForms {
         public final String weapon;
         private Shown shown;
         private CreatureRig rig;
+        private dev.primordia.core.anim.FightStyle.Kit kit;
         public final RigAnimator animator = new RigAnimator();
+
+        /** How the body fights with what it wears. */
+        dev.primordia.core.anim.FightStyle.Kit kit() {
+            if (kit == null) kit = dev.primordia.core.anim.FightStyle.of(genome, KIT_TIER, dev.primordia.core.weapon.Design.parseAll(weapon).stream().findFirst().map(dev.primordia.core.weapon.Design::family).orElse(null));
+            return kit;
+        }
+
+        /** How many of its blows a player's body knows, by a troop's tier. */
+        private static final int KIT_TIER = 4;
 
         Form(Genome genome, boolean downed, String weapon) {
             this.genome = genome;
@@ -122,7 +132,7 @@ public final class ClientForms {
     static RigAnimator.Cues cues(Player p) {
         boolean eating = p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null;
         return new RigAnimator.Cues(p.hurtTime, p.isSleeping() || curledUp(p) ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
-                eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false);
+                eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false, HandsClient.cue(p));
     }
 
     /** On its wings a body points the way it goes, wherever the game would turn it, and its feet reach for ground that comes near. */
@@ -156,6 +166,8 @@ public final class ClientForms {
                 f.animator.talks(talk(p), t == null ? 0 : level.getGameTime() - t.from);
                 boolean glides = dev.primordia.neoforge.form.Movement.isGliding(p) || cruises(p);
                 if (glides) glide(p, f.animator);
+                var kit = HandsClient.kit(p, f);
+                f.animator.fights(kit, kit != null, false, false);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
                         f.drawScale(p), p.isInWater(), p.isCrouching(), glides),

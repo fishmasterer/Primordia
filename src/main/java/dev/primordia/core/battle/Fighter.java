@@ -26,6 +26,8 @@ public final class Fighter {
     public double bulk;
     /** A player's own body: it moves, strikes and guards as they like. */
     public boolean played;
+    /** What a player does by sides: the blow they draw and the guard they hold. Of no use to anyone else. */
+    public final Hand own = new Hand();
 
     // ---- what it wants: read from outside
     /** Where to walk, as a direction, and how fast beside its walk; 0 to stand. */

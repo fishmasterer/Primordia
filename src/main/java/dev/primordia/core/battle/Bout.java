@@ -108,6 +108,7 @@ public final class Bout {
             if (!wound && f.landsAt >= 0) shows(f);
             if (f.lands) f.turnBlows++;
         }
+        for (Fighter f : all) if (f.up() && f.played) melee.hand(f, now);
         List<Fighter> up = new ArrayList<>(all.size());
         for (Fighter f : all) {
             f.pushX = f.pushZ = 0;
@@ -155,6 +156,24 @@ public final class Bout {
         melee.open(by, now);
     }
 
+    /** Whether a player holds a brace up now, and to which side if it is to one: whoever strikes at them goes by that. */
+    public void guarding(Fighter player, boolean braces, Side side) {
+        player.guardSide = side;
+        if (!braces) return;
+        if (!player.guards(now)) player.guardFrom = now;
+        player.guardUntil = now + 2;
+    }
+
+    /** A player stopped its blow: at the last moment, or on their guard. A thrust that was stopped is stuck for longer. */
+    public void stopped(Fighter by, boolean inTime) {
+        by.openUntil = now + Math.max(inTime ? Melee.IN_TIME : Melee.ON_GUARD, by.arms.wards() ? Melee.STUCK : 0);
+    }
+
+    /** Whether its blow, which lands now, meets one from the same side that a player has let go, so that neither gets through. */
+    public boolean crossed(Fighter by, Fighter player) {
+        return melee.crossed(by, player, now);
+    }
+
     /** Someone was hit for so much of their health. */
     public void struck(Fighter by, Fighter to, double damage) {
         to.by = by;
@@ -165,6 +184,7 @@ public final class Bout {
     public void out(Fighter f) {
         if (!f.up()) return;
         f.fallen = true;
+        f.own.away();
         f.lands = false;
         f.landsAt = -1;
         f.foe = null;

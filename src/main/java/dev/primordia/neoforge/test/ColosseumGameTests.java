@@ -13,7 +13,10 @@ import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.contest.ColosseumFights;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.form.OwnHands;
+import dev.primordia.neoforge.network.HandsPayloads;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.core.BlockPos;
@@ -284,6 +287,58 @@ public final class ColosseumGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(from.size() == 4 && saw[0] && saw[1] && saw[2], "Sides " + from + ", a guard " + saw[0] + ", others struck " + saw[1] + ", the player struck " + saw[2]);
+            done[0] = true;
+            Scenes.leaves(p);
+            helper.assertTrue(home(p), "Home");
+            s.gone();
+        });
+    }
+
+    /** The player draws a blow back to a side, lets it go, and it lands on the one before them. A brace to the right side stops one for nothing, and one to the wrong side stops nothing. */
+    @GameTest(template = "floor", batch = "colosseum_hands", timeoutTicks = 4000)
+    public static void aPlayerDrawsAndBracesToASide(GameTestHelper helper) {
+        Set s = set(helper, 41000);
+        ServerPlayer p = s.p;
+        helper.assertTrue(ColosseumFights.practise(p, s.city.id()), "Begun");
+        boolean[] saw = new boolean[3], done = {false};
+        int[] tries = new int[2];
+        double[] left = {0};
+        helper.onEachTick(() -> {
+            if (done[0] || !there(p)) return;
+            ColosseumFights.forTestsHurry(p);
+            CreatureEntity near = ColosseumFights.foes(p).stream().min(java.util.Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
+            if (near == null) return;
+            var way = near.getBoundingBox().getCenter().subtract(p.getEyePosition());
+            p.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+            p.setXRot((float) -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z))));
+            CreatureEntity by = ColosseumFights.foes(p).stream().filter(f -> f.combatPhase() == Phase.TELL && f.combatSide() != null && f.combatBlow() == dev.primordia.core.battle.BlowKind.QUICK && f.distanceToSqr(p) < 16).findFirst().orElse(null);
+            boolean right = tries[0] % 2 == 0;
+            Evade.tick(p, p.level().getGameTime());
+            if (saw[0] && by != null && !Evade.isBracing(p)) {
+                Side to = right ? by.combatSide().across() : by.combatSide();
+                if (!to.meets(by.combatSide()) || right) {
+                    OwnHands.handle(p, new HandsPayloads.Does(HandsPayloads.Does.BRACE, to));
+                    Evade.hold(p);
+                    left[0] = Evade.stamina(p);
+                }
+            } else if (Evade.isBracing(p) && Evade.met(p) == dev.primordia.core.companion.EvadeRules.Result.STOPPED) {
+                saw[1] |= Evade.stamina(p) >= left[0] && OwnHands.braced(p) != null;
+                Evade.release(p);
+                tries[0]++;
+            } else if (Evade.isBracing(p) && p.getHealth() < p.getMaxHealth()) {
+                saw[2] |= !right;
+                Evade.release(p);
+                tries[0]++;
+            } else if (Evade.isBracing(p) && ++tries[1] % 40 == 0) Evade.release(p);
+            else if (!saw[0] && p.distanceToSqr(near) < 9 && p.level().getGameTime() % 20 == 0) {
+                OwnHands.handle(p, new HandsPayloads.Does(HandsPayloads.Does.DRAW, Side.values()[(int) (p.level().getGameTime() / 20 % 4)]));
+                OwnHands.handle(p, new HandsPayloads.Does(HandsPayloads.Does.LOOSE, (Side) null));
+            }
+            saw[0] |= near.getLastHurtByMob() == p;
+            p.setHealth(p.getMaxHealth());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(saw[0] && saw[1] && saw[2], "Struck one " + saw[0] + ", stopped one for nothing " + saw[1] + ", was hit past the brace " + saw[2]);
             done[0] = true;
             Scenes.leaves(p);
             helper.assertTrue(home(p), "Home");

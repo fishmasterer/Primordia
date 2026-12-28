@@ -9,14 +9,17 @@ import dev.primordia.core.battle.Bout;
 import dev.primordia.core.battle.Fighter;
 import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Shows;
+import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.neoforge.civ.field.FightBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.BlowPayload;
-import dev.primordia.neoforge.network.FieldBlowPayload;
+import dev.primordia.neoforge.network.HandsPayloads;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.form.OwnHands;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -140,9 +143,17 @@ public final class RingFight {
         f.faceX = -Mth.sin(turn);
         f.faceZ = Mth.cos(turn);
         f.health = body.getHealth();
+        if (f.played && body instanceof ServerPlayer p) bout.guarding(f, Evade.isBracing(p), OwnHands.braced(p));
     }
 
     private void act(Fighter f) {
+        if (f.up() && bodies.get(f) instanceof ServerPlayer p) {
+            OwnHands.fights(p, f, bout.now());
+            if (!f.lands) return;
+            OwnHands.strikes(p, e -> fighters.get(e.getUUID()) instanceof Fighter o && o.up() && Bout.foes(f, o));
+            f.own.done();
+            return;
+        }
         if (!f.up() || !(bodies.get(f) instanceof CreatureEntity by)) return;
         int now = bout.now();
         LivingEntity to = f.foe == null || !f.foe.up() ? null : bodies.get(f.foe);
@@ -170,13 +181,10 @@ public final class RingFight {
     private void show(Fighter f, CreatureEntity c, LivingEntity to, int now) {
         Shown s = shown.get(f);
         Shows.Move is = s.shows.of(f, now);
-        if (f.landsIn(now) == GLINT && to instanceof ServerPlayer p) {
-            boolean guarded = f.blow == null || f.blow.guarded();
-            c.glintBlow(guarded);
-            Net.send(p, new FieldBlowPayload(c.getId(), GLINT, !guarded));
-        }
+        if (f.landsIn(now) == GLINT && to instanceof ServerPlayer) c.glintBlow(f.blow == null || f.blow.guarded());
         if (is == s.is) return;
         s.is = is;
+        if (is.phase() == MoveRules.Phase.TELL && to instanceof ServerPlayer p) Net.send(p, new HandsPayloads.Comes(c.getId(), is.ticks(), is.side() == null ? null : is.side().across(), is.blow() != null && !is.blow().guarded()));
         c.showMove(MoveRules.Kind.SNAP, is.phase(), is.ticks(), is.blow(), is.side());
     }
 
@@ -187,13 +195,20 @@ public final class RingFight {
             case DODGED -> felt(f, foe, Impact.Kind.MISSED, 0);
             case HIT, BROKEN -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now);
+                if (foe.played && bout.crossed(f, foe)) {
+                    guarded(f, foe);
+                    return;
+                }
                 boolean safe = to.invulnerableTime > 10; // a player just hit by somebody else
                 lands = blow.met() == Battle.Met.BROKEN ? Impact.Kind.BROKEN : Impact.Kind.HIT;
                 if (to instanceof CreatureEntity) to.invulnerableTime = 0; // blows from many sides all count
                 boolean hurt = to.hurt(by.damageSources().mobAttack(by), (float) (f.damage * blow.times() * Bout.TELLS));
                 lands = Impact.Kind.HIT;
                 if (hurt && blow.shoves() > 0 && to instanceof ServerPlayer p) p.knockback(blow.shoves() * 0.5, f.x - foe.x, f.z - foe.z);
-                if (!hurt && !safe) bout.foiled(f); // a shield, a parry, or a step aside
+                if (hurt || safe) return;
+                EvadeRules.Result met = to instanceof ServerPlayer p ? Evade.met(p) : EvadeRules.Result.THROUGH;
+                if (met == EvadeRules.Result.STOPPED || met == EvadeRules.Result.PARRIED) bout.stopped(f, met == EvadeRules.Result.PARRIED);
+                else bout.foiled(f); // a shield, or a step aside
             }
         }
     }
@@ -231,7 +246,7 @@ public final class RingFight {
             guarded(by, to);
             return;
         }
-        e.setAmount((float) (e.getAmount() * blow.times()));
+        e.setAmount((float) (e.getAmount() * blow.times() * (by.own.lands() ? by.own.makes() : 1)));
         if (blow.knocks()) down(to, c, bout.now());
     }
 

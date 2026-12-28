@@ -84,7 +84,7 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `client/ColosseumScreen` | The prize, the sides, everybody who entered and the bet |
 | `core/contest/Contest`, `neoforge/contest/Championships` | The Totem's |
 
-`ContestTests` plays them out by the bout's own rules, with a player who swings and avoids blows as guessed. With one lord there, iron wins 15% of city championships, diamond 72% and netherite nearly all. With four lords it is 2%, 19% and 70%.
+`ContestTests` plays them out by the bout's own rules, with a player who swings and avoids blows as guessed. With one lord there, iron wins 20% of city championships, diamond 76% and netherite nearly all. With four lords it is 2%, 25% and 85%.
 
 Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.
 

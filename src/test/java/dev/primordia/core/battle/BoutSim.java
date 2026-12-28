@@ -58,6 +58,9 @@ public final class BoutSim {
      * @param hit   the share of blows at them that they don't avoid
      * @param blow  what one does to this foe, armour and all, if nobody turns it aside
      */
+    /** The chance in a tick that a player who may strike does. */
+    private static final double CLICKS = 0.4;
+
     public record Hands(double rate, double lands, double hit, java.util.function.ToDoubleFunction<Fighter> blow) {}
 
     private final Map<Fighter, Hands> hands = new java.util.HashMap<>();
@@ -83,10 +86,15 @@ public final class BoutSim {
             f.x += dx / d * Math.min(f.speed, d - near);
             f.z += dz / d * Math.min(f.speed, d - near);
         }
-        if (d > near + 0.8 || at.nextDouble() >= how.rate / 20 || at.nextDouble() >= how.lands || !bout.mayStrike(f)) return;
-        Battle.Blow b = bout.played(f, to);
-        met.merge("player " + b.met(), 1, Integer::sum);
-        if (b.met() == Battle.Met.HIT) takes(f, to, how.blow.applyAsDouble(to) * b.times());
+        if (f.lands) {
+            if (d <= near + 0.8 && at.nextDouble() < how.lands) {
+                Battle.Blow b = bout.played(f, to);
+                met.merge("player " + b.met(), 1, Integer::sum);
+                if (b.met() == Battle.Met.HIT) takes(f, to, how.blow.applyAsDouble(to) * b.times() * f.own.makes());
+            }
+            f.own.done();
+        }
+        if (d <= near + 0.8 && f.own.side() == null && at.nextDouble() < CLICKS && f.own.draw(Side.values()[at.nextInt(4)], how.rate, bout.now())) f.own.loose();
     }
 
     private void takes(Fighter by, Fighter to, double damage) {

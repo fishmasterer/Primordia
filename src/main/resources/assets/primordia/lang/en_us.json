@@ -2832,6 +2832,7 @@
  "primordia.ui.status.complexity.tip2": "How much body you've built. Each part adds to it.",
  "primordia.ui.status.abilities": "Abilities",
  "primordia.ui.cooldown": "Cooldown %s s",
+  "primordia.ui.sides.hint": "Hold %s to draw a blow to a side, let go to strike. Hold %s to brace on the side a blow comes from.",
   "primordia.ui.ranged.on": "Ranged mode: %s fires, %s aims. %s to stop.",
   "primordia.ui.ranged.off": "Ranged mode off",
   "primordia.ui.ranged.mode.auto": "Automatic: hold to keep firing.",
