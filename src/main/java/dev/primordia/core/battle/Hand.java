@@ -25,7 +25,7 @@ public final class Hand {
     @Nullable private Side side;
     private int from = -1, landsAt = -1, least = LEAST;
     private boolean let;
-    private double makes = 1;
+    private double makes = 1, more = 1;
     /** The one they asked for before they could draw it. */
     @Nullable private Side next;
     private double nextRate;
@@ -43,6 +43,9 @@ public final class Hand {
     int answersAt, tiresAt;
     /** Who was off their balance when it was begun: they have no answer to it. */
     @Nullable Fighter caught;
+    /** Until when that counts; and who tires, or has tired, of waiting for a blow. */
+    int caughtUntil;
+    @Nullable Fighter tired;
 
     /** Ticks a blow has to be drawn for with a weapon that strikes so often a second. */
     public static int least(double rate) {
@@ -69,9 +72,16 @@ public final class Hand {
         }
         side = to;
         from = now;
-        least = least(rate);
-        makes = makes(rate);
+        more = 1;
+        rate(rate);
         return true;
+    }
+
+    /** How often a second what they strike with now does. A blow goes by what it lands with, not by what it was begun with. */
+    public void rate(double rate) {
+        if (side == null) return;
+        if (landsAt < 0) least = least(rate);
+        makes = makes(rate);
     }
 
     /** They let it go. One that isn't drawn yet goes as soon as it is. */
@@ -105,7 +115,7 @@ public final class Hand {
         }
         if (let && landsAt < 0 && now >= from + least) {
             landsAt = now + LANDS;
-            makes *= now >= from + LONG * least ? HELD : 1;
+            more = now >= from + LONG * least ? HELD : 1;
         }
         return landsAt >= 0 && now >= landsAt;
     }
@@ -165,6 +175,6 @@ public final class Hand {
 
     /** What the blow does beside one that was only clicked for. */
     public double makes() {
-        return makes;
+        return makes * more;
     }
 }

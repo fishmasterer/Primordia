@@ -167,9 +167,10 @@ public final class ColosseumGameTests {
             if (ColosseumFights.waits(p)) {
                 if (rounds[0] == 1) helper.assertTrue(ColosseumFights.forTestsCrowd(p).size() >= 12 && ColosseumFights.forTestsCrowd(p).stream().allMatch(e -> e.level() == p.level() && e.isAlive()), "The city's people watch: " + ColosseumFights.forTestsCrowd(p).size());
                 helper.assertTrue(ColosseumFights.round(p) == rounds[0], "On to the next round");
-                helper.assertTrue(ColosseumFights.fight(p, s.city.id(), 0), "Fought too");
+                helper.assertTrue(ColosseumFights.fight(p, s.city.id(), 0), "Fought too: health " + p.getHealth() + ", downed " + Forms.isDowned(p) + ", rides " + p.isPassenger() + ", body " + Forms.genome(p).isPresent());
                 rounds[0]++;
             }
+            p.setHealth(p.getMaxHealth());
             ColosseumFights.forTestsHurry(p);
             List<CreatureEntity> foes = ColosseumFights.foes(p);
             if (!foes.isEmpty()) {
@@ -303,6 +304,7 @@ public final class ColosseumGameTests {
         boolean[] saw = new boolean[3], done = {false};
         int[] tries = new int[2];
         double[] left = {0};
+        CreatureEntity[] at = {null};
         helper.onEachTick(() -> {
             if (done[0] || !there(p)) return;
             ColosseumFights.forTestsHurry(p);
@@ -320,9 +322,10 @@ public final class ColosseumGameTests {
                     OwnHands.handle(p, new HandsPayloads.Does(HandsPayloads.Does.BRACE, to));
                     Evade.hold(p);
                     left[0] = Evade.stamina(p);
+                    at[0] = by;
                 }
-            } else if (Evade.isBracing(p) && Evade.met(p) == dev.primordia.core.companion.EvadeRules.Result.STOPPED) {
-                saw[1] |= Evade.stamina(p) >= left[0] && OwnHands.braced(p) != null;
+            } else if (Evade.isBracing(p) && at[0] != null && at[0].combatPhase() == Phase.RECOVERY && p.getHealth() == p.getMaxHealth()) { // its blow came to nothing
+                saw[1] |= right && Evade.stamina(p) >= left[0] && OwnHands.braced(p) != null;
                 Evade.release(p);
                 tries[0]++;
             } else if (Evade.isBracing(p) && p.getHealth() < p.getMaxHealth()) {

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.HashMap;
@@ -34,17 +35,24 @@ public final class OwnHands {
     private static final double ASIDE = 0.64;
     /** The most ticks a slow connection is given for a brace that goes over to another side. */
     private static final int CREDIT = 3;
+    /** Ticks after which it is told again what they do, for whoever has only just come near. */
+    private static final int AGAIN = 40;
+    /** Who lands a blow just now that they drew. */
+    private static ServerPlayer striking;
 
     private static final class In {
         Fighter f;
         int now;
         long told;
         Shown shown;
+        long shownAt;
     }
 
     private static final ServerScoped<Map<UUID, In>> FIGHTS = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a fight in progress
 
     public static void register() {
+        // In these fights a blow is drawn, never just clicked for, whatever a player's own game says.
+        NeoForge.EVENT_BUS.addListener((AttackEntityEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && p != striking && FIGHTS.get().containsKey(p.getUUID())) e.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p) tick(p); });
     }
 
@@ -71,13 +79,15 @@ public final class OwnHands {
         in.now = now;
         in.told = p.level().getGameTime();
         if (!able(p)) f.own.away();
+        f.own.rate(p.getAttributeValue(Attributes.ATTACK_SPEED));
         boolean braces = Evade.isBracing(p);
         if (!braces) f.own.guard(null, now);
         Side side = f.own.side();
         byte what = side != null ? f.own.drawn() ? Shown.DRAWS : Shown.STRIKES : braces ? Shown.BRACES : Shown.NOTHING;
         Shown is = new Shown(p.getId(), what, side != null ? side : braces ? f.own.guard(now, 0) : null, what == Shown.DRAWS ? f.own.least() : 0);
-        if (is.equals(in.shown)) return;
+        if (is.equals(in.shown) && (what == Shown.NOTHING || in.told - in.shownAt < AGAIN)) return;
         in.shown = is;
+        in.shownAt = in.told;
         Net.near(p, is);
     }
 
@@ -124,6 +134,12 @@ public final class OwnHands {
             to = e;
         }
         p.swing(InteractionHand.MAIN_HAND, true);
-        if (to != null) p.attack(to);
+        if (to == null) return;
+        striking = p;
+        try {
+            p.attack(to);
+        } finally {
+            striking = null;
+        }
     }
 }

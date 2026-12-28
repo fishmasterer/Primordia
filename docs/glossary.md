@@ -121,6 +121,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Sidestep | A tap of Evade: a short hop the way you move, and hits pass through you. Sprinting legs make it a Dash, a Warp Gland a Blink | dodge, roll |
 | Brace | Holding Evade: stops or softens white hits from the front | guard, block |
 | Parry | A brace begun just as a white hit lands: no damage, and the creature is left open | counter, perfect block |
+| Draw (a blow) | In a fight by sides (the colosseum, a championship): holding attack, which brings a blow back to one of four sides until you let go | wind up, charge, aim |
+| Side | Where a blow comes from or a brace is held: from above, from below, from the left or from the right, as whoever does it has it | direction, angle, zone |
 | Stamina | What Evade runs on; shown as a bar during a fight | energy, endurance |
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |

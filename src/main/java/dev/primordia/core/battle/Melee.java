@@ -57,6 +57,8 @@ final class Melee {
     private static final double FOLLOWS = 0.10, FOLLOWS_TIER = 0.15;
     /** Ticks one keeps its guard up against a blow that a player only holds back. */
     private static final int TIRES = 30;
+    /** Ticks more than it takes in which a blow still lands on one who was open when it was begun. */
+    private static final int LATE = 4;
     /** Ticks of bracing after which a player is struck with what goes through it. */
     private static final int SITS = 40;
     /** Blocks further than a player reaches from which one minds the blow they draw. */
@@ -364,19 +366,28 @@ final class Melee {
         by.run = 0;
         if (charge) return Blows.stops(to, by) ? new Battle.Blow(Battle.Met.STOPPED, 1.5, false) : new Battle.Blow(Battle.Met.HIT, OPENING, size(to) <= size(by) * TOPPLES * TOPPLES);
         Side side = by.own.side();
-        if (now < to.downUntil || now < to.openUntil || by.own.caught == to && side != null || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
+        if (now < to.downUntil || now < to.openUntil || by.own.caught == to && now <= by.own.caughtUntil && side != null || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
         if (side != null) { // one they drew back, for all to see
+            if (!to.guards(now) && (by.own.watcher != to || by.own.answer == null && by.own.answersAt >= now) && turns(to, now)) { // it had no time to watch, and has to trust to luck
+                by.turnedAt = now;
+                return turned(by, to, now);
+            }
             if (!to.guards(now) || !to.shielded() && to.guardSide != null && !to.guardSide.meets(side)) return new Battle.Blow(Battle.Met.HIT, 1, false);
             by.turnedAt = now;
             if (!to.shoots) to.foe = by;
             return turned(by, to, now);
         }
-        if (guards(by, to, now) || to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < Skill.sees(to) * Skill.answers(to) * HARD) {
+        if (guards(by, to, now) || turns(to, now)) {
             by.turnedAt = now;
             if (!to.shoots) to.foe = by;
             return turned(by, to, now);
         }
         return new Battle.Blow(Battle.Met.HIT, 1, false);
+    }
+
+    /** Whether one turns aside a blow it didn't see coming. */
+    private boolean turns(Fighter to, int now) {
+        return to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < Skill.sees(to) * Skill.answers(to) * HARD;
     }
 
     /** A tick of a player's own hands, and of whoever has the blow they draw coming. Afterwards {@code lands} says whether it lands now. */
@@ -391,6 +402,10 @@ final class Melee {
             watches(p, near, now);
         }
         Fighter to = own.watcher;
+        if (own.caught != null && now > own.caughtUntil) { // it is back on its feet
+            own.caught = null;
+            watches(p, to, now);
+        }
         if (own.side() != own.sees) { // over to another side
             own.sees = own.side();
             if (own.follows) own.answersAt = now + slow(to);
@@ -400,7 +415,14 @@ final class Melee {
             own.answer = own.reads ? own.side().across() : other(own.side().across());
             if (own.tiresAt < 0) own.tiresAt = now + TIRES;
         }
-        if (own.answer == null || now > own.tiresAt && !(own.lands() && slow(to) <= Hand.LANDS)) return;
+        if (own.answer == null) return;
+        if (now > own.tiresAt && !(own.lands() && slow(to) <= Hand.LANDS)) { // then it strikes itself
+            if (now == own.tiresAt + 1) {
+                to.guardUntil = 0;
+                to.readyAt = Math.min(to.readyAt, now);
+            }
+            return;
+        }
         if (!to.guards(now)) to.guardFrom = now;
         to.guardFor = p;
         to.guardUntil = now + 2; // for as long as it is there
@@ -412,13 +434,17 @@ final class Melee {
         Hand own = p.own;
         own.watcher = to;
         own.sees = own.side();
-        if (now < to.openUntil || now < to.downUntil) own.caught = to;
+        if (now < to.openUntil || now < to.downUntil) {
+            own.caught = to;
+            own.caughtUntil = now + own.least() + Hand.LANDS + LATE;
+        }
         own.minds = own.caught != to && !to.army.timed && luck.nextDouble() < Skill.sees(to) * HARD * (to.shielded() ? Arms.SHIELDS : 1);
         own.reads = luck.nextDouble() < Skill.answers(to);
         own.follows = luck.nextDouble() < FOLLOWS + FOLLOWS_TIER * to.tier;
         own.answersAt = now + slow(to);
         own.answer = null;
-        own.tiresAt = -1;
+        if (own.tired != to || now > own.tiresAt + TIRES) own.tiresAt = -1; // one put away and drawn again doesn't start it afresh
+        own.tired = to;
     }
 
     /** Ticks one takes to do something about what it sees a player do. */

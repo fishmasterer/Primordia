@@ -84,8 +84,8 @@ public final class EvadeClient {
         boolean can = mc.screen == null && usable(p);
         if (held < 0) {
             if (!pressed || !can) return;
-            HandsClient.braces(p);
             send(EvadePayload.HOLD, 0, 0);
+            HandsClient.braces(p);
             held = 0;
         }
         if (!can) {

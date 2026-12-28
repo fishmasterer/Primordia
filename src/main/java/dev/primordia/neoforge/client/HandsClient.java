@@ -67,12 +67,17 @@ public final class HandsClient {
     @Nullable private static Side drawn, last;
     private static int held;
     private static boolean pressed, wasDown;
+    /** Whether the server has been told to draw one and not yet to let it go: it always is, whatever has come of the blow. */
+    private static boolean asked;
     /** The side of their brace, and whether it is up. */
     @Nullable private static Side brace;
     private static boolean braces;
 
     /** What a player is seen to do, and since when. */
-    private record Seen(Shown is, long since) {}
+    private record Seen(Shown is, long since, long told) {}
+
+    /** Ticks without a word after which nobody is seen to do anything any more. */
+    private static final int SILENT = 60;
 
     private static final Map<Integer, Seen> seen = new HashMap<>();
 
@@ -104,13 +109,13 @@ public final class HandsClient {
     public static void told(Shown msg) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
-        if (msg.what() == Shown.NOTHING) {
-            Seen was = seen.get(msg.player());
-            if (was != null && was.is.what() == Shown.STRIKES) seen.put(msg.player(), new Seen(was.is, was.since)); // its blow still follows through
-            else seen.remove(msg.player());
-        } else seen.put(msg.player(), new Seen(msg, level.getGameTime()));
+        Seen was = seen.get(msg.player());
         LocalPlayer p = Minecraft.getInstance().player;
-        if (p != null && msg.player() == p.getId() && msg.what() != Shown.DRAWS && held > LATE) drawn = null; // it was broken off, or has gone
+        if (p != null && msg.player() == p.getId() && msg.what() == Shown.NOTHING && was != null && was.is.what() == Shown.DRAWS) drawn = null; // it was broken off
+        if (msg.what() == Shown.NOTHING) {
+            if (was != null && was.is.what() == Shown.STRIKES) seen.put(msg.player(), new Seen(was.is, was.since, level.getGameTime())); // its blow still follows through
+            else seen.remove(msg.player());
+        } else seen.put(msg.player(), new Seen(msg, was != null && was.is.equals(msg) ? was.since : level.getGameTime(), level.getGameTime()));
     }
 
     public static void told(Comes msg) {
@@ -132,7 +137,7 @@ public final class HandsClient {
 
     private static void letGo() {
         drawn = brace = null;
-        braces = pressed = wasDown = false;
+        braces = pressed = wasDown = asked = false;
         held = 0;
     }
 
@@ -161,8 +166,9 @@ public final class HandsClient {
         aim.turned(Mth.wrapDegrees(p.getYRot() - yaw), p.getXRot() - pitch);
         yaw = p.getYRot();
         pitch = p.getXRot();
-        if (!on) return;
         long now = mc.level.getGameTime();
+        seen.values().removeIf(s -> Math.abs(now - s.told) > SILENT);
+        if (!on) return;
         coming.removeIf(c -> now > c.lands || !(mc.level.getEntity(c.from) instanceof CreatureEntity by) || !by.isAlive() || now > c.since + 2 && by.combatPhase() != MoveRules.Phase.TELL);
         boolean down = mc.screen == null && works(mc) && mc.options.keyAttack.isDown(), press = pressed || down && !wasDown;
         pressed = false;
@@ -171,22 +177,23 @@ public final class HandsClient {
             held++;
             Side late = held <= LATE && down ? aim.flicked(1) : null;
             if (late != null && late != drawn) send(Does.DRAW, drawn = late);
-            if (!down) {
-                send(Does.LOOSE, null);
-                last = drawn;
-                drawn = null;
-            }
-        } else if (press && works(mc) && mc.screen == null && !braces) {
+            if (!down) letsGo();
+        } else if (asked && !down) letsGo();
+        else if (press && works(mc) && mc.screen == null && !braces) {
             Side by = picked(p, false);
             drawn = by == null ? Aim.next(last) : by;
             held = 0;
+            asked = true;
             send(Does.DRAW, drawn);
-            if (!down) { // no more than a tap
-                send(Does.LOOSE, null);
-                last = drawn;
-                drawn = null;
-            }
+            if (!down) letsGo(); // no more than a tap
         }
+    }
+
+    private static void letsGo() {
+        send(Does.LOOSE, null);
+        if (drawn != null) last = drawn;
+        drawn = null;
+        asked = false;
     }
 
     /** The side the mouse or the stick says; null for none. */
@@ -197,7 +204,7 @@ public final class HandsClient {
         return by != null ? by : Aim.pushed(-p.input.leftImpulse, p.input.forwardImpulse, all || pad);
     }
 
-    /** Before the word that they brace goes to the server, and in every tick that they do: to which side. */
+    /** When they begin to brace, and in every tick that they do: to which side. */
     static void braces(LocalPlayer p) {
         if (!on) return;
         boolean itself = EvadeClient.onController.getAsBoolean() || PrimordiaConfig.get(PrimordiaClientConfig.BRACE_SIDE) == PrimordiaClientConfig.BraceSide.BY_ITSELF;
@@ -207,6 +214,7 @@ public final class HandsClient {
         braces = true;
         brace = to;
         drawn = null;
+        asked = false;
         send(Does.BRACE, to);
     }
 
