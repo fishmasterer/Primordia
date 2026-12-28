@@ -79,6 +79,7 @@ final class NestLand {
             for (int dx = -radius; dx <= radius; dx += step) for (int dz = -radius; dz <= radius; dz += step) {
                 if (dx * dx + dz * dz > radius * radius) continue;
                 NestPlaces.spot(level, nest, dx, dz).ifPresent(p -> {
+                    Fetch.bed(level, p.below(2)).ifPresent(id -> fetched.merge(id, 1, Integer::sum));
                     for (BlockPos q : new BlockPos[]{p, p.below()}) if (NestPlaces.forage(place, level, q) instanceof Item i) found.merge(i, 1, Integer::sum);
                 });
             }

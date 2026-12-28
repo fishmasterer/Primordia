@@ -128,7 +128,8 @@ your place. Pale streaks show it. Boats and mounts go by themselves, and a compa
 At dawn and dusk kelp grazers and plain schools near one ride it. Whoever goes along within 16 blocks of a school for 20
 seconds has made a migration, for the Nest's goals too; once each dawn and each dusk.
 
-Far out, shoals break the surface where far herds would graze on land (`core/wild/FarHerds`, slot `SHOAL`).
+Far out, shoals live where far herds would graze on land (`core/wild/FarHerds`, slot `SHOAL`). They are under water and not drawn
+most of the time: each member comes up about every 40 seconds to show its back, and one time in five it leaps.
 
 ## The giant and the apex of the sea
 

@@ -43,8 +43,8 @@ public final class FarHerdsClient {
 
     private static List<FarHerdsPayload.Herd> herds = List.of();
 
-    /** One design's poses on the graphics card, for as long as its picture stays the same one. */
-    private record Figure(CreatureLooks.Entry look, VertexBuffer[] poses) {
+    /** One design's poses on the graphics card, for as long as its picture stays the same one, and how tall it stands. */
+    private record Figure(CreatureLooks.Entry look, VertexBuffer[] poses, double tall) {
         void close() { for (VertexBuffer b : poses) if (b != null) b.close(); }
     }
 
@@ -95,7 +95,7 @@ public final class FarHerdsClient {
             Figure f = FIGURES.get(h.key());
             if (f == null || f.look != look) {
                 if (f != null) f.close();
-                FIGURES.put(h.key(), f = new Figure(look, new VertexBuffer[MeshLod.WALK_FRAMES + 1]));
+                FIGURES.put(h.key(), f = new Figure(look, new VertexBuffer[MeshLod.WALK_FRAMES + 1], tall(species.pose(MeshLod.WALK_FRAMES).boxes())));
             }
             RenderType type = RenderType.entityCutoutNoCull(look.atlas());
             boolean ready = false;
@@ -105,9 +105,10 @@ public final class FarHerdsClient {
                 int bx = Mth.floor(at.x()), bz = Mth.floor(at.z());
                 if (size < 0.05 || Math.hypot(at.x() - cam.x, at.z() - cam.z) >= fogTo || !level.hasChunk(bx >> 4, bz >> 4)) continue;
                 double y = GROUND.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(bx, bz), k -> ground(level, bx, bz, s.slot() == FarHerds.SHOAL));
-                if (s.slot() == FarHerds.SHOAL) y += FarHerds.overWater(s, i, time) * size;
+                double top = y; // of the land or the water
+                if (s.slot() == FarHerds.SHOAL) y += FarHerds.overWater(s, i, time, f.tall) * size;
                 if (Double.isNaN(y) || !sees.isVisible(new AABB(at.x() - 2, y, at.z() - 2, at.x() + 2, y + 4, at.z() + 2))
-                        || !Minecraft.getInstance().levelRenderer.isSectionCompiled(BlockPos.containing(at.x(), y - 1, at.z()))) continue; // no figure over land that isn't drawn yet
+                        || !Minecraft.getInstance().levelRenderer.isSectionCompiled(BlockPos.containing(at.x(), top - 1, at.z()))) continue; // no figure over land that isn't drawn yet
                 if (!ready) {
                     type.setupRenderState();
                     ready = true;
@@ -145,6 +146,13 @@ public final class FarHerdsClient {
             if (s.isCollisionShapeFullBlock(level, at) && !s.is(net.minecraft.tags.BlockTags.LEAVES) && !s.is(net.minecraft.tags.BlockTags.LOGS)) return at.getY() + 1;
         }
         return Double.NaN;
+    }
+
+    /** How high a body's highest corner is. */
+    private static double tall(List<OrientedBox> boxes) {
+        double y = 0;
+        for (OrientedBox box : boxes) for (int k = 0; k < 8; k++) y = Math.max(y, box.corner(k).y());
+        return y;
     }
 
     private static VertexBuffer build(List<OrientedBox> boxes, CreatureLooks.Entry look) {

@@ -275,8 +275,7 @@ public final class EarlyPeoples {
 
     /** {@code free} becomes this tribe's rival number {@code place}, with a rival's first feelings, whole again, and nothing held over from before. */
     static RivalTribe adopt(MinecraftServer server, Tribe t, RivalTribe free, int place) {
-        RivalTribe r = free.adoptedBy(t.id(), place, RivalRules.size(Rivals.config(), place));
-        RivalSavedData.get(server).put(r);
+        RivalTribe r = RivalSavedData.get(server).put(free.adoptedBy(t.id(), place, RivalRules.size(Rivals.config(), place)));
         if (!free.totemStanding()) Rivals.raiseTotem(server, r);
         RivalCamps.adopted(server, r.id());
         ChiefMemory.forget(r.id());
