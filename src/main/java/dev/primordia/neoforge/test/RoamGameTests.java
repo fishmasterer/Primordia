@@ -655,11 +655,12 @@ public final class RoamGameTests {
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.all(server).stream().noneMatch(x -> x.by().equals(at.a.id())), "Nor one of a city that is gone");
             // Enough of them that a costly storm leaves some to stay there: with 60, seven sieges in a thousand left the city nobody or lost the lord.
-            Roamers.forTestsPut(server, there.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)))));
+            Roster many = new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)));
+            Roamers.forTestsPut(server, there.with(many));
             LordSieges.forTestsCamp(server, new LordSieges.Camp(at.b.id(), at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
             for (int i = 0; i < 300 && LordSieges.on(server, at.b.id()).isPresent(); i++) {
                 // At full strength before every storm: one beaten back often enough is off the roads, whoever wins in the end.
-                Roamers.forTestsPut(server, at.get(lord).with(full.roster()));
+                Roamers.forTestsPut(server, at.get(lord).with(many));
                 Roamers.forTestsLook(server);
             }
             helper.assertTrue(Civilizations.together(server, at.a.id(), at.b.id()) && !Civilizations.together(server, at.b.id(), far.id()), "The city is their side's now, and no longer the other's");
