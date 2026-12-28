@@ -424,6 +424,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.road.RoadBlocks.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();
+        dev.primordia.neoforge.civ.rival.CityGang.register();
         dev.primordia.neoforge.civ.rival.WellspringWorld.register();
         dev.primordia.neoforge.civ.rival.RivalRoads.register();
         dev.primordia.neoforge.civ.vehicle.GiantSongs.register();

@@ -291,7 +291,7 @@ public final class BigCityGameTests {
         RivalCityData data = RivalCityData.get(server);
         BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 40_000);
         var s = RivalCityRules.start(1);
-        UUID id = UUID.randomUUID();
+        UUID id = new UUID(UUID.randomUUID().getMostSignificantBits(), 43); // its shape comes from the low half: some shapes had no awning in the air
         RivalCity founded = new RivalCity(id, "Mendham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.DEVOUT, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 1, 1,
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(CityGround.on(CityShape.HILL, 1));
         data.put(founded.grown(2, 24, RivalCityRules.start(2).buildings(), founded.stock()));
@@ -681,10 +681,9 @@ public final class BigCityGameTests {
         int[] n = new int[2];
         List<String> wrong = new ArrayList<>();
         Map<String, Integer> kinds = new java.util.TreeMap<>();
-        // The ward its people have given to a tavern isn't as the plan has it.
-        var tavern = dev.primordia.neoforge.civ.rival.CityPlanning.shownTavern(level.getServer(), c.id()).map(dev.primordia.core.civ.CityGrid.WARDS::get).orElse(null);
+        // The wards its people have given to a tavern and a back street aren't as the plan has them.
         plan.forEach((x, y, z, b) -> {
-            if (tavern != null && x >= tavern.x0() && x < tavern.x0() + dev.primordia.core.civ.CityGrid.WARD && z >= tavern.z0() && z < tavern.z0() + dev.primordia.core.civ.CityGrid.WARD) return;
+            if (dev.primordia.neoforge.civ.rival.CityPlanning.forTestsPlaced(level.getServer(), c.id(), x, z).isPresent()) return;
             BlockPos at = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
             var want = dev.primordia.neoforge.work.Building.stateOf(b);
             if (want.isEmpty() || at.equals(theirs[0])) return;

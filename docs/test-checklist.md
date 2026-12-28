@@ -1346,6 +1346,19 @@ Every town and city has a Playhouse with a tavern in it, to hire people and sell
 - [ ] Press Meet, and look at who it is.
   - **Should happen:** Somebody with two skills, a price and a wage.
 
+### A city's back street
+
+Every town and city has a back street, where a gang's leader has jobs for you.
+
+**Set it up:** You at the bell of a big city, with what a leader may ask for. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way, and go to the gang leader.
+  - **Should happen:** A walled yard with a dark den behind it. The leader stands at the table, also at night.
+- [ ] Do the job: hand over what they ask, or press Fight the thugs.
+  - **Should happen:** Money for your town's fund. In a fight, thugs come into the yard and go for you.
+- [ ] Talk to the leader again.
+  - **Should happen:** They know your town now, and have nothing more for a few days.
+
 ### Cities below
 
 One city in the caves and one on the sea floor, for you to visit and trade with.
@@ -1426,6 +1439,21 @@ In a war a lord raids the tribes of the enemy's cities, and another comes to hel
   - **Should happen:** Some of its people are gone, and the lord stays.
 - [ ] Wait for 6 minutes.
   - **Should happen:** Chat says who raided the tribe. The camp smokes, and the lord leaves.
+
+### Tribes' carts on the road
+
+A tribe's goods go to its city by cart, and whoever takes the cart has them.
+
+**Set it up:** A town that has met two cities. You stand outside one by day. The city takes a while to build the first time.
+
+- [ ] Press Tribe's cart here and look at the names over its crew.
+  - **Should happen:** They say which tribe's cart it is and which city it goes to.
+- [ ] Walk beside it for a while.
+  - **Should happen:** It drives to its city, and is gone at the gate.
+- [ ] Press Tribe's cart here again, and hit the cart until it breaks.
+  - **Should happen:** 2 crates lie on the road. Chat says its city thinks 10 less of your town.
+- [ ] Pick the city on the Atlas and look at its food.
+  - **Should happen:** Its tribes bring less than before.
 
 ### Laying siege
 

@@ -19,6 +19,8 @@ public final class CreatureRig {
     static final double BONE_FRACTION = 0.55;
     static final double STAND_FRACTION = 0.9;
     static final double LIFT_FRACTION = 0.25;
+    /** How far apart front and back a standing body's feet are, of a walking step: enough that it doesn't stand like a table. */
+    static final double STANCE = 0.25;
     /** Hips sit this fraction of the body radius below the spine, near the belly. */
     static final double HIP_DROP = 0.7;
 
@@ -57,10 +59,13 @@ public final class CreatureRig {
 
     private final double splay;
 
+    private final boolean apex;
+
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
         this.longNeck = dev.primordia.core.wild.WildDesigns.longNecked(genome);
         this.winged = genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
+        this.apex = dev.primordia.core.look.ApexLook.of(genome) != null;
         this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
         // Many thin legs under a narrow stance would cross, so only two or four stand straight.
         this.splay = plan.legs().size() <= 4 && genome.parts().stream().anyMatch(p -> dev.primordia.core.look.BodyKit.is(p.partId())) ? SCULPTED_SPLAY : SPLAY;
@@ -453,6 +458,10 @@ public final class CreatureRig {
             // Longer strides at speed; the cycle frequency accounts for it so planted feet still don't slide.
             double stride = plan.stepLength() * Math.max(1, m.stride());
             Vec3 step = FootCycle.footOffset(phase, plan.duty(), stride, LIFT_FRACTION * leg.reach());
+            if (!apex) { // standing still the feet come in under the hips; an apex's stance is part of its sculpture
+                double walking = Math.min(1, 4 * m.moving());
+                step = new Vec3(step.x(), step.y() * walking, step.z() * (STANCE + (1 - STANCE) * walking));
+            }
             double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() - braced + step.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
             // Off the ground the feet hang under the hips: tucked in the air, paddling in water. A paddle is a
