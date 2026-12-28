@@ -250,7 +250,9 @@ public final class BigCityGameTests {
             if (stage[0] == 1) {
                 // Somebody's chest by the square, and a wall on ground the town will take.
                 theirs[0] = new BlockPos(c.x() + 9, c.y() + 1, c.z() + 1);
-                theirs[1] = new BlockPos(c.x() + 60, c.y() + 1, c.z() + 20);
+                // In one chunk, all of it: a city looks for what others built by the chunk, and half of this wall is too little to see.
+                int wx = c.x() + 60, wz = c.z() + 20;
+                theirs[1] = new BlockPos(wx - Math.max(0, (wx & 15) - 13), c.y() + 1, wz - Math.max(0, (wz & 15) - 12));
                 level.setBlockAndUpdate(theirs[0], Blocks.CHEST.defaultBlockState());
                 for (int k = 0; k < 9; k++) level.setBlockAndUpdate(theirs[1].offset(0, 0, k % 4).above(k / 4), Blocks.BRICKS.defaultBlockState());
                 for (int k = 0; k < 9; k++) level.setBlockAndUpdate(theirs[1].offset(1, 0, k % 4).above(k / 4), Blocks.BRICKS.defaultBlockState());

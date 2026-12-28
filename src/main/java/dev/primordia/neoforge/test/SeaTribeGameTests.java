@@ -255,6 +255,7 @@ public final class SeaTribeGameTests {
         Forms.set(p, java.util.Optional.of(body(p.getUUID(), false)));
         TribeGameTests.ownNestsAround(helper, p);
         TribeGameTests.freeLand(helper);
+        TribeGameTests.freeLand(helper, at.offset(96, 0, 0)); // the Totem moves there
         p.moveTo(at.getX() + 3.5, at.getY() + 2, at.getZ() + 0.5);
         fill(level, at, at.above(), Blocks.WATER.defaultBlockState()); // no pole: a real Totem goes here
         level.setBlockAndUpdate(at, Primordia.NEST.get().defaultBlockState().setValue(NestBlock.WATERLOGGED, true));
@@ -273,12 +274,16 @@ public final class SeaTribeGameTests {
         Tribe t = Tribes.found(p, totem, "Reef Tribe").orElseThrow();
         helper.assertTrue(SeaCamp.at(level, t) && level.getBlockState(TribeLife.fire(level, t).below()).is(Blocks.MAGMA_BLOCK), "A camp in the sea, round a vent");
         helper.assertTrue(Claims.ownerAt(p.server, level.dimension(), at).equals(java.util.Optional.of(new Claimant(Claimant.SETTLEMENT, t.id()))), "On its own land");
+        boolean[] moved = {false};
         helper.succeedWhen(() -> {
             Tribe now = TribeSavedData.get(p.server).get(t.id()).orElseThrow();
+            // It moves once: tried again, a wrong claim below would read as kin that don't swim.
+            helper.assertTrue(!moved[0], "The land didn't go with the Totem: at the old place " + Claims.ownerAt(p.server, level.dimension(), at) + ", at the new " + Claims.ownerAt(p.server, level.dimension(), at.offset(96, 0, 0)) + ", tribe " + t.id());
             helper.assertTrue(now.population() > 0, "The first kin hatch");
             for (TribeMember m : now.members()) helper.assertTrue(level.getEntity(m.id()) instanceof CreatureEntity c && c.livesInWater(), "They swim");
             // The Totem goes up on land far off: its old land is free, and nobody's home is left claimed under the sea.
             BlockPos far = at.offset(96, 0, 0);
+            moved[0] = true;
             level.removeBlock(at.above(), false);
             level.setBlockAndUpdate(far, Primordia.TOTEM.get().defaultBlockState());
             Primordia.TOTEM.get().setPlacedBy(level, far, level.getBlockState(far), p, new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get()));

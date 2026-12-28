@@ -93,7 +93,11 @@ public final class TribeGameTests {
 
     /** Other tests' claims can land near this one's Totem as the test grid shifts; free the land first. */
     public static void freeLand(GameTestHelper helper) {
-        BlockPos at = helper.absolutePos(TOTEM);
+        freeLand(helper, helper.absolutePos(TOTEM));
+    }
+
+    /** The same round a spot elsewhere, for a Totem that is moved there. */
+    static void freeLand(GameTestHelper helper, BlockPos at) {
         var dim = helper.getLevel().dimension();
         for (int dx = -48; dx <= 48; dx += 16) for (int dz = -48; dz <= 48; dz += 16) {
             BlockPos b = at.offset(dx, 0, dz);
