@@ -78,7 +78,10 @@ public final class SettledGameTests {
             helper.assertTrue(Settled.refusesHerds(level, at.getX(), at.getZ()), "None by the bell stone");
             helper.assertTrue(Settled.refusesHerds(level, at.getX() + c.reach() + 4, at.getZ()), "None just outside the edge");
             helper.assertFalse(Settled.at(level, at.offset(c.reach() + 4, 0, 0)), "Though that is no longer the city");
-            helper.assertFalse(Settled.refusesHerds(level, at.getX() + c.reach() + 40, at.getZ()), "The land beyond keeps its herds");
+            // On whichever side no other test's city stands.
+            helper.assertTrue(java.util.stream.Stream.of(1, -1).anyMatch(d -> !Settled.refusesHerds(level, at.getX() + d * (c.reach() + 40), at.getZ())
+                    || !Settled.refusesHerds(level, at.getX(), at.getZ() + d * (c.reach() + 40))), "The land beyond keeps its herds, with cities at " + RivalCityData.get(level.getServer()).places().stream()
+                    .filter(RivalCity::placed).filter(o -> o.beyond(at.getX(), at.getZ()) < 200).map(o -> o.name() + " " + (o.x() - at.getX()) + " " + (o.z() - at.getZ())).toList());
         });
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "A city that is gone keeps nothing out");
         helper.succeed();
