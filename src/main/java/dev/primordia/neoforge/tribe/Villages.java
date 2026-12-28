@@ -53,7 +53,7 @@ public final class Villages {
                 Codec.STRING.fieldOf("Good").forGetter(VillageRules.Village::good),
                 WorldCodecs.field(Codec.LONG, "Carted", 0L).forGetter(VillageRules.Village::carted),
                 WorldCodecs.field(Codec.LONG, "Raided", -1L).forGetter(VillageRules.Village::raided),
-                WorldCodecs.field(Codec.BOOL, "Lost", false).forGetter(VillageRules.Village::lost)
+                WorldCodecs.flag("Lost").forGetter(VillageRules.Village::lost)
         ).apply(i, VillageRules.Village::new));
         static final Codec<VillageRules.State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(VILLAGE, () -> SaveBackups.unreadable(NAME)), "Villages", List.<VillageRules.Village>of()).forGetter(VillageRules.State::villages),
