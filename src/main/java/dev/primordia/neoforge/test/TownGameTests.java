@@ -2376,7 +2376,7 @@ public final class TownGameTests {
         var well = low.withLoyalty(60);
         java.util.function.LongUnaryOperator keeps = d -> dev.primordia.neoforge.civ.rival.RivalCities.forTestsKeep(server, bare, town, well, d).loyalty();
         long later = from + 5, calm = keeps.applyAsLong(later), soon = keeps.applyAsLong(from);
-        for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.rival.Safety.robbed(server, bare.dim(), bare.x() + 90, bare.z());
+        for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.rival.Safety.robbed(server, bare.dim(), bare.x(), bare.z()); // at its door: a robbery counts for the nearest city, and the ring may have put another within 90 blocks
         helper.assertTrue(keeps.applyAsLong(later) == calm - 2 && keeps.applyAsLong(from) == soon, "An unsafe city turns from its town, but not in its first days: " + calm + ", " + keeps.applyAsLong(later));
         cleanUp(helper, tribe);
         helper.succeed();

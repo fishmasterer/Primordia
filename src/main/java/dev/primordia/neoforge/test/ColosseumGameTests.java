@@ -146,7 +146,7 @@ public final class ColosseumGameTests {
             }
             ColosseumFights.forTestsShow(p.server);
             if (rounds[0] == 0) {
-                if (ColosseumFights.forTestsShown(s.city.id()).size() < 7) return;
+                if (ColosseumFights.forTestsShown(s.city.id()).size() < 7) return; // the keeper and some of the people
                 helper.assertTrue(ColosseumFights.forTestsShown(s.city.id()).stream().allMatch(e -> s.arena.spot().outside(e.getBlockX(), e.getBlockZ()) <= 1), "The colosseum keeper and the crowd are there");
                 helper.assertTrue(ColosseumFights.fight(p, s.city.id(), 100) && !ColosseumFights.fight(p, s.city.id(), 0), "Entered, once");
                 helper.assertTrue(Money.balance(p) == had - 100, "The bet is paid");

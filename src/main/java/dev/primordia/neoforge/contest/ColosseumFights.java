@@ -3,6 +3,7 @@ package dev.primordia.neoforge.contest;
 import dev.primordia.core.arena.ColosseumLand;
 import dev.primordia.core.arena.ColosseumPlan;
 import dev.primordia.core.civ.Colosseum;
+import dev.primordia.core.civ.ColosseumDoor;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.rival.AtlasView;
@@ -283,7 +284,7 @@ public final class ColosseumFights {
                 RivalCityWorld.leave(e); // so that one whose chunk was unloaded doesn't come back beside whoever takes its place
                 return true;
             });
-            Colosseum b = a.spot().building();
+            ColosseumDoor b = a.spot().building();
             if (now.isEmpty() || !KEEPER.equals(now.getFirst().getPersistentData().getString(RivalCityWorld.TAG_ROLE))) {
                 int[] at = b.host();
                 CreatureEntity e = RivalCityWorld.performer(level, c, a.at(at[0], 1, at[1]), mid.add(0, 1.5, 0));
@@ -299,7 +300,7 @@ public final class ColosseumFights {
     }
 
     /** A few more come to watch, each with a seat of their own in the lower rows. */
-    private static void crowd(ServerLevel level, RivalCity c, Colosseums.Arena a, Colosseum b, List<CreatureEntity> now) {
+    private static void crowd(ServerLevel level, RivalCity c, Colosseums.Arena a, ColosseumDoor b, List<CreatureEntity> now) {
         List<Colosseum.Seat> seats = new ArrayList<>(b.seats().stream().filter(s -> s.y() <= CROWD_TOP).toList());
         Collections.shuffle(seats, new Random(c.id().getLeastSignificantBits()));
         Vec3 mid = new Vec3(a.spot().midX(), a.y() + 1.5, a.spot().midZ());
