@@ -16,6 +16,8 @@ import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.lineage.Path;
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
@@ -40,6 +42,7 @@ final class HeroTests {
         sheets();
         points();
         scouting();
+        growing();
         learning();
         choices();
         howMany();
@@ -78,14 +81,7 @@ final class HeroTests {
         SkillBook had = SkillBook.EMPTY.with(PLAYER, s -> s.with(Skill.TRADING, 90)), now = had.adopt(Skill.TRADING, java.util.Map.of(PLAYER, 75.0, new UUID(1, 1), 150.0)).adopt(Skill.CARVING, java.util.Map.of(PLAYER, 12.0));
         check("what is brought in never lowers a skill", now.of(PLAYER).value(Skill.TRADING) == 90 && now.of(PLAYER).value(Skill.CARVING) == 12 && now.of(new UUID(1, 1)).level(Skill.TRADING) == 150);
         check("and bringing it in again changes nothing", now.adopt(Skill.CARVING, java.util.Map.of(PLAYER, 12.0)).equals(now));
-        boolean both = true;
-        double before = -1;
-        for (double p = 0; p <= 12_000; p += 12.5) {
-            double skill = TradeRank.skill(p);
-            both &= Math.abs(TradeRank.profit(skill) - p) < 1e-6 && skill > before && TradeRank.rank(TradeRank.profit(skill)) == TradeRank.rank(p);
-            before = skill;
-        }
-        check("profit is Trading and back, with a rank each 75", both && TradeRank.skill(500) == 75 && TradeRank.skill(2_500) == 150 && TradeRank.skill(6_000) == 225 && TradeRank.skill(12_000) == 300 && TradeRank.skill(1e9) == 300);
+        check("an older world's profit is as much Trading as its rank was", TradeRank.skill(0) == 0 && TradeRank.skill(500) == 75 && TradeRank.skill(1_500) == 112.5 && TradeRank.skill(2_500) == 150 && TradeRank.skill(6_000) == 225 && TradeRank.skill(12_000) == 300 && TradeRank.skill(1e9) == 300);
         Hero old = new Hero(new UUID(8, 1), PLAYER, Hero.Kind.KIN, "Pip", Sheet.NONE.with(Skill.CLAWS, 30), 90, Set.of(), 0, 0, Duty.NONE, 0);
         check("an older world's fighter is as good before their body is seen", old.level(Skill.SHOOTING) == 90 && old.level(Skill.CLAWS) == 90);
         check("and after, with what their body fights with", old.settled(Skill.TAIL).sheet().value(Skill.TAIL) == 90 && old.settled(Skill.TAIL).fought() == 0 && old.settled(Skill.TAIL).level(Skill.CLAWS) == 90 && old.settled(Skill.TAIL).fights(Skill.CLAWS) == Skill.TAIL);
@@ -112,9 +108,6 @@ final class HeroTests {
 
     private static void points() {
         check("a point costs 30, then 10 and its number more", SkillRules.experience(1) == 30 && SkillRules.experience(2) == 71 && Math.abs(SkillRules.experience(100) - 219_150) < 1 && SkillRules.experience(300) > 4.9e6);
-        boolean back = true;
-        for (double v = 0; v <= 300; v += 0.25) back &= Math.abs(SkillRules.value(SkillRules.experience(v)) - v) < 1e-9;
-        check("experience and value go both ways", back && SkillRules.value(1e12) == 300 && SkillRules.value(-5) == 0);
         Sheet s = SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100_000, true, 4);
         check("Minecraft's ways fill half a day", s.today().of(Skill.CLAWS, 4) == SkillRules.DAY_MINECRAFT && SkillRules.learnt(s, Skill.CLAWS, 50, true, 4).equals(s));
         Sheet full = SkillRules.learnt(s, Skill.CLAWS, 100_000, false, 4);
@@ -122,12 +115,50 @@ final class HeroTests {
         Sheet own = SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100_000, false, 4);
         check("a day the mod filled leaves nothing to Minecraft's", SkillRules.learnt(own, Skill.CLAWS, 50, true, 4).equals(own));
         check("the next day teaches again, each skill by itself", SkillRules.learnt(full, Skill.CLAWS, 50, true, 5).today().of(Skill.CLAWS, 5) == 50 && SkillRules.learnt(full, Skill.TAIL, 50, false, 4).today().of(Skill.CLAWS, 4) == SkillRules.DAY);
-        check("the top is the top", SkillRules.learnt(Sheet.NONE.with(Skill.TAIL, 300), Skill.TAIL, 50, false, 1).today().of(Skill.TAIL, 1) == 0);
+        check("the top is the top, though it still counts to the level", SkillRules.learnt(Sheet.NONE.with(Skill.TAIL, 300), Skill.TAIL, 50, false, 1).value(Skill.TAIL) == 300);
         check("what 300 gives", Math.abs(SkillRules.damage(Skill.CLAWS, 300) - 0.45) < 1e-9 && Math.abs(SkillRules.damage(Skill.SHOOTING, 300) - 0.33) < 1e-9 && SkillRules.damage(Skill.RUNNING, 300) == 0 && SkillRules.pace(300) < 0.2 && Math.abs(SkillRules.evade(300) - 0.7) < 1e-9 && SkillRules.heavy(0) == 1);
         check("what 300 gives a party", HeroRules.points(x -> 300, HeroGift.TROOPS) == 75 && Math.abs(HeroRules.points(x -> 300, HeroGift.MORALE) - 30) < 1e-9 && Math.abs(HeroRules.points(x -> 300, HeroGift.MEND) - 3) < 1e-9
                 && HeroRules.points(x -> 3, HeroGift.TROOPS) == 0 && HeroRules.points(x -> 300, HeroGift.HIRE) == 0 && SkillRules.mining(300) < 0.2 && Math.abs(SkillRules.standing(300) - 1.5) < 1e-9);
         check("twenty deals with villagers are a day of them", 20 * SkillRules.VILLAGER == SkillRules.DAY_MINECRAFT);
         check("more is learnt from afar and when hunted", SkillRules.blow(5, 32) > SkillRules.blow(5, 0) && SkillRules.ran(10, true) > SkillRules.ran(10, false));
+    }
+
+    /** Levels, attributes, focus and what the past gives ({@link Growth}). */
+    private static void growing() {
+        Growth none = Growth.NONE;
+        check("Bannerlord's rates: 2.25 at the start and 12.5 at the most", none.rate(Skill.CLAWS, 0) == 1.25 * 1.8 && most().rate(Skill.CLAWS, 0) == 12.5);
+        check("and its limits", none.limit(Skill.CLAWS) == 10 && none.stops(Skill.CLAWS) == 18 && most().limit(Skill.CLAWS) == 240 && most().stops(Skill.CLAWS) == 300);
+        check("past the limit it slows, and stops where it says", none.rate(Skill.CLAWS, 11) < none.rate(Skill.CLAWS, 10) && SkillRules.after(none, Skill.CLAWS, 0, 1e9) == Math.ceil(SkillRules.after(none, Skill.CLAWS, 0, 1e9)) && most().rate(Skill.CLAWS, 299) > 0 && SkillRules.after(most(), Skill.CLAWS, 0, 1e9) == 300);
+        boolean stops = true, same = true;
+        for (int a = 0; a <= 8; a++) for (int f = 0; f <= 5; f++) {
+            Growth g = new Growth(0, java.util.Map.of(Skill.Attribute.WITS, a), java.util.Map.of(Skill.HEALING, f), Set.of(), false);
+            stops &= Sheet.level(SkillRules.after(g, Skill.HEALING, 0, 1e9)) == g.stops(Skill.HEALING);
+            double once = SkillRules.after(g, Skill.HEALING, 0, 5_000), often = 0;
+            for (int i = 0; i < 500; i++) often = SkillRules.after(g, Skill.HEALING, often, 10);
+            same &= Math.abs(once - often) < 1e-6;
+        }
+        check("every sheet stops where the page says", stops);
+        check("a lot at once teaches as much as a little often", same);
+        check("a level begins at its experience", none.level() == 1 && none.withRaw(Growth.needs(2)).level() == 2 && none.withRaw(Growth.needs(30) - 1).level() == 29 && none.withRaw(1e12).level() == Growth.TOP && none.withRaw(1e12).next() == 1);
+        Growth top = none.withRaw(1e12);
+        for (String s : List.of("a", "b", "c", "d")) top = top.given(s, java.util.Optional.empty());
+        check("54 focus and 16 attribute points over the first ten, at the top", top.spareFocus() == 54 && top.spareAttributes() == 16);
+        check("one to place at first, and no more than there are", none.spareFocus() == 1 && none.place(Skill.CLAWS).place(Skill.CLAWS).focus(Skill.CLAWS) == 1 && none.place(Skill.Attribute.WITS).equals(none));
+        check("no more than five and ten", most().place(Skill.CLAWS).equals(most()) && most().place(Skill.Attribute.STRENGTH).equals(most()));
+        boolean all = true;
+        for (String s : dev.primordia.core.voyage.Philosophy.STAGES) for (Path p : Path.values()) all &= Growth.past(s, p, Skill.TAIL).isPresent() == (p != Path.NONE);
+        check("each stage gives something on each path, and a skipped one what you like", all && Growth.past(dev.primordia.core.stage.Stage.CREATURE, Path.AGGRESSIVE, Skill.TAIL).orElseThrow().focus() == Skill.TAIL);
+        Growth gift = none.given("x", java.util.Optional.of(new Growth.Gift(Skill.Attribute.WITS, Skill.HEALING)));
+        check("a gift comes once, and is no point to place", gift.focus(Skill.HEALING) == 1 && gift.attribute(Skill.Attribute.WITS) == 3 && gift.spareFocus() == 1 && gift.spareAttributes() == 0 && gift.given("x", java.util.Optional.empty()).equals(gift));
+        Hero h = HeroRules.grown(hero(1).withSkill(Skill.LEADING, 90).withSkill(Skill.HEALING, 45), Skill.TAIL);
+        Growth g = h.sheet().growth();
+        check("a hero places all of theirs, most toward what they do best: " + g, g.spareFocus() == 0 && g.spareAttributes() == 0 && g.level() > 1 && g.focus(Skill.LEADING) >= g.focus(Skill.HEALING) && g.focus(Skill.HEALING) >= g.focus(Skill.TRADING) && g.focus(Skill.TAIL) > 0 && HeroRules.grown(h, Skill.TAIL).equals(h) && !HeroRules.grows(h));
+        check("and can go on learning what they know", g.limit(Skill.LEADING) >= 90);
+        check("everything counts twice where the server says so", Math.abs(SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100, false, 1, 2).growth().raw() - 200) < 1e-9 && SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100, false, 1, 2).today().of(Skill.CLAWS, 1) == 100);
+    }
+
+    private static Growth most() {
+        return new Growth(0, java.util.Map.of(Skill.Attribute.STRENGTH, 99), java.util.Map.of(Skill.CLAWS, 99), Set.of(), false);
     }
 
     private static long opens(String stage) {
@@ -136,13 +167,8 @@ final class HeroTests {
 
     private static void learning() {
         check("a hero starts at 0", hero(1).level(Skill.LEADING) == 0);
-        boolean exact = true;
-        for (int l = 1; l <= Skill.TOP; l++) exact &= Sheet.level(HeroRules.after(0, HeroRules.experience(l))) == l && Sheet.level(HeroRules.after(0, HeroRules.experience(l) - 0.01)) == l - 1;
-        check("each level begins at its experience", exact);
-        check("nothing goes past the top", at(300, Skill.TAIL).withSkill(Skill.TAIL, 1e9).value(Skill.TAIL) == 300 && HeroRules.learnt(at(300, Skill.TAIL), Skill.TAIL, 100, 1).equals(at(300, Skill.TAIL)));
-        check("150 takes about 12 steady days and 300 about 50", HeroRules.experience(150) == 12.5 * HeroRules.DAY && HeroRules.experience(300) == 50 * HeroRules.DAY);
-        check("a day teaches so much and no more", HeroRules.learns(1_000, 0) == 1_000 && HeroRules.learns(1_000, 1_000) == 500 && HeroRules.learns(1_000, 1_500) == 0);
-        check("a bigger party teaches more, up to 16", HeroRules.led(0) == 0 && HeroRules.led(8) == 500 && HeroRules.led(16) == 1_000 && HeroRules.led(64) == 1_000);
+        check("nothing goes past the top", at(300, Skill.TAIL).withSkill(Skill.TAIL, 1e9).value(Skill.TAIL) == 300 && HeroRules.learnt(at(300, Skill.TAIL), Skill.TAIL, 100, 1, 1).value(Skill.TAIL) == 300);
+        check("a bigger party teaches more, up to 16", HeroRules.led(0) == 0 && HeroRules.led(8) == HeroRules.DAY / 2 && HeroRules.led(16) == HeroRules.DAY && HeroRules.led(64) == HeroRules.DAY);
     }
 
     private static void choices() {
@@ -202,8 +228,8 @@ final class HeroTests {
         check("the better they are the more they ask: " + least + " to " + most, least >= 350 && most <= 475 && least < most);
         check("another comes each week", HeroRules.time(6) == 0 && HeroRules.time(7) == 1);
         check("more is paid for goods, but not for what was bought there that day", HeroRules.bonus(1_000, 0, 0.15) == 150 && HeroRules.bonus(1_000, 1_000, 0.15) == 0 && HeroRules.bonus(1_000, 600, 0.10) == 40);
-        Hero h = HeroRules.learnt(HeroRules.learnt(hero(1), Skill.LEADING, 400, 3), Skill.LEADING, 300, 3);
-        check("what a day taught is counted for that day only", Math.abs(HeroRules.experience(h.value(Skill.LEADING)) - 700) < 1e-6 && h.sheet().today().of(Skill.LEADING, 3) == 700 && h.sheet().today().of(Skill.LEADING, 4) == 0);
+        Hero h = HeroRules.learnt(HeroRules.learnt(hero(1), Skill.LEADING, 400, 3, 1), Skill.LEADING, 300, 3, 1);
+        check("what a day taught is counted for that day only", h.sheet().growth().raw() == 700 && h.sheet().today().of(Skill.LEADING, 3) == 700 && h.sheet().today().of(Skill.LEADING, 4) == 0);
     }
 
     private static void mending() {
@@ -217,7 +243,7 @@ final class HeroTests {
         check("nonsense asks for nothing", java.util.stream.Stream.of("", "guard", "guard:1", "guard:a,b", "patrol:x", "lead", "guard:99999999999,1").allMatch(x -> Duty.asked(x).isEmpty()));
         check("who governs leads no party", !Duty.Kind.GOVERN.leads() && !Duty.Kind.NONE.leads() && Duty.Kind.GUARD.leads());
         HeroBook b = HeroBook.EMPTY.with(hero(1)).change(new UUID(8, 1), h -> h.on(Duty.FOLLOW));
-        check("a hero keeps a duty through all else that changes", HeroRules.learnt(b.of(PLAYER).getFirst(), Skill.LEADING, 10, 1).called("Asha").duty().equals(Duty.FOLLOW));
+        check("a hero keeps a duty through all else that changes", HeroRules.learnt(b.of(PLAYER).getFirst(), Skill.LEADING, 10, 1, 1).called("Asha").duty().equals(Duty.FOLLOW));
     }
 
     private static PartyWits.Other other(double x, double strength, double pace, boolean comes) {

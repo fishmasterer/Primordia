@@ -141,12 +141,18 @@ public final class Deeds {
 
     /** Settles a player's philosophy from their four earlier stages, the first time they are in Voyage. */
     static void settle(ServerPlayer p) {
-        if (philosophy(p).isPresent()) return;
+        if (philosophy(p).isEmpty()) settle(p, paths(p));
+    }
+
+    /** The paths a player took through the four stages before Voyage, in the order of {@link Philosophy#STAGES}: as they were settled, or as they are so far. */
+    public static List<Path> paths(ServerPlayer p) {
+        List<Path> settled = Data.get(p.server).peek(p.getUUID()).map(r -> r.paths).orElse(List.of());
+        if (settled.size() == Philosophy.STAGES.size()) return settled;
         List<HeldKind> cities = new ArrayList<>();
         RivalCityData held = RivalCityData.get(p.server);
         Voyage.town(p).map(Town::id).ifPresent(t -> held.citiesOf(t).forEach(c ->
                 held.existing(c, t).flatMap(s -> s.held()).ifPresent(h -> cities.add(h.kind()))));
-        settle(p, Philosophy.paths(Lineage.rows(p), cities));
+        return Philosophy.paths(Lineage.rows(p), cities);
     }
 
     static void settle(ServerPlayer p, List<Path> paths) {

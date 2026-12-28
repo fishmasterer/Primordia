@@ -64,7 +64,7 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Sheet sheet, dou
     }
 
     public Hero with(Sheet s) {
-        return new Hero(id, owner, kind, name, s, fought, perks, pay, unpaid, duty, setOut);
+        return s.equals(sheet) ? this : new Hero(id, owner, kind, name, s, fought, perks, pay, unpaid, duty, setOut);
     }
 
     public Hero withSkill(Skill s, double value) {

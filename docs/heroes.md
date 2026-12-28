@@ -27,8 +27,8 @@ they chose. None of the numbers is playtested.
 
 ## Skills
 
-Six, 0 to 300, on a sheet like a player's ([skills](skills.md)), and each grows only by doing it. A steady day teaches 1,000 experience, and no day more than
-1,500 in one skill. A skill takes 5 times the square of a third of it, so 150 takes about 13 days and 300 about 50. The day's count is saved with the hero.
+Six, 0 to 300, on a sheet like a player's ([skills](skills.md)), and each grows only by doing it. They have levels, attributes
+and focus by the same sums as a player, and place their points themselves unless their player does. A steady day teaches 2,400 experience, and no day more than 3,000 in one skill.
 
 | Skill | Grows by | At 300 it gives |
 | --- | --- | --- |

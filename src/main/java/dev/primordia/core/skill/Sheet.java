@@ -12,9 +12,13 @@ import java.util.Map;
  *
  * @param skills only those above 0
  * @param today  what one day taught, for no day teaches more than so much
+ * @param growth their overall level, attributes and focus
  */
-public record Sheet(Map<Skill, Double> skills, Today today) {
+public record Sheet(Map<Skill, Double> skills, Today today, Growth growth) {
     public static final Sheet NONE = new Sheet(Map.of(), Today.NONE);
+
+    /** Without any growth yet. */
+    public Sheet(Map<Skill, Double> skills, Today today) { this(skills, today, Growth.NONE); }
 
     /** What was learnt on one day of the world, by skill, and how much of that by Minecraft's own ways, which may teach less. */
     public record Today(long day, Map<Skill, Integer> learnt, Map<Skill, Integer> minecraft) {
@@ -70,7 +74,7 @@ public record Sheet(Map<Skill, Double> skills, Today today) {
         Map<Skill, Double> m = new EnumMap<>(Skill.class);
         m.putAll(skills);
         m.put(s, value);
-        return new Sheet(m, today);
+        return new Sheet(m, today, growth);
     }
 
     /** After something brought a skill to {@code value} and counted for {@code n} of what this day may teach. */
@@ -80,7 +84,20 @@ public record Sheet(Map<Skill, Double> skills, Today today) {
 
     /** The same, with {@code ofMinecraft} of it learnt in one of Minecraft's own ways. */
     public Sheet learnt(Skill s, double value, int n, int ofMinecraft, long day) {
-        return new Sheet(with(s, value).skills, today.with(s, n, ofMinecraft, day));
+        return new Sheet(with(s, value).skills, today.with(s, n, ofMinecraft, day), growth);
+    }
+
+    public Sheet with(Growth g) {
+        return g.equals(growth) ? this : new Sheet(skills, today, g);
+    }
+
+    /**
+     * With the experience behind what they know already, for a sheet from before that counted: what older versions kept, and somebody
+     * who comes for hire with skills of their own.
+     */
+    public Sheet begun() {
+        if (growth.raw() > 0 || skills.isEmpty()) return this;
+        return with(growth.withRaw(skills.values().stream().mapToDouble(SkillRules::experience).sum() / SkillRules.BEFORE));
     }
 
     /** The better of the two in each skill. */

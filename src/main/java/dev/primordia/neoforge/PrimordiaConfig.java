@@ -89,6 +89,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_SCENES, TOWN_NEWCOMERS;
     public static final ModConfigSpec.IntValue TOWN_NEWCOMERS_MOST;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.civ.CivDifficulty.Setting> CIV_DIFFICULTY;
+    public static final ModConfigSpec.DoubleValue LEARNING_SPEED;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -106,6 +107,7 @@ public final class PrimordiaConfig {
         SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a handshake.",
                 "Co-op revive, shared DNA, Nest access and pack defence then follow the scoreboard.").define("scoreboardTeams", false);
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
+        LEARNING_SPEED = b.comment("How fast players and their heroes learn skills and gain levels: 1 is normal, 2 is twice as fast.").defineInRange("learningSpeed", 1.0, 0.1, 10.0);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive. The clock stops while an ally",
                         "stands close, and if it runs out with no enemy near, they get up on their own instead of dying.")
                 .defineInRange("downedSeconds", 60, 5, 300);

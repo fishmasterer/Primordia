@@ -376,6 +376,10 @@ public final class JournalScenes {
                     step("You learn by doing.", "Hit what fights back.", you(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Press [key:skills].", "Your skills hang around your creature.", you(Spot.MID), key("skills", Spot.ABOVE_MID)),
                     step("Pick one.", "It says what it does and how it trains.", you(Spot.LEFT), bar(0.4, Spot.ABOVE_MID), item("minecraft:iron_ore", Spot.RIGHT)))),
+            new Scene("levels", List.of(
+                    step("Whatever you do counts.", "A new level gives you points.", you(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Pick a skill. Press Add focus.", "You learn it faster, and further.", you(Spot.MID), key("skills", Spot.ABOVE_MID)),
+                    step("Or press an attribute.", "A point there helps three skills.", you(Spot.LEFT), bar(0.4, Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("tracks", List.of(
                     step("Somebody went by here.", "A good scout finds their tracks.", you(Spot.LEFT), item("minecraft:leather_boots", Spot.RIGHT)),
                     step("Stand by them.", "You read who, how many and how long ago.", you(Spot.MID), item("minecraft:leather_boots", Spot.ABOVE_MID)),

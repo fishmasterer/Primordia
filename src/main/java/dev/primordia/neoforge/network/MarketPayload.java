@@ -23,10 +23,10 @@ import java.util.Optional;
  * @param purse      the player's money
  * @param free       crates more the player and the town's vehicles near by have room for
  * @param deliveries crates that still count for the town's route today, or -1 with no route
- * @param profit     what the player has made by trading, which sets their trade rank
+ * @param trading    how far the player has come in Trading, which sets their trade rank
  * @param orders     the weapons the city has ordered, the oldest first
  */
-public record MarketPayload(int entity, String city, String town, double markUp, int keeper, int purse, int free, int deliveries, int profit,
+public record MarketPayload(int entity, String city, String town, double markUp, int keeper, int purse, int free, int deliveries, int trading,
                             List<Row> rows, List<WeaponOrders.Order> orders) implements CustomPacketPayload {
     /**
      * One good. {@code mine} is crates the player has at hand; {@code place} is where it sold best of the other cities whose
@@ -50,7 +50,7 @@ public record MarketPayload(int entity, String city, String town, double markUp,
         b.writeVarInt(m.purse);
         b.writeVarInt(m.free);
         b.writeVarInt(m.deliveries + 1);
-        b.writeVarInt(m.profit);
+        b.writeVarInt(m.trading);
         int n = Math.min(MOST, m.rows.size());
         b.writeVarInt(n);
         for (Row r : m.rows.subList(0, n)) {
@@ -79,7 +79,7 @@ public record MarketPayload(int entity, String city, String town, double markUp,
         int entity = b.readVarInt();
         String city = b.readUtf(64), town = b.readUtf(64);
         double markUp = b.readDouble();
-        int keeper = b.readVarInt(), purse = b.readVarInt(), free = b.readVarInt(), deliveries = b.readVarInt() - 1, profit = b.readVarInt(), n = Math.min(MOST, b.readVarInt());
+        int keeper = b.readVarInt(), purse = b.readVarInt(), free = b.readVarInt(), deliveries = b.readVarInt() - 1, trading = b.readVarInt(), n = Math.min(MOST, b.readVarInt());
         List<Row> rows = new ArrayList<>();
         for (int i = 0; i < n; i++)
             rows.add(new Row(b.readUtf(128), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt(), b.readVarInt(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble()));
@@ -90,7 +90,7 @@ public record MarketPayload(int entity, String city, String town, double markUp,
             int days = b.readVarInt();
             blade.ifPresent(x -> orders.add(new WeaponOrders.Order(round, x, days)));
         }
-        return new MarketPayload(entity, city, town, markUp, keeper, purse, free, deliveries, profit, List.copyOf(rows), List.copyOf(orders));
+        return new MarketPayload(entity, city, town, markUp, keeper, purse, free, deliveries, trading, List.copyOf(rows), List.copyOf(orders));
     }
 
     @Override

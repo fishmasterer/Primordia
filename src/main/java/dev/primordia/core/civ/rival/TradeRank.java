@@ -3,14 +3,14 @@ package dev.primordia.core.civ.rival;
 import dev.primordia.core.skill.Skill;
 
 /**
- * What a player learns by trading in cities' markets ({@code docs/city-prices.md}, "Trade rank"): their profit adds up, and each rank
- * shows them more or pays them more. Profit is before the world's money scale. Pure. The figures come from {@code TradePriceSim}: about 3, 15,
+ * What a player learns by trading in cities' markets ({@code docs/city-prices.md}, "Trade rank"): their profit teaches Trading, and each rank
+ * of it shows them more or pays them more. Profit is before the world's money scale. Pure. The figures come from {@code TradePriceSim}: about 3, 15,
  * 35 and 70 days for somebody who sells eight crates from home and carries others between towns of level 2 every day.
  */
 public final class TradeRank {
     private TradeRank() {}
 
-    /** The profit each rank from 1 on takes. */
+    /** The profit each rank from 1 on took before Trading was a skill like the others. */
     private static final int[] AT = {500, 2_500, 6_000, 12_000};
     /** Ranks: the first that sees tomorrow's prices, the first that knows today's prices everywhere, and the last. */
     public static final int TREND = 1, NEWS = 2, BEST = AT.length;
@@ -21,34 +21,29 @@ public final class TradeRank {
     /** What each point of Trading takes off the keeper's cut, as in Bannerlord. */
     public static final double SKILL = 0.002;
 
-    public static int rank(double profit) {
+    private static int rank(double profit) {
         int r = 0;
         while (r < AT.length && profit >= AT[r]) r++;
         return r;
     }
 
-    /** The profit the next rank takes, or 0 at the top. */
-    public static int next(int rank) {
-        return rank >= AT.length ? 0 : AT[Math.max(0, rank)];
-    }
-
     /** The points of {@link Skill#TRADING} between one rank and the next. */
     public static final int STEP = Skill.TOP / BEST;
 
-    /** How far in {@link Skill#TRADING} somebody has come who made this much, with the ranks at 75, 150, 225 and 300. */
+    /** The rank of somebody who has come so far in {@link Skill#TRADING}. */
+    public static int of(double trading) {
+        return (int) Math.max(0, Math.min(BEST, (trading + 1e-6) / STEP));
+    }
+
+    /** What each credit of profit teaches, in raw experience: ours. */
+    public static final int TEACHES = 12;
+
+    /** How far in {@link Skill#TRADING} somebody had come in an older world who made this much, with the ranks at 75, 150, 225 and 300. */
     public static double skill(double profit) {
         int r = rank(profit);
         if (r == BEST) return Skill.TOP;
         double from = r == 0 ? 0 : AT[r - 1];
         return STEP * (r + Math.max(0, profit - from) / (AT[r] - from));
-    }
-
-    /** The profit that comes to so much {@link Skill#TRADING}: the other way round. */
-    public static double profit(double skill) {
-        int r = (int) Math.max(0, Math.min(BEST, skill / STEP));
-        if (r == BEST) return AT[BEST - 1];
-        double from = r == 0 ? 0 : AT[r - 1];
-        return from + (skill / STEP - r) * (AT[r] - from);
     }
 
     /** The keeper's cut for a trader who has come so far. */

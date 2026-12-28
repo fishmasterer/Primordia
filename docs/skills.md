@@ -38,29 +38,28 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 `core/skill/SkillRules` has the numbers and `neoforge/skill/Learning` does it: whatever teaches calls `Learning.teach`, and once a second all of it goes on the
 sheet as one change. The numbers are Bannerlord's where it has them; the rest are ours, and none has been playtested.
 
-- The first point takes 30 experience, and each after it 10 and its number more than the last: 219,000 in all for 100, 4.97 million for 300. Until
-  attributes and focus are in, everything counts 5.25 times.
-- A day of the world teaches 3,000 of a skill before that, and what anybody can do in Minecraft without the mod fills at most half of it (`Sheet.Today`).
+- The first point takes 30 experience, and each after it 10 and its number more than the last: 219,000 in all for 100, 4.97 million for 300. How
+  much of it an act is worth depends on attributes and focus ("Growing").
+- A day of the world teaches 3,000 raw experience of a skill, and what anybody can do in Minecraft without the mod fills at most half of it (`Sheet.Today`).
 - A skill that is not open yet learns and gives nothing (`Learning.open`), and neither does one whose part the body lacks (`SkillParts.has`): Tail and horns
   needs a tail slam, a charge or a gore, and Shooting a shot. What was learnt waits for the next body that can use it.
-- The client compares each sheet with the last and shows a line for each point on the HUD (`ClientSkills`). Nothing else interrupts.
+- The client compares each sheet with the last and shows a line for each point on the HUD (`ClientSkills`). A new level is a toast and a sound.
 
 | Skill | Learnt by the mod's own acts | By Minecraft's |
 | --- | --- | --- |
 | The three ways of fighting | 4 for each point of health taken; a shot from 64 blocks counts double | The same, on Minecraft's mobs |
 | Running | 2 a block run, swum, climbed or glided with something after you | 0.5 a block without |
 | Evading | A sidestep that a blow missed by 40, a brace 25, a parry 60 | The same, against Minecraft's mobs |
-
 | Befriending | 40 for each point of standing won | Taming an animal, 200; curing a villager, 750 |
 | Scouting | Tracks and hideouts found, an hour on the road with a party, a city met ([scouting](scouting.md)) | Land nobody has lived near, 10 a chunk; a structure on it, 100; an empty map used, 50 |
-| Leading | A dawn on the road, 1,000 with 16 troops; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
+| Leading | A dawn on the road, 2,400 with 16 troops; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
 | Tactics | A fight of a party of theirs won, 1,000, or not, 500 | A pillager raid beaten, 1,000 |
 | Looting | Each credit found after a fight, 1; each captive taken or sold, 40 | A structure's chest nobody had opened, 150 |
 | Providing | An evening on which their whole tribe ate, 250 and 25 for each | A ripe plant, 8; animals bred, 60; each thing cooked, 8 |
 | Healing | 150 for each hurt troop at dawn; one of theirs who recovered from a knock-out, 250 | A hurt pet of theirs fed, 25; healing potions, 150 a stand |
 | Building | A building finished, 750; an engine or ladders at a siege, 500; a city's wall broken, 1,000 | Ore that gives experience, 20; plain stone, 1; a block placed on their own land, 2 |
-| Trading | Profit in cities, still by its own measure (`Markets.learned`) | A villager's or wandering trader's deal, 75 |
-| Carving | Weapons made, still by their own measure (`Weapons.learn`) | Each piece of a mineral out of a furnace, 30 |
+| Trading | 12 for each credit of profit in cities, before the world's money scale (`Markets.learned`) | A villager's or wandering trader's deal, 75 |
+| Carving | 120 for each point learned of a piece, so 2,280 for an iron weapon taken apart (`Weapons.learn`) | Each piece of a mineral out of a furnace, 30 |
 
 **The nine that count for everybody** (`PartySkills`): Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing and Healing. The best of the
 player and the heroes with them counts, never the sum. A tribe's builders go by its leader's Building, also while they are away.
@@ -73,6 +72,31 @@ everything of theirs, so that friends can't train on each other. The last does c
 
 **Against other players**, their packs, heroes, tribes and troops, a skill adds at most 20% damage, and 40% while their towns are at war (`TownWars.between`).
 
+## Growing
+
+`core/skill/Growth`, kept on the sheet: raw experience, attributes, focus, and what of somebody's past has given its points. The sums are Bannerlord's, for players and heroes alike.
+
+- **How fast** a skill is learnt is 1.25 x (1 + 0.4 x attribute + focus): 2.25 at first, 12.5 at the most. **The limit** is 10 for each attribute point over the first and 30 for each
+  of focus. Past it that sum loses 1, and 0.1 more with each point, until it is nothing. With 2 and no focus a skill stops at 18; only 10 and 5 comes to 300.
+- **Level.** All raw experience counts, also of a skill that stands still. Level 2 takes 1,000, and each step a fifth and 1,000 more than the last. Ours: it counts 6 times (`COUNTS`),
+  and 50 is the top, for a level near 30 at the end of Civilization. The bench that proves the pace is still to come.
+- **Points.** Everybody starts with 2 in each attribute and one focus to place. Each level brings a focus point and every fourth an attribute point; 10 and 5 are the most. What is left to
+  place is never saved, only worked out, so it can't come apart from the level.
+- **The past** (`skill/Past`): each stage behind a player gives an attribute point and a focus point by the path they took in it (`Growth.past`), the way Bannerlord asks about a childhood. A
+  skipped stage gives both to place. It is looked at each second and given once, so worlds already under way get theirs at the next login, along with the level that what they know is worth.
+
+| Stage | Peaceful | Middle | Aggressive |
+| --- | --- | --- | --- |
+| Tide Pool | Wits, Providing | Cunning, Scouting | Strength, Claws and jaws |
+| Creature | Charm, Befriending | Toughness, Running | Strength, the way your body fights |
+| Tribe | Wits, Healing | Toughness, Carving | Charm, Leading |
+| Civilization | Charm, Befriending | Charm, Trading | Cunning, Tactics |
+
+- **Heroes** have four points of each from before they had a name, the first in Strength and the way they fight. They place all of theirs themselves, toward what they know best but not all in
+  one skill (`Growth.placed`). Their player can take that over on the page, and hand it back.
+- **Server owners** have `learningSpeed` (0.1 to 10): skills and levels come that much faster, and the day's ceiling with them.
+- Nobody learns while they are away: a workshop or caravan that earns meanwhile teaches no Trading.
+
 ## The page
 
 The Skills key (I) asks the server (`HeroDesk.skills`) for the sheets of the player and all their heroes, and `client/SkillScreen` shows them. The creature stands where its
@@ -81,6 +105,7 @@ for the place is a picture and not the player's own.
 
 - The skills of the body are tied to the part they use, and where one is missing the page says what is needed.
 - The others hang as cords from the bone of their attribute, with a bead for every 25 points and a carved one for every 50. Skills of later stages are not shown.
+- A knot marks the limit, five pips the focus, and the bone the attribute, with a gold plus when there is a point for it. Points are placed with the button at the bottom right, never by the first press.
 - What a skill gives comes first in a sentence, then how it trains, and a bar to the next point.
 - It is laid out in units of whole screen dots, at least 700 by 400 of them. A smaller window has a plain list.
 
