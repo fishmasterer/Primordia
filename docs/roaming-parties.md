@@ -194,6 +194,10 @@ A city's caravan carries goods to wherever they pay best (`CaravanRules`, `neofo
   its own or refuses its trade. On the road it keeps to its choice, unless that city would no longer let it in.
 - **In a city** it sells what is dear there, stays about 3 hours, buys up to five goods that are cheap, and leaves. Each dawn its owner takes a fifth of what it has over 2,000.
 - **Robbers** go for it only if they are the stronger, and its guards fight. It goes on its way and runs from nobody.
+- **It is a party** (`CartGuards`). Its master rides the cart under a flag with the count of all its guards, as a lord's bearer has, and up
+  to four of the guards walk beside the cart, two on either side of its way. They are the caravan's own roster, which robbers and lords
+  weigh; the bodies only show it, and nothing can hurt them. Bannerlord's caravans have 30 to 50 beside lords' parties of a hundred and
+  more; ours have 5 to 9 beside lords' parties of our size.
 - **Players** see it as a trade cart (`RivalRoads`), whose crew say where they are going. Stop the cart and its crates lie on the road, its city thinks 40 less of the town and the city it was going to 20 less.
 - A caravan of a town with nobody on waits where it is, and nobody can touch it.
 - **Its cart keeps out of ditches** (`RoadDriver`). Where the straight way to its place is over a drop, a wall or water it plans a way round

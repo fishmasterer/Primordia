@@ -366,15 +366,24 @@ public final class RoamGameTests {
         BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
         p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 8.5, 0, 0);
         Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), by.getX() + 0.5, by.getZ() + 0.5, Map.of(LEATHER, 3));
+        List<CreatureEntity> guards = new java.util.ArrayList<>();
         helper.startSequence().thenExecute(() -> {
             RivalRoads.forTestsTick(at.server);
             var cart = RivalRoads.forTestsVehicle(RoadParties.Kind.TRADE, at.a.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there to be seen"));
             helper.assertTrue(cart.getPassengers().size() == 2 && cart.getFirstPassenger().getName().getString().contains(at.b.name()), "Its crew say where it is going: " + cart.getFirstPassenger().getName().getString());
+            // It is a party: its master rides under a flag with the count of all its guards, and some of them walk beside the cart.
+            CreatureEntity master = (CreatureEntity) cart.getFirstPassenger();
+            int all = Roamers.number(at.server, caravan);
+            var party = dev.primordia.neoforge.civ.war.CartGuards.of(master).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan has guards"));
+            helper.assertTrue(master.getName().getString().startsWith("Caravan master") && master.armyFlag() == all && all >= 5, "Its master's flag counts them all: " + master.getName().getString() + ", " + master.armyFlag() + " of " + all);
+            guards.addAll(party.walking());
+            helper.assertTrue(guards.size() == Math.min(dev.primordia.neoforge.civ.war.CartGuards.WALK, all - 2) && guards.stream().allMatch(g -> g.isAlive() && g.distanceTo(cart) < 12), "Guards walk beside the cart: " + guards.size());
             cart.invulnerableTime = 0;
             cart.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
         }).thenIdle(25).thenExecute(() -> {
             RivalRoads.forTestsTick(at.server);
             helper.assertTrue(!at.out(caravan) && !RivalRoads.forTestsOut(RoadParties.Kind.TRADE, at.a.id()), "Stopped, it is off the roads");
+            helper.assertTrue(guards.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "And its guards are gone with it");
             int hides = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(by).inflate(24)).stream()
                     .filter(i -> i.getItem().is(net.minecraft.world.item.Items.LEATHER)).mapToInt(i -> i.getItem().getCount()).sum();
             helper.assertTrue(hides == 48, "And its three crates lie there: " + hides);

@@ -6436,6 +6436,7 @@
   "primordia.msg.civ.rival_roads.crew.trade": "%s trader",
   "primordia.msg.civ.rival_roads.crew.own": "%s, on the way to %s",
   "primordia.msg.civ.rival_roads.crew.caravan": "%s trader, on the way to %s",
+  "primordia.msg.civ.rival_roads.crew.master": "Caravan master of %s, on the way to %s",
   "primordia.msg.civ.rival_roads.crew.cart": "Cart of the %s, on the way to %s",
   "primordia.msg.civ.tribe_cart.stopped": "You stopped the cart of the %s on its way to %s. Relation with that city falls by %s, and by more if you do it again soon.",
   "primordia.msg.civ.tribe_cart.robbers": "Robbers from %s took the cart of the %s: %s crates of %s. Your city goes without that tribe's food until its next cart comes in.",
