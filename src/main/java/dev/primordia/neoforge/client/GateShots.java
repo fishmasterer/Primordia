@@ -7,17 +7,16 @@ import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.arena.ArenaLevel;
-import dev.primordia.neoforge.arena.Arenas;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.ApexDesigns;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -25,15 +24,15 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * {@code -Pshots=gate}: the screen before an apex's arena, for one, two and four players made up for it and in other lands, opened in the middle
- * of a forest; then, a frame a tick, a Goldenreap in its own arena that leaps over somebody and dies.
+ * of a forest; then, a frame a tick, a Goldenreap that leaps over somebody and dies.
  */
 final class GateShots {
     private GateShots() {}
@@ -88,13 +87,14 @@ final class GateShots {
 
     /** The lands seen after the first four pictures, and by how many. */
     private static final List<ArenaLand> LANDS = List.of(ArenaLand.FIELD, ArenaLand.WOOD, ArenaLand.LAKE, ArenaLand.CAVE, ArenaLand.CITY, ArenaLand.SAVANNA);
+    /** Ticks until the trees are there. */
     private static final int WOOD = 260, FROM = WOOD + 190, EACH = 34, FILM = FROM + LANDS.size() * EACH;
 
     /** One frame of the run. Returns whether it is over. */
     static boolean run(Minecraft mc, int tick) {
         if (tick == 20) {
             bodies(mc);
-            wood(mc);
+            land(mc, Set.of(Biomes.FOREST, Biomes.DARK_FOREST), 5000); // into the trees, where there is no open ground
         }
         mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         mc.getToasts().clear();
@@ -115,8 +115,12 @@ final class GateShots {
         switch (tick - WOOD) {
             case 0 -> {
                 PartyShots.size(mc, 1600, 960, 4);
+                mc.options.hideGui = true;
+            }
+            case 15 -> {
                 LOG.info("Shots: gate: {} frames a second without it", mc.getFps());
                 DevShots.shot(mc, "gate-0-where");
+                mc.options.hideGui = false;
             }
             case 20 -> open(mc, 4, "pack");
             case 50 -> DevShots.shot(mc, "gate-1-four");
@@ -134,14 +138,14 @@ final class GateShots {
         return false;
     }
 
-    /** Into the trees, where there is no open ground. */
-    private static void wood(Minecraft mc) {
+    /** To the nearest of these lands. */
+    private static void land(Minecraft mc, Set<ResourceKey<Biome>> of, int time) {
         var server = mc.getSingleplayerServer();
         server.execute(() -> {
             ServerLevel level = server.overworld();
             var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-            level.setDayTime(5000);
-            var found = level.findClosestBiome3d(b -> b.is(Biomes.FOREST) || b.is(Biomes.DARK_FOREST), p.blockPosition(), 3000, 32, 64);
+            level.setDayTime(time);
+            var found = level.findClosestBiome3d(b -> of.stream().anyMatch(b::is), p.blockPosition(), 3000, 32, 64);
             if (found == null) return;
             BlockPos at = found.getFirst();
             level.getChunk(at);
@@ -162,19 +166,17 @@ final class GateShots {
             mc.setScreen(null);
             mc.options.hideGui = true;
             PartyShots.size(mc, 960, 600, 2);
-            server.execute(() -> {
-                server.overworld().setDayTime(5000);
-                LOG.info("Shots: to the field: {}", Arenas.visit(server.getPlayerList().getPlayer(mc.player.getUUID()), ArenaLand.FIELD));
-            });
+            land(mc, Set.of(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS), 5000);
         }
-        if (t < 1200 && reap == null && ArenaLevel.is(mc.level) && t % 20 == 0 && t > 100) server.execute(() -> stands(server.getPlayerList().getPlayer(mc.player.getUUID())));
-        if (reap == null) return t > 1200;
+        if (t == 200) server.execute(() -> stands(server.getPlayerList().getPlayer(mc.player.getUUID())));
+        if (reap == null) return t > 400;
         if (stage != null && leapt < 0 && died < 0) server.execute(() -> {
-            reap.spendMoves(Arrays.stream(Kind.values()).filter(k -> k != Kind.HUSK).toArray(Kind[]::new));
-            reap.setTarget(foe);
+            reap.spendMoves(Kind.MOW, Kind.SCYTHE);
+            if (reap.getTarget() == null) reap.setTarget(foe);
             foe.setHealth(foe.getMaxHealth());
+            if (t % 40 == 0) LOG.info("Shots: reap at {}, last move {}, target {}", t, reap.brain().lastMove(), reap.getTarget());
         });
-        if (!(mc.level.getEntity(reap.getId()) instanceof CreatureEntity seen)) return died >= 0;
+        if (!(mc.level.getEntity(reap.getId()) instanceof CreatureEntity seen)) return died >= 0 || t > 700;
         if (leapt < 0 && seen.combatKind() == Kind.HUSK && seen.combatPhase() == MoveRules.Phase.TELL) leapt = t;
         if (leapt >= 0 && died < 0) {
             DevShots.shot(mc, String.format("reap-hop-%02d", t - leapt));
@@ -187,10 +189,10 @@ final class GateShots {
                 });
             }
         } else if (died >= 0) DevShots.shot(mc, String.format("reap-death-%03d", t - died));
-        return died >= 0 && t - died > 130 || t > 2400;
+        return died >= 0 && t - died > 130 || t > 1500;
     }
 
-    /** Clear ground in the wheat, the two of them on it, and somebody beside it to look. */
+    /** Clear ground (and no lair, where it would fight nobody), the two of them on it, and somebody beside it to look. */
     private static void stands(ServerPlayer p) {
         if (reap != null) return;
         ServerLevel level = p.serverLevel();
@@ -202,16 +204,24 @@ final class GateShots {
         CreatureEntity it = Primordia.CREATURE.get().create(level), other = Primordia.CREATURE.get().create(level);
         it.setGenome(APEXES.get(ArenaLand.FIELD));
         it.setRank(StageGoals.Rank.APEX);
-        it.moveTo(stage.x - 4, stage.y, stage.z, -90, 0);
-        it.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        it.moveTo(stage.x - 5, stage.y, stage.z, -90, 0);
         other.setGenome(kin.getFirst());
+        other.tame(p);
         other.setNoAi(true);
-        other.moveTo(stage.x, stage.y, stage.z, 90, 0);
+        for (CreatureEntity c : List.of(it, other)) {
+            c.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            c.setHealth(1000);
+            c.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        }
+        other.moveTo(stage.x + 1, stage.y, stage.z, 90, 0);
         level.addFreshEntity(it);
         level.addFreshEntity(other);
-        it.bossUnstick().setLair(BlockPos.containing(stage));
-        p.setGameMode(GameType.SPECTATOR);
-        p.teleportTo(level, stage.x, stage.y + 2.2, stage.z + 10, 180, 8);
+        it.hurt(it.damageSources().mobAttack(other), 5);
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        p.teleportTo(level, stage.x, stage.y + 1.5, stage.z + 9, 180, 4);
+        p.server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        p.server.tickRateManager().setTickRate(4); // slow enough for a frame a tick
         foe = other;
         reap = it;
     }

@@ -221,6 +221,16 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
     }
 
+    /** Whatever {@code draws} draws stands on flat ground, where a picture has a floor that is not in the world. */
+    static void onFlat(Runnable draws) {
+        given = CreatureRig.FLAT;
+        try {
+            draws.run();
+        } finally {
+            given = null;
+        }
+    }
+
     public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion,
                                   double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,

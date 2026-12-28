@@ -435,8 +435,8 @@ public class GateScreen extends WordsScreen {
 
         for (Standing q : standing) {
             Vec3 over = q.feet().add(0, q.tall() + 0.35, 0);
-            if (q.id().equals("apex")) tag(over, now.apex().name(), WHITE, tr(now.befriend() ? "befriend" : "fight"), now.befriend() ? GOOD : GOLD, false, "");
-            else if (q.id().startsWith("you")) {
+            if (q.id().equals("apex")) continue; // its name is the title, and a plate would be over its face
+            if (q.id().startsWith("you")) {
                 int i = Integer.parseInt(q.id().substring(3));
                 if (i >= of) continue;
                 Guest g = now.guests().get(i);

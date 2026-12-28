@@ -556,10 +556,14 @@ public final class CampView {
         PoseStack pose = e.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         drawHeld(mc, cam, pose, buffers);
-        for (Stands s : cast) {
-            if (s.walk() == null || s.walk().gone() >= 1) stand(mc, s, null, cam, pose, buffers);
-            else walk(mc, s, cam, pose, buffers);
-        }
+        Runnable all = () -> {
+            for (Stands s : cast) {
+                if (s.walk() == null || s.walk().gone() >= 1) stand(mc, s, null, cam, pose, buffers);
+                else walk(mc, s, cam, pose, buffers);
+            }
+        };
+        if (light != null) CreatureRenderer.onFlat(all); // ground of its own: feet that felt for the world's would sink through it
+        else all.run();
         if (more != null) more.draw(pose, cam, buffers);
         buffers.endBatch();
         if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f, ghostTint);
