@@ -34,8 +34,8 @@ import java.util.function.Supplier;
 
 /**
  * One hero (docs/heroes.md): a single panel over the screen it was opened from, with who they are, what they do and wear, and
- * their skills. A skill that offers a talent is gold, and clicking it asks which of the two. The same panel shows somebody who
- * could become a hero, with the button that makes them one.
+ * their skills. A skill that offers a talent is gold, and clicking it asks which of the two. The same panel shows a companion or
+ * kin who could become a hero, with the button that makes them one. Somebody for hire has {@link HireScreen}.
  */
 public final class HeroScreen extends Screen implements CampView.Shown {
     private static final Theme T = Theme.CIV;
@@ -75,7 +75,14 @@ public final class HeroScreen extends Screen implements CampView.Shown {
 
     static void got(HeroPayload msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof HeroScreen s) {
+        if (msg.about() == About.HIRE) {
+            if (mc.screen instanceof HireScreen s) s.now(msg);
+            else mc.setScreen(new HireScreen(msg, mc.screen));
+        } else if (mc.screen instanceof HireScreen s) { // hired: their own page, over what the offer was opened from
+            HeroScreen page = new HeroScreen(msg, s.under);
+            page.changed = true;
+            mc.setScreen(page);
+        } else if (mc.screen instanceof HeroScreen s) {
             UUID was = s.view.id();
             s.view = msg;
             s.choosing = null;
@@ -304,7 +311,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             hovers.add(new Hover(slot, () -> List.of(s.isEmpty() ? Tidepool.tr("hero.outfit.none") : s.getHoverName().getString(), s.isEmpty() ? Tidepool.tr("hero.outfit.how") : "")));
         }
         if (view.pay() > 0) {
-            String pay = Tidepool.tr(view.price() > 0 ? "hero.price" : "hero.pay", Tidepool.number(view.price() > 0 ? view.price() : view.pay()));
+            String pay = Tidepool.tr("hero.pay", Tidepool.number(view.pay()));
             g.drawString(font, Tidepool.fit(font, pay, w), x, y + 22, 0xFFD5DDEA, false);
             hovers.add(new Hover(new Tidepool.Rect(r.x(), y + 21, r.w(), 10), () -> List.of(pay, Tidepool.tr("hero.pay.more", Tidepool.number(view.pay()), HeroRules.PATIENCE))));
         }
