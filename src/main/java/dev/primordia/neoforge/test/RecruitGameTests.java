@@ -28,6 +28,9 @@ import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.RecruitsActionPayload;
+import dev.primordia.neoforge.network.PartyHudPayload;
+import dev.primordia.neoforge.network.ShortcutPayload;
+import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.neoforge.network.RecruitsPayload;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.stage.Stages;
@@ -143,6 +146,12 @@ public class RecruitGameTests {
         helper.assertTrue(party.roster().size() == Offers.BAND && at.fund() == fund - price && price > 0, "Three are hired, and the fund pays " + price);
         helper.assertTrue(hired.species().equals(at.species) && hired.home().equals(new Claimant(Claimant.CITY, c.id())) && hired.troop().orElseThrow().id().equals(o.of("chief").getFirst().troop()), "of the city's own people: " + hired);
         helper.assertTrue(party.food() == 3, "They bring food for three days: " + party.food());
+        var corner = dev.primordia.neoforge.hud.PartyHud.build(at.p);
+        helper.assertTrue(corner.troops() == Offers.BAND && corner.fit() == Offers.BAND && corner.most() == Armies.most(at.p, at.town.id()) && corner.days() == RosterRules.days(party.food(), party.mouths()) && corner.near(),
+                "The corner of the screen tells of them: " + corner);
+        PartyHudPayload.STREAM_CODEC.encode(buf, corner);
+        helper.assertTrue(PartyHudPayload.STREAM_CODEC.decode(buf).equals(corner), "and all of it arrives");
+        for (ShortcutPayload.To to : ShortcutPayload.To.values()) dev.primordia.neoforge.civ.Shortcuts.open(at.p, to); // away from the Hall, and with no hero
         at.act(false, pick(o, "chief", 0));
         helper.assertTrue(at.troops() == Offers.BAND, "They can't be hired twice");
         helper.assertTrue(Recruits.forTestsOffers(at.p, c.id(), false).of("chief").getFirst().troop().isEmpty() && Recruits.forTestsReads(at.p.server), "Its place is empty until dawn, and all of it is saved");

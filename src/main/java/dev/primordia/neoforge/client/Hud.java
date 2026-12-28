@@ -139,6 +139,9 @@ public final class Hud {
         if (ClientState.hud.impressId() < 0) bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
         calling(g, font, mc, w);
         int under = roster(g, font, mc);
+        try (Fine f = Fine.open(g)) {
+            if (CivCorner.row(f, cornerFree(f, mc), under / f.unit + (packShown ? 0 : 3))) under += (int) Math.ceil((PACK_STEP + 2) * f.unit);
+        }
         if (!RhythmClient.active()) tribe(g, font, mc, under); // a song has the top of the screen to itself
         dnaBar(g, mc);
         strip(g, mc);
@@ -351,18 +354,30 @@ public final class Hud {
             f.alpha(1);
             for (double x : new double[]{left - 0.5, left + all / 2.0}) f.box(x, y + 1.5, 0.5, 4.5, 0xFF140D0B); // its ends
 
+            CivCorner.corner(f, cornerFree(f, mc));
             you(f, mc, Tidepool.tr("hud.level", lv), String.valueOf(lv), 0xFFFFFAEA);
         }
         g.pose().popPose();
     }
 
+    /** Where your own face stands, left of the hotbar. */
+    private static double youLeft(Fine f, Minecraft mc) {
+        boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
+        return f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
+    }
+
+    /** How far right the bottom left corner is free: up to the DNA and the level's bare number. */
+    private static double cornerFree(Fine f, Minecraft mc) {
+        Font font = Tidepool.font();
+        return youLeft(f, mc) - 4 - Math.max(font.width(Tidepool.number(ClientState.dna())) + 9, font.width(String.valueOf(DnaRewards.level(ClientState.lifetimeDna()))));
+    }
+
     /** Left of the hotbar: your own face, with your level or size over the DNA you can spend. {@code brief} is for where the words don't fit. */
     static void you(Fine f, Minecraft mc, String words, String brief, int colour) {
-        boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
-        double x = f.w / 2 - 91 / f.unit - (offhandLeft ? 29 / f.unit : 0) - 8 - Fine.MEDAL;
+        double x = youLeft(f, mc), taken = CivCorner.right(cornerFree(f, mc));
         ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
         String count = Tidepool.number(ClientState.dna());
-        f.say(Component.literal(Tidepool.font().width(words) > x - 6 ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
+        f.say(Component.literal(Tidepool.font().width(words) > x - 6 - taken ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
         f.say(Component.literal(count), x - 4, f.h - 12, 0xFF9FF5E4, 1);
         f.icon("dna", x - 4 - Tidepool.font().width(count) - 9, f.h - 11.5);
     }
@@ -386,8 +401,43 @@ public final class Hud {
     static void goals(GuiGraphics g, int w, int h) {
         if (battling() || covered(Minecraft.getInstance()) || RhythmClient.active()) return;
         var list = ClientState.hud.goals();
-        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing() && Toasts.dangerBottom() == 0)
+        if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing() && Toasts.dangerBottom() == 0) {
             goalsAside(g, ClientState.hud.stage(), list.isEmpty() ? null : list.get(0));
+            waiting(g);
+        }
+    }
+
+    /** From one picture of the news that waits to the next, the most of them, and how long a new one is only its pop-up. */
+    private static final int WAIT_STEP = 22, WAIT_MOST = 3;
+    private static final long WAIT_AFTER = 4500;
+
+    /** Wars, sieges, losses and offers you haven't read, each a small picture down the right edge under the goals, and the key that opens them. */
+    private static void waiting(GuiGraphics g) {
+        long now = net.minecraft.Util.getMillis();
+        var all = ClientNews.waiting().stream().filter(n -> now - n.at() > WAIT_AFTER).toList();
+        if (all.isEmpty()) return;
+        try (Fine f = Fine.open(g)) {
+            double right = f.w - 6, y = Math.max(goalsBottom, asideTop()) / f.unit + 4;
+            int most = f.h < 260 ? WAIT_MOST - 1 : WAIT_MOST;
+            for (var n : all.subList(Math.max(0, all.size() - most), all.size())) {
+                double x = right - Fine.MEDAL - 1;
+                f.alpha(Math.min(1, (now - n.at() - WAIT_AFTER) / 400.0));
+                f.box(x + 3.5, y + 3.5, 11, 11, n.kind().bad ? 0xB45C2C26 : 0x78140D0B);
+                f.icon(n.kind().icon, x + 5.5, y + 5.5);
+                if (n.kind().bad) f.sprite("ring_them", x, y - 2.5, 38, 45);
+                else f.sprite("ring_us", x, y, 38, 40);
+                y += WAIT_STEP;
+            }
+            f.alpha(1);
+            String cap = key(PlayerFormClient.JOURNAL);
+            double words = right;
+            if (!cap.isEmpty()) {
+                f.key(cap, right - Fine.keyWide(cap) - 1, y, false);
+                words -= Fine.keyWide(cap) + 5;
+            }
+            f.say(Component.literal(Tidepool.tr("hud.to_read", all.size())), words, y + 1.5, 0xFFD5DDD3, 1);
+            goalsBottom = (int) Math.ceil((y + 14) * f.unit);
+        }
     }
 
     /** Where the pop-ups down the right edge start: under the goals. */
@@ -491,37 +541,32 @@ public final class Hud {
         if (!t.shown()) return;
         int x = ROSTER_X, headW = TRIBE_W;
         if (Toasts.dangerBottom() > y && Toasts.dangerLeft() < x + headW) y = Toasts.dangerBottom() + 2; // a danger reaches this far on a narrow screen
-        // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
-        boolean town = !t.goods().isEmpty(), raid = !t.raid().isEmpty();
-        String skin = town ? "town" : "camp", order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());
-        Tidepool.hudPanel(g, skin, x, y, headW, 13);
-        if (raid) Tidepool.hudAlert(g, x, y, headW, 13);
-        if (town) {
-            // A town shows the three things it holds and spends, and nothing else: the rest is at the Hall.
-            store(g, font, x, y, "food", t.food(), t.starving());
-            for (var good : t.goods()) {
-                if (good.id().equals("materials")) store(g, font, x + headW / 3, y, "materials", good.amount(), false);
-                else if (good.id().equals("money")) store(g, font, x + headW * 2 / 3, y, "coin", good.amount(), false);
+        String order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());
+        if (!t.goods().isEmpty()) { // a town's stores are in the corner at the bottom (CivCorner), and here is only what passes
+            try (Fine f = Fine.open(g)) {
+                double at = y / f.unit + 3;
+                for (String line : new String[]{t.raid(), order}) if (!line.isEmpty()) {
+                    f.say(Component.literal(line), 6, at, line.equals(order) ? Fine.NEWS : Fine.THEM_TEXT, 0);
+                    at += 12;
+                }
             }
-            if (!order.isEmpty()) { // an order that isn't plain work has a plate of its own
-                y += 15;
-                Tidepool.hudPanel(g, skin, x, y, font.width(order) + 8, 13);
-                g.drawString(font, order, x + 4, y + 3, Tidepool.COMBAT, false);
-            }
-        } else {
-            Tidepool.icon(g, "heart_social", x + 4, y + 2);
-            g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 15, y + 3, Tidepool.SAND, false);
-            int days = t.food() / Math.max(1, dev.primordia.core.tribe.TribeRules.upkeep(t.population())); // what it means, not the count
-            String food = days == 0 ? Tidepool.tr("hud.tribe_food_none") : days == 1 ? Tidepool.tr("hud.tribe_food_one") : Tidepool.tr("hud.tribe_food", days);
-            Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
-            Tidepool.icon(g, "food", x + headW - 3 - font.width(food) - 11, y + 2);
-            if (!order.isEmpty()) // the Bone Whistle's order, shown only when it isn't plain work
-                Tidepool.right(g, font, order, x + headW - 3 - font.width(food) - 16, y + 3, Tidepool.COMBAT, false);
+            return;
         }
+        // A tribe's strip is laced hide; a raid lays the ember rim over the header.
+        Tidepool.hudPanel(g, "camp", x, y, headW, 13);
+        if (!t.raid().isEmpty()) Tidepool.hudAlert(g, x, y, headW, 13);
+        Tidepool.icon(g, "heart_social", x + 4, y + 2);
+        g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 15, y + 3, Tidepool.SAND, false);
+        int days = t.food() / Math.max(1, dev.primordia.core.tribe.TribeRules.upkeep(t.population())); // what it means, not the count
+        String food = days == 0 ? Tidepool.tr("hud.tribe_food_none") : days == 1 ? Tidepool.tr("hud.tribe_food_one") : Tidepool.tr("hud.tribe_food", days);
+        Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
+        Tidepool.icon(g, "food", x + headW - 3 - font.width(food) - 11, y + 2);
+        if (!order.isEmpty()) // the Bone Whistle's order, shown only when it isn't plain work
+            Tidepool.right(g, font, order, x + headW - 3 - font.width(food) - 16, y + 3, Tidepool.COMBAT, false);
         y += 15;
         if (!t.raid().isEmpty()) {
             int w = font.width(t.raid()) + 8;
-            Tidepool.hudPanel(g, skin, x, y, w, 13);
+            Tidepool.hudPanel(g, "camp", x, y, w, 13);
             Tidepool.hudAlert(g, x, y, w, 13);
             g.drawString(font, t.raid(), x + 4, y + 3, Tidepool.BAD_LIGHT, false);
             y += 15;
@@ -542,12 +587,6 @@ public final class Hud {
             if (!m.kin()) g.fill(mx + 18, y + 2, mx + 22, y + 6, 0xFF3C8D93); // companion bead
             mx += 26;
         }
-    }
-
-    /** One of a town's three stores on its strip: its icon and how much there is. */
-    private static void store(GuiGraphics g, Font font, int x, int y, String icon, long amount, boolean out) {
-        Tidepool.icon(g, icon, x + 4, y + 2);
-        g.drawString(font, Tidepool.brief(amount), x + 15, y + 3, out ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
     }
 
     // ---- stance and ability strip --------------------------------------------------------------------------

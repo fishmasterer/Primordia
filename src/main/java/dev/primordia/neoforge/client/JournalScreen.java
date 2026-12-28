@@ -130,6 +130,9 @@ public class JournalScreen extends Screen {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
     }
 
+    /** Asks for the journal and opens it on the News page. */
+    static void requestNews() { request(Tab.NEWS); }
+
     /** The next opening's world, set by {@link #requestWorld}. Cleared once used. */
     private static String pendingWorld;
 

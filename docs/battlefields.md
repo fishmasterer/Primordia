@@ -223,6 +223,8 @@ what just happened, with no number to learn but how many stand.
   field, words beside your count say how many of it they are ("60 waiting"). It goes once all are in.
 - **One line of words** under it when a group's mood changes, the gravest first (`core/field/FieldNews`). Before the horn it counts down, with the keys that
   sound it now. It also says when an army breaks and whom you felled.
+- **Who fell**, at the right (`core/field/FieldFeed`): at most four short lines ("Your Line felled 3 Runners"), one for each group that fells another, with a count. Lords, heroes and
+  players have their names and lines of their own. A line goes six seconds after it last changed, and all are away while orders are given. What you fell yourself is told under the bar.
 - **How it ended**, once it has: a line in place of the news, and at the left what became of each sort of troop of yours: how many stand, are hurt, are dead and ran, who has
   learnt enough for the next rank, and how many you felled yourself (`core/field/FieldTally`). It stays until you go home.
 - **A pennant over each group**, never over a single troop, with its sort and a thin line for how many are left. Yours always show, theirs while any of yours sees them.

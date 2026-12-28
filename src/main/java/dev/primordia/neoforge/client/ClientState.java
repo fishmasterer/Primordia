@@ -21,6 +21,8 @@ public final class ClientState {
     public static volatile boolean socialStance;
     /** Pack, pack limit and Impress encounter for the HUD (HudStatePayload). */
     /** The tribe strip under the pack roster (Tribe stage). */
+    /** The troops this player leads. */
+    public static volatile dev.primordia.neoforge.network.PartyHudPayload party = dev.primordia.neoforge.network.PartyHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.TribeHudPayload tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
     /** How rivals near you feel, for the marks over their Totems ({@link RivalMoodMarks}). */

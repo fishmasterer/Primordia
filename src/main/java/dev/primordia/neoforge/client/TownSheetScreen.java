@@ -441,7 +441,7 @@ public final class TownSheetScreen extends PlaceScreen {
                 heading = name(person(MARSHAL));
                 value = Tidepool.tr("sheet.hero.marshal");
                 note(bits, Tidepool.tr("sheet.marshal.tip").replace('|', ' '));
-                acts.add(FinePress.gold(TownTabs.pageLabel(HallDoors.ARMY), () -> TownTabs.go(HallDoors.ARMY)));
+                if (own()) acts.add(FinePress.gold(TownTabs.pageLabel(HallDoors.ARMY), () -> TownTabs.go(HallDoors.ARMY)));
             }
             case FOCUS -> {
                 boolean has = sheet().contains("Focus");

@@ -26,6 +26,7 @@ import dev.primordia.core.text.Narration;
 import dev.primordia.core.companion.StatusBoard;
 import dev.primordia.core.companion.StatusBoard.Reason;
 import dev.primordia.core.sim.Cadence;
+import dev.primordia.core.text.Keeps;
 import dev.primordia.core.text.Notice;
 import dev.primordia.core.text.PopUps;
 import dev.primordia.core.text.Wrap;
@@ -62,6 +63,7 @@ public final class FoundationSystemsTests {
         toastsStayLongEnoughToRead();
         aMessageHasAHeadline();
         popUpsNeverCrowdTheScreen();
+        newsThatWaitsHasWords();
         easedGlidesThroughASteadyRun();
         easedLoneGainStillEases();
         pulseRisesHoldsAndRests();
@@ -744,6 +746,19 @@ public final class FoundationSystemsTests {
         check("its first sentence", java.util.Arrays.equals(Notice.headline("Raiders burn a hut. Drive them off!"), new String[]{"Raiders burn a hut", "Drive them off!"}));
         check("a short one is all headline", java.util.Arrays.equals(Notice.headline("Something huge stirs in the lair..."), new String[]{"Something huge stirs in the lair...", ""}));
         check("a long one has none", Notice.headline("x".repeat(80)).length == 2 && Notice.headline("x".repeat(80))[0].isEmpty());
+    }
+
+    /** Each message that waits at the edge of the screen is one the game has, so that renaming one can't quietly lose it. */
+    static void newsThatWaitsHasWords() {
+        String words;
+        try {
+            words = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        for (String key : Keeps.KEYS.keySet()) check(key + " is a message", words.contains('"' + Keeps.PREFIX + key + '"'));
+        check("a war waits", Keeps.of("primordia.msg.civ.town_war.declared").orElseThrow() == Keeps.Kind.WAR);
+        check("other news doesn't", Keeps.of("primordia.msg.civ.heroes.none").isEmpty() && Keeps.of("civ.town_war.declared").isEmpty());
     }
 
     static void popUpsNeverCrowdTheScreen() {

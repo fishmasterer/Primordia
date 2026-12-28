@@ -24,6 +24,15 @@ bars 3, 4 or 9 dots high in five colours, round face medals (`FaceStills`, each 
 Its art has two dots to a GUI pixel. Lay things out by `Fine.w` and `Fine.h`, not the GUI's size: at an odd GUI scale its unit is a little smaller, so that each dot
 covers whole pixels of the screen. The sprites are made by `python3 tools/art/make_ui_fine.py`.
 
+## The Civilization display
+
+- **The corner** at the bottom left (`client/CivCorner`, sent by `hud/PartyHud` once a second when it changes): your party's troops of the most it has room for (or how many are fit, when some
+  are hurt), the days its food lasts and its morale, by the Party screen's own rules. It is faint while the party is too far off to fight beside you. On your town's land its money stands there too, and with
+  no party the corner is your town's. The words beside your face shorten to make room. In a window with no room it is the last row of your companions.
+- **News that waits** (`core/text/Keeps` says which messages): wars, sieges, losses, peace and offers become small pictures down the right edge under the goals after their pop-up, red-rimmed for bad news.
+  The Journal's key then opens its News page, and reading it clears them. New messages of that kind need a line in `Keeps`.
+- **The row under the inventory** (`client/ShortcutRow`): Party, Skills, Journal, Atlas, Town and Heroes. Away from the Hall the town's sheet is only to read.
+
 ## Rules
 
 - Everything sits on whole GUI pixels. Text uses Primordia's fonts at 1x: set `this.font = Tidepool.font()` at the
