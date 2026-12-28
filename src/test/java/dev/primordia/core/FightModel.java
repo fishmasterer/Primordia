@@ -91,8 +91,10 @@ public final class FightModel {
     /** Share of a kin's bites at a guard that count: they step out, chase and are thrown back. */
     private static final double KIN_LANDS = 0.6;
 
-    /** One player and their pack; {@code hit} every {@code interval} seconds. */
-    record Side(double hit, double interval, List<Ally> pack) {}
+    /** One player and their pack; {@code hit} every {@code interval} seconds, with a {@code bow} from out of reach or by hand. */
+    record Side(double hit, double interval, List<Ally> pack, boolean bow) {
+        Side(double hit, double interval, List<Ally> pack) { this(hit, interval, pack, false); }
+    }
 
     /**
      * What came of it, on average.
@@ -134,6 +136,7 @@ public final class FightModel {
         final Ally ally;
         final double hit, every;
         final int side;
+        final boolean bow;
         double next;
         /** Not in reach until then. */
         int away;
@@ -142,12 +145,13 @@ public final class FightModel {
         boolean busy;
         double lastHurt;
 
-        Fighter(boolean player, Ally ally, double hit, double every, int side, Random r) {
+        Fighter(boolean player, Ally ally, double hit, double every, int side, boolean bow, Random r) {
             this.player = player;
             this.ally = ally;
             this.hit = hit;
             this.every = every;
             this.side = side;
+            this.bow = bow;
             next = r.nextDouble() * every;
         }
 
@@ -188,8 +192,8 @@ public final class FightModel {
             this.r = r;
             for (int i = 0; i < sides.size(); i++) {
                 Side s = sides.get(i);
-                all.add(new Fighter(true, null, s.hit, s.interval * 20, i, r));
-                for (Ally a : s.pack) all.add(new Fighter(false, a, a.bite, BITE_TICKS, i, r));
+                all.add(new Fighter(true, null, s.hit, s.interval * 20, i, s.bow, r));
+                for (Ally a : s.pack) all.add(new Fighter(false, a, a.bite, BITE_TICKS, i, false, r));
             }
             double tough = b.health * (1 + BossPhases.toughness(sides.size()));
             max = Math.min(1024, tough);
@@ -372,6 +376,7 @@ public final class FightModel {
 
         /** Whether it can strike now: not while it is out of reach, answering a move or making room for one. */
         boolean free(Fighter f) {
+            if (f.bow) return f != target || state != State.TELL && state != State.STRIKE || until - t > ANSWERS;
             if (t < f.away || f.busy) return false;
             if (state == State.DOWN) return true;
             if (state == State.REST) return !f.waits() || t - (until - rest) >= DART;
@@ -393,7 +398,7 @@ public final class FightModel {
                 if (h == HitKind.GUARDED) met++;
             }
             double hit = f.ally != null && t < weakUntil ? Math.max(0, f.hit - ROAR_WEAKENS) : f.hit;
-            double raw = hit * takes * (b.champion() ? h.multiplier : BossHide.blow(h)) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
+            double raw = hit * takes * (f.bow ? BossHide.arrow(b.champion() ? null : b.hide, h) : b.champion() ? h.multiplier : BossHide.blow(h)) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
             // For half a second after a blow only a harder one from the same player or their pack gets through, and only by the difference.
             Fighter hurts = all.stream().filter(x -> x.side == f.side).findFirst().orElseThrow();
             double through = t < hurts.hurtUntil ? raw - hurts.lastHurt : raw;
@@ -406,6 +411,7 @@ public final class FightModel {
             if (f.waits()) waiters += did;
             lastStruck = t;
             if (state == State.DOWN) return;
+            if (f.bow) return; // an arrow topples nobody
             stagger += b.champion() ? StaggerRules.fill(raw, h) : BossHide.stagger(raw, h, false);
             if (stagger < capacity()) return;
             stagger = 0;

@@ -79,6 +79,16 @@ public final class BossHide {
         };
     }
 
+    /**
+     * Times the damage of an arrow, or whatever else Minecraft shoots or throws, at a boss with this hide, or at a rival chief, who has none
+     * ({@code null}). An opening is for those who are near enough to be hit back, so an arrow gets no more from it than from a plain side.
+     * It fills no stagger bar.
+     */
+    public static double arrow(Body body, HitKind hit) {
+        HitKind h = hit == HitKind.OPEN ? HitKind.PLAIN : hit;
+        return body == null ? h.multiplier * SHOT_PLAIN : shot(body, h, false);
+    }
+
     /** How much a hit of {@code damage} fills the stagger bar. */
     public static double stagger(double damage, HitKind hit, boolean shot) {
         return hit == HitKind.GUARDED ? 0 : StaggerRules.fill(damage, hit) * (shot ? SHOT_STAGGER : 1);
