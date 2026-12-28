@@ -416,7 +416,7 @@ public final class JournalGuide {
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: open your Journal at Rulers. It has a page for every ruler and lord whose city you have met: what they hold, whom they fight and what they think of you. Win a ruler over first if you want peace with all their cities.")),
             new Page("colosseum", "The colosseum", List.of(
-                    "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate, and takes you to a far larger one of that land for each fight.",
+                    "Every city has a colosseum, inside the walls of the largest and by a gatehouse outside the others. Villages and towns have none. Its keeper stands by the front gate, and takes you to a far larger one of that land for each fight.",
                     "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
                     "Sixteen enter and fight in four rounds. Sides of up to four are drawn anew each round, half of them go on, and the last round is one against one. Up to three of your heroes who are beside you enter too.",
                     "You fight in your own body with your own weapons. Nobody dies: whoever is nearly beaten yields, and their side can still win the round for them. You have one try.",
