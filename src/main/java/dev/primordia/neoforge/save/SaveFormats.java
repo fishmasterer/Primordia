@@ -1079,6 +1079,9 @@ public final class SaveFormats {
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */
     public static final Migrations<CompoundTag> ROAMERS = Versioned.nbt("roamers")
             .step(0, Versioned.introduced())
+            // v2 (stops): each lord's {@code Pack} of money, goods and captives, and the parties at {@code Home}. An older world has neither, so the step
+            // changes nothing: it warns an older release before it drops them.
+            .step(1, tag -> tag)
             .build();
     /** World data {@code primordia_hideouts} (Hideouts): the robbers' hideouts by the roads, who and what is in each, and the roads kept quiet where one fell. */
     public static final Migrations<CompoundTag> HIDEOUTS = Versioned.nbt("hideouts")

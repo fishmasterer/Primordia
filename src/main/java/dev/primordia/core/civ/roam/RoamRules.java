@@ -79,10 +79,10 @@ public final class RoamRules {
     // ---- what a lord does -------------------------------------------------------------------------------------------
 
     /**
-     * Dawns of food a party carries from a city, and troops it finds there on one visit. Bannerlord's lords carry 30 days and besiege for
+     * Dawns of food a party carries from a city; who joins it there is in {@link StopRules}. Bannerlord's lords carry 30 days and besiege for
      * about eight. A siege here takes two, so they carry a quarter as much: with less they went home hungry from nearly every siege.
      */
-    public static final int FOOD = 7, RECRUITS = 24;
+    public static final int FOOD = 7;
     /** With this many dawns of food left a lord besieges with a full heart, and under it with less and less. */
     public static final int FED = 3;
     /** How long a visit to a city takes. */
@@ -116,10 +116,10 @@ public final class RoamRules {
         return (food <= 0 ? 12 : food == 1 ? 6 : 0) * near(far);
     }
 
-    /** New troops at a city this far off: pressing with under half of those it set out with, and with under three quarters only if little else is to do. */
+    /** New troops at a place this far off: before nearly everything with under a quarter, pressing with under half of those a lord should have, before any patrol with under three quarters, and with under nine tenths only if little else is to do. */
     public static double recruit(int troops, int full, double far) {
         double left = full <= 0 ? 1 : (double) troops / full;
-        return (left < 0.5 ? 8 : left < 0.75 ? 1 : 0) * near(far);
+        return (left < 0.25 ? 11 : left < 0.5 ? 8 : left < 0.75 ? 4 : left < 0.9 ? 1 : 0) * near(far);
     }
 
     /** Going home: only after a tour, and then more with every day. */

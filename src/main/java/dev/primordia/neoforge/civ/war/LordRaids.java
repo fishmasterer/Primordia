@@ -9,7 +9,6 @@ import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.tribe.RivalTribe;
-import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.tribe.RivalSavedData;
 import dev.primordia.neoforge.tribe.Villages;
@@ -87,8 +86,8 @@ final class LordRaids {
         Raid raid = RAIDS.get().compute(lord.id(), (id, was) -> was != null && was.tribe.equals(t.id()) ? was : new Raid(t.id()));
         int fell = 0;
         if (!raid.won) {
-            UnseenFight fight = UnseenFight.of(Roamers.strength(server, lord), folk(t), lord.roster().size(), t.members(), server.overworld().getRandom().nextDouble());
-            fell = Math.min(fight.own(), lord.roster().size() - 1);
+            UnseenFight fight = UnseenFight.of(Roamers.strength(server, lord), folk(t), lord.roster().fit(day), t.members(), server.overworld().getRandom().nextDouble());
+            fell = Math.min(fight.own(), lord.roster().fit(day) - 1);
             RivalTribe after = t;
             for (int i = 0; i < fight.foes(); i++) after = after.freeMemberLost();
             RivalSavedData.get(server).put(after);
@@ -104,7 +103,8 @@ final class LordRaids {
         raid.done += VillageRules.raids(Math.max(1, lord.roster().fit(day) - fell)) * PartyRules.STEP;
         if (raid.done < 1) return new Went(Step.GOES_ON, lord, fell);
         RAIDS.get().remove(lord.id());
-        Villages.good(server, t.id()).ifPresent(good -> Markets.move(server, home, good, VillageRules.CRATES));
+        var good = Villages.good(server, t.id());
+        if (good.isPresent()) lord = lord.with(lord.pack().with(good.get(), VillageRules.CRATES)); // sold at their next stop
         Villages.raided(server, t.id());
         RealmWars.count(server, victim.id(), lord.city(), 0, 0, 1);
         tell(server, victim, lord, Notify.text("civ.war.tribe_raided", Roamers.who(server, lord), t.name(), victim.name()));

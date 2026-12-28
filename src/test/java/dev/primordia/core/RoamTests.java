@@ -10,7 +10,10 @@ import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
+import dev.primordia.core.civ.roam.Pack;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.civ.roam.StopRules;
+import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.roam.Roamer.Goal;
 import dev.primordia.core.civ.war.Roster;
 
@@ -42,6 +45,25 @@ final class RoamTests {
         footing();
         headway();
         plans();
+        stops();
+    }
+
+    private static void stops() {
+        var home = new dev.primordia.core.claim.Claimant("city", HOME);
+        Roster army = new Roster(List.of(Squad.trained(new UUID(1, 1), Squad.Rank.LEVY, Optional.empty(), 60, HOME, home), Squad.trained(new UUID(1, 2), Squad.Rank.GUARD, Optional.empty(), 20, HOME, home)));
+        var luck = new java.util.Random(5);
+        Roster after = StopRules.fall(army, 48, 10, luck::nextDouble);
+        int dead = 80 - after.size(), hurt = after.size() - after.fit(10);
+        check("those who fall are dead or hurt, and most are dead", dead + hurt == 48 && hurt > 3 && dead > hurt);
+        check("the hurt are back after two days, or after one with a stop", after.fit(12) == after.size() && after.fit(11) == after.fit(10) && StopRules.eased(after, 10).fit(11) == after.size());
+        check("one always stands", StopRules.fall(army, 500, 10, () -> 0).fit(10) == 1);
+        var caught = StopRules.caught(after, 60, 0, 10);
+        check("half the beaten side's hurt are caught, and nobody is lost between", caught.captives().size() == hurt / 2 && caught.left().size() + caught.captives().size() == after.size() && caught.left().fit(10) == after.fit(10));
+        check("no more than the winner can guard", StopRules.caught(after, 60, 30, 10).captives().isEmpty());
+        check("food by the crate", StopRules.crates(80, 7) == 6 && StopRules.dawns(6, 80) == 7 && StopRules.crates(80, 0) == 0);
+        Pack p = Pack.NONE.withMoney(5).with("a", 2).with("a", -2).stopped(HOME, 3).stopped(SISTER, 4);
+        check("a pack forgets yesterday's stops and goods that are gone", !p.laden() && p.stoppedAt(SISTER, 4) && !p.stoppedAt(HOME, 3) && p.stops().size() == 1);
+        check("the winner has what the others carried", p.with(Pack.NONE.withMoney(7).with("b", 1)).money() == 12 && p.with(Pack.NONE.with("b", 1)).laden());
     }
 
     /** Land by its heights, dry unless it is below zero. */
@@ -210,7 +232,7 @@ final class RoamTests {
     private static void needsComeFirst() {
         check("fed, at full strength and newly out, a lord keeps a road", does(lord(3, 24, 0)) == Goal.PATROL);
         check("with one dawn of food left they go for more", does(lord(1, 24, 0)) == Goal.SUPPLY);
-        check("with half their troops gone they go for new ones", does(lord(3, 11, 0)) == Goal.RECRUIT && does(lord(3, 13, 0)) == Goal.PATROL);
+        check("with half their troops gone, or a third, they go for new ones, and with a few gone they keep a road", does(lord(3, 11, 0)) == Goal.RECRUIT && does(lord(3, 16, 0)) == Goal.RECRUIT && does(lord(3, 20, 0)) == Goal.PATROL);
         check("hunger comes before troops", does(lord(0, 5, 0)) == Goal.SUPPLY);
         check("after four days out they go home", does(lord(3, 24, 3)) == Goal.PATROL && does(lord(3, 24, 4)) == Goal.HOME);
         check("but not hungry: they eat on the way", does(lord(0, 24, 4)) == Goal.SUPPLY);

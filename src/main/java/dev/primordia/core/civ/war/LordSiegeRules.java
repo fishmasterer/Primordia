@@ -206,10 +206,10 @@ public final class LordSiegeRules {
         return 8 * lacks * lacks * lacks * near;
     }
 
-    /** How many a lord leaves there: both together are shared out by how many each should have, and nobody is taken out of a garrison. */
+    /** How many a lord leaves there: both together are shared out by how many each should have, and nobody is taken out of a garrison. They keep half of what they should have, as they pay for new ones. */
     public static int leaves(int garrison, int ideal, int troops, int full) {
         if (ideal <= 0 || full <= 0) return 0;
         int fair = (int) Math.round((double) (garrison + troops) * ideal / (ideal + full));
-        return Math.max(0, Math.min(Math.min(fair, ideal) - garrison, troops - KEEPS));
+        return Math.max(0, Math.min(Math.min(fair, ideal) - garrison, troops - Math.max(KEEPS, full / 2)));
     }
 }

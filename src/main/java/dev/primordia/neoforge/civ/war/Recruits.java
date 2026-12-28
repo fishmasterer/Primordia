@@ -254,6 +254,46 @@ public final class Recruits {
         return List.of(t);
     }
 
+    /** Who waits at one voice of a place, and for how much a lord hires a band of them. */
+    record Band(Troop troop, UUID species, Claimant home, int price) {}
+
+    /**
+     * A lord's party hires up to {@code most} bands in a city of their own side, one from each voice and then another, the least trained first and none dearer than
+     * {@code money} allows. The first place of each voice is left for others.
+     */
+    static List<Band> lord(MinecraftServer server, RivalCity c, int most, int money) {
+        Genome people = people(server, c.species()).orElse(null);
+        if (people == null) return List.of();
+        List<Speaker> speakers = speakers(c);
+        return lord(server, c.id(), offers(server, c.id(), people, land(server, c), speakers, top(server, c.id())), speakers, fitFor(server, c, people), c.species(), new Claimant(Claimant.CITY, c.id()), most, money);
+    }
+
+    /** The same from a tribe of such a city. */
+    static List<Band> lord(MinecraftServer server, RivalTribe r, int most, int money) {
+        Genome people = people(server, r.species()).orElse(null);
+        if (people == null || !Villages.gives(server, r)) return List.of();
+        return lord(server, r.id(), offers(server, r.id(), people, land(server, r), TRIBE, Offers.TOP), TRIBE, Garrisons.fit(people, land(server, r)), r.species(), new Claimant(Claimant.SETTLEMENT, r.id()), most, money);
+    }
+
+    private static List<Band> lord(MinecraftServer server, UUID place, Offers now, List<Speaker> speakers, TroopTypes.Fit fit, UUID species, Claimant home, int most, int money) {
+        List<Band> out = new ArrayList<>();
+        for (int round = 0; round < 2; round++) for (Speaker s : speakers) {
+            if (out.size() >= most) break;
+            for (int k = 1; k < Offers.SLOTS; k++) { // they stand by tier
+                Troop t = now.of(s.id()).get(k).who().orElse(null);
+                if (t == null || !fit.serves(t)) continue;
+                int price = (int) Math.ceil(CivTuning.money(Offers.BAND * Offers.price(t, false)));
+                if (price > money) break;
+                money -= price;
+                out.add(new Band(t, species, home, price));
+                now = now.without(s.id(), k);
+                break;
+            }
+        }
+        if (!out.isEmpty()) Data.get(server).put(place, now);
+        return out;
+    }
+
     private static List<Speaker> speakers(RivalCity c) {
         return c.size() == CitySize.VILLAGE ? VILLAGE : CITY;
     }
@@ -631,6 +671,11 @@ public final class Recruits {
     /** The town's citizens can join again, as on a new day. */
     public static void forTestsNewDay(MinecraftServer server, UUID town) {
         Data.get(server).called.remove(town);
+    }
+
+    /** Who waits at a place, as it was last looked at. */
+    public static Offers forTestsWaiting(MinecraftServer server, UUID place) {
+        return Data.get(server).of(place);
     }
 
     /** Whether anything is kept for this place. */

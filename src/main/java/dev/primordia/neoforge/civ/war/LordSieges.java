@@ -289,15 +289,14 @@ public final class LordSieges {
 
     /** So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one with a handful left is off the roads. */
     private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run) {
-        int all = lords.stream().mapToInt(o -> o.roster().size()).sum(), left = n;
+        int all = lords.stream().mapToInt(o -> o.roster().fit(w.day)).sum(), left = n;
         for (Roamer o : lords) {
-            int gone = Math.min(left, (int) Math.ceil((double) n * o.roster().size() / Math.max(1, all)));
+            int gone = Math.min(left, (int) Math.ceil((double) n * o.roster().fit(w.day) / Math.max(1, all)));
             left -= gone;
-            Roster now = Roamers.fewer(o.roster(), gone);
-            RealmWars.count(w.server, o.city(), c.id(), o.roster().size() - now.size(), 0, 0);
-            if (now.size() < RoamRules.BROKEN) {
-                w.out.remove(o.id());
-                w.rested.put(o.city(), w.day);
+            Roster now = Roamers.fall(w.server, o.roster(), gone, w.day);
+            RealmWars.count(w.server, o.city(), c.id(), o.roster().fit(w.day) - now.fit(w.day), 0, 0);
+            if (now.fit(w.day) < RoamRules.BROKEN) {
+                w.home(o.with(now));
             } else {
                 RivalCity home = w.city(o.city()).orElse(null);
                 w.out.put(o.id(), run && home != null ? o.with(now).with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)) : o.with(now));
@@ -320,6 +319,7 @@ public final class LordSieges {
         // The lord of a city that is lost has no home any more.
         w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
+        w.home.remove(c.id());
         // A city players held is theirs no more.
         RivalActs.holder(server, c.id()).ifPresent(t -> {
             // Those of its garrison who are left are the lord's city's to keep, until they are bought back or let go.

@@ -19,9 +19,10 @@ import java.util.UUID;
  * @param inside the tick until which it is within a city's walls, where nobody sees it; 0 on the road
  * @param until  the tick a band gives up at the latest; 0 for a lord
  * @param loot   what a band took and carries
+ * @param pack   what a lord has with them; nothing for the others
  */
 public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
-                     int food, long setOut, long inside, long until, Optional<Loot> loot) {
+                     int food, long setOut, long inside, long until, Optional<Loot> loot, Pack pack) {
     /** Saved by name: add at the end, never rename. */
     public enum Kind { LORD, BAND, CARAVAN }
 
@@ -87,37 +88,47 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
     /** Goods taken from traders: whose, for whom, and how many crates of what. */
     public record Loot(UUID from, UUID to, String item, int crates) {}
 
+    /** Without a pack. */
+    public Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
+                  int food, long setOut, long inside, long until, Optional<Loot> loot) {
+        this(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, inside, until, loot, Pack.NONE);
+    }
+
     public Roamer {
         food = Math.max(0, food);
     }
 
     public Roamer at(double nx, double nz) {
-        return nx == x && nz == z ? this : new Roamer(id, kind, city, name, roster, purpose, dim, nx, nz, hx, hz, food, setOut, inside, until, loot);
+        return nx == x && nz == z ? this : new Roamer(id, kind, city, name, roster, purpose, dim, nx, nz, hx, hz, food, setOut, inside, until, loot, pack);
     }
 
     public Roamer with(Purpose p) {
-        return new Roamer(id, kind, city, name, roster, p, dim, x, z, hx, hz, food, setOut, inside, until, loot);
+        return new Roamer(id, kind, city, name, roster, p, dim, x, z, hx, hz, food, setOut, inside, until, loot, pack);
     }
 
     public Roamer with(Roster r) {
-        return new Roamer(id, kind, city, name, r, purpose, dim, x, z, hx, hz, food, setOut, inside, until, loot);
+        return new Roamer(id, kind, city, name, r, purpose, dim, x, z, hx, hz, food, setOut, inside, until, loot, pack);
     }
 
     /** As if it had set out on another day. */
     public Roamer withSetOut(long day) {
-        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, day, inside, until, loot);
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, day, inside, until, loot, pack);
     }
 
     public Roamer withFood(int dawns) {
-        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, dawns, setOut, inside, until, loot);
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, dawns, setOut, inside, until, loot, pack);
     }
 
     public Roamer withInside(long tick) {
-        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, tick, until, loot);
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, tick, until, loot, pack);
     }
 
     public Roamer with(Optional<Loot> l) {
-        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, inside, until, l);
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, inside, until, l, pack);
+    }
+
+    public Roamer with(Pack p) {
+        return new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hx, hz, food, setOut, inside, until, loot, p);
     }
 
     public boolean lord() {

@@ -10,7 +10,11 @@ import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.roam.Pack;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.civ.roam.StopRules;
+import dev.primordia.core.civ.war.Offers;
+import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.core.civ.roam.Roamer.Goal;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
@@ -19,6 +23,7 @@ import dev.primordia.neoforge.civ.rival.Caravans;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
+import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.TradeAgreements;
 import dev.primordia.neoforge.tribe.RivalSavedData;
@@ -166,8 +171,106 @@ public final class RoamGameTests {
             Roamers.forTestsPut(at.server, in.with(few).withInside(1));
             ticks(at, 1);
             Roamer fed = at.get(lord);
-            helper.assertTrue(fed.food() == RoamRules.FOOD && fed.roster().size() == 5 + RoamRules.RECRUITS, "Fed, and with those who joined: " + fed.food() + ", " + fed.roster().size());
+            helper.assertTrue(fed.food() == RoamRules.FOOD && fed.roster().size() > RoamRules.LEAST && fed.roster().size() <= RoamRules.LEAST + StopRules.CITY_BANDS * Offers.BAND, "Fed, and with those who joined: " + fed.food() + ", " + fed.roster().size());
             helper.assertTrue(fed.purpose().goal() != Goal.SUPPLY, "Then on to the next thing: " + fed.purpose());
+        } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** At a stop a lord sells what they took, buys food off the city's own shelves with their own money, and their hurt are a day better. It happens once a day. */
+    @GameTest(template = "floor", batch = "roam_stop")
+    public static void aLordsStopIsPaidFor(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 1);
+        try {
+            long day = dev.primordia.neoforge.clock.WorldClock.day(at.server);
+            Markets.forTestsStock(at.server, at.b, LEATHER, 1);
+            Markets.forTestsPurse(at.server, at.b, 100000);
+            RivalCities.payStock(at.server, at.b.id(), Resource.FOOD, 1000);
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.b.x() - 60, at.b.z());
+            var s = lord.roster().stacks().get(0);
+            var hurt = lord.roster().change(s.id(), x -> x.withHurt(List.of(day + 1, day + 2)));
+            var foe = dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.empty(), 5, at.a.species(), new dev.primordia.core.claim.Claimant("city", UUID.randomUUID()));
+            Pack pack = lord.pack().with(LEATHER, 2).with(dev.primordia.core.civ.war.Roster.NONE.with(foe));
+            Roamers.forTestsPut(at.server, lord.with(hurt).with(pack).withFood(0));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().same(Goal.SUPPLY, at.b.id()), "A city at peace that has food will do, if it is nearer than their own: " + at.get(lord).purpose());
+            for (int i = 0; i < 60 && at.get(lord).inside() == 0; i++) ticks(at, 1);
+            Roamer in = at.get(lord);
+            helper.assertTrue(in.inside() != 0 && !in.pack().laden() && in.pack().money() > pack.money(), "They sell their goods and captives: " + in.pack());
+            helper.assertTrue(Markets.stock(at.server, at.b, LEATHER) == 3 && Markets.purse(at.server, at.b) == 100000 - (in.pack().money() - pack.money()), "And it is the city that has the goods and pays");
+            java.util.function.DoubleSupplier shelves = () -> dev.primordia.core.civ.rival.RivalCityRules.GOODS.stream().mapToDouble(item -> Markets.stock(at.server, at.b, item)).sum();
+            double had = shelves.getAsDouble();
+            Roamers.forTestsPut(at.server, in.withInside(1));
+            ticks(at, 1);
+            Roamer out = at.get(lord);
+            double sold = had - shelves.getAsDouble();
+            int crates = StopRules.crates(in.roster().size(), RoamRules.FOOD);
+            helper.assertTrue(out.food() == RoamRules.FOOD && Math.abs(sold - crates) < 1e-6 && out.pack().money() < in.pack().money(), "Their food is off its shelves, for their money: " + sold + " of " + crates + " crates, " + out.food() + " dawns, " + out.pack());
+            helper.assertTrue(out.roster().size() == in.roster().size() && out.roster().size() - out.roster().fit(day) == 1, "One of the two hurt is well, and nobody of another side joins");
+            // Again on the same day: nothing.
+            Roamers.forTestsPut(at.server, out.withFood(1).withInside(1).with(new Roamer.Purpose(Goal.SUPPLY, at.b.id(), out.purpose().x(), out.purpose().z(), 0)));
+            ticks(at, 1);
+            helper.assertTrue(at.get(lord).food() == 1, "Once a day");
+            helper.assertTrue(Roamers.forTestsReadsBack(at.server), "Kept as written");
+        } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** A lord hires at a tribe's camp from the places a player hires from, and leaves the first. */
+    @GameTest(template = "floor", batch = "roam_camp")
+    public static void aLordHiresAtACamp(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 1);
+        var tribe = dev.primordia.neoforge.tribe.Villages.forTests(helper.getLevel(), at.a, new BlockPos(at.a.x() - 2400, at.a.y(), at.a.z()));
+        try {
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() - 2420, at.a.z());
+            var few = lord.roster();
+            while (few.size() > 10) {
+                var s = few.stacks().get(0);
+                few = s.size() == 1 ? few.without(s.id()) : few.change(s.id(), x -> x.withSize(x.size() - 1));
+            }
+            Roamers.forTestsPut(at.server, lord.with(few));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().same(Goal.RECRUIT, tribe.id()), "Short of troops, they go to the camp that is next to them: " + at.get(lord).purpose());
+            for (int i = 0; i < 30 && at.get(lord).purpose().same(Goal.RECRUIT, tribe.id()); i++) ticks(at, 1);
+            Roamer after = at.get(lord);
+            helper.assertTrue(after.roster().size() == 10 + Offers.BAND && after.pack().money() < lord.pack().money(), "A band of its people joins, for money: " + after.roster().size() + ", " + after.pack());
+            helper.assertTrue(after.purpose().same(Goal.RECRUIT, at.a.id()), "Then on to their city, not to the camp again: " + after.purpose());
+            var left = Recruits.forTestsWaiting(at.server, tribe.id()).of("chief");
+            helper.assertTrue(left.get(0).who().isPresent() && left.stream().filter(o -> o.who().isEmpty()).count() >= 1, "The first place is left for the player, another is empty: " + left);
+        } finally {
+            dev.primordia.neoforge.tribe.RivalSavedData.get(at.server).remove(tribe.id());
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** A lord who comes home beaten sets out again with what is left and whoever joins, not with a new army. */
+    @GameTest(template = "floor", batch = "roam_again")
+    public static void aBeatenLordIsWeakForAWhile(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 1);
+        try {
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 60, at.a.z());
+            int full = lord.roster().size();
+            var few = lord.roster();
+            while (few.size() > 8) {
+                var s = few.stacks().get(0);
+                few = s.size() == 1 ? few.without(s.id()) : few.change(s.id(), x -> x.withSize(x.size() - 1));
+            }
+            Roamers.forTestsPut(at.server, lord.with(few).with(Pack.NONE).withSetOut(lord.setOut() - RoamRules.TOUR - 100));
+            for (int i = 0; i < 60 && at.out(lord); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(lord), "They go home");
+            helper.assertTrue(Roamers.forTestsReadsBack(at.server), "What is left of them is kept");
+            Roamer again = Roamers.forTestsAgain(at.server, at.a.id());
+            int most = RoamRules.LEAST + StopRules.CITY_BANDS * Offers.BAND;
+            helper.assertTrue(again.roster().size() >= RoamRules.LEAST && again.roster().size() <= Math.min(most, full) && again.food() == RoamRules.FOOD,
+                    "They ride again, at least " + RoamRules.LEAST + " and at most " + most + " strong, and fed: " + again.roster().size() + " of " + full);
         } finally {
             at.leave();
         }
@@ -964,7 +1067,7 @@ public final class RoamGameTests {
             for (int i = 0; i < 160 && at.get(lord).purpose().goal() == Goal.RAID; i++) ticks(at, 1);
             var war = RealmWars.state(at.server).war(RealmWars.side(at.server, at.a.id()), RealmWars.side(at.server, at.b.id())).orElseThrow();
             helper.assertTrue(at.get(lord).purpose().goal() == Goal.HOME && war.raidsA() + war.raidsB() == 1 && Villages.mends(at.server, tribe.id()) > 0, "Then it has to mend, and they turn for home: " + at.get(lord).purpose() + ", " + war);
-            helper.assertTrue(Math.abs(Markets.stock(at.server, at.a, good) - had - VillageRules.CRATES) < 1e-6, "Their city has its goods");
+            helper.assertTrue(at.get(lord).pack().crates().getOrDefault(good, 0) == VillageRules.CRATES && Math.abs(Markets.stock(at.server, at.a, good) - had) < 1e-6, "They carry its goods with them, to be sold: " + at.get(lord).pack());
             helper.assertTrue(RivalCityData.get(at.server).get(at.b.id()).orElseThrow().amount(Resource.FOOD) == 100, "The city itself lost nothing");
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.get(lord).purpose().goal() != Goal.RAID, "And there is nothing left to raid there: " + at.get(lord).purpose());

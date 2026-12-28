@@ -17,7 +17,9 @@ import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
+import dev.primordia.core.civ.roam.Pack;
 import dev.primordia.core.civ.roam.Roamer;
+import dev.primordia.core.civ.roam.StopRules;
 import dev.primordia.core.civ.roam.Roamer.Goal;
 import dev.primordia.core.civ.roam.Roamer.Purpose;
 import dev.primordia.core.civ.war.PartyRules;
@@ -106,15 +108,21 @@ public final class Roamers {
      * @param rested  the day each city's lord last came home
      * @param walked  the day each road was last walked to its end by a lord, by {@link #road}
      * @param day     the day whose dawn they last ate at
+     * @param home    the parties whose lords are at home, as they came back: they set out again with what is left of them
      */
-    public record Kept(List<Roamer> out, Map<UUID, Long> rested, List<Trouble> trouble, Map<String, Long> walked, long day) {
-        static final Kept NONE = new Kept(List.of(), Map.of(), List.of(), Map.of(), -1);
+    public record Kept(List<Roamer> out, Map<UUID, Long> rested, List<Trouble> trouble, Map<String, Long> walked, long day, List<Roamer> home) {
+        static final Kept NONE = new Kept(List.of(), Map.of(), List.of(), Map.of(), -1, List.of());
 
         public Kept {
             out = List.copyOf(out);
             rested = Map.copyOf(rested);
             trouble = List.copyOf(trouble);
             walked = Map.copyOf(walked);
+            home = List.copyOf(home);
+        }
+
+        Kept withOut(List<Roamer> now) {
+            return new Kept(now, rested, trouble, walked, day, home);
         }
     }
 
@@ -136,6 +144,20 @@ public final class Roamers {
                 Codec.STRING.fieldOf("Item").forGetter(Roamer.Loot::item),
                 Codec.INT.fieldOf("Crates").forGetter(Roamer.Loot::crates)
         ).apply(i, Roamer.Loot::new));
+        private static final Codec<Pack> PACK = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(Codec.INT, "Money", 0).forGetter(Pack::money),
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Crates", Map.<String, Integer>of()).forGetter(Pack::crates),
+                WorldCodecs.field(ROSTER, "Captives", Roster.NONE).forGetter(Pack::captives),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "Stops", Map.<UUID, Long>of()).forGetter(Pack::stops)
+        ).apply(i, Pack::new));
+
+        /** Where a band hides: two fields read as one, since a record has room for 16. */
+        private record Hide(double x, double z) {}
+
+        private static final com.mojang.serialization.MapCodec<Hide> HIDE = RecordCodecBuilder.mapCodec(i -> i.group(
+                WorldCodecs.field(Codec.DOUBLE, "HideX", 0.0).forGetter(Hide::x),
+                WorldCodecs.field(Codec.DOUBLE, "HideZ", 0.0).forGetter(Hide::z)
+        ).apply(i, Hide::new));
         private static final Codec<Roamer> ROAMER = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.UUID.fieldOf("Id").forGetter(Roamer::id),
                 WorldCodecs.byName(Roamer.Kind.class).fieldOf("Kind").forGetter(Roamer::kind),
@@ -146,14 +168,15 @@ public final class Roamers {
                 Codec.STRING.fieldOf("Dim").forGetter(Roamer::dim),
                 Codec.DOUBLE.fieldOf("X").forGetter(Roamer::x),
                 Codec.DOUBLE.fieldOf("Z").forGetter(Roamer::z),
-                WorldCodecs.field(Codec.DOUBLE, "HideX", 0.0).forGetter(Roamer::hx),
-                WorldCodecs.field(Codec.DOUBLE, "HideZ", 0.0).forGetter(Roamer::hz),
+                HIDE.forGetter(r -> new Hide(r.hx(), r.hz())),
                 WorldCodecs.field(Codec.INT, "Food", 0).forGetter(Roamer::food),
                 WorldCodecs.field(Codec.LONG, "SetOut", 0L).forGetter(Roamer::setOut),
                 WorldCodecs.field(Codec.LONG, "Inside", 0L).forGetter(Roamer::inside),
                 WorldCodecs.field(Codec.LONG, "Until", 0L).forGetter(Roamer::until),
-                WorldCodecs.optional(LOOT, "Loot").forGetter(Roamer::loot)
-        ).apply(i, Roamer::new));
+                WorldCodecs.optional(LOOT, "Loot").forGetter(Roamer::loot),
+                WorldCodecs.optional(PACK, "Pack").forGetter(r -> Optional.of(r.pack()).filter(k -> !k.equals(Pack.NONE)))
+        ).apply(i, (id, kind, city, name, roster, purpose, dim, x, z, hide, food, setOut, inside, until, loot, pack) ->
+                new Roamer(id, kind, city, name, roster, purpose, dim, x, z, hide.x(), hide.z(), food, setOut, inside, until, loot, pack.orElse(Pack.NONE))));
         private static final Codec<Trouble> TROUBLE = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.UUID.fieldOf("A").forGetter(Trouble::a),
                 WorldCodecs.UUID.fieldOf("B").forGetter(Trouble::b),
@@ -167,7 +190,8 @@ public final class Roamers {
                 WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.LONG), "Rested", Map.<UUID, Long>of()).forGetter(Kept::rested),
                 WorldCodecs.field(WorldCodecs.list(TROUBLE, () -> dev.primordia.neoforge.save.SaveBackups.unreadable(NAME)), "Trouble", List.<Trouble>of()).forGetter(Kept::trouble),
                 WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.LONG), "Walked", Map.<String, Long>of()).forGetter(Kept::walked),
-                WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(Kept::day)
+                WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(Kept::day),
+                WorldCodecs.field(WorldCodecs.list(ROAMER, () -> dev.primordia.neoforge.save.SaveBackups.unreadable(NAME)), "Home", List.<Roamer>of()).forGetter(Kept::home)
         ).apply(i, Kept::new));
         public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.ROAMERS, CODEC, () -> Kept.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -187,6 +211,8 @@ public final class Roamers {
         final long now, day;
         final Map<UUID, Roamer> out = new LinkedHashMap<>();
         final Map<UUID, Long> rested;
+        /** The parties at home, by their city. */
+        final Map<UUID, Roamer> home = new LinkedHashMap<>();
         final List<Trouble> trouble;
         final Map<String, Long> walked;
         final List<RivalRoads.Out> roads;
@@ -206,6 +232,7 @@ public final class Roamers {
             Kept k = Data.get(server).get();
             k.out().forEach(r -> out.put(r.id(), r));
             rested = new HashMap<>(k.rested());
+            k.home().forEach(r -> home.put(r.city(), r));
             trouble = new ArrayList<>(k.trouble());
             walked = new HashMap<>(k.walked());
             roads = new ArrayList<>(RivalRoads.enabled() ? RivalRoads.out(server) : List.of());
@@ -219,8 +246,15 @@ public final class Roamers {
             gap = RoamRules.gap(RivalCityData.get(server).all().stream().filter(c -> RivalCityData.get(server).onMap(c) && c.dim().equals("minecraft:overworld")).map(c -> new double[]{c.x(), c.z()}).toList());
         }
 
+        /** A lord's party is home, or what is left of it: it rests a day, and sets out again as it is now. */
+        void home(Roamer r) {
+            out.remove(r.id());
+            rested.put(r.city(), day);
+            home.put(r.city(), r.withInside(0));
+        }
+
         void keep() {
-            Kept next = new Kept(List.copyOf(out.values()), rested, trouble, walked, fed);
+            Kept next = new Kept(List.copyOf(out.values()), rested, trouble, walked, fed, List.copyOf(home.values()));
             change(server, k -> k.equals(next) ? k : next);
         }
 
@@ -321,6 +355,11 @@ public final class Roamers {
         RivalCityData data = RivalCityData.get(server);
         for (RivalCity c : data.castles()) if (data.lord(c.id()).filter(cities::contains).isPresent()) out.add(c.id());
         return out;
+    }
+
+    /** How many troops the lord of a city should have. */
+    static int full(MinecraftServer server, RivalCity c) {
+        return RoamRules.troops(c.level(), Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1);
     }
 
     /** Whether a city is one a lord rides from or to: it stands, acts for itself, and its people walk on dry land. */
@@ -445,8 +484,13 @@ public final class Roamers {
         if (first) return;
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!r.lord() || r.inside(w.now)) continue;
-            w.out.put(r.id(), (r.food() > 0 ? r : r.with(fewer(r.roster(), 1))).withFood(r.food() - 1));
+            Roamer fed = (r.food() > 0 ? r : r.with(fewer(r.roster(), 1))).withFood(r.food() - 1);
+            fed = fed.with(fed.pack().with(Stops.guarded(fed.pack().captives(), fed.roster().fit(w.day))));
+            RivalCity home = w.city(r.city()).orElse(null);
+            w.out.put(r.id(), home == null ? fed : Stops.income(fed, home));
         }
+        // Those at home find new troops there each dawn.
+        w.home.replaceAll((city, r) -> w.city(city).map(c -> Stops.leave(w.server, Stops.income(r, c), c, c, full(w.server, c))).orElse(r));
         Caravans.dawn(w.server, w.out.values());
         if (!dev.primordia.neoforge.util.SharedTestWorld.is(w.server)) caravans(w); // on the test server only a test sends anyone out
     }
@@ -461,6 +505,11 @@ public final class Roamers {
         return r;
     }
 
+    /** So many fall in a fight nobody sees: some dead, the others hurt ({@link StopRules#fall}). */
+    static Roster fall(MinecraftServer server, Roster roster, int n, long today) {
+        return StopRules.fall(roster, n, today, server.overworld().getRandom()::nextDouble);
+    }
+
     // ---- a lord -----------------------------------------------------------------------------------------------------
 
     /** One step of a lord; null once they are home, or their city is no longer theirs to serve. */
@@ -472,7 +521,7 @@ public final class Roamers {
         if (r.inside(w.now)) return r;
         if (leaderless(server, r)) { // they take up nothing new, and are home for good once they are there
             if (at(r, home)) {
-                w.rested.put(r.city(), w.day);
+                w.home(r);
                 return null;
             }
             double[] door = gate(home, r.x(), r.z());
@@ -482,29 +531,37 @@ public final class Roamers {
         if (led != null) return led;
         Roamer now = r;
         boolean think = look;
+        int full = full(server, home);
         if (r.inside() != 0) { // they come out of a city fed, and with those who would join
-            int full = RoamRules.troops(home.level(), Civilizations.isSeat(server, home.id()) && realm(server, home.id()).size() > 1);
-            RivalCity in = w.city(r.purpose().target()).orElse(null);
+            RivalCity in = w.city(r.purpose().target()).or(() -> r.purpose().goal() == Goal.FLEE ? refuge(w, r) : Optional.empty()).orElse(null);
             if (in != null) FROM.get().put(r.id(), in.id());
-            now = now.withInside(0).withFood(RoamRules.FOOD).with(recruited(server, home, now.roster(), Math.min(RoamRules.RECRUITS, full - now.roster().size())));
+            now = now.withInside(0);
+            if (in != null) now = Stops.leave(server, now, home, in, full);
             Purpose plan = PLANS.get().remove(r.id());
             if (plan != null) now = now.with(plan); // who ran in here goes on with what they were about
             think = true;
         } else if (arrived(w, now)) {
             switch (now.purpose().goal()) {
                 case HOME -> {
-                    w.rested.put(r.city(), w.day);
+                    w.home(Stops.arrive(server, now, home));
                     return null;
                 }
                 case RECRUIT, SUPPLY -> {
-                    return now.withInside(w.now + RoamRules.STAY);
+                    var camp = LordRaids.tribe(server, now.purpose().target()).orElse(null);
+                    RivalCity in = w.city(now.purpose().target()).orElse(null);
+                    if (in != null && !now.pack().stoppedAt(in.id(), w.day)) return Stops.arrive(server, now, in).withInside(w.now + RoamRules.STAY);
+                    if (camp != null) now = Stops.hire(server, now, camp, full);
+                    think = true;
                 }
                 case PATROL -> {
                     if (!now.purpose().target().equals(r.city())) w.walked.put(road(r.city(), now.purpose().target()), w.day); // walked once they reach its far end
+                    RivalCity in = w.city(now.purpose().target()).orElse(null);
+                    if (in != null && Stops.passes(server, now, home, in, full)) return Stops.arrive(server, now, in).withInside(w.now + RoamRules.STAY);
                     think = true;
                 }
                 case FLEE -> { // safe behind a wall of their side's
-                    return now.withInside(w.now + RoamRules.STAY);
+                    RivalCity in = refuge(w, now).orElse(null);
+                    return (in == null ? now : Stops.arrive(server, now, in)).withInside(w.now + RoamRules.STAY);
                 }
                 case RAID -> {
                     // A town of players, in a war with them: they wait outside it for a night with somebody home (TownRaids.lord).
@@ -514,7 +571,7 @@ public final class Roamers {
                         if (ended != null) {
                             now = now.with(fewer(now.roster(), ended.killed()));
                             if (ended.beaten() && now.roster().size() < RoamRules.BROKEN) {
-                                w.rested.put(r.city(), w.day);
+                                w.home(now);
                                 return null;
                             }
                             return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
@@ -536,17 +593,17 @@ public final class Roamers {
                     boolean may = victim != null && w.city(r.city()).filter(h -> foe(server, h, victim)).isPresent() && RealmWars.atWar(server, r.city(), victim.id()) && !RoamRules.runs(strength(server, now), guards);
                     if (may && camp != null) {
                         LordRaids.Went went = LordRaids.step(server, now, home, camp, w.day);
-                        now = went.lord().with(fewer(went.lord().roster(), went.fell()));
+                        now = went.lord().with(fall(server, went.lord().roster(), went.fell(), w.day));
                         if (went.step() == LordRaids.Step.GOES_ON) break; // they stay until they have everything
-                        if (went.step() == LordRaids.Step.BEATEN && now.roster().size() < RoamRules.BROKEN) {
-                            w.rested.put(r.city(), w.day);
+                        if (went.step() == LordRaids.Step.BEATEN && now.roster().fit(w.day) < RoamRules.BROKEN) {
+                            w.home(now);
                             return null;
                         }
                     } else if (may && victim.lastDefeatDay() < w.day) RivalActs.raidCity(server, home, victim);
                     return go(w, now.with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)));
                 }
                 case GARRISON -> {
-                    now = LordSieges.leave(server, now, now.purpose().target(), RoamRules.troops(home.level(), Civilizations.isSeat(server, home.id()) && realm(server, home.id()).size() > 1));
+                    now = LordSieges.leave(server, now, now.purpose().target(), full);
                     think = true;
                 }
                 case HUNT -> { // nobody is where they were seen
@@ -674,14 +731,20 @@ public final class Roamers {
         return lands(w.server, r.city()).stream().map(w::city).flatMap(Optional::stream).filter(c -> stands(w.server, c) && c.dim().equals(r.dim()) && LordSieges.on(w.server, c.id()).isEmpty() && Sieges.on(w.server, c.id()).isEmpty()).toList();
     }
 
+    /** The one of them whose gate a lord stands at. */
+    private static Optional<RivalCity> refuge(Work w, Roamer r) {
+        return refuges(w, r).stream().filter(c -> at(r, c)).findFirst();
+    }
+
     /** Whether a lord has got where their purpose takes them. */
     private static boolean arrived(Work w, Roamer r) {
         return switch (r.purpose().goal()) {
-            case PATROL, RECRUIT, SUPPLY, HOME, GARRISON -> w.city(r.purpose().target()).map(c -> at(r, c)).orElse(true);
+            case PATROL, RECRUIT, SUPPLY, HOME, GARRISON -> w.city(r.purpose().target()).map(c -> at(r, c))
+                    .or(() -> LordRaids.tribe(w.server, r.purpose().target()).map(t -> r.from(t.camp().x() + 0.5, t.camp().z() + 0.5) <= RoamRules.THERE)).orElse(true);
             case HUNT -> r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE;
             case RAID -> dev.primordia.neoforge.civ.TownSavedData.get(w.server).get(r.purpose().target()).isPresent() ? r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE
                     : w.city(r.purpose().target()).map(c -> at(r, c)).or(() -> LordRaids.tribe(w.server, r.purpose().target()).map(t -> r.from(t.camp().x() + 0.5, t.camp().z() + 0.5) <= RoamRules.THERE)).orElse(true);
-            case FLEE -> refuges(w, r).stream().anyMatch(c -> at(r, c));
+            case FLEE -> refuge(w, r).isPresent();
             default -> false;
         };
     }
@@ -725,14 +788,7 @@ public final class Roamers {
         boolean ruler = Civilizations.isSeat(server, home.id()) && realm.size() > 1;
         int troops = r.roster().size(), full = RoamRules.troops(home.level(), ruler);
         double own = strength(server, r), pace = pace(r);
-        // Food and troops: the nearest city of their ruler's.
-        realm.stream().map(w::city).flatMap(Optional::stream).filter(c -> stands(server, c) && c.dim().equals(r.dim()))
-                .min(Comparator.comparingDouble(c -> r.from(c.x(), c.z()))).ifPresent(c -> {
-                    double far = r.from(c.x(), c.z());
-                    double[] g = gate(c, r.x(), r.z());
-                    out.add(new Want(Goal.SUPPLY, c.id(), g[0], g[1], RoamRules.supply(r.food(), RoamRules.far(far, w.gap))));
-                    out.add(new Want(Goal.RECRUIT, c.id(), g[0], g[1], RoamRules.recruit(troops, full, RoamRules.far(far, w.gap))));
-                });
+        Stops.wants(w, r, home, realm, troops, full, out);
         double[] door = gate(home, r.x(), r.z());
         out.add(new Want(Goal.HOME, home.id(), door[0], door[1], RoamRules.home(w.day - r.setOut())));
         for (RivalRoads.Out o : w.roads) {
@@ -878,7 +934,7 @@ public final class Roamers {
         return r;
     }
 
-    private static Roster recruited(MinecraftServer server, RivalCity c, Roster r, int n) {
+    static Roster recruited(MinecraftServer server, RivalCity c, Roster r, int n) {
         return n <= 0 ? r : r.with(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), n, c.species(), RivalCityWorld.claimant(c.id()))));
     }
 
@@ -1050,7 +1106,7 @@ public final class Roamers {
     public static void stopped(ServerLevel level, BlockPos at, UUID id) {
         MinecraftServer server = level.getServer();
         get(server, id).filter(Roamer::caravan).ifPresent(r -> {
-            Data.get(server).update(k -> new Kept(k.out().stream().filter(o -> !o.id().equals(id)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+            Data.get(server).update(k -> k.withOut(k.out().stream().filter(o -> !o.id().equals(id)).toList()));
             HEADS.get().remove(id);
             Caravans.stopped(level, at, r);
         });
@@ -1070,11 +1126,13 @@ public final class Roamers {
                 if (!band.band() || !w.out.containsKey(band.id()) || !band.dim().equals(l.dim()) || band.from(l.x(), l.z()) > RoamRules.CATCH) continue;
                 double own = strength(w.server, l) + friends(w, l, false), theirs = strength(w.server, band) + RoamRules.THEIR_FRIENDS * friends(w, band, true);
                 if (!UnseenFight.dares(own, theirs)) continue; // too few to try it: they pass each other by
-                UnseenFight fight = UnseenFight.of(own, theirs, l.roster().size(), band.roster().size(), w.server.overworld().getRandom().nextDouble());
-                w.out.put(l.id(), l.with(fewer(l.roster(), fight.own())));
+                UnseenFight fight = UnseenFight.of(own, theirs, l.roster().fit(w.day), band.roster().size(), w.server.overworld().getRandom().nextDouble());
+                Roamer after = l.with(fall(w.server, l.roster(), fight.own(), w.day));
+                boolean over = fight.won() || band.roster().size() - fight.foes() < RoamRules.BAND_LEAST;
+                w.out.put(l.id(), over && band.loot().isPresent() ? after.with(after.pack().with(band.loot().get().item(), band.loot().get().crates())) : after);
                 Roster left = fewer(band.roster(), fight.foes());
                 // Robbers who lost, or of whom too few are left to rob anyone, are gone.
-                if (fight.won() || left.size() < RoamRules.BAND_LEAST) {
+                if (over) {
                     w.out.remove(band.id());
                     w.trouble.removeIf(t -> t.band().filter(band.id()::equals).isPresent());
                     w.city(l.city()).ifPresent(c -> {
@@ -1103,24 +1161,29 @@ public final class Roamers {
                 Roamer begins = sa >= sb ? a : b, other = begins == a ? b : a;
                 double own = Math.max(sa, sb), theirs = Math.min(sa, sb);
                 if (!UnseenFight.dares(own, theirs)) continue; // neither dares: they pass each other by
-                UnseenFight fight = UnseenFight.of(own, theirs, begins.roster().size(), other.roster().size(), server.overworld().getRandom().nextDouble());
+                UnseenFight fight = UnseenFight.of(own, theirs, begins.roster().fit(w.day), other.roster().fit(w.day), server.overworld().getRandom().nextDouble());
                 Roamer won = fight.won() ? begins : other, lost = fight.won() ? other : begins;
-                Roster wonLeft = fewer(won.roster(), fight.won() ? fight.own() : fight.foes()), lostLeft = fewer(lost.roster(), fight.won() ? fight.foes() : fight.own());
-                RealmWars.count(server, won.city(), lost.city(), won.roster().size() - wonLeft.size(), 0, 0);
-                RealmWars.count(server, lost.city(), won.city(), lost.roster().size() - lostLeft.size(), 0, 0);
-                w.out.put(won.id(), won.with(wonLeft));
+                int wonFell = fight.won() ? fight.own() : fight.foes(), lostFell = fight.won() ? fight.foes() : fight.own();
+                Roster wonLeft = fall(server, won.roster(), wonFell, w.day);
+                // The winner has all that the others carried, and some of their hurt.
+                StopRules.Caught caught = StopRules.caught(fall(server, lost.roster(), lostFell, w.day), wonLeft.fit(w.day), won.pack().captives().size(), w.day);
+                Roster lostLeft = caught.left();
+                RealmWars.count(server, won.city(), lost.city(), wonFell, 0, 0);
+                RealmWars.count(server, lost.city(), won.city(), lostFell, 0, 0);
+                Pack took = won.pack().with(lost.pack());
+                w.out.put(won.id(), won.with(wonLeft).with(took.with(took.captives().with(caught.captives().stacks()))));
                 // Either leader may have gone down in it, and one who goes down may die (docs/leaders.md). The beaten one who went down is off the roads.
                 var luck = server.overworld().getRandom();
                 Component winner = who(server, won), loser = who(server, lost);
-                Leaders.fought(server, won, false, won.roster().size(), wonLeft.size(), false, loser, luck::nextDouble);
-                Leaders.Fate fate = Leaders.fought(server, lost, true, lost.roster().size(), lostLeft.size(), lostLeft.size() < RoamRules.BROKEN, winner, luck::nextDouble);
-                if (lostLeft.size() < RoamRules.BROKEN || fate == Leaders.Fate.DOWN) { // those whose leader died walk home without one
-                    w.out.remove(lost.id());
-                    w.rested.put(lost.city(), w.day);
+                Leaders.fought(server, won, false, won.roster().fit(w.day), wonLeft.fit(w.day), false, loser, luck::nextDouble);
+                Leaders.Fate fate = Leaders.fought(server, lost, true, lost.roster().fit(w.day), lostLeft.fit(w.day), lostLeft.fit(w.day) < RoamRules.BROKEN, winner, luck::nextDouble);
+                Roamer beaten = lost.with(lostLeft).with(Pack.NONE);
+                if (lostLeft.fit(w.day) < RoamRules.BROKEN || fate == Leaders.Fate.DOWN) { // those whose leader died walk home without one
+                    w.home(beaten);
                 } else {
                     RivalCity home = w.city(lost.city()).orElse(null);
                     double[] door = home == null ? new double[]{lost.x(), lost.z()} : gate(home, lost.x(), lost.z());
-                    w.out.put(lost.id(), lost.with(lostLeft).with(new Purpose(Goal.FLEE, won.id(), door[0], door[1], w.now)));
+                    w.out.put(lost.id(), beaten.with(new Purpose(Goal.FLEE, won.id(), door[0], door[1], w.now)));
                 }
                 Set<UUID> heard = new java.util.HashSet<>();
                 for (UUID city : List.of(won.city(), lost.city()))
@@ -1152,9 +1215,10 @@ public final class Roamers {
         Roamer lord = all(server).stream().filter(r -> r.lord() && realm.contains(r.city()) && r.dim().equals(victim.dim()) && r.from(victim.x(), victim.z()) <= out(victim) + RoamRules.DEFENDS)
                 .max(Comparator.comparingDouble(r -> strength(server, r))).orElse(null);
         if (lord == null) return false;
-        UnseenFight fight = UnseenFight.of(RoamRules.RAIDERS, strength(server, lord), RoamRules.RAIDERS, lord.roster().size(), server.overworld().getRandom().nextDouble());
-        Roamer after = lord.with(fewer(lord.roster(), fight.foes()));
-        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(after.id()) ? after : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        long today = WorldClock.day(server);
+        UnseenFight fight = UnseenFight.of(RoamRules.RAIDERS, strength(server, lord), RoamRules.RAIDERS, lord.roster().fit(today), server.overworld().getRandom().nextDouble());
+        Roamer after = lord.with(fall(server, lord.roster(), fight.foes(), today));
+        change(server, k -> k.withOut(k.out().stream().map(r -> r.id().equals(after.id()) ? after : r).toList()));
         if (fight.won()) return false;
         for (var t : RivalActs.townsKnowing(server, victim.id()))
             RivalActs.tell(server, t, Notify.text("civ.roam.beat_off", who(server, lord), raider.name(), victim.name()).withStyle(ChatFormatting.GRAY));
@@ -1180,7 +1244,7 @@ public final class Roamers {
                         && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id()), limits(server)) && !neighbours(server, c).isEmpty())
                 .min(Comparator.comparingLong((RivalCity c) -> w.rested.getOrDefault(c.id(), -100L)).thenComparing(RivalCity::id));
         if (next.isPresent()) {
-            Roamer r = lord(server, next.get(), next.get().x() + 0.5 + out(next.get(), 1, 0), next.get().z() + 0.5, w.now, w.day);
+            Roamer r = again(w, next.get(), next.get().x() + 0.5 + out(next.get(), 1, 0), next.get().z() + 0.5);
             Want first = RoamRules.best(wants(w, r, next.get()), Optional.empty()).orElseThrow();
             double[] gate = Gateway.outside(server, next.get(), first.x(), first.z());
             FROM.get().put(r.id(), next.get().id());
@@ -1211,15 +1275,21 @@ public final class Roamers {
         if (took.isEmpty()) return took;
         Set<UUID> ids = took.stream().map(Roamer::id).collect(Collectors.toSet());
         ids.forEach(Roamers::putAway);
-        change(server, k -> new Kept(k.out().stream().filter(r -> !ids.contains(r.id())).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(ids::contains).isEmpty()).toList(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().filter(r -> !ids.contains(r.id())).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(ids::contains).isEmpty()).toList(), k.walked(), k.day(), k.home()));
         return took;
     }
 
+    /** A lord who has rested sets out with those who came home with them, and with whoever joins them there. One who was never out has all their troops. */
+    private static Roamer again(Work w, RivalCity c, double x, double z) {
+        Roamer fresh = lord(w.server, c, x, z, w.now, w.day), was = w.home.remove(c.id());
+        return was == null ? fresh : Stops.leave(w.server, fresh.with(was.roster()).withFood(was.food()).with(was.pack()), c, c, fresh.roster().size());
+    }
+
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {
-        boolean ruler = Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1;
         String name = Leaders.name(server, c.id());
-        return new Roamer(UUID.randomUUID(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
-                c.dim(), x, z, c.x() + 0.5, c.z() + 0.5, RoamRules.FOOD, day, 0, 0, Optional.empty());
+        int many = full(server, c);
+        return new Roamer(UUID.randomUUID(), Roamer.Kind.LORD, c.id(), name, troops(server, c, many), new Purpose(Goal.HOME, c.id(), x, z, now),
+                c.dim(), x, z, c.x() + 0.5, c.z() + 0.5, RoamRules.FOOD, day, 0, 0, Optional.empty(), Pack.NONE.withMoney(Stops.purse(many)));
     }
 
     /** Robbers by the road from one city to another: of the nearest free tribe, or outcasts of the city itself. */
@@ -1619,14 +1689,14 @@ public final class Roamers {
     /** One party is home and on the road no more. */
     public static void forTestsHome(MinecraftServer server, UUID id) {
         Roamer r = get(server, id).orElseThrow();
-        change(server, k -> new Kept(k.out().stream().filter(o -> !o.id().equals(id)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> k.withOut(k.out().stream().filter(o -> !o.id().equals(id)).toList()));
         enter(server, id, RivalCityData.get(server).get(r.city()).orElse(null));
     }
 
     /** Changes one party as a test wants it. */
     public static void forTestsPut(MinecraftServer server, Roamer r) {
         putAway(r.id());
-        change(server, k -> new Kept(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> k.withOut(java.util.stream.Stream.concat(k.out().stream().filter(o -> !o.id().equals(r.id())), java.util.stream.Stream.of(r)).toList()));
     }
 
     /** Nobody is on the roads any more, and nothing is remembered of them. */
@@ -1705,6 +1775,16 @@ public final class Roamers {
         return Data.get(server).get().trouble();
     }
 
+    /** A lord who is at home sets out again, as after their rest. */
+    public static Roamer forTestsAgain(MinecraftServer server, UUID city) {
+        Work w = new Work(server);
+        RivalCity c = w.city(city).orElseThrow();
+        Roamer r = again(w, c, c.x() + out(c) + 4, c.z());
+        w.out.put(r.id(), r);
+        w.keep();
+        return r;
+    }
+
     public static void forTestsTick(MinecraftServer server) {
         step(server);
     }
@@ -1712,7 +1792,7 @@ public final class Roamers {
     /** Takes the parties of some cities off the roads, as a test leaves. */
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
         for (Roamer r : all(server)) if (cities.contains(r.city())) putAway(r.id());
-        change(server, k -> new Kept(k.out().stream().filter(r -> !cities.contains(r.city())).toList(), k.rested(), k.trouble().stream().filter(t -> !cities.contains(t.a()) && !cities.contains(t.b())).toList(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().filter(r -> !cities.contains(r.city())).toList(), k.rested(), k.trouble().stream().filter(t -> !cities.contains(t.a()) && !cities.contains(t.b())).toList(), k.walked(), k.day(), k.home().stream().filter(r -> !cities.contains(r.city())).toList()));
     }
 
     /**
@@ -1780,7 +1860,7 @@ public final class Roamers {
     }
 
     private static void one(MinecraftServer server, UUID id, UnaryOperator<Roamer> how) {
-        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(id) ? how.apply(r) : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> k.withOut(k.out().stream().map(r -> r.id().equals(id) ? how.apply(r) : r).toList()));
     }
 
     /** One of a party's troops fell to a player's: lost for good, or hurt for a while. */
@@ -1809,7 +1889,10 @@ public final class Roamers {
         if (broken || fate != Leaders.Fate.UNHURT) change(server, k -> {
             Map<UUID, Long> rested = new HashMap<>(k.rested());
             rested.put(r.city(), k.day());
-            return new Kept(k.out().stream().filter(x -> !x.id().equals(id)).toList(), rested, k.trouble(), k.walked(), k.day());
+            // What is left of it is home, without what it carried.
+            List<Roamer> home = new ArrayList<>(k.home().stream().filter(x -> !x.city().equals(r.city())).toList());
+            home.add(r.with(Pack.NONE));
+            return new Kept(k.out().stream().filter(x -> !x.id().equals(id)).toList(), rested, k.trouble(), k.walked(), k.day(), home);
         });
         else sentHome(server, id);
         return fate;

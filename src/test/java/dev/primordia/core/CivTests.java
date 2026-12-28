@@ -2866,7 +2866,8 @@ public final class CivTests {
         check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
         check("a cruel one never spares, a kind one never razes", LordSiegeRules.spoils(false, -1, 0) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 1, 0.99) == HeldRules.Spoils.PILLAGE);
         check("an empty garrison draws a lord", LordSiegeRules.leave(0, 20, 20, 20, 1) == 8 && LordSiegeRules.leave(18, 20, 20, 20, 1) < 0.01 && LordSiegeRules.leave(0, 20, 10, 20, 1) == 0);
-        check("who shares fairly and keeps some", LordSiegeRules.leaves(0, 20, 20, 20) == 10 && LordSiegeRules.leaves(20, 20, 20, 20) == 0 && LordSiegeRules.leaves(0, 40, 10, 20) == 2);
+        check("who shares fairly and keeps some", LordSiegeRules.leaves(0, 20, 20, 20) == 10 && LordSiegeRules.leaves(20, 20, 20, 20) == 0);
+        check("and never goes under half of what they should have", LordSiegeRules.leaves(0, 40, 16, 20) == 6 && LordSiegeRules.leaves(0, 40, 10, 20) == 0);
     }
 
     /** How both sides of an assault use the ways into a city. */

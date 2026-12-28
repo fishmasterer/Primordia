@@ -21,7 +21,7 @@ rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can
 - At most **10** parties in a world besides caravans: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
   of robbers. At most one sets out every 10 seconds.
 - A lord has 15 + 15 for each level of their city troops, 30 more for a ruler, so 30 to 120, mostly of the lowest tier. They are the
-  lord's own, not taken from the city's garrison (that waits for the garrison work of release 3).
+  lord's own, not taken from the city's garrison. That is what a lord has who was never out. Later ones set out with what came home (see "A stop").
 - Only cities whose people walk on dry land send a lord: water, underground and air cities have none yet.
 - Parties keep to a road where one leads their way, walk straight where none does, and go round every town's land.
 
@@ -33,8 +33,8 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 
 | Purpose | When | Worth |
 | --- | --- | --- |
-| Food | No food left: 12. One day left: 6. A lord carries 3 days and eats at dawn; with none, one troop leaves each dawn | highest |
-| Troops | Under half their full number: 8. Under three quarters: 1 | |
+| Food | No food left: 12. One day left: 6. A lord carries 7 days and eats at dawn; with none, one troop leaves each dawn. Something to sell adds 2, and a quarter of them hurt 3 | highest |
+| Troops | Under a quarter of their full number: 11. Under half: 8. Under three quarters: 4. Under nine tenths: 1. A tribe's camp counts for half | |
 | Defend | Raiders are on the road to a city of their ruler's and the lord can be there before them: 4.5 for the ruler's own city, else 3.5, times the lord's strength over the raiders' (up to 2) | |
 | Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 10 while they are in sight, else 5 and less the staler the sighting; down to half if the lord is slower than they run. Given up after 90 seconds of chasing | |
 | Escort | Their city's traders are out on a road that had trouble in the last 2 days: 3.5 | |
@@ -44,8 +44,7 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 
 - A lord's roads are those to the other cities of their ruler and to the city theirs trades with, within 1,500 blocks. A city with
   neither keeps the way to its nearest neighbour. A road counts as walked when its far end is reached.
-- For food or troops a lord goes into the nearest city of their ruler's for a minute and comes out fed, with up to 8 new levies.
-- Home, they go in. Their city sends nobody for a day after.
+- For food or troops a lord makes a stop (below). Home, they go in. Their city sends nobody for a day after.
 - A lord who sees robbers (64 blocks) thinks again at that step, not at the next look, so nobody walks past them: only hunger and a
   city to defend come first. Robbers a lord sees are known to every lord. A lord who comes within 12 blocks of robbers and dares (`UnseenFight`)
   fights them, each side counting its friends within 36 blocks (whole within 12, the robbers' at nine tenths): robbers who lose, or of whom fewer than 4 are left, are gone, and the towns that know the lord's city hear of it.
@@ -53,6 +52,30 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
   wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
 
 In a war a lord also hunts enemy lords, raids or besieges enemy cities and runs home from the stronger: `docs/wars.md`.
+
+## A stop
+
+`core/civ/roam/StopRules` and `Pack`, `neoforge/civ/war/Stops`; tested by `RoamTests` and `RoamGameTests`. A party goes into a city for a minute, for food or troops, or in passing if it needs
+anything. One place does this for a party once a day, and none under siege does.
+
+- **Where:** cities of their own side, and any city at peace that trades with theirs, which sells food and buys but gives no troops. A castle only sees to the hurt.
+- **Money.** A lord sets out with 200 and 10 for each troop. Their city brings them 100 a dawn for each of its levels.
+- **Selling.** The crates and captives they carry go to the city for its market's prices and the usual ransom, out of half the keeper's purse. Captives of its own serve it again.
+- **Food** is bought off the city's market, the cheapest first, and the price moves as for anyone. A crate feeds 100 troops for a dawn. They take no more than leaves half of what the city is used to
+  having, and a city with less than 5 days of food for its people sells them none. On their own side a lord without money takes it on their ruler's word.
+- **The hurt** are a day nearer to being well.
+- **Troops** come from the same places a player hires from (`docs/squads.md`), for the same price: up to 5 bands of 3 in a city, one at the camp of each tribe on their side. The first place of each voice is left.
+- **At home** food costs nothing, their purse is filled up to what they set out with, and levies join for nothing until there are 30. So nobody is beaten for good.
+- **While they rest** all of this happens each dawn. They set out again with who is there then, not with a new army.
+
+**Fights nobody sees** leave some of the fallen hurt for 2 days (`WoundTuning`). The winner takes half of the beaten side's hurt along as captives, one for every 2 troops at most, with all the goods and money
+they carried. A raided tribe's goods travel with the lord too.
+
+**Measured** (`docs/realm-bench.md`, 30 days with 52 lords). Six runs with stops beside six without: 7.2 places taken by lords against 8.7, 5% fewer troops at the end (8275 against 8697), and as
+much hunger (16 days of a hungry city a run against 17). Lords' choices aren't seeded, and places taken went from 3 to 17 between runs of the same game. In five earlier runs, before lords sized up
+whoever they meet, one beaten down to 45% was back at 75% after 3.1 days on average (85 cases). Not playtested.
+
+Not here yet: what a lord carries goes to nobody when a player beats them.
 
 ## Speaking to a lord
 
