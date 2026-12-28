@@ -95,9 +95,10 @@ public final class Unrest {
     // ---- what happens ------------------------------------------------------------------------------------------------
 
     /** Lords have taken a city for the side of {@code by}; called when it is theirs, with the {@code town} that held it, or else the civilization it was in. */
-    static void taken(MinecraftServer server, UUID city, UUID by, Optional<UUID> from, Optional<UUID> town) {
+    static void taken(MinecraftServer server, UUID city, UUID by, Optional<UUID> from, Optional<UUID> town, dev.primordia.core.civ.war.HeldRules.Spoils how) {
         Civilizations.of(server, by).ifPresent(v -> Data.get(server).update(s ->
-                s.with(city, CityUnrest.taken(Optional.ofNullable(s.cities().get(city)), town.or(() -> from), town.isPresent(), v.id(), WorldClock.day(server)))));
+                s.with(city, CityUnrest.taken(Optional.ofNullable(s.cities().get(city)), town.or(() -> from), town.isPresent(), v.id(), how, WorldClock.day(server)))));
+        if (Optional.ofNullable(Data.get(server).get().cities().get(city)).filter(u -> u.since() >= 0).isPresent()) RealmBench.took(city, Optional.of(how));
     }
 
     /** One city's dawn. */
@@ -147,6 +148,7 @@ public final class Unrest {
         else tell(server, List.of(c.id(), by.capital()), "civ.unrest.free", ChatFormatting.GOLD, c.name(), ruled);
         town.ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.unrest.yours", c.name(), ruled).withStyle(ChatFormatting.GOLD)));
         RealmWars.revolt(server, c.id(), by.capital(), day);
+        RealmBench.took(c.id(), Optional.empty());
         RealmBench.note(home.isPresent() && !waits ? "city rises and goes home" : "city rises and stands alone", u.loyalty());
     }
 

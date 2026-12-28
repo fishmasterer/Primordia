@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.war.HeldRules;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -13,8 +15,8 @@ import java.util.UUID;
 public final class CityUnrest {
     private CityUnrest() {}
 
-    /** Loyalty of a city that has only now come under a ruler: one of their own, and one taken by force. */
-    public static final double OWN = 60, TAKEN = 40;
+    /** Loyalty of a city that has only now come under a ruler: one of their own, and one taken by force, by what the victors did to it ({@link #start}). */
+    public static final double OWN = 60, SPARED = 50, TAKEN = 40, WRECKED = 34;
     /** How much of the way to where its mood would have it loyalty goes in a day. */
     static final double DRIFT = 0.1;
     /** What being conquered takes off at first, and the days until nobody holds it against the ruler. */
@@ -62,15 +64,24 @@ public final class CityUnrest {
         return new City(OWN, ruler, Optional.empty(), false, -1);
     }
 
+    /** What a conquered city's loyalty begins at: more if the victors spared it, and if they wrecked it its people are restless at once. */
+    public static double start(HeldRules.Spoils how) {
+        return switch (how) {
+            case MERCY -> SPARED;
+            case PILLAGE -> TAKEN;
+            case DEVASTATE -> WRECKED;
+        };
+    }
+
     /**
      * Lords took a city for {@code ruler}. One that comes back to the side it was conquered from, before it had settled, is glad of it.
      *
      * @param was what it was before, and {@code from} the side it was taken from, if it had one, {@code town} if that is a town of players
      */
-    public static City taken(Optional<City> was, Optional<UUID> from, boolean town, UUID ruler, long day) {
+    public static City taken(Optional<City> was, Optional<UUID> from, boolean town, UUID ruler, HeldRules.Spoils how, long day) {
         Optional<City> first = was.filter(c -> c.resents(day) > 0 && c.home().isPresent());
         Optional<UUID> home = first.flatMap(City::home).or(() -> from);
-        return home.filter(ruler::equals).isPresent() ? own(ruler) : new City(TAKEN, ruler, home, first.map(City::town).orElse(town), day);
+        return home.filter(ruler::equals).isPresent() ? own(ruler) : new City(start(how), ruler, home, first.map(City::town).orElse(town), day);
     }
 
     /** Its next day, by its people's {@code mood}, 0 to 100, in which are its food, its homes and how safe it is. */

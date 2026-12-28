@@ -7,7 +7,7 @@ Rules: `core/civ/rival/CityUnrest`, tested by `RoamTests` in `./gradlew civTests
 The Journal has a page "Cities that rise", the Test menu a guide "A city rises against its ruler".
 
 - **Which cities.** Every one that is ruled from another: not a capital, a city that stands alone, a castle, or one that sleeps before a town has come.
-- **Loyalty**, 0 to 100, begins at 60, and at 40 for a city that lords have just conquered. At each dawn it goes a tenth of the way to the mood of its people, which is made of their food, homes,
+- **Loyalty**, 0 to 100, begins at 60, and lower for a city that lords have just conquered: at 50 if they spared it, 40 if they plundered it, and 34 if they wrecked it, which makes its people restless at once. At each dawn it goes a tenth of the way to the mood of its people, which is made of their food, homes,
   leisure, a late defeat and how safe the city is (`docs/city-safety.md`). Being conquered takes 45 off that mood at first, a little less each day, and nothing after 30 days.
 - **So** a conquered city whose people are at 55 or more settles, one at 50 is ready to rise after 8 days and for 9, one at 40 after 5 days and for three weeks. Any other city is only after
   long misery, with its people under 25.
