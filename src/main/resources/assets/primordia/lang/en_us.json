@@ -8509,6 +8509,7 @@
   "primordia.msg.civ.battlefield.defences.zone": "Lay it in your own zone, or just in front.",
   "primordia.msg.civ.battlefield.defences.most": "Your side has laid all %s it may.",
   "primordia.msg.civ.battlefield.defences.room": "It has no room there. It needs 3 blocks of dry, level ground with nobody on them.",
+  "primordia.msg.civ.battlefield.defences.near": "Too close to another player. A barricade would wall them in.",
   "primordia.msg.civ.battlefield.defences.late": "The horn has sounded. Defences are laid before it.",
   "primordia.msg.civ.battlefield.defences.back": "Back in your pack: %s of your defences still stand.",
   "primordia.msg.civ.battlefield.horn": "The horn sounds!",

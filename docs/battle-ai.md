@@ -229,14 +229,21 @@ and the place. Call `foiled` when a blow came to nothing for a reason of the gam
 
 ## Defences
 
-`Works.choose` is what a captain lays before the horn: all a side may if it was come at, half if it came. Stakes and barricades are shared out by how many of those who
+`Works.choose` is what a captain lays before the horn: half of what a side may, and all of it only where a strong city (level 4 or 5) was come at. Stakes and barricades are shared out by how many of those who
 come are fast and how many shoot, with one of each at least where there are both, and two barricades against neither. They stand in one row two blocks inside the front, seven apart so that its own line walks through between,
 barricades in the middle and stakes at the wings.
 
-`Battle.lay` tells the minds of them. `Ground` weighs only the squares they stand in anew, so ways lead round them at no cost a tick. Who waits for the enemy counts the place behind its own works 1.25 times. Fast troops
+`Battle.lay` tells the minds of them. `Ground` weighs only the squares they stand in anew, so ways lead round them at no cost a tick. The captains of a strong city, and a player's, may wait right behind their own works, which is worth as much to them as the works are. Fast troops
 of tier 3 or better go round stakes and greener ones run onto them. Shooters may shoot over a barricade.
 
-What they are worth, from 96 battles of 48 a side (`java ... BattleTables works`): the attacker won 51 with none, 43 when only the attacked side had them, and 44 when both had. About two chargers a battle ran onto stakes.
+What they are worth: how often the attacker wins, over 1,008 battles of 48 a side for each, the same ones each time (`battleTables` with `works`). A point and a half either way is chance.
+
+| The city attacked | No works | Only its own | The attacker's four too |
+|---|---|---|---|
+| Level 3, lays 4 | 54% | 49% | 50% |
+| Level 5, lays 8 and waits behind them | 57% | 41% | 48% |
+
+Laying 8 and not 4 is worth little by itself (42% and 43%, both waiting behind them). It is the waiting that is: without it 4 cost an attacker 7 points, with it 13.
 
 ## Testing it
 

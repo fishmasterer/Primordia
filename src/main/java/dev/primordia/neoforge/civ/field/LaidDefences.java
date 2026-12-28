@@ -34,7 +34,7 @@ import java.util.UUID;
  */
 final class LaidDefences {
     /** How laying one went. */
-    enum Answer { LAID, ZONE, MOST, ROOM }
+    enum Answer { LAID, ZONE, MOST, ROOM, NEAR }
 
     /**
      * @param by  who gets it back, or null for nobody
@@ -111,6 +111,7 @@ final class LaidDefences {
         FieldWork w = new FieldWork(kind, side, at.getX() - middle, at.getZ(), FieldWork.way(p.getYRot()));
         if (!w.inZone(size)) return Answer.ZONE;
         if (count(side) >= FieldWork.most(size)) return Answer.MOST;
+        if (kind == FieldWork.Kind.BARRICADE && crowds(p, w)) return Answer.NEAR;
         boolean free = p.hasInfiniteMaterials();
         if (!put(w, free ? null : p.getUUID())) return Answer.ROOM;
         if (!free) {
@@ -119,6 +120,15 @@ final class LaidDefences {
         }
         level.playSound(null, at, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1, 0.8f);
         return Answer.LAID;
+    }
+
+    /** Blocks a barricade is kept from other players, so that nobody is walled in by their own side. */
+    private static final double KEPT = 2;
+
+    private boolean crowds(ServerPlayer by, FieldWork w) {
+        for (int i = 0; i < FieldWork.LONG; i++)
+            if (!level.getEntitiesOfClass(Player.class, new AABB(at(w, i)).inflate(KEPT), o -> o != by && !o.isSpectator()).isEmpty()) return true;
+        return false;
     }
 
     /** A player takes up the one of their side that stands at a block, and whoever laid it has it back. False if there is none. */

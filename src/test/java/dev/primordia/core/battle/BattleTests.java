@@ -118,7 +118,7 @@ public final class BattleTests {
         for (String foe : new String[]{"harriers:20 platebearers:20", "sharpeyes:20 platebearers:20", "harriers:10 sharpeyes:10 platebearers:20", "platebearers:40"}) for (boolean came : new boolean[]{true, false}) {
             BattleSim s = Fights.of(Ground.level(FieldSize.LARGE), side(foe, !came), side(Fights.MIXED, came), 1);
             Army us = s.battle.armies().get(1);
-            int[] k = Works.kinds(us);
+            int[] k = Works.kinds(us, Works.many(us));
             List<FieldWork> laid = Works.choose(us);
             check("the right works against " + foe + ": " + k[0] + " stakes, " + k[1] + " barricades", k[0] > 0 == foe.contains("harriers") && k[1] > 0 == (foe.contains("sharpeyes") || !foe.contains("harriers")) && laid.size() == k[0] + k[1]
                     && laid.size() <= FieldWork.most(FieldSize.LARGE) / (came ? 2 : 1) && laid.stream().allMatch(l -> l.side() == us.home && l.inZone(FieldSize.LARGE)) && laid.stream().distinct().count() == laid.size());

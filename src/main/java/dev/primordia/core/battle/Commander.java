@@ -294,10 +294,10 @@ public final class Commander {
         return new Place(b[0], b[1], dx / d, dz / d, f.reach() * 2, kind);
     }
 
-    /** Right behind what this side has laid, or null if that is nothing. */
+    /** Right behind what this side has laid, or null if that is nothing. Only a master of its trade thinks of it: it is worth as much as the works themselves. */
     private Place works() {
         long n = battle.works().stream().filter(w -> w.side() == army.home).count();
-        if (n == 0) return null;
+        if (n == 0 || !army.nature.masters()) return null;
         double out = battle.size.between / 2.0 + Works.BEFORE + 4, x = army.home.x * out, z = army.home.z * out, dx = enemyX - x, dz = enemyZ - z, d = Math.max(1, Math.hypot(dx, dz));
         return new Place(x, z, dx / d, dz / d, Math.max(24, n * Works.APART), Kind.WORKS);
     }
@@ -336,7 +336,6 @@ public final class Commander {
         boolean steep = true;
         for (int i = -2; i <= 2 && steep; i++) steep = steep(p.x - p.faceZ * line * i / 5, p.z + p.faceX * line * i / 5, p.faceX, p.faceZ);
         if (steep) w *= 1.3;
-        if (p.kind == Kind.WORKS) w *= Works.WORTH;
         if (p.kind == Kind.WOOD) w *= fast * (us - army.power(Group::shooters) / 2 + 1) / (them - s.power(Group::shooters) / 2 + 1) / balance; // riders and shooters count for less
         return w * near(p);
     }

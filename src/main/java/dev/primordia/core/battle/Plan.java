@@ -51,6 +51,11 @@ public enum Plan {
             return new Nature(known);
         }
 
+        /** Whether this is the commander of a strong city, level 4 or 5, who knows every plan. */
+        public boolean masters() {
+            return knows.contains(HOLD_THE_CROSSING);
+        }
+
         /** A player's captains: they know every plan, and never leave the field by themselves, which is the player's to say. */
         public static Nature player() {
             Set<Plan> known = EnumSet.copyOf(city(5).knows);

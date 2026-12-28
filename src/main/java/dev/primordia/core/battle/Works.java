@@ -13,12 +13,15 @@ public final class Works {
 
     /** Blocks from the front of the zone at which they stand, and from the middle of one to the next: its own line walks through between. */
     static final int BEFORE = 2, APART = 7;
-    /** How much better than open ground a captain thinks the place behind them. */
-    static final double WORTH = 1.25;
 
-    /** So many of each kind: all it may lay for the side that was come at, and half for the side that came. */
-    public static int[] kinds(Army a) {
-        int most = FieldWork.most(a.commander.battle().size), n = a.attacks ? most / 2 : most;
+    /** How many it lays: half of what it may, and all of it only where a strong city was come at. A player who lays none should still meet much the fight they would without any. */
+    static int many(Army a) {
+        int most = FieldWork.most(a.commander.battle().size);
+        return !a.attacks && a.nature.masters() ? most : most / 2;
+    }
+
+    /** So many of each kind out of {@code n}, by who comes. */
+    static int[] kinds(Army a, int n) {
         double all = 0, fast = 0, shots = 0;
         for (Group g : a.enemy.groups) {
             all += g.came();
@@ -34,8 +37,12 @@ public final class Works {
 
     /** Where it lays them, in one row before its line: the barricades in the middle and stakes at the wings. */
     public static List<FieldWork> choose(Army a) {
+        return choose(a, many(a));
+    }
+
+    static List<FieldWork> choose(Army a, int n) {
         Battle battle = a.commander.battle();
-        int[] kinds = kinds(a);
+        int[] kinds = kinds(a, n);
         int all = kinds[0] + kinds[1];
         FieldSide home = a.home;
         List<FieldWork> out = new ArrayList<>();

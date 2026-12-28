@@ -157,7 +157,7 @@ because the Works is a town building. The blocks are `FieldDefences`, those on o
 | Barricade | Nobody gets through, on either side. Shots fly over it, and do half to whoever stands within 3 blocks behind it. Nothing breaks it |
 
 - **How many.** 4 for a side on a small field, 6 on a middling one, 8 on a large one, however many players it has.
-- **Where.** In the side's own zone or up to 4 blocks before it, on dry ground that is level to a block. It faces the way the player looks. A ghost of it shows where (`client/BattleDefences`).
+- **Where.** In the side's own zone or up to 4 blocks before it, on dry ground that is level to a block. A barricade is kept 2 blocks from other players, so that nobody is walled in. It faces the way the player looks. A ghost of it shows where (`client/BattleDefences`).
 - **Whose.** Any player of a side may take one up again before the horn (left click), and it goes back to whoever laid it. Won or drawn, those still standing go back to them too. Lost, or left
   in the middle, they are gone. How many a player has lying there is kept in their `FieldTrip`, so a server that stops gives them back.
 - **Nobody is kept waiting.** The minute is no longer than it was, laying is never needed, and only those who lead can sound the horn early.
