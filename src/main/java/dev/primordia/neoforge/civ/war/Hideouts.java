@@ -231,6 +231,7 @@ public final class Hideouts {
         Roamers.takeBands(server, x -> of(h, x));
         remove(server, id);
         change(server, k -> new Kept(k.all(), WorldCodecs.with(k.quiet(), Roamers.road(h.a(), h.b()), WorldClock.day(server) + HideoutRules.QUIET), k.day()));
+        dev.primordia.neoforge.civ.rival.Safety.cleared(server, h.a(), h.b());
         return Optional.of(h);
     }
 

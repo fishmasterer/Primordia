@@ -39,6 +39,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.rival.Safety;
 import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.neoforge.claim.Claims;
@@ -939,6 +940,7 @@ public final class Roamers {
                     if (guards != null) return rob(w, r, guards);
                     Optional<Roamer.Loot> took = Markets.carriedOff(server, traders.from(), traders.to()).map(l -> new Roamer.Loot(l.from(), l.to(), l.item(), l.crates()));
                     RivalRoads.robbed(server, traders.from());
+                    Safety.robbed(server, r.dim(), r.x(), r.z());
                     return aimed(w, r.with(took), took.isPresent() ? Goal.CARRY : Goal.LURK, r.city(), r.hx(), r.hz());
                 }
                 now = aimed(w, r, Goal.AMBUSH, traders.from(), traders.at().x(), traders.at().z());
@@ -955,13 +957,16 @@ public final class Roamers {
         Roamer left = r.with(fewer(r.roster(), fight.own()));
         if (!fight.won()) {
             w.out.put(caravan.id(), caravan.with(fewer(caravan.roster(), fight.foes())));
-            return left.roster().size() < RoamRules.BAND_LEAST ? null : aimed(w, left, Goal.LURK, r.city(), r.hx(), r.hz());
+            if (left.roster().size() >= RoamRules.BAND_LEAST) return aimed(w, left, Goal.LURK, r.city(), r.hx(), r.hz());
+            Safety.beaten(w.server, r.dim(), r.x(), r.z());
+            return null;
         }
         w.out.remove(caravan.id());
         if (caravan.cart()) {
             TribeCarts.taken(w.server, caravan, "civ.tribe_cart.robbers", r.name());
             return aimed(w, left.with(caravan.loot()), Goal.CARRY, r.city(), r.hx(), r.hz());
         }
+        Safety.robbed(w.server, r.dim(), r.x(), r.z());
         Caravans.Trade took = Caravans.carriedOff(w.server, caravan);
         return aimed(w, left.with(took.most().map(item -> new Roamer.Loot(caravan.city(), caravan.purpose().target(), item, took.crates().get(item)))), took.most().isPresent() ? Goal.CARRY : Goal.LURK, r.city(), r.hx(), r.hz());
     }
@@ -1105,6 +1110,7 @@ public final class Roamers {
                 if (fight.won() || left.size() < RoamRules.BAND_LEAST) {
                     w.out.remove(band.id());
                     w.trouble.removeIf(t -> t.band().filter(band.id()::equals).isPresent());
+                    Safety.beaten(w.server, band.dim(), band.x(), band.z());
                     w.city(l.city()).ifPresent(c -> {
                         for (var t : RivalActs.townsKnowing(w.server, c.id()))
                             RivalActs.tell(w.server, t, Notify.text("civ.roam.scattered", who(w.server, l), band.name()).withStyle(ChatFormatting.GRAY));
@@ -1847,6 +1853,7 @@ public final class Roamers {
     /** Robbers a player's army beat, or who gave themselves up, are gone, and nobody looks for them any more. */
     public static void scattered(MinecraftServer server, UUID id) {
         MET.get().remove(id);
+        get(server, id).filter(Roamer::band).ifPresent(r -> Safety.beaten(server, r.dim(), r.x(), r.z()));
         change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day()));
     }
 

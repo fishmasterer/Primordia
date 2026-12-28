@@ -1589,6 +1589,7 @@ public final class RivalCityWorld {
         FreeCities.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
+        Safety.forget(server, city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {
