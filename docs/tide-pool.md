@@ -212,6 +212,8 @@ All of it goes with `spawnlingSea` on plain, which brings back the game's own sp
 
 ## What a Spawnling sees and hears
 
+The water's colours and light go on after this stage, for creatures ([elements.md](elements.md)).
+
 The stage has to feel tiny, not only have tiny numbers. All of this is on the Spawnling's own client: no rule reads it
 and nothing is saved. Numbers: `core/tidepool/PoolSenses`.
 

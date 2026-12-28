@@ -191,6 +191,28 @@ public final class ElementsGameTests {
                 .thenSucceed();
     }
 
+    /** In water as dark as a cave, one with a fin sees and one without doesn't; out of the water the dark is the same to both. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void whatSwimsSeesInDarkWater(GameTestHelper helper) {
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) for (int y = 2; y <= 6; y++)
+            helper.setBlock(new BlockPos(x, y, z), x == 0 || x == 6 || z == 0 || z == 6 || y == 6 ? Blocks.STONE : x == 3 ? Blocks.STONE : x < 3 ? Blocks.WATER : Blocks.AIR);
+        ServerPlayer plain = wearing(helper), finned = wearing(helper, "fin_side"), ashore = wearing(helper, "fin_side");
+        plain.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)));
+        finned.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 4.5)));
+        ashore.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 2, 2.5)));
+        helper.onEachTick(() -> { // nothing else ticks a mock player
+            plain.doTick();
+            finned.doTick();
+            ashore.doTick();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(finned.isEyeInFluid(FluidTags.WATER) && plain.isEyeInFluid(FluidTags.WATER), "Both have their heads under");
+            helper.assertTrue(PlayerElements.sense(plain) == Elements.Sense.DARK, "It is dark to a body that doesn't swim: " + PlayerElements.sense(plain));
+            helper.assertTrue(PlayerElements.sense(ashore) == Elements.Sense.DARK, "And to a swimmer on dry ground: " + PlayerElements.sense(ashore));
+            helper.assertTrue(PlayerElements.sense(finned) == Elements.Sense.CLEAR, "But not to a swimmer in the water: " + PlayerElements.sense(finned));
+        });
+    }
+
     /** Two deep, with a stone shore along one side: water at x 1 to 3, land from x 4 on, whose top is at y 4. */
     private static void shore(GameTestHelper helper) {
         for (int x = 0; x <= 7; x++) for (int z = 0; z <= 5; z++) for (int y = 2; y <= 6; y++) { // the test's roof is too low to climb out under

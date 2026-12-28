@@ -83,6 +83,9 @@ public final class Elements {
         /** Whether the dark takes nothing from it. */
         public boolean seesInDark() { return born == Dwelling.UNDERGROUND || has(Abilities.NIGHT_EYES) || has(Abilities.GLOW); }
 
+        /** Whether dark water takes nothing from it: whatever swims has eyes for the sea, if not for a cave. */
+        public boolean seesUnderWater() { return born == Dwelling.WATER || has(Abilities.GILLS) || has(Abilities.SWIM); }
+
         /** The same body with its own light put out. Eyes made for the dark still see. */
         public Body snuffed() {
             Set<String> left = new java.util.HashSet<>(abilities);
