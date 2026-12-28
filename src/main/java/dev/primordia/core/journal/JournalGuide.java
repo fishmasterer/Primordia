@@ -430,11 +430,11 @@ public final class JournalGuide {
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
-                    "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
+                    "Use its market keeper, then Open the market. Click a crate, then + to put it in the trade. A crate is 16 of one item. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
                     "Bring goods in your bag or a town vehicle parked near by. You can sell weapons too. Orders shows which ones the city pays far more for. With a trade route open, crates you sell also fill your Trade bar, wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
-                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
+                    "Try this: buy what one city makes, then click it on your cart to see who pays most. The market only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
             new Page("workshops", "Workshops", List.of(
                     "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
                     "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",

@@ -537,10 +537,10 @@ A city asks for a certain weapon every 3 days, and pays six times what its marke
 **Set it up:** You in a friendly city, with three won weapons. One of them fits an order.
 
 - [ ] Use the market keeper with an empty hand. Press Open the market, then click Orders.
-  - **Should happen:** Up to three weapons, with what each pays. The price is green where you have one that fits.
+  - **Should happen:** Up to three weapons on the counter, with what each pays. It is green where you have one that fits.
 - [ ] Click each order.
   - **Should happen:** It says how long it stays open, and whether you have one, can make one, or haven't learned to.
-- [ ] Press the arrow of the green one, then Trade.
+- [ ] Click the green one, press Put it in the trade, then Trade.
   - **Should happen:** You were paid what it said, and the order is gone. The keeper still has as much to spend.
 - [ ] Press Next dawn three times, then open the market again.
   - **Should happen:** There is a new order.
@@ -1239,13 +1239,13 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 
 **Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
-- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
-  - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
-- [ ] Scroll down your own list, click a weapon and press its arrow. Then press Trade.
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, click a crate on your cart, then + a few times.
+  - **Should happen:** The price drops with each crate, and the lines at the bottom say what it is now and after.
+- [ ] Click Weapons, then a weapon, and press Put it in the trade. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
   - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
-- [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
+- [ ] Press Another market and use its keeper. Go back to the first and click a crate of the same good.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.

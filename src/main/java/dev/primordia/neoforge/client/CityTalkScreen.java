@@ -136,6 +136,7 @@ public class CityTalkScreen extends PlaceScreen {
         for (Entity e : minecraft.level.entitiesForRendering())
             if (e != speaker && e instanceof CreatureEntity && (e.position().closerThan(look.you(), 1.4) || e.position().closerThan(look.feet(), 0.8))) out.add(e.getId());
         cast(cast, now, out, eye);
+        CampView.ghost(List.of());
     }
 
     /** A letter is read where the player stands. */
