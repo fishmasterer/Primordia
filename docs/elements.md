@@ -22,7 +22,7 @@ A land body with Gill slits keeps its lungs, so it lives on land and stays under
 | --- | --- | --- | --- | --- | --- |
 | Breath | No gills | Head under water | 30 seconds | It drowns, as in Minecraft | Any swimming part: 2 minutes. Gills, or a sealed body: no clock |
 | Wet | No lungs | Out of water and rain | 30 seconds | Half a heart a second | Slime skin: 2 minutes. Lung sac: no clock. Feet in water put it right in 3 seconds |
-| Dark | No sight in the dark | Light under 4 at the eyes | None | Never hurts | Any light, a Glow Jar in a hand or a glowing body within 8 blocks, night eyes, night vision |
+| Dark | No sight in the dark | Light under 4 at the eyes | None | Never hurts | Any light, a Glow Jar in a hand or a glowing body within 8 blocks, night eyes, night vision. Under water, any swimming part or gills |
 | Glare | Born underground, no lidded eyes | Open sky by day in clear weather | None | Never hurts | Night, rain, a roof, lidded eyes |
 
 In the Dark and in Glare the screen closes in, name plates and the glint before a strike are hidden past 6 blocks (Glare: 12), shots spread half again as wide, and the first blow of a creature that sees where you can't is an ambush. Neither is felt in the Nether, the End or space, which have no sky light and are lit all the same.
@@ -60,6 +60,15 @@ A body that glows (your own, another player's or a creature's) lights what is ro
 ## Moving and shooting under water
 
 A Dash under water is a burst of swimming the way you look. Shots fly on under water, and each block of it counts as two against their reach.
+
+## The sea to a creature's eyes
+
+Past the Tide Pool a creature keeps that stage's water ([tide-pool.md](tide-pool.md)): shafts of sun, a rippling surface, light moving on
+the seabed, and plankton that glows by night. Colour, sight and brightness go by the hour and the depth (`core/tidepool/OpenSea`): whole
+daylight down to 10 blocks, about a third of it at 60, up to 112 blocks of clear water by day at the top and 44 where no light comes. A body
+with fins or gills sees it at once; any other sees 60% as far, dimmer, and still has the Dark at night. The surface is drawn 64 blocks out,
+in 4-block squares past 22. Only in the overworld: other worlds' seas keep their own colours. The client setting `seaView` turns it
+off, `spawnlingSea` on PLAIN leaves only the colours, and a shader pack's water comes first.
 
 ## Fins
 

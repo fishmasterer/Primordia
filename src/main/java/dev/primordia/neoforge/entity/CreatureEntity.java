@@ -3247,10 +3247,11 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
                 && teleportNear(blockPosition(), 0)) return false;
         // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
-        if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
+        boolean thing = source instanceof dev.primordia.neoforge.arena.Arena.FromThing;
+        if (!level().isClientSide && source.getEntity() != null && !thing && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (!level().isClientSide) {
-            if (closedHide.turns(source)) return false;
+            if (!thing && closedHide.turns(source)) return false;
             double sea = dev.primordia.neoforge.wild.FoodChains.lands(this, source.getEntity());
             if (sea <= 0) return false; // one of a ball of fish: the bite found nothing
             amount *= (float) sea;
@@ -3591,6 +3592,17 @@ public class CreatureEntity extends TamableAnimal {
     public double[] tumble(float pt) {
         if (squadMarks() == 0) return null;
         return dev.primordia.core.anim.FightGestures.tumble(getId(), fellAt == 0 ? 1000 : level().getGameTime() - fellAt + pt);
+    }
+
+    /**
+     * Client: one tick of swimming for a body that is only a picture and so never ticks by itself.
+     *
+     * @param moved  how far it came this tick
+     * @param turned how far it turned, in degrees
+     */
+    public void swimsAlong(net.minecraft.world.phys.Vec3 moved, float turned) {
+        CreatureRig r = rig();
+        if (r != null && genome != null) dev.primordia.core.tidepool.PoolLife.swim(animator, r.plan(), genome.spineLength(), moved.x, moved.y, moved.z, turned);
     }
 
     private void clientAnimationTick() {

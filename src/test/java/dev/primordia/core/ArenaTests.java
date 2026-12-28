@@ -203,7 +203,7 @@ public final class ArenaTests {
         for (int each = 1; each <= 2; each++) {
             Gathering g = new Gathering(ArenaLand.GROVE, new Gathering.Apex(null, "Vinefang Stalker", null, 1), you, false, new Gathering.Strength(3, 220, each),
                     List.of(new Gathering.Guest(you, "Ash", null, true, List.of(in)), new Gathering.Guest(new UUID(0, 9), "Tam", null, false, List.of())), List.of(in, out, hurt), List.of(), 4, 12,
-                    new Gathering.Stops("", "", ""));
+                    List.of(), 1, new Gathering.Stops("", "", ""));
             check(g.ready() && g.readied() == 1, "one of the two is ready");
             check(g.swap(in).act() == Gathering.Act.LEAVE_BEHIND, "one who comes can be left behind");
             check((g.swap(out) == null) == (each == 1), "another can come only while there is room, with " + each + " each");

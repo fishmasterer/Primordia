@@ -852,7 +852,10 @@ public final class NestWorkGameTests {
             helper.runAfterDelay(400, () -> {
                 helper.assertTrue(hurt.isDowned(), "Not raised beside an enemy");
                 zombie.discard();
-                helper.succeedWhen(() -> helper.assertFalse(hurt.isDowned(), "Raised once it is gone"));
+                // In 20 seconds without work it may have strolled up onto what a test beside this one built, and there is no time left for the way back.
+                c.getNavigation().stop();
+                c.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 3.5)));
+                helper.succeedWhen(() -> helper.assertFalse(hurt.isDowned(), "Raised once it is gone: " + dev.primordia.neoforge.job.Activities.of(c.getUUID()) + " at " + helper.relativePos(c.blockPosition())));
             });
         });
     }

@@ -37,7 +37,7 @@ final class ElementsShots {
     private ElementsShots() {}
 
     private static final int Y = -60, EACH = 160;
-    private static final String[] SCENES = {"dark", "lure-light", "glare", "drying-out", "gills", "no-gills", "echo", "waits-ashore"};
+    private static final String[] SCENES = {"dark", "lure-light", "glare", "drying-out", "gills", "no-gills", "echo", "waits-ashore", "open-sea-day", "open-sea-night"};
     private static CreatureEntity pet;
 
     static void tick(Minecraft mc, int tick) {
@@ -135,24 +135,36 @@ final class ElementsShots {
                 // Its owner stands on a rock, head just under, and looks up at the shore.
                 if (scene.equals("waits-ashore")) fill(level, x, Y, 0, x, Y + 2, 0, Blocks.STONE);
             }
+            case "open-sea-day", "open-sea-night" -> {
+                level.setDayTime(scene.endsWith("night") ? 18000 : 6000);
+                fill(level, x - 41, Y - 2, -41, x + 41, Y + 19, 41, Blocks.STONE);
+                fill(level, x - 40, Y - 1, -40, x + 40, Y - 1, 40, Blocks.SAND);
+                fill(level, x - 40, Y, -40, x + 40, Y + 19, 40, Blocks.WATER);
+                for (int i = 0; i < 160; i++) {
+                    int px = x - 36 + i * 37 % 73, pz = -36 + i * 53 % 73, tall = 4 + i % 9;
+                    if (Math.abs(px - x) < 3 && Math.abs(pz) < 5) continue;
+                    if (i % 3 > 0) level.setBlock(new BlockPos(px, Y, pz), Blocks.SEAGRASS.defaultBlockState(), 2);
+                    else for (int y = 0; y <= tall; y++) level.setBlock(new BlockPos(px, Y + y, pz), (y == tall ? Blocks.KELP : Blocks.KELP_PLANT).defaultBlockState(), 2);
+                }
+            }
             case "echo" -> fill(level, x - 8, Y, 5, x + 8, Y + 6, 6, Blocks.STONE);
             default -> { }
         }
-        p.teleportTo(level, x + 0.5, scene.equals("waits-ashore") ? Y + 3 : Y + 1, 0.5, Set.of(), 0, scene.equals("waits-ashore") ? -15 : 10);
+        p.teleportTo(level, x + 0.5, scene.equals("waits-ashore") ? Y + 3 : scene.startsWith("open-sea") ? Y + 4 : Y + 1, 0.5, Set.of(), 0, scene.equals("waits-ashore") ? -15 : scene.startsWith("open-sea") ? -8 : 10);
     }
 
     private static void start(ServerPlayer p, String scene, int x) {
         ServerLevel level = p.serverLevel();
         Forms.set(p, Optional.of(switch (scene) {
             case "lure-light" -> body("lure_light");
-            case "gills" -> body("gill_slits", "fin_side");
+            case "gills", "open-sea-day", "open-sea-night" -> body("gill_slits", "fin_side");
             case "echo" -> body("antennae");
             default -> body();
         }));
         PlayerElements.bear(p, scene.equals("glare") ? Dwelling.UNDERGROUND : scene.equals("drying-out") ? Dwelling.WATER : Dwelling.LAND);
         PlayerElements.dry(p, scene.equals("drying-out") ? 0.5 : 0);
         p.setAirSupply(p.getMaxAirSupply());
-        for (int i = 0; i < 3 && !scene.endsWith("gills"); i++) {
+        for (int i = 0; i < 3 && !scene.endsWith("gills") && !scene.startsWith("open-sea"); i++) {
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             c.setGenome(body(i == 1 ? "eyes_slit" : "mouth_fangs"));
             c.moveTo(x - 2.5 + i * 3, scene.equals("waits-ashore") ? Y + 6 : Y, scene.equals("waits-ashore") ? 8 : scene.equals("echo") ? 10 : i == 1 ? 4.5 : 11, 180, 0);

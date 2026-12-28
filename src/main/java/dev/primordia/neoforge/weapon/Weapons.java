@@ -150,11 +150,16 @@ public final class Weapons {
         return out;
     }
 
+    /** Whether a weapon does anything here: in an arena, only one a creature could make. */
+    private static boolean works(net.minecraft.world.level.Level level, Weapon w) {
+        return !dev.primordia.neoforge.arena.ArenaLevel.is(level) || w.design().topTier() <= dev.primordia.core.crown.ArenaBody.WEAPON_TIER;
+    }
+
     /** The weapons on a player's body, whatever is in their hand. */
     public static List<Weapon> worn(ServerPlayer p) {
         if (Stages.isSpawnling(p)) return List.of();
         List<Weapon> all = book(p.server, p.getUUID()).wornBy(p.getUUID());
-        return all.isEmpty() ? all : all.stream().filter(w -> fits(Forms.genome(p), w.family())).toList();
+        return all.isEmpty() ? all : all.stream().filter(w -> fits(Forms.genome(p), w.family()) && works(p.level(), w)).toList();
     }
 
     /** The one among them for a way of attacking. */
@@ -166,10 +171,10 @@ public final class Weapons {
     /** The weapon on a creature: one of its own player's, and only while it is theirs alone. {@link CreatureEntity#weapon} remembers it. */
     static Optional<Weapon> worn(CreatureEntity c) {
         CreatureEntity.StandsFor of = c.standsFor().orElse(null);
-        if (of != null) return c.getServer() == null ? Optional.empty() : book(c.getServer(), of.owner()).wornBy(of.id()).stream().filter(w -> fits(c.genome(), w.family())).findFirst();
+        if (of != null) return c.getServer() == null ? Optional.empty() : book(c.getServer(), of.owner()).wornBy(of.id()).stream().filter(w -> fits(c.genome(), w.family()) && works(c.level(), w)).findFirst();
         UUID owner = c.getOwnerUUID();
         if (owner == null || !c.ownCompanion() || c.getServer() == null) return Optional.empty();
-        return book(c.getServer(), owner).wornBy(c.getUUID()).stream().filter(w -> fits(c.genome(), w.family())).findFirst();
+        return book(c.getServer(), owner).wornBy(c.getUUID()).stream().filter(w -> fits(c.genome(), w.family()) && works(c.level(), w)).findFirst();
     }
 
     /**
