@@ -670,7 +670,7 @@ public final class JournalGuide {
                     "Try this: build a Barracks, recruit a citizen, then place a Guard Post. To take troops out into the world, see Your party.")),
             new Page("heroes", "Heroes", List.of(
                     "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
-                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the governor, choose Recruits and press Playhouse to see who waits there for hire.",
+                    "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, the tavern keeper at the Playhouse knows who is for hire.",
                     "Leading, Scouting and the way they fight grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Providing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
                     "At 50, 100, 150, 200 and 250 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",

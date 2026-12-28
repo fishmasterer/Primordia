@@ -11,6 +11,7 @@ Use somebody at work or a door guard with anything in hand, and a citizen in the
 | Stall-holder, smith, farmer, mason | Opens the city's market, with the keeper's prices, stock and purse |
 | Smith | Also which weapons the city has ordered, and what they pay |
 | Soldier, door guard | The city's recruits, as at the governor |
+| Tavern keeper | Heroes, soldiers for hire, a buyer for captives and a rumour (below) |
 | Porter | Takes a crate for the town's trade route |
 | Shrine keeper | Takes a candle, one a day from each town: whoever lit it heals for 60 seconds, and the city thinks 2 better of the town |
 | Citizen | Says something about the city at once. May ask to come home with you (`docs/city-sheet.md`) |
@@ -32,6 +33,22 @@ The captain is the city's first soldier at work and the priest its first shrine 
 
 **Not as in Bannerlord:** its notables also own workshops and caravans, hold power over each other, and can be sent a companion to do their job. A failed
 job costs relation there.
+
+## The tavern
+
+Every town and city has a Playhouse with a tavern in it (`core/civ/CityTavern`): a counter by the door, tables across the aisle and the stage before them. Its keeper is there day
+and night. Rules: `core/civ/rival/TavernRules`; the keeper's buttons: `neoforge/civ/rival/CityTavernDesk`.
+
+- **Where it stands.** In the first ward of houses, else of houses with a garden, shops or gardens. `CityPlanning` puts it up like a ward its holder has planned, once the city
+  stands and is loaded, so cities already in a world get theirs too. It stays in that ward unless the holder puts something else there, and a Playhouse the holder builds takes its place.
+  It counts for nothing in what a city earns or how its people feel. A village has none, nor a castle.
+- **Somebody for hire** (`docs/heroes.md`), the same one as on the Recruits screen.
+- **Soldiers for hire**: a band of 6, 9 or 12 of another city's people, all of one kind and of rank II to IV. Another comes every 3 days, and each town can hire each band once. They
+  cost three times what recruits do, as in Bannerlord, whatever the city thinks of the town as long as it isn't hostile. Their wage is a troop's usual one, where Bannerlord's is half as much again.
+- **Captives** are bought as the governor buys them (`docs/captives.md`).
+- **What's new?** tells which of the cities the town has met pays best today for what this one makes.
+
+**Not as in Bannerlord:** there are no board games, and nobody else sits here to talk to than the city's own people.
 
 ## The rest
 

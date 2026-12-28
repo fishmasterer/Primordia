@@ -16,7 +16,7 @@ they chose. None of the numbers is playtested.
 - **From the pack.** The Creatures page of a Nest says of each of the pack whether they come to a battlefield, with Make a hero (or Hero page) beside them, for a player who has a town.
 - **Kin** hatched at the player's Totem can be raised for nothing: People at the Hall, pick them, Hero. They stay in the town, as a companion does (`TribeMember.Kind`).
   Those who came to the town by themselves can't.
-- **For hire.** In every city that is no village somebody of another people waits at the Playhouse for a week (Recruits, Playhouse), the
+- **For hire.** In every city that is no village somebody of another people waits at the Playhouse for a week (its tavern keeper, or Recruits, Playhouse), the
   same for every player, with one skill at 20 to 35 and one at 10 to 20. Hiring costs 200 and 5 for each level of the two, and 20 a day
   after that, both times `army_cost` in `civ_tuning.json` (1) and from the town's fund. The record keeps the 20. Without pay for 3 dawns they leave, which is no death: they are a hero no more at
   once, so their place and their pay are free. One who is parked in land that isn't loaded is an ordinary companion there from then on,

@@ -444,6 +444,7 @@ public final class CityLooks {
      */
     private static void change(ServerLevel level, RivalCity c, List<CityDress.Change> work) {
         List<BlockPos> set = new ArrayList<>();
+        boolean sea = c.dwelling() == dev.primordia.core.dwell.Dwelling.WATER; // no pockets of air down there
         int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
         for (CityDress.Change ch : work) {
             BlockPos at = new BlockPos(c.x() + ch.x(), c.y() + ch.y(), c.z() + ch.z());
@@ -453,7 +454,7 @@ public final class CityLooks {
             boolean theirs = ch.was() != null && TownWall.sameButColour(TownWall.id(ch.was()), id);
             if (!theirs && !have.isAir() && !have.canBeReplaced() || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) continue;
             Optional<BlockState> to = ch.now() == null || TownWall.isAir(ch.now()) ? Optional.of(Blocks.AIR.defaultBlockState()) : Building.stateOf(ch.now());
-            if (to.isPresent() && level.setBlock(at, to.get(), quiet)) set.add(at);
+            if (to.isPresent() && level.setBlock(at, sea ? LowCityWorld.wet(level, at, to.get()) : to.get(), quiet)) set.add(at);
         }
         for (BlockPos at : set) {
             join(level, at, quiet);

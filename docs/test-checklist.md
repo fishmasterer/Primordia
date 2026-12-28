@@ -1299,6 +1299,21 @@ Everybody in a rival city can be talked to, and those at work do something for y
 - [ ] Take a candle to a shrine keeper and press Light a candle.
   - **Should happen:** One candle is gone and you heal. It works once a day.
 
+### A city's tavern
+
+Every town and city has a Playhouse with a tavern in it, to hire people and sell captives.
+
+**Set it up:** You at the bell of a big city, with money in your town's fund. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way, and go to the tavern keeper.
+  - **Should happen:** The Playhouse stands there. The keeper is behind the counter, also at night.
+- [ ] Press What's new?
+  - **Should happen:** You hear which city pays best for what this one makes.
+- [ ] Hire the soldiers.
+  - **Should happen:** They are in your party at once and your town's fund has paid.
+- [ ] Press Meet, and look at who it is.
+  - **Should happen:** Somebody with two skills, a price and a wage.
+
 ### Cities below
 
 One city in the caves and one on the sea floor, for you to visit and trade with.
