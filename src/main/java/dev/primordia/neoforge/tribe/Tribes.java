@@ -210,7 +210,7 @@ public final class Tribes {
             case OTHER_WORLD -> "A Totem can only stand on your home planet, in the Overworld.";
             case HAS_TRIBE -> "You already lead a tribe.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
-            case SEABED -> "You and all your kin must breathe under water to live here. Add Gill slits at your Nest, or raise your Totem on land or in a cave.";
+            case SEABED -> "You and all your kin must breathe under water to live here. Add Gill slits at your Nest, be born to the sea, or raise your Totem on land or in a cave.";
             case NEAR_CITY -> "A village is too close. Settle at least " + fromCity + " blocks from it, so your tribe has room to become a town.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";

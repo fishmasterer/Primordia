@@ -1218,6 +1218,7 @@ public final class RivalCityWorld {
         List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
+        Map<Integer, dev.primordia.core.civ.rival.Voice.Role> seats = dev.primordia.core.civ.rival.VoiceJobs.seats(jobs(level.getServer(), c, stands).stream().map(Map.Entry::getValue).toList());
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(level.getServer(), c.id()));
@@ -1257,7 +1258,9 @@ public final class RivalCityWorld {
                         if (walking) level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
                         e = spawn(level, c, role, walking ? door : at);
                         if (e == null) continue;
-                        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+                        dev.primordia.core.civ.rival.Voice.Role voice = seats.get(n - 1);
+                        e.setCustomName(voice == null ? net.minecraft.network.chat.Component.literal(job.get().name() + " of " + c.name()).withStyle(ChatFormatting.GRAY)
+                                : net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, voice)).withStyle(ChatFormatting.YELLOW));
                     }
                     // Work starts once the walk is done; one that couldn't find its way in is simply there by then.
                     if (!walking && e.position().distanceTo(Vec3.atBottomCenterOf(at)) > 8) {
@@ -1377,7 +1380,7 @@ public final class RivalCityWorld {
                 title(level.getServer(), c, e);
                 dressChief(e, Civilizations.colour(level.getServer(), c));
             }
-            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
+            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER)).withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);

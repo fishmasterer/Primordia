@@ -647,13 +647,21 @@ public final class CityTalk {
             Workshops.way(p, c, t).ifPresent(acts::add);
             PlayerCaravans.way(p, c, t).ifPresent(acts::add);
             if (first != null) said = first;
+            if (atStall(speaker)) CityVoices.page(p, c, t, dev.primordia.core.civ.rival.Voice.Role.KEEPER, notes, acts);
+            CityVoices.letters(p, c, t, acts);
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), said, notes, acts, relation(p, c), feeling(p, c)));
+        folk(p, c, speaker, keeperName(speaker, c), said, notes, acts, atStall(speaker) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty());
+    }
+
+    /** Whether this is the city's own market keeper, and not one at its door. */
+    private static boolean atStall(Entity speaker) {
+        return RivalCityWorld.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE));
     }
 
     private static Component keeperName(Entity speaker, RivalCity c) {
-        return Doors.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaker.getDisplayName() : Component.literal(c.name() + " market keeper");
+        return Doors.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaker.getDisplayName()
+                : CityVoices.title(speaker.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER);
     }
 
     /** The keeper's screen while it hears an offer for the city: the prices the town may name, and a way back. */
@@ -673,7 +681,7 @@ public final class CityTalk {
             acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + Money.number(n) + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
         }
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"),
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c),
                 Component.literal("So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?"), notes, acts, relation(p, c), feeling(p, c)));
     }
 
@@ -764,6 +772,10 @@ public final class CityTalk {
             chiefAct(p, c, town.get(), e, action);
             return;
         }
+        if (action.startsWith("voice:")) {
+            keeper(p, c, e, CityVoices.act(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action).orElse(null));
+            return;
+        }
         boolean open = TradeRoutes.isOpen(p.server, c.id(), town.get().id());
         switch (action) {
             case ROUTE -> { if (!open) TradeRoutes.open(p, c.id()); }
@@ -807,9 +819,13 @@ public final class CityTalk {
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
     }
 
-    /** One of the city's ordinary people ({@link CityFolk}). */
-    static void folk(ServerPlayer p, RivalCity c, Entity speaker, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> acts) {
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), title, said, notes, acts, relation(p, c), feeling(p, c)));
+    /** One of the city's people ({@link CityFolk}). One who speaks for it ({@link CityVoices}) shows what they think themselves. */
+    static void folk(ServerPlayer p, RivalCity c, Entity speaker, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> acts, Optional<dev.primordia.core.civ.rival.Voice.Role> voice) {
+        Optional<Town> town = voice.isEmpty() ? Optional.empty() : RivalCities.townOf(p.server, p.getUUID());
+        List<String> feeling = new ArrayList<>(feeling(p, c));
+        int lean = town.map(t -> CityVoices.lean(p.server, c.id(), t.id(), voice.get())).orElse(0);
+        if (lean != 0) feeling.add(0, Notify.text("civ.voices.lean", CityVoices.name(p.server, c, voice.get()), (lean > 0 ? "+" : "") + lean).getString());
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), title, said, notes, acts, town.map(t -> CityVoices.opinion(p.server, c, t, voice.get())).orElse(relation(p, c)), feeling));
     }
 
     private static void send(ServerPlayer p, CityTalkPayload talk) {

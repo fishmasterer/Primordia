@@ -273,6 +273,7 @@ public final class CityAsks {
         if (!m.active() || !swap(server, t.id(), m, m.ended(State.DONE))) return;
         String city = cityName(server, m.giver().toString());
         String by = who.isEmpty() ? t.name() : who;
+        CityVoices.lean(server, m.giver(), t.id(), dev.primordia.core.civ.rival.Voice.Role.CHIEF, CityMissions.now().whole("voice_lean"));
         if (Dealings.standing(server, m.giver(), t.id()).holds()) {
             int got = RivalCities.addLoyalty(server, m.giver(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST, false);
             tell(server, t, "done_held", by, city, got);

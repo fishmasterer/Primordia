@@ -1805,6 +1805,7 @@ public final class CivTests {
         check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
                 .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        voiceJobs();
         check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
                 && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
         check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
@@ -2853,6 +2854,11 @@ public final class CivTests {
         for (int k = 0; k < 3; k++) for (int i = 0; i < 400; i++) if (LordSiegeRules.assault(many[k], 1, 20, 1, all, new java.util.Random(i * 31L + k)).taken()) won[k]++;
         check("equals hardly ever take a city, and four times as many nearly always: " + java.util.Arrays.toString(won), won[0] < 40 && won[1] > won[0] && won[2] > 320);
         var none = LordSiegeRules.assault(10, 1, 0, 1, all, new java.util.Random(1));
+        var bare = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0));
+        var built = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, true, 1, 1, 2));
+        var plain = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.OPEN);
+        check("walls make it dear to send troops in, and engines cheaper: " + bare + ", " + built + ", " + plain, bare.wins() < built.wins() && bare.fall() > built.fall() && built.fall() > plain.fall() && plain.outlook() == 4);
+        check("the same sides look the same", bare.equals(LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0))) && LordSiegeRules.forecast(20, 1, 20, 1, all).outlook() <= 1);
         check("nobody falls for an empty one", none.taken() && none.attackers() == 0 && none.defenders() == 0);
         check("their own kind is spared", LordSiegeRules.spoils(true, -2, 0.99) == HeldRules.Spoils.MERCY);
         check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
@@ -4817,5 +4823,27 @@ public final class CivTests {
                 all &= back.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(back.get()[0], back.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.INSIDE;
             }
         check("siege lock: from every way in or out, nobody ends past the wall", all);
+    }
+
+    /** What a city's market keeper, captain and priest ask of a town, and who of its workers they are. */
+    private static void voiceJobs() {
+        var roles = dev.primordia.core.civ.rival.Voice.Role.values();
+        java.util.Set<dev.primordia.core.civ.rival.VoiceJobs.Kind> seen = new java.util.HashSet<>();
+        for (int n = 0; n < 300; n++) {
+            java.util.UUID city = new java.util.UUID(7, n * 7919L);
+            for (var r : roles) {
+                var job = dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), true);
+                check("only a governor has no job of this kind", job.isPresent() == (r != dev.primordia.core.civ.rival.Voice.Role.CHIEF));
+                check("and it is the same whenever it is asked", job.equals(dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), true)));
+                job.ifPresent(j -> seen.add(j.kind()));
+                check("with nowhere to go nobody sends a message", dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), false).filter(j -> j.kind() == dev.primordia.core.civ.rival.VoiceJobs.Kind.WORD).isEmpty());
+            }
+        }
+        check("both kinds of job come up", seen.size() == 2);
+        var seats = dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Smith", "Shrine keeper", "Soldier", "Soldier"));
+        check("the first soldier is captain and the shrine keeper priest", seats.equals(java.util.Map.of(2, dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, 1, dev.primordia.core.civ.rival.Voice.Role.SPEAKER)));
+        check("where there are none, others are", dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Farmer", "Mason")).size() == 2
+                && dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Shrine keeper")).equals(java.util.Map.of(0, dev.primordia.core.civ.rival.Voice.Role.SPEAKER)) && dev.primordia.core.civ.rival.VoiceJobs.seats(List.of()).isEmpty());
+        check("a lean has an end", dev.primordia.core.civ.rival.VoiceJobs.leaned(55, 10) == dev.primordia.core.civ.rival.VoiceJobs.MOST_LEAN);
     }
 }
