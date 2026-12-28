@@ -157,14 +157,14 @@ public final class SkillScreen extends Screen {
     // ---- talents -----------------------------------------------------------------------------------------------------
 
     /** Whether a skill has talents for this person at all. */
-    private boolean has(Skill s) { return (!you() || TalentRules.mayHave(s)) && Talent.LEVELS.stream().anyMatch(at -> !Talent.offers(s, at).isEmpty()); }
+    private boolean has(Skill s) { return Talent.LEVELS.stream().anyMatch(at -> !Talent.offers(s, at).isEmpty()); }
 
     /** Whether a level of a skill has a talent waiting to be chosen. */
-    private boolean waits(Skill s, int at) { return has(s) && sheet().level(s) >= at && !Talent.offers(s, at).isEmpty() && Talent.offers(s, at).stream().noneMatch(sheet().talents()::contains); }
+    private boolean waits(Skill s, int at) { return has(s) && sheet().level(s) >= at && !Talent.offers(s, at).isEmpty() && !took(s, at); }
 
     private boolean waits(Skill s) { return Talent.LEVELS.stream().anyMatch(at -> waits(s, at)); }
 
-    private boolean took(Skill s, int at) { return has(s) && Talent.offers(s, at).stream().anyMatch(sheet().talents()::contains); }
+    private boolean took(Skill s, int at) { return TalentRules.chosen(s, at, !you(), sheet().talents()); }
 
     /** What the talents view tells about at first: what waits, else what was chosen last, else what comes first. */
     private Talent first() {
@@ -743,7 +743,7 @@ public final class SkillScreen extends Screen {
             case EVADING -> of(1 - SkillRules.evade(level));
             case CARVING -> new String[0];
             case SCOUTING -> new String[]{String.valueOf((int) ScoutRules.further(level)), String.valueOf((int) ScoutRules.reach(level))};
-            case TACTICS -> of(SkillRules.unseen(level));
+            case TACTICS -> of(SkillRules.blow(level), SkillRules.unseen(level));
             case LOOTING -> of(SkillRules.loot(level));
             case BEFRIENDING -> of(SkillRules.standing(level));
             case LEADING -> new String[]{String.valueOf((int) HeroRules.points(x -> x == s ? level : 0, Boon.MORALE)), String.valueOf((int) HeroRules.points(x -> x == s ? level : 0, Boon.TROOPS))};
@@ -757,7 +757,7 @@ public final class SkillScreen extends Screen {
     private static String[] of(double... shares) { return Arrays.stream(shares).mapToObj(SkillScreen::percent).toArray(String[]::new); }
 
     /** A share in hundredths, with one more place where there is something in it. */
-    private static String percent(double share) {
+    static String percent(double share) {
         double p = Math.round(share * 1000) / 10.0;
         return (p == Math.rint(p) ? String.valueOf((int) p) : String.format(Locale.ROOT, "%.1f", p)) + "%";
     }

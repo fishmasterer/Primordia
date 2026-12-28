@@ -44,7 +44,7 @@ final class Blockade {
         Sieges.Data.get(server).setDirty();
         if (manned) bombard(server, level, s, c, t);
         if (Breaches.open(server, level, s, Sieges.Geo.of(server, c))) {
-            PartySkills.teach(server, t.leader(), Skill.BUILDING, SkillRules.BREACHED);
+            PartySkills.together(server, t.leader(), Skill.BUILDING, SkillRules.BREACHED);
             Sieges.tell(server, t, Notify.text("civ.siege.walls_down", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
         }
         // A camp has the time to set itself up that an assault on foot takes. From then on the city looks at it six times a day, and at once when its friends fight there.

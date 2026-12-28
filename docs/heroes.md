@@ -27,7 +27,7 @@ they chose. None of the numbers is playtested.
 
 ## Skills
 
-Six, 0 to 300, on a sheet like a player's ([skills](skills.md)), and each grows only by doing it. They have levels, attributes
+Ten, 0 to 300, all but Running, Evading and Carving, which only help whoever has them; they are on a sheet like a player's ([skills](skills.md)), and each grows only by doing it. They have levels, attributes
 and focus by the same sums as a player, and place their points themselves unless their player does. A steady day teaches 2,400 experience, and no day more than 3,000 in one skill.
 
 | Skill | Grows by | At 300 it gives |
@@ -38,13 +38,19 @@ and focus by the same sums as a player, and place their points themselves unless
 | Providing | Governing a place, or leading a crew or the garrison of the town | 2 loyalty a day and 15% more income in the place they govern |
 | Healing | Being a town's Healer, and hurt troops in the party at dawn | 1% more of the hurt mend each dawn a point, and heroes recover 0.5% faster |
 | Scouting | The way they walk with the player | The party sees 144 blocks further ([scouting](scouting.md)) |
+| Tactics | Every fight of the party they are in | 9% harder blows of its troops, and 30% better in a fight nobody sees |
+| Looting | Loot and captives of the party they are in | 75% more after a won fight |
+| Befriending | What pleases others with them beside the player | 150% more standing |
+| Building | Buildings and siege works finished with them beside the player | 75% faster building in the town, 30% faster siege camps |
 
-At 50, 100, 150, 200 and 250 a skill offers two talents, and at 300 a last one ([skills](skills.md), "Talents"; the way they fight and Scouting only at 150 and 250 so far), of which one can be had, for good.
+A hero who only rides along learns half of what the deed teaches in these four, and one who leads the party all of it.
+
+At 50, 100, 150, 200 and 250 a skill offers two talents, and at 300 a last one ([skills](skills.md), "Talents"), of which one can be had, for good.
 
 ## Limits
 
 - **Only the best with the party counts** for each thing, the player among them, never the sum. With the party means within 64 blocks and on their feet.
-- Their own damage: at most 60% more, and 20% against another player's side unless the server's war between players is on.
+- Their own damage: at most 73% more from points and talents, and 20% against another player's side unless the server's war between players is on.
 - Recruits: at most 25% off. Pace: at most 15% more. A party never has more than 170 troops, whatever adds to it.
 - What Providing gives counts only for the place that hero governs.
 - A talent that spares troops counts only in the fights that hero is in.

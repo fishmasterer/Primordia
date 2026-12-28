@@ -1067,6 +1067,8 @@ public final class SaveFormats {
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
     public static final Migrations<CompoundTag> SKILLS = Versioned.nbt("skills")
             .step(0, Versioned.introduced())
+            // v2 (talents): what somebody chose. An older world has none, so the step changes nothing: it warns an older release before it drops them.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */

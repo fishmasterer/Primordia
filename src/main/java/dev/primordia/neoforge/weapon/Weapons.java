@@ -1,20 +1,21 @@
 package dev.primordia.neoforge.weapon;
 
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Material;
-import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Way;
+import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
-import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -26,6 +27,7 @@ import dev.primordia.neoforge.network.WeaponActPayload;
 import dev.primordia.neoforge.network.WeaponBookPayload;
 import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -130,7 +132,7 @@ public final class Weapons {
         WeaponBook b = book(p.server, p.getUUID());
         double hand = hand(p.server, p.getUUID());
         if (b.stamina() >= CarvingRules.maxStamina(hand) || !NestBlock.nestNear(p.level(), p.blockPosition())) return;
-        change(p.server, p.getUUID(), x -> x.rested(REST_EVERY, hand), "", null);
+        change(p.server, p.getUUID(), x -> x.rested(Math.round(REST_EVERY * (1 + Talents.own(p, Boon.STAMINA))), hand), "", null);
     }
 
     // ---- who wears what -------------------------------------------------------------------------------------
@@ -233,7 +235,7 @@ public final class Weapons {
             take(p, Items.CHARCOAL, CarvingRules.CHARCOAL);
         }
         UUID id = UUID.randomUUID();
-        learn(p.server, p.getUUID(), p, book(p.server, p.getUUID()).make(id, d, p.getGameProfile().getName(), openTier(p), hand(p.server, p.getUUID()), java.util.random.RandomGenerator.of("L64X128MixRandom")),
+        learn(p.server, p.getUUID(), p, book(p.server, p.getUUID()).make(id, d, p.getGameProfile().getName(), openTier(p), hand(p.server, p.getUUID()) + Talents.own(p, Boon.CRAFT), Talents.own(p, Boon.PIECES), java.util.random.RandomGenerator.of("L64X128MixRandom")),
                 b -> b.keep(d), "made", id);
         return "";
     }
@@ -244,8 +246,9 @@ public final class Weapons {
         String bar = bar(book(p.server, p.getUUID()).canSalvage(weapon));
         if (!bar.isEmpty()) return bar;
         Weapon w = book(p.server, p.getUUID()).weapon(weapon).orElseThrow();
-        learn(p.server, p.getUUID(), p, book(p.server, p.getUUID()).salvage(weapon, openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), b -> b, "salvaged", weapon);
+        learn(p.server, p.getUUID(), p, book(p.server, p.getUUID()).salvage(weapon, openTier(p), Talents.own(p, Boon.PIECES), java.util.random.RandomGenerator.of("L64X128MixRandom")), b -> b, "salvaged", weapon);
         CarvingRules.remains(w.design()).forEach((m, n) -> p.getInventory().placeItemBackInInventory(new ItemStack(item(m), n)));
+        if (p.getRandom().nextDouble() < Talents.own(p, Boon.SALVAGE)) p.getInventory().placeItemBackInInventory(new ItemStack(item(Material.of(w.design().topTier()))));
         return "";
     }
 

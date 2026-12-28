@@ -15,6 +15,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.Ransoms;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.AfterBattlePayload;
@@ -145,7 +146,8 @@ public final class AfterBattle {
         }
         var town = TownSavedData.get(server).get(now.town());
         var n = new AfterBattlePayload.Numbers(fell, money, caught.room(), had.captives().size(), CaptiveRules.party(now.roster().size()), carried, had.mouths(), now.food(),
-                town.map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8), caught.isEmpty() ? 0x8A8274 : caught.who().getFirst().force().colour());
+                town.map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8), caught.isEmpty() ? 0x8A8274 : caught.who().getFirst().force().colour(),
+                now.leader().kind() == Party.Leader.Kind.PLAYER && server.getPlayerList().getPlayer(now.leader().id()) instanceof ServerPlayer p ? Ransoms.more(p) : 0);
         return new AfterBattlePayload(town.map(t -> t.name()).orElse(""), lines, n, foes, caught.held(), spoils, List.copyOf(bodies.values()));
     }
 

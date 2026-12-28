@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.client.editor;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.companion.FireRule;
@@ -12,13 +12,15 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.TalentRules;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
-import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Kind;
 import dev.primordia.core.weapon.Piece.Slot;
+import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.ShooterStats;
 import dev.primordia.core.weapon.Weapon;
@@ -607,7 +609,7 @@ public final class ShapeScreen extends Screen {
     // ---- the steps ------------------------------------------------------------------------------------------
 
     private void makeSheet(GuiGraphics g) {
-        double[] odds = Quality.odds(CarvingRules.hand(ClientSkills.sheet().value(Skill.CARVING)), design);
+        double[] odds = Quality.odds(CarvingRules.hand(ClientSkills.sheet().value(Skill.CARVING)) + TalentRules.gives(ClientSkills.sheet().talents(), Boon.CRAFT), design);
         int best = 0;
         for (int i = 1; i < odds.length; i++) if (odds[i] > odds[best]) best = i;
         int x = EDGE + 2, w = Math.min(300, width - 82 - 3 * EDGE - 6), y = bandY + 3;
@@ -678,7 +680,7 @@ public final class ShapeScreen extends Screen {
                 CarvingRules.remains(w.design()).forEach((m, n) -> gets.add(n + " " + tr("item." + m.name().toLowerCase(Locale.ROOT))));
                 lines.add(tr("remains", String.join(", ", gets)));
             }
-            lines.add(tr("points", (int) Math.floor(CarvingRules.pointsFromSalvage(w))));
+            lines.add(tr("points", (int) Math.floor(CarvingRules.pointsFromSalvage(w) * (1 + TalentRules.gives(ClientSkills.sheet().talents(), Boon.PIECES)))));
         }
         int ly = y + 60;
         for (String l : lines) for (var part : font.split(Component.literal(l), s[2] - 28)) {
