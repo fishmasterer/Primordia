@@ -52,7 +52,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Windows | cockpits, cabins and pens, in walls with nothing beside them | look out, from the floor up, so that every body can |
 | Lamps | with an empty hand, sets the light of the whole room: warm, white, low, or the room's own | |
 | Reactor Core | | look at |
-| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the bench opens a crafting grid, the stove cooks and a bunk says how comfortable the ship is |
+| Ship's Nest, Bunk, Larder, Stove, Fitter's Bench | the rooms to live aboard, below | see what the room does; the Fitter's Bench opens a crafting grid, the stove cooks and a bunk says how comfortable the ship is |
 
 The walls have a dark skirting and cornice, the ceilings are dark, and the deck differs by the kind of room: cockpit, cabin and pen,
 hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the textures and models. Ships from before this get the new
@@ -167,8 +167,8 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
 | Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. While the ship is the one its owner has out and isn't crippled, its owner's fainted creatures get well in half the time, wherever they recover; a Healer at the Nest adds nothing to that (`Recovery.speed`). Its screen shows the health of everyone aboard and the rule |
 | Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen is a plan of the ship: a system without power is red, and named, and the hull is beside it. It makes no energy and adds no reach |
-| Lab | 1 | rank 4 | Study Bench | surveys a player makes while this is their ship (riding it, inside it, or within 64 blocks) pay 25% more DNA, rounded down and paid with the first, so never twice (`SurveyRules.labMore`). Its screen shows which species of the world outside you have surveyed and how many are left. The bench tells, for each creature aboard, how the survey of its world stands. It never surveys for you |
-| Chart room | 1 | rank 4 | Chart Table | anyone aboard opens the galaxy map at the table to read, with the empires and the town's hunts; only the pilot, at the helm, sets a course |
+| Lab | 1 | rank 4 | Study Bench | surveys a player makes while this is their ship (riding it, inside it, or within 64 blocks) pay 25% more DNA, rounded down and paid with the first, so never twice (`SurveyRules.labMore`). Its screen shows which species of the world outside you have surveyed and how many are left. At the bench you study the creatures aboard ("The Lab's bench", below). It never surveys for you |
+| Chart room | 1 | rank 4 | Chart Table | anyone aboard reads at the table where there is work and what a post paid when they were last there ("The Chart table", below), and from there the galaxy map; only the pilot, at the helm, sets a course |
 
 Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
 Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
@@ -204,6 +204,31 @@ fast on the next landing. Nothing is carried, so there is never a meal to stock 
   makes what is eaten last for two landings. The **Stock Pot** (copper and Emberpepper) halves what a meal takes from the hold, rounded up. Models and
   data by `tools/art/make_addons.py`.
 - The dishes are models, made by `tools/art/make_meals.py`.
+
+### The Chart table
+
+"Where to next?" (`ChartTableScreen`): the room's lamps go down and the galaxy hangs over the table, with every place that has something for the reader over it.
+
+- A place is there for a job of the towns of everyone aboard (`Ledgers.slate`), and for the prices the reader saw there. A player's prices are written down
+  only by being there: using a Trade Post or its envoy, or visiting a colony (`Ledger`, `Ledgers`, saved with the voyage). A call from afar writes nothing, and the
+  screen always says how long ago it was. Jobs come first, then the prices seen last, 16 places at most.
+- The one picked is large at the right, up to three more hang behind it, and the ship flies from where it is to the one picked. A planet looks as it does in its
+  sky once the reader's team has charted its star, and is grey before. A crate beside a world means there is something to carry or to buy. The creatures a survey is
+  after stand on their world, those not surveyed yet only as shadows.
+- Click a world or its name, scroll or use the arrow keys; pressing the picked one again shows its next job. "Show on the map" opens the galaxy map there.
+
+### The Lab's bench
+
+"Study a creature" (`StudyScreen`, `Labs`): the creatures lifted aboard stand in the dark room, three at a time and one of each species, with a light round the one
+picked. Over the bench hangs the world it is from, and under that everything that lives there: shadows are species neither surveyed nor aboard.
+
+- A study takes 30 seconds within 3 blocks of the bench, with the screen open or closed. Walking off stops it, and so does setting the creature down. It opens the
+  "likes" and "hates" of the species' Journal page, as befriending one does. It pays no DNA and surveys nothing.
+- Only wild creatures of other planets can be studied. A tamed one, or one from home, is shown and says why not.
+
+Both screens stand on `LitScreen`: the room is seen from before the piece (`ChartShots.look`), nearer and with everything smaller in a small room, and what hangs there
+is drawn after the room and over it, so no wall cuts it off. Creatures in the Lab stand in the room itself. The light is drawn with the galaxy map's own pens
+(`ChartGlow`, `MapBodies`). A player who is hurt is back in their own eyes at once.
 
 ### Add-ons
 

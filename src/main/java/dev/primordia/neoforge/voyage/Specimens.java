@@ -406,6 +406,11 @@ public final class Specimens {
 
     // ---- for tests --------------------------------------------------------------------------------------------
 
+    /** Puts a creature aboard as if it had been lifted on a planet. */
+    public static void forTestsStow(ShipEntity ship, Entity e, String from) {
+        stow(ship, e, 1, from);
+    }
+
     public static boolean forTestsTake(ServerPlayer p, ShipEntity ship, Entity e) {
         return mayLift(p, ship, e) && take(p, ship, e);
     }

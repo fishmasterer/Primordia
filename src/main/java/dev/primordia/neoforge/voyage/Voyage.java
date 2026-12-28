@@ -289,6 +289,10 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kitchen(msg)));
         r.playToServer(VoyagePayloads.CookMeal.TYPE, VoyagePayloads.CookMeal.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Galleys.cook(p, msg.meal()); }));
+        r.playToClient(VoyagePayloads.Study.TYPE, VoyagePayloads.Study.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.study(msg)));
+        r.playToServer(VoyagePayloads.StudyIt.TYPE, VoyagePayloads.StudyIt.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Labs.begin(p, msg.species()); }));
         r.playToServer(VoyagePayloads.MateAct.TYPE, VoyagePayloads.MateAct.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Berths.act(p, msg); }));
         r.playToClient(VoyagePayloads.Dock.TYPE, VoyagePayloads.Dock.STREAM_CODEC,
@@ -1142,6 +1146,9 @@ public final class Voyage {
         /** What came back from a locker its player could no longer open, waiting for them to be online (Lockers.handBack). */
         final Map<UUID, java.util.List<ItemStack>> returns = new LinkedHashMap<>();
 
+        /** Each player's Ledger (Ledgers): what posts and colonies held when they were last there. */
+        final Map<UUID, dev.primordia.core.voyage.Ledger> ledgers = new LinkedHashMap<>();
+
         /** What waits for a player whose locker was taken back while they were away. */
         public java.util.List<ItemStack> returns(UUID who) {
             return returns.getOrDefault(who, new java.util.ArrayList<>());
@@ -1694,6 +1701,14 @@ public final class Voyage {
                 back.add(e);
             });
             tag.put("Returns", back);
+            ListTag led = new ListTag();
+            ledgers.forEach((who, l) -> {
+                if (l.lines().isEmpty()) return;
+                CompoundTag e = Ledgers.write(l);
+                e.putUUID("Who", who);
+                led.add(e);
+            });
+            tag.put("Ledger", led);
             tag.put("Kiln", kiln.write());
             tag.put("Relics", relics.write());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VOYAGE);
@@ -1772,6 +1787,10 @@ public final class Voyage {
                 java.util.List<ItemStack> items = new java.util.ArrayList<>();
                 for (Tag x : e.getList("Items", Tag.TAG_COMPOUND)) ItemStack.parse(reg, x).ifPresent(items::add);
                 if (!items.isEmpty()) d.returns.put(e.getUUID("Who"), items);
+            }
+            for (Tag t : tag.getList("Ledger", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                if (e.hasUUID("Who")) d.ledgers.put(e.getUUID("Who"), Ledgers.read(e));
             }
             d.lastPlot = Math.max(tag.getInt("LastPlot"), d.plots.isEmpty() ? 0 : ((java.util.TreeMap<Integer, Interiors.Plot>) d.plots).lastKey());
             CompoundTag known = tag.getCompound("Learnt");

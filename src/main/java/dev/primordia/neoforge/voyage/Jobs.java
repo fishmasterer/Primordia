@@ -16,6 +16,7 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.CrewRules;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
@@ -28,6 +29,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -571,8 +573,32 @@ public final class Jobs {
 
     /** The jobs as the hail screen lists them, each with what it is about by name. */
     static ListTag rows(ServerPlayer p, UUID town, String giver) {
+        return rows(p, town, giver, open(p.server, town, giver, Galaxies.at(p)), true);
+    }
+
+    /**
+     * A town's jobs as the Chart room's Job slate reads them: the board as it stands, never filled or tidied by being
+     * read. A town that is not the reader's keeps its hunts' clues and marks, and its jobs carry no count of what the
+     * reader holds.
+     */
+    static ListTag peek(ServerPlayer p, UUID town, String giver, boolean mine) {
+        EmpireRealms.Board b = EmpireRealms.Data.get(p.server).boards.get(Empires.key(town, giver));
+        if (b == null) return new ListTag();
+        List<EmpireJob> jobs = List.copyOf(b.open);
+        ListTag out = rows(p, town, giver, jobs, mine);
+        for (int i = 0; i < jobs.size(); i++) ((CompoundTag) out.get(i)).putString("Place", where(p.server, jobs.get(i), giver));
+        if (!mine) for (Tag t : out) {
+            CompoundTag row = (CompoundTag) t;
+            row.remove("Clues");
+            row.remove("Marks");
+            row.putInt("Have", 0);
+        }
+        return out;
+    }
+
+    private static ListTag rows(ServerPlayer p, UUID town, String giver, List<EmpireJob> jobs, boolean mine) {
         ListTag out = new ListTag();
-        for (EmpireJob j : open(p.server, town, giver, Galaxies.at(p))) {
+        for (EmpireJob j : jobs) {
             String name = switch (j.kind()) {
                 case SURVEY, TERRAFORM, CURE -> planetName(j.target());
                 case CONTACT -> Empires.get(j.target()).map(Empire::name).orElse(j.target());
@@ -587,8 +613,8 @@ public final class Jobs {
                 case SWEEP -> Wings.left(p.server, j);
                 default -> star(Galaxies.galaxy(p.server), j.target()).map(Star::name).orElse(j.target());
             };
-            CompoundTag row = row(j, name, progress(p, town, giver, j));
-            if (j.kind().hunt()) row.put("Marks", Hunts.marks(p.server, town, j));
+            CompoundTag row = row(j, name, mine ? progress(p, town, giver, j) : 0);
+            if (j.kind().hunt() && mine) row.put("Marks", Hunts.marks(p.server, town, j));
             // Where it starts or ends, for the line that tells it.
             if (j.kind() == EmpireJob.Kind.BRING) row.putString("Where", planetName(fetchTo(j)));
             if (!j.chain().isEmpty()) JobDeeds.chain(dev.primordia.core.voyage.JobChain.idOf(j.chain())).ifPresent(c -> {
@@ -612,6 +638,24 @@ public final class Jobs {
             out.add(row);
         }
         return out;
+    }
+
+    /**
+     * Where a job is done, as a planet's id or {@link Galaxies#STAR} and a star's address: what the chart table shows it at. What a hunt is
+     * after is for its clues to tell, so that and whatever is handed in to its giver is shown at the giver's own star.
+     */
+    static String where(MinecraftServer server, EmpireJob j, String giver) {
+        String at = switch (j.kind()) {
+            case SURVEY, TERRAFORM, CURE -> j.target();
+            case DEFEND, STRIKE, BALANCE, CULL, CHEER -> JobDeeds.part(j.target(), 0);
+            case BRING -> fetchTo(j);
+            case ADVENTURE, ROUND -> JobDeeds.part(j.target(), 1);
+            case CHART, CORSAIRS, ESCORT, FERRY, ARMADA -> star(Galaxies.galaxy(server), j.target()).map(s -> Galaxies.STAR + s.address()).orElse("");
+            case SWEEP -> star(Galaxies.galaxy(server), JobDeeds.part(j.target(), 0)).map(s -> Galaxies.STAR + s.address()).orElse("");
+            case DELIVER, CONTACT, FETCH, SEEK -> "";
+        };
+        if (!at.isEmpty() && EmpireRealms.starOf(server, at).isPresent()) return at;
+        return Optional.ofNullable(EmpireRealms.realms(server).get(giver)).map(r -> Galaxies.STAR + r.home()).orElse(PlanetRules.HOME);
     }
 
     private static String planetName(String id) {
