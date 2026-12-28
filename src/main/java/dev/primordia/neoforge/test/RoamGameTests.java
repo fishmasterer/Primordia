@@ -6,6 +6,7 @@ import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Thanks;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.Hideout;
@@ -462,6 +463,40 @@ public final class RoamGameTests {
             at.leave();
         }
         helper.assertTrue(Troubles.of(at.server, at.a.id()).equals(CityTroubles.City.NONE), "A city that is gone is forgotten");
+        helper.succeed();
+    }
+
+    /** Whom robbers and a raiding lord are a danger to, which is whoever thanks a player for beating them. */
+    @GameTest(template = "floor", batch = "roam_thanks")
+    public static void whoIsInDangerIsKnown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 10);
+        var tribe = Villages.forTests(helper.getLevel(), at.b, new BlockPos(at.b.x() - 150, at.b.y(), at.b.z()));
+        try {
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z());
+            helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "Robbers with nobody near are a danger to nobody");
+            Roamer cart = TribeCarts.send(at.server, tribe, at.b, LEATHER);
+            Roamers.forTestsPut(at.server, cart.at(at.a.x() + 100 + Thanks.ROAD + 5, at.a.z()));
+            helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "nor to a cart too far off");
+            Roamers.forTestsPut(at.server, cart.at(at.a.x() + 130, at.a.z()));
+            var saved = new Thanks.Saved(Thanks.Kind.CART, at.b.id(), tribe.id());
+            helper.assertTrue(Roamers.threatens(at.server, band).equals(List.of(saved)), "One near by is in danger: " + Roamers.threatens(at.server, band));
+            Roamer laden = band.with(java.util.Optional.of(new Roamer.Loot(at.a.id(), at.b.id(), LEATHER, 2)));
+            helper.assertTrue(Roamers.threatens(at.server, laden).isEmpty(), "but not from robbers who have what they came for");
+            Roamer guard = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 130, at.a.z() + 10);
+            helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "nor beside a lord");
+
+            Roamer raider = Roamers.forTestsRaider(at.server, at.a.id(), tribe);
+            var defended = new Thanks.Saved(Thanks.Kind.TRIBE, at.b.id(), tribe.id());
+            helper.assertTrue(Roamers.threatens(at.server, raider).equals(List.of(defended)) && !Roamers.safe(at.server, defended), "A lord by a tribe he came to raid is a danger to it");
+            Roamers.forTestsPut(at.server, raider.with(new Roamer.Purpose(Goal.HOME, at.a.id(), at.a.x(), at.a.z(), 0)));
+            helper.assertTrue(Roamers.safe(at.server, defended), "Sent home, he isn't");
+            Villages.raided(at.server, tribe.id());
+            helper.assertTrue(!Roamers.safe(at.server, defended), "and one that was raided already wasn't saved");
+        } finally {
+            at.leave();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(at.server).remove(tribe.id());
+        }
         helper.succeed();
     }
 

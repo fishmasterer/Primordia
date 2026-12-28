@@ -91,10 +91,10 @@ public final class SettledGameTests {
     @GameTest(template = "floor", batch = "settled_far")
     public static void noFarHerdStandsOnACity(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(NEST);
+        BlockPos at = helper.absolutePos(NEST).offset(-80000, 0, 1000); // as above: other tests leave tribes standing by their spots
         var inside = new FarHerds.Spot(at.getX() + 10, at.getZ(), 0, 9, 7);
         helper.assertTrue(FarHerdSender.shows(level, inside), "Open country shows its herds");
-        inCity(helper, () -> {
+        inCity(helper, at, () -> {
             RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();
             helper.assertFalse(FarHerdSender.shows(level, inside), "None among the houses");
             helper.assertFalse(FarHerdSender.shows(level, new FarHerds.Spot(at.getX() + c.reach() + 30, at.getZ(), 0, 9, 7)), "None that would stray in");
