@@ -113,12 +113,19 @@ public final class CivTests {
                 case "crews" -> crews(p);
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
-                case "crowds", "hall_lords" -> crowds(p);
+                case "crowds" -> crowds(p);
+                case "hall_lords" -> {
+                    String at = crowds(p);
+                    Town t = anyTown(p);
+                    relation(p.server, t, city(p.server, t, true, CitySize.CITY), 50); // its guards let friends in
+                    yield at;
+                }
                 case "tavern" -> {
                     String at = crowds(p);
                     Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
                     yield at;
                 }
+                case "hall_guards" -> hallGuards(p);
                 case "city_jail" -> {
                     String at = crowds(p);
                     Town t = town(p, CitySize.TOWN);
@@ -910,6 +917,20 @@ public final class CivTests {
         RivalCity c = city(p.server, t, true, CitySize.CITY);
         toCity(p, t, c);
         return "You are in " + c.name() + ". Its people come out over the next half a minute";
+    }
+
+    private static String hallGuards(ServerPlayer p) {
+        Town t = anyTown(p);
+        byDay(p.server);
+        RivalCity c = city(p.server, t, true, CitySize.CITY);
+        int now = RivalCities.relation(p.server, c, t);
+        if (now != 0) RivalCities.addRelation(p.server, c.id(), t.id(), -now, "debug");
+        Money.earn(p, MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        var hall = dev.primordia.neoforge.civ.rival.HallCourt.place(p.server, c);
+        if (hall.isEmpty()) return "You are in " + c.name() + ". Its great hall isn't built yet: set this up again in a minute";
+        to(p, Towns.levelOf(p.server, t), dev.primordia.neoforge.civ.rival.HallCourt.at(c, hall.get(), dev.primordia.core.civ.GreatHall.DOORSTEP));
+        return "You are before the great hall of " + c.name() + ". Its guards come out in a few seconds";
     }
 
     private static String cityPrices(ServerPlayer p) {

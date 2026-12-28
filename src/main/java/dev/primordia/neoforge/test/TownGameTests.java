@@ -2326,7 +2326,8 @@ public final class TownGameTests {
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         UUID id = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
-        var held = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(town.hall().x() + 400, 64, town.hall().z());
+        // Far from every other city, its neighbours in the ring too: a robbery counts for the nearest one.
+        var held = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(town.hall().x() - 90000, 64, town.hall().z());
         var guarded = held.withGarrison(held.roster().garrison());
         var bare = held.withGarrison(java.util.List.of());
         data.put(bare);
@@ -3696,12 +3697,13 @@ public final class TownGameTests {
         var acts = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server);
         List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
         BlockPos h = helper.absolutePos(HALL);
-        // Every other ring city is moved far off, so only these two are neighbours.
+        // These two are far from the cities of the tests that run beside this one: a weak one of theirs that is nearer would be the target. The other ring cities are elsewhere.
+        int far = h.getX() - 60000;
         for (int i = 2; i < atlas.size(); i++) data.put(data.get(atlas.get(i)).orElseThrow().at(h.getX() + 20000 + i * 1000, h.getY(), h.getZ()));
         var big = withTrait(data.get(atlas.get(0)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
-        big = big.grown(big.level(), 80, big.buildings(), big.stock()).mustered().at(h.getX() + 300, h.getY(), h.getZ());
+        big = big.grown(big.level(), 80, big.buildings(), big.stock()).mustered().at(far, h.getY(), h.getZ());
         var small = withTrait(data.get(atlas.get(1)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
-        small = small.grown(small.level(), 4, java.util.List.of(), small.stock()).mustered().at(h.getX() + 400, h.getY(), h.getZ());
+        small = small.grown(small.level(), 4, java.util.List.of(), small.stock()).mustered().at(far + 100, h.getY(), h.getZ());
         data.put(big);
         data.put(small);
         dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, small.id(), town.id(), 30, "test");

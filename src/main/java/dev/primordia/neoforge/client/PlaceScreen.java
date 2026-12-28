@@ -510,4 +510,15 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         minecraft.getBlockRenderer().renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
         pose.popPose();
     }
+
+    /**
+     * Everybody who really is there, whom a line-up leaves out wherever they are: townspeople, guards and animals look like those in the line,
+     * and whoever is in it would be there twice. Asked for at every look, and the smoke of fires is left out with them.
+     */
+    static Set<Integer> others() {
+        CampView.withoutSmoke(true);
+        Set<Integer> out = new HashSet<>();
+        for (Entity e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.LivingEntity || e instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity) out.add(e.getId());
+        return out;
+    }
 }

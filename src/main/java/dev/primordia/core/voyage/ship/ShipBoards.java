@@ -22,9 +22,11 @@ import java.util.Optional;
  * @param crew    who is aboard and how well, the worst first; empty without a Sick bay
  * @param knocked power knocked out of each system, in {@link PowerSystem} order
  * @param plan    the ship from above, for the Engine room; empty without one
+ * @param bound   whether a course is set or a warp under way
+ * @param course  the name of what it is bound for, "" for a star nobody has charted
  */
 public record ShipBoards(String world, boolean space, List<Danger> dangers, LarderShelf cargo, List<Stop> journey, int days, int found, int species,
-                         List<String> names, List<Health> crew, List<Integer> knocked, List<Block> plan) {
+                         List<String> names, List<Health> crew, List<Integer> knocked, List<Block> plan, boolean bound, String course) {
     public static final int STOPS = 3, CREW = 4, NAMES = 2, DANGERS = 5, PLAN = 400;
 
     public record Danger(String hazard, boolean kept) {}
@@ -38,7 +40,7 @@ public record ShipBoards(String world, boolean space, List<Danger> dangers, Lard
     /** One cell of the ship from above: how far along it from the nose, how far across, and its system by number, or -1 for none. */
     public record Block(int along, int across, int system) {}
 
-    public static final ShipBoards EMPTY = new ShipBoards("", false, List.of(), LarderShelf.EMPTY, List.of(), 0, 0, 0, List.of(), List.of(), List.of(), List.of());
+    public static final ShipBoards EMPTY = new ShipBoards("", false, List.of(), LarderShelf.EMPTY, List.of(), 0, 0, 0, List.of(), List.of(), List.of(), List.of(), false, "");
 
     public ShipBoards {
         dangers = first(dangers, DANGERS);

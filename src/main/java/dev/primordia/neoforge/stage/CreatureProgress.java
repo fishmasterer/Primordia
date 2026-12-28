@@ -64,8 +64,9 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
          *                   with before this was kept is in neither
          * @param crown the kind of King of creatures they became ({@link StageGoals.Style} name), or ""
          * @param bare  whether they took the crown's crest off
+         * @param clawed the lands whose apex they beat with neither armour nor weapon
          */
-        public record Hunts(Set<String> dealt, String land, Set<String> befriended, Set<String> defeated, String crown, boolean bare) {
+        public record Hunts(Set<String> dealt, String land, Set<String> befriended, Set<String> defeated, String crown, boolean bare, Set<String> clawed) {
             public static final Hunts NONE = new Hunts(Set.of(), "");
             private static final Codec<Set<String>> NAMES = Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf);
             public static final Codec<Hunts> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -74,35 +75,40 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
                     NAMES.optionalFieldOf("befriended", Set.of()).forGetter(Hunts::befriended),
                     NAMES.optionalFieldOf("defeated", Set.of()).forGetter(Hunts::defeated),
                     Codec.STRING.optionalFieldOf("crown", "").forGetter(Hunts::crown),
-                    Codec.BOOL.optionalFieldOf("bare", false).forGetter(Hunts::bare)
+                    Codec.BOOL.optionalFieldOf("bare", false).forGetter(Hunts::bare),
+                    NAMES.optionalFieldOf("clawed", Set.of()).forGetter(Hunts::clawed)
             ).apply(i, Hunts::new));
 
-            public Hunts(Set<String> dealt, String land) { this(dealt, land, Set.of(), Set.of(), "", false); }
+            public Hunts(Set<String> dealt, String land) { this(dealt, land, Set.of(), Set.of(), "", false, Set.of()); }
 
             public Hunts {
                 dealt = Set.copyOf(dealt);
                 befriended = Set.copyOf(befriended);
                 defeated = Set.copyOf(defeated);
+                clawed = Set.copyOf(clawed);
             }
 
             /** Whether the lair on their map still has an apex they haven't dealt with. */
             public boolean on() { return !land.isEmpty() && !dealt.contains(land); }
 
-            public Hunts to(String next) { return new Hunts(dealt, next, befriended, defeated, crown, bare); }
+            public Hunts to(String next) { return new Hunts(dealt, next, befriended, defeated, crown, bare, clawed); }
 
             /** Dealt with, nobody knows how: an old save's. */
-            public Hunts withDealt(String done) { return new Hunts(with(dealt, done), land, befriended, defeated, crown, bare); }
+            public Hunts withDealt(String done) { return new Hunts(with(dealt, done), land, befriended, defeated, crown, bare, clawed); }
 
             /** Dealt with one way or the other. The first way stands: a land is never both. */
             public Hunts withDealt(String done, boolean calmed) {
                 if (dealt.contains(done)) return this;
-                return new Hunts(with(dealt, done), land, calmed ? with(befriended, done) : befriended, calmed ? defeated : with(defeated, done), crown, bare);
+                return new Hunts(with(dealt, done), land, calmed ? with(befriended, done) : befriended, calmed ? defeated : with(defeated, done), crown, bare, clawed);
             }
 
-            public Hunts withCrown(String kind) { return new Hunts(dealt, land, befriended, defeated, kind, bare); }
+            public Hunts withCrown(String kind) { return new Hunts(dealt, land, befriended, defeated, kind, bare, clawed); }
 
             /** With the crest put on or taken off. */
-            public Hunts withBare(boolean off) { return new Hunts(dealt, land, befriended, defeated, crown, off); }
+            public Hunts withBare(boolean off) { return new Hunts(dealt, land, befriended, defeated, crown, off, clawed); }
+
+            /** Beaten with neither armour nor weapon. */
+            public Hunts withClawed(String done) { return new Hunts(dealt, land, befriended, defeated, crown, bare, with(clawed, done)); }
 
             private static Set<String> with(Set<String> all, String one) {
                 Set<String> out = new HashSet<>(all);

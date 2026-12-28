@@ -354,7 +354,7 @@ public final class Walks {
         Walker w = WALKERS.get().get(p.getUUID());
         if (w == null) return;
         leave(p, true, "");
-        Voyage.openEditor(p, w.pad(), w.owner(), Voyage.Data.get(p.server).plan(w.owner()).map(ShipLayout::encode).orElse(""));
+        Voyage.openEditor(p, w.pad(), w.owner(), Voyage.Data.get(p.server).plan(w.owner()).map(ShipLayout::encode).orElse(""), true);
     }
 
     /** Through the bay door: out of Walk mode, the plan kept, and into the ship's rooms. */

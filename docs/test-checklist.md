@@ -1391,7 +1391,7 @@ Every town and city has a jail, where its jailer buys your captives and sells yo
 
 A big city's keep and every castle has a great hall, where its lord sits with family, guests and guards who can be talked to.
 
-**Set it up:** You at the bell of a big city. The city takes a while to build the first time.
+**Set it up:** You at the bell of a big city that likes your town. The city takes a while to build the first time.
 
 - [ ] Ask anybody at work the way, then go up to the keep.
   - **Should happen:** The lord is in the list, unless they are out on the road. The keep has four towers, and two guards stand at the hall's open door.
@@ -1403,6 +1403,19 @@ A big city's keep and every castle has a great hall, where its lord sits with fa
   - **Should happen:** Each answers, and says whether the lord is in.
 - [ ] Go up a stair to the gallery.
   - **Should happen:** The stairs are behind the front wall. You can walk along both sides.
+
+### Getting into a lord's hall
+
+The guards of a great hall let in those they know, take a bribe from others, and keep enemies out.
+
+**Set it up:** You before the great hall of a big city that thinks little of your town, with money in your purse. The city takes a while to build the first time.
+
+- [ ] Walk in through the open door.
+  - **Should happen:** You are back on the doorstep, and told to talk to a guard.
+- [ ] Talk to a guard and pay.
+  - **Should happen:** The money leaves your purse.
+- [ ] Walk in again.
+  - **Should happen:** Nobody stops you.
 
 ### Cities below
 

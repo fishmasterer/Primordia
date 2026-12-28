@@ -288,6 +288,7 @@ public final class Rooms {
             Side s = c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT);
             Entry in = way(out, c, s, Piece.DOOR, DOOR_HIGH);
             out.put(c.by(s, 0, 4, 2), Piece.DISPLAY);
+            facing.put(c.by(s, 0, 4, 2), s.opposite()); // its screen looks into the room, as a wall's does
             if (entry == null) entry = in;
         }
         wallFor(out, cells);

@@ -6,6 +6,8 @@ final class CityJail {
 
     /** Where the jailer stands: behind the table, with room to get out beside it. */
     static final int[] JAILER = {11, 1, 9};
+    /** Where a prisoner stands in each cell, clear of its straw. */
+    static final java.util.List<int[]> CELLS = java.util.List.of(new int[] {2, 1, 2}, new int[] {2, 1, 6}, new int[] {11, 1, 2}, new int[] {11, 1, 6}, new int[] {3, 1, 10});
     private static final int TOP = 5;
 
     static void build(CityWards.Box b) {
