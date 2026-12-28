@@ -3528,6 +3528,24 @@ public final class CoreTests {
                 && dev.primordia.core.tribe.TribeUpgrades.total() == tribe + town);
     }
 
+    /** Evolution levels 6 to 8: the growth of Tribe, Civilization and Space, shown on from the Creature stage's five. */
+    private static void ladder() {
+        var none = dev.primordia.core.progress.BodyGrowth.Ladder.NONE;
+        java.util.function.Function<int[], dev.primordia.core.progress.BodyGrowth.Ladder> of = n -> new dev.primordia.core.progress.BodyGrowth.Ladder(n[0], n[1], n[2]);
+        check("below level 5 the ladder is the Creature stage's own", none.level(0) == 1 && none.level(4949) == 4 && none.next(4949).isEmpty()
+                && of.apply(new int[]{3, 5, 5}).level(0) == 1
+                && none.progress(3000) == dev.primordia.core.progress.DnaRewards.milestoneProgress(3000));
+        check("each later stage's growth is one level when full", none.level(4950) == 5 && of.apply(new int[]{2, 0, 0}).level(4950) == 5
+                && of.apply(new int[]{3, 0, 0}).level(4950) == 6 && of.apply(new int[]{3, 4, 0}).level(4950) == 6
+                && of.apply(new int[]{3, 5, 0}).level(4950) == 7 && of.apply(new int[]{3, 5, 5}).level(4950) == 8);
+        check("a teammate with no tribe of their own isn't held back", of.apply(new int[]{0, 5, 0}).level(4950) == 7 && of.apply(new int[]{0, 5, 5}).level(4950) == 8);
+        check("the ladder says what comes next and how far it is", none.next(4950).orElseThrow() == dev.primordia.core.progress.BodyGrowth.Rung.TRIBE
+                && of.apply(new int[]{3, 2, 0}).next(4950).orElseThrow() == dev.primordia.core.progress.BodyGrowth.Rung.TOWN
+                && Math.abs(of.apply(new int[]{3, 2, 0}).progress(4950) - 0.4) < 1e-9
+                && of.apply(new int[]{3, 5, 1}).next(4950).orElseThrow() == dev.primordia.core.progress.BodyGrowth.Rung.SPACE
+                && of.apply(new int[]{3, 5, 5}).next(4950).isEmpty() && of.apply(new int[]{3, 5, 5}).progress(4950) == 1);
+    }
+
     /** Fable's review step 1: your body keeps evolving in Tribe and Civilization. */
     static void bodyGrowth() {
         var G = dev.primordia.core.progress.BodyGrowth.class;
@@ -3540,9 +3558,14 @@ public final class CoreTests {
                 && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, keys) == 125);
         for (int l = 1; l <= 5; l++) keys.add(dev.primordia.core.progress.BodyGrowth.townLevelKey(l));
         keys.add(dev.primordia.core.progress.BodyGrowth.townLevelKey(6));
-        check("each town level raises it by 3, to 140 at town level 5, the hard cap",
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, keys) == 140
-                && dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY == 140 && dev.primordia.core.progress.BodyGrowth.MAX_CAP == 140);
+        check("each town level raises it by 3, to 140 at town level 5",
+                dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, keys) == 140);
+        for (int i = 0; i < 7; i++) keys.add(dev.primordia.core.progress.BodyGrowth.planetKey("kind" + i));
+        check("each kind of planet raises it by 3, for five of the seven: 155, the hard cap",
+                dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, keys) == 155
+                && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, java.util.Set.of(dev.primordia.core.progress.BodyGrowth.planetKey("mycel"))) == 113
+                && dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY == 155 && dev.primordia.core.progress.BodyGrowth.MAX_CAP == 155);
+        ladder();
         check("a low level stays low with Tribe wins added on top", dev.primordia.core.progress.CreatureGoals.complexityCapFor(0,
                 java.util.Set.of(dev.primordia.core.progress.BodyGrowth.townLevelKey(1))) == 73);
         // Tier IV: only from a rival city, never from finding a part again.

@@ -1583,6 +1583,9 @@ public final class SaveFormats {
     /** World data {@code primordia_tribe_upgrades} (TribeUpgradeData). */
     public static final Migrations<CompoundTag> TRIBE_UPGRADES = Versioned.nbt("tribe_upgrades")
             .step(0, Versioned.introduced())
+            // v2 (colonist training): {@code ColonistTier} of each. An older world has none, so the step changes nothing: it
+            // warns an older release before it drops what was bought.
+            .step(1, tag -> tag)
             .build();
 
     /** World data {@code primordia_tribe_work} (TribeWorkData). */

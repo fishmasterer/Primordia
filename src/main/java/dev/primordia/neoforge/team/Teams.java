@@ -425,7 +425,7 @@ public final class Teams {
     public static void remember(ServerPlayer p) {
         var d = data(p.server);
         String name = p.getName().getString();
-        int level = Evolution.get(p).level();
+        int level = Evolution.get(p).shownLevel();
         if (!name.equals(d.names.get(p.getUUID())) || !Integer.valueOf(level).equals(d.levels.get(p.getUUID()))) {
             d.names.put(p.getUUID(), name);
             d.levels.put(p.getUUID(), level);

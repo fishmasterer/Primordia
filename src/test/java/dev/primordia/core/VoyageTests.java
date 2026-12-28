@@ -110,6 +110,7 @@ public final class VoyageTests {
         sickness();
         spice();
         loadTemperaments();
+        spacePays();
         empires();
         empirePolitics();
         shipPaint();
@@ -1136,6 +1137,39 @@ public final class VoyageTests {
 
     private static List<String> strings(Object list) {
         return ((List<?>) list).stream().map(String.class::cast).toList();
+    }
+
+    /** What the Space stage pays in DNA by its fixed firsts, and that what it sells costs less (no grind: Sky's rule for DNA in every stage). */
+    static void spacePays() {
+        var S = dev.primordia.core.voyage.SurveyRules.class;
+        java.util.Map<String, Integer> pays = new java.util.TreeMap<>();
+        java.util.Set<String> kinds = new java.util.TreeSet<>(), none = new java.util.TreeSet<>();
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/planets"))) {
+            for (var f : files.filter(x -> x.toString().endsWith(".json")).toList()) {
+                var m = (java.util.Map<?, ?>) dev.primordia.core.look.Json.parse(java.nio.file.Files.readString(f));
+                var l = (java.util.Map<?, ?>) m.get("life");
+                String id = f.getFileName().toString().replace(".json", "");
+                var life = l == null ? dev.primordia.core.voyage.Planet.Life.NONE
+                        : new dev.primordia.core.voyage.Planet.Life((String) l.get("family"), (String) l.get("biome"), (String) l.get("tag"), (String) l.get("apex"), List.of(0, 0));
+                var p = new dev.primordia.core.voyage.Planet((String) m.get("name"), ((Double) m.get("ring")).intValue(), 0, (String) m.get("dimension"), true, 1, List.of(), List.of(), 0, "", life);
+                dev.primordia.core.progress.BodyGrowth.planetKind(p).ifPresentOrElse(kinds::add, () -> none.add(id));
+                if (life.family().isEmpty()) continue; // the End, Fallow and the Kiln pay in ways of their own
+                // Four species at the least, as every habitat has; sites, small finds, badges, relics and jobs come on top.
+                pays.put(id, dev.primordia.core.voyage.PlanetRules.firstLandingDna(p) + 4 * dev.primordia.core.voyage.SurveyRules.SPECIES_DNA + dev.primordia.core.voyage.SurveyRules.allSpeciesDna(4)
+                        + dev.primordia.core.voyage.SurveyRules.APEX_SEEN_DNA + dev.primordia.core.voyage.SurveyRules.APEX_DNA + dev.primordia.core.voyage.SurveyRules.WAYMARK_DNA);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        System.out.println("Space pays by its firsts: " + pays + ", " + pays.values().stream().mapToInt(Integer::intValue).sum() + " in all");
+        check("the story planets are seven kinds, and neither the End nor the Kiln is one: " + kinds + none, kinds.size() == 7 && none.equals(java.util.Set.of("the_end", "kiln")) && S != null);
+        int[] cost = dev.primordia.core.tribe.TribeUpgrades.COLONIST_TRAINING_DNA;
+        check("one planet pays for the first colonist training", pays.values().stream().allMatch(n -> n >= cost[0]));
+        check("the first two stars' planets pay for both, with a third left over for parts", (cost[0] + cost[1]) * 1.5 <= pays.get("hush") + pays.get("selke") + pays.get("scald") + pays.get("brumal"));
+        var s = dev.primordia.core.tribe.TribeUpgrades.State.NONE.trainKin().master("hunter");
+        check("colonist training is apart from kin's and kept by every other purchase", s.nextColonistDna() == 600 && s.colonistBonus() == 0
+                && s.trainColonists().trainKin().master("guard").folded().colonistTier() == 1 && s.trainColonists().kinTier() == 1
+                && s.trainColonists().trainColonists().nextColonistDna() == -1 && s.trainColonists().trainColonists().trainColonists().colonistBonus() == 0.30);
     }
 
     static void empires() {

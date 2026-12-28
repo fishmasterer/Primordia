@@ -65,18 +65,48 @@ public final class TribeUpgrades {
     /** Role skill from the Creature mark (Lineage): Hunters' hunters and Adaptive builders work better. */
     public static final double MARK_SKILL = 0.2;
 
-    /** A tribe's purchases. */
-    public record State(int kinTier, Map<String, Integer> mastery) {
+    /**
+     * Colonist training (the Space stage), bought at any of the town's Outpost blocks: DNA for each tier and the health
+     * and attack it adds to every colonist, who start at their body's own. Trained colonists fight beside you when a blight comes, and
+     * at {@link #COLONISTS_HOLD} they hold off what nobody answers as one more turret does. Four of the story planets pay
+     * for both tiers ({@code VoyageTests.spacePays}).
+     */
+    public static final int[] COLONIST_TRAINING_DNA = {600, 1200};
+    public static final double[] COLONIST_TRAINING_BONUS = {0.15, 0.30};
+    /** The colonist tier from which they fight, and the one from which they count as a turret. */
+    public static final int COLONISTS_FIGHT = 1, COLONISTS_HOLD = 2;
+
+    /** A tribe's purchases, and its town's. */
+    public record State(int kinTier, Map<String, Integer> mastery, int colonistTier) {
         public static final State NONE = new State(0, Map.of());
+
+        public State(int kinTier, Map<String, Integer> mastery) {
+            this(kinTier, mastery, 0);
+        }
 
         public State {
             kinTier = Math.max(0, Math.min(KIN_TRAINING_DNA.length, kinTier));
             mastery = Map.copyOf(mastery);
+            colonistTier = Math.max(0, Math.min(COLONIST_TRAINING_DNA.length, colonistTier));
+        }
+
+        /** DNA for the next colonist training tier, or -1 at the top. */
+        public int nextColonistDna() {
+            return colonistTier >= COLONIST_TRAINING_DNA.length ? -1 : COLONIST_TRAINING_DNA[colonistTier];
+        }
+
+        public State trainColonists() {
+            return new State(kinTier, mastery, colonistTier + 1);
+        }
+
+        /** Health and attack added to colonists, as a share. */
+        public double colonistBonus() {
+            return colonistTier == 0 ? 0 : COLONIST_TRAINING_BONUS[colonistTier - 1];
         }
 
         /** As a tribe without a town uses it: ranks bought for a job it no longer has count for the one that does its work. */
         public State folded() {
-            return new State(kinTier, dev.primordia.core.job.JobFold.ranks(mastery));
+            return new State(kinTier, dev.primordia.core.job.JobFold.ranks(mastery), colonistTier);
         }
 
         public int rank(String role) {
@@ -106,13 +136,13 @@ public final class TribeUpgrades {
         }
 
         public State trainKin() {
-            return new State(kinTier + 1, mastery);
+            return new State(kinTier + 1, mastery, colonistTier);
         }
 
         public State master(String role) {
             Map<String, Integer> m = new HashMap<>(mastery);
             m.merge(role, 1, Integer::sum);
-            return new State(kinTier, m);
+            return new State(kinTier, m, colonistTier);
         }
 
         /** Health and attack added to kin, as a share (0.45 at tier 3, 0.55 at tier 5). */

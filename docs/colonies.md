@@ -44,6 +44,10 @@ sun moves at all.
 - **What it earns.** The best layout of Works and Houses by a vent made 5, 12, 24 and 40 spice a dawn at the four levels
   and now makes 6, 14, 38 and 80, before what the kin gather. Goods grow less than Houses do, since the route home still
   carries 2 lots a day, 2 more for each Market up to 3, and a parked ship's.
+- **Colonist training.** Anyone of the town buys it with their own DNA at an Outpost block (`TribeUpgrades.COLONIST_TRAINING_DNA`,
+  saved in `primordia_tribe_upgrades`): 600, then 1,200, for the colonists of every colony of the town. 15% and 30% more health and attack, over a
+  body's own, with the crest and war paint that kin wear. From tier 1 they fight a blight's sick creatures as a Nest's Guards do; at tier 2 they
+  count as one more turret when a raid or a blight isn't answered. The price is under what the four planets of the first two stars pay (about 2,700 DNA; `VoyageTests.spacePays`).
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.
