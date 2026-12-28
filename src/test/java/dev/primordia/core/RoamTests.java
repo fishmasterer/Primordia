@@ -79,6 +79,10 @@ final class RoamTests {
         return went;
     }
 
+    private interface IntBinaryRiver {
+        Footing.Ground at(int ford);
+    }
+
     private static void plans() {
         java.util.function.BiPredicate<Integer, Integer> none = (x, z) -> false;
         // A ravine 160 blocks long across the way, with a way round its near end 40 blocks off.
@@ -90,6 +94,13 @@ final class RoamTests {
         var by = walk(flat, (x, z) -> z >= 12 && z < 16, 0, 0, 200, 0);
         Footing.Ground pocket = land((x, z) -> Math.abs(z) <= 28 && x >= 20 && x <= 22 || Math.abs(z) >= 26 && Math.abs(z) <= 28 && x >= 0 && x <= 22 ? 76 : 64);
         check("and out of a pocket with walls on three sides", walk(pocket, none, 0, 0, 200, 0).stream().anyMatch(p -> p[0] > 190) && walk(pocket, none, 0, 0, 200, 0).stream().noneMatch(p -> pocket.y((int) Math.floor(p[0]), (int) Math.floor(p[1])) > 64));
+        // Water 30 blocks wide: swum where the way round is long, and gone round, by a ford or a bridge, where that is near.
+        IntBinaryRiver river = ford -> new Footing.Ground() {
+            @Override public int y(int x, int z) { return 64; }
+            @Override public boolean wet(int x, int z) { return x >= 20 && x < 50 && Math.abs(z - ford) > 3; }
+        };
+        check("a wide river is swum rather than walked round for ever", walk(river.at(60), none, 0, 0, 200, 0).stream().allMatch(p -> Math.abs(p[1]) < 10) && walk(river.at(60), none, 0, 0, 200, 0).stream().anyMatch(p -> p[0] > 190));
+        check("and crossed by a ford close by", walk(river.at(12), none, 0, 0, 200, 0).stream().filter(p -> p[0] > 24 && p[0] < 46).allMatch(p -> Math.abs(p[1] - 12) < 5));
         check("it goes by a road beside its way", by.stream().filter(p -> p[1] > 9 && p[1] < 19).count() > by.size() / 2);
         check("and in open country straight on", walk(flat, none, 0, 0, 200, 0).stream().allMatch(p -> Math.abs(p[1]) < 6));
         check("shut in on every side there is no way", WayPlan.of(land((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 10 ? 20 : 64), none, 0, 0, 200, 0) == null);

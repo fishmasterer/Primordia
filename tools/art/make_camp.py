@@ -131,6 +131,7 @@ def materials():
     palisade('palisade', ('493320', '59412a', '694e33', '7a5d3e'))
     for land, kit in LANDS.items():
         palisade('palisade_' + land, kit[-1])
+    split_logs()
     paint('flame', lambda x, y: rgb('ffe07a') if y > 12 else rgb('ffa733') if (x + y) % 3 else rgb('ffe9a8'))
     ash = [rgb(c) for c in ('2b2624', '3d3734', '57504b', '736b64')]
     paint('ash', speck(ash, 91, 4, .4))
@@ -147,6 +148,58 @@ def materials():
     save('embers', im, {'animation': {'frametime': 5, 'interpolate': True}})
 
     return r
+
+
+# ---- the wood pile ------------------------------------------------------------------------------------------------------
+# Every log of a full pile as it is seen from its front: where its end lies (x, y, w, h, in pixels from the lower left), how it was
+# split (o round, u and n halves with the flat side up and down, q a quarter), and the z its two ends reach. The first course lies
+# on two poles.
+PILE = ((0, 2, 5, 5, 'o', 1, 15), (5, 2, 6, 4, 'n', 0, 15), (11, 2, 5, 5, 'q', 1, 16),
+        (5, 6, 6, 4, 'u', 1, 16), (1, 7, 4, 4, 'o', 0, 15), (11, 7, 5, 5, 'o', 0, 15),
+        (0, 11, 4, 4, 'q', 1, 14), (4, 10, 6, 5, 'o', 1, 15), (10, 12, 5, 3, 'n', 1, 15))
+# The trees whose wood each land burns: bark, and split wood, each from dark to light.
+TREES = {'oak': (('2e2013', '4e3822', '5f452b'), ('7a5a36', 'a8854f', 'c4a268')), 'spruce': (('1f150b', '33230f', '453016'), ('5a4122', '7f5f36', '9a7748')),
+         'acacia': (('4a473f', '625d53', '787266'), ('8a4522', 'b35f33', 'd0804f')), 'mangrove': (('3a2a20', '544030', '6b5340'), ('5a2422', '7d3a36', '9c544c')),
+         'jungle': (('3d3216', '55451f', '6b5a2c'), ('86603f', 'aa7e57', 'c79c74')), 'crimson': (('3a1626', '5a2338', '7d3048'), ('5a2c40', '7e3f58', 'a05874')),
+         'warped': (('17343c', '2a5058', '35706c'), ('205650', '2f7f76', '4aa79b'))}
+BURNS = {'taiga': 'spruce', 'desert': 'acacia', 'savanna': 'acacia', 'snow': 'spruce', 'swamp': 'mangrove', 'jungle': 'jungle', 'nether_wastes': 'crimson',
+         'crimson_forest': 'crimson', 'warped_forest': 'warped', 'soul_sand_valley': 'warped', 'basalt_deltas': 'crimson'}
+
+
+def log_end(w, h, cut, x, y):
+    """0 to 2 for bark and 3 to 5 for wood, of the pixel {@code x, y} (from the lower left) of a split log's end."""
+    side, foot, top = x in (0, w - 1), y == 0, y == h - 1
+    corner = side and (foot or top)
+    if cut == 'o':
+        if side or foot or top:
+            return 0 if corner else 2 if top else 1
+        return 3 if abs(x - (w - 1) / 2) < 1 and abs(y - (h - 1) / 2) < 1 else 5 if y == h - 2 else 4
+    if cut == 'q':  # bark on two sides, split on the other two
+        return (0 if foot and x == w - 1 else 1) if foot or x == w - 1 else 3 if x + (h - 1 - y) == 3 and x and not top else 5 if top or x == 0 else 4
+    flat = h - 1 if cut == 'u' else 0
+    if y == flat:
+        return 5 if cut == 'u' else 4
+    if side or y == h - 1 - flat:
+        return 0 if corner else 2 if top else 1
+    return 3 if abs(x - (w - 1) / 2) < 1 and abs(y - flat) == 1 else 5
+
+
+def split_logs():
+    for tree, (bark, wood) in TREES.items():
+        cols = [rgb(c) for c in bark + wood]
+        ends = {}
+        for x0, y0, w, h, cut, _, _ in PILE:
+            for x in range(w):
+                for y in range(h):
+                    ends[x0 + x, 15 - y0 - y] = cols[log_end(w, h, cut, x, y)]
+        name = '' if tree == 'oak' else '_' + tree
+        paint('pile_front' + name, lambda x, y: ends.get((x, y), cols[1]))
+        paint('pile_back' + name, lambda x, y: ends.get((15 - x, y), cols[1]))
+        # The sawn ends of a camp's seats (half a log, flat side up) and stumps, each with its own rim of bark.
+        paint('seat_end' + name, lambda x, y: cols[1] if x in (4, 11) or y == 15 else cols[0] if y == 14 and x in (5, 10) else cols[3] if y == 8 and x in (7, 8) else cols[4 + int(max(abs(x - 7.5), y - 7.5)) % 2])
+        paint('stump_end' + name, lambda x, y: cols[1 + (x + y) % 2] if max(abs(x - 7.5), abs(y - 7.5)) > 5 else cols[3] if x in (7, 8) and y in (7, 8) else cols[4 + int(max(abs(x - 7.5), abs(y - 7.5))) % 2])
+        paint('pile_bark' + name, grain(cols[:3], 3))
+        paint('pile_split' + name, grain(cols[3:], 5))
 
 
 # ---- ground -----------------------------------------------------------------------------------------------------------
@@ -294,7 +347,7 @@ class Model:
                                                     'textures': {'particle': T + particle, **dict(sorted(self.tex.items()))}, 'elements': self.els})
 
 
-GRAINED = ('bark', 'bark_roof', 'straw')
+GRAINED = ('bark', 'bark_roof', 'straw', 'pile_bark', 'pile_split')
 PARTS, MODELS = {}, {}
 
 # ---- the land's own materials ---------------------------------------------------------------------------------------------
@@ -325,6 +378,10 @@ def landed(land):
         out[T + name] = own(tex) if tex else T + name
     if wall:
         out[T + 'wall'] = own(wall)
+    for part in ('front', 'back', 'bark', 'split'):
+        out[f'{T}pile_{part}'] = f'{T}pile_{part}_{BURNS[land]}'
+    for part in ('seat_end', 'stump_end'):  # where its logs are not of wood, their ends are the block's own
+        out[T + part] = f'{T}{part}_{BURNS[land]}' if BURNS[land] in log else end
     return out
 
 
@@ -435,7 +492,7 @@ def torch(hooded, bright):
 def seat(v):
     """Half a log to sit on; a fur over every other one."""
     m = Model()
-    m.box(0, 0, 4, 16, 8, 12, 'bark', end='log_end').box(0, 7, 4, 16, 8, 12, 'wood', only=('up',))
+    m.box(0, 0, 4, 16, 8, 12, 'bark', end='seat_end').box(0, 7, 4, 16, 8, 12, 'wood', only=('up',))
     m.els[0]['faces'].pop('up')
     if v == 0:
         m.box(3, 5, 3, 13, 9, 13, 'fur')
@@ -470,10 +527,17 @@ def basket(fill):
     return m
 
 
-def wood_pile():
+def wood_pile(fill):
+    """Split logs stacked on two poles, their ends to the front and back: one left, then a course, two, and three."""
     m = Model()
-    for z, y in ((0, 0), (8, 0), (4, 8)):
-        m.box(0, y, z, 16, y + 8, z + 8, 'bark', end='log_end')
+    for z in (3, 11):
+        m.box(0, 0, z, 16, 2, z + 2, 'pile_bark')
+    for x, y, w, h, cut, z0, z1 in (PILE[1:2], PILE[:4], PILE[:6], PILE)[fill]:
+        a = 16 - x - w  # the front looks north, so its left is the east
+        m.box(a, y, z0, a + w, y + h, z1, 'pile_bark', only=('east', 'west', 'down') if cut in 'uq' else ('east', 'west', 'up', 'down'))
+        if cut in 'uq':
+            m.box(a, y, z0, a + w, y + h, z1, 'pile_split', only=('up',))
+        m.box(a, y, z0, a + w, y + h, z1, 'pile_front', only=('north',)).box(a, y, z0, a + w, y + h, z1, 'pile_back', only=('south',))
     return m
 
 
@@ -565,7 +629,7 @@ def dummy():
 
 def stump():
     m = Model()
-    return m.box(2, 0, 2, 14, 7, 14, 'bark', end='log_end', along='y')
+    return m.box(2, 0, 2, 14, 7, 14, 'bark', end='stump_end', along='y')
 
 
 # ---- the heads of the pole ----------------------------------------------------------------------------------------------
@@ -656,10 +720,13 @@ def main():
     for f in range(4):
         basket(f).write(f'food_basket_{f}', 'wicker')
     states(f'food_basket', {f'facing={d},fill={f}': turned(f'food_basket_{f}', y) for d, y in facing.items() for f in range(4)})
+    for f in range(4):
+        wood_pile(f).write(f'wood_pile_{f}', 'pile_bark')
+    states('wood_pile', {f'facing={d},fill={f}': turned(f'wood_pile_{f}', y) for d, y in facing.items() for f in range(4)})
     gate(False).write('camp_gate_right')
     gate(True).write('camp_gate_left')
     states(f'camp_gate', {f'facing={d},left={str(l).lower()}': turned('camp_gate_' + ('left' if l else 'right'), y) for d, y in facing.items() for l in (True, False)})
-    for name, fn, part in (('hide_rack', hide_rack, 'hide'), ('food_rack', food_rack, 'wood'), ('wood_pile', wood_pile, 'bark'), ('bone_pile', bone_pile, 'bone'),
+    for name, fn, part in (('hide_rack', hide_rack, 'hide'), ('food_rack', food_rack, 'wood'), ('bone_pile', bone_pile, 'bone'),
                            ('camp_drum', drum, 'wood'), ('spear_stand', spear_stand, 'wood'), ('training_dummy', dummy, 'straw'), ('camp_stump', stump, 'bark')):
         fn().write(name, part)
         states(f'{name}', {f'facing={d}': turned(name, y) for d, y in facing.items()})

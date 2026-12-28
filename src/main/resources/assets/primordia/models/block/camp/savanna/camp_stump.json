@@ -3,6 +3,6 @@
  "textures": {
   "particle": "minecraft:block/acacia_log",
   "bark": "minecraft:block/acacia_log",
-  "log_end": "minecraft:block/acacia_log_top"
+  "stump_end": "primordia:block/camp/stump_end_acacia"
  }
 }
