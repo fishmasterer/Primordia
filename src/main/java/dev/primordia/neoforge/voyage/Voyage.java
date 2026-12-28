@@ -289,6 +289,8 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kitchen(msg)));
         r.playToServer(VoyagePayloads.CookMeal.TYPE, VoyagePayloads.CookMeal.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Galleys.cook(p, msg.meal()); }));
+        r.playToClient(VoyagePayloads.ShipStatus.TYPE, VoyagePayloads.ShipStatus.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.status(msg)));
         r.playToClient(VoyagePayloads.Study.TYPE, VoyagePayloads.Study.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.study(msg)));
         r.playToServer(VoyagePayloads.StudyIt.TYPE, VoyagePayloads.StudyIt.STREAM_CODEC,
@@ -658,6 +660,11 @@ public final class Voyage {
      * @param plan a layout to start with in place of the ship's own, or ""
      */
     static void openEditor(ServerPlayer p, BlockPos pos, UUID owner, String plan) {
+        openEditor(p, pos, owner, plan, !plan.isEmpty());
+    }
+
+    /** @param straight past the dock, which shows the ships, to the Shipyard itself */
+    static void openEditor(ServerPlayer p, BlockPos pos, UUID owner, String plan, boolean straight) {
         Data d = Data.get(p.server);
         Optional<ShipRecord> rec = d.ship(owner);
         boolean mine = owner.equals(p.getUUID());
@@ -667,6 +674,7 @@ public final class Voyage {
         net.minecraft.nbt.CompoundTag yard = new net.minecraft.nbt.CompoundTag();
         yard.putUUID("Owner", owner);
         yard.putBoolean("Mine", mine);
+        yard.putBoolean("Straight", straight);
         yard.putBoolean("None", rec.isEmpty());
         yard.putBoolean("Crippled", rec.map(ShipRecord::crippled).orElse(false));
         // A plan kept from Walk mode is what the Overview opens on.

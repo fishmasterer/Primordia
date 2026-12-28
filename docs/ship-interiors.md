@@ -38,7 +38,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Piece | Where | Use it to |
 | --- | --- | --- |
 | Bay Door | bay door, two blocks wide and three high in its wall | go out |
-| Ship Display | beside the door | read where the ship is, and whether the door stands open or why it is shut (`Interiors.doorState`). It also says so by itself when the ship lands, lifts off or gets somewhere new |
+| Ship Display | beside the door | read where the ship is, where it is bound, its hull and its energy from across the room. Using it opens the same with the ship itself in view (`client/ShipStatusScreen`), and whether the door stands open or why it is shut (`Interiors.doorState`). It also says so by itself when the ship lands, lifts off or gets somewhere new |
 | Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out. Its screen shows speed, height, heading, hull and energy |
 | Dashboard | beside the helm, where the cockpit has a windscreen | sit down beside the pilot. Its screen is a map of the land and the ships round this one, with its nose up |
 | Engine Console | engine station | sit down as the engineer. Its screen shows thrust, the warp's charge, hull and energy |
@@ -450,7 +450,8 @@ turn a slow, dim red until all power is back.
 
 - **Wall screens** (`ShipBoards`, drawn by `PanelRenderer`): each live screen is on a ship once, in the room it is about. By the bay
   door: the world outside, its dangers, and which of them your body or suit keeps off. In the hold: what there is most of and how
-  full it is. In the Quarters: the days aboard and the last worlds the ship was at. The server sends them once a second, only when
+  full it is. In the Quarters: the days aboard and the last worlds the ship was at. The Ship Display is one of them too: the ship
+  on the ground, in the air or in space, the place, the course (`Deep.bound`, `Warps.bound`), hull and energy. The server sends them once a second, only when
   something has changed, to those inside. The other walls have gauges, shelves and pictures, which show nothing to read.
 
 ![A galley table with things on it](ship-room-table.png)

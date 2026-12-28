@@ -672,6 +672,15 @@ public final class Deep {
         Net.send(p, new DeepPayloads.Course(body));
     }
 
+    /** The name of the body a ship is flown to, by the course of who flies it. */
+    public static Optional<String> bound(dev.primordia.neoforge.voyage.ShipEntity ship, ServerPlayer pilot) {
+        return systemOf(ship.level(), ship.position()).flatMap(star -> courseOf(pilot).flatMap(id -> layout(pilot.server, star).body(id)).map(b -> name(star, b)));
+    }
+
+    private static String name(Star star, SystemLayout.Body b) {
+        return b.kind() == SystemLayout.Kind.GENERATED ? dev.primordia.core.galaxy.StarPlanets.name(star, b.index()) : b.name();
+    }
+
     public static Optional<String> courseOf(ServerPlayer p) {
         return Optional.ofNullable(courses.get().get(p.getUUID()));
     }
@@ -697,7 +706,7 @@ public final class Deep {
             e.putString("Kind", b.kind().name());
             e.putString("Id", b.id());
             e.putInt("Index", b.index());
-            e.putString("Name", b.kind() == SystemLayout.Kind.GENERATED ? dev.primordia.core.galaxy.StarPlanets.name(star, b.index()) : b.name());
+            e.putString("Name", name(star, b));
             e.putDouble("X", b.x());
             e.putDouble("Y", b.y());
             e.putDouble("Z", b.z());

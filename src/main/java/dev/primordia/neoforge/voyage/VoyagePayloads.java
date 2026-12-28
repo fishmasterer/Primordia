@@ -181,6 +181,15 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: the Ship Display's full view opens ({@code client.ShipStatusScreen}): the ship's design and its door's state. */
+    public record ShipStatus(CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<ShipStatus> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_status"));
+        public static final StreamCodec<ByteBuf, ShipStatus> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, ShipStatus::tag, ShipStatus::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: study this species at the bench ({@link Labs#begin}). */
     public record StudyIt(String species) implements CustomPacketPayload {
         public static final Type<StudyIt> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_study_it"));
@@ -588,11 +597,13 @@ public final class VoyagePayloads {
             HEALTH.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.CREW)).encode(b, x.crew());
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)).encode(b, x.knocked());
             BLOCK.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.PLAN)).encode(b, x.plan());
+            b.writeBoolean(x.bound());
+            ByteBufCodecs.STRING_UTF8.encode(b, x.course());
         }, b -> new Boards(new dev.primordia.core.voyage.ship.ShipBoards(ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(),
                 DANGER.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.DANGERS)).decode(b), Larder.STREAM_CODEC.decode(b).shelf(),
                 STOP.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.STOPS)).decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
                 ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.NAMES)).decode(b), HEALTH.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.CREW)).decode(b),
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)).decode(b), BLOCK.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.PLAN)).decode(b))));
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(16)).decode(b), BLOCK.apply(ByteBufCodecs.list(dev.primordia.core.voyage.ship.ShipBoards.PLAN)).decode(b), b.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(b))));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
