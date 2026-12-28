@@ -61,6 +61,18 @@ final class RoamTests {
         var out = Footing.near(ravine, 0.5, 0.5, 48).orElseThrow();
         check("and one at the bottom comes out beside it", Math.abs(out.x()) > 4 && Math.abs(out.x()) < 16);
         check("nobody is put on a cliff or on water", !Footing.firm(cliff, 5, 0) && Footing.firm(cliff, -3, 0) && !Footing.firm(land((x, z) -> -1), 0, 0));
+        // Streets five wide between houses 9 wide and 8 high with parapets, a tall one among them, and a yard with a wall round it.
+        Footing.Ground town = land((x, z) -> {
+            int a = Math.floorMod(x, 14), b = Math.floorMod(z, 14);
+            if (a >= 9 || b >= 9) return 64;
+            boolean rim = a == 0 || b == 0 || a == 8 || b == 8;
+            if (Math.floorDiv(x, 14) == 2) return rim ? 70 : 64;
+            return (Math.floorDiv(x, 14) == 1 ? 84 : 72) + (rim ? 2 : 0);
+        });
+        check("a roof is no street, with a parapet too, and a yard is no roof", Footing.perched(town, 4, 4) && Footing.perched(town, 18, 4) && !Footing.perched(town, 32, 4) && !Footing.perched(town, 11, 4) && !Footing.perched(flat, 0, 0));
+        check("beside a roof there is a street", Footing.street(town, 4, 4, 32, 64).filter(s -> town.y(s.x(), s.z()) == 64).isPresent() && Footing.street(town, 4, 4, 32, 72).filter(s -> town.y(s.x(), s.z()) == 64).isPresent());
+        Footing.Ground wall = land((x, z) -> x >= 0 && x < 5 ? 74 : 64);
+        check("and nobody is put on a city's wall", !Footing.street(wall, 2, 0, 64) && Footing.street(wall, 2, 0, 32, 64).filter(s -> wall.y(s.x(), s.z()) == 64).isPresent());
         check("what nobody has loaded is no place to stand", !Footing.firm(land((x, z) -> Footing.Ground.UNKNOWN), 0, 0));
         double[] runs = Footing.run(cliff, -3, 0, 29, 0), free = Footing.run(flat, -3, 0, 29, 0);
         check("one who runs doesn't run down a cliff, and runs straight where it can", runs[0] < 0 && Math.abs(Math.hypot(runs[0] + 3, runs[1]) - 32) < 1e-6 && free[0] == 29 && free[1] == 0);

@@ -93,7 +93,7 @@ A strong lord besieges an enemy city, takes it, and it belongs to their side.
 - [ ] Press Engines ready, then wait up to two minutes.
   - **Should happen:** Chat says that the city was taken and what they did with it, or that it held off an assault.
 - [ ] Once it is taken, press Open the war map.
-  - **Should happen:** The city is listed with the other side now.
+  - **Should happen:** The other side's name stands under the city's name now.
 
 ### Rival lords gather an army
 
@@ -653,8 +653,8 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
   - **Should happen:** The governor agrees, and chat says for how many days.
 - [ ] Press Trade again.
   - **Should happen:** It says that the agreement stands and how many days are left. The offer is gone.
-- [ ] Press Open the war map and find that land.
-  - **Should happen:** Its line says that it has a trade agreement with your town.
+- [ ] Press Open the war map, click that city and point at the line at the bottom left.
+  - **Should happen:** It says that its side has a trade agreement with your town.
 
 ### Buying a city from its ruler
 
@@ -669,7 +669,7 @@ At Trading 300 a ruler's cities can be bought at the bargaining table, or swappe
 - [ ] Press Offer.
   - **Should happen:** The governor says that the city is yours. A message says that it joined your town, and the fund went down by the price.
 - [ ] Open the war map and find that city.
-  - **Should happen:** It has your town's colour.
+  - **Should happen:** Yours stands under its name.
 - [ ] Go to that city. Break a block of a house, put down one of yours and open a door.
   - **Should happen:** All of it works, as in your own town.
 
@@ -713,8 +713,8 @@ Rival sides go to war and make peace by themselves, and their lords fight it on 
 
 - [ ] Read the chat.
   - **Should happen:** A red line says which side has gone to war with which.
-- [ ] Press Open the war map.
-  - **Should happen:** The civilization's line begins with who it is at war with.
+- [ ] Press Open the war map, click the capital and point at the line at the bottom left.
+  - **Should happen:** It says who the civilization is at war with.
 - [ ] Close the map and press Why that?
   - **Should happen:** The lord's list now has raiding the enemy in it, with what it is worth.
 - [ ] Press Enemy lord.
@@ -747,7 +747,7 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
   - **Should happen:** They say which city they answer to and what they bring it. You can ask for recruits, but not trade or play for them.
 - [ ] Open the Atlas and point at the camp.
   - **Should happen:** It has a tent in its city's colour, and says whom it belongs to and what it brings.
-- [ ] Pick the city on the Atlas and look at its food.
+- [ ] Come closer to the city on the Atlas and point at the line under its name.
   - **Should happen:** One line is for what its tribes bring.
 - [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
   - **Should happen:** They fight back. A red bar at the top says to beat them first.
@@ -760,7 +760,7 @@ Your garrison raids a city for captives and loot.
 
 **Set it up:** A town with a strong garrison and a level 2 Barracks, and a city nearby with fewer guards.
 
-- [ ] Open the Atlas, pick the city named in the message, then press Raid at dawn.
+- [ ] Open the Atlas, click the city named in the message, press Come closer, then Raid at dawn.
   - **Should happen:** It shows your troops, what you know of its garrison and what the raid costs.
 - [ ] Press Set out at dawn, then Call it off, then Set out at dawn again.
   - **Should happen:** The page says each time whether they go.
@@ -1097,8 +1097,8 @@ A hero leads a second party with a duty from the war map, or governs.
   - **Should happen:** A banner bearer and some of the troops walk behind you.
 - [ ] Press O, click the hero's card, then Give a duty, Lead a party. Move 6 over and press Done.
   - **Should happen:** The hero leaves your side, and a second banner with their troops follows you.
-- [ ] Open the war map (Hall, Realm), click them under Parties, choose Guard a place and click the map.
-  - **Should happen:** Their banner moves there on the map, and the list says what they do.
+- [ ] On the war map click their tent, press Give a duty and Guard a place, then click the map.
+  - **Should happen:** They set out for it. Point at their tent to read what they do.
 - [ ] Click them again and choose Go home.
   - **Should happen:** They walk home, their troops join the garrison, and the hero is free again.
 - [ ] Raise your kin under People, then Give a duty, Govern.
@@ -1290,12 +1290,12 @@ Every city runs on the same four numbers: Food, Order, Garrison and Militia.
 
 **Set it up:** A town that knows one city well and has only seen another from outside. The Atlas opens.
 
-- [ ] Click the friendly city on the map.
-  - **Should happen:** Its card has true numbers for Food, Order, Garrison and Militia.
-- [ ] Click the other city that you have met.
-  - **Should happen:** Its card only says how it looks from outside, such as well fed, with a strong garrison.
-- [ ] Point at your own Hall on the map.
-  - **Should happen:** The same numbers for your town. Militia is left out for now.
+- [ ] Click the friendly city, press Come closer and point at the line under its name.
+  - **Should happen:** It has true numbers for Food, Order, Garrison and Militia.
+- [ ] Press Back to the land and do the same with the other city that you have met.
+  - **Should happen:** It only says how it looks from outside, such as well fed, with a strong garrison.
+- [ ] Go back, click your own town and press Come closer.
+  - **Should happen:** The same numbers for your town, at the bottom. Militia is left out for now.
 
 ### City crowds
 
@@ -1386,8 +1386,8 @@ One city in the caves and one on the sea floor, for you to visit and trade with.
   - **Should happen:** A great cavern with a walled city in it. Its people live in the caves, and nothing drips from the rock.
 - [ ] Press Sea city. Swim down through its opening.
   - **Should happen:** A city of prismarine and coral. Its people swim, and you can breathe. Bubbles lift you back up.
-- [ ] Open the Atlas and click each of the two.
-  - **Should happen:** Its card says that it is a free city, where it lies and how one gets in.
+- [ ] Open the Atlas, come closer to each of the two and point at the line under its name.
+  - **Should happen:** It says that it is a free city, where it lies and how one gets in.
 
 ### City prices
 
@@ -1427,14 +1427,14 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 
 **Set it up:** A town that has met two cities of one civilization. The war map opens.
 
-- [ ] Look at the map and the list beside it.
-  - **Should happen:** Each side's borders have its own colour. The list says how each civilization stands to you.
-- [ ] Click a row of the list.
-  - **Should happen:** The map moves to that place.
-- [ ] Press !, click the map and write a short plan.
+- [ ] Look at the names on the map.
+  - **Should happen:** Whose side a city is on stands under its name. Each side's borders have their own colour.
+- [ ] Click a city of a civilization and point at the line at the bottom left.
+  - **Should happen:** It says who rules the civilization and how it stands to you.
+- [ ] Press Pin a plan, click the map, write a short plan and press Pin it.
   - **Should happen:** It is pinned there with your name, and members who are on hear of it.
-- [ ] Take the plan down with its cross.
-  - **Should happen:** It is gone from the map and the list.
+- [ ] Click the plan's banner and press Take it down.
+  - **Should happen:** It is gone from the map.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
@@ -1465,7 +1465,7 @@ A tribe's goods go to its city by cart, and whoever takes the cart has them.
   - **Should happen:** It drives to its city, and is gone at the gate.
 - [ ] Press Tribe's cart here again, and hit the cart until it breaks.
   - **Should happen:** 2 crates lie on the road. Chat says its city thinks 10 less of your town.
-- [ ] Pick the city on the Atlas and look at its food.
+- [ ] Come closer to the city on the Atlas and point at the line under its name.
   - **Should happen:** Its tribes bring less than before.
 
 ### Laying siege
