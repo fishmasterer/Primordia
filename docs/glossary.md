@@ -130,6 +130,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
 | Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
 | Castle | A walled place with a garrison, a lord and tribes, and no townspeople or market. Never one of a town's cities | fort, keep (its main building), stronghold |
+| Conquest (of the world) | The far map a finished town may open, once in a world: about 46 cities and 64 castles under eight empires. A town is in it or outside it | campaign, invasion, stage |
 | Castellan | Who runs a castle for its lord, by its bell | governor (of a city), warden |
 | Yard; Keep | The open ground behind a castle's wall; its main building, at the far end | square (a city's), hall |
 | Governor (of a city) | Who runs a city, by its bell or in a planet city's hall. In a capital that is the ruler, and a governor while the ruler is out on the roads. "chief" in code and ids | chief (that leads a tribe or a camp), mayor |

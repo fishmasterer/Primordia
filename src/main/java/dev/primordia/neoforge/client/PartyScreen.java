@@ -759,7 +759,6 @@ public final class PartyScreen extends TroopYardScreen {
             second = captives ? more.get(3) : Tidepool.tr("party.row.fit", fit) + (hurt == 0 ? "" : ", " + Tidepool.tr("party.row.hurt", hurt)) + (up > 0 ? ", " + Tidepool.tr("party.row.ready", up) : "");
         }
         double y = textY(), to = narrow() ? w - EDGE : room[0], under = narrow() ? w - EDGE : room[1];
-        if (narrow()) f.shade(0, y - 18, w, wordsY() - y + 18, 0x90120B08, true);
         line(f, first, EDGE, y, to - EDGE, WHITE);
         line(f, problem.isEmpty() ? second : problem, EDGE, y + 13, under - EDGE, problem.isEmpty() ? SOFT : BAD);
         if (!more.isEmpty() && problem.isEmpty() && mx >= EDGE && mx < Math.min(to, EDGE + Math.max(font.width(first), font.width(second))) && my >= y - 1 && my < y + 23) tip = more;

@@ -566,6 +566,10 @@ public final class RoamGameTests {
             Roamers.forTestsForget(server, Set.of(at.a.id()));
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.on(server, at.b.id()).isEmpty(), "No lord, no siege");
+            Roamers.forTestsPut(server, full);
+            for (int i = 0; i < 3; i++) Roamers.forTestsLook(server);
+            helper.assertTrue(LordSieges.on(server, at.b.id()).isEmpty() && !at.get(lord).purpose().same(Goal.BESIEGE, at.b.id()), "Their side doesn't come back on the same day");
+            Roamers.forTestsForget(server, Set.of(at.a.id()));
             LordSieges.forTestsCamp(server, new LordSieges.Camp(UUID.randomUUID(), at.a.id(), camp.plan(), 1, 0, 0, 0));
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.all(server).stream().noneMatch(x -> x.by().equals(at.a.id())), "Nor one of a city that is gone");

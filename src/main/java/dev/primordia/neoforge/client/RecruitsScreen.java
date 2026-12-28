@@ -426,7 +426,6 @@ public final class RecruitsScreen extends TroopYardScreen {
             if (v.slots().stream().anyMatch(s -> s.needs() == 0 && s.troop().isEmpty())) more.add(Tidepool.tr("recruits.dawn.more", v.name()));
         }
         double y = textY(), to = narrow() ? w - EDGE : room[0], under = narrow() ? w - EDGE : room[1];
-        if (narrow()) f.shade(0, y - 18, w, wordsY() - y + 18, 0x90120B08, true);
         line(f, first, EDGE, y, to - EDGE, WHITE);
         line(f, stop.isEmpty() ? second : stop, EDGE, y + 13, under - EDGE, stop.isEmpty() ? SOFT : BAD);
         if (mx >= EDGE && mx < Math.min(to, EDGE + Math.max(font.width(first), font.width(second))) && my >= y - 1 && my < y + 23) tip = more.stream().filter(s -> !s.isEmpty()).toList();

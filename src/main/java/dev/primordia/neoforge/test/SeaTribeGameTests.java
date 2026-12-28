@@ -194,7 +194,7 @@ public final class SeaTribeGameTests {
         walker.discard();
         helper.runAfterDelay(300, () -> {
             for (CreatureEntity c : kin) helper.assertTrue(c.isAlive() && c.livesInWater() && c.getAirSupply() == c.getMaxAirSupply() && c.getHealth() == c.getMaxHealth(),
-                    "Swims and breathes: " + c.livesInWater() + ", air " + c.getAirSupply() + ", health " + c.getHealth());
+                    "Swims and breathes: " + c.livesInWater() + ", air " + c.getAirSupply() + ", health " + c.getHealth() + ", last hurt by " + c.getLastDamageSource());
             done(helper, t);
         });
     }

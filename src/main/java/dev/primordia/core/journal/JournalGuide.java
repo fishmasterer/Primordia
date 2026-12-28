@@ -430,11 +430,11 @@ public final class JournalGuide {
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
-                    "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
+                    "Use its market keeper, then Open the market. Click a crate, then + to put it in the trade. A crate is 16 of one item. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. A price you drove down takes weeks to recover, so go round many cities. The keeper has only so much to spend, and its purse fills slowly.",
                     "Bring goods in your bag or a town vehicle parked near by. You can sell weapons too. Orders shows which ones the city pays far more for. With a trade route open, crates you sell also fill your Trade bar, wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
-                    "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
+                    "Try this: buy what one city makes, then click it on your cart to see who pays most. The market only knows prices you have seen, so visit more markets. A governor's News ends with price news.")),
             new Page("workshops", "Workshops", List.of(
                     "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
                     "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",
@@ -450,7 +450,7 @@ public final class JournalGuide {
                     "Robbers go for a caravan if they are stronger than its guards. Then all it has is gone, and its hero is hurt for a day. It stands still and safe while nobody of your town is on.",
                     "To end it, open its hero's page, press Give a duty and call it in. It goes to a city near by and sells all it has. You get the money and your hero back.")),
             new Page("trade_agreements", "Trade agreements", List.of(
-                    "Two lands can agree to trade with each other for 84 days. Use a ruler's governor, by the bell, press Talk about trade and then Offer a trade agreement. The leader, a steward or an Envoy can.",
+                    "Two lands can agree to trade with each other for 84 days. Use a ruler's governor, by the bell, press Trade and then Offer a trade agreement. The leader, a steward or an Envoy can.",
                     "Caravans go twice as gladly to a partner's cities, your own caravans too. Each time a partner's caravan visits a city you hold, 100 [money] goes to your town's fund.",
                     "A ruler says yes to a land about as rich as its own, with cities near by. It helps if it likes you. If it says no, the button tells you what is missing.",
                     "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",
@@ -722,6 +722,12 @@ public final class JournalGuide {
                     "Your town's fund pays them. Set a wage limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the wages stay within it.",
                     "With loyalty under 50 the city pays less, and under 25 nothing. Then it rebels about one day in four, unless one troop for every 6 citizens guards it or you are there. Troops don't make it any more loyal.",
                     "Try this: before you leave a city you have just taken, look at how many troops it needs to stay quiet, and move that many in.")),
+            new Page("conquest", "Conquer the world", List.of(
+                    "When your town has raised the last banner, or its allies have joined it, space is open. Your leader may also conquer the world: use the Hall, press Your town, then Towns.",
+                    "Conquer the world first looks for land, which takes about ten minutes. Then it shows how many cities and castles fit. Open the conquest brings them all in, once in a world, under eight empires.",
+                    "The cities and castles your town holds by then stay safe. What you conquer is safe while nobody of your town is on, but not for longer than 7 real days.",
+                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered.",
+                    "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -1123,7 +1129,7 @@ public final class JournalGuide {
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
-                    new Group("towns", "allies", "town_wars"),
+                    new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),

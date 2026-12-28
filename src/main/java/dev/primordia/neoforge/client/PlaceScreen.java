@@ -163,6 +163,9 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     /** Where the words along the bottom begin. */
     double low() { return Math.min(wordsY(), factsY()); }
 
+    /** Where the shade behind the words along the bottom begins. */
+    double shadeY() { return factsY() - 34; }
+
     @Override
     protected void init() {
         this.font = Tidepool.font();
@@ -319,12 +322,23 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         people.clear();
         try (Fine f = Fine.open(g)) {
             g.fillGradient(0, 0, (int) Math.ceil(w), 60, 0x8A120B08, 0x00120B08);
-            f.shade(0, factsY() - 34, w, h - factsY() + 34, 0xC8120B08, true);
+            f.shade(0, shadeY(), w, h - shadeY(), 0xC8120B08, true);
             draw(f, pt, hot);
             drawTags(f);
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, pt);
-        if (tip != null) theme().tooltip(g, font, tip, mouseX, mouseY, width, height);
+        if (tip != null) theme().tooltip(g, font, wrapped(tip, Math.min(240, width - 24)), mouseX, mouseY, width, height);
+    }
+
+    /** The lines of a tip, with those that are too long for it over several. The colour a line begins with stays its own. */
+    private List<String> wrapped(List<String> lines, int room) {
+        List<String> out = new ArrayList<>();
+        for (String s : lines) {
+            String colour = s.length() > 1 && s.charAt(0) == '\u00a7' ? s.substring(0, 2) : "";
+            if (font.width(s) <= room) out.add(s);
+            else for (var part : font.getSplitter().splitLines(s.substring(colour.length()), room, Style.EMPTY)) out.add(colour + part.getString().strip());
+        }
+        return out;
     }
 
     /** Where the page's name is: under a row of words at the top, if it has one. */

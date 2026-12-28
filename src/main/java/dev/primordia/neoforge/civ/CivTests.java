@@ -131,6 +131,7 @@ public final class CivTests {
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
                 case "town_wars" -> townWars(p);
+                case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
@@ -948,12 +949,15 @@ public final class CivTests {
         throw new Refused(why + ". Try Start as a new player");
     }
 
-    /** Has a capital trade with the nearest other civilization, and meets cities until there is one it could fight. That civilization's, or empty if it can offer nothing. */
+    /**
+     * Has a capital trade with the farthest city of another civilization, and meets cities until there is one it could fight: never the one
+     * it trades with, so that isn't one of the few in its reach. The city it trades with, or empty if it can offer nothing.
+     */
     private static Optional<RivalCity> dealings(ServerPlayer p, Town t, RivalCity c, List<RivalCity> free) {
         MinecraftServer server = p.server;
         // A city that is a whole civilization by itself isn't together with anyone, itself included.
         List<RivalCity> others = free.stream().filter(x -> !x.id().equals(c.id()) && !Civilizations.together(server, x.id(), c.id())).sorted(Comparator.comparingDouble(x -> x.distanceTo(c.x(), c.z()))).toList();
-        Optional<RivalCity> enemy = others.stream().filter(x -> Civilizations.isSeat(server, x.id())).flatMap(x -> built(server, t, x, x.size()).stream()).findFirst();
+        Optional<RivalCity> enemy = others.reversed().stream().flatMap(x -> built(server, t, x, x.size()).stream()).findFirst();
         if (enemy.isEmpty()) return enemy;
         relation(server, t, c, 40);
         meet(server, t, c);
@@ -1093,6 +1097,15 @@ public final class CivTests {
         }
         if (what.equals("townwar") || what.equals("offer")) return dev.primordia.neoforge.civ.war.TownSides.forTestsNear(p, what.equals("offer"))
                 .orElse(NO + (what.equals("offer") ? "your town is not at war with the nearest city's side" : "you have no town, no city is near, or its side is at war with your town already"));
+        if (what.equals("enough")) return dev.primordia.neoforge.civ.rival.Conquest.forTestsEnough(server) ? "The search is over" : NO + "no search is on, or it has found fewer than 30 cities. Wait a little";
+        if (what.equals("empire")) {
+            RivalCityData data = RivalCityData.get(server);
+            RivalCity near = data.all().stream().filter(c -> data.conquest(c.id())).min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "the conquest is not open. Press Open the conquest on the Towns page first";
+            Town mine = RivalCities.townOf(server, p.getUUID()).orElse(null);
+            if (mine != null) toCity(p, mine, near);
+            return "You are before " + near.name() + ", of " + Civilizations.label(server, near);
+        }
         if (what.equals("army")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsNear(p).orElse(NO + "the nearest city's side is at war with nobody, or has no other lord to call. Press Go to war first");
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
@@ -1103,9 +1116,16 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
+    private static String conquest(ServerPlayer p) {
+        Town t = town(p, CitySize.TOWN);
+        byDay(p.server);
+        Spire.forTestsRaised(p.server, t.id(), true);
+        return "You lead " + t.name() + ", and its Civilization stage is over";
+    }
+
     private static String townWars(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -1147,11 +1167,12 @@ public final class CivTests {
         }
         RivalCity c = city(server, t, false, CitySize.TOWN);
         ServerLevel level = Towns.levelOf(server, t);
-        int out = RivalCityLayout.wallRing(CitySize.TOWN) + CAMP;
-        for (int[] way : new int[][] {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}) { // outside whichever gate has dry ground before it
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(c.x() + way[0] * out, 0, c.z() + way[1] * out));
+        // Outside whichever gate has dry ground before it.
+        List<BlockPos> before = Sieges.forTestsBefore(server, c, CAMP), behind = Sieges.forTestsBefore(server, c, CAMP + 3);
+        for (int i = 0; i < before.size(); i++) {
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, before.get(i));
             if (!level.getFluidState(at.below()).isEmpty()) continue;
-            to(p, level, at.offset(way[0] * 3, 0, way[1] * 3));
+            to(p, level, behind.get(i).atY(at.getY()));
             level.setBlockAndUpdate(at, Sieges.WAR_BANNER.get().defaultBlockState());
             if (!Sieges.declare(p, at, !dev.primordia.neoforge.clock.WorldClock.isNight(server))) {
                 level.removeBlock(at, false);

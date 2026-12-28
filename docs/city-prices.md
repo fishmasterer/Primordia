@@ -48,15 +48,16 @@ cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market do
 
 ## The Market screen
 
-The market keeper opens it. What is on sale is on the left, what the player has on the right, and an arrow on each good puts 1, 4 or 16 crates in the trade.
-The good picked shows its price now and after the trade. Nothing happens until Trade, and then all of it or none: the server works the
+The market keeper opens it. It is a place (`client/MarketScreen`, laid out by `core/civ/rival/StallShots`): open ground near the player with the keeper's counter on the left and the
+player's cart on the right, and a crate for each good. - and + move crates in and out of the trade, held down they go on, and All takes as many as can be had and paid for.
+What is in the trade is gold. The good chosen shows its price now and after the trade. A table holds 3 to 5 crates, and "4 more" at its end turns to the next. Nothing happens until Trade, and then all of it or none: the server works the
 sum out again, and refuses it if the prices have moved.
 
 - Goods come from and go to the player's bag and the holds of their town's vehicles within 48 blocks. Only plain stacks count, never a named one.
-- **Weapons** the player has and nobody wears are under the goods. A market pays a quarter of what one is worth (`MarketRules.WEAPON`), the same in every
+- **Weapons** the player has and nobody wears have a page of their own, on the cart; those in the trade lie on the counter. A market pays a quarter of what one is worth (`MarketRules.WEAPON`), the same in every
   city, out of the same purse. It never has them on sale. They count for no route, Trade bar or trade rank. The one picked is shown next to what the
   player fights with.
-- **Orders** are the left side's second heading. A city posts one order for a weapon every 3 days and keeps each open for 9, so it has 3 at most
+- **Orders** are the third page, on the counter. A city posts one order for a weapon every 3 days and keeps each open for 9, so it has 3 at most
   (`core/civ/rival/WeaponOrders`). An order names a blade, and any weapon with it that is plain or better fits. It pays 1.5 times what the weapon is worth,
   with better pieces than its blade counted as no better. That is six times what the market gives, and it doesn't come out of the purse. A level 1 city asks for
   tiers I and II, the others for II and III. All players share a city's orders, and the first to bring a weapon fills one. The order that ends first takes the
@@ -66,7 +67,7 @@ sum out again, and refuses it if the prices have moved.
 - A crate sold also counts as a delivery on an open route, as long as the route carries more that day: it fills the Trade bar and fills
   contracts, but the town's fund gets nothing for it.
 - A crate of a good the town bought there in the last 6 days wins nothing for the Trade bar, whoever brings it. Nor does the city's speciality.
-- **Where to sell it** names the best price among other cities whose market this player has seen, for 20 days. Talking to a keeper is enough to see it.
+- The second line about a good names the best price among other cities whose market this player has seen, for 20 days. Talking to a keeper is enough to see it.
 - A hostile city (-50 or less), a stopped trade or a siege closes the market.
 
 Hand over a crate, in the keeper's talk, still pays the town's fund, from the city and not from the purse. Market crews and trading vehicles do the
@@ -138,7 +139,7 @@ before the city ran short of it, its price stayed at 1.08 of the usual one, and 
 ## Trade rank
 
 A player's profit in cities' markets adds up, and each rank does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept by `Markets`.
-The Market shows the rank under the player's name; point at it for what it gives and what the next one takes.
+The Market shows the rank under its title; point at it for what it gives and what the next one takes.
 
 | Rank | Profit | What it gives |
 | --- | --- | --- |
