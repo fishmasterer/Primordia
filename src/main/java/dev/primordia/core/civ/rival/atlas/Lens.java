@@ -37,6 +37,9 @@ public record Lens(int level, double x, double z, double far, double y, double n
 
     public static double size(int level, double far) { return far / Ground.wide(level) / WHOLE; }
 
+    /** Blocks to a column of a place that is drawn whole, seen from this far. */
+    static double blocks(double far) { return far / WHOLE; }
+
     /** From the eye to the middle of the view, in columns. */
     public double off() {
         double high = far / wide(), low = room * size() * 4.6;

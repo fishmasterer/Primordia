@@ -51,8 +51,8 @@ final class AtlasLandView implements AutoCloseable {
     /** The sky, which far land fades into. */
     private static final int SKY = 0xFFB4D0F0;
 
-    /** Something that stands on the land with no ground of its own: where in blocks, which way it is turned, and how high it hangs over the ground. */
-    record Token(Models.Token what, int colour, double x, double z, float yaw, double lift) {}
+    /** Something that stands on the land with no ground of its own: where in blocks, which way it is turned, and how large it is, 1 as a rule. */
+    record Token(Models.Token what, int colour, double x, double z, float yaw, double size) {}
 
     /** Somebody who stands on the land: where, in columns, which way they look, and how tall they are, in columns. */
     record Body(CreatureEntity who, double x, double y, double z, float yaw, double tall) {}
@@ -356,8 +356,10 @@ final class AtlasLandView implements AutoCloseable {
         for (Token t : tokens) {
             Piece p = piece(cast(models), new Thing(t.what, t.colour), () -> Models.of(t.what, t.colour));
             if (p == null || p.buffer == null) continue;
-            double x = t.x / lens.wide(), z = t.z / lens.wide(), k = lens.size();
-            Matrix4f at = new Matrix4f(view).translate((float) (x - lens.eyeX()), (float) (g.high(lens.level(), x, z) + t.lift * k - lens.eyeY()), (float) (z - lens.eyeZ()))
+            // You are never hidden behind a roof or a hill. You come last, so nothing that is hidden comes out.
+            if (t.what == Models.Token.YOU) RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            double x = t.x / lens.wide(), z = t.z / lens.wide(), k = lens.size() * t.size;
+            Matrix4f at = new Matrix4f(view).translate((float) (x - lens.eyeX()), (float) (g.high(lens.level(), x, z) - lens.eyeY()), (float) (z - lens.eyeZ()))
                     .rotateY((float) Math.toRadians(-t.yaw)).scale((float) k);
             p.buffer.bind();
             p.buffer.drawWithShader(at, eye, blocks);

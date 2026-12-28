@@ -121,7 +121,7 @@ public final class Atlas {
             CitySheet sheet = CitySheet.of(c, today);
             int colour = Civilizations.colour(server, c);
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
-            cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
+            cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 2 * c.reach(), c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), colour,
                     free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names,
                             CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough()))),
@@ -143,7 +143,7 @@ public final class Atlas {
         for (UUID other : data.metTowns(t.id()))
             towns.get(other).filter(o -> o.hall().dim().equals(dim)).ifPresent(o -> {
                 var stance = Relations.get(server, Side.town(t.id()), Side.town(o.id())).stance();
-                others.add(new OpenAtlasPayload.OtherTown(o.name(), o.hall().x(), o.hall().z(), stance.name().toLowerCase()));
+                others.add(new OpenAtlasPayload.OtherTown(o.name(), o.hall().x(), o.hall().z(), reach(server, o), stance.name().toLowerCase()));
                 points.add(new int[]{o.hall().x(), o.hall().z()});
             });
         // Wellsprings near this town's world: within its cities' reach of the Hall.
@@ -171,10 +171,15 @@ public final class Atlas {
         int radius = AtlasView.radius(hx, hz, points);
         // Other chiefs' tribes don't stretch the map: they show only when they fall inside it.
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
-        return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
+        return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, reach(server, t), radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
                 p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, wrecks, realms(server, t, dim),
                 AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines(),
                 WarMaps.view(p, t), false));
+    }
+
+    /** How far a player's town goes from its Hall, to the outside of its wall. */
+    private static int reach(net.minecraft.server.MinecraftServer server, Town t) {
+        return dev.primordia.core.civ.TownWall.half(dev.primordia.core.civ.TownWall.ring(dev.primordia.neoforge.civ.Towns.size(server, t)));
     }
 
     /** The town's own city sheet: its guards stand by themselves, and no citizens arm beside them. */

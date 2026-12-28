@@ -128,7 +128,7 @@ final class AtlasShots {
 
     private static OpenAtlasPayload with(OpenAtlasPayload a, int radius, List<OpenAtlasPayload.City> cities, List<OpenAtlasPayload.TribeMark> tribes, WorldSight.Sight sight) {
         var w = a.war();
-        return new OpenAtlasPayload(a.town(), a.hallX(), a.hallZ(), Math.max(radius, a.radius()), a.youX(), a.youZ(), a.youYaw(), cities, a.posts(), a.nodes(), a.towns(), a.routes(), a.springs(), a.roads(), tribes, a.wrecks(),
+        return new OpenAtlasPayload(a.town(), a.hallX(), a.hallZ(), a.reach(), Math.max(radius, a.radius()), a.youX(), a.youZ(), a.youYaw(), cities, a.posts(), a.nodes(), a.towns(), a.routes(), a.springs(), a.roads(), tribes, a.wrecks(),
                 a.realms(), a.land(), a.sheet(), new OpenAtlasPayload.War(w.nations(), w.due(), w.members(), w.pins(), w.bands(), sight), a.onWar());
     }
 

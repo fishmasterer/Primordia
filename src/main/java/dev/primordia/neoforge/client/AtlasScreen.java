@@ -168,21 +168,25 @@ public class AtlasScreen extends Screen {
     private List<Site> laid = List.of();
 
     private void thing(Is is, int index, Site.Kind kind, int x, int z, int colour, String state, String name, String line, boolean yours) {
-        sites.add(new Site(kind, x, z, colour, state));
-        things.add(new Thing(is, index, sites.size() - 1, x, z, name, line, yours));
+        thing(is, index, new Site(kind, x, z, colour, state), name, line, yours);
+    }
+
+    private void thing(Is is, int index, Site site, String name, String line, boolean yours) {
+        sites.add(site);
+        things.add(new Thing(is, index, sites.size() - 1, site.x(), site.z(), name, line, yours));
     }
 
     private void gather() {
         var a = atlas;
-        thing(Is.HALL, 0, Site.Kind.HALL, a.hallX(), a.hallZ(), a.realms().isEmpty() ? PLAN : a.realms().get(0).colour(), "", a.town(), Tidepool.tr("atlas.yours"), true);
+        thing(Is.HALL, 0, new Site(Site.Kind.HALL, a.hallX(), a.hallZ(), a.realms().isEmpty() ? PLAN : a.realms().get(0).colour(), "", a.reach()), a.town(), Tidepool.tr("atlas.yours"), true);
         for (int i = 0; i < a.cities().size(); i++) {
             var c = a.cities().get(i);
-            if (c.met()) thing(Is.CITY, i, Site.sized(c.size()), c.x(), c.z(), c.colour(), "", c.name(), where(cap(c.size()), c.x(), c.z()), !c.held().isEmpty());
+            if (c.met()) thing(Is.CITY, i, new Site(Site.sized(c.size()), c.x(), c.z(), c.colour(), "", c.ring() / 2), c.name(), where(cap(c.size()), c.x(), c.z()), !c.held().isEmpty());
             else thing(Is.CITY, i, Site.Kind.RUMOUR, c.x(), c.z(), FREE, "", c.name(), where(Tidepool.tr("atlas.rumoured"), c.x(), c.z()), false);
         }
         for (int i = 0; i < a.towns().size(); i++) {
             var t = a.towns().get(i);
-            thing(Is.TOWN, i, Site.Kind.TOWN, t.x(), t.z(), stance(t.stance()), "", t.name(), Tidepool.tr("atlas.town." + (t.stance().equals("war") || t.stance().equals("allied") ? t.stance() : "neutral")), false);
+            thing(Is.TOWN, i, new Site(Site.Kind.TOWN, t.x(), t.z(), stance(t.stance()), "", t.reach()), t.name(), Tidepool.tr("atlas.town." + (t.stance().equals("war") || t.stance().equals("allied") ? t.stance() : "neutral")), false);
         }
         for (int i = 0; i < a.tribes().size(); i++) {
             var t = a.tribes().get(i);
@@ -371,20 +375,26 @@ public class AtlasScreen extends Screen {
         return null;
     }
 
-    /** Where something with no ground of its own is drawn, in blocks: outside a place that it is at, on the side of the viewer, each a little further round. */
+    /** Where you are drawn, in blocks. */
+    private double[] you() {
+        Ground g = land.ground();
+        return g == null ? new double[]{atlas.youX() + 0.5, atlas.youZ() + 0.5} : g.drawn(land.level(far), far, atlas.youX() + 0.5, atlas.youZ() + 0.5);
+    }
+
+    /**
+     * Where something with no ground of its own is drawn, in blocks. What is really at a place stands outside it, on the side
+     * of the viewer, each a little further round; what is only near one stands on the side of it where it is.
+     */
     private double[] spot(Thing t) {
         Ground g = land.ground();
         double tx = t.x(), tz = t.z();
         if (g == null) return new double[]{tx, tz};
         int level = land.level(far);
-        double wide = Ground.wide(level), size = Lens.size(level, far);
-        for (Ground.Stand s : g.shown(level)) {
-            double room = (g.sites().get(s.site()).kind().room * s.size() * size + 2 * size) * wide;
-            if (Math.hypot(tx - s.x() * wide, tz - s.z() * wide) >= room) continue;
-            double way = Math.toRadians(60 - 32 * (things.indexOf(t) % 4));
-            return new double[]{s.x() * wide + Math.cos(way) * room, s.z() * wide + Math.sin(way) * room};
-        }
-        return new double[]{tx, tz};
+        Ground.Stand s = g.in(level, tx, tz);
+        if (s == null) return g.outside(level, far, tx, tz, 2);
+        double wide = Ground.wide(level), room = (g.sites().get(s.site()).kind().room * s.size() + 2) * Lens.size(level, far) * wide;
+        double way = Math.toRadians(60 - 32 * (things.indexOf(t) % 4));
+        return new double[]{s.x() * wide + Math.cos(way) * room, s.z() * wide + Math.sin(way) * room};
     }
 
     /** Where something is on the screen, in fine pixels: its middle, the top of it, and how far it reaches to each side. Null while it isn't in sight. */
@@ -689,12 +699,11 @@ public class AtlasScreen extends Screen {
             // Whoever is on the road looks where they go; robbers sit by their fire.
             boolean goes = party != null && party.kind() != WorldSight.Kind.ROBBERS && Math.hypot(party.toX() - t.x(), party.toZ() - t.z()) > 8;
             float yaw = goes ? (float) Math.toDegrees(Math.atan2(party.toX() - t.x(), t.z() - party.toZ())) : 0;
-            out.add(new AtlasLandView.Token(what, colour, at[0], at[1], yaw, 0));
+            out.add(new AtlasLandView.Token(what, colour, at[0], at[1], yaw, 1));
         }
-        // You hang over the land, clear of the roofs you stand among.
-        double lift = 3 + Math.sin(Util.getMillis() / 400.0) * 0.3;
-        for (Thing t : things) if (t.site() >= 0 && Math.hypot(t.x() - atlas.youX(), t.z() - atlas.youZ()) < sites.get(t.site()).kind().room * far / 100) lift += t.is() == Is.CITY || t.is() == Is.HALL ? 7 : 2;
-        if (!beside) out.add(new AtlasLandView.Token(Models.Token.YOU, 0xE03030, atlas.youX(), atlas.youZ(), atlas.youYaw() + 180, lift));
+        // Your dart lies on the ground with its tip on the spot. Hung over it, it would seem to be north of there. It breathes about its tip.
+        double[] me = you();
+        if (!beside) out.add(new AtlasLandView.Token(Models.Token.YOU, 0xE03030, me[0], me[1], atlas.youYaw() + 180, 1.05 + Math.sin(Util.getMillis() / 400.0) * 0.07));
         return out;
     }
 
@@ -726,7 +735,10 @@ public class AtlasScreen extends Screen {
             if (a == null || i >= least && small(t, a)) continue;
             tag(a[0], a[2], t.name(), t == picked ? GOLD : colour(t), under(t), SOFT, t, i < least);
         }
-        double[] me = l.project(atlas.youX() / l.wide(), land.ground().high(l.level(), atlas.youX() / l.wide(), atlas.youZ() / l.wide()) + 5 * l.size(), atlas.youZ() / l.wide(), midX(), midY(), height);
+        // Over the dart, which may lie north of its tip.
+        double[] you = you();
+        double px = you[0] / l.wide(), pz = you[1] / l.wide(), south = Math.cos(Math.toRadians(atlas.youYaw()));
+        double[] me = l.project(px, land.ground().high(l.level(), px, pz) + 0.8 * l.size(), pz - (Math.max(0, 3.7 * south) + 1.5 * Math.sqrt(1 - south * south)) * l.size(), midX(), midY(), height);
         if (me[2] > 1 && Math.hypot(atlas.youX() - atlas.hallX(), atlas.youZ() - atlas.hallZ()) > far * 0.12) tag(Fine.from(me[0]), Fine.from(me[1]), Tidepool.tr("atlas.you"), 0xFFFF9A8A, "", SOFT, null, false);
     }
 
@@ -1005,6 +1017,7 @@ public class AtlasScreen extends Screen {
     /** A place is chosen: for a captain to guard, or to write a plan for. */
     private void put(@Nullable double[] at) {
         if (at == null) return;
+        if (land.ground() != null) at = land.ground().meant(land.level(far), far, at[0], at[1]);
         pinX = (int) Math.round(at[0]);
         pinZ = (int) Math.round(at[1]);
         placing = false;

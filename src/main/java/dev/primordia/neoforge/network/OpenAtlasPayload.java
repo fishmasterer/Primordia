@@ -16,10 +16,11 @@ import java.util.function.Function;
 
 /**
  * Server → client: open the Atlas, a map of the town's world centred on its Hall (rival cities foundation design).
- * Everything is in world block coordinates; the screen scales it to {@code radius}. {@code sheet} is the town's own city
- * sheet, a line each ({@code CitySheet}), for the Hall's tooltip. {@code war} is the War page; {@code onWar} opens the map on it.
+ * Everything is in world block coordinates; the screen scales it to {@code radius}. {@code reach} is how far the
+ * town's own ground goes from its Hall, in blocks. {@code sheet} is the town's own city sheet, a
+ * line each ({@code CitySheet}), for the Hall's tooltip. {@code war} is the War page; {@code onWar} opens the map on it.
  */
-public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, int youX, int youZ, float youYaw,
+public record OpenAtlasPayload(String town, int hallX, int hallZ, int reach, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
                                List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes, List<Wreck> wrecks,
                                List<Realm> realms, AtlasLand.Grid land, List<String> sheet,
@@ -31,6 +32,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
      * A city on the map. A rumoured one ({@code met} false) is drawn as a ring {@code ring} blocks wide round
      * (x, z) with its name only; a met one at its exact spot with its size, both bars and its card.
      *
+     * @param ring    how wide it is in blocks: the ring of a rumoured one, the ground of a met one
      * @param size    "village", "town" or "city" ("" while rumoured)
      * @param loyalty its loyalty, if the town holds it, else its fullest bar; {@code loyaltyCap} is how far it can go now
      * @param bars    the three bars while the town doesn't hold it
@@ -47,8 +49,8 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
     /** A node surveyed with the Atlas. */
     public record Node(int x, int z, String kind) {}
 
-    /** Another team's town a member has met, and the stance with it: "war", "allied" or "neutral". */
-    public record OtherTown(String name, int x, int z, String stance) {}
+    /** Another team's town a member has met, and the stance with it: "war", "allied" or "neutral". {@code reach}: how far its ground goes from its Hall, in blocks. */
+    public record OtherTown(String name, int x, int z, int reach, String stance) {}
 
     /**
      * The town's trade with one met city, for the Atlas's Trade page: its lines as {@code TradeRoutes.book} writes
@@ -100,7 +102,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
     public record Pin(int id, int x, int z, String text, String by, boolean yours) {}
 
     public OpenAtlasPayload onWar(boolean on) {
-        return new OpenAtlasPayload(town, hallX, hallZ, radius, youX, youZ, youYaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, on);
+        return new OpenAtlasPayload(town, hallX, hallZ, reach, radius, youX, youZ, youYaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, on);
     }
 
     public static final StreamCodec<FriendlyByteBuf, OpenAtlasPayload> STREAM_CODEC = StreamCodec.of(OpenAtlasPayload::write, OpenAtlasPayload::read);
@@ -109,6 +111,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         b.writeUtf(m.town);
         b.writeInt(m.hallX);
         b.writeInt(m.hallZ);
+        b.writeVarInt(m.reach);
         b.writeVarInt(m.radius);
         b.writeInt(m.youX);
         b.writeInt(m.youZ);
@@ -148,6 +151,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(t.name);
             buf.writeInt(t.x);
             buf.writeInt(t.z);
+            buf.writeVarInt(t.reach);
             buf.writeUtf(t.stance);
         });
         list(b, m.routes, (buf, r) -> {
@@ -256,14 +260,14 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
 
     static OpenAtlasPayload read(FriendlyByteBuf b) {
         String town = b.readUtf();
-        int hx = b.readInt(), hz = b.readInt(), radius = b.readVarInt(), yx = b.readInt(), yz = b.readInt();
+        int hx = b.readInt(), hz = b.readInt(), reach = b.readVarInt(), radius = b.readVarInt(), yx = b.readInt(), yz = b.readInt();
         float yaw = b.readFloat();
         List<City> cities = list(b, buf -> new City(buf.readUtf(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readVarInt(),
                 buf.readUtf(), buf.readInt(), buf.readVarInt(), buf.readVarInt(),
                 new dev.primordia.core.civ.rival.Bars(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), buf.readUtf(), buf.readInt(), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512))));
         List<Post> posts = list(b, buf -> new Post(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readVarInt(), buf.readVarInt()));
         List<Node> nodes = list(b, buf -> new Node(buf.readInt(), buf.readInt(), buf.readUtf()));
-        List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readUtf()));
+        List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf()));
         List<Route> routes = list(b, buf -> new Route(buf.readUtf(), buf.readBoolean(), list(buf, bb -> bb.readUtf(512))));
         List<Spring> springs = list(b, buf -> new Spring(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(512), buf.readUtf()));
         List<Road> roads = list(b, buf -> new Road(buf.readUtf(), list(buf, FriendlyByteBuf::readInt), list(buf, FriendlyByteBuf::readInt),
@@ -280,7 +284,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
                 list(b, buf -> new Band(buf.readUUID(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(), buf.readBoolean())),
                 new WorldSight.Sight(list(b, buf -> new WorldSight.Seen(buf.readEnum(WorldSight.Kind.class), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readUtf(512))),
                         list(b, buf -> new WorldSight.Siege(buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(512)))));
-        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, b.readBoolean());
+        return new OpenAtlasPayload(town, hx, hz, reach, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, wrecks, realms, land, sheet, war, b.readBoolean());
     }
 
     static <T> void list(FriendlyByteBuf b, List<T> items, BiConsumer<FriendlyByteBuf, T> w) {

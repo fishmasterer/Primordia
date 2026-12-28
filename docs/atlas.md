@@ -17,6 +17,10 @@ plan, and to choose where a captain stands guard.
   cities have none, since a border would give away where they are.
 - **What stands on it**: the Hall, cities by their size, other towns, castles, tribes, wellsprings, Claim Posts and wrecks, each a model of
   blocks in its people's colour. Places that would stand in each other when seen from afar give way to the greater.
+- **You** are the red dart: its tip lies on the ground at the very spot and it points the way you look. Nothing hides it. Seen from afar places
+  are drawn much larger than they are, so near one the dart keeps to the right side of its wall: within it if you are in there, else just
+  past its edge, on the side where you are (`Ground.drawn`). Parties, plans and sieges stand outside the places they are at. A plan or a
+  guard put on a city as it is drawn goes to the city itself (`Ground.meant`).
 - **Four words** choose what stands in the light: All, Yours, Trade or War. The rest is dimmed.
 - **Getting about**: drag, scroll or + and -, and < and > for the next place, west to east, so a controller reaches everything. A click picks a
   place; Come closer, or a second click, goes down beside it.

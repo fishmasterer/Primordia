@@ -340,10 +340,10 @@ public final class Models {
         Mesh out = new Mesh();
         Block b = new Block(out, null);
         switch (t) {
-            case YOU -> { // a dart that points north, for the map to turn
-                for (int i = 0; i < 6; i++) b.box(-0.2 - i * 0.24, 0, -1.6 + i * 0.5, 0.4 + i * 0.48, 0.5, 0.52, Skin.WOOL, Skin.WOOL, c);
-                b.box(-1.4, 0, 1.4, 0.8, 0.5, 0.5, Skin.WOOL, Skin.WOOL, c);
-                b.box(0.6, 0, 1.4, 0.8, 0.5, 0.5, Skin.WOOL, Skin.WOOL, c);
+            case YOU -> { // a dart that points north, for the map to turn about its tip, which is the spot
+                for (int i = 0; i < 6; i++) b.box(-0.2 - i * 0.24, 0, i * 0.5, 0.4 + i * 0.48, 0.5, 0.52, Skin.WOOL, Skin.WOOL, c);
+                b.box(-1.4, 0, 3, 0.8, 0.5, 0.5, Skin.WOOL, Skin.WOOL, c);
+                b.box(0.6, 0, 3, 0.8, 0.5, 0.5, Skin.WOOL, Skin.WOOL, c);
             }
             case PLAN -> banner(b, 0, 0, 0, 4.2, c, 1.5);
             case DUE -> {

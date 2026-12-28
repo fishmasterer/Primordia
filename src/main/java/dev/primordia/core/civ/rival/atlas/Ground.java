@@ -173,6 +173,78 @@ public final class Ground {
         return true;
     }
 
+    // ---- where things are among the places ------------------------------------------------------------------------
+
+    /** How far out within a place's drawn ground its real edge comes: at its walls. */
+    private static final double WALLS = 0.75;
+
+    /** How far a place's ground goes as it is drawn from this far, in blocks. */
+    private double wide(Stand s, double far) { return sites.get(s.site).kind().room * s.size * Lens.blocks(far); }
+
+    /** The place a level shows whose real ground a spot in blocks is on, the one it is deepest in, or null. */
+    public Stand in(int level, double x, double z) {
+        Stand best = null;
+        double least = 1;
+        for (Stand s : levels[level].stands) {
+            Site at = sites.get(s.site);
+            double deep = Math.max(Math.abs(x - at.x()), Math.abs(z - at.z())) / at.reach();
+            if (deep > least) continue;
+            least = deep;
+            best = s;
+        }
+        return best;
+    }
+
+    /**
+     * Where to draw what is at a spot, in blocks. Places are drawn much larger than they are, over land that isn't theirs: what is
+     * really within one is drawn within it, and what is outside but would be hidden under it stands just past its edge,
+     * the way it lies. Everywhere else it is the very spot.
+     */
+    public double[] drawn(int level, double far, double x, double z) {
+        Stand s = in(level, x, z);
+        if (s == null) return outside(level, far, x, z, 1);
+        Site at = sites.get(s.site);
+        double dx = x - at.x(), dz = z - at.z(), off = Math.hypot(dx, dz);
+        if (off < 1e-6) return new double[]{x, z};
+        double k = Math.max(Math.abs(dx), Math.abs(dz)) / at.reach() * WALLS * wide(s, far) / off;
+        return new double[]{at.x() + dx * k, at.z() + dz * k};
+    }
+
+    /** The same for what is within no place: {@code gap} is how far past a place's edge it stands, in columns of a place drawn whole. */
+    public double[] outside(int level, double far, double x, double z, double gap) {
+        double[] out = {x, z};
+        for (int i = 0; i < 4; i++) { // past one place it may be under the next
+            Stand over = null;
+            double most = 1 - 1e-6;
+            for (Stand s : levels[level].stands) {
+                Site at = sites.get(s.site);
+                double deep = Math.hypot(out[0] - at.x(), out[1] - at.z()) / (wide(s, far) + gap * Lens.blocks(far));
+                if (deep >= most) continue;
+                most = deep;
+                over = s;
+            }
+            if (over == null) break;
+            Site at = sites.get(over.site);
+            double dx = out[0] - at.x(), dz = out[1] - at.z(), off = Math.hypot(dx, dz);
+            if (off < 1e-6) break;
+            double k = (wide(over, far) + gap * Lens.blocks(far)) / off;
+            out = new double[]{at.x() + dx * k, at.z() + dz * k};
+        }
+        return out;
+    }
+
+    /** The spot that is meant by one on the land as it is drawn, in blocks: on a place's drawn ground it is within the real place. */
+    public double[] meant(int level, double far, double x, double z) {
+        for (Stand s : levels[level].stands) {
+            Site at = sites.get(s.site);
+            double dx = x - at.x(), dz = z - at.z(), wide = wide(s, far);
+            if (Math.hypot(dx, dz) >= wide) continue;
+            double k = Math.min(1, at.reach() / wide);
+            return new double[]{at.x() + dx * k, at.z() + dz * k};
+        }
+        return new double[]{x, z};
+    }
+
     // ---- roads and borders ----------------------------------------------------------------------------------------
 
     private static final int PAVED = 1, MARKED = 2, RED = 4;
