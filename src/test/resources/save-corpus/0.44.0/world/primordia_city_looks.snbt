@@ -1,0 +1,70 @@
+{
+    DataVersion: 1,
+    Cities: {
+        703165e7-12f2-1043-8ec9-2a3297cea998: {
+            Day: 1L,
+            Pieces: [
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow"
+            ],
+            Ruins: [],
+            Shown: []
+        },
+        a8c7c97b-111a-0e3b-7171-133741ca9ef0: {
+            By: [I; 942841825, -2137109209, -1377975457, -164394781],
+            Day: 1L,
+            Pieces: [
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow",
+                "builder:oak:yellow"
+            ],
+            Ruins: [I; 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+            Shown: []
+        }
+    }
+}

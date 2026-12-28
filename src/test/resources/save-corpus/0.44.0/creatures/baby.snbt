@@ -1,0 +1,258 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: -23999,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Rinpa"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 24.2f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.004232419229517415d,
+        -0.0784000015258789d,
+        -0.0028474223267291746d
+    ],
+    NeoForgeData: {
+        PrimordiaCity: [I; -2037725476, -419456044, -918578685, -747677571],
+        PrimordiaCityIndex: 4,
+        PrimordiaCityRole: "citizen"
+    },
+    OnGround: 0b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697452.50465101d,
+        -19.0d,
+        7837136.496870965d
+    ],
+    PrimordiaCreature: {
+        colour_variant: 1412,
+        data_version: 2,
+        dwelling: "underground",
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.6612958378356497d,
+                head_tall: 0.9468791730948628d,
+                head_wide: 1.1375219949072928d
+            },
+            format: 1,
+            id: "e8499722-31e8-3f25-642c-d1629c2bb88f",
+            name: "Rinpa",
+            paint: {
+                accent: "#F2E8C8",
+                base: "#B89A5A",
+                detail: "#7A4A22",
+                pattern: "calm"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8915317923721525d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.357830190416461d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.9751594968463599d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.2715868573398785d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8642062907002794d,
+                    seg: 0.5d,
+                    shape: {
+                        length: 1.357830190416461d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.8966581834119619d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 1.150973052650054d,
+                        width: 0.9870680528326685d
+                    }
+                },
+                {
+                    angle: 43.106803091196184d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.7861363928325874d,
+                    seg: 0.92d,
+                    shape: {
+                        width: 1.3d
+                    }
+                },
+                {
+                    part: "primordia:detail_crest",
+                    scale: 0.9393766393953711d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 30.0d,
+                    mirror: 1b,
+                    part: "primordia:antennae",
+                    scale: 0.9836303870289591d,
+                    seg: 0.93d
+                },
+                {
+                    part: "primordia:kit_home_crawler",
+                    scale: 1.047290096894522d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.9855833049924777d
+                    }
+                },
+                {
+                    part: "primordia:head_dome",
+                    seg: 0.9d
+                }
+            ],
+            spine: {
+                length: 2.3564027180126748d,
+                segments: [
+                    {
+                        pitch: 2.7077182306550025d,
+                        radius: 0.08261191581409989d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: -3.533211462648765d,
+                        radius: 0.16971867941705873d,
+                        t: 0.2d
+                    },
+                    {
+                        pitch: -1.1308603725061177d,
+                        radius: 0.2683698250956308d,
+                        t: 0.4d
+                    },
+                    {
+                        pitch: -2.165691437281276d,
+                        radius: 0.26607027061921285d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: 0.31295340765586044d,
+                        radius: 0.22073474949631466d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: 2.7068399241554353d,
+                        radius: 0.16789595771944096d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 2.7068399241554353d,
+                        radius: 0.1264482772945541d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:868ac6dc-e6ff-9bd4-c93f-9a03d36f587d",
+        order: "follow"
+    },
+    Rotation: [
+        123.93269f,
+        0.0f
+    ],
+    Sitting: 0b,
+    Tags: [
+        "primordia_raider"
+    ],
+    UUID: [I; -849983592, -765181709, -1452052980, 249186160],
+    attributes: [
+        {
+            base: 0.5399999999999999d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 24.200000000000003d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 20.0d,
+            id: "minecraft:generic.follow_range",
+            modifiers: [
+                {
+                    amount: -0.060652471655113754d,
+                    id: "minecraft:random_spawn_bonus",
+                    operation: "add_multiplied_base"
+                }
+            ]
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 2.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        }
+    ],
+    id: "primordia:creature",
+    "neoforge:spawn_type": "EVENT"
+}
