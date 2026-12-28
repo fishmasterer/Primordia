@@ -1135,12 +1135,20 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> OATHS = Versioned.nbt("oaths")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_won_over} (WonOver): when each lord last refused a town, and which heroes were lords (docs/winning-a-lord-over.md). */
+    public static final Migrations<CompoundTag> WON_OVER = Versioned.nbt("won_over")
+            .step(0, Versioned.introduced())
+            .build();
     /** World data {@code primordia_town_names} (TownNames): what each town is known for by its deeds (docs/town-name.md). */
     public static final Migrations<CompoundTag> TOWN_NAMES = Versioned.nbt("town_names")
             .step(0, Versioned.introduced())
             .build();
     /** World data {@code primordia_march_events} (MarchTalk): what came up in each player's party on the road (docs/march-events.md). */
     public static final Migrations<CompoundTag> MARCH_EVENTS = Versioned.nbt("march_events")
+            .step(0, Versioned.introduced())
+            .build();
+    /** World data {@code primordia_realm_pacts} (RealmPacts): which rival civilizations are allies, and who fights for whom (docs/alliances.md). */
+    public static final Migrations<CompoundTag> REALM_PACTS = Versioned.nbt("realm_pacts")
             .step(0, Versioned.introduced())
             .build();
     /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */

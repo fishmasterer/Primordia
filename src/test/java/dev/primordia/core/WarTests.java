@@ -72,6 +72,7 @@ final class WarTests {
         armies();
         towns();
         oaths();
+        winOver();
         payments();
         heldTowns();
         lordRaids();
@@ -138,6 +139,31 @@ final class WarTests {
         check("the pay is half the wages", OathRules.pay(100) == 50 && OathRules.pay(0) == 0);
         check("pay for enemies struck down stops at the day's most", OathRules.heads(3, 0) == 3 * OathRules.HEAD && OathRules.heads(1000, 0) == OathRules.HEADS_A_DAY && OathRules.heads(5, OathRules.HEADS_A_DAY) == 0);
         check("and starts again the next day", o.paid(3, 50).paid(3, 20).heads() == 70 && o.paid(3, 50).paid(4, 20).heads() == 20);
+    }
+
+    /** Winning a lord over ({@code WinOverRules}). */
+    private static void winOver() {
+        check("a lord who thinks ill of a town never says yes", dev.primordia.core.civ.roam.WinOverRules.chance(-1, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) == 0
+                && dev.primordia.core.civ.roam.WinOverRules.odds(0) == 0);
+        double plain = dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+        check("what he thinks of it counts most", about(plain, 0.38) && dev.primordia.core.civ.roam.WinOverRules.chance(80, false, dev.primordia.core.civ.rival.RivalTrait.BUILDER) > plain);
+        check("one at war with the town is harder", about(dev.primordia.core.civ.roam.WinOverRules.chance(40, true, dev.primordia.core.civ.rival.RivalTrait.BUILDER), plain - 0.2));
+        check("a Martial one holds to his word, a Merchant can be bought", dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.MARTIAL) < plain
+                && dev.primordia.core.civ.roam.WinOverRules.chance(40, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) > plain);
+        check("it is never certain and, for one who thinks no ill, never hopeless", dev.primordia.core.civ.roam.WinOverRules.chance(100, false, dev.primordia.core.civ.rival.RivalTrait.MERCHANT) == dev.primordia.core.civ.roam.WinOverRules.MOST
+                && dev.primordia.core.civ.roam.WinOverRules.chance(0, true, dev.primordia.core.civ.rival.RivalTrait.MARTIAL) == dev.primordia.core.civ.roam.WinOverRules.LEAST);
+        check("the player is told slim, fair or good", dev.primordia.core.civ.roam.WinOverRules.odds(0.1) == 1 && dev.primordia.core.civ.roam.WinOverRules.odds(0.4) == 2 && dev.primordia.core.civ.roam.WinOverRules.odds(0.7) == 3);
+        check("he is never free, and a greater lord costs more", dev.primordia.core.civ.roam.WinOverRules.price(0) > 0 && dev.primordia.core.civ.roam.WinOverRules.price(5) > dev.primordia.core.civ.roam.WinOverRules.price(1));
+        check("a lord who has led a while, is free and unasked can be asked", dev.primordia.core.civ.roam.WinOverRules.refusal(false, 10, -1, false, false, true, 1000, 500).isEmpty());
+        check("never a ruler", dev.primordia.core.civ.roam.WinOverRules.refusal(true, 100, -1, false, false, true, 1000, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.RULER);
+        check("not one who has just taken over", dev.primordia.core.civ.roam.WinOverRules.refusal(false, 9, -1, false, false, true, 1000, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.NEW);
+        check("not one who said no days ago, but later again", dev.primordia.core.civ.roam.WinOverRules.refusal(false, 50, 4, false, false, true, 1000, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.ASKED
+                && dev.primordia.core.civ.roam.WinOverRules.refusal(false, 50, 5, false, false, true, 1000, 500).isEmpty());
+        check("not one at a siege or who holds captives", dev.primordia.core.civ.roam.WinOverRules.refusal(false, 50, -1, true, false, true, 1000, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.BUSY
+                && dev.primordia.core.civ.roam.WinOverRules.refusal(false, 50, -1, false, true, true, 1000, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.CAPTIVES);
+        check("not by one with no room or too little money", dev.primordia.core.civ.roam.WinOverRules.refusal(false, 50, -1, false, false, false, 1000, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.FULL
+                && dev.primordia.core.civ.roam.WinOverRules.refusal(false, 50, -1, false, false, true, 499, 500).orElseThrow() == dev.primordia.core.civ.roam.WinOverRules.No.POOR);
+        check("his troops come as far as there is room", dev.primordia.core.civ.roam.WinOverRules.troops(30, 16) == 16 && dev.primordia.core.civ.roam.WinOverRules.troops(5, 16) == 5 && dev.primordia.core.civ.roam.WinOverRules.troops(5, 0) == 0);
     }
 
     private static void towns() {

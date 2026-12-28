@@ -2093,11 +2093,33 @@ public final class VehicleGameTests {
      * A crop in the shade pops off as soon as the one beside it is cut, so the reaper test failed whenever that thread was behind.
      */
     private static void lit(GameTestHelper helper, Runnable then) {
+        lit(helper, then, 0);
+    }
+
+    private static void lit(GameTestHelper helper, Runnable then, int waited) {
         ServerLevel level = helper.getLevel();
-        boolean dark = level.getLightEngine().hasLightWork()
-                || BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).anyMatch(b -> level.getRawBrightness(helper.absolutePos(b), 0) < 8);
-        if (dark) helper.runAfterDelay(1, () -> lit(helper, then));
-        else then.run();
+        boolean busy = level.getLightEngine().hasLightWork();
+        List<BlockPos> dark = BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).map(BlockPos::immutable).filter(b -> level.getRawBrightness(helper.absolutePos(b), 0) < 8).toList();
+        if (!busy && dark.isEmpty()) {
+            then.run();
+            return;
+        }
+        // It never comes: say what stands in the light, instead of running out of time without a word.
+        if (waited >= 60) {
+            StringBuilder why = new StringBuilder();
+            for (BlockPos b : dark.subList(0, Math.min(4, dark.size()))) {
+                why.append(' ').append(b.toShortString()).append(" light ").append(level.getRawBrightness(helper.absolutePos(b), 0)).append(" under");
+                BlockPos at = helper.absolutePos(b);
+                for (int y = 0; y < 320 - at.getY(); y++) {
+                    var state = level.getBlockState(at.above(y));
+                    if (!state.isAir()) why.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()).append('@').append(y);
+                }
+                why.append(';');
+            }
+            helper.fail("The field never got the sky's light: light engine busy " + busy + ", " + dark.size() + " dark, day time " + level.getDayTime() % 24000 + ", sky darkening " + level.getSkyDarken() + ":" + why);
+            return;
+        }
+        helper.runAfterDelay(1, () -> lit(helper, then, waited + 1));
     }
 
     private static void reaperWorks(GameTestHelper helper) {

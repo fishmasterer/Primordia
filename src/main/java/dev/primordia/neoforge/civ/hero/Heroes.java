@@ -307,8 +307,15 @@ public final class Heroes {
         Data.get(server).update(b -> b.with(h.withPay(HeroRules.PAY, 0).with(knows).with(HeroHeart.of(temper))).hiredAt(city, time));
     }
 
+    /** A lord who was won over goes with a player as a hired companion does, paid by their town ({@code docs/winning-a-lord-over.md}). */
+    public static Hero wonOver(MinecraftServer server, UUID owner, CreatureEntity c, Sheet knows, HeroHeart.Temper temper) {
+        Hero h = add(server, owner, Hero.Kind.COMPANION, c);
+        Data.get(server).update(b -> b.with(h.withPay(HeroRules.PAY, 0).with(knows).with(HeroHeart.of(temper))));
+        return h;
+    }
+
     /** What a hero's hire or pay comes to in this world's money: like troops they cost as much more as any army does. */
-    static int cost(int base) {
+    public static int cost(int base) {
         return CivTuning.money(base * dev.primordia.core.civ.war.SquadTuning.now().armyCost());
     }
 

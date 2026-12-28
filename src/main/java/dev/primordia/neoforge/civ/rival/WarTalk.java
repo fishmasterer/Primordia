@@ -166,7 +166,8 @@ public final class WarTalk {
             case WAR -> {
                 if (TownSides.mayDeclare(p.server, c, t) && TownSides.declareRefusal(p, c, t).isEmpty())
                     return Optional.of(new Answer("War, " + t.name() + "? Say it once more and it is done.", "It begins at once, and goes on for a day whether you stay or not. The lords of " + Civilizations.label(p.server, c)
-                            + " may besiege the cities you hold and come to your town. Only peace ends it.", List.of(new CityTalkPayload.Action(WAR_YES, "Declare war", "There is no taking this back.", true))));
+                            + " may besiege the cities you hold and come to your town. Only peace ends it."
+                            + dev.primordia.neoforge.civ.war.RealmPacts.warns(p.server, c.id()).map(x -> " " + x.getString()).orElse(""), List.of(new CityTalkPayload.Action(WAR_YES, "Declare war", "There is no taking this back.", true))));
             }
             case WAR_YES -> {
                 if (TownSides.declare(p, c, t)) return Optional.of(new Answer("Then it is war between us. You will not find " + c.name() + " asleep."));

@@ -53,7 +53,7 @@ public final class LordMeetings {
     private LordMeetings() {}
 
     private static final String ABOUT = "lord:about", BACK = "lord:back", FIGHT = "lord:fight" + CityTalkPayload.CLOSES, SEND = "lord:send" + CityTalkPayload.CLOSES, YIELD = "lord:yield" + CityTalkPayload.CLOSES,
-            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom",
+            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom", WIN = "lord:win", WIN_YES = "lord:win:yes" + CityTalkPayload.CLOSES,
             GIVE_UP = "lord:give_up" + CityTalkPayload.CLOSES, BRIBE = "lord:bribe";
     /** How long a party waits for the next word, and at the most for a fight to end, in ticks. */
     static final int WAITS = 30 * 20, FIGHTS = 20 * 60 * 20;
@@ -201,6 +201,9 @@ public final class LordMeetings {
         if (t != null && !caught) {
             if (Ransoms.has(p)) acts.add(act(RANSOM, "ransom", true, ""));
             if (!war && dev.primordia.neoforge.civ.rival.Bargains.open(p, c, t)) acts.add(act(BARGAIN, "bargain", true, ""));
+            // One who rules is never asked to leave what is theirs.
+            if (!speaksForSide(server, c)) dev.primordia.neoforge.civ.war.WonOver.offer(p, r, t).ifPresent(o -> acts.add(new CityTalkPayload.Action(WIN, Notify.text("civ.lord_talk.act.win").getString(),
+                    o.no().orElseGet(() -> Notify.text("civ.lord_talk.act.win.hint", o.lord().name(), dev.primordia.neoforge.money.Money.number(o.price()))).getString(), o.no().isEmpty())));
         }
         if (t != null && speaksForSide(server, c)) {
             acts.addAll(WarTalk.peace(p, c, t));
@@ -282,6 +285,31 @@ public final class LordMeetings {
                 if (t != null && !m.caught && !atWar(server, c, t) && dev.primordia.neoforge.civ.rival.Bargains.open(p, c, t)) {
                     listen(server, r.id());
                     dev.primordia.neoforge.civ.rival.Bargains.show(p, c, t, bearer);
+                }
+            }
+            case WIN -> {
+                var o = t == null || m.caught || speaksForSide(server, c) ? null : dev.primordia.neoforge.civ.war.WonOver.offer(p, r, t).filter(x -> x.no().isEmpty()).orElse(null);
+                if (o == null) return true;
+                listen(server, r.id());
+                List<Component> notes = new ArrayList<>();
+                notes.add(Notify.text("civ.lord_talk.win.odds." + dev.primordia.core.civ.roam.WinOverRules.odds(o.chance())));
+                notes.add(Notify.text("civ.lord_talk.win.yes", o.lord().name(), dev.primordia.neoforge.money.Money.number(o.price()), dev.primordia.core.civ.roam.WinOverRules.TAKEN));
+                notes.add(Notify.text(o.peace() ? "civ.lord_talk.win.no_peace" : "civ.lord_talk.win.no", dev.primordia.core.civ.roam.WinOverRules.ASK_AGAIN, dev.primordia.core.civ.roam.WinOverRules.ASKED));
+                Net.send(p, new CityTalkPayload(entity, c.id().toString(), Roamers.who(server, r), Notify.text("civ.lord_talk.said.win"), notes, List.of(
+                        new CityTalkPayload.Action(WIN_YES, Notify.text("civ.lord_talk.act.win_yes").getString(), Notify.text("civ.lord_talk.act.win_yes.hint").getString(), true),
+                        new CityTalkPayload.Action(BACK, Notify.text("civ.lord_talk.act.back").getString(), "", true))));
+            }
+            case WIN_YES -> {
+                if (t == null || m.caught || speaksForSide(server, c)) return true;
+                String who = r.name();
+                Optional<Boolean> yes = dev.primordia.neoforge.civ.war.WonOver.ask(p, r, t, p.getRandom()::nextDouble);
+                if (yes.isEmpty()) page(p, r, c, entity, Notify.text("civ.lord_talk.said.refused"));
+                else if (yes.get()) {
+                    Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.won", who);
+                    end(server, p.getUUID(), m);
+                } else {
+                    Notify.news(p, Notify.Tone.NOTE, "civ.lord_talk.win_refused", who, dev.primordia.core.civ.roam.WinOverRules.ASK_AGAIN);
+                    end(server, p.getUUID(), m);
                 }
             }
             case RANSOM -> {

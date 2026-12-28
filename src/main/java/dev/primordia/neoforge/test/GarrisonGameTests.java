@@ -950,6 +950,82 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** A lord who is no ruler is asked to leave their side: one who says yes is the leader's companion, their troops offer to serve, and an heir leads their city (docs/winning-a-lord-over.md). */
+    @GameTest(template = "floor", batch = "meeting_win_over", timeoutTicks = 600)
+    public static void aLordIsWonOver(GameTestHelper helper) {
+        Place at = place(helper, "Winhold", 0, 0);
+        var one = foeholm(helper, at, 0, 4);
+        // A Barracks with a Jail, for his troops to wait in.
+        TownSavedData.get(at.p.server).addBuilding(at.town.id(), new TownBuilding.Placed(TownBuilding.BARRACKS, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 3, 0), UUID.randomUUID(), true, false, false, "", dev.primordia.core.civ.war.CaptiveRules.JAIL_LEVEL));
+        var server = at.p.server;
+        var two = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Farholm", one.species(), 0xC83A32, dev.primordia.core.civ.rival.RivalTrait.BUILDER, one.dim(),
+                one.x() + 200, one.y(), one.z(), 1, 1, 4, List.of(TownBuilding.HOUSE), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(two);
+        java.util.Set<UUID> all = java.util.Set.of(one.id(), two.id(), at.town.id());
+        try {
+            dev.primordia.neoforge.civ.rival.Civilizations.ensure(server, List.of(one, two));
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Civilizations.together(server, one.id(), two.id()), "The two cities are one side");
+            var city = dev.primordia.neoforge.civ.rival.Civilizations.isSeat(server, one.id()) ? two : one;
+            var seat = city == one ? two : one;
+            var r = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 4, at.p.getZ());
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            var ruler = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, seat.id(), at.p.getX() + 40, at.p.getZ());
+            var lord = dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).orElseThrow();
+            Money.earnFund(server, at.town.id(), 100000, dev.primordia.core.money.MoneyRules.DEBUG);
+            for (var c : List.of(city, seat)) dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, c.id(), at.town.id(), 60 - dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, at.town), "test");
+            var offer = dev.primordia.neoforge.civ.war.WonOver.offer(at.p, r, at.town).orElseThrow();
+            helper.assertTrue(offer.no().isEmpty() && offer.price() > 0 && offer.chance() > 0.4 && offer.peace(), "A lord who thinks well of the town can be asked, for a price: " + offer.no().map(net.minecraft.network.chat.Component::getString) + " " + offer.chance());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.offer(at.p, ruler, at.town).orElseThrow().no().isPresent(), "Never one who rules");
+            ServerPlayer other = TestPlayers.mock(helper);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.offer(other, r, at.town).orElseThrow().no().isPresent(), "Only the town's leader asks");
+            // He says no.
+            int fund = Money.fund(server, at.town.id()), thought = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, seat, at.town);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.ask(at.p, r, at.town, () -> 0.99).equals(java.util.Optional.of(false)), "With no luck he says no");
+            helper.assertTrue(Money.fund(server, at.town.id()) == fund && dev.primordia.neoforge.civ.rival.RivalCities.relation(server, seat, at.town) == thought - dev.primordia.core.civ.roam.WinOverRules.ASKED,
+                    "Nothing is paid, and his ruler thinks less of the town for trying: " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, seat, at.town));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.offer(at.p, r, at.town).orElseThrow().no().isPresent() && dev.primordia.neoforge.civ.war.WonOver.ask(at.p, r, at.town, () -> 0).isEmpty()
+                    && dev.primordia.neoforge.civ.war.WonOver.forTestsReadsBack(server), "Nobody asks him again at once, and that is kept as written");
+            // He says yes.
+            dev.primordia.neoforge.civ.war.WonOver.forTestsForget(server);
+            int heroes = dev.primordia.neoforge.civ.hero.Heroes.owned(server, at.p.getUUID()).size(), room = dev.primordia.neoforge.civ.war.Garrisons.jailRoom(server, at.town.id()), his = r.roster().size();
+            thought = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, seat, at.town);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.ask(at.p, r, at.town, () -> 0).equals(java.util.Optional.of(true)), "With luck he says yes");
+            var mine = dev.primordia.neoforge.civ.hero.Heroes.owned(server, at.p.getUUID());
+            helper.assertTrue(mine.size() == heroes + 1, "The leader has one more hero: " + mine.size());
+            var hero = mine.get(mine.size() - 1);
+            helper.assertTrue(hero.name().equals(lord.name()) && hero.pay() > 0 && dev.primordia.neoforge.civ.war.WonOver.was(server, hero.id()), "It is the lord by name, paid as one who was hired: " + hero);
+            helper.assertTrue(helper.getLevel().getEntity(hero.id()) instanceof CreatureEntity c && at.p.getUUID().equals(c.getOwnerUUID()), "His body follows the leader");
+            helper.assertTrue(Money.fund(server, at.town.id()) == fund - offer.price(), "The fund paid his price: " + (fund - Money.fund(server, at.town.id())));
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, seat, at.town) == thought - dev.primordia.core.civ.roam.WinOverRules.TAKEN, "His ruler thinks much less of the town");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, r.id()).isEmpty(), "His party is off the roads");
+            var heir = dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).orElseThrow();
+            helper.assertTrue(!heir.id().equals(lord.id()) && !heir.name().equals(lord.name()), "Somebody else leads his city: " + heir);
+            int came = dev.primordia.neoforge.civ.war.Garrisons.of(server, at.town.id()).jail().willing().size();
+            helper.assertTrue(came == Math.min(his, room) && came > 0, "His troops offer to serve, as many as the Jail has room for: " + came + " of " + his + ", room " + room);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.offer(at.p, dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 4, at.p.getZ()), at.town).orElseThrow().no().isPresent(), "The heir is not asked in their first days");
+            // He never leads anything again, and is forgotten when he is no hero any more.
+            dev.primordia.neoforge.civ.war.WonOver.forTestsDawn(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WonOver.was(server, hero.id()) && dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).orElseThrow().id().equals(heir.id()), "A dawn changes nothing");
+            dev.primordia.neoforge.civ.hero.Heroes.dismiss(server, hero.id());
+            dev.primordia.neoforge.civ.war.WonOver.forTestsDawn(server);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.WonOver.was(server, hero.id()) && dev.primordia.neoforge.civ.war.Leaders.of(server, city.id()).orElseThrow().id().equals(heir.id()), "Sent away he is gone, and his city keeps its heir");
+        } finally {
+            dev.primordia.neoforge.civ.war.WonOver.forTestsForget(server);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.Leaders.forTestsForget(server, all);
+            // Two cities this close together change how far apart the world's cities count as being, which the tests after this one go by.
+            for (var c : List.of(one, two)) {
+                dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, c.id());
+                dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).forget(c.id());
+                dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetCity(c.id());
+            }
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.war.TownSides.forTestsForget(server, all);
+            unmeet(helper, at);
+        }
+        helper.succeed();
+    }
+
     private static void openGround(net.minecraft.server.level.ServerLevel level, dev.primordia.core.civ.Town.Hall hall, boolean loaded) {
         for (int x = -2; x <= 3; x++) for (int z = -1; z <= 5; z++) level.setChunkForced((hall.x() >> 4) + x, (hall.z() >> 4) + z, loaded);
     }

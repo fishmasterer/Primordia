@@ -256,6 +256,7 @@ public final class WarMaps {
     private static String stand(MinecraftServer server, Civilization c, List<RivalCity> met, Optional<RivalCity> ruler, Town t) {
         List<String> foes = dev.primordia.neoforge.civ.war.RealmWars.enemies(server, c.capital());
         String war = foes.isEmpty() ? "" : "At war with " + String.join(" and ", foes) + ". ";
+        war += dev.primordia.neoforge.civ.war.RealmPacts.ally(server, c.capital()).map(a -> "Its ally is " + dev.primordia.neoforge.civ.war.RealmWars.name(server, a) + ". ").orElse("");
         List<String> partners = TradeAgreements.names(server, dev.primordia.neoforge.civ.war.RealmWars.side(server, c.capital()));
         if (!partners.isEmpty()) war += "It has a trade agreement with " + String.join(" and ", partners) + ". ";
         return war + toTown(server, c, met, ruler, t);
