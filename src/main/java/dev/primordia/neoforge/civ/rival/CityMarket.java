@@ -89,7 +89,7 @@ public final class CityMarket {
         return Set.copyOf(events);
     }
 
-    static CityPrices.Kind kind(String item) {
+    public static CityPrices.Kind kind(String item) {
         ResourceLocation id = ResourceLocation.tryParse(item);
         return CityPrices.kind(item, id != null && TownGoodsMap.foodValue(new ItemStack(BuiltInRegistries.ITEM.get(id))) > 0);
     }
