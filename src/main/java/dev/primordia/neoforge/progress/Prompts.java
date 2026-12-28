@@ -109,7 +109,7 @@ public final class Prompts {
 
     /** Tips wait while a battle is on. */
     private static boolean inBattle(ServerPlayer p) {
-        return p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(p.level());
+        return p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.borrowed(p.level());
     }
 
     /** The player did the thing: the prompt retires for good, and comes off the screen if it is up. */

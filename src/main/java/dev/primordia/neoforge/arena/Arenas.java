@@ -283,7 +283,7 @@ public final class Arenas {
             for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) if (ArenaLevel.is(p.level()) && of(p) == null) leave(p);
             s.rest.values().removeIf(until -> until <= server.getTickCount());
         }
-        ArenaWorld.tick(server, !s.arenas.isEmpty());
+        ArenaWorld.tick(server, ArenaWorld.Kind.APEX, !s.arenas.isEmpty());
     }
 
     /** False when the challenge can't go on, or is done with. */
@@ -294,7 +294,7 @@ public final class Arenas {
                 if (!a.making.isDone()) return mayWait(a);
                 ArenaChunks.Ground ground = a.making.join();
                 a.plan = ground.plan;
-                a.spot = ArenaWorld.take(server, ground);
+                a.spot = ArenaWorld.take(server, ArenaWorld.Kind.APEX, ground);
                 if (a.spot == null) return false;
                 a.spot.level().getChunkSource().addRegionTicket(TICKET, a.centre(), HELD, a.id);
                 a.to(Arena.Phase.LOADING);

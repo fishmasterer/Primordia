@@ -3410,7 +3410,7 @@ public class CreatureEntity extends TamableAnimal {
     /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.borrowed(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
     }
 
