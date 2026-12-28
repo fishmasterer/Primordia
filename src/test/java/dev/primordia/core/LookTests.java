@@ -636,11 +636,28 @@ final class LookTests {
                     check("first person " + id + ": in view", seen);
                     check("first person " + id + ": off the crosshair at rest", clear);
                     check("first person " + id + ": strikes and comes back to rest", moved && back);
+                    handSize(id, frames.get(0), frames.get(1));
                 }
+            }
+            // Crafted claws and jaws stand in for the part, so they are held to the same size.
+            for (var d : WeaponSheet.DESIGNS) {
+                var family = d.family();
+                if (family != dev.primordia.core.weapon.Piece.Family.CLAW && family != dev.primordia.core.weapon.Piece.Family.JAW) continue;
+                var worn = FirstPersonPreview.armed(d);
+                handSize(d.code(), FirstPersonPreview.boxes(worn, 0), FirstPersonPreview.boxes(worn, 0.35));
             }
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /** What you see of yourself takes up about as much of the view as Minecraft's own arm does. */
+    private static void handSize(String id, List<OrientedBox> rest, List<OrientedBox> strike) {
+        double[] own = dev.primordia.core.look.FirstPersonLook.cover(List.of(FirstPersonPreview.vanillaArm(0))),
+                a = dev.primordia.core.look.FirstPersonLook.cover(rest), b = dev.primordia.core.look.FirstPersonLook.cover(strike);
+        check("first person " + id + ": no bigger than Minecraft's arm at rest: " + java.util.Arrays.toString(a), a[0] < own[0] * 1.25 && a[1] < own[1] + 0.08 && a[2] < own[2] + 0.08);
+        check("first person " + id + ": big enough to see: " + java.util.Arrays.toString(a), a[0] > own[0] * 0.4);
+        check("first person " + id + ": stays small in a strike: " + java.util.Arrays.toString(b), b[0] < 0.125 && b[1] < 0.55 && b[2] < 0.62);
     }
 
     /** Every head and weapon part builds, poses at rest and mid-attack, is drawn from its art, and animates. */

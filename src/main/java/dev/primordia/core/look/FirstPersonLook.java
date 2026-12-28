@@ -36,7 +36,22 @@ public final class FirstPersonLook {
     /** Where the back of the mouth rests, and which way it points. */
     static final Vec3 MOUTH = new Vec3(0.46, -0.42, -0.66), MUZZLE = new Vec3(-0.62, 0.2, -0.76).normalize();
     /** The neck's thickness behind a mouth, in the mouth's own pixels, and how far it runs, in blocks. */
-    static final double NECK_SIZE = 5.5, NECK_RUN = 0.8;
+    static final double NECK_SIZE = 5.5, NECK_RUN = 1.6;
+    /** How many times its drawn length the upper arm runs on, so a strike never shows where it ends. */
+    static final double UPPER_RUN = 2;
+    /**
+     * How much of a 16:9 view a part may cover at rest, and how far in from the right and up from the bottom it may reach: about as
+     * much as Minecraft's own arm, which covers 0.044 and reaches 0.3 both ways. Bigger ones are drawn smaller.
+     */
+    public static final double REST_COVER = 0.05, REST_REACH = 0.36;
+    /** The lower right corner of a 16:9 view, where limbs come in: shrinking toward it keeps what is out of view out of view. */
+    private static final Vec3 CORNER = new Vec3(0.92, -0.518, -0.74);
+    /** What a strike adds for a part that was shrunk to nothing, so that a small one still gets to the crosshair. */
+    private static final Vec3 ARM_LUNGE = new Vec3(-0.6, 0.36, -0.2), MOUTH_LUNGE = ARM_LUNGE.scale(0.5);
+
+    /** The size last worked out: only the player's own body is ever drawn this way, so one is enough. */
+    private record Size(CreatureLook look, PartPlacement part, double scale) {}
+    private static volatile Size last;
 
     /** The arm this body shows in first person: its first one with art, or null. */
     public static PartPlacement armOf(CreatureLook look, PartLookup parts) {
@@ -64,6 +79,10 @@ public final class FirstPersonLook {
      * @param time  seconds, for the idle sway
      */
     public static List<OrientedBox> arm(CreatureLook look, PartPlacement p, double swing, double time) {
+        return sized(armAsMade(look, p, swing, time), scale(look, p, true), ARM_LUNGE, swing);
+    }
+
+    private static List<OrientedBox> armAsMade(CreatureLook look, PartPlacement p, double swing, double time) {
         List<OrientedBox> out = new ArrayList<>();
         PartArt art = look.art(p.partId());
         int[] at = look.sheetAt(p.partId());
@@ -87,7 +106,7 @@ public final class FirstPersonLook {
         double foreLen = (lower == null ? 6 : lower.size().y()) * PX * fit;
         Vec3 elbow = wrist.sub(fore.scale(foreLen));
         if (upper != null) look.armLimb(out, at, upper, geo.bone("ik_upper_plus").orElse(null),
-                elbow.add(TO_SHOULDER.scale(upper.size().y() * PX * fit)), elbow, side, side, thick);
+                elbow.add(TO_SHOULDER.scale(UPPER_RUN * upper.size().y() * PX * fit)), elbow, side, side, thick);
         if (lower != null) look.armLimb(out, at, lower, geo.bone("ik_lower_plus").orElse(null), elbow, wrist, side, side, thick);
         if (hand == null) return apart(out);
 
@@ -113,6 +132,10 @@ public final class FirstPersonLook {
      * @param time  seconds, for the idle breath
      */
     public static List<OrientedBox> mouth(CreatureLook look, PartPlacement p, double swing, double time) {
+        return sized(mouthAsMade(look, p, swing, time), scale(look, p, false), MOUTH_LUNGE, swing);
+    }
+
+    private static List<OrientedBox> mouthAsMade(CreatureLook look, PartPlacement p, double swing, double time) {
         List<OrientedBox> out = new ArrayList<>();
         PartArt art = look.art(p.partId());
         double lunge = Math.sin(Math.PI * Math.sqrt(swing)), open = CreatureLook.biteCurve(swing);
@@ -140,7 +163,7 @@ public final class FirstPersonLook {
             k *= 1.03;
             out.add(OrientedBox.skinned(from.add(to).scale(0.5), x, ny, nz, neck.w() * PX * k / 2, neck.h() * PX * k / 2, len / 2 + 0.5 * PX, hide));
             from = to;
-            nz = BodyMesher.rotate(nz, x, 0.2).normalize();
+            if (run < NECK_RUN / 2) nz = BodyMesher.rotate(nz, x, 0.2).normalize();
         }
 
         Map<String, Vec3> pose = new HashMap<>();
@@ -151,6 +174,58 @@ public final class FirstPersonLook {
         CreatureLook.add(pose, Map.of("jaw", new Vec3(-5 - 1.5 * breath, 0, 0)), 1 - lunge);
         look.pose(out, art, new CreatureLook.Frame(at, x, y, z), pose, 0, 0, b -> true, st);
         return apart(out);
+    }
+
+    /** How much smaller than it was made this part is drawn, 0..1, from what it covers at rest. */
+    private static double scale(CreatureLook look, PartPlacement p, boolean arm) {
+        Size known = last;
+        if (known != null && known.look == look && known.part.equals(p)) return known.scale;
+        List<OrientedBox> made = arm ? armAsMade(look, p, 0, 0) : mouthAsMade(look, p, 0, 0);
+        double k = 1;
+        // What is nearer the eye than the corner shrinks a little less on screen than in space, so look again at the result.
+        for (int i = 0; i < 3; i++) {
+            double[] c = cover(sized(new ArrayList<>(made), k, Vec3.ZERO, 0));
+            k *= Math.min(1, Math.min(Math.sqrt(REST_COVER / Math.max(1e-6, c[0])), REST_REACH / Math.max(1e-6, Math.max(c[1], c[2]))));
+        }
+        last = new Size(look, p, k);
+        return k;
+    }
+
+    /** The boxes shrunk toward the corner they come in from, and sent further on a strike the smaller they are. */
+    private static List<OrientedBox> sized(List<OrientedBox> boxes, double k, Vec3 lunge, double swing) {
+        Vec3 shift = CORNER.scale(1 - k).add(lunge.scale((1 - k) * Math.sin(Math.PI * Math.sqrt(swing))));
+        boxes.replaceAll(b -> new OrientedBox(b.center().scale(k).add(shift), b.ax(), b.ay(), b.az(), b.hx() * k, b.hy() * k, b.hz() * k, b.paint(), b.skin()));
+        return boxes;
+    }
+
+    /**
+     * How much of a 16:9 view these boxes cover (0..1), how far in from the right they reach and how far up from the bottom, as shares of
+     * its width and height.
+     */
+    public static double[] cover(List<OrientedBox> boxes) {
+        int w = 128, h = 72;
+        boolean[] hit = new boolean[w * h];
+        double f = h / 2.0 / Math.tan(Math.toRadians(35)), near = 0.05;
+        for (OrientedBox b : boxes) for (int py = 0; py < h; py++) for (int px = 0; px < w; px++) {
+            if (hit[py * w + px]) continue;
+            Vec3 d = new Vec3((px + 0.5 - w / 2.0) / f, (h / 2.0 - py - 0.5) / f, -1);
+            double in = near, out = 1e9;
+            Vec3[] axes = {b.ax(), b.ay(), b.az()};
+            double[] half = {b.hx(), b.hy(), b.hz()};
+            for (int i = 0; i < 3; i++) {
+                double c = axes[i].dot(b.center()), v = axes[i].dot(d), t1 = (c - half[i]) / v, t2 = (c + half[i]) / v;
+                in = Math.max(in, Math.min(t1, t2));
+                out = Math.min(out, Math.max(t1, t2));
+            }
+            hit[py * w + px] = in < out;
+        }
+        int n = 0, left = w, top = h;
+        for (int i = 0; i < hit.length; i++) if (hit[i]) {
+            n++;
+            left = Math.min(left, i % w);
+            top = Math.min(top, i / w);
+        }
+        return new double[]{n / (double) hit.length, 1 - left / (double) w, 1 - top / (double) h};
     }
 
     /**
