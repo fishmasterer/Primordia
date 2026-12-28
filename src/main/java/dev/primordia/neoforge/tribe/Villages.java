@@ -120,14 +120,26 @@ public final class Villages {
         return enabled() ? state(server).in(city).stream().mapToInt(v -> VillageRules.unsafe(v.mends(day))).sum() : 0;
     }
 
-    /** Raiders have had it all: it gives nothing until it has mended. */
-    public static void raided(MinecraftServer server, UUID tribe) {
+    /** Raiders have had it all: it gives nothing until it has mended, and some of its people go for good. How many. */
+    public static int raided(MinecraftServer server, UUID tribe) {
         Data.get(server).update(s -> s.of(tribe).map(v -> s.with(v.raidedOn(WorldClock.day(server)))).orElse(s));
+        RivalTribe r = RivalSavedData.get(server).get(tribe).orElse(null);
+        if (r == null || !r.isFree()) return 0;
+        RivalTribe left = r.freeShrunk(VillageRules.raided(r.size()));
+        RivalSavedData.get(server).put(left);
+        dev.primordia.neoforge.civ.rival.RealmBench.note("people left raided tribes", r.size() - left.size());
+        return r.size() - left.size();
     }
 
-    /** Somebody helped it build up again: it has mended sooner. */
+    /** The crates a tribe sends at a time. */
+    public static int crates(RivalTribe r) {
+        return VillageRules.crates(r.size());
+    }
+
+    /** Somebody helped it build up again: it has mended sooner, and one of those who left comes back. */
     public static void helped(MinecraftServer server, UUID tribe) {
         long day = WorldClock.day(server);
+        if (mends(server, tribe) > VillageRules.HELPED) RivalSavedData.get(server).get(tribe).filter(r -> r.isFree() && r.size() < VillageRules.MOST).ifPresent(r -> RivalSavedData.get(server).put(r.freeGrown()));
         Data.get(server).update(s -> s.of(tribe).filter(v -> v.mends(day) > VillageRules.HELPED)
                 .map(v -> s.with(v.raidedOn(Math.max(0, day + VillageRules.helped(v.mends(day)) - VillageRules.MENDS)))).orElse(s));
     }
@@ -146,7 +158,7 @@ public final class Villages {
     public static double share(MinecraftServer server, UUID city) {
         if (!enabled()) return 1;
         List<RivalTribe> all = of(server, city);
-        return VillageRules.share(state(server).places().getOrDefault(city, 0), all.size(), (int) all.stream().filter(r -> brings(server, r)).count());
+        return VillageRules.share(state(server).places().getOrDefault(city, 0), all.size(), all.stream().filter(r -> brings(server, r)).mapToDouble(r -> VillageRules.food(r.size())).sum());
     }
 
     /** The same if none of them gave anything: what it makes up for by itself. */
@@ -263,9 +275,9 @@ public final class Villages {
             RivalTribe r = RivalSavedData.get(server).get(v.tribe()).orElse(null);
             RivalCity c = RivalCityData.get(server).get(v.city()).orElse(null);
             if (r == null || c == null || !r.isFree() || EarlyCities.asleep(server, c.id())) continue;
-            if (VillageRules.grows(r.members(), r.size(), r.seed(), day)) RivalSavedData.get(server).put(r.freeGrown());
+            if (v.mends(day) == 0 && VillageRules.grows(r.members(), r.size(), r.seed(), day)) RivalSavedData.get(server).put(r.freeGrown());
             if (TribeCarts.runs(server, c) || !due(server, v, r, c, day)) continue;
-            Markets.move(server, c, v.good(), VillageRules.CRATES);
+            Markets.move(server, c, v.good(), crates(r));
             Data.get(server).update(s -> s.with(v.cartedOn(day).withLost(false)));
         }
     }
