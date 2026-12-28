@@ -100,6 +100,16 @@ public final class RoamGameTests {
         }
     }
 
+    /** Does this when the test fails, where it would never get to tidying up after itself. */
+    private static void whenFailed(GameTestHelper helper, Runnable tidy) {
+        helper.testInfo.addListener(new net.minecraft.gametest.framework.GameTestListener() {
+            @Override public void testStructureLoaded(net.minecraft.gametest.framework.GameTestInfo info) {}
+            @Override public void testPassed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) {}
+            @Override public void testFailed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) { tidy.run(); }
+            @Override public void testAddedForRerun(net.minecraft.gametest.framework.GameTestInfo old, net.minecraft.gametest.framework.GameTestInfo now, net.minecraft.gametest.framework.GameTestRunner runner) {}
+        });
+    }
+
     private static Land land(GameTestHelper helper, ServerPlayer p, int x, int row) {
         return land(helper, p, x, row, Presets.ALL.get("starter").apply(p.getUUID()));
     }
@@ -110,7 +120,10 @@ public final class RoamGameTests {
         SpeciesRegistry.get(server).player(p.getUUID(), folk, body, body, body.name(), "TRIBAL");
         RivalCity a = city(helper, "Ironwatch", x, row * 3000, folk), b = city(helper, "Fernhaven", x + 300, row * 3000, folk);
         RivalActs.Data.get(server).forTestsPartner(a.id(), b.id());
-        return new Land(server, a, b);
+        Land land = new Land(server, a, b);
+        // A test that fails never reaches its own leave(): its cities and parties stayed, and the tests after it failed on them.
+        whenFailed(helper, land::leave);
+        return land;
     }
 
     private static RivalCity city(GameTestHelper helper, String name, int x, int z, UUID species) {
@@ -1106,6 +1119,12 @@ public final class RoamGameTests {
         List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(bank.offset(wide / 2, 0, 0)), 6).toList();
         held.forEach(c -> level.setChunkForced(c.x, c.z, true));
         Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.LinkedHashMap<>();
+        Runnable dry = () -> { // the river is 30 wide and 145 long, over other tests' ground: it goes whether the test passes or not
+            was.forEach((b, s) -> level.setBlock(b, s, 2));
+            was.clear();
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+        };
+        whenFailed(helper, dry);
         p.setNoGravity(true);
         p.setInvulnerable(true);
         p.teleportTo(level, bank.getX() + wide / 2.0, by.getY() + 25, by.getZ() + 0.5, 0, 90); // sees all of them all the way
@@ -1143,9 +1162,10 @@ public final class RoamGameTests {
             String how = "in the water " + ticks[0] + " ticks, all over after " + ticks[1] + ", farthest behind " + most[1] + ", longest step " + most[0];
             helper.assertTrue(most[0] < 2, "On their own feet: " + how);
             helper.assertTrue(ticks[1] < 400, "Without dawdling: " + how);
-            helper.assertTrue(most[1] < 16, "And together: " + how);
-            was.forEach((b, s) -> level.setBlock(b, s, 2));
-            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            // On land a lord stops for whoever is more than 16 behind (ArmyWalk.LEFT), so 16 is where he begins to wait and not the farthest anybody gets;
+            // and in the water he goes on to the bank and waits there. Past 16 by more than the 4 at which a swimmer hurries (SPREAD), somebody was left.
+            helper.assertTrue(most[1] < 20, "And together: " + how);
+            dry.run();
             at.leave();
         }).thenSucceed();
     }
