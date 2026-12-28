@@ -132,11 +132,20 @@ public final class WorldClock {
         spread.get().addAll(jobs);
     }
 
+    private static int evenly; // 0 in every game
+
+    /** So many of those jobs each tick, however long they take, so that a bench plays the same each time (RealmBench). */
+    public static void forTestsSpreadEvenly(int jobs) {
+        evenly = jobs;
+    }
+
     private static void finishSpread() {
         while (!spread.get().isEmpty()) run(spread.get().poll(), "a job of the new day");
     }
 
     private static void runSpread() {
+        for (int i = 0; i < evenly && !spread.get().isEmpty(); i++) run(spread.get().poll(), "a job of the new day");
+        if (evenly > 0) return;
         long until = System.nanoTime() + SPREAD_NANOS;
         while (!spread.get().isEmpty() && System.nanoTime() < until) run(spread.get().poll(), "a job of the new day");
     }
