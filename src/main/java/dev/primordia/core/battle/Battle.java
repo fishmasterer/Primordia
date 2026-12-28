@@ -162,10 +162,13 @@ public final class Battle {
     }
 
     private Fighter one(Group g, Troop troop, int tier, Body body, boolean led) {
+        dev.primordia.core.anim.FightStyle.Kit kit = dev.primordia.core.anim.FightStyle.of(troop);
+        Arms arms = g.army.timed ? Arms.NONE : Arms.of(kit);
         Fighter f = new Fighter(nextFighter++, g.army, troop.role(), tier, SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
-                body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
+                body.speed * troop.role().speed(), body.reach + arms.reach(), body.wide, body.deep);
         f.group = g;
-        f.knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
+        f.arms = arms;
+        f.knows = kit.kinds();
         f.captain = led;
         f.nerve = f.heart = fear.start(f);
         g.all.add(f);

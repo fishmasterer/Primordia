@@ -16,8 +16,15 @@ import dev.primordia.core.battle.Side;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.look.ArtLookup;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.TroopLook;
+import dev.primordia.core.look.TroopParts;
+import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.weapon.Design;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -31,11 +38,13 @@ import java.util.List;
 
 /**
  * Bouts of the colosseum (docs/championships.md) drawn without the game, but fought by its own rules and moved by its own animator:
- * {@code BoutPreview out.mp4 seed tier each species species...} films so many a side of these species, {@code world:row:index}, each side
- * taking turns to have one; {@code BoutPreview sides out.png species...} has each draw back to, strike from and guard the four sides.
+ * {@code BoutPreview out.mp4 seed tier each species species...} films so many a side of these species, {@code world:row:index} and
+ * after an @ a troop or a weapon's design if it is one or wears one, each side taking turns to have one; {@code BoutPreview sides out.png species...} has each draw back to, strike from and guard the four sides.
  */
 public final class BoutPreview {
     private static final int W = 1280, H = 720, SAND = 0xD9C48C, SAND_TOO = 0xD2BC82, OURS = 0x3C6FB5, THEIRS = 0xB5443C;
+    private static final PartLookup PARTS = WeaponLook.with(TroopParts.with(RealParts.PARTS));
+    private static final ArtLookup ART = WeaponLook.artWith(RealParts.art());
     /** Frames for each tick, and ticks at most. */
     private static final int SUB = 2, LONG = 900;
 
@@ -53,11 +62,22 @@ public final class BoutPreview {
         int hurt, since;
         Shows.Move move = Shows.Move.NONE;
 
-        Actor(Genome g, int tier, int seed, int colour) {
-            body = g;
-            rig = new CreatureRig(g, RealParts.PARTS);
-            look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
-            kit = FightStyle.of(g, tier);
+        final PartLookup parts;
+        final dev.primordia.core.battle.Arms arms;
+
+        /** @param with a troop's id, or a weapon's design, or "" */
+        Actor(Genome g, String with, int tier, int seed, int colour) {
+            Troop troop = Troop.byId(with).orElse(null);
+            Design made = Design.parse(with).orElse(null);
+            TroopLook.Look as = troop == null ? null : TroopLook.of(g, troop, RealParts.PARTS);
+            if (made != null) g = WeaponLook.on(g, List.of(made), PARTS);
+            parts = PARTS;
+            body = as == null ? g : as.genome();
+            g = body;
+            rig = new CreatureRig(g, parts);
+            look = as == null ? CreatureLook.build(g, parts, rig, ART) : CreatureLook.build(g, parts, rig, ART, as.body().of(colour));
+            kit = troop == null ? FightStyle.of(g, tier, made == null ? null : made.family()) : FightStyle.of(troop);
+            arms = dev.primordia.core.battle.Arms.of(kit);
             anim.seed(seed);
             size = BodyFit.of(g, rig).scale();
             double[] s = BodyFit.stands(g, rig);
@@ -80,7 +100,7 @@ public final class BoutPreview {
             double at = pyaw + Math.IEEEremainder(yaw - pyaw, 2 * Math.PI) * pt - Math.toRadians(CreatureRig.spin(m)), sin = Math.sin(at), cos = Math.cos(at);
             Vec3 to = new Vec3(px + (x - px) * pt + shove.x(pt), 0, pz + (z - pz) * pt + shove.z(pt));
             List<OrientedBox> out = new ArrayList<>();
-            for (OrientedBox b : look.mesh(RealParts.PARTS, rig, pose, m, 0, new FaceInput(0, 0, 1234, false, false)).boxes())
+            for (OrientedBox b : look.mesh(parts, rig, pose, m, 0, new FaceInput(0, 0, 1234, false, false)).boxes())
                 out.add(new OrientedBox(turn(b.center().scale(size), sin, cos).add(to), turn(b.ax(), sin, cos), turn(b.ay(), sin, cos), turn(b.az(), sin, cos), b.hx() * size, b.hy() * size, b.hz() * size, b.paint(), b.skin()));
             return out;
         }
@@ -91,8 +111,13 @@ public final class BoutPreview {
         return new Vec3(-v.x() * cos + v.z() * sin, v.y(), v.z() * cos + v.x() * sin);
     }
 
+    /** What follows the @ of a species: what it is armed with. */
+    private static String with(String s) {
+        return s.contains("@") ? s.substring(s.indexOf('@') + 1) : "";
+    }
+
     private static Genome species(String s) {
-        String[] v = s.split(":");
+        String[] v = s.split("@")[0].split(":");
         return RealParts.species(Long.parseLong(v[0]), Integer.parseInt(v[1]), Integer.parseInt(v[2]));
     }
 
@@ -134,7 +159,7 @@ public final class BoutPreview {
         int w = 170, h = 150, n = a.length - 2;
         LookPreview r = new LookPreview(w * 12, h * n);
         for (int row = 0; row < n; row++) for (Side s : Side.values()) for (int k = 0; k < 3; k++) {
-            Actor one = new Actor(species(a[row + 2]), 5, 7 + row, OURS);
+            Actor one = new Actor(species(a[row + 2]), with(a[row + 2]), 5, 7 + row, OURS);
             one.move = k == 2 ? new Shows.Move(Phase.GUARD, 14, null, s) : new Shows.Move(Phase.TELL, 12, s == Side.HIGH ? BlowKind.HEAVY : BlowKind.QUICK, s);
             for (int t = 0; t < 8; t++) {
                 Shows.Move m = one.move;
@@ -185,10 +210,10 @@ public final class BoutPreview {
         BoutSim sim = new BoutSim(each == 1 ? 6 : 10, seed);
         List<Actor> actors = new ArrayList<>();
         for (int i = 0; i < each * 2; i++) {
-            Actor o = new Actor(species(a[4 + i % (a.length - 4)]), tier, 100 + i, i % 2 == 0 ? OURS : THEIRS);
+            Actor o = new Actor(species(a[4 + i % (a.length - 4)]), with(a[4 + i % (a.length - 4)]), tier, 100 + i, i % 2 == 0 ? OURS : THEIRS);
             actors.add(o);
             double row = i / 2 - (each - 1) / 2.0;
-            Fighter f = sim.add(i % 2, tier, new Battle.Body(120, 4, 0.14, Math.max(1.4, o.wide / 2 + 0.9), o.wide, o.deep), o.kit.kinds(), (i % 2 * 2 - 1) * (each == 1 ? 4.5 : 6), row * 3);
+            Fighter f = sim.add(i % 2, tier, new Battle.Body(120, 4, 0.14, Math.max(1.4, o.wide / 2 + 0.9), o.wide, o.deep), o.kit.kinds(), o.arms, (i % 2 * 2 - 1) * (each == 1 ? 4.5 : 6), row * 3);
             o.x = o.px = f.x;
             o.z = o.pz = f.z;
             o.yaw = o.pyaw = Math.atan2(f.faceX, f.faceZ);

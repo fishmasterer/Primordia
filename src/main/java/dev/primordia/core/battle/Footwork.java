@@ -27,6 +27,9 @@ final class Footwork {
     /** The cosine of the least angle between two who go at one foe. */
     private static final double SPREAD = 0.35;
 
+    /** Blocks further than its foe one must strike to make a point of keeping them at that. */
+    private static final double LONGER = 0.35;
+
     private final Bout bout;
     private final SplittableRandom luck;
 
@@ -104,6 +107,7 @@ final class Footwork {
             if (luck.nextInt(3) == 0) f.hand = -f.hand;
         }
         double[] room = room(f, e, inX, inZ);
+        double theirs = SoldierMind.gap(e, f);
         if (f.waiting) {
             keeps(f, d, out + WAITS, inX, inZ, room);
             return;
@@ -117,7 +121,10 @@ final class Footwork {
             return;
         }
         if (!breath) nearer(f, e, d, now);
-        if (d > mine * 0.97) {
+        if (mine > theirs + LONGER && d < mine - LONGER && now < f.readyAt && f.gaveGround < GIVES) { // back to where it can strike and they can't
+            f.gaveGround++;
+            go(f, -inX + room[0] * 0.4, -inZ + room[1] * 0.4, 1);
+        } else if (d > mine * 0.97) {
             double left = d - mine, side = left < FAR ? 0.45 : 0.15;
             go(f, inX + room[0] * side, inZ + room[1] * side, left > FAR ? RUNS : CLOSES);
         } else go(f, room[0], room[1], ROUND * 0.6);

@@ -21,6 +21,7 @@ public enum Thud {
             case JAWS, PINCER -> CRUNCH;
             case HORN, TUSK -> GORE;
             case HACKLE, CREST -> RAKE;
+            case BLADE -> RAKE;
             case CLUB -> SLAM;
             case SHIELD, HUMP -> BLUNT;
             default -> BITE;

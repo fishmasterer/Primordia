@@ -64,6 +64,10 @@ public final class Fighter {
     /** Kept by {@link Melee}: when its blow lands (-1 for none), when it may begin another, until when it is open, guards, or may hit back at once. */
     int landsAt = -1, windFrom, readyAt, openUntil, guardFrom, guardUntil, answerUntil, waits;
     Fighter guardFor;
+    /** What it fights with. Its {@link #reach} has that in it already. */
+    public Arms arms = Arms.NONE;
+    /** How much of its shield has been beaten down: at 1 it is of no more use in this fight. */
+    double shieldWorn;
     /** The kinds of blow its body can make. */
     java.util.Set<BlowKind> knows = java.util.EnumSet.of(BlowKind.QUICK);
     /** Kept by {@link Melee}: out of whose way it steps, where to, from when until when; against whom it is braced until when; and who holds it, or whom it holds, until when. */
@@ -222,6 +226,11 @@ public final class Fighter {
     /** Whether it can strike someone from where it stands. */
     public boolean reaches(Fighter to) {
         return off(to) <= SoldierMind.gap(this, to) + 0.15;
+    }
+
+    /** Whether it has a shield that still holds. */
+    boolean shielded() {
+        return arms.shield() && shieldWorn < 1;
     }
 
     /** From its middle to its edge on the way to a point: a long body reaches further ahead than to its sides. */

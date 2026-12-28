@@ -53,19 +53,21 @@ public final class Bout {
      * @param side  who is on the same one doesn't fight each other
      * @param tier  how well they fight, 1 to 6: see {@link Skill}
      * @param knows the kinds of blow their body can make
+     * @param arms  what they fight with: {@code body} is without it
      */
-    public Fighter add(int side, int tier, Battle.Body body, Set<BlowKind> knows) {
+    public Fighter add(int side, int tier, Battle.Body body, Set<BlowKind> knows, Arms arms) {
         Army a = sides.get(side);
         if (a == null) {
             sides.put(side, a = new Army(side, null, false, null, false));
             a.enemy = new Army(-1, null, false, null, false);
             for (Fighter f : all) a.enemy.fighters.add(f);
         }
-        Fighter f = new Fighter(all.size(), a, null, tier, body.health(), body.damage(), body.speed(), body.reach(), body.wide(), body.deep());
+        Fighter f = new Fighter(all.size(), a, null, tier, body.health(), body.damage(), body.speed(), body.reach() + arms.reach(), body.wide(), body.deep());
         Set<BlowKind> can = EnumSet.of(BlowKind.QUICK);
         can.addAll(knows);
         can.remove(BlowKind.HOLD); // it is for a friend to strike, and there may be none
         f.knows = can;
+        f.arms = arms;
         f.hand = all.size() % 2 == 0 ? 1 : -1;
         a.fighters.add(f);
         for (Army o : sides.values()) if (o != a) o.enemy.fighters.add(f);

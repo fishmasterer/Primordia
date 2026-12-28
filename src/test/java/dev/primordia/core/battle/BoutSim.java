@@ -40,8 +40,8 @@ public final class BoutSim {
         java.util.Arrays.fill(turnedAt, -1000);
     }
 
-    public Fighter add(int side, int tier, Battle.Body body, java.util.Set<BlowKind> knows, double x, double z) {
-        Fighter f = bout.add(side, tier, body, knows);
+    public Fighter add(int side, int tier, Battle.Body body, java.util.Set<BlowKind> knows, Arms arms, double x, double z) {
+        Fighter f = bout.add(side, tier, body, knows, arms);
         f.x = f.lastX = x;
         f.z = f.lastZ = z;
         double l = Math.max(1e-6, Math.hypot(x, z));
@@ -112,7 +112,7 @@ public final class BoutSim {
             Map<String, Integer> met = new TreeMap<>();
             for (int s = 0; s < runs; s++) {
                 BoutSim b = new BoutSim(14, s * 77L + tier);
-                for (int i = 0; i < n[0] + n[1]; i++) b.add(i % 2, tier, new Battle.Body(g[tier - 1][0], g[tier - 1][1], 0.13, 1.5, 0.9, 1.6), knows, (i % 2 * 2 - 1) * 9, (i / 2 - n[0] / 2) * 1.8);
+                for (int i = 0; i < n[0] + n[1]; i++) b.add(i % 2, tier, new Battle.Body(g[tier - 1][0], g[tier - 1][1], 0.13, 1.5, 0.9, 1.6), knows, Arms.NONE, (i % 2 * 2 - 1) * 9, (i / 2 - n[0] / 2) * 1.8);
                 while (!b.over() && b.bout.now() < 6000) b.tick();
                 if (b.bout.now() >= 6000) slow++;
                 t += b.bout.now(); blows += b.blows / (double) b.bout.now() / n[0] * 1; b.met.forEach((k, v) -> met.merge(k, v, Integer::sum));
@@ -127,12 +127,34 @@ public final class BoutSim {
             int won = 0;
             for (int s = 0; s < 400; s++) {
                 BoutSim b = new BoutSim(14, s * 31L + tier);
-                for (int i = 0; i < 2; i++) b.add(i, tier + i, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), knows, i * 12 - 6, 0);
+                for (int i = 0; i < 2; i++) b.add(i, tier + i, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), knows, Arms.NONE, i * 12 - 6, 0);
                 while (!b.over() && b.bout.now() < 6000) b.tick();
                 if (b.bout.fighters().get(1).up()) won++;
             }
             System.out.print(" " + won / 4 + "%");
         }
         System.out.println();
+        arms(knows);
+    }
+
+    /** How often each weapon wins against each other one, of two fighters else alike: low and high tiers, where hides are thin and thick. */
+    private static void arms(java.util.Set<BlowKind> knows) {
+        java.util.List<dev.primordia.core.anim.FightStyle> with = java.util.List.of(dev.primordia.core.anim.FightStyle.JAWS, dev.primordia.core.anim.FightStyle.BLADE, dev.primordia.core.anim.FightStyle.HORN, dev.primordia.core.anim.FightStyle.CLUB,
+                dev.primordia.core.anim.FightStyle.TUSK, dev.primordia.core.anim.FightStyle.SHIELD);
+        for (int tier : new int[]{1, 3, 6}) for (var a : with) {
+            StringBuilder line = new StringBuilder(String.format("tier %d %-6s wins", tier, a));
+            for (var b : with) {
+                int won = 0, runs = 120;
+                for (int s = 0; s < runs; s++) {
+                    BoutSim sim = new BoutSim(14, s * 53L + tier);
+                    int first = s % 2;
+                    for (int i = 0; i < 2; i++) sim.add(i, tier, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), knows, Arms.of(new dev.primordia.core.anim.FightStyle.Kit(i == first ? a : b, java.util.List.of(i == first ? a : b), java.util.List.of(), 1, false, dev.primordia.core.anim.FightAccent.NONE)), i * 12 - 6, 0);
+                    while (!sim.over() && sim.bout.now() < 6000) sim.tick();
+                    if (sim.bout.fighters().get(first).up()) won++;
+                }
+                line.append(String.format(" %s %d%%", b, 100 * won / runs));
+            }
+            System.out.println(line);
+        }
     }
 }
