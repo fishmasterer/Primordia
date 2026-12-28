@@ -317,7 +317,7 @@ public final class CampLand {
         TotemBlockEntity.Camp camp = totem.camp;
         Map<Long, CampDress.Thing> want = new HashMap<>();
         for (CampDress.Thing g : d.plan.things()) want.put(flat(o.getX() + g.x(), o.getZ() + g.z()), g);
-        int fill = fill(server, t);
+        int fill = fill(server, t), wood = d.plan.things().stream().anyMatch(g -> g.kind() == CampDress.Kind.WOOD_PILE) ? CampDress.pile(Firepit.logs(TribeHuts.stores(level, t))) : 0;
         Land land = Land.at(level, Tribes.totemPos(t));
         for (long at : camp.placed.toLongArray()) {
             BlockPos p = BlockPos.of(at);
@@ -331,7 +331,7 @@ public final class CampLand {
             } else if (g == null || !s.is(CampBlocks.THINGS.get(g.kind()).get())) {
                 takeAway(level, totem, at);
             } else {
-                BlockState now = CampBlocks.state(g, land, fill, bright, level.isRainingAt(p.above()));
+                BlockState now = CampBlocks.state(g, land, fill, wood, bright, level.isRainingAt(p.above()));
                 if (now != s) level.setBlock(p, now, Block.UPDATE_CLIENTS);
             }
         }
@@ -342,7 +342,7 @@ public final class CampLand {
             if (under == null || !stands(server, level, t, under)) continue;
             BlockPos p = under.above();
             if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(p, CampBlocks.state(g, land, fill, bright, level.isRainingAt(p.above())), Block.UPDATE_ALL);
+            level.setBlock(p, CampBlocks.state(g, land, fill, wood, bright, level.isRainingAt(p.above())), Block.UPDATE_ALL);
             camp.placed.add(p.asLong());
             totem.setChanged();
             return; // one at a time

@@ -994,21 +994,18 @@ public final class TownGameTests {
         int fund = dev.primordia.neoforge.money.Money.fund(server, id), relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
         helper.assertFalse(use.test(3), "The chief has a screen of its own");
         helper.assertTrue(use.test(0) && use.test(0) && use.test(1) && use.test(1), "They talk");
-        p.setShiftKeyDown(true);
-        use.test(1);
-        p.setShiftKeyDown(false);
+        java.util.function.IntConsumer join = i -> dev.primordia.neoforge.civ.rival.CityTalk.act(p, people.get(i).getId(), dev.primordia.neoforge.civ.rival.CityFolk.JOIN);
+        join.accept(1);
         helper.assertTrue(!known.getAsBoolean() && Townsfolk.of(server, id).waiting().isEmpty(), "Two people are not enough, however often they are asked");
         use.test(2);
         helper.assertTrue(known.getAsBoolean() && Townsfolk.of(server, id).waiting().isEmpty(), "The third makes it known, and only asks");
-        p.setShiftKeyDown(true);
-        use.test(0);
+        join.accept(0);
         helper.assertTrue(Townsfolk.of(server, id).waiting().isEmpty(), "The others didn't ask");
-        use.test(2);
+        join.accept(2);
         helper.assertTrue(Townsfolk.of(server, id).coming() >= 2 && dev.primordia.neoforge.money.Money.fund(server, id) == fund, "Some come along, for nothing");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town) == relation - dev.primordia.core.civ.rival.CrowdTalk.LEFT, "Its city thinks less of the town");
-        use.test(2);
+        join.accept(2);
         helper.assertTrue(Townsfolk.of(server, id).waiting().size() == 1, "Only once");
-        p.setShiftKeyDown(false);
         people.forEach(net.minecraft.world.entity.Entity::discard);
         TownSavedData.get(server).removeBuilding(id, TownSavedData.get(server).buildings(id).get(0).order());
         cleanUp(helper, tribe);
@@ -2448,6 +2445,66 @@ public final class TownGameTests {
         towns.tickOnlineDay(town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).isPresent(), "A new one tomorrow");
         data.setShown(cityId, 0, 0);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** In a city nobody holds, whoever is at work helps a town in their own way: a small job, a candle, the market. */
+    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    public static void aCitysWorkersTalk(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Askham").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var city = data.get(dealers(helper, town).get(0)).orElseThrow();
+        data.setShown(city.id(), 0, dev.primordia.core.civ.CitySize.CITY.ordinal() + 1);
+        java.util.function.IntSupplier relation = () -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
+        java.util.Map<String, net.minecraft.world.entity.Entity> people = new java.util.LinkedHashMap<>();
+        for (var job : dev.primordia.neoforge.civ.rival.RivalCityWorld.jobs(server, city, dev.primordia.core.civ.CitySize.CITY)) {
+            var one = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+            helper.getLevel().addFreshEntity(one); // tagged once it stands: city folk nobody placed are sent away as they join
+            one.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, city.id());
+            one.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "worker:" + job.getKey());
+            people.put(job.getKey(), one);
+        }
+        java.util.function.BiConsumer<String, String> press = (ward, act) -> dev.primordia.neoforge.civ.rival.CityTalk.act(p, people.get(ward).getId(), act);
+
+        // One of them wants help today. It is theirs alone, and it takes what they asked for.
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, city, town).isEmpty(), "The Hall lists only a held city's requests");
+        var want = dev.primordia.neoforge.civ.rival.CityRequests.wanted(server, city, town).orElseThrow();
+        var ask = want.request().ask();
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(ask.item()));
+        int start = relation.getAsInt();
+        press.accept(want.ward(), dev.primordia.neoforge.civ.rival.CityFolk.GIVE);
+        helper.assertTrue(relation.getAsInt() == start, "Nothing for nothing");
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(item, ask.count()));
+        String other = people.keySet().stream().filter(w -> !w.equals(want.ward())).findFirst().orElseThrow();
+        press.accept(other, dev.primordia.neoforge.civ.rival.CityFolk.GIVE);
+        helper.assertTrue(relation.getAsInt() == start && p.getInventory().countItem(item) == ask.count(), "Somebody else doesn't take it");
+        press.accept(want.ward(), dev.primordia.neoforge.civ.rival.CityFolk.GIVE);
+        helper.assertTrue(relation.getAsInt() >= start + dev.primordia.core.civ.rival.RequestRules.STANDING, "The one who asked is glad of it");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.wanted(server, city, town).isEmpty(), "One a day");
+
+        // A shrine takes one candle a day from a town.
+        var jobs = dev.primordia.neoforge.civ.rival.RivalCityWorld.jobs(server, city, dev.primordia.core.civ.CitySize.CITY);
+        jobs.stream().filter(j -> j.getValue().equals("Shrine keeper")).findFirst().ifPresent(j -> {
+            p.getInventory().clearContent();
+            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_CANDLE, 3));
+            int before = relation.getAsInt();
+            press.accept(j.getKey(), dev.primordia.neoforge.civ.rival.CityFolk.CANDLE);
+            press.accept(j.getKey(), dev.primordia.neoforge.civ.rival.CityFolk.CANDLE);
+            helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.RED_CANDLE) == 2 && relation.getAsInt() >= before + dev.primordia.core.civ.rival.FolkTalk.GOODWILL
+                    && p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION), "One candle, a blessing and a little goodwill");
+        });
+        helper.assertTrue(jobs.stream().anyMatch(j -> j.getValue().equals("Shrine keeper")), "A Builder city has a shrine: " + jobs);
+        for (String ward : people.keySet()) for (String act : List.of(dev.primordia.neoforge.civ.rival.CityFolk.NEWS, dev.primordia.neoforge.civ.rival.CityFolk.WAY, dev.primordia.neoforge.civ.rival.CityFolk.MARKET,
+                dev.primordia.neoforge.civ.rival.CityFolk.HIRE, dev.primordia.neoforge.civ.rival.CityFolk.CRATE, dev.primordia.neoforge.civ.rival.CityFolk.BACK)) press.accept(ward, act);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.progress(server, city.id(), town.id(), dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL) > 0,
+                "Three workers' news and the town knows the city");
+        people.values().forEach(net.minecraft.world.entity.Entity::discard);
+        data.setShown(city.id(), 0, 0);
         cleanUp(helper, tribe);
         helper.succeed();
     }

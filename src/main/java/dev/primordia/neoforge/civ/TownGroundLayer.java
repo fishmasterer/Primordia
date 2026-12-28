@@ -681,6 +681,8 @@ public final class TownGroundLayer {
         int[] best = null;
         double near = Double.MAX_VALUE;
         for (int[] c : w.left) { // where somebody stands and stays, the rest goes on without it
+            // A citizen can't fill the hollow it stands in itself: it goes on to the next, and somebody comes back once this round is done.
+            if (w.waits.getOrDefault(TownWall.key(c[0], c[1]), 0) >= PATIENCE) continue;
             if (w.never.contains(TownWall.key(c[0], c[1])) || w.hands.entrySet().stream().anyMatch(h -> !h.getKey().equals(who)
                     && TownGround.out(c[0] - h.getValue().dx(), c[1] - h.getValue().dz()) <= ARM)) continue;
             // Near, and the middle of the town before what is further out.

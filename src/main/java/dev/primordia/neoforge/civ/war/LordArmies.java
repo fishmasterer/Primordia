@@ -88,7 +88,7 @@ public final class LordArmies {
     }
 
     private static Optional<Roamer> lord(Roamers.Work w, UUID city) {
-        return w.out.values().stream().filter(r -> r.lord() && r.city().equals(city)).findFirst();
+        return w.out.values().stream().filter(r -> r.lord() && r.city().equals(city) && !Roamers.leaderless(w.server, r)).findFirst();
     }
 
     /** How many troops a lord sets out with. */
@@ -176,7 +176,7 @@ public final class LordArmies {
         int weighed = 0;
         if (RealmWars.enabled() && !SharedTestWorld.is(server)) // on the test server only a test gathers one
             for (Roamer r : List.copyOf(w.out.values())) {
-                if (!r.lord() || w.now - WEIGHED.get().getOrDefault(r.city(), -ArmyRules.WEIGHS) < ArmyRules.WEIGHS) continue;
+                if (!r.lord() || Roamers.leaderless(server, r) || w.now - WEIGHED.get().getOrDefault(r.city(), -ArmyRules.WEIGHS) < ArmyRules.WEIGHS) continue;
                 if (weighed++ >= WEIGH) break;
                 WEIGHED.get().put(r.city(), w.now);
                 weigh(w, r, armies, server.overworld().getRandom().nextDouble()).ifPresent(armies::add);
@@ -278,7 +278,7 @@ public final class LordArmies {
     private static List<Roamer> callable(Roamers.Work w, Roamer r, RivalCity home, List<LordArmy> armies) {
         MinecraftServer server = w.server;
         List<UUID> realm = Roamers.realm(server, home.id());
-        List<Roamer> lords = w.out.values().stream().filter(o -> o.lord() && realm.contains(o.city())).toList();
+        List<Roamer> lords = w.out.values().stream().filter(o -> o.lord() && !Roamers.leaderless(server, o) && realm.contains(o.city())).toList();
         int inArmies = (int) lords.stream().filter(o -> armies.stream().anyMatch(a -> a.has(o.city()))).count();
         // Ours: with three lords or more, one stays behind while an enemy lord is making for a city of theirs.
         boolean threatened = lords.size() >= 3 && w.out.values().stream().anyMatch(o -> o.lord() && (o.purpose().goal() == Goal.RAID || o.purpose().goal() == Goal.BESIEGE) && Roamers.lands(server, home.id()).contains(o.purpose().target()));

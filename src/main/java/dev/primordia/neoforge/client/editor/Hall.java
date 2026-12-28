@@ -100,7 +100,8 @@ public final class Hall {
         final CreatureRig rig;
         /** A leader's cloak, or null; and it as it hangs now, with what holds it. */
         private Cloak cloak;
-        List<OrientedBox> cloth = List.of(), clasp = List.of();
+        List<Cloak.Sheet> cloth = List.of();
+        List<OrientedBox> clasp = List.of();
         double x;
 
         Body(Sitter s, boolean right) {
@@ -142,7 +143,9 @@ public final class Hall {
             var motion = new CreatureRig.Motion(0, Util.getNanos() / 1e9 + (right ? 7 : 0), 0, 0);
             var pose = rig.pose(motion, CreatureRig.FLAT);
             if (cloak != null) {
-                cloth = seated(cloak.cloth(pose, motion, k / 16, false), lean, right, k, at);
+                double turn = turn(right), c = Math.cos(lean), s = Math.sin(lean);
+                Vec3 to = new Vec3(at, 0, -1);
+                cloth = cloak.cloth(pose, motion, k / 16, false).stream().map(b -> b.moved(p -> BodyMesher.rotate(nod(p, c, s).scale(k), Vec3.UP, turn).add(to))).toList();
                 clasp = seated(cloak.clasp(pose, k / 16), lean, right, k, at);
             }
             return seated(BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look().look(), face), lean, right, k, at);
@@ -151,13 +154,15 @@ public final class Hall {
         /** Boxes of a body where it sits. */
         private static List<OrientedBox> seated(List<OrientedBox> boxes, double lean, boolean right, double k, double at) {
             List<OrientedBox> out = new ArrayList<>();
-            double turn = Math.toRadians(right ? -62 : 64), c = Math.cos(lean), s = Math.sin(lean);
+            double turn = turn(right), c = Math.cos(lean), s = Math.sin(lean);
             for (OrientedBox b : boxes) {
                 OrientedBox n = new OrientedBox(nod(b.center(), c, s).scale(k), nod(b.ax(), c, s), nod(b.ay(), c, s), nod(b.az(), c, s), b.hx() * k, b.hy() * k, b.hz() * k, b.paint(), b.skin()).turned(turn, 0);
                 out.add(new OrientedBox(n.center().add(new Vec3(at, 0, -1)), n.ax(), n.ay(), n.az(), n.hx(), n.hy(), n.hz(), n.paint(), n.skin()));
             }
             return out;
         }
+
+        private static double turn(boolean right) { return Math.toRadians(right ? -62 : 64); }
 
         private static Vec3 nod(Vec3 v, double c, double s) { return new Vec3(v.x(), v.y() * c - v.z() * s, v.z() * c + v.y() * s); }
     }
@@ -283,9 +288,14 @@ public final class Hall {
             int tint = Cloak.tint(who.dress.cloth());
             RenderSystem.setShaderTexture(0, CreatureRenderer.CLOAK);
             BufferBuilder b = EditorStage.begin();
-            for (OrientedBox box : who.cloth) for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) {
-                int corner = OrientedBox.FACES.get(f)[k];
-                EditorStage.corner(b, view, box, f, corner, k, Cloak.TEXTURE, Cloak.TEXTURE, lit(box.corner(corner), box.faceNormal(f), tint, 1));
+            for (Cloak.Sheet sheet : who.cloth) {
+                boolean in = view.transformDirection(new org.joml.Vector3f((float) sheet.out().x(), (float) sheet.out().y(), (float) sheet.out().z())).z < 0; // seen from inside
+                Vec3 faces = in ? sheet.out().scale(-1) : sheet.out();
+                int paint = in ? net.minecraft.util.FastColor.ARGB32.multiply(tint, 0xFF000000 | (int) (255 * Cloak.Sheet.INSIDE) * 0x010101) : tint;
+                for (int k = 0; k < 4; k++) {
+                    Vec3 at = sheet.corners()[k];
+                    b.addVertex(view, (float) at.x(), (float) at.y(), (float) at.z()).setUv(sheet.uv()[k * 2] / Cloak.TEXTURE, sheet.uv()[k * 2 + 1] / Cloak.TEXTURE).setColor(lit(at, faces, paint, 1));
+                }
             }
             EditorStage.end(b);
             RenderSystem.setShaderTexture(0, CreatureRenderer.SKIN);

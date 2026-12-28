@@ -38,6 +38,7 @@ public final class CampDressTests {
             check("more ground is worn at " + s[0] + " huts", now > worn);
             worn = now;
         }
+        check("the wood pile grows with the logs in store", CampDress.pile(0) == 0 && CampDress.pile(1) == 1 && CampDress.pile(16) == 2 && CampDress.pile(48) == 3 && CampDress.pile(1000) == 3);
         check("the same camp always gets the same plan", at(5, 13).equals(at(5, 13)));
     }
 

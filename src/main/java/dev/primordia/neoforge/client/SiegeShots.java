@@ -23,7 +23,7 @@ final class SiegeShots {
         List<BlockPos> plots = java.util.stream.IntStream.range(0, 4).mapToObj(i -> CampGround.plot(from, dir, i, 4)).map(p -> BlockPos.containing(CampView.floor(p).add(0, 0.1, 0))).toList();
         return new SiegeCamp.Open(banner, "Stonewick", "Frostgate", List.of(new SiegeCamp.Plot("Catapult", catapult, 0, 0, true, plots.get(0)), new SiegeCamp.Plot("Ram", ram, 0, 0, false, plots.get(1)),
                 new SiegeCamp.Plot("Ladders", "", 900, 2400, false, plots.get(2))), 3, 4, List.of(made(CampWork.TOWER)), true, 140, "", 0, 160,
-                new SiegeCamp.State(2, true, 62, 35, 3, 6, 31, 15, 2, true, 44, 48, 6, 6, 68), new SiegeCamp.Ground(gate, plots, List.of(3), List.of()));
+                new SiegeCamp.State(2, true, 62, 35, 3, 6, 31, 15, 2, true, 44, 48, 6, 6, 68, 2, 31), new SiegeCamp.Ground(gate, plots, List.of(3), List.of()));
     }
 
     private static CityTakenPayload taken() {
