@@ -89,7 +89,12 @@ public final class RingFight {
     public void add(CreatureEntity c, int side, int tier) {
         if (c.genome().isEmpty()) return;
         Design made = Design.parse(c.weaponDesign()).orElse(null);
-        FightStyle.Kit kit = FightStyle.of(c.genome().get(), tier, made == null ? null : made.family());
+        add(c, side, tier, FightStyle.of(c.genome().get(), tier, made == null ? null : made.family()));
+    }
+
+    /** One comes in who fights in a way of its own, as a troop does. */
+    public void add(CreatureEntity c, int side, int tier, FightStyle.Kit kit) {
+        if (c.genome().isEmpty()) return;
         Fighter f = bout.add(side, tier, FightBodies.body(c, null), kit.kinds(), Arms.of(kit));
         c.setBout(tier);
         c.joinCrowd();
@@ -109,6 +114,21 @@ public final class RingFight {
         fighters.put(p.getUUID(), f);
         bodies.put(f, p);
         see(f, p);
+    }
+
+    /** Somebody who fights beside them with their own mind, and whom the others go for: a companion, or one who shoots. */
+    public void beside(CreatureEntity c, int side) {
+        Fighter f = bout.add(side, 1, new Battle.Body(c.getMaxHealth(), c.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.1, 1.5, c.getBbWidth()), java.util.Set.of(), Arms.NONE);
+        f.played = true;
+        fighters.put(c.getUUID(), f);
+        bodies.put(f, c);
+        see(f, c);
+    }
+
+    /** Whether one is in it, and still up. */
+    public boolean has(LivingEntity e) {
+        Fighter f = fighters.get(e.getUUID());
+        return f != null && f.up();
     }
 
     /** They have lost, or are gone. */
@@ -154,7 +174,7 @@ public final class RingFight {
             f.own.done();
             return;
         }
-        if (!f.up() || !(bodies.get(f) instanceof CreatureEntity by)) return;
+        if (!f.up() || f.played || !(bodies.get(f) instanceof CreatureEntity by)) return;
         int now = bout.now();
         LivingEntity to = f.foe == null || !f.foe.up() ? null : bodies.get(f.foe);
         show(f, by, to, now);
