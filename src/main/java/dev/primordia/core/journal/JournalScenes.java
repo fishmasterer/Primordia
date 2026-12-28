@@ -67,7 +67,7 @@ public final class JournalScenes {
                     step("Hold [key:orders] to give orders.", "With a Bone Whistle, or in a fight.", you(Spot.LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("screen", List.of(
                     step("The top line is your goal.", "What to do next.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
-                    step("Your level and DNA.", "Left of the hotbar.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), bar(0.6, Spot.ABOVE_RIGHT)),
+                    step("Your evolution level and DNA.", "Left of the hotbar.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), bar(0.6, Spot.ABOVE_RIGHT)),
                     step("Look at a creature.", "A card says who it is.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.8, Spot.ABOVE_RIGHT)))),
             new Scene("stuck", List.of(
                     step("You wake at your Nest.", "Same body, same DNA.", item("primordia:nest", Spot.MID), you(Spot.LEFT)),
@@ -171,7 +171,7 @@ public final class JournalScenes {
                     step("Beat a herd's alpha.", "It carries a part from its biome.", you(Spot.LEFT), wild(Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)),
                     step("Sniff your Goal Scent.", "It points roughly to your next goal.", you(Spot.LEFT), item("primordia:goal_scent", Spot.ABOVE_LEFT), glyph("nest_home", Spot.RIGHT)))),
             new Scene("apex", List.of(
-                    step("Reach level 5.", "Then find the badlands apex.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Reach evolution level 5.", "Then find the badlands apex.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Dig fossils for the lair map.", "From level 3. The Goal Scent helps too.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("minecraft:map", Spot.ABOVE_MID)),
                     step("Fight it, or calm it.", "Calming needs an Ally from its biome.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("300 DNA and two parts.", "Then the Tribe stage opens.", you(Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)))),
@@ -357,7 +357,7 @@ public final class JournalScenes {
                     step("It trades by itself.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), kin(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Take your share.", "A part of what it earns, each day.", kin(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)))),
             new Scene("buy_city", List.of(
-                    step("Trade a lot.", "Trade rank 4 opens this.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("Trade a lot.", "Trading 300 opens this.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
                     step("Sit down with a ruler.", "Ask for one of their cities.", you(Spot.LEFT), kin(Spot.RIGHT)),
                     step("Money, or a city of yours.", "The scales say when it is fair.", item("minecraft:emerald", Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("trade_agreements", List.of(

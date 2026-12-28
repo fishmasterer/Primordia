@@ -630,9 +630,9 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
 
 ### Buying a city from its ruler
 
-At trade rank 4 a ruler's cities can be bought at the bargaining table, or swapped for one of yours.
+At Trading 300 a ruler's cities can be bought at the bargaining table, or swapped for one of yours.
 
-**Set it up:** You by the bell of a capital, with trade rank 4 and enough in your town's fund for its cheapest city.
+**Set it up:** You by the bell of a capital, with Trading 300 and enough in your town's fund for its cheapest city.
 
 - [ ] Use the governor, by the bell, and press Bargain. Press Ask for, then A city.
   - **Should happen:** Its cities are listed, each with a price. All of them are far over 100,000.

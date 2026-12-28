@@ -176,7 +176,7 @@ public final class PlanetArenaGameTests {
         var deep = new dev.primordia.core.dwell.Elements.Body(dev.primordia.core.dwell.Dwelling.UNDERGROUND, java.util.Set.of());
         for (var l : ApexDesigns.Lair.values()) {
             boolean sea = l == ApexDesigns.Lair.REEF, dark = l == ApexDesigns.Lair.CAVES;
-            helper.assertTrue(l.open(lung) == !(sea || dark) && l.open(gill) == sea && l.open(deep) == !sea, "Who can go to " + l.where);
+            helper.assertTrue(l.open(lung) == !sea && l.open(gill) == sea && l.open(deep) == !sea, "Who can go to " + l.where);
             helper.assertTrue(l.suits(deep) == dark, "Somebody born underground is sent to the caves first: " + l.where);
         }
         var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);

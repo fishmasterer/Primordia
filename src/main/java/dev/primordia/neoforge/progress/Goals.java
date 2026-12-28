@@ -92,12 +92,16 @@ public final class Goals {
 
     // ---- the apex ------------------------------------------------------------------------------------------
 
+    /** How an apex was dealt with, as the messages say it. */
+    public static final String CALMED = "calmed", DEFEATED = "defeated";
+
     /** The apex defeated or calmed: the first time, a lot of DNA, part samples and the stage goal. */
     public static void apexDealt(ServerPlayer player, CreatureEntity apex, String how) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
         dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, apex.getName().getString(), "apex");
         if (dev.primordia.neoforge.nether.NetherApex.is(apex)) { dev.primordia.neoforge.nether.NetherApex.dealt(player, apex, how); return; }
         if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) { dev.primordia.neoforge.voyage.PlanetLife.apexDealt(player, apex, how); return; }
+        Crowns.hunts(player); // an old save's first land is written down before another joins it
         EvolutionData d = Evolution.get(player);
         ApexDesigns.Lair land = apex.genome().map(ApexDesigns.Lair::home).orElse(null);
         boolean known = land == null || d.goals().hunts().dealt().contains(land.name());
@@ -110,7 +114,7 @@ public final class Goals {
             return;
         }
         dev.primordia.neoforge.stage.CreatureProgress.Goals done = d.goals().withApexDealt();
-        Evolution.set(player, d.withGoals(land == null ? done : done.withHunts(done.hunts().withDealt(land.name()))));
+        Evolution.set(player, d.withGoals(land == null ? done : done.withHunts(done.hunts().withDealt(land.name(), how.equals(CALMED)))));
         pays(player, apex, how, StageGoals.APEX_DNA, StageGoals.APEX_SAMPLES);
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         Notify.event(player, "creature", "progress.goals.apex", how);
@@ -126,13 +130,12 @@ public final class Goals {
     /** The apex of another land than the stage's own, for the first time: optional, and it pays less. */
     private static void huntDone(ServerPlayer player, CreatureEntity apex, ApexDesigns.Lair land, String how) {
         EvolutionData d = Evolution.get(player);
-        var hunts = d.goals().hunts().withDealt(land.name());
+        var hunts = d.goals().hunts().withDealt(land.name(), how.equals(CALMED));
         Evolution.set(player, d.withGoals(d.goals().withHunts(hunts)));
         pays(player, apex, how, StageGoals.HUNT_DNA, StageGoals.HUNT_SAMPLES);
-        var body = dev.primordia.neoforge.dwell.PlayerElements.body(player);
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
-        Notify.event(player, "creature", "progress.goals.hunt_done", how, land.where, hunts.dealt().size(),
-                java.util.Arrays.stream(ApexDesigns.Lair.values()).filter(l -> l.open(body) || hunts.dealt().contains(l.name())).count()); // out of those they can get to
+        Notify.event(player, "creature", "progress.goals.hunt_done", how, land.where, hunts.dealt().size(), ApexDesigns.Lair.values().length);
+        Crowns.check(player);
     }
 
     /**
@@ -150,10 +153,8 @@ public final class Goals {
         if (nether ? lair.calmed() : d.goals().apexCalmed()) return;
         Evolution.set(player, (nether ? d.withGoals(d.goals().withNether(lair.withCalmed())) : d.withGoals(d.goals().withApexCalmed()))
                 .addActs(StageGoals.APEX_CALM_ACTS, 0));
-        var biome = level.getBiome(apex.blockPosition());
-        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
         java.util.Set<String> species = new java.util.LinkedHashSet<>();
-        for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) species.add(WildSpawns.designFor(level, biomeId, biome, i).id().toString());
+        for (var g : kin(level, apex)) species.add(g.id().toString());
         species.add(dev.primordia.neoforge.social.Social.species(apex));
         for (String s : species) dev.primordia.neoforge.faction.Relations.changeStanding(player, s, StageGoals.APEX_CALM_STANDING);
         Notify.event(player, "creature", "progress.goals.word_spreads_every_creature");
@@ -164,13 +165,11 @@ public final class Goals {
         if (!(apex.level() instanceof ServerLevel level)) return false;
         // A planet's apex watches anyone who has surveyed every species it rules (SurveyRules.mayCalm).
         if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) return dev.primordia.neoforge.voyage.PlanetLife.mayCalm(player, apex);
-        var biome = level.getBiome(apex.blockPosition());
-        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-        for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
-            String species = WildSpawns.designFor(level, biomeId, biome, i).id().toString();
-            if (dev.primordia.neoforge.faction.Relations.band(player, species) == dev.primordia.core.social.Reputation.Band.ALLIED) return true;
-        }
-        return false;
+        return !ApexKin.allied(player, kin(level, apex)).isEmpty();
+    }
+
+    private static List<dev.primordia.core.genome.Genome> kin(ServerLevel level, CreatureEntity apex) {
+        return ApexKin.of(level, level.getBiome(apex.blockPosition()), apex.genome().map(ApexDesigns.Lair::home).orElse(null));
     }
 
     /** Whether a fossil or a rumour may hold a lair map for them: the stage's own, or, with that dealt with, the next land's. */
@@ -199,24 +198,25 @@ public final class Goals {
      * over a map marked with it.
      */
     public static boolean giveLairMap(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        var hunts = Evolution.get(player).goals().hunts();
-        var before = Evolution.get(player).goals();
-        if (before.apexDealt() && before.hasLair() && hunts.dealt().isEmpty()) { // from before the lands were kept: the one their old map led to
-            ApexDesigns.Lair old = ApexDesigns.Lair.of(level.getBiome(new BlockPos(before.lairX(), level.getSeaLevel(), before.lairZ())));
-            if (old != null) hunts = hunts.withDealt(old.name());
-        }
-        var past = hunts;
+        var past = Crowns.hunts(player);
         var body = dev.primordia.neoforge.dwell.PlayerElements.body(player);
-        // A land that suits the body comes first, so nobody born underground has to walk in the sun for the stage's own.
         var lairs = java.util.Arrays.stream(ApexDesigns.Lair.values()).filter(l -> l.open(body) && !past.dealt().contains(l.name())).toList();
-        var suits = lairs.stream().filter(l -> l.suits(body)).toList();
-        var found = suits.isEmpty() ? null : nearest(level, player, suits);
-        if (found == null && lairs.size() > suits.size()) found = nearest(level, player, lairs);
-        if (found == null) {
-            player.displayClientMessage(Notify.text("progress.goals.fossil_shows_lair_map"), true);
-            return false;
-        }
+        // The stage's own map leads to an easy land. After that, and for whoever can't live in one, a land that suits the body comes first.
+        boolean first = StageGoals.FIRST_MAP_HOME && !Evolution.get(player).goals().apexDealt();
+        if (first && mapTo(player, lairs.stream().filter(ApexDesigns.Lair::home).toList(), FOSSIL)
+                || mapTo(player, lairs.stream().filter(l -> l.suits(body)).toList(), FOSSIL) || mapTo(player, lairs, FOSSIL)) return true;
+        player.displayClientMessage(Notify.text("progress.goals.fossil_shows_lair_map"), true);
+        return false;
+    }
+
+    private static final String FOSSIL = "progress.goals.inside_fossil_map_apex";
+
+    /** Hands over a map to the nearest lair of any of these lands, saying so with {@code message}. False, and nothing said, if none is near enough. */
+    static boolean mapTo(ServerPlayer player, List<ApexDesigns.Lair> lairs, String message) {
+        ServerLevel level = player.serverLevel();
+        var found = lairs.isEmpty() ? null : nearest(level, player, lairs);
+        if (found == null) return false;
+        var past = Crowns.hunts(player);
         ApexDesigns.Lair kind = ApexDesigns.Lair.of(found.getSecond());
         BlockPos lair = found.getFirst();
         EvolutionData d = Evolution.get(player);
@@ -226,7 +226,7 @@ public final class Goals {
                 dev.primordia.neoforge.MapMarkers.TUSKED_SKULL);
         map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Notify.text("progress.goals.apex_lair_map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
-        Notify.event(player, "creature", "progress.goals.inside_fossil_map_apex", kind.where);
+        Notify.event(player, "creature", message, kind.where);
         if (kind == ApexDesigns.Lair.CAVES) Notify.event(player, "creature", "progress.goals.lair_height", HallArena.floor(level, lair.getX(), lair.getZ()) + 1);
         return true;
     }
@@ -412,6 +412,7 @@ public final class Goals {
     /** Cleared between game tests. */
     public static void reset() {
         LoopGoals.reset();
+        Crowns.reset();
         dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind(STYLE_COOLDOWN);
         Giants.reset();
         HerdGrazing.reset();

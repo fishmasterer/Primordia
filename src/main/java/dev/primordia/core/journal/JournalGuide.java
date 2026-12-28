@@ -31,7 +31,7 @@ public final class JournalGuide {
             new Page("start_here", "What this game is", List.of(
                     "You hatch as a small creature of your own and change it as you play, from the sea to the stars. The world is still Minecraft's: mining, crafting, farming and building all work as they always did.",
                     "There are five stages: Tide Pool, Creature, Tribe, Town and Space. Each has a goal, and reaching it opens the next. What you built and befriended stays with you.",
-                    "The goals: grow up and crawl ashore. Reach level 5 and face the apex. Win five rival tribes. Win the rival cities and raise the Unity Spire. Then fly to the heart of the galaxy and rekindle the Kiln.",
+                    "The goals: grow up and crawl ashore. Reach evolution level 5 and face the apex. Win five rival tribes. Win the rival cities and raise the Unity Spire. Then fly to the heart of the galaxy and rekindle the Kiln.",
                     "There are three ways through every stage: peaceful (green), middle (blue) and aggressive (red). None is wrong and you can mix them. How you play gives you powers later on.",
                     "DNA is what you earn for doing things, in every stage. You spend it on new body parts, and later on founding a tribe and training its kin.",
                     "Not sure what to do? The line at the top of your screen is your next goal. The journal's You page shows it too, with a link to the lesson for it.")),
@@ -52,7 +52,7 @@ public final class JournalGuide {
             new Page("screen", "What is on your screen", List.of(
                     "Top middle: your goals. From the Tribe stage on, the first line is what the stage is for and the gold line under it is your next step.",
                     "Top left: your pack, each with its health and the order it is on. A red one with a clock is down and needs help. Near your tribe its size and food show there too, and in a town its food, materials and money.",
-                    "Left of the hotbar: your level and your DNA. Right of it: your stance, then the moves you have now with their keys. A dark one is resting.",
+                    "Left of the hotbar: your evolution level and your DNA. Right of it: your stance, then the moves you have now with their keys. A dark one is resting.",
                     "By the hunger bar: what you can eat, plants, meat or both. In a fight a bar over your health is your stamina, which stepping aside and bracing use up.",
                     "Look at a creature to see its name, how strong it is and how its kind feels about you. A boss has a second bar: fill it with hits and the boss falls over, open to you.",
                     "On other planets, marks over the hunger bar fill up while the air, heat, cold or dark is hurting you. Get back to your ship before they are full.")),
@@ -82,10 +82,10 @@ public final class JournalGuide {
                     "Why did that creature walk away? You answered it wrong three times, or you left it. It comes round again after a day.",
                     "Why is a part locked? You haven't found it yet. Fossils and Genetic Samples open parts, and the Parts page says where to look for each.",
                     "How do I get DNA faster? Do things for the first time: meet, befriend and beat new species, and walk into new biomes. The same hunt again pays little.",
-                    "How does this stage end? Reach level 5, then befriend or beat the apex in its lair. See The apex.")),
+                    "How does this stage end? Reach evolution level 5, then befriend or beat the apex in its lair. See The apex.")),
             new Page("ask_tribe", "Your tribe", List.of(
                     "How do I join someone's tribe? Join their team: sneak and right-click their leader with an empty hand, and they do it back. See Playing with friends.",
-                    "Why can't I place my Totem? It needs a Nest of yours close by, level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
+                    "Why can't I place my Totem? It needs a Nest of yours close by, evolution level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
                     "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers or Hunters more hands on the Work page.",
                     "How do I get more kin? Use an egg on the Totem. If the tribe is full, build a Den first. Your own companions join when you bring them to the Totem.",
                     "How do I win a rival tribe? Play music for it, trade with it, or beat its chief. See Rival tribes. You can win each one a different way.",
@@ -213,22 +213,22 @@ public final class JournalGuide {
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds. A team can share one tribe and one town, or members can lead their own.",
                     "[key:team] is the team menu: see where everyone is, and turn their markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also in your Journal, under You.")),
             new Page("growing", "Growing stronger", List.of(
-                    "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
+                    "All the DNA you earn counts toward your evolution level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
                     "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
                     "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
             new Page("apex", "The apex", List.of(
-                    "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
-                    "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
+                    "To finish the Creature stage, reach evolution level 5 and deal with the apex: a huge creature in a lair of its own.",
+                    "From evolution level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
                     "Its lair is a ring with four gaps. Pillars stun a charge, boulders crack a roll, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
-                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
+                    "Either way it pays 300 DNA and two parts, and the Tribe stage opens: see Founding a tribe. Every land has an apex. Deal with all twelve first and you are King of creatures. Your Nest gives the maps, and your own Totem ends the chase.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
                     "Each Nether biome has its own species: tougher than surface life, and fire and lava don't hurt them. Nether Fossils hold heat-adapted parts: Cinder Hide, Fungal Maw, Warp Gland, Hollow Bones and Magma Treads.",
                     "Fungus, roots and nether wart are a small meal for any body, and a full one with a Fungal Maw. Bastion and fortress chests can hold samples of Slag Plates and Thermal Sails.",
-                    "From level 3, a Nether Fossil holds a map to a lair in a soul sand valley. Defeat or calm the apex inside its great ribcage for Soul Howl, which makes your roar slow everything it hits.")),
+                    "From evolution level 3, a Nether Fossil holds a map to a lair in a soul sand valley. Defeat or calm the apex inside its great ribcage for Soul Howl, which makes your roar slow everything it hits.")),
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
@@ -439,7 +439,7 @@ public final class JournalGuide {
                     "A market keeper sells you a workshop in their city, one in each. Use the keeper and press Buy a workshop. Point at a kind to see what it makes, from what, and about how much a day at today's prices.",
                     "Each dawn it buys what it needs at that market and sells what it makes there. A fifth of what it has over the money it began with comes to your purse, wherever you are.",
                     "It costs a little every day, even when it stands still. That happens when the market has none of what it uses, when its goods are too cheap, or when the keeper has no money left. The keeper tells you which.",
-                    "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for each trade rank.",
+                    "What it makes gets cheaper in that city. Buy some and carry it to one that is short, and you earn twice. You may own one workshop, and one more for every 75 points of Trading.",
                     "War takes it. If your town besieges its city, or fights the town that holds it, the workshop is gone with all it holds. Sell it first.",
                     "Try this: look for a city that has plenty of wheat and is short of leather, and buy a tannery there.")),
             new Page("own_caravans", "Your own caravans", List.of(
@@ -456,7 +456,7 @@ public final class JournalGuide {
                     "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",
                     "Only war ends one early. If you attack a partner's city, or set another city against it, its ruler thinks 50 less of you. Rival rulers are slower to go to war with a partner.")),
             new Page("buy_city", "Buying a city from its ruler", List.of(
-                    "A ruler may sell you a whole city of theirs. It takes trade rank 4, which you earn by buying and selling in cities' markets, and somebody who may deal for the town: the leader, a steward or an Envoy.",
+                    "A ruler may sell you a whole city of theirs. It takes Trading 300, which you earn by buying and selling in cities' markets, and somebody who may deal for the town: the leader, a steward or an Envoy.",
                     "Press Bargain at the ruler's governor, by the bell of the capital, then Ask for, then A city. The price stands beside each. Make it fair lays down what is missing from your town's fund.",
                     "A whole city costs hundreds of thousands. Larger ones cost more, and so do those with tribes and those close to the ruler's other cities. How much the ruler likes you makes no difference to the price.",
                     "The leader can also lay down a city that your town holds: press Add, then A city. The ruler counts it by the same sum, so swapping cities is the cheap way to get one you want.",

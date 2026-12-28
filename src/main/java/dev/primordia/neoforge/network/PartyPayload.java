@@ -50,10 +50,10 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
      * @param fund    what the town's fund holds
      * @param able    citizens who can still be called up today
      * @param jailMost the most captives the Jail holds, and {@code purse} what the city that buys them can still spend today
-     * @param heroTroops what the heroes with the player add to {@code most}, and {@code heroMorale} to the party's morale, {@code cheaper} hundredths off its wages
+     * @param heroTroops what the heroes with the player add to {@code most}, and {@code heroMorale} to the party's morale, {@code cheaper} hundredths off its wages, and {@code ransom} hundredths more for captives
      */
-    public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks, int heroTroops, int heroMorale, int jailMost, int purse, int cheaper) {
-        public static final Numbers NONE = new Numbers(30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0);
+    public record Numbers(int most, int garrisonMost, long day, int food, int hungry, int spirit, int garrisonHungry, int store, int citizens, int fund, int able, int colour, boolean marshal, int barracks, int heroTroops, int heroMorale, int jailMost, int purse, int cheaper, int ransom) {
+        public static final Numbers NONE = new Numbers(30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0, 0);
     }
 
     /** One step up for a species: from a troop to the next, what one costs, and what stops it but learning and money. */
@@ -105,7 +105,7 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         b.writeUtf(m.buyer);
         b.writeUtf(m.state);
         Numbers n = m.numbers;
-        for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks, n.heroTroops, n.heroMorale, n.jailMost, n.purse, n.cheaper}) b.writeInt(i);
+        for (int i : new int[] {n.most, n.garrisonMost, n.food, n.hungry, n.spirit, n.garrisonHungry, n.store, n.citizens, n.fund, n.able, n.colour, n.barracks, n.heroTroops, n.heroMorale, n.jailMost, n.purse, n.cheaper, n.ransom}) b.writeInt(i);
         b.writeVarLong(n.day);
         b.writeBoolean(n.marshal);
         b.writeBoolean(m.commands);
@@ -149,9 +149,9 @@ public record PartyPayload(boolean open, String town, String apart, Roster party
         Captives held = captives(t, "Held"), jail = captives(t, "Jail");
         String buyer = b.readUtf();
         String state = b.readUtf();
-        int[] n = new int[17];
+        int[] n = new int[18];
         for (int i = 0; i < n.length; i++) n[i] = b.readInt();
-        Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14], n[15], n[16]);
+        Numbers numbers = new Numbers(n[0], n[1], b.readVarLong(), n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], b.readBoolean(), n[11], n[12], n[13], n[14], n[15], n[16], n[17]);
         return new PartyPayload(open, town, apart, party, garrison, state, numbers, b.readBoolean(), b.readBoolean(),
                 b.readList(i -> new Up(i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readList(FriendlyByteBuf::readUtf))),
                 b.readList(BODY), b.readList(PartyPayload::hero), b.readList(PartyPayload::hero), held, jail, buyer, new Post(b.readUtf(), b.readBoolean(), b.readVarInt(), b.readVarInt()), b.readUUID(), b.readOptional(i -> new Yard(i.readBlockPos(), i.readBlockPos())));

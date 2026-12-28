@@ -77,7 +77,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
-| Trade rank | How much a player has made in cities' markets, 0 to 4; it shows them more prices and gets them a little more | trading level, reputation |
+| Trading | A skill. In cities' markets each 75 points of it show you more prices, get you a little more and let you own one more workshop; 300 lets you buy a city | trade rank, trading level, reputation |
 | Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
@@ -380,6 +380,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
+| King of creatures | A player who dealt with the apexes of all twelve Overworld lands while still a Creature (`docs/crowns.md`). The crown is Kindred, Adaptive or Hunter, by the ways taken | champion, apex king |
+| Dealt with (an apex) | Defeated or befriended, either one. The Journal says which | cleared, completed |
 | Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid, prowlers or food thief. Code and docs only; on screen each has its own name | random event, encounter |
 | Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
 | Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |

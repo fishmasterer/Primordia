@@ -598,7 +598,7 @@ public class MarketScreen extends TroopYardScreen {
         title(f, getTitle().getString(), false);
         double y = titleY() + 15;
         say(f, Tidepool.tr("market.each"), EDGE, y, false, SOFT, List::of);
-        say(f, Tidepool.tr("market.rank", rank()), EDGE, y + LINE, false, SOFT, this::rankLines);
+        say(f, Tidepool.tr("market.rank", market.trading()), EDGE, y + LINE, false, SOFT, this::rankLines);
         int after = market.purse() + gets() - costs(), room = market.free() - crates(false) + crates(true);
         title(f, Tidepool.tr("market.purse", Tidepool.number(market.purse())), true);
         if (after != market.purse()) {
@@ -691,14 +691,14 @@ public class MarketScreen extends TroopYardScreen {
 
     private int rank() { return TradeRank.of(market.trading()); }
 
-    /** What your trade rank does for you, and what the next one takes. */
+    /** What your Trading does for you, and what the next one takes. */
     private List<String> rankLines() {
-        List<String> out = new ArrayList<>(List.of(Tidepool.tr("market.rank", rank())));
+        List<String> out = new ArrayList<>(List.of(Tidepool.tr("market.rank", market.trading())));
         for (int r = 1; r <= Math.min(rank(), TradeRank.NEWS); r++) out.add("+ " + Tidepool.tr("market.rank." + r));
         if (rank() >= TradeRank.BEST) out.add("+ " + Tidepool.tr("market.rank." + TradeRank.BEST));
         if (rank() > 0) out.add("+ " + Tidepool.tr("market.rank.each", cut(0), WorkshopRules.most(rank())));
         if (rank() < TradeRank.BEST) {
-            out.add(Tidepool.tr("market.rank.next", market.trading(), TradeRank.STEP * (rank() + 1), rank() + 1));
+            out.add(Tidepool.tr("market.rank.next", TradeRank.STEP * (rank() + 1)));
             if (rank() < TradeRank.NEWS || rank() + 1 == TradeRank.BEST) out.add(Tidepool.tr("market.rank." + (rank() + 1)));
             out.add(Tidepool.tr("market.rank.each", cut(TradeRank.STEP * (rank() + 1)), WorkshopRules.most(rank() + 1)));
         }

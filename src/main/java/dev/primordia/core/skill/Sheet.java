@@ -20,6 +20,11 @@ import java.util.Set;
 public record Sheet(Map<Skill, Double> skills, Today today, Growth growth, Set<Talent> talents) {
     public static final Sheet NONE = new Sheet(Map.of(), Today.NONE);
 
+    /** The skills they are best at, the best first: at most so many, and none they know nothing of. */
+    public java.util.List<Skill> best(int most) {
+        return skills.keySet().stream().filter(s -> level(s) > 0).sorted(java.util.Comparator.comparingInt((Skill s) -> -level(s))).limit(most).toList();
+    }
+
     /** Without any growth yet. */
     public Sheet(Map<Skill, Double> skills, Today today) { this(skills, today, Growth.NONE); }
 
