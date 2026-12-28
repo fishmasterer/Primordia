@@ -13,6 +13,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Castles;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Conquest;
+import dev.primordia.neoforge.civ.rival.LowCities;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -65,7 +66,7 @@ public final class RealmRoads {
     }
 
     private static void dawn(MinecraftServer server, UUID side, Map<UUID, List<RivalCity>> sides) {
-        List<RivalCity> cities = sides.get(side).stream().filter(c -> c.placed() && RivalActs.free(server, c.id())).toList();
+        List<RivalCity> cities = sides.get(side).stream().filter(c -> c.placed() && !LowCities.is(c) && RivalActs.free(server, c.id())).toList();
         for (String dim : cities.stream().map(RivalCity::dim).distinct().toList()) dawn(server, side, dim, cities.stream().filter(c -> c.dim().equals(dim)).toList(), sides);
     }
 
@@ -137,13 +138,13 @@ public final class RealmRoads {
         return t.camp().dim().equals(dim) && t.dwelling().buildable() && t.totemStanding() && t.members() > 0;
     }
 
-    /** Whom a side is on good terms with: neighbours at peace whom it neither dislikes nor bears a grudge, free tribes, and tribes allied to a town that is its friend. */
+    /** Whom a side is on good terms with: neighbours at peace, without a grudge or a nemesis between them, free tribes, and tribes allied to a town that is its friend. */
     private static List<RoadNet.Friend> friends(MinecraftServer server, UUID side, List<RivalCity> own, Map<UUID, List<RivalCity>> sides) {
         List<RoadNet.Friend> out = new ArrayList<>();
         String dim = own.get(0).dim();
         RivalCity ours = seat(server, own);
         sides.forEach((other, theirs) -> {
-            List<RivalCity> there = theirs.stream().filter(c -> c.placed() && c.dim().equals(dim)).toList();
+            List<RivalCity> there = theirs.stream().filter(c -> c.placed() && !LowCities.is(c) && c.dim().equals(dim)).toList();
             if (other.equals(side) || there.isEmpty() || Conquest.apart(server, side, other) || RealmWars.atWar(server, ours.id(), there.get(0).id())) return;
             boolean trades = TradeAgreements.between(server, side, other).isPresent();
             RivalCity seat = seat(server, there);
