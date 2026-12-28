@@ -30,6 +30,10 @@ public final class Tasks {
     public static final String TEND = "tend";
     /** With nobody hurt, a Nest's Healer sits by an egg in its ground, which keeps warm. */
     public static final String WARM = "warm";
+    /** With nothing lying about, a Reef Nest's Hauler looks over the bed for what the sea washed in. */
+    public static final String COMB = "comb";
+    /** With nobody hurt and no egg, a Reef Nest's Healer picks its packmates clean, as a cleaner fish does. */
+    public static final String CLEAN = "clean";
     /** The Miner works a rock face near its job board (it stays whole) and fills the Town Chests with stone and some ore. */
     public static final String MINE = "mine";
     /** The Fisher works a fishing spot and carries the catch to the store. */

@@ -450,6 +450,114 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /** A lord's party beside a pit, 32 blocks from the test's own box, on its way past it. Those in it can't get out. */
+    private record Pit(GameTestHelper helper, Land at, ServerPlayer p, Roamer lord, BlockPos pit, List<BlockPos> walls, List<net.minecraft.world.level.ChunkPos> held) {
+        static Pit dig(GameTestHelper helper) {
+            ServerPlayer p = TestPlayers.mock(helper);
+            Land at = land(helper, p, 400, 0);
+            var level = helper.getLevel();
+            BlockPos pit = helper.absolutePos(new BlockPos(2, 0, 2)).offset(44, 0, 0);
+            var held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(pit), 4).toList();
+            held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+            List<BlockPos> walls = new java.util.ArrayList<>();
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) if (Math.max(Math.abs(x), Math.abs(z)) > 3) for (int y = 0; y < 14; y++) walls.add(pit.offset(x, y, z));
+            p.setInvulnerable(true);
+            p.setNoGravity(true);
+            p.teleportTo(level, pit.getX() + 0.5, pit.getY() + 40, pit.getZ() + 0.5, 0, -90);
+            return new Pit(helper, at, p, Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z()), pit, walls, held);
+        }
+
+        void arrive() {
+            walls.forEach(w -> helper.getLevel().setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+            Roamers.forTestsPut(at.server, lord.at(pit.getX() + 0.5, pit.getZ() + 20.5));
+            ticks(at, 1);
+            helper.assertTrue(!column().isEmpty(), "Some walk behind the lord");
+        }
+
+        CreatureEntity bearer() {
+            return Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The party is still seen"));
+        }
+
+        List<CreatureEntity> column() {
+            CreatureEntity b = bearer();
+            return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(pit).inflate(150), c -> c != b && Roamers.walksFor(c).filter(lord.id()::equals).isPresent());
+        }
+
+        void in(net.minecraft.world.entity.Entity e) {
+            e.teleportTo(pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5);
+        }
+
+        boolean holds(CreatureEntity c) {
+            return Math.max(Math.abs(c.getX() - pit.getX() - 0.5), Math.abs(c.getZ() - pit.getZ() - 0.5)) < 4;
+        }
+
+        /** Nobody is watched any more: the player is high up and looks at the sky. */
+        void lookAway() {
+            p.teleportTo(helper.getLevel(), pit.getX() + 0.5, pit.getY() + 40, pit.getZ() + 0.5, 0, -90);
+        }
+
+        void together(int many) {
+            helper.assertTrue(column().size() == many && !holds(bearer()) && column().stream().noneMatch(this::holds), "All of them are out: " + bearer().position().subtract(pit.getCenter()) + ", " + column().stream().map(c -> c.position().subtract(pit.getCenter())).toList() + " of " + many);
+            helper.assertTrue(column().stream().allMatch(c -> c.distanceTo(bearer()) <= 18), "And nobody is left behind: " + column().stream().map(c -> c.distanceTo(bearer())).toList());
+        }
+
+        void leave() {
+            walls.forEach(w -> helper.getLevel().setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            held.forEach(c -> helper.getLevel().setChunkForced(c.x, c.z, false));
+            at.leave();
+        }
+    }
+
+    /** The 0.43.0 playtest: a ruler went on and two soldiers stood on a ledge. A lord waits for one who can't follow, who is put beside them once nobody looks. */
+    @GameTest(template = "floor", batch = "roam_left_behind", timeoutTicks = 1200)
+    public static void aLordWaitsForTheirSoldiers(GameTestHelper helper) {
+        Pit pit = Pit.dig(helper);
+        CreatureEntity[] one = {null};
+        int[] many = {0};
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            pit.arrive();
+            one[0] = pit.column().get(0);
+            many[0] = pit.column().size();
+            pit.in(one[0]);
+            pit.in(pit.p);
+        }).thenIdle(500).thenExecute(() -> {
+            helper.assertTrue(pit.holds(one[0]) && !one[0].isRemoved(), "Nobody vanishes before a player's eyes: " + one[0].position());
+            helper.assertTrue(pit.bearer().distanceTo(one[0]) < 28, "The lord waits meanwhile: " + pit.bearer().distanceTo(one[0]));
+            pit.lookAway();
+        }).thenIdle(60).thenExecute(() -> {
+            pit.together(many[0]);
+            pit.leave();
+        }).thenSucceed();
+    }
+
+    /** A lord who is stuck isn't moved while a player sees any of their soldiers, and then all of them go together. */
+    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 1200)
+    public static void aStuckPartyIsMovedTogether(GameTestHelper helper) {
+        Pit pit = Pit.dig(helper);
+        CreatureEntity[] one = {null};
+        int[] many = {0};
+        boolean[] watching = {false};
+        helper.onEachTick(() -> {
+            if (!watching[0]) return;
+            var out = one[0].position().subtract(net.minecraft.world.phys.Vec3.atBottomCenterOf(pit.pit)).multiply(1, 0, 1).normalize().scale(3); // on the side away from the walls
+            pit.p.teleportTo(helper.getLevel(), one[0].getX() + out.x, one[0].getY() + 1, one[0].getZ() + out.z, 90, 0); // with their back to where the party would be put
+        });
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            pit.arrive();
+            one[0] = pit.column().get(0);
+            many[0] = pit.column().size();
+            pit.in(pit.bearer());
+            watching[0] = true;
+        }).thenIdle(720).thenExecute(() -> {
+            helper.assertTrue(pit.holds(pit.bearer()) && !pit.holds(one[0]), "Out of sight itself, it stays while one of its soldiers is watched: " + pit.bearer().position() + ", " + one[0].position());
+            watching[0] = false;
+            pit.lookAway();
+        }).thenIdle(60).thenExecute(() -> {
+            pit.together(many[0]);
+            pit.leave();
+        }).thenSucceed();
+    }
+
     /** Two sides weigh each other at dawn: war when there is more to win than to risk, and no new war while a truce holds. */
     @GameTest(template = "floor", batch = "roam_war_dawn")
     public static void sidesGoToWarAndMakePeace(GameTestHelper helper) {

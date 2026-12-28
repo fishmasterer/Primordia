@@ -346,6 +346,13 @@ final class HeroTests {
         }
         check("nobody falls who isn't there", sane);
         check("whoever dares wins but for bad luck, and never against twice as many", UnseenFight.of(110, 100, 9, 9, 0.5).won() && !UnseenFight.of(100, 200, 9, 18, 1).won());
+        boolean told = true;
+        for (double foes = 50; foes <= 200; foes += 1) {
+            int wins = 0;
+            for (int i = 0; i < 1000; i++) if (UnseenFight.of(100, foes, 9, 9, (i + 0.5) / 1000).won()) wins++;
+            told &= Math.abs(wins / 1000.0 - UnseenFight.chance(100, foes)) < 0.002;
+        }
+        check("what they are told of their chances is so", told && UnseenFight.chance(100, 80) == 1 && UnseenFight.chance(100, 120) == 0 && UnseenFight.chance(0, 1) == 0);
         check("morale is a tenth either way", Math.abs(UnseenFight.strength(100, RosterRules.MORALE) - 100) < 1e-9 && UnseenFight.strength(100, 0) >= 90 - 1e-9 && UnseenFight.strength(100, 100) <= 110 + 1e-9);
         boolean on = true;
         double before = CaptainRules.along(500, 4, 0);
