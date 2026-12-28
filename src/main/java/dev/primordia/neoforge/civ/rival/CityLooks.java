@@ -290,6 +290,12 @@ public final class CityLooks {
         return Optional.of(d.work().join());
     }
 
+    /** Waits for the plans being drawn for a city: a test server's ticks can run out before another thread is done. */
+    public static void forTestsDrawn(UUID city) {
+        Drawn d = DRAWN.get().get(city);
+        if (d != null) d.work().join();
+    }
+
     private static boolean dress(ServerLevel level, RivalCity c, boolean wait) {
         MinecraftServer server = level.getServer();
         boolean big = c.ground().planned();
