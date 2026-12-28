@@ -272,6 +272,7 @@ public final class BossBrain {
 
     /** {@code by} held up a guard against one of its hits: too many, and it breaks it. */
     public void braced(LivingEntity by) {
+        if (boss.arena() != null && boss.arena().trial() != null) boss.arena().trial().braced(by);
         if (!runs()) return;
         guards.values().removeIf(c -> c.over(now()));
         if (!guards.computeIfAbsent(by, w -> HealerRules.braced()).add(now())) return;
