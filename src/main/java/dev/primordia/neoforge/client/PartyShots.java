@@ -196,7 +196,7 @@ final class PartyShots {
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() * x, mc.getWindow().getScreenHeight() * y);
     }
 
-    private static Genome people(ServerLevel level, ResourceKey<Biome> biome, long seed) {
+    static Genome people(ServerLevel level, ResourceKey<Biome> biome, long seed) {
         return RivalCities.people(level, level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(biome), seed);
     }
 

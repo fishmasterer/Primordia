@@ -559,7 +559,11 @@ def one(job):
     name, wav_dir = job
     seed, fn = render()[name]
     p = OUT / (name + ".ogg")
-    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir, 8 if name.startswith("opening/") and p.stem in opening.LOOPS else 5 if name.startswith("sleep/") and p.stem in sleep.LOOPS else 3)  # low steady loops tick at the join in a rougher file
+    if name.startswith("opening/") and p.stem in opening.LOOPS: quality = 8  # low steady loops tick at the join in a rougher file
+    elif name.startswith("sleep/") and p.stem in sleep.LOOPS: quality = 5
+    elif name.startswith("apex/"): quality = 0  # 448 of them: within about 1 dB of quality 3 on average, and a quarter smaller
+    else: quality = 3
+    write_ogg(fn(np.random.default_rng(seed)), p, wav_dir, quality)
     return p.stat().st_size
 
 
