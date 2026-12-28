@@ -751,7 +751,15 @@ public final class RoamGameTests {
             var heir = Leaders.of(at.server, at.a.id()).orElseThrow();
             helper.assertTrue(!heir.id().equals(first.id()) && !heir.name().equals(first.name()) && heir.parentSeed() == first.lookSeed() && heir.lookSeed() != first.lookSeed() && !heir.hiding(),
                     "An heir follows, with their own name and look: " + heir);
-            helper.assertTrue(Roamers.who(at.server, lord).getString().contains(heir.name()), "A party on the road is the heir's from then");
+            helper.assertTrue(Roamers.leaderless(at.server, lord) && !Roamers.away(at.server, at.a.id()) && !Roamers.who(at.server, lord).getString().contains(heir.name()), "The party on the road has no leader, and the heir is at home: " + Roamers.who(at.server, lord).getString());
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 3, true, by, () -> 0) == Leaders.Fate.UNHURT && Leaders.of(at.server, at.a.id()).orElseThrow().equals(heir), "Nobody falls for a party without a leader");
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().same(Goal.HOME, at.a.id()), "Its troops go home: " + at.get(lord).purpose());
+            Roamers.forTestsPut(at.server, at.get(lord).at(at.a.x() + 1, at.a.z()));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(!at.out(lord), "And are off the roads there");
+            Roamer after = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+            helper.assertTrue(after.name().equals(heir.name()) && Roamers.who(at.server, after).getString().contains(heir.name()) && Roamers.away(at.server, at.a.id()), "The heir leads the next");
             helper.assertTrue(dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.a.id()) == dev.primordia.core.look.Dress.leader(heir.lookSeed(), heir.parentSeed())
                     && dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.b.id()) == dev.primordia.core.look.Dress.leader(dev.primordia.core.civ.roam.LeaderRules.firstSeed(at.b.id())), "The heir has their own look, and a first leader the one their city's id gave");
             helper.assertTrue(Leaders.forTestsReadsBack(at.server), "Kept as written");
@@ -760,6 +768,35 @@ public final class RoamGameTests {
             at.leave();
         }
         helper.succeed();
+    }
+
+    /** A leader who dies where somebody sees it falls there. A soldier takes up the banner, and nobody takes over on the spot. */
+    @GameTest(template = "floor", batch = "roam_leader_dies", timeoutTicks = 200)
+    public static void aLeaderIsSeenToFall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 11);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 0.5, 0, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Roamers.forTestsPut(at.server, lord.at(by.getX() + 8.5, by.getZ() + 0.5));
+        CreatureEntity[] old = new CreatureEntity[1];
+        helper.startSequence().thenExecute(() -> {
+            ticks(at, 1);
+            old[0] = Roamers.bearer(lord.id()).orElseThrow();
+            Leaders.forTestsFall(at.server, at.a.id());
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[0].isDeadOrDying() && old[0].getCustomName().getString().contains(lord.name()) && old[0].armyFlag() == 0, "The old leader dies there, by their own name");
+            helper.assertTrue(next != old[0] && next.dress() == 0 && next.armyFlag() > 0, "And one of their soldiers has the banner");
+        }).thenIdle(60).thenExecute(() -> {
+            ticks(at, 1);
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(!old[0].isRemoved() && old[0].isDeadOrDying(), "The body lies there still");
+            helper.assertTrue(next.dress() == 0 && next.getCustomName().getString().contains("without a leader") && next.isAlive(), "The rest go home: " + next.getCustomName().getString());
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, old[0].getBoundingBox().inflate(4)).isEmpty(), "It leaves nothing");
+            old[0].discard();
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+        }).thenSucceed();
     }
 
     /** A lord at war calls the other lords of their side, waits for them, and they march as one; without its leader the army is over. */

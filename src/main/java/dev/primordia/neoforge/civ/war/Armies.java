@@ -551,6 +551,23 @@ public final class Armies {
         if (!c.isRemoved()) c.discard();
     }
 
+    /** Ticks for which the body of one who {@link #dies} lies there. */
+    public static final int LIES = 20 * 20;
+    private static final String DEAD_TAG = "PrimordiaFallenLeader";
+
+    /** A creature made here dies where it stands, for all to see. Its body lies there a while, leaves nothing, and is gone. */
+    static void dies(CreatureEntity c) {
+        c.getPersistentData().putBoolean(DEAD_TAG, true);
+        c.setSquadMarks(0); // it falls as a body does, not as a troop on a battlefield
+        c.setInvulnerable(false);
+        c.kill();
+    }
+
+    /** Whether it was made here and {@link #dies}. */
+    public static boolean lies(Entity e) {
+        return e.getPersistentData().getBoolean(DEAD_TAG);
+    }
+
     private static final String MADE_TAG = "PrimordiaTroop";
     private static final ServerScoped<Set<UUID>> MADE = ServerScoped.of(HashSet::new); // memory-only: creatures made this session, so stray saved copies are dropped
 

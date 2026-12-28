@@ -45,7 +45,10 @@ Somebody follows at once, with a new id, a name of their own and their own look.
   (`parentSeed`). In Bannerlord an heir is picked by points that kin nearly always win.
 - Otherwise they are no kin and bring a **temperament of their own** (never a hermit's), which is the city's from then.
 - Towns keep **seven tenths** of what they thought of the city, good and bad, as in Bannerlord. Who killed them changes nothing.
-- A party of theirs on the road goes on under the heir.
+- The heir takes over **at home**. The party of the one who fell goes home without a leader (`Roamers.leaderless`): it takes up nothing
+  new, drops out of an army or a siege, and can still be attacked on the way. Once it is back and has rested, the heir sets out with their own.
+- Somebody there to see it sees the leader fall. The body lies there for 20 seconds (`Armies.dies`) and leaves nothing, and the next in
+  the column takes up the banner.
 - The towns that know the city hear who fell, against whom, and who leads now.
 - Ours: a capital's heir is the ruler. In Bannerlord the leaders of the three strongest clans stand for the crown, so it can move to
   another city; here it stays. And a line never runs out: there is always somebody to follow.
