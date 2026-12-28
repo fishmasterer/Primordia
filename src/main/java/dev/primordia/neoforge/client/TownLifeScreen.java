@@ -282,7 +282,7 @@ public final class TownLifeScreen extends SceneScreen {
 
     private BlockPos hall() { return TownTabs.hall() == null ? totem.pos() : TownTabs.hall(); }
 
-    private boolean loaded(Home q) { return minecraft.level.hasChunkAt(q.place().middle()) && minecraft.level.hasChunkAt(q.place().door()); }
+    private boolean loaded(Home q) { return CampView.here(q.place().middle()) && CampView.here(q.place().door()); }
 
     /** The House the picture is about, or none for the friends and other groups, who stand before whichever looks best. */
     private String scene(boolean street) { return !street ? "" : to != null ? to : !choosing && group == Group.HOUSE ? plot : ""; }

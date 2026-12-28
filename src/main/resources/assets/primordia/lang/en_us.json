@@ -4222,6 +4222,7 @@
   "primordia.ui.offers.last_day": "Goes home tomorrow",
   "primordia.ui.towns.title": "Other towns",
   "primordia.ui.towns.sent": "Those you have met sent somebody to your square",
+  "primordia.ui.towns.sent_here": "Those you have met sent somebody to meet you here",
   "primordia.ui.towns.about": "What you know",
   "primordia.ui.towns.own": "Your own town",
   "primordia.ui.towns.more": "Next (%s of %s)",

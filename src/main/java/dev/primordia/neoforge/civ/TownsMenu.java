@@ -131,7 +131,7 @@ public final class TownsMenu {
         String guestLine = guestNames.isEmpty() ? "No guests of honour for your next festival yet (up to " + InfluenceRules.MAX_GUESTS + ")."
                 : "Guests of honour at your next festival: " + String.join(", ", guestNames) + ".";
         return Optional.of(new OpenTownsPayload(t.name(), mode.displayName, pending.map(m -> m.displayName).orElse(""), header, entries,
-                focus == null ? "" : focus, guestLine, bodies, dev.primordia.neoforge.civ.war.HeldCities.before(server, t, t.id())));
+                focus == null ? "" : focus, guestLine, bodies, dev.primordia.neoforge.civ.war.HeldCities.before(p, t, t.id())));
     }
 
     /** Which of the bodies this is, put with them if it is new; -1 for none. */
