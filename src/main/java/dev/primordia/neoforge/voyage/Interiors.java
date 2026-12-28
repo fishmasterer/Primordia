@@ -608,6 +608,7 @@ public final class Interiors {
         Jumps.forget(p);
         p.teleportTo(level(p.server), to[0], to[1], to[2], net.minecraft.util.Mth.wrapDegrees(yaw), p.getXRot());
         p.resetFallDistance();
+        Rides.tell(p, ship);
     }
 
     /** Takes someone who walked out through the open doorway to where that put them by the ship. */

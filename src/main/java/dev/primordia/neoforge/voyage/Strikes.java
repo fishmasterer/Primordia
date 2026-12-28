@@ -6,24 +6,19 @@ import dev.primordia.core.voyage.fight.FoeState;
 import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.neoforge.network.Net;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /**
- * A ship's weapon hitting something. A hit on another ship is marked, shown where it lands and told to the whole crew
+ * A ship's weapon hitting something. A hit on another ship is marked and told to the whole crew
  * ({@link VoyagePayloads.Foe}): a shield takes hits without the ship flinching, so nothing else would say that they count.
  */
 public final class Strikes {
     private Strikes() {}
-
-    private static final DustParticleOptions SHIELD = new DustParticleOptions(new Vector3f(0.45f, 0.9f, 1f), 1.6f);
 
     /** Hits something with a ship's weapon. Whether it was hurt. */
     static boolean hit(ServerPlayer by, ShipEntity from, LivingEntity t, ShipPart weapon, float damage) {
@@ -37,7 +32,6 @@ public final class Strikes {
                 : foe.getHealth() < hull ? pool > 0 && foe.wardUp() && foe.shieldPool() <= 0 ? VoyagePayloads.Foe.SHIELD_BROKE : VoyagePayloads.Foe.HULL
                 : foe.shieldPool() < pool ? foe.shieldPool() <= 0 ? VoyagePayloads.Foe.SHIELD_BROKE : VoyagePayloads.Foe.SHIELD : VoyagePayloads.Foe.NOTHING;
         if (!down) Marks.follow(by, from, foe);
-        show(level, from, foe, event);
         tell(from, foe, event);
         return hurt;
     }
@@ -46,17 +40,6 @@ public final class Strikes {
         int n = 0;
         for (PowerSystem sys : PowerSystem.values()) n += s.knocked(sys);
         return n;
-    }
-
-    /** Light off a shield, or sparks and smoke off a hull, on the side the shot came from. */
-    private static void show(ServerLevel level, ShipEntity from, ShipEntity foe, int event) {
-        if (event == VoyagePayloads.Foe.NOTHING) return;
-        var box = foe.getBoundingBox();
-        Vec3 middle = box.getCenter(), at = box.clip(from.getBoundingBox().getCenter(), middle).orElse(middle);
-        boolean shield = event == VoyagePayloads.Foe.SHIELD || event == VoyagePayloads.Foe.SHIELD_BROKE;
-        far(level, shield ? SHIELD : ParticleTypes.LAVA, at, shield ? 14 : 5, shield ? 0.7 : 0.3);
-        if (event == VoyagePayloads.Foe.SHIELD_BROKE) far(level, ParticleTypes.END_ROD, middle, 30, 1.3);
-        else if (!shield) far(level, ParticleTypes.LARGE_SMOKE, at, 4, 0.3);
     }
 
     /** Particles that players see past the 32 blocks the game shows them at: ships fight from farther off. */

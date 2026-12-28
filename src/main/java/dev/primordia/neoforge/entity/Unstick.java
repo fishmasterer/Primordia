@@ -64,6 +64,8 @@ public final class Unstick {
     /** {@code pitOnly}: for a city's folk, raiders among them, who get help out of a hole and none past a wall. */
     void tick(CreatureEntity c, boolean pitOnly) {
         if (!Ticks.every(c, StuckLadder.CHECK_TICKS) || !(c.level() instanceof ServerLevel level)) return;
+        // A party on the roads is helped along as one, and never while anybody sees one of them: here its lord would be put out of a pit alone.
+        if (c.armyFlag() != 0 && dev.primordia.neoforge.civ.war.Roamers.marches(c)) return;
         Vec3 now = c.position();
         Path path = c.getNavigation().getPath();
         int node = path == null ? -1 : path.getNextNodeIndex();

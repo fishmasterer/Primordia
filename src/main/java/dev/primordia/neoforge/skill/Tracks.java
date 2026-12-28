@@ -197,14 +197,14 @@ public final class Tracks {
     }
 
     private static boolean enemy(ServerPlayer p, Roamer r) {
-        if (!r.lord() && !r.caravan()) return true;
+        if (r.band()) return true;
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         return t != null && RivalCityData.get(p.server).get(r.city()).filter(c -> RivalCities.relation(p.server, c, t) <= RivalCityRules.HOSTILE).isPresent();
     }
 
     private static double whose(ServerPlayer p, Roamer r) {
         if (!enemy(p, r)) return 1;
-        return r.lord() ? ScoutRules.LORD : r.caravan() ? ScoutRules.CARAVAN : ScoutRules.ROBBERS;
+        return r.lord() || r.guards() ? ScoutRules.LORD : r.caravan() ? ScoutRules.CARAVAN : ScoutRules.ROBBERS;
     }
 
     /** What somebody makes of a track: as much as their skill tells. */
@@ -220,7 +220,7 @@ public final class Tracks {
                 case AGE -> number("age", scouting, (int) ((now - t.made) / ScoutRules.HOUR), t.id);
                 case SPEED -> word(t.pace < 0.8 * PartyRules.WALK ? "slow" : t.pace > 1.1 * PartyRules.WALK ? "fast" : "steady");
                 case SKILL -> word("tier", r.roster().stacks().stream().mapToInt(s -> s.rank().tier()).max().orElse(1));
-                case KIND -> word(r.lord() ? "lord" : r.caravan() ? "caravan" : "robbers");
+                case KIND -> word(r.lord() ? "lord" : r.guards() ? "patrol" : r.caravan() ? "caravan" : "robbers");
                 case FOOD -> r.lord() ? word("food", r.food()) : "";
                 case LADEN -> word(r.caravan() || r.loot().isPresent() ? "laden" : "light");
                 case ENEMY -> word(enemy(p, r) ? "enemy" : "no_enemy");

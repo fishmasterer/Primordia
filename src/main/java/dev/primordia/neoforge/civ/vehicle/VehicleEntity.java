@@ -408,6 +408,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (DATA_DESIGN.equals(key)) VehicleDesign.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
             design = d;
             applyStats(false);
+            wear.reshaped();
         });
     }
 
@@ -1188,6 +1189,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             sinceThrow++;
             sinceRam++;
             lieDown();
+            wear.tick(getUUID().getLeastSignificantBits(), Mth.clamp(getHealth() / getMaxHealth(), 0, 1), 0, 8, () -> dev.primordia.neoforge.client.HurtLooks.quads(design));
             if (design.frame() != null) moveParts();
             return;
         }
@@ -1380,6 +1382,17 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     public boolean diggers() {
         return getTags().contains(DIGGERS);
+    }
+
+    /** How it shows the blows it has taken (client). */
+    public final dev.primordia.core.voyage.ship.HullWear wear = new dev.primordia.core.voyage.ship.HullWear();
+
+    @Override
+    public void handleDamageEvent(DamageSource source) {
+        super.handleDamageEvent(source);
+        Vec3 from = source.getSourcePosition(), way = from == null ? Vec3.ZERO : from.subtract(position().add(0, middle(), 0));
+        way = way.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : way.normalize().yRot(getYRot() * Mth.DEG_TO_RAD);
+        wear.struck(new float[]{(float) way.x, (float) way.y, (float) way.z});
     }
 
     @Override

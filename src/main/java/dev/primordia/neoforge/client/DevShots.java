@@ -1275,19 +1275,19 @@ public final class DevShots {
                 mc.options.guiScale().set(3);
                 mc.resizeDisplay();
             }
-            case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+            case 40 -> mc.setScreen(new ShipBuilderScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
                     new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), yard)));
-            case 45 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPaint(three, 2, java.util.List.of(), 0); }
+            case 45 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPaint(three, 2, java.util.List.of(), 0); }
             case 75 -> shot(mc, "paint-1-whole-ship-glow");
-            case 77 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPaint(sections, 0, engines, 0); }
+            case 77 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPaint(sections, 0, engines, 0); }
             case 105 -> shot(mc, "paint-2-section");
-            case 107 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPaint(sections, 0, java.util.List.of(), 1500); }
+            case 107 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPaint(sections, 0, java.util.List.of(), 1500); }
             case 135 -> shot(mc, "paint-3-test-gear-up");
             case 137 -> {
                 mc.options.guiScale().set(2);
                 mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) s.devPaint(sections, 1, java.util.List.of(), 0);
+                if (mc.screen instanceof ShipBuilderScreen s) s.devPaint(sections, 1, java.util.List.of(), 0);
             }
             case 165 -> shot(mc, "paint-4-scale-2");
             case 170 -> mc.stop();
@@ -1315,26 +1315,26 @@ public final class DevShots {
                 mc.options.guiScale().set(3); // 427 by 240, the smallest a screen has to fit
                 mc.resizeDisplay();
             }
-            case 40 -> mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+            case 40 -> mc.setScreen(new ShipBuilderScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2"), 3,
                     new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
-            case 45 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(built, "ENGINES", null, 0, 0, 0); s.devOpen(0, true, ""); } }
+            case 45 -> { if (mc.screen instanceof ShipBuilderScreen s) { s.devShow(built, "ENGINES", null, 0, 0, 0); } }
             case 75 -> shot(mc, "shipyard-1-build");
-            case 80 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built, "ENGINES", "ember_engine", 4, 1, 1); }
+            case 80 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devShow(built, "ENGINES", "ember_engine", 4, 1, 1); }
             case 110 -> shot(mc, "shipyard-2-mirror");
-            case 115 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(broken, "POWER", null, 0, 0, 0); s.devOpen(1, false, ""); } }
+            case 115 -> { if (mc.screen instanceof ShipBuilderScreen s) { s.devShow(broken, "REACTORS", null, 0, 0, 0); s.devProblem(0); } }
             case 140 -> shot(mc, "shipyard-3-flight-check");
-            case 142 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(built.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("plate", 4, 2, 5)), "STRUCTURE", null, 0, 0, 0); }
-            case 144 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPick(0); }
+            case 142 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devShow(built.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("plate", 4, 2, 5)), "HULL", null, 0, 0, 0); }
+            case 144 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPick(0); }
             case 170 -> shot(mc, "shipyard-4-fix-it");
-            case 172 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(ark, "SHIPS", null, 0, 0, 0); }
+            case 172 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devShow(ark, "SHIPS", null, 0, 0, 0); }
             case 195 -> shot(mc, "shipyard-5-ark");
-            case 197 -> { if (mc.screen instanceof ShipEditorScreen s) s.devPaint(ark.withPaint(0x2E3440, 0xD8A23A), 1, java.util.List.of(), 0); }
+            case 197 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPaint(ark.withPaint(0x2E3440, 0xD8A23A), 1, java.util.List.of(), 0); }
             case 210 -> shot(mc, "shipyard-6-paint");
             case 212 -> {
                 mc.options.guiScale().set(2);
                 mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) {
+                if (mc.screen instanceof ShipBuilderScreen s) {
                     s.devShow(built, "TOOLS", null, 0, 0, 0);
                 }
             }
@@ -1342,24 +1342,24 @@ public final class DevShots {
             case 516 -> {
                 mc.options.guiScale().set(3);
                 mc.resizeDisplay();
-                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                mc.setScreen(new ShipBuilderScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                         net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
                         new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
-                if (mc.screen instanceof ShipEditorScreen s) {
-                    s.devShow(GUNSHIP, "POWER", null, 0, 0, 0);
+                if (mc.screen instanceof ShipBuilderScreen s) {
+                    s.devShow(GUNSHIP, "REACTORS", null, 0, 0, 0);
                     s.devLook("TOP", -1, java.util.List.of(), 0);
                 }
             }
             case 540 -> shot(mc, "shipyard-17-top");
-            case 541 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("SIDE", -1, java.util.List.of(), 0); }
+            case 541 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devLook("SIDE", -1, java.util.List.of(), 0); }
             case 565 -> shot(mc, "shipyard-18-side");
-            case 566 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("FRONT", -1, java.util.List.of(), 0); }
+            case 566 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devLook("FRONT", -1, java.util.List.of(), 0); }
             case 590 -> shot(mc, "shipyard-19-front");
-            case 591 -> { if (mc.screen instanceof ShipEditorScreen s) s.devLook("FREE", 1, java.util.List.of(), 0); }
+            case 591 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devLook("FREE", 1, java.util.List.of(), 0); }
             case 615 -> shot(mc, "shipyard-20-deck");
             case 616 -> {
-                if (mc.screen instanceof ShipEditorScreen s) {
-                    s.devShow(built, "CABINS", null, 0, 0, 0);
+                if (mc.screen instanceof ShipBuilderScreen s) {
+                    s.devShow(built, "ROOMS", null, 0, 0, 0);
                     s.devLook("FREE", -1, built.modules().stream().filter(p -> p.y() == 2).toList(), 1);
                 }
             }
@@ -1367,26 +1367,38 @@ public final class DevShots {
             case 641 -> {
                 mc.getWindow().setWindowed(760, 720); // half of a split screen
                 mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) s.devShow(broken, "POWER", null, 0, 0, 0);
+                if (mc.screen instanceof ShipBuilderScreen s) s.devShow(broken, "REACTORS", null, 0, 0, 0);
             }
             case 665 -> shot(mc, "shipyard-22-narrow");
-            case 666 -> { if (mc.screen instanceof ShipEditorScreen s) s.devOpen(0, false, "eng"); }
+            case 666 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devOpen("", "eng"); }
             case 680 -> shot(mc, "shipyard-23-narrow-list");
-            case 681 -> { if (mc.screen instanceof ShipEditorScreen s) s.devOpen(2, false, ""); }
+            case 681 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devProblem(1); }
             case 695 -> shot(mc, "shipyard-24-narrow-check");
             case 696 -> {
                 mc.getWindow().setWindowed(1280, 720);
                 mc.resizeDisplay();
-                if (mc.screen instanceof ShipEditorScreen s) {
+                if (mc.screen instanceof ShipBuilderScreen s) {
                     s.devShow(built, "ENGINES", null, 0, 0, 0);
                     s.devLook("SIDE", -1, java.util.List.of(), 0);
                 }
             }
             case 720 -> point(mc, 0.62, 0.86); // a tip over the belt and the numbers
             case 730 -> shot(mc, "shipyard-25-tip");
-            case 731 -> point(mc, 0.88, 0.85);
-            case 750 -> shot(mc, "shipyard-26-build-tip");
-            case 755 -> mc.stop();
+            case 731 -> point(mc, 0.88, 0.4); // a part on the list
+            case 750 -> shot(mc, "shipyard-26-list");
+            case 751 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPlace(""); }
+            case 775 -> shot(mc, "shipyard-27-home");
+            case 776 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPlace("PARTS"); }
+            case 800 -> shot(mc, "shipyard-28-parts");
+            case 801 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPlace("SHIP"); }
+            case 825 -> shot(mc, "shipyard-29-ship");
+            case 826 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devPlace("BUILD"); }
+            case 850 -> shot(mc, "shipyard-30-build");
+            case 851 -> { if (mc.screen instanceof ShipBuilderScreen s) { s.devPlace(""); s.devOpen("KEYS", ""); } }
+            case 865 -> shot(mc, "shipyard-31-keys");
+            case 866 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devOpen("VIEW", ""); }
+            case 880 -> shot(mc, "shipyard-32-view");
+            case 885 -> mc.stop();
             case 225 -> mc.setScreen(new BeltShot());
             case 250 -> shot(mc, "ship-belt-hud");
             case 255 -> mc.setScreen(new SpecimenScreen(devSpecimens()));
@@ -1394,13 +1406,13 @@ public final class DevShots {
             case 285 -> {
                 mc.options.guiScale().set(3);
                 mc.resizeDisplay();
-                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                mc.setScreen(new ShipBuilderScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                         net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
                         new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(1, 4, 0), devYard())));
-                if (mc.screen instanceof ShipEditorScreen s) s.devShow(HAVEN, "POWER", null, 0, 0, 0);
+                if (mc.screen instanceof ShipBuilderScreen s) s.devShow(HAVEN, "REACTORS", null, 0, 0, 0);
             }
             case 310 -> shot(mc, "shipyard-8-class-c");
-            case 312 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(GUNSHIP, "ENGINES", "ember_engine", 2, 1, -1); }
+            case 312 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devShow(GUNSHIP, "ENGINES", "ember_engine", 2, 1, -1); }
             case 335 -> shot(mc, "shipyard-9-class-b");
             case 337 -> mc.setScreen(new FlightShot());
             case 360 -> shot(mc, "ship-power-hud");
@@ -1917,12 +1929,12 @@ public final class DevShots {
             deck.putIntArray("A", new int[]{3, 0, 0});
             deck.putInt("Plates", 48);
             yard.put("Deck", deck);
-            mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(new net.minecraft.core.BlockPos(0, -60, 0), dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+            mc.setScreen(new ShipBuilderScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(new net.minecraft.core.BlockPos(0, -60, 0), dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
                     new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
-            if (mc.screen instanceof ShipEditorScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
+            if (mc.screen instanceof ShipBuilderScreen s) s.devShow(dart, "SHIPS", null, 0, 0, 0);
             return;
         }
-        if (!(mc.screen instanceof ShipEditorScreen s) || tick < 40) return;
+        if (!(mc.screen instanceof ShipBuilderScreen s) || tick < 40) return;
         int n = (tick - 40) / 16, t = (tick - 40) % 16;
         if (n < 11) {
             if (t == 10) shot(mc, "first-" + (n + 1) + "-step");
@@ -2069,12 +2081,12 @@ public final class DevShots {
                 deck.putIntArray("B", new int[]{72, 4, 0});
                 deck.putInt("Plates", 48);
                 yard.put("Deck", deck);
-                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(pad, ship.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
+                mc.setScreen(new ShipBuilderScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(pad, ship.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
                         new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), yard)));
-                if (mc.screen instanceof ShipEditorScreen s) s.devShow(ship, "ENGINES", null, 0, 0, 0);
+                if (mc.screen instanceof ShipBuilderScreen s) s.devShow(ship, "ENGINES", null, 0, 0, 0);
             }
             case 260 -> shot(mc, "deck-6-lay");
-            case 262 -> { if (mc.screen instanceof ShipEditorScreen s) s.devShow(GUNSHIP, "ENGINES", null, 0, 0, 0); }
+            case 262 -> { if (mc.screen instanceof ShipBuilderScreen s) s.devShow(GUNSHIP, "ENGINES", null, 0, 0, 0); }
             case 285 -> shot(mc, "deck-7-show");
             case 290 -> mc.stop();
             default -> { }

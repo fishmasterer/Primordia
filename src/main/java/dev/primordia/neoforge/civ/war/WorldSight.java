@@ -30,7 +30,7 @@ public final class WorldSight {
     /** How far off, in blocks, a party on the road is seen from a town or a city it holds. Players and parties see as far as their scouts do ({@link Tracks#sight}). */
     public static final int SEES = 200;
 
-    public enum Kind { LORD, ARMY, ROBBERS, CARAVAN, TRACKS, HIDEOUT }
+    public enum Kind { LORD, ARMY, ROBBERS, CARAVAN, TRACKS, HIDEOUT, PATROL }
 
     /**
      * A party on the road.
@@ -72,7 +72,7 @@ public final class WorldSight {
             boolean leads = army.isPresent() && army.get().leader().equals(r.city()) && !army.get().joined().isEmpty();
             int troops = Roamers.number(server, r);
             if (leads) for (Roamer o : Roamers.all(server)) if (o.lord() && army.get().isJoined(o.city())) troops += Roamers.number(server, o);
-            Kind kind = r.caravan() ? Kind.CARAVAN : !r.lord() ? Kind.ROBBERS : leads ? Kind.ARMY : Kind.LORD;
+            Kind kind = r.caravan() ? Kind.CARAVAN : r.guards() ? Kind.PATROL : !r.lord() ? Kind.ROBBERS : leads ? Kind.ARMY : Kind.LORD;
             Optional<RivalCity> home = data.get(r.city());
             String key = "civ.sight." + kind.name().toLowerCase(java.util.Locale.ROOT);
             boolean known = knows(data, r.city(), t) || r.caravan() && Caravans.trade(server, r.id()).owner().isPresent();

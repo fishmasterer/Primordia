@@ -724,8 +724,8 @@ public final class JournalScenes {
                     step("Look under Space in your Journal.", "It shows all four.", you(Spot.LEFT), key("journal", Spot.MID)))),
             new Scene("shipyard", List.of(
                     step("Use the pad with your ship on it.", "The Shipyard opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),
-                    step("Press a module, then a gold point.", "Mirror builds both sides.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
-                    step("Clear the red lines of the flight check.", "Fix it shows you where.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Take a part, then click a gold place.", "Mirror builds both sides.", item("primordia:launch_pad", Spot.LEFT), item("minecraft:blaze_rod", Spot.MID), item("minecraft:chest", Spot.RIGHT)),
+                    step("Clear the red numbers of the flight check.", "Check shows you where.", you(Spot.LEFT), glyph("order_defend", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Pay for what you add.", "What comes off comes back.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), item("primordia:launch_pad", Spot.RIGHT)))),
             new Scene("dry_dock", List.of(
                     step("Put materials in a chest by the pad.", "Then press Build.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),

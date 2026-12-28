@@ -190,6 +190,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownWallLayer::lay);
         WorldClock.every(100, TownGardenLayer::plant);
         WorldClock.every(100, TownDressLayer::lay);
+        WorldClock.every(20, TownLeaves::sweep);
         WorldClock.every(100, TownPlaceLayer::lay);
         WorldClock.every(100, TownRefits::tick);
         Arrivals.register();

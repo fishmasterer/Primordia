@@ -178,7 +178,7 @@ public final class TownClearing {
         for (BlockPos at : gone) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
-    private static boolean leaf(BlockState s) {
+    static boolean leaf(BlockState s) {
         return s.is(BlockTags.LEAVES) && s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT);
     }
 }

@@ -2030,6 +2030,7 @@ public final class VehicleGameTests {
             helper.assertTrue(t.id().equals(GiantSongs.town(giant)), "Its horn charms the giant");
         }).thenExecute(() -> {
             helper.assertTrue(giant.isAlliedTo(v) && giant.isAlliedTo(p) && giant.getTarget() == null, "It spares the town: " + giant.getTarget());
+            v.removeAllEffects(); // venom from before the charm still works
             v.setHealth(v.getMaxHealth());
         }).thenIdle(60).thenExecute(() -> {
             helper.assertTrue(v.getHealth() == v.getMaxHealth() && t.id().equals(GiantSongs.town(giant)), "And goes on sparing it: " + v.getHealth() + " of " + v.getMaxHealth() + ", last hurt by " + v.getLastDamageSource());
