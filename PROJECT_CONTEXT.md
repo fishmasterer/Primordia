@@ -241,7 +241,7 @@ recap card at each stage change.
   Lair apexes have a `Signature` each; any other apex design makes its heaviest part move twice, so give its parts one.
   Undertow and Highwing have a charge of their own (`core/companion/WaterAndAir`, `neoforge/entity/ApexRush`): a surge in water
   that beaches it on land, and a dive. Both leave it spent for 40 ticks on land, and nothing chains after them. Alphas call their herd at half health (`HerdLives.calledBy`). Each player after
-  the first who hurts a boss adds 80% to its health and stagger bar until that fight ends (`neoforge/entity/BossCoop`), and
+  the first who takes 5% of a boss's health from it (`BossPhases.COUNTS`) adds 80% to its health and stagger bar until that fight ends (`neoforge/entity/BossCoop`), and
   has a hurt cooldown of their own on it, shared with their pack (`neoforge/entity/BossSides`).
 - Rival tribes won by trade (`core/tribe/TradeDeals`, `PactRules`; `docs/trade-deals.md`): Traders take a route halfway, the
   rest is deals with deadlines, and a full route opens a pact with the chief that is paid (and can be haggled) to win.

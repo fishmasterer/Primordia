@@ -192,8 +192,11 @@ public final class BossPhases {
 
     // ---- more players ---------------------------------------------------------------------------------------
 
-    /** Each player after the first who hurts it makes it this much tougher for that fight: max health, and with it the stagger bar. */
+    /** Each player after the first who takes a real part ({@link #COUNTS}) makes it this much tougher for that fight: max health, and with it the stagger bar. */
     public static final double PLAYER_ADDS = 0.8;
+
+    /** The share of its health a player has to take from it in one fight to count for that, so that one stray blow of a passer-by makes nobody's fight longer. */
+    public static final double COUNTS = 0.05;
 
     public static double toughness(int players) { return PLAYER_ADDS * Math.max(0, players - 1); }
 }

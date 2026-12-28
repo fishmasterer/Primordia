@@ -186,7 +186,7 @@ public final class TownsMenu {
             if (TownWars.cityWar(server, c.id(), t.id()).isPresent())
                 lines.add(1, besieged ? "You besiege it: be there at dusk." : "You are at war for it: plant a War Banner by day within 64 blocks of its gate, from the day after you declared.");
             else if (TownWars.switchOn() && !home && Roles.may(server, t, p.getUUID(), TownRoles.Act.LEAD)) {
-                Optional<String> no = TownWars.refusal(server, t, holder.get());
+                Optional<String> no = TownWars.refusal(server, t, holder.get(), c.id());
                 acts.add(new Action(WAR_CITY, "Declare war for " + c.name(), no.orElse("War on " + name + " for this city alone. " + STAKES), no.isEmpty()));
             }
         }
@@ -283,7 +283,7 @@ public final class TownsMenu {
                             why.isEmpty()));
                 }
                 if (weDenounced && TownWars.switchOn()) {
-                    Optional<String> why = TownWars.refusal(server, me, o);
+                    Optional<String> why = TownWars.refusal(server, me, o, null);
                     acts.add(new Action(WAR, "Declare war for tribute", why.orElse("Win, and take a fifth of their goods. " + STAKES), why.isEmpty()));
                 }
             }

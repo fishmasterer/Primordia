@@ -42,6 +42,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.neoforge.civ.Roles;
+import dev.primordia.neoforge.stage.Stages;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.common.NeoForge;
@@ -136,10 +139,12 @@ public final class RivalCities {
     static void ensureRings(MinecraftServer server) {
         if (!enabled() || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // cities would land on other tests
         long now = server.overworld().getGameTime();
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (Stage.order(Stages.holdings(p).furthest()) >= Stage.order(Stage.CIVILIZATION)) Roles.Data.get(server).grew(p.getUUID());
         for (Town t : TownSavedData.get(server).all()) {
             if (now >= ringAfter.get().getOrDefault(t.id(), 0L)) {
                 long there = ensureRing(server, t).stream().filter(id -> !FreeCities.is(server, id)).count();
-                if (there < RivalCityRules.count(TownChests.players(server, t.id()))) ringAfter.get().put(t.id(), now + 24_000);
+                if (there < RivalCityRules.count(grown(server, t))) ringAfter.get().put(t.id(), now + 24_000);
             }
             WellspringWorld.ensure(server, t);
         }
@@ -148,6 +153,14 @@ public final class RivalCities {
         Civilizations.ensure(server);
         FarCities.ensure(server);
         for (Town t : TownSavedData.get(server).all()) Castles.ensure(server, t);
+    }
+
+    public static int forTestsGrown(MinecraftServer server, Town t) { return grown(server, t); }
+
+    /** Players of the town who have come to Civilization, its leader always among them. A friend still in an earlier stage doesn't make its Atlas longer. */
+    static int grown(MinecraftServer server, Town t) {
+        Roles.Data roles = Roles.Data.get(server);
+        return (int) members(server, t).stream().filter(m -> m.equals(t.leader()) || roles.grown(m)).count();
     }
 
     /**
@@ -160,7 +173,7 @@ public final class RivalCities {
         Optional<ServerLevel> lvl = level(server, town.hall().dim());
         if (lvl.isEmpty()) return data.atlas(town.id());
         ServerLevel level = lvl.get();
-        int want = RivalCityRules.count(TownChests.players(server, town.id()));
+        int want = RivalCityRules.count(grown(server, town));
         int[] quota = RivalCityRules.quota(want);
         dev.primordia.core.civ.rival.Rings rings = data.rings();
         int hx = town.hall().x(), hz = town.hall().z();

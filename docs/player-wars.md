@@ -11,7 +11,7 @@ server also allows PvP; without it a siege is still won by who stands in the squ
 3. A full day later that leader may declare war, on a town at most one level below their own.
 4. Sieges start the day after the declaration.
 
-A town with a Launch Pad and one without can't go to war with each other (`TownWars.refusal`), and a war between them ends when one of them places its pad. Nor do they fight as one side while they are allies.
+A town with a Launch Pad and one without can't go to war with each other (`TownWars.refusal`), unless both are in the conquest and it is for one of its places. Otherwise a war between them ends when one of them places its pad. That town pays the other a tenth of its fund, as for a beaten siege, whoever declared. Only the leader places a pad, and is warned first. Nor do they fight as one side while they are allies.
 
 All of it is on the Town Hall's Towns screen; `/town war|siege|peace` do the same.
 

@@ -23,7 +23,7 @@ public final class RivalCityRules {
 
     // ---- generation -------------------------------------------------------------------------------------------
 
-    /** Cities on a town's Atlas: 7 solo, 2 more per extra member (13.4). */
+    /** Cities on a town's Atlas: 7 solo, 2 more per extra member who has come to Civilization (13.4). */
     public static int count(int players) {
         return 7 + 2 * Math.max(0, players - 1);
     }

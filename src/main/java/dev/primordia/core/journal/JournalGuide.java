@@ -562,7 +562,7 @@ public final class JournalGuide {
                     "It can't be hurt from where it can't reach you, such as a high pillar: your hits clang. Heal twice in its sight and it comes for you, and a hit leaves you Shaken, unable to heal for 6 seconds. Brace too often and it breaks your guard.",
                     "Bosses fight in phases. Each new one starts with a roar that throws everyone back and empties the stagger bar. A giant has two: from half health its stomp lands twice, and it throws earth at shooters.",
                     "An apex has three. In the second it links two moves, then rests longer. In the third it rests less and uses its signature move. The Undertow surges through water and pulls you in. The Highwing dives where its shadow falls.",
-                    "Every extra player who hurts a boss makes it tougher for that fight, so a crowd doesn't make it easy. Give each of you a job: one takes its eye, one fills the stagger bar, one keeps the others standing.")),
+                    "Every extra player who does a boss real harm makes it tougher for that fight, so a crowd doesn't make it easy. Give each of you a job: one takes its eye, one fills the stagger bar, one keeps the others standing.")),
             new Page("skills", "Skills", List.of(
                     "You get better at what you do. There are fifteen skills, from 0 to 300, and each grows by being used. Press [key:skills] to see yours on your creature.",
                     "Skills of the body belong to the parts you wear. Without a tail or horns, or a part that shoots, that skill waits until you grow one. What you learned stays.",
@@ -825,7 +825,7 @@ public final class JournalGuide {
                     "When your town has raised the last banner, or its allies have joined it, space is open. Your leader may also conquer the world: use the Hall, press Your town, then Towns.",
                     "Conquer the world first looks for land, which takes about ten minutes. Then it shows how many cities and castles fit. Open the conquest brings them all in, once in a world, under eight empires.",
                     "The cities and castles your town holds by then stay safe. What you conquer is safe while nobody of your town is on, but not for longer than 7 real days.",
-                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered. A Launch Pad takes you out too.",
+                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered. You can go to space meanwhile.",
                     "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours: your leader gets its crown and a monument for the capital.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",

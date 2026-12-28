@@ -407,6 +407,7 @@ public final class FoundationSystemsTests {
         check("the pull is red, harmless, and stepped out of by the pack", BossPhases.red(Kind.PULL) && MoveRules.shape(Kind.PULL).damage() == 0 && MoveRules.wide(Kind.PULL));
         check("each player after the first makes it 80% tougher", BossPhases.toughness(0) == 0 && BossPhases.toughness(1) == 0
                 && Math.abs(BossPhases.toughness(3) - 1.6) < 1e-9);
+        check("a real part is a few good blows, not one", BossPhases.COUNTS >= 0.03 && BossPhases.COUNTS <= 0.1);
     }
 
     private static boolean solid(String[] rows, int x, int z) {
