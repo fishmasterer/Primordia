@@ -119,7 +119,22 @@ final class MatesShots {
         if (tick == 2060) DevShots.shot(mc, "lived-galley");
         if (tick == 2065) on.accept(MatesShots::night);
         if (tick == 2300) DevShots.shot(mc, "lived-night");
-        if (tick == 2310) mc.stop();
+        // The hold's own screen: all of it, a word typed, and in a small window.
+        if (tick == 2310) on.accept(p -> {
+            int i = 10;
+            for (var item : List.of(Items.IRON_INGOT, Items.IRON_INGOT, Items.IRON_INGOT, Items.COAL, Items.COAL, Items.REDSTONE, Items.COBBLESTONE, Items.OAK_LOG, Items.GLASS, Items.STRING, Items.ENDER_PEARL, Items.IRON_PICKAXE))
+                ship.bay().setItem(i++, new ItemStack(item, new ItemStack(item).getMaxStackSize() - i % 5 * (item == Items.IRON_PICKAXE ? 0 : 1)));
+            p.getInventory().setItem(12, new ItemStack(Items.TORCH, 38));
+            p.getInventory().setItem(3, new ItemStack(Items.OAK_PLANKS, 17));
+            Interiors.forTestsUse(p, Rooms.Piece.BAY);
+        });
+        if (tick == 2370) DevShots.shot(mc, "hold");
+        if (tick == 2375 && mc.screen instanceof HoldScreen s) s.forShots("iron");
+        if (tick == 2390) DevShots.shot(mc, "hold-search");
+        if (tick == 2395 && mc.screen instanceof HoldScreen s) s.forShots("");
+        if (tick == 2396) window(mc, 640, 480);
+        if (tick == 2420) DevShots.shot(mc, "hold-small");
+        if (tick == 2430) mc.stop();
     }
 
     private static volatile String studied = "";
