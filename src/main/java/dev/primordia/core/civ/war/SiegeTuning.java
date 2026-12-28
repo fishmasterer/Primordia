@@ -20,13 +20,10 @@ import java.util.Map;
  * @param campRange        blocks from the War Banner within which a member keeps the camp at work
  * @param hitLoses         the share of an engine's whole build time that a hit on it costs
  * @param onFootSeconds    seconds the camp has to stand before the town may attack with no engine at all
- * @param assaultMinutes   how long an assault lasts
  * @param pushSeconds      how long a guard needs to push a ladder off
  * @param pushReach        how near its top the guard must be, in blocks
  * @param captainHealth    a captain's health, times a guard's
  * @param largeBody        a large body's blows on a captain, times this
- * @param awaySeconds      seconds the square may be empty of besiegers before the wave's beaten guards get up
- * @param awayBack         the share of them that does
  * @param wallPalisade     what a palisade takes from the camp's catapults before it breaks open
  * @param wallStone        the same of a stone wall
  * @param bombardSeconds   seconds between two stones of each catapult in the camp
@@ -34,10 +31,10 @@ import java.util.Map;
  */
 public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow, int ramEvery, double catapultBlow, double blowShare,
                           int laddersCost, int laddersMade, int laddersSeconds, int ramSeconds, int towerSeconds, int catapultSeconds,
-                          int campRange, double hitLoses, int onFootSeconds, int assaultMinutes, int pushSeconds, int pushReach,
-                          double captainHealth, double largeBody, int awaySeconds, double awayBack,
+                          int campRange, double hitLoses, int onFootSeconds, int pushSeconds, int pushReach,
+                          double captainHealth, double largeBody,
                           double wallPalisade, double wallStone, int bombardSeconds, double sally) {
-    public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 10, 2, 60, 180, 240, 240, 32, 0.25, 120, 15, 8, 3, 1.5, 1.5, 30, 0.5, 400, 800, 60, 2);
+    public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 10, 2, 60, 180, 240, 240, 32, 0.25, 120, 8, 3, 1.5, 1.5, 400, 800, 60, 2);
     private static volatile SiegeTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -50,9 +47,8 @@ public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow,
                 (int) of(left, "ladders_seconds", u.laddersSeconds, 1, 3600), (int) of(left, "ram_seconds", u.ramSeconds, 1, 3600),
                 (int) of(left, "tower_seconds", u.towerSeconds, 1, 3600), (int) of(left, "catapult_seconds", u.catapultSeconds, 1, 3600),
                 (int) of(left, "camp_range", u.campRange, 8, 128), of(left, "hit_loses", u.hitLoses, 0, 1), (int) of(left, "on_foot_seconds", u.onFootSeconds, 0, 3600),
-                (int) of(left, "assault_minutes", u.assaultMinutes, 1, 120), (int) of(left, "push_seconds", u.pushSeconds, 1, 600), (int) of(left, "push_reach", u.pushReach, 1, 16),
-                of(left, "captain_health", u.captainHealth, 0.1, 10), of(left, "large_body", u.largeBody, 1, 10), (int) of(left, "away_seconds", u.awaySeconds, 1, 3600),
-                of(left, "away_back", u.awayBack, 0, 1),
+                (int) of(left, "push_seconds", u.pushSeconds, 1, 600), (int) of(left, "push_reach", u.pushReach, 1, 16),
+                of(left, "captain_health", u.captainHealth, 0.1, 10), of(left, "large_body", u.largeBody, 1, 10),
                 of(left, "wall_palisade", u.wallPalisade, 1, 1e6), of(left, "wall_stone", u.wallStone, 1, 1e6), (int) of(left, "bombard_seconds", u.bombardSeconds, 1, 3600),
                 of(left, "sally", u.sally, 1, 10));
         for (String id : left.keySet()) problems.add("unknown sieges number " + id);

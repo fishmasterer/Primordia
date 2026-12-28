@@ -29,27 +29,6 @@ public final class AssaultRules {
         return ready > 0 ? 0 : Math.max(0, SiegeTuning.now().onFootSeconds() * SiegeRules.SECOND - campTicks);
     }
 
-    public static int length() {
-        return SiegeTuning.now().assaultMinutes() * SiegeRules.MINUTE;
-    }
-
-    /** From here on every so many blocks between the gate and the last stand give an assault another minute: a castle's way is this long. */
-    private static final int WAY = 72, A_MINUTE = 60;
-
-    /** How long an assault may last on a place whose last stand is so far from its gate. */
-    public static int length(int way) {
-        return length() + (int) (Math.max(0L, way - WAY) * SiegeRules.MINUTE / A_MINUTE);
-    }
-
-    /** Ticks an assault that has gone on for {@code ticks} has left. */
-    public static int left(int ticks) {
-        return left(ticks, 0);
-    }
-
-    public static int left(int ticks, int way) {
-        return Math.max(0, length(way) - ticks);
-    }
-
     // ---- the camp's work ------------------------------------------------------------------------------------------
 
     /** When a build struck by one of the city's engines will be done: a share of its whole time later, but never more than the whole of it. */
@@ -165,46 +144,6 @@ public final class AssaultRules {
 
     public static boolean pushedOff(int ticks) {
         return ticks >= SiegeTuning.now().pushSeconds() * SiegeRules.SECOND;
-    }
-
-    // ---- the square ----------------------------------------------------------------------------------------------
-
-    /** Three waves hold the square; then the chief. */
-    public static final int WAVES = 3;
-    private static final double[] MARKS = {0, 0.5, 0.75, 1};
-
-    /** Where the siege meter stands as a wave (1 to 3) begins, and as it is beaten: the marks a held square always had. */
-    public static double starts(int wave) {
-        return MARKS[wave - 1];
-    }
-
-    public static double ends(int wave) {
-        return MARKS[wave];
-    }
-
-    /** The wave a meter is in: 1 to 3. */
-    public static int wave(double meter) {
-        return meter < MARKS[1] ? 1 : meter < MARKS[2] ? 2 : 3;
-    }
-
-    /** How much of its wave a meter has done, 0 to 1. */
-    public static double share(double meter, int wave) {
-        return Math.max(0, Math.min(1, (meter - starts(wave)) / (ends(wave) - starts(wave))));
-    }
-
-    /** The meter with {@code beaten} of a wave's {@code of} defenders beaten, if the wave began {@code done} done. A wave of nobody is over. */
-    public static double meter(int wave, double done, int beaten, int of) {
-        double share = of <= 0 || beaten >= of ? 1 : done + (1 - done) * beaten / of;
-        return starts(wave) + (ends(wave) - starts(wave)) * share;
-    }
-
-    /** How many of a wave's beaten defenders get up when the besiegers leave the square: half of them, and at least one. */
-    public static int getUp(int beaten) {
-        return beaten <= 0 ? 0 : Math.min(beaten, (int) Math.ceil(beaten * SiegeTuning.now().awayBack()));
-    }
-
-    public static boolean away(int ticks) {
-        return ticks >= SiegeTuning.now().awaySeconds() * SiegeRules.SECOND;
     }
 
     /** A blow on a captain: a large body's counts for more. */

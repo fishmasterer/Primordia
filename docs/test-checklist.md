@@ -1492,12 +1492,14 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
   - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
-  - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
+  - **Should happen:** The bell rings, the gates close and a bar says how many of each side still fight.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
-- [ ] Fight your way to the square, and beat the governor there.
-  - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
-- [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.
+- [ ] Fight your way in and beat the defenders.
+  - **Should happen:** Others step in as they fall, and some of both sides lose heart and run. If enough of theirs ran, you go in after them for a last fight at the Hall, the governor with them.
+- [ ] Use the War Banner twice in another assault.
+  - **Should happen:** Your troops pull back, and the camp stands again.
+- [ ] Win, then go through Mercy, Pillage and Devastate.
   - **Should happen:** The governor stands before you, and crates show what each would take.
 
 ### A lord's castle
@@ -1512,9 +1514,9 @@ A walled place with a garrison, a lord and tribes, and no townspeople.
   - **Should happen:** The guards man the wall before you first. Two gates are shut, one behind the other.
 - [ ] Raise a ladder on a plain stretch of wall, or break the gate.
   - **Should happen:** From the wall you can walk down into the yard, past the second gate.
-- [ ] Fight to the court before the keep and beat the three waves.
-  - **Should happen:** The castellan steps out by the bell with five guards.
-- [ ] Beat the castellan, then hold the bell rope for 5 seconds.
+- [ ] Get in and beat the garrison.
+  - **Should happen:** If enough of it ran, you go after them to the keep, where the castellan fights with them.
+- [ ] Beat them all.
   - **Should happen:** The castle is your town's. It doesn't count as one of your cities.
 
 ### Town raids

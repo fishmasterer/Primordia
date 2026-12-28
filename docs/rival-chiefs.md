@@ -23,7 +23,7 @@ from afar. It keeps to its Totem, walks over to one of its members now and then,
 
 | | Tribe's chief | City's chief |
 |---|---|---|
-| When | Until its tribe is won | In a siege, once the square is taken |
+| When | Until its tribe is won | In a war between towns, once the square is taken |
 | Where | Its camp: 16 blocks round the Totem | The square: 6 blocks past its edge, round the bell |
 | Phases | One | Two, the second from 60% health, with chains |
 | Calls | Guards within 16 blocks, at half health | Two honour guards are with it from the start |
@@ -39,6 +39,8 @@ chief has its floors only for its last stand.
 Both have a stagger bar of half their health. Neither has the tough hide of a giant or an apex, so a body's shots and blows count
 in full. Arrows do half and never fill the bar (`BossHide.arrow`), and all a player has learnt and wears adds 60% at most (`Learnt`). The signature is the heaviest move the body has, twice; a body with none charges. Past the edge of its ground it
 targets nobody and takes no harm from a player's side.
+
+A governor whose city no town holds is no champion in a siege: they lead those who ran in the last fight at the hall, and yield when beaten (`docs/sieges.md`, "How it ends").
 
 ## A war party
 

@@ -3067,7 +3067,6 @@ public final class CivTests {
                 && !AssaultRules.applies(true, false) && !AssaultRules.applies(false, true) && !AssaultRules.applies(true, true));
         check("with an engine or ladders ready there is no wait; on foot the camp stands 2 minutes first", AssaultRules.wait(1, 0) == 0
                 && AssaultRules.wait(0, 0) == 2400 && AssaultRules.wait(0, 1400) == 1000 && AssaultRules.wait(0, 5000) == 0);
-        check("an assault lasts 15 minutes", AssaultRules.length() == 18000 && AssaultRules.left(17980) == 20 && AssaultRules.left(20000) == 0);
         check("a hit sets a build back a quarter of its time, never past the whole of it", AssaultRules.struck(1000, 200, 3600) == 1900 && AssaultRules.struck(3700, 200, 3600) == 3800);
         check("a build grows from nothing to done", AssaultRules.built(3600, 0, 3600) == 0 && AssaultRules.built(3600, 1800, 3600) == 0.5 && AssaultRules.built(3600, 9000, 3600) == 1);
 
@@ -3097,12 +3096,6 @@ public final class CivTests {
         check("a guard pushes a ladder off in 8 seconds", !AssaultRules.pushedOff(push) && AssaultRules.pushedOff(AssaultRules.push(push, true, false, 20)));
         check("somebody at the top stops it, and so does the guard's going", AssaultRules.push(push, true, true, 20) == 0 && AssaultRules.push(push, false, false, 20) == 0);
 
-        check("the waves end on the square's old marks", AssaultRules.starts(1) == 0 && AssaultRules.ends(1) == 0.5 && AssaultRules.ends(2) == 0.75 && AssaultRules.ends(3) == 1);
-        check("a meter says which wave it is in", AssaultRules.wave(0) == 1 && AssaultRules.wave(0.49) == 1 && AssaultRules.wave(0.5) == 2 && AssaultRules.wave(0.75) == 3);
-        check("the meter is the share of the wave beaten", AssaultRules.meter(1, 0, 1, 4) == 0.125 && AssaultRules.meter(2, 0, 1, 2) == 0.625 && AssaultRules.meter(3, 0, 5, 5) == 1);
-        check("a wave of nobody is over", AssaultRules.meter(1, 0, 0, 0) == 0.5);
-        check("the last blow of each wave lands on its beat", SiegeRules.beat(AssaultRules.meter(1, 0, 3, 4), AssaultRules.meter(1, 0, 4, 4)) == SiegeRules.Beat.RALLY
-                && SiegeRules.secondBell(AssaultRules.meter(2, 0, 3, 4), AssaultRules.meter(2, 0, 4, 4)) && SiegeRules.beat(AssaultRules.meter(3, 0, 3, 4), 1) == SiegeRules.Beat.CAPTAIN);
         // A raid at dawn: strength decides, and an easy one brings twice the loot.
         check("a raid is won by a garrison as strong as theirs", DawnRaidRules.odds(5, 5) == DawnRaidRules.Odds.WINS && DawnRaidRules.odds(4.9, 5) == DawnRaidRules.Odds.BEATEN
                 && DawnRaidRules.odds(10, 5) == DawnRaidRules.Odds.EASILY && DawnRaidRules.odds(1, 0) == DawnRaidRules.Odds.EASILY && DawnRaidRules.odds(0, 0) == DawnRaidRules.Odds.BEATEN);
@@ -3155,8 +3148,6 @@ public final class CivTests {
         check("a garrison comes out when it is more than twice as strong as the camp, whatever else", BlockadeRules.sally(12, 25, 12, false) && !BlockadeRules.sally(12, 24, 12, false) && !BlockadeRules.sally(0, 25, 12, false));
         check("half as strong again is enough while friends fight the camp", BlockadeRules.sally(12, 19, 12, true) && !BlockadeRules.sally(12, 18, 12, true));
         check("the outlook goes from hopeless to easy", dev.primordia.core.civ.war.BlockadeRules.outlook(1, 30) == 0 && dev.primordia.core.civ.war.BlockadeRules.outlook(20, 20) == 2 && dev.primordia.core.civ.war.BlockadeRules.outlook(90, 20) == 4);
-        check("half of a wave's beaten guards get up once the square has been empty 30 seconds", AssaultRules.getUp(5) == 3 && AssaultRules.getUp(1) == 1 && AssaultRules.getUp(0) == 0
-                && !AssaultRules.away(580) && AssaultRules.away(600));
         check("a large body's blows count half as much again on a captain", AssaultRules.onCaptain(4, 2.6) == 6 && AssaultRules.onCaptain(4, 1.8) == 4);
 
         var problems = new java.util.ArrayList<String>();

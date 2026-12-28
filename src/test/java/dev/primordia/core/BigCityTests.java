@@ -145,7 +145,6 @@ public final class BigCityTests {
         }
         var engines = EngineRules.places(w, RivalTrait.MARTIAL, true, f[0] + 30 * gate.dx, f[1] + 30 * gate.dz);
         check(name + "engines on the attacked side", engines.size() >= 5 && engines.stream().allMatch(e -> e.gate() == gate) && engines.stream().map(EngineRules.Place::key).distinct().count() == engines.size());
-        check(name + "an assault has time for the way", AssaultRules.length(w.way()) >= AssaultRules.length() && AssaultRules.length(400) > AssaultRules.length(100));
         for (CitySize size : List.of(CitySize.VILLAGE, CitySize.TOWN)) {
             Walls stage = Walls.of(on, size);
             check(name + "before it is a city it is a square", !stage.oneGate() && !stage.keep() && stage.gates().size() == 4 && stage.ring <= on.reach(size));
