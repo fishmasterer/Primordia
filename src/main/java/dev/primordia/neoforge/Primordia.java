@@ -641,6 +641,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.CrownAskPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncHomePayload.TYPE, dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveHome(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SyncRulersPayload.TYPE, dev.primordia.neoforge.network.SyncRulersPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveRulers(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncJournalPayload.TYPE, dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receive(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TeamActionPayload.TYPE, dev.primordia.neoforge.network.TeamActionPayload.STREAM_CODEC,

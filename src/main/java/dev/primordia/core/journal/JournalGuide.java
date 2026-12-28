@@ -414,7 +414,7 @@ public final class JournalGuide {
                     "The rest stays with each city: how it feels about you, gifts, words, trade, favours and sieges. So you still win the cities one at a time.",
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
-                    "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
+                    "Try this: open your Journal at Rulers. It has a page for every ruler and lord whose city you have met: what they hold, whom they fight and what they think of you. Win a ruler over first if you want peace with all their cities.")),
             new Page("colosseum", "The colosseum", List.of(
                     "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate.",
                     "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",

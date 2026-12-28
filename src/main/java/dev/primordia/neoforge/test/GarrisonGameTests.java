@@ -601,6 +601,24 @@ public final class GarrisonGameTests {
                 "In a war eight tell two to go home, and they go: " + sent.purpose());
         dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.purpose().goal() == dev.primordia.core.civ.roam.Roamer.Goal.HOME).isPresent(), "and stay on that road");
+        // A lord with a party stronger than the player's army comes after it by himself: pay, or be attacked.
+        helper.assertTrue(!dev.primordia.neoforge.civ.field.LordMeetings.forTestsLook(at.p), "Two who were sent home call out to nobody");
+        var strong = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 4, at.p.getZ());
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, strong.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.PATROL, city.id(), strong.x(), strong.z(), 0)));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+        helper.assertTrue(strong.roster().size() >= 15 && dev.primordia.neoforge.civ.field.LordMeetings.forTestsLook(at.p), "A lord with " + strong.roster().size() + " calls out to eight");
+        int caller = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElseThrow();
+        helper.assertTrue(!dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, strong, dev.primordia.neoforge.civ.war.Roamers.bearer(strong.id()).orElseThrow()), "It is his talk, not the player's");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, caller, "lord:yield!");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, caller, "lord:passage!");
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isPresent(), "Nobody sends him home, and an empty purse buys nothing");
+        dev.primordia.neoforge.money.Money.earn(at.p, 1000, dev.primordia.core.money.MoneyRules.DEBUG);
+        int purse = dev.primordia.neoforge.money.Money.balance(at.p);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, caller, "lord:passage!");
+        int paid = purse - dev.primordia.neoforge.money.Money.balance(at.p);
+        helper.assertTrue(paid >= purse * 0.075 - 1 && paid <= purse * 0.375 + 1 && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty(), "Safe passage is paid from the purse: " + paid + " of " + purse);
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsParted(at.p, dev.primordia.neoforge.civ.war.RealmWars.side(server, city.id())) && !dev.primordia.neoforge.civ.field.LordMeetings.forTestsLook(at.p),
+                "and no lord of that side calls out again for now");
         // Another, and the troops are sent at him without their leader: it is settled at once.
         var third = sets.apply(2);
         var thirds = dev.primordia.neoforge.civ.war.Roamers.bearer(third.id()).orElseThrow();

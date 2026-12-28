@@ -34,6 +34,18 @@ public final class ClientJournal {
         return home;
     }
 
+    private static dev.primordia.core.journal.RulersPage rulers = dev.primordia.core.journal.RulersPage.NONE;
+
+    /** The Rulers tab, sent just before the pages. */
+    public static dev.primordia.core.journal.RulersPage rulers() { return rulers; }
+
+    /** For {@link JournalShots}. */
+    static void devRulers(dev.primordia.core.journal.RulersPage page) { rulers = page; }
+
+    public static void receiveRulers(dev.primordia.neoforge.network.SyncRulersPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> rulers = msg.page());
+    }
+
     private static dev.primordia.core.crown.Crown.Page crown = dev.primordia.core.crown.Crown.Page.NONE;
 
     /** The crown page, sent just before the pages and whenever something on it changed. */
