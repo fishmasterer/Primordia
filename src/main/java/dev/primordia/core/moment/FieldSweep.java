@@ -10,22 +10,34 @@ package dev.primordia.core.moment;
  */
 public record FieldSweep(double[] from, double[] to, double[] ground) {
     /** Seconds across, and in all: the end is only the black lifting. */
-    public static final double ACROSS = 4, LENGTH = 4.5;
+    public static final double ACROSS = 5.5, LENGTH = 6;
     /** Blocks the view hangs over the ground at first and at last, how far it swings to one side on the way, and how far ahead it looks. */
     private static final double HIGH = 7, LOW = 5, SWING = 7, AHEAD = 30;
     private static final double FADE = 0.35;
+    /** Blocks to either side over which the ground is evened out: the view rises and sinks with hills, not with each tree. */
+    private static final double EVEN = 36;
 
-    /** The height of the ground a share of the way across, with no sudden steps, and never under a hill that is close by. */
+    /**
+     * The height the view goes by a share of the way across: an even line that is never under the ground close by. It is the mean, weighed
+     * towards the middle, of the highest ground near each spot, so it has no steps and no corners.
+     */
     double ground(double share) {
-        double at = Ease.clamp(share) * (ground.length - 1);
-        int i = Math.min((int) at, ground.length - 2);
-        double k = at - i;
-        k = k * k * (3 - 2 * k);
-        return top(i) + (top(i + 1) - top(i)) * k;
+        double gap = Math.max(1, Math.hypot(to[0] - from[0], to[1] - from[1])) / (ground.length - 1), reach = Math.max(EVEN, 2 * gap) / gap, at = share * (ground.length - 1);
+        int near = (int) Math.ceil(reach) + 1;
+        double sum = 0, all = 0;
+        for (int i = (int) Math.ceil(at - reach); i <= at + reach; i++) {
+            double w = 1 + Math.cos(Math.PI * (i - at) / reach);
+            sum += w * top(i, near);
+            all += w;
+        }
+        return sum / all;
     }
 
-    private double top(int i) {
-        return Math.max(ground[i], Math.max(ground[Math.max(0, i - 1)], ground[Math.min(ground.length - 1, i + 1)]));
+    /** The highest ground this many steps to either side. Past the ends it goes on as it is there. */
+    private double top(int i, int near) {
+        double top = Double.NEGATIVE_INFINITY;
+        for (int j = i - near; j <= i + near; j++) top = Math.max(top, ground[Math.clamp(j, 0, ground.length - 1)]);
+        return top;
     }
 
     public View view(double seconds) {
