@@ -1873,6 +1873,13 @@ public final class ShipyardTests {
         check("a player at the guns or the engines does better than any creature", CrewWork.volley(3) > 1 && CrewWork.mends(3) < Combat.STATION_MENDS * 20 - 20);
         check("the day aboard", CrewWork.hour(0) == CrewWork.Hour.EAT && CrewWork.hour(6000) == CrewWork.Hour.WORK && CrewWork.hour(12500) == CrewWork.Hour.REST && CrewWork.hour(18000) == CrewWork.Hour.SLEEP
                 && CrewWork.hour(23900) == CrewWork.Hour.EAT && CrewWork.hour(24000L * 7 + 6000) == CrewWork.Hour.WORK);
+        boolean cleared = true;
+        for (long t = 24000L * 3; t < 24000L * 4; t += 250) {
+            long until = CrewWork.morning(t);
+            cleared &= until > t && until - t <= 24000 && CrewWork.hour(until) == CrewWork.Hour.EAT && CrewWork.hour(until - 1) == CrewWork.Hour.SLEEP
+                    && CrewWork.laid(until, t) && CrewWork.laid(until, until - 1) && !CrewWork.laid(until, until) && !CrewWork.laid(until, t - 24000 * 2);
+        }
+        check("what a meal left stands till the next breakfast, and never longer than a day", cleared && !CrewWork.laid(0, 6000));
         // Everywhere a player can stand in a ship, a shipmate can walk to: every job, bunk and stove of every starter with rooms to live in.
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h);
@@ -2236,6 +2243,7 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+        for (String m : List.of("pot", "plate", "mug", "rug", "book")) check("there is a model lived_" + m, java.nio.file.Files.exists(assets.resolve("models/block/lived_" + m + ".json")));
         // The game doesn't load a model that reaches further than a block out of its own, and shows the missing one.
         var end = java.util.regex.Pattern.compile("\"(?:from|to)\"\\s*:\\s*\\[([^\\]]*)]");
         try (var all = java.nio.file.Files.walk(assets.resolve("models"))) {

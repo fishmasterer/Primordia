@@ -182,6 +182,18 @@ public final class CrewWork {
         return t < 1000 ? Hour.EAT : t < 12000 ? Hour.WORK : t < 13500 ? Hour.REST : t < 23500 ? Hour.SLEEP : Hour.EAT;
     }
 
+    /** When the next breakfast is, in ticks of the world's day: what a meal left standing is cleared away by then. */
+    public static long morning(long dayTime) {
+        return dayTime + Math.floorMod(BREAKFAST - dayTime - 1, DAY) + 1;
+    }
+
+    /** Whether what is to be cleared away at {@code until} still stands. A clock that was turned back clears it too. */
+    public static boolean laid(long until, long dayTime) {
+        return dayTime < until && until - dayTime <= DAY;
+    }
+
+    private static final long DAY = 24000, BREAKFAST = 23500;
+
     /** They run to their stations for this long after the ship is hit, whatever the hour. */
     public static final int ALARM_SECONDS = 20;
 

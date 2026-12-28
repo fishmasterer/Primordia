@@ -205,6 +205,9 @@ fast on the next landing. Nothing is carried, so there is never a meal to stock 
   makes what is eaten last for two landings. The **Stock Pot** (copper and Emberpepper) halves what a meal takes from the hold, rounded up. Models and
   data by `tools/art/make_addons.py`.
 - The dishes are models, made by `tools/art/make_meals.py`.
+- **What a meal leaves.** A steaming pot stays on the stove, and a plate and a mug on the Larder, until the next breakfast (`CrewWork.morning`). The Larder
+  remembers until when, and `LivedIn` draws them. They are only for looks: nothing stands in the way, and they make room for the dishes of the cooking screen.
+  Sky picked them from drawings (28 Dec 2026). Models by `tools/art/make_lived_in.py`.
 
 ### The Chart table
 
@@ -326,6 +329,7 @@ Each eats one plain meal from the Larder on a day someone is aboard, and one tha
 says who it is. In the morning they stand at the stove, by day at their stations, in the evening by a bench, a table or a window, at night by
 their bunks. For 20 seconds after the ship is hit they run to their stations, and the engineer to a burst panel. `CrewPaths` finds
 the way over decks, stairs and ladders, round what players have put there, and nobody stops right before the bay door.
+Asleep, each lies on a round red rug with its mug or an open book beside it (`LivedIn`). The rug is drawn with the sleeper and is gone when it gets up.
 
 | What happens | The shipmates |
 | --- | --- |

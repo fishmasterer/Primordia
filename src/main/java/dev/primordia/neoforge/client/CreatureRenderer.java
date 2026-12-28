@@ -92,7 +92,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             genome = RemainsClient.grey(key, genome, gone);
             species = null;
         }
+        float rug = LivedIn.rug(entity, partialTick, poseStack, buffers, packedLight);
         poseStack.pushPose();
+        if (rug > 0) poseStack.translate(0, rug, 0);
         VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
                 entity.isDowned() && !entity.fallsDead(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),

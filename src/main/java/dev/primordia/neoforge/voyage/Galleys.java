@@ -202,10 +202,19 @@ public final class Galleys {
             p.setData(Primordia.EATEN, with(p.getData(Primordia.EATEN), m, on));
             p.getFoodData().eat(Meal.FOOD, Meal.SATURATION);
             Rested.rest(p);
+            lay(p, plot, at);
             p.level().playSound(null, at, SoundEvents.SMOKER_SMOKE, SoundSource.BLOCKS, 1, 1);
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.4f, 1);
         }
         send(p, ship, false);
+    }
+
+    /** What was cooked in and eaten from stays out till morning, on the Larder nearest to the stove. Only for looks. */
+    private static void lay(ServerPlayer p, int plot, BlockPos stove) {
+        Interiors.shellOf(p.server, plot).all(Rooms.Piece.LARDER).stream().map(s -> Interiors.place(plot, s)).min(Comparator.comparingDouble(b -> b.distSqr(stove)))
+                .ifPresent(b -> {
+                    if (p.level().getBlockEntity(b) instanceof Interiors.PanelBlockEntity be) be.lay();
+                });
     }
 
     /** What somebody has eaten once they eat this too. With a rack aboard the last one before it still counts. */

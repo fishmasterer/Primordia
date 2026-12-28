@@ -9,6 +9,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.voyage.Berths;
+import dev.primordia.neoforge.voyage.Galleys;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
@@ -29,6 +30,8 @@ final class MatesShots {
     private static final String[] NAMES = {"Bramble", "Pip", "Gnarl", "Fen", "Quill", "Ash", "Burr", "Moss", "Tansy", "Reed"};
     private static ShipEntity ship;
     private static int plot;
+    /** The ship its crew lives on, while the others are looked at. */
+    private static ShipEntity home;
     private static final List<UUID> CREW = new ArrayList<>();
 
     static void tick(Minecraft mc, int tick) {
@@ -111,7 +114,12 @@ final class MatesShots {
             window(mc, 1708, 960);
         }
         if (tick == 1960) DevShots.shot(mc, "greenhouse-room");
-        if (tick == 1970) mc.stop();
+        // Signs of life: the Galley after a meal, and the bunks at night with the shipmates asleep.
+        if (tick == 1970) on.accept(MatesShots::evening);
+        if (tick == 2060) DevShots.shot(mc, "lived-galley");
+        if (tick == 2065) on.accept(MatesShots::night);
+        if (tick == 2300) DevShots.shot(mc, "lived-night");
+        if (tick == 2310) mc.stop();
     }
 
     private static volatile String studied = "";
@@ -148,6 +156,29 @@ final class MatesShots {
     private static final String TABLES = "m1|Curio|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
             + "great_reactor=211;wing=9124,512;great_hold=112,312;quarters=212;galley=213;lab=214;chart_room=215;bunk_room=216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234;docking_collar=0144";
 
+    /** Back to the crew's ship: stew is cooked, and the viewer steps back from the stove. */
+    private static void evening(ServerPlayer p) {
+        Interiors.leave(p, false);
+        ship = home;
+        if (!Interiors.enter(p, ship)) throw new IllegalStateException("Not let in");
+        before(p, Rooms.Piece.STOVE, 1.2, 0);
+        Galleys.forTestsCook(p, dev.primordia.core.voyage.Meal.STEW);
+        before(p, Rooms.Piece.LARDER, 2.2, 28);
+    }
+
+    /** By the bunks after dark. The shipmates walk there first. */
+    private static void night(ServerPlayer p) {
+        p.server.overworld().setDayTime(18000);
+        before(p, Rooms.Piece.BUNK, 3, 25);
+    }
+
+    /** Stands so far before the first piece of a kind, looking at it and so far down. */
+    private static void before(ServerPlayer p, Rooms.Piece piece, double far, float down) {
+        var at = net.minecraft.core.BlockPos.betweenClosedStream(Interiors.forTestsBounds(plot)).filter(b -> Interiors.pieceAt(p.server, b) == piece).findFirst().orElseThrow().immutable();
+        var out = p.level().getBlockState(at).getValue(Interiors.PanelBlock.FACING);
+        p.teleportTo(p.serverLevel(), at.getX() + 0.5 + out.getStepX() * far, at.getY(), at.getZ() + 0.5 + out.getStepZ() * far, out.getOpposite().toYRot(), down);
+    }
+
     private static void window(Minecraft mc, int wide, int high) {
         mc.getWindow().setWindowed(wide, high);
         mc.options.guiScale().set(2);
@@ -177,6 +208,7 @@ final class MatesShots {
         ShipLayout l = ShipLayout.decode("m1|Haven|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"
                 + "great_reactor=211;wing=9124,512;great_hold=112,312;quarters=212;galley=213;sick_bay=214;bunk_room=215,216;pen=114;bay_door=314;hardpoint=116,316;bridge=217;long_tank=221;plating=223;engine_station=224;fin=232;ward_shield=234;docking_collar=0144").orElseThrow();
         ship = ShipTools.forTestsShip(p, p.server.overworld(), p.blockPosition().offset(6, 0, 6), l.withName("Curlew"));
+        home = ship;
         ship.bay().setItem(0, new ItemStack(Items.BREAD, 40));
         var bodies = List.copyOf(Presets.ALL.values());
         List<UUID> all = new ArrayList<>();

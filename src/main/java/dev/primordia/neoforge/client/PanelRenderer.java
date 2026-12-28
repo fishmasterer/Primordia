@@ -66,6 +66,7 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
     public void render(Interiors.PanelBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (be.getBlockState().is(Interiors.LARDER.get())) {
             larder(be, pose, buffers);
+            LivedIn.meal(be, pose, buffers);
             return;
         }
         VoyagePayloads.Ride r = RideClient.now();
@@ -107,7 +108,7 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox(Interiors.PanelBlockEntity be) {
         var box = new net.minecraft.world.phys.AABB(be.getBlockPos());
-        return be.getBlockState().getBlock() instanceof Interiors.WallBlock ? box.inflate(1) : box;
+        return be.getBlockState().getBlock() instanceof Interiors.WallBlock || be.getBlockState().is(Interiors.LARDER.get()) ? box.inflate(1) : box; // a Larder draws the pot on the stove too
     }
 
     private void wall(Interiors.PanelBlockEntity be, VoyagePayloads.Ride r, PoseStack pose, MultiBufferSource buffers) {
