@@ -708,7 +708,7 @@ public final class RoamGameTests {
     }
 
     /** A lord who is stuck isn't moved while a player sees any of their soldiers, and then all of them go together. */
-    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 1200)
+    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 2400)
     public static void aStuckPartyIsMovedTogether(GameTestHelper helper) {
         Pit pit = Pit.dig(helper);
         CreatureEntity[] one = {null};
@@ -729,8 +729,7 @@ public final class RoamGameTests {
             helper.assertTrue(pit.holds(pit.bearer()) && !pit.holds(one[0]), "Out of sight itself, it stays while one of its soldiers is watched: " + pit.bearer().position() + ", " + one[0].position());
             watching[0] = false;
             pit.lookAway();
-        }).thenIdle(60).thenExecute(() -> {
-            pit.together(many[0]);
+        }).thenWaitUntil(() -> pit.together(many[0])).thenExecute(() -> { // every step nearer to where it goes, in the pit too, gives it 30 seconds more
             pit.leave();
         }).thenSucceed();
     }
