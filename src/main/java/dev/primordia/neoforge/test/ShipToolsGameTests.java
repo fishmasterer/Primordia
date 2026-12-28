@@ -234,6 +234,39 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
+    /** On the home world a ship's weapons are for monsters and Corsairs, its bombs break nothing, and it brings nobody to a siege. */
+    @GameTest(template = "floor", batch = "ship_home_limits", timeoutTicks = 100, skyAccess = true)
+    public static void aShipLeavesTheHomeWorldAlone(GameTestHelper helper) {
+        Rig r = new Rig(helper, dart(ShipPart.PULSE_CANNON, ShipPart.GROUND_BOMB, ShipPart.LIFT_BEAM));
+        try {
+            Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1), cow = r.spawn(EntityType.COW, 2, 2, 1);
+            dev.primordia.neoforge.claim.Claims.releaseAll(r.p.server, new Claimant(Claimant.SETTLEMENT, r.tribe.id()));
+            helper.assertTrue(ShipTools.mayHurt(r.p, r.ship, cow), "Anywhere else a wild animal may be hurt");
+            dev.primordia.neoforge.voyage.HomeLimits.forTests = true;
+            ShipTools.forTestsBreakBlocks = true;
+            BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+            r.level.setBlockAndUpdate(ground, Blocks.DIRT.defaultBlockState());
+            ShipTools.forTestsDetonate(r.p, r.ship, husk.position());
+            helper.assertTrue(r.level.getBlockState(ground).is(Blocks.DIRT), "A bomb breaks nothing at home, whatever the server allows");
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth() && cow.getHealth() == cow.getMaxHealth(), "It hurts the monster and not the cow");
+            r.look(r.p, cow);
+            r.tap(r.p, ShipPart.PULSE_CANNON, true);
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Nor does the cannon");
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.over(r.level, cow.position()), "No siege here");
+            Specimens.forTestsStow(r.ship, r.spawn(EntityType.PIG, 3, 2, 3), "primordia:hush");
+            r.press(r.p, ShipPart.LIFT_BEAM, true);
+            helper.assertTrue(Specimens.aboard(r.ship).size() == 1, "Another planet's creature stays aboard over wild land at home");
+            dev.primordia.neoforge.voyage.HomeLimits.forTests = false;
+            r.press(r.p, ShipPart.LIFT_BEAM, true);
+            helper.assertTrue(Specimens.aboard(r.ship).isEmpty(), "Elsewhere it goes down");
+        } finally {
+            dev.primordia.neoforge.voyage.HomeLimits.forTests = null;
+            ShipTools.forTestsBreakBlocks = null;
+            r.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Two of one gun fire as one: twice the damage for twice the energy. */
     @GameTest(template = "floor", batch = "ship_tools_weapons", timeoutTicks = 100, skyAccess = true)
     public static void aPairOfGunsHitsTwiceAsHard(GameTestHelper helper) {

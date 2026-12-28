@@ -261,7 +261,7 @@ public final class PrimordiaConfig {
         COLONY_FULL_STAKES = b.comment("Colonies on planets play for full stakes: raids and blights come even while the whole team is offline,",
                 "and can take all the spice in the store. Off: they never come while you are all away, and take a quarter at most.")
                 .define("colonyFullStakes", false);
-        SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on claimed land, whoever owns it.")
+        SHIP_WEAPONS_BREAK_BLOCKS = b.comment("Let a ship's Ground bomb break blocks. Never on the home world, and never on claimed land, whoever owns it.")
                 .define("shipWeaponsBreakBlocks", false);
         SHIP_SCULPTING = b.comment("Let ships shape the ground of planets with the Shaper and the River line. Never another team's land, nor near its colonies.")
                 .define("shipSculpting", true);
