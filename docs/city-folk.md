@@ -58,3 +58,10 @@ and night. Rules: `core/civ/rival/TavernRules`; the keeper's buttons: `neoforge/
   loyalty +3 in a held city or standing +3 in another.
 - **A hostile city's** people warn you off. They take no candle, ask for no help and trade nothing, by the rules those things have anyway.
 - The day of the last candle is kept in the standing's progress under `folk`, so the save format is unchanged.
+
+## Getting about
+
+- However large they are drawn, a city's folk, tribe kin and chiefs fit a doorway 1 wide and 2 high (`BodyFit.CREATURE_DOOR_WIDTH`,
+  `CREATURE_DOOR_HEIGHT`; a chief's extra size is drawn only, `CreatureEntity.isChief`).
+- The governor and those at work open the wooden doors in their way and shut them again (`TribeLife.DoorGoal`).
+- "Can't get there" shows only over a player's own creatures (`Unstick.showGaveUp`).

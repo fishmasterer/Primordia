@@ -1420,6 +1420,11 @@ public final class RivalCityWorld {
         return e;
     }
 
+    /** Whether this is one of the folk a rival city shows. */
+    public static boolean shows(Entity e) {
+        return ours.get().contains(e.getUUID());
+    }
+
     /** Whether this is a city's performer, which is never saved. */
     public static boolean performs(Entity e) {
         return PERFORMER.equals(e.getPersistentData().getString(TAG_ROLE));

@@ -386,6 +386,8 @@ public final class BigCityTests {
             if (Math.max(Math.abs(x), Math.abs(z)) < edge && !b.equals(whole.get(x, y, z))) moved.add(x + " " + z);
         });
         check(name + ": every door can be reached, not " + shut.size() + " of " + doors[0] + ": " + shut.stream().limit(6).toList(), shut.isEmpty() && doors[0] > 10);
+        for (int[] at : List.of(dev.primordia.core.civ.rival.RivalCityLayout.CHIEF_HALL, dev.primordia.core.civ.rival.RivalCityLayout.NIGHT_DESK))
+            check(name + ": the way into the Hall for the night at " + at[0] + " " + at[1] + " is open", walked.contains(CityBuilder.Plan.keyOf(at[0], 1, at[1])));
         check(name + ": it keeps its houses as it grows: " + moved, moved.isEmpty());
         check(name + ": nothing stands outside: " + out[0], out[0] == 0);
         List<String> hanging = floating(p), open = new ArrayList<>();
