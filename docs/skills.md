@@ -7,7 +7,7 @@ the page) is Sky's and is built in steps; this page says what is in the game. Fo
 
 `core/skill/Sheet`: fifteen skills (`Skill`), three to each of five attributes, 0 to 300 as in Bannerlord. A skill is kept as how far it
 has come, with the way to the next point as the fraction, and **not** as the experience it took, so the pace of learning can change without
-changing what anybody knows. Beside it is what today taught, for the most a day may teach.
+changing what anybody knows. Beside it is what the day played has taught, for the most one may teach.
 
 - A player's is in the world data `primordia_skills` (`SkillsData`, `SaveFormats.SKILLS`), by player. `Skills` is the only way to it: `value` reads,
   `change` is the one that changes it, and tells the player, who alone gets it, of each whole point (`SkillsPayload`, `ClientSkills`). It is never pooled with a team.
@@ -40,7 +40,7 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 
 - The first point takes 30 experience, and each after it 10 and its number more than the last: 219,000 in all for 100, 4.97 million for 300. How
   much of it an act is worth depends on attributes and focus ("Growing").
-- A day of the world teaches 3,000 raw experience of a skill, and what anybody can do in Minecraft without the mod fills at most half of it (`Sheet.Today`).
+- A day of time played (`WorldClock.playedDay`: 20 minutes, which sleeping does not move on) teaches 3,000 raw experience of a skill, and what anybody can do in Minecraft without the mod fills at most half of it (`Sheet.Today`).
 - A skill that is not open yet learns and gives nothing (`Learning.open`), and neither does one whose part the body lacks (`SkillParts.has`): Tail and horns
   needs a tail slam, a charge or a gore, and Shooting a shot. What was learnt waits for the next body that can use it.
 - The client compares each sheet with the last and shows a line for each point on the HUD (`ClientSkills`). A new level is a toast and a sound.

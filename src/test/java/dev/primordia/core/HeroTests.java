@@ -115,6 +115,7 @@ final class HeroTests {
         check("and the mod's own the rest", full.today().of(Skill.CLAWS, 4) == SkillRules.DAY && full.today().minecraft(Skill.CLAWS, 4) == SkillRules.DAY_MINECRAFT && full.value(Skill.CLAWS) > s.value(Skill.CLAWS));
         Sheet own = SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100_000, false, 4);
         check("a day the mod filled leaves nothing to Minecraft's", SkillRules.learnt(own, Skill.CLAWS, 50, true, 4).equals(own));
+        check("a sheet last taught on a later day, as in a world from when sleep moved it on, learns afresh", SkillRules.learnt(full, Skill.CLAWS, 50, true, 2).today().of(Skill.CLAWS, 2) == 50);
         check("the next day teaches again, each skill by itself", SkillRules.learnt(full, Skill.CLAWS, 50, true, 5).today().of(Skill.CLAWS, 5) == 50 && SkillRules.learnt(full, Skill.TAIL, 50, false, 4).today().of(Skill.CLAWS, 4) == SkillRules.DAY);
         check("the top is the top, though it still counts to the level", SkillRules.learnt(Sheet.NONE.with(Skill.TAIL, 300), Skill.TAIL, 50, false, 1).value(Skill.TAIL) == 300);
         check("what 300 gives", Math.abs(SkillRules.damage(Skill.CLAWS, 300) - 0.45) < 1e-9 && Math.abs(SkillRules.damage(Skill.SHOOTING, 300) - 0.33) < 1e-9 && SkillRules.damage(Skill.RUNNING, 300) == 0 && SkillRules.pace(300) < 0.2 && Math.abs(SkillRules.evade(300) - 0.7) < 1e-9 && SkillRules.heavy(0) == 1);

@@ -39,7 +39,7 @@ Guards already fight pillagers, as they fight any monster but creepers.
 | --- | --- | --- |
 | Twelve vanilla advancements (Acquire Hardware, Diamonds!, We Need to Go Deeper, The End?, A Terrible Fortress, Monster Hunter, Sweet Dreams, What a Deal!, Hero of the Village, The Parrots and the Bats, Best Friends Forever, Smells Interesting) pay a DNA first | `core/progress/VanillaMilestones`, `vanilla/CallsTies.milestone` | 15 DNA each, once, Creature stage only: 180 DNA at most, under 4% of the 4,950 to level 5 |
 | Beds of a vanilla village on your town's land count as homes | `CallsTies.villageHomes`, `Moods.needs` | Ten at most, counted while the land is loaded; never a win route, and only on your own land |
-| A trade with a villager on your town's land pays the town | `CallsTies.trade` | 2 money a trade, 20 a day (an emerald in a Town Chest is 50) |
+| A trade with a villager on your town's land pays the town | `CallsTies.trade` | 2 money a trade, 20 a day played (an emerald in a Town Chest is 50) |
 | A goat horn answers a Tusk Horn call in a rival's performance; a note block (bass drum or flute) plays a drum or flute note for the player beside it | `CallsTies.goatHorn`, `CallsTies.noteBlock` | One player's note, never the band bonus; the goat horn's own 7-second cooldown keeps the Tusk Horn better |
 | The Ender Dragon's first fall pays DNA and charts the nearest star the team hasn't charted | `CallsTies.dragon`, `Galaxies.revealNearest` | 40 DNA and one star, once per player, no first-charter credit |
 

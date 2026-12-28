@@ -295,7 +295,7 @@ public final class Towns {
      * ledger and the Town Chests' daily intake).
      */
     public static List<OpenTownHallPayload.Good> goods(MinecraftServer server, UUID town) {
-        long today = WorldClock.day(server);
+        long today = WorldClock.playedDay(server);
         List<OpenTownHallPayload.Good> out = new ArrayList<>();
         Optional<Tribe> tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town);
         int citizens = tribe.map(Tribe::population).orElse(0);
@@ -333,7 +333,7 @@ public final class Towns {
         var ledger = TownSavedData.get(server).ledger(town);
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
         var steps = new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
-                tribe.map(Tribe::population).orElse(0), ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
+                tribe.map(Tribe::population).orElse(0), ledger.amount(mats), ledger.takenToday(mats, WorldClock.playedDay(server)),
                 dev.primordia.core.civ.TownGoods.dailyCap(mats, TownChests.capCitizens(server, town), TownChests.players(server, town)), t.level());
         int buildings = 0;
         boolean temple = false;

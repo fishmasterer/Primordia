@@ -100,7 +100,7 @@ public final class SkillGameTests {
         for (int i = 0; i < 200; i++) bitten(p, other);
         value(p, Skill.CLAWS);
         Sheet s = Skills.of(p.server, p.getUUID());
-        long day = dev.primordia.neoforge.clock.WorldClock.day(p.server);
+        long day = dev.primordia.neoforge.clock.WorldClock.playedDay(p.server);
         helper.assertTrue(s.today().of(Skill.CLAWS, day) == SkillRules.DAY_MINECRAFT, "Minecraft's monsters fill half a day: " + s.today());
         helper.succeed();
     }

@@ -1,7 +1,25 @@
 # Primordia: project context (handoff)
 
-Last updated: 28 Dec 2026 (small fixes between the stages). Paste or upload this into the Claude Project's knowledge so a new chat starts
+Last updated: 28 Dec 2026 (small fixes between the stages; the rule, limits by time played, beads on any armour). Paste or upload this into the Claude Project's knowledge so a new chat starts
 with full context. Read `docs/glossary.md` before writing any player-facing text.
+
+## The rule
+
+**Minecraft is the world and your hands. Spore is who you are. Bannerlord is who you lead.**
+
+- Minecraft owns the land, its materials, time, and everything done by hand: mining, crafting, building, farming, exploring.
+- Spore owns the self: your body, your species, and how every living thing feels about you.
+- Bannerlord owns other people: heroes, troops, lords, cities, wars, and learning by doing.
+
+A new feature passes three tests:
+
+1. **Hands.** Something from Minecraft goes in, and something is left standing in the world. Nothing works from a screen alone.
+2. **Self.** Getting stronger comes from the body or from what was learnt. Minecraft's gear is material for the body, never its rival.
+3. **People.** Anyone you lead or face follows Bannerlord's rules. A Minecraft trick may never beat them, and a Bannerlord scene
+   may never switch the hands off without giving them a job.
+
+Which game is loudest changes by stage: Spore in Tide Pool and Creature, Spore handing over to Bannerlord in Tribe, Bannerlord
+in Civilization, Spore again in Space. Minecraft is never the loudest and never absent.
 
 ## What it is
 A Minecraft Java mod inspired by Spore (no Spore names, art or sounds). Players design a creature, evolve it

@@ -93,7 +93,7 @@ public final class JournalGuide {
             new Page("ask_town", "Your town", List.of(
                     "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
                     "Why is nobody building? Use the Hall and look at Needs you. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
-                    "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much a day, so a second good day beats one big load.",
+                    "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much in each 20 minutes played, so a second trip later beats one big load.",
                     "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money and Cheer.",
                     "Why does nobody move in? You need a House with room, food in the store and citizens who aren't Weary or Angry. After a lost raid it takes 2 days.",
                     "What is the point of it all? Win every rival city on your Atlas, then raise the Unity Spire. See Winning a city.")),
@@ -312,14 +312,14 @@ public final class JournalGuide {
             new Page("goods", "Materials and money", List.of(
                     "A town runs on food, materials and money. Put items in a Town Chest on your town's land and they turn into these.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Money comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
-                    "Each day the chest takes 2 materials and 50 [money] per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
+                    "In each 20 minutes played the chest takes 2 materials and 50 [money] per citizen (at least 32 materials). Anything past that waits for the next 20, and sleeping doesn't hurry it.",
                     "Materials and money pay for buildings and for ringing the bell to level up.",
                     "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
                     "Buildings are used too: citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains, and a Works makes money.")),
             new Page("wealth", "Money and Cheer", List.of(
                     "Your town has one money, [money], kept in its fund. It starts with 1,000. A Works earns 400 a day for each House beside it and for the Hall, as long as citizens staff it, and each city you hold pays up to 2,000.",
                     "Crates you deliver on a trade route pay too, and a city won by trade sends caravans every day. A Claim Post on a river crossing or a coast pays a little. A Town Chest takes an emerald for 50, gold for 25 and a diamond for 100.",
-                    "A chest takes 50 [money] per citizen a day. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
+                    "A chest takes 50 [money] per citizen in each 20 minutes played. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
                     "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
@@ -533,7 +533,7 @@ public final class JournalGuide {
                     "You get better at what you do. There are fifteen skills, from 0 to 300, and each grows by being used. Press [key:skills] to see yours on your creature.",
                     "Skills of the body belong to the parts you wear. Without a tail or horns, or a part that shoots, that skill waits until you grow one. What you learned stays.",
                     "Fighting only teaches you against something that fights back. Animals in a pen, and whatever comes out of a spawner, teach nothing.",
-                    "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each day teaches only so much of one skill.",
+                    "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each 20 minutes played teaches only so much of one skill, however often you sleep.",
                     "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
                     "Try this: press [key:skills], pick a skill and read how it trains.")),
             new Page("levels", "Levels and focus", List.of(
@@ -980,7 +980,7 @@ public final class JournalGuide {
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader, stewards and Treasurer spend it on stars and embassies, and its leader can pay members from it. You can also pay a player near you.",
-                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
+                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit in each 20 minutes played. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in your Journal, under Space.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
@@ -1077,7 +1077,7 @@ public final class JournalGuide {
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",
-                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering, a Stone Bead Hardiness.",
+                    "At a Smithing Table, thread a bead on any armour, Hide or not, with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering, a Stone Bead Hardiness.",
                     "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops. Hardiness: more health.",
                     "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(

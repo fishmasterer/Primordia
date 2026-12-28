@@ -123,6 +123,14 @@ public final class MoneyGameTests {
             helper.assertTrue(Money.change(p, 5, false) && Money.balance(p) == 5 * MoneyRules.EMERALD && p.getInventory().countItem(Items.EMERALD) == limit + 5, "Five emeralds, 50 each");
             helper.assertTrue(Money.change(p, 1000, false) && Money.balance(p) == limit * MoneyRules.EMERALD && p.getInventory().countItem(Items.EMERALD) == 10, "Then up to the day's limit: " + Money.balance(p));
             helper.assertTrue(!Money.change(p, 1, false) && p.getInventory().countItem(Items.EMERALD) == 10, "And no more today");
+            var world = p.server.overworld();
+            long was = world.getDayTime();
+            try {
+                world.setDayTime(was + 24_000); // what sleeping through a night does
+                helper.assertTrue(Money.changeable(p) == 0, "Nor after a night's sleep: only time played counts");
+            } finally {
+                world.setDayTime(was);
+            }
         } finally {
             Money.forget(p.server, p.getUUID(), p.getUUID());
         }

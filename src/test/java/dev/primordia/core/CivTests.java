@@ -915,6 +915,7 @@ public final class CivTests {
         // and the last lot overfills it to 16 (16 logs). Then logs wait.
         var in = TownGoods.intake(TownGoods.Ledger.EMPTY, log, 64, 14, 1, 3);
         check("a stack of logs fills the cap, then the quarter band", in.ledger().amount(Resource.MATERIALS) == 32 + 16 && in.itemsUsed() == 8 + 16);
+        check("a chest last filled on a later day, as in a world from when sleep moved it on, starts afresh", in.ledger().takenToday(Resource.MATERIALS, 2) == 0 && in.ledger().overflowToday(Resource.MATERIALS, 2) == 0);
         check("the quarter band is tracked apart from the cap", in.ledger().takenToday(Resource.MATERIALS, 3) == 32
                 && in.ledger().overflowToday(Resource.MATERIALS, 3) == 16);
         var again = TownGoods.intake(in.ledger(), log, 64, 14, 1, 3);

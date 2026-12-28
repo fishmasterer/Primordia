@@ -91,6 +91,7 @@ public final class MoneyTests {
         int limit = MoneyRules.EMERALDS_A_DAY;
         Bank b = Bank.EMPTY.change(ANN, 3, limit, 40).orElseThrow();
         check("an emerald changes into 50", b.purse(ANN).balance() == 40 * MoneyRules.EMERALD && MoneyRules.EMERALD == 50 && b.changeable(ANN, 3, limit) == limit - 40);
+        check("a limit last counted on a later day, as in a world from when sleep moved it on, starts afresh", Bank.EMPTY.change(ANN, 400, limit, limit).orElseThrow().changeable(ANN, 12, limit) == limit);
         check("not past the day's limit", b.change(ANN, 3, limit, limit - 39).isEmpty() && b.change(ANN, 3, limit, limit - 40).isPresent());
         check("the limit is each player's own", b.changeable(BO, 3, limit) == limit);
         check("and new each day", b.changeable(ANN, 4, limit) == limit);

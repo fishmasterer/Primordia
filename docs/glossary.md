@@ -1,5 +1,25 @@
 # Primordia glossary and style
 
+## The rule
+
+**Minecraft is the world and your hands. Spore is who you are. Bannerlord is who you lead.**
+
+- Minecraft owns the land, its materials, time, and everything done by hand: mining, crafting, building, farming, exploring.
+- Spore owns the self: your body, your species, and how every living thing feels about you.
+- Bannerlord owns other people: heroes, troops, lords, cities, wars, and learning by doing.
+
+A new feature passes three tests:
+
+1. **Hands.** Something from Minecraft goes in, and something is left standing in the world. Nothing works from a screen alone.
+2. **Self.** Getting stronger comes from the body or from what was learnt. Minecraft's gear is material for the body, never its rival.
+3. **People.** Anyone you lead or face follows Bannerlord's rules. A Minecraft trick may never beat them, and a Bannerlord scene
+   may never switch the hands off without giving them a job.
+
+Which game is loudest changes by stage: Spore in Tide Pool and Creature, Spore handing over to Bannerlord in Tribe, Bannerlord
+in Civilization, Spore again in Space. Minecraft is never the loudest and never absent.
+
+## How to use this page
+
 Read this before writing anything a player sees: lang values, item names, screen text, chat lines, journal pages.
 Every thread works from it, so the mod uses one word for one thing in every stage. If a new thing needs a name, add
 it here in the same PR.
@@ -105,9 +125,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Winded | Out of stamina: no Evade for a second and a half | exhausted, tired |
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
 | Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
-| Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
-| Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
-| Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
+| Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), the cheap early armour, worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
+| Bead | Threaded on any armour, Hide or not, at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
+| Prowess, Charisma, Gathering, Hardiness | What beads give, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Weapon | What a creature wears in place of its own claws, mouth, tail tip or the part it shoots from, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. **Jaws**: Teeth, a Brow, a Jaw bone and a Hinge, for plain blows too. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. A **shooter**: a Dart, a Muzzle, a Barrel and a Sac, for shots. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
 | Made part | A weapon you own, won or made, on the Made parts tab of the creature editor. **Put on**, **Take off** and **Shape another** are its words | crafted part, equip, unequip |

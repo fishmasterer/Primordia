@@ -402,7 +402,7 @@ public final class Heroes {
         if (experience <= 0) return;
         Hero h = get(server, id).map(x -> grow(server, x)).orElse(null);
         if (h == null) return;
-        Hero taught = HeroRules.learnt(h, skill, experience, WorldClock.day(server), dev.primordia.neoforge.skill.Skills.speed());
+        Hero taught = HeroRules.learnt(h, skill, experience, WorldClock.playedDay(server), dev.primordia.neoforge.skill.Skills.speed());
         if (taught == h) return;
         Data.get(server).update(b -> b.with(taught));
         Hero now = grow(server, taught);
