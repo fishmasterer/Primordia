@@ -1340,9 +1340,16 @@ public final class Voids {
         }
         if (Voyage.forTestsBody(p).isEmpty()) {
             if (!Decks.look(level, pad, town.get().id(), small).state().ready()) Decks.forTestsLay(level, pad, small);
+            // Full pockets would leave no room for what the ship is made of: they are emptied while it is built.
+            var pockets = p.getInventory().items;
+            var kept = java.util.List.copyOf(pockets);
+            pockets.clear();
             for (var e : dev.primordia.core.voyage.Hull.DART.cost.entrySet()) p.getInventory().add(stack(e.getKey(), e.getValue()));
             Voyage.forTestsUsePad(p, level, pad);
             for (int i = 0; i < 64 && DryDock.forTestsJob(p.server, p.getUUID()).isPresent(); i++) DryDock.forTestsStep(p.server, p.getUUID()); // the dry dock's work, at once
+            var over = java.util.List.copyOf(pockets);
+            for (int i = 0; i < pockets.size(); i++) pockets.set(i, kept.get(i));
+            for (ItemStack s : over) if (!s.isEmpty()) p.getInventory().placeItemBackInInventory(s);
             if (d.ship(p.getUUID()).isEmpty()) return fail(src, "The ship could not be built at your Launch Pad (see the message above). Clear the ground round it and try again.");
         }
         d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withEnergy(r.stats().tank())));

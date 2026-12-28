@@ -28,7 +28,7 @@ public class ApexGuardGoal extends TargetGoal {
 
     @Override
     public boolean canUse() {
-        if (!apex.isApex() || apex.isTame() || apex.guarding().isEmpty()) return false;
+        if (!apex.isApex() || apex.presence() || apex.isTame() || apex.guarding().isEmpty()) return false;
         for (Player p : apex.level().getEntitiesOfClass(Player.class, apex.getBoundingBox().inflate(StageGoals.APEX_GUARD_RANGE),
                 p -> p.isAlive() && apex.guards(p))) {
             LivingEntity by = p.getLastHurtByMob();

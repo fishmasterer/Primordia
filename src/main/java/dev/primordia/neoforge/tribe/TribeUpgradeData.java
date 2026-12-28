@@ -96,6 +96,24 @@ public final class TribeUpgradeData extends SavedData {
         return true;
     }
 
+    /**
+     * Anyone of a town with a colony buys its colonists' next training tier with their own DNA. Returns false (with a
+     * message) if they can't. The caller has checked that the town and its colony are theirs.
+     */
+    public static boolean trainColonists(ServerPlayer p, UUID town) {
+        TribeUpgrades.State s = of(p.server, town);
+        int cost = s.nextColonistDna();
+        if (cost < 0) return refuse(p, TribeUpgrades.Refusal.TOP, cost);
+        if (!pay(p, cost)) return refuse(p, TribeUpgrades.Refusal.NO_DNA, cost);
+        TribeUpgrades.State after = s.trainColonists();
+        get(p.server).put(town, after);
+        for (CreatureEntity c : dev.primordia.neoforge.voyage.Outposts.loadedColonists(p.server, town)) applyColonist(c, after);
+        Notify.event(p, "voyage", "voyage.colony.trained", after.colonistTier(), TribeUpgrades.COLONIST_TRAINING_DNA.length, Math.round(after.colonistBonus() * 100),
+                Notify.text(after.colonistTier() >= TribeUpgrades.COLONISTS_HOLD ? "voyage.colony.trained.hold" : "voyage.colony.trained.fight"));
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.4f);
+        return true;
+    }
+
     /** The chief buys the next mastery rank for {@code role}. Returns false (with a message) if they can't. */
     public static boolean master(ServerPlayer p, String role) {
         Optional<Tribe> t = Tribes.ledBy(p);
@@ -138,10 +156,23 @@ public final class TribeUpgradeData extends SavedData {
     /** Kin get their share of their body's health and attack (75%, more with training) whenever they load. */
     static void onJoin(EntityJoinLevelEvent e) {
         if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
+        Optional<UUID> town = dev.primordia.neoforge.voyage.Outposts.townOfColonist(c);
+        if (town.isPresent()) {
+            applyColonist(c, of(c.getServer(), town.get()));
+            return;
+        }
         Optional<Tribe> t = TribeRoles.tribeOf(c);
         if (t.isEmpty()) return;
         boolean kin = t.get().find(c.getUUID()).map(TribeMember::kin).orElse(false);
         if (kin) applyKin(c, of(c.getServer(), t.get().id()));
+    }
+
+    /** A colonist's training: health and attack over its body's own, and the marks kin wear for theirs. With {@link TribeUpgrades.State#NONE} it is taken off. */
+    public static void applyColonist(CreatureEntity c, TribeUpgrades.State s) {
+        modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, s.colonistBonus());
+        modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, s.colonistBonus());
+        c.setTraining(s.colonistTier());
+        if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
     }
 
     public static void applyKin(CreatureEntity c, TribeUpgrades.State s) {
@@ -177,6 +208,15 @@ public final class TribeUpgradeData extends SavedData {
         return Optional.of(part);
     }
 
+    public TribeUpgrades.State forTestsState(UUID tribe) {
+        return states.getOrDefault(tribe, TribeUpgrades.State.NONE);
+    }
+
+    public void forTestsForget(UUID tribe) {
+        states.remove(tribe);
+        setDirty();
+    }
+
     // ---- saving ----------------------------------------------------------------------------------------------
 
     @Override
@@ -189,6 +229,7 @@ public final class TribeUpgradeData extends SavedData {
             CompoundTag m = new CompoundTag();
             s.mastery().forEach(m::putInt);
             c.put("Mastery", m);
+            c.putInt("ColonistTier", s.colonistTier());
             list.add(c);
         });
         tag.put("Tribes", list);
@@ -203,7 +244,7 @@ public final class TribeUpgradeData extends SavedData {
             CompoundTag m = c.getCompound("Mastery");
             Map<String, Integer> mastery = new HashMap<>();
             for (String k : m.getAllKeys()) mastery.put(k, m.getInt(k));
-            d.states.put(c.getUUID("Tribe"), new TribeUpgrades.State(c.getInt("KinTier"), mastery));
+            d.states.put(c.getUUID("Tribe"), new TribeUpgrades.State(c.getInt("KinTier"), mastery, c.getInt("ColonistTier")));
         }
         return d;
     }

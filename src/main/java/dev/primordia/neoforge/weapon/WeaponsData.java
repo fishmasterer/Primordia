@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Enchant;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
@@ -31,7 +32,8 @@ public final class WeaponsData extends WorldStore<Armoury> {
             WorldCodecs.field(WorldCodecs.byId(Quality::byId, Quality::id, "quality"), "Quality", Quality.PLAIN).forGetter(Weapon::quality),
             WorldCodecs.field(Codec.STRING, "From", "").forGetter(Weapon::from),
             WorldCodecs.flag("Won").forGetter(Weapon::won),
-            WorldCodecs.optional(WorldCodecs.UUID, "Wearer").forGetter(Weapon::wearer)
+            WorldCodecs.optional(WorldCodecs.UUID, "Wearer").forGetter(Weapon::wearer),
+            WorldCodecs.unless(WorldCodecs.map(WorldCodecs.byId(Enchant::byId, Enchant::id, "weapon enchantment"), Codec.INT, WeaponsData::backUp), "Enchants", Map.of()).forGetter(Weapon::enchants)
     ).apply(i, Weapon::new));
 
     public static final Codec<WeaponBook> BOOK = RecordCodecBuilder.create(i -> i.group(

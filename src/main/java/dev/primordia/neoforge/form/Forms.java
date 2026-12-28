@@ -330,24 +330,39 @@ public final class Forms {
         if (inst != null) inst.addOrUpdateTransientModifier(new AttributeModifier(id(name), amount, op));
     }
 
-    /** Body attack and defence, counted against the weapon held and armour worn (see CombatRules.bodyBonusWithGear). */
+    /** Whether a player strikes with a creature's body, so that what they hold only adds to it: not before they have one, nor as a Spawnling. */
+    public static boolean strikesWithBody(ServerPlayer p) { return genome(p).isPresent() && !dev.primordia.neoforge.stage.Stages.isSpawnling(p); }
+
+    /** What the thing in hand adds to a plain attribute. */
+    private static double held(ServerPlayer p, Holder<Attribute> attr) {
+        double[] sum = {0};
+        p.getMainHandItem().forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (a, m) -> {
+            if (a.is(attr) && m.operation() == AttributeModifier.Operation.ADD_VALUE) sum[0] += m.amount();
+        });
+        return sum[0];
+    }
+
+    /** What the thing in hand would add to a bare hand's blow, but for what depends on whom it strikes. */
+    public static double heldAttack(ServerPlayer p) { return held(p, Attributes.ATTACK_DAMAGE); }
+
+    /**
+     * The body's attack and pace in place of the held thing's ({@link CombatRules#held}), and its defence counted against the armour worn
+     * ({@link CombatRules#bodyBonusWithGear}).
+     */
     static void applyGear(ServerPlayer p, Stats s) {
-        modifier(p, Attributes.ATTACK_SPEED, "claws", BodySkills.unarmed(p) ? SkillRules.blows(BodySkills.value(p, Skill.CLAWS)) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        double weapon = gearBonus(p, Attributes.ATTACK_DAMAGE, "attack");
+        modifier(p, Attributes.ATTACK_SPEED, "claws", SkillRules.blows(BodySkills.value(p, Skill.CLAWS)), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        // What it does to the damage is in WeaponBlows: the attribute is what the body's other moves go by too.
+        var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p).map(dev.primordia.core.weapon.Weapon::stats).orElse(null);
+        double held = heldAttack(p);
         double armour = gearBonus(p, Attributes.ARMOR, "armor");
-        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.bodyBonusWithGear(CombatRules.playerBodyAttack(s.attack() - 1), weapon, CombatRules.WEAPON_OVERLAP),
+        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.playerBodyAttack(s.attack() - 1) + CombatRules.held(held, worn != null) - held,
                 AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ARMOR, "armor", CombatRules.bodyBonusWithGear(s.defence(), armour, CombatRules.ARMOUR_OVERLAP),
                 AttributeModifier.Operation.ADD_VALUE);
-        // What it does to the damage is in WeaponBlows: the attribute is what the body's other moves go by too.
-        var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p).map(dev.primordia.core.weapon.Weapon::stats).orElse(null);
-        if (worn == null) {
-            remove(p, "weapon_rate");
-            remove(p, "weapon_reach");
-            return;
-        }
-        modifier(p, Attributes.ATTACK_SPEED, "weapon_rate", worn.rate() - p.getAttributeBaseValue(Attributes.ATTACK_SPEED), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "weapon_reach", worn.reach(), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ATTACK_SPEED, "weapon_rate", (worn == null ? 0 : worn.rate() - p.getAttributeBaseValue(Attributes.ATTACK_SPEED)) - held(p, Attributes.ATTACK_SPEED),
+                AttributeModifier.Operation.ADD_VALUE);
+        if (worn == null) remove(p, "weapon_reach");
+        else modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "weapon_reach", worn.reach(), AttributeModifier.Operation.ADD_VALUE);
     }
 
     /** What gear adds to an attribute: its value without the base and without the body's own modifier. */
@@ -362,7 +377,10 @@ public final class Forms {
     private static void equipmentChanged(net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return;
         // The event fires before vanilla swaps the item's own modifiers, so re-weigh once that has happened.
-        p.server.execute(() -> genome(p).ifPresent(g -> applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats())));
+        p.server.execute(() -> genome(p).ifPresent(g -> {
+            applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats());
+            dev.primordia.neoforge.weapon.HeldThings.changed(p);
+        }));
     }
 
     private static void remove(ServerPlayer p, String name) {
@@ -638,21 +656,32 @@ public final class Forms {
         sync(p);
     }
 
+    /** Whether nobody can get this downed player up again: no teammate on their feet, and no companion over them. */
+    public static boolean pastHelp(ServerPlayer p) { return isDowned(p) && !helpNearby(p) && !recovering(p); }
+
+    /** Out of a fight that kills nobody: whoever was downed there stands up. */
+    public static void standUp(ServerPlayer p) {
+        if (isDowned(p)) getUp(p, CompanionRules.REVIVE_HEALTH);
+    }
+
     /** A downed player held the give up key: they die now instead of waiting for the clock. */
     public static void giveUp(ServerPlayer p) {
         if (isDowned(p) && p.isAlive()) dieDowned(p);
     }
 
     private static void death(LivingDeathEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p) || isDowned(p)) return;
-        if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (e.getEntity() instanceof ServerPlayer p && goesDown(p, e.getSource())) e.setCanceled(true);
+    }
+
+    /** What would kill this player only downs them, if anyone can still get them up. False if it kills them. */
+    public static boolean goesDown(ServerPlayer p, net.minecraft.world.damagesource.DamageSource source) {
+        if (!isEvolved(p) || isDowned(p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Going down needs someone who can get you up. The last one standing dies, and the downed ones with them (see fell).
         // By a Nest they go down with the others instead, since the Nest gets them back up to help.
         boolean team = helpNearby(p) || !downedTeammates(p).isEmpty() && atNest(p);
         // Alone: a Loyal pack creature close by may stand over you instead (once per in-game day).
         var guardian = team ? java.util.Optional.<CreatureEntity>empty() : dev.primordia.neoforge.entity.BondFights.standOver(p);
-        if (!team && guardian.isEmpty()) return;
-        e.setCanceled(true);
+        if (!team && guardian.isEmpty()) return false;
         p.setHealth(1);
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
         guardian.ifPresent(c -> c.standOver(p));
@@ -660,12 +689,13 @@ public final class Forms {
         downed.get().put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
         dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
-        if (!team) return;
+        if (!team) return true;
         for (ServerPlayer o : p.serverLevel().players()) {
             if (o != p && dev.primordia.neoforge.team.Teams.allied(p, o)) o.sendSystemMessage(Component.literal(p.getName().getString()
                     + (dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p) ? " is down! Swim up to them within " : " is down! Feed them within ")
                     + ticks / 20 + " seconds to revive them.").withStyle(ChatFormatting.RED));
         }
+        return true;
     }
 
     /** Right-click a downed teammate with food they can eat to revive them. */

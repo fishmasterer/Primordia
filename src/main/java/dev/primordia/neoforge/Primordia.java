@@ -315,6 +315,8 @@ public final class Primordia {
         Motes.TYPES.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
+        dev.primordia.neoforge.arena.ArenaGuard.register();
+        dev.primordia.neoforge.arena.Arenas.handledBy(land -> new dev.primordia.neoforge.arena.ArenaThings());
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
@@ -389,6 +391,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.vehicle.Vehicles.register(modBus);
         dev.primordia.neoforge.civ.war.GuardPosts.register(modBus);
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
+        dev.primordia.neoforge.civ.war.HeldTowns.register();
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.war.Armies.register();
@@ -621,6 +624,12 @@ public final class Primordia {
                 dev.primordia.neoforge.network.JournalMarkPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TrackSpeciesPayload.TYPE, dev.primordia.neoforge.network.TrackSpeciesPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TrackSpeciesPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.GatheringPayload.TYPE, dev.primordia.neoforge.network.GatheringPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.GateClient.receive(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.GatheringAnswerPayload.TYPE, dev.primordia.neoforge.network.GatheringAnswerPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.GatheringAnswerPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.LeaveArenaPayload.TYPE, dev.primordia.neoforge.network.LeaveArenaPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.LeaveArenaPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncCrownPayload.TYPE, dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveCrown(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CrownAskPayload.TYPE, dev.primordia.neoforge.network.CrownAskPayload.STREAM_CODEC,

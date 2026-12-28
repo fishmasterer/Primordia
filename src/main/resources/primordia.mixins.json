@@ -6,6 +6,7 @@
   "mixins": [
     "ChunkHolderMixin",
     "FieldTrackingMixin",
+    "OutputSignalMixin",
     "PlanetRainMixin",
     "PlanetSeaMixin",
     "PlayerMixin",

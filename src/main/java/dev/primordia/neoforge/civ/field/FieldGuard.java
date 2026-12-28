@@ -18,6 +18,7 @@ import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -81,11 +82,11 @@ public final class FieldGuard {
             Fields.gone(p);
         });
         game.addListener((PlayerEvent.LoadFromFile e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && FieldLevel.is(RuntimePlanets.savedDimension(p, e.getPlayerDirectory()))) stranded.get().add(p.getUUID());
+            if (e.getEntity() instanceof ServerPlayer p && savedApart(RuntimePlanets.savedDimension(p, e.getPlayerDirectory()))) stranded.get().add(p.getUUID());
         });
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
-            if (stranded.get().remove(p.getUUID()) || p.level() instanceof FieldLevel) FieldTrip.back(p);
+            if (stranded.get().remove(p.getUUID()) || FieldTrip.apart(p.level().dimension().location())) FieldTrip.back(p);
             else FieldTrip.forget(p);
         });
         // The only way in is a battle. Any way out is leaving it.
@@ -145,6 +146,11 @@ public final class FieldGuard {
         });
     }
 
+    private static boolean savedApart(String dimension) {
+        ResourceLocation id = ResourceLocation.tryParse(dimension);
+        return id != null && FieldTrip.apart(id);
+    }
+
     /** Whether a level is a battle world, on either side. */
     private static boolean on(net.minecraft.world.level.Level level) {
         return FieldLevel.is(level.dimension());
@@ -165,7 +171,7 @@ public final class FieldGuard {
     }
 
     /** Back into their pack, or if it is full, on the ground where they came from. */
-    static void giveBack(ServerPlayer p, ItemStack stack) {
+    public static void giveBack(ServerPlayer p, ItemStack stack) {
         p.getInventory().add(stack);
         if (stack.isEmpty()) return;
         FieldTrip trip = FieldTrip.of(p).orElse(null);
@@ -178,7 +184,7 @@ public final class FieldGuard {
     }
 
     /** Something was dropped by other means than throwing it away. Nothing may lie here, so whoever dropped it, or the nearest player, has it. */
-    private static void dropped(FieldLevel field, ItemEntity item) {
+    public static void dropped(ServerLevel field, ItemEntity item) {
         if (item.getItem().isEmpty()) return;
         ServerPlayer to = item.getOwner() instanceof ServerPlayer owner && owner.level() == field ? owner : null;
         if (to == null) for (ServerPlayer p : field.players())

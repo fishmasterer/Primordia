@@ -34,6 +34,7 @@ import dev.primordia.core.weapon.WeaponStats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import dev.primordia.core.weapon.Enchant;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -65,6 +66,7 @@ public final class WeaponTests {
         spoils();
         orders();
         limits();
+        enchants();
         looks();
         System.out.println("Weapon tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -100,7 +102,7 @@ public final class WeaponTests {
         near(WeaponStats.of(new Design(Piece.MAUL_FIST, Piece.PLATE_FIST, Piece.STOUT_BONE, Piece.NO_SPUR), Quality.PLAIN), 1.734, 0, 9.7, .36);
         WeaponStats tide = WeaponStats.of(TIDE, Quality.PLAIN);
         heldBetweenPlayers();
-        check(tide.blow(0) > 1 && tide.blow(0) < 1.3, "a weak body stays weak: " + tide.blow(0));
+        check(tide.blow(0) > 3 && tide.blow(0) < 3.9, "a weak body stays weak: " + tide.blow(0));
     }
 
     /** Another player never meets more than a tier II weapon: not in a blow, a second, reach or how soon the wearer dodges. */
@@ -463,6 +465,24 @@ public final class WeaponTests {
         check(full.canMake(Design.FIRST, 2) == Bar.FULL, "no room to make one");
         WeaponBook after = full.won(new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "", true, Optional.empty()), 2, new Random(1)).book();
         check(after.weapons().equals(full.weapons()) && !after.points().isEmpty(), "a prize with no room teaches instead, and nothing owned goes");
+    }
+
+    /** Books on a weapon: two at most, one of them for damage, never past their ceiling. */
+    private static void enchants() {
+        Weapon claw = new Weapon(new UUID(0, 1), Design.FIRST, Quality.PLAIN, "me", false, Optional.empty()), sharp = claw.with(Enchant.SHARPNESS, 5);
+        check(claw.enchants().isEmpty() && sharp.enchants().equals(java.util.Map.of(Enchant.SHARPNESS, 3)), "a high book counts as the most allowed");
+        check(Enchant.SHARPNESS.bar(claw, 1) == Enchant.Bar.NONE && Enchant.POWER.bar(claw, 1) == Enchant.Bar.FAMILY, "only what fits");
+        check(Enchant.SHARPNESS.bar(sharp, 5) == Enchant.Bar.HAS && Enchant.SMITE.bar(sharp, 3) == Enchant.Bar.DAMAGE, "one kind of damage, and none twice");
+        Weapon full = sharp.with(Enchant.KNOCKBACK, 2);
+        check(full.enchants().size() == 2 && Enchant.FIRE_ASPECT.bar(full, 1) == Enchant.Bar.FULL, "two and no more");
+        WeaponBook worn = WeaponBook.EMPTY.with(full).wear(full.id(), new UUID(1, 1), false);
+        check(worn.weapon(full.id()).orElseThrow().enchants().equals(full.enchants()) && worn.takeOff(new UUID(1, 1)).weapon(full.id()).orElseThrow().enchants().equals(full.enchants()), "they stay when it is put on and taken off");
+        java.util.Map<Enchant, Integer> all = new java.util.EnumMap<>(Enchant.class);
+        for (Enchant e : Enchant.values()) all.put(e, 99);
+        all.put(Enchant.KNOCKBACK, -1);
+        var clean = new Weapon(new UUID(0, 2), Design.FIRST, Quality.PLAIN, "", false, Optional.empty(), all).enchants();
+        check(clean.equals(java.util.Map.of(Enchant.SHARPNESS, 3, Enchant.FIRE_ASPECT, 1)), "a damaged save is put right: " + clean);
+        for (Enchant e : Enchant.values()) check(Enchant.byId(e.id()).orElseThrow() == e && e.damage(99) < .151 && e.cost(99) == Enchant.LEVELS * e.most, e + " has a low ceiling");
     }
 
     /** Every piece can be drawn on an arm, and the picture knows which box is which piece's (the Shape view points at them). */

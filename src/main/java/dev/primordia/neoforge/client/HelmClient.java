@@ -115,6 +115,7 @@ public final class HelmClient {
         e.register(LOOK);
         GiveUpClient.GIVE_UP.setKeyConflictContext(DOWNED);
         e.register(GiveUpClient.GIVE_UP);
+        e.register(GateClient.LEAVE);
     }
 
     @SubscribeEvent

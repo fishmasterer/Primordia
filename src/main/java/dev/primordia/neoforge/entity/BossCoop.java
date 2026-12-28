@@ -21,7 +21,15 @@ public final class BossCoop {
     /** By id, so someone who died and came back is still one player. */
     private final Set<UUID> strikers = new HashSet<>();
 
+    /** How tough an apex in its arena is for the whole of its group from the start, by what it is for one; 0 for one that goes by who strikes it. */
+    private double fixed;
+
     BossCoop(CreatureEntity boss) { this.boss = boss; }
+
+    void fixed(double times) {
+        fixed = times;
+        fit();
+    }
 
     void struck(Player p) {
         if (strikers.add(p.getUUID())) fit();
@@ -48,7 +56,7 @@ public final class BossCoop {
     private void fit() {
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
         if (health == null) return;
-        double add = BossPhases.toughness(strikers.size());
+        double add = fixed > 0 ? fixed - 1 : BossPhases.toughness(strikers.size());
         var old = health.getModifier(ID);
         if ((old == null ? 0 : old.amount()) == add) return;
         double before = boss.getMaxHealth();

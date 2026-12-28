@@ -76,9 +76,19 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
         this(dna, unlockedParts, Set.of());
     }
 
-    /** The complexity cap: the Creature stage's levels and growth steps, raised by the Tribe and Civilization wins. */
+    /** The complexity cap: the Creature stage's levels and growth steps, raised by the Tribe, Civilization and Space wins. */
     public int complexityCap() {
         return dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna, growth);
+    }
+
+    /** The room a Creature has for parts, from its own DNA alone: nothing from tribes, towns or planets (the arenas count this). */
+    public int creatureCap() {
+        return dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna);
+    }
+
+    /** The evolution level to show, 1 to 8. {@link #level} is the Creature stage's own, which the rules go by. */
+    public int shownLevel() {
+        return dev.primordia.core.progress.BodyGrowth.Ladder.of(growth).level(lifetimeDna);
     }
 
     /** With one more growth key; the same data if it was already there. */

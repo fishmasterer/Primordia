@@ -99,6 +99,7 @@ public final class CivTests {
                 case "claws" -> claws(p);
                 case "colosseum" -> colosseum(p);
                 case "diamond" -> diamond(p);
+                case "body_blow" -> bodyBlow(p);
                 case "tails" -> tails(p);
                 case "jaws" -> jaws(p);
                 case "shooters" -> shooters(p);
@@ -575,6 +576,18 @@ public final class CivTests {
         give(p, net.minecraft.world.item.Items.DIAMOND, 8);
         won(p, dev.primordia.core.weapon.Piece.Family.CLAW, dev.primordia.core.weapon.CarvingRules.TOWN_TIER);
         return ready(p, t) + ". One of your three won weapons is of diamond";
+    }
+
+    private static String bodyBlow(ServerPlayer p) {
+        String ready = claws(p);
+        give(p, net.minecraft.world.item.Items.ANVIL, 1);
+        give(p, net.minecraft.world.item.Items.IRON_SWORD, 1);
+        give(p, net.minecraft.world.item.Items.DIAMOND_SWORD, 1);
+        var all = p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        for (var e : java.util.List.of(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, net.minecraft.world.item.enchantment.Enchantments.SMITE))
+            p.getInventory().placeItemBackInInventory(net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(all.getOrThrow(e), 3)));
+        p.giveExperienceLevels(30);
+        return ready;
     }
 
     private static String claws(ServerPlayer p) {

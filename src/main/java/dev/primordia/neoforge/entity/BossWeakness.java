@@ -62,6 +62,9 @@ public final class BossWeakness {
 
     static boolean isShot(DamageSource s) { return s.is(DamageTypeTags.IS_PROJECTILE) || s instanceof Ranged; }
 
+    /** An arrow, or whatever else Minecraft shoots or throws: neither a body's own shot nor a ship's weapon. */
+    static boolean isArrow(DamageSource s) { return s.is(DamageTypeTags.IS_PROJECTILE) && !(s instanceof Ranged) && !(s.getDirectEntity() instanceof SpitGlob); }
+
     /** How a hit on this side of it lands. */
     HitKind hit(MoveRules.Zone zone) {
         if (boss.rush().airborne() && !boss.isOpen()) return HitKind.PLAIN; // from below every side is the same
@@ -77,7 +80,7 @@ public final class BossWeakness {
         if (shrouded()) return 0;
         // One of our own shots was already cut to its share as it landed (shotShare); only an opening adds to that.
         if (source.getDirectEntity() instanceof SpitGlob) return hit == HitKind.OPEN ? hit.multiplier : 1;
-        return BossHide.shot(body(), hit, boss.isGliding());
+        return isArrow(source) ? BossHide.arrow(body(), hit, boss.isGliding()) : BossHide.shot(body(), hit, boss.isGliding());
     }
 
     /** The share of a shot from {@code from} that gets through, with all it carries. */
@@ -95,7 +98,7 @@ public final class BossWeakness {
         if (boss.level() instanceof ServerLevel level) HitSides.clang(level, boss);
     }
 
-    double stagger(double damage, HitKind hit, DamageSource source) { return BossHide.stagger(damage, hit, isShot(source)); }
+    double stagger(double damage, HitKind hit, DamageSource source) { return isArrow(source) ? 0 : BossHide.stagger(damage, hit, isShot(source)); }
 
     /** A hit landed: a light one falls out of the air. */
     void struck() {

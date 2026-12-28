@@ -640,13 +640,79 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     @Override
-    public boolean isPushable() { return aboard == null && super.isPushable(); }
+    public boolean isPushable() { return aboard == null && !away && !presence() && super.isPushable(); }
 
     @Override
-    public boolean canBeLeashed() { return aboard == null && super.canBeLeashed(); }
+    public boolean canBeLeashed() { return aboard == null && !arenaCopy() && !presence() && super.canBeLeashed(); }
 
     @Override
-    public boolean startRiding(net.minecraft.world.entity.Entity on, boolean force) { return aboard == null && super.startRiding(on, force); }
+    public boolean startRiding(net.minecraft.world.entity.Entity on, boolean force) { return aboard == null && !presence() && super.startRiding(on, force); }
+
+    /** In an apex's arena a copy fights for a companion, which waits unseen at the lair itself ({@link dev.primordia.neoforge.arena.ArenaPacks}). Known on the server only, and never saved. */
+    private boolean away;
+
+    /** Whether this is a companion's copy, there for a fight in an arena. */
+    public boolean arenaCopy() { return standsFor != null && dev.primordia.neoforge.arena.ArenaLevel.is(level()); }
+
+    /** Whether another stands in for this one. Then nobody sees, hurts or moves it, and it does nothing. */
+    public boolean away() { return away; }
+
+    public void setAway(boolean on) {
+        if (away == on) return;
+        away = on;
+        if (on) {
+            setTarget(null);
+            getNavigation().stop();
+            setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        }
+        // Whoever watches it now is told that it is gone, or back.
+        if (level() instanceof ServerLevel level && level.getEntity(getId()) == this) {
+            level.getChunkSource().removeEntity(this);
+            level.getChunkSource().addEntity(this);
+        }
+    }
+
+    /** The challenge this is the apex of, in the arena world. Known on the server only. */
+    @Nullable private dev.primordia.neoforge.arena.Arena arena;
+
+    @Nullable
+    public dev.primordia.neoforge.arena.Arena arena() { return arena; }
+
+    /** Makes this the apex of a challenge, as tough as its group asks. */
+    public void setArena(dev.primordia.neoforge.arena.Arena arena, double health) {
+        this.arena = arena;
+        coop.fixed(health);
+    }
+
+    /**
+     * An apex at its lair in the overworld is a presence: it can be found and walked up to, but it harms nobody and nothing harms,
+     * moves or calms it. It is met in its arena (docs/crowns.md). Known on the server only.
+     */
+    public boolean presence() {
+        return isApex() && !isTame() && level().dimension() == net.minecraft.world.level.Level.OVERWORLD && bossUnstick.lair() != null && land() != null;
+    }
+
+    @Nullable private dev.primordia.neoforge.progress.ApexDesigns.Lair land;
+    @Nullable private dev.primordia.core.genome.Genome landOf;
+
+    /** The land an apex belongs to; null for the Nether's, a planet's, and any other creature. */
+    @Nullable
+    public dev.primordia.neoforge.progress.ApexDesigns.Lair land() {
+        if (landOf != genome) {
+            landOf = genome;
+            land = genome == null ? null : dev.primordia.neoforge.progress.ApexDesigns.Lair.home(genome);
+        }
+        return land;
+    }
+
+    @Override
+    public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) { return !presence() && super.canBeAffected(effect); }
+
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer p) { return !away && super.broadcastToPlayer(p); }
+
+    @Override
+    public boolean canBeSeenAsEnemy() { return !away && !presence() && super.canBeSeenAsEnemy(); }
 
     /** Walks a generated planet's round (see voyage.PlanetGiants): there while somebody is near, and never saved. Known on the server only. */
     private boolean roams;
@@ -656,7 +722,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && aboard == null && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && standsFor == null && aboard == null && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override
@@ -704,6 +770,10 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         if (isKnockedOut()) comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
+        if (arena != null) {
+            dev.primordia.neoforge.arena.Challenges.befriended(arena);
+            return;
+        }
         if (isApex()) {
             // An apex can't be led, but a calmed one accepts you and its species with it. Once only per player.
             if (guarding.contains(player.getUUID())) return;
@@ -1010,7 +1080,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
-        if (roams || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
+        if (roams || presence() || arena != null && (arena.befriending() || !arena.apexSees()) || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
         if (groupOwner != null) return false; // a tribe's or city's own fight when their people do, not as wild hunters
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
@@ -1022,6 +1092,7 @@ public class CreatureEntity extends TamableAnimal {
             return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
+            if (arena != null) range = ARENA_RANGE; // they came to fight it
             // A planet's apex lets anyone near who has surveyed all its species, so they can show it their light.
             if (dev.primordia.neoforge.voyage.PlanetLife.isApex(this)) range = dev.primordia.neoforge.voyage.PlanetLife.mayCalm(p, this) ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
@@ -1038,6 +1109,9 @@ public class CreatureEntity extends TamableAnimal {
         range *= dev.primordia.neoforge.worldgen.PlanetWeathers.sight(level(), getX(), getZ()); // fog: it comes twice as near before it is seen, and sees half as far
         return range > 0 && distanceTo(p) < range;
     }
+
+    /** How far an apex sees in its arena: all of it. */
+    private static final double ARENA_RANGE = 96;
 
     /** How near a meat-eater lets a player come by night. */
     private static double nightRange(ServerPlayer p, dev.primordia.core.social.Reputation.Band band) {
@@ -1354,7 +1428,8 @@ public class CreatureEntity extends TamableAnimal {
                 groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT && getServer() != null
                         && dev.primordia.neoforge.tribe.TribeSavedData.get(getServer()).get(o.id()).isPresent()).isPresent());
         if (b.ordinal() != entityData.get(BELONGS)) entityData.set(BELONGS, (byte) b.ordinal());
-        if (b == dev.primordia.core.tribe.Belonging.NONE) setDress(0); // it left its clothes with its tribe
+        // It left its clothes with its tribe. A lord and a ruler belong to a city, not a tribe, and keep theirs.
+        if (b == dev.primordia.core.tribe.Belonging.NONE && dress() != 0 && !dev.primordia.core.look.Dress.unpack(dress(), 0).noble()) setDress(0);
     }
 
     /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
@@ -1864,7 +1939,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public void tick() {
-        if (crowd != null && crowd.rests()) return;
+        if (away || crowd != null && crowd.rests()) return;
         super.tick();
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
@@ -1931,16 +2006,29 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void apexBarTick() {
+        // One at its lair has a bar only while a fight goes on in its arena, for those who wait outside.
+        dev.primordia.neoforge.arena.Arena watched = null;
+        boolean presence = presence();
+        if (presence) {
+            if (getHealth() < getMaxHealth()) setHealth(getMaxHealth());
+            if (getTarget() != null) setTarget(null);
+            watched = dev.primordia.neoforge.arena.Challenges.watched(getUUID());
+            if (watched == null || watched.apex() == null) {
+                clearApexBar();
+                return;
+            }
+        }
         if (apexBar == null) {
             apexBar = new net.minecraft.server.level.ServerBossEvent(getName(), net.minecraft.world.BossEvent.BossBarColor.RED,
                     net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
         }
-        apexBar.setProgress(getHealth() / getMaxHealth());
-        double r = dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE;
+        CreatureEntity shown = presence ? watched.apex() : this;
+        apexBar.setProgress(net.minecraft.util.Mth.clamp(shown.getHealth() / shown.getMaxHealth(), 0, 1));
+        double r = arena != null ? ARENA_RANGE : dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE;
         for (ServerPlayer p : java.util.List.copyOf(apexBar.getPlayers())) {
             if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) apexBar.removePlayer(p);
         }
-        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r && !guards(p))) apexBar.addPlayer(p);
+        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r && (presence || !guards(p)))) apexBar.addPlayer(p);
     }
 
     private int chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS, chargeLeft;
@@ -2173,7 +2261,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Drains the bar when nobody has hit it for a while, and shows it to players close by. */
     private void staggerTick() {
-        if (!staggers() || !isAlive()) { clearStaggerBar(); stagger = 0; return; }
+        if (!staggers() || !isAlive() || presence()) { clearStaggerBar(); stagger = 0; return; }
         double cap = staggerCapacity();
         stagger = dev.primordia.core.companion.StaggerRules.decay(stagger, cap, level().getGameTime() - lastStaggerHit);
         if (!dev.primordia.neoforge.util.Ticks.every(this, 5)) return;
@@ -2648,7 +2736,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
-        if (!level().isClientSide && runs()) return false;
+        if (!level().isClientSide && (runs() || presence())) return false;
         // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (target instanceof CreatureEntity out && out.isKnockedOut()) return false;
@@ -2720,7 +2808,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
     protected boolean canBeImpressed() {
-        return !isGiant(); // a giant has no interest in your songs
+        return !isGiant() && !presence() && (arena == null || arena.befriending()); // a giant has no interest in your songs
     }
 
     /** Spawner-made wild creatures follow the spawner's despawn rules; everything else keeps the vanilla ones. */
@@ -3095,6 +3183,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         brain.kit().gone();
+        if (arenaCopy() && (isDowned() || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))) {
+            dev.primordia.neoforge.arena.ArenaPacks.fell(this); // the one it stands in for lives
+            return;
+        }
         if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.hero.Heroes.of(this).isPresent() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
@@ -3136,7 +3228,8 @@ public class CreatureEntity extends TamableAnimal {
      */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        if (aboard != null) return true;
+        if (aboard != null || away) return true;
+        if (presence() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.isCreativePlayer()) return true;
         if (livesInWater() && source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR)) return true; // a warm vent is their hearth
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
@@ -3180,7 +3273,9 @@ public class CreatureEntity extends TamableAnimal {
         // No opening bonus for a player's shot or a Space weapon's bolt from far off, nor after the first of a burst.
         if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt && (source instanceof Stuns.Weapon || bolt.rapid())
                 && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
-        double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
+        boolean arrowAtChief = !level().isClientSide && champion.on() && BossWeakness.isArrow(source);
+        double takes = arrowAtChief ? dev.primordia.core.companion.BossHide.arrow(null, hit == null ? dev.primordia.core.companion.MoveRules.HitKind.PLAIN : hit, false)
+                : hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
             weakness.bounce(source);
             return false;
@@ -3206,7 +3301,7 @@ public class CreatureEntity extends TamableAnimal {
             combat.hurt(amount);
             brain.kit().hurt(source, amount);
         }
-        if (hurt && hit != null && isAlive()) {
+        if (hurt && hit != null && isAlive() && !arrowAtChief) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
                     * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less
             if (toughHide) weakness.struck();
@@ -3256,7 +3351,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this companion goes with its owner: tame, following or hunting (not staying or living at a Nest), and not on a job or a group's. */
     public boolean travelsWithOwner() {
-        return isTame() && groupOwner == null && order != Order.STAY && order.inPack() && work.job() == dev.primordia.core.work.Job.NONE;
+        return !away && isTame() && groupOwner == null && order != Order.STAY && order.inPack() && work.job() == dev.primordia.core.work.Job.NONE;
     }
 
     /** How far from where its owner died a companion still hears them come back. */
@@ -3290,11 +3385,17 @@ public class CreatureEntity extends TamableAnimal {
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
 
-    /** No creature follows its owner onto a battlefield: only what a battle brings there itself is on it. */
+    /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && level instanceof dev.primordia.neoforge.civ.field.FieldLevel) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
+    }
+
+    /** A copy of a companion never leaves its arena, by any way, or there would be two of it. */
+    @Override
+    public net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition to) {
+        return arenaCopy() && to.newLevel() != level() ? null : super.changeDimension(to);
     }
 
     /** Moves to solid ground near a point, in any world, as it is: a downed creature stays downed. */
@@ -3351,12 +3452,25 @@ public class CreatureEntity extends TamableAnimal {
      * faints and recovers at the Nest, anything else (or with permanent death on) dies for real.
      */
     private void downedUnrescued() {
+        if (arenaCopy()) {
+            dev.primordia.neoforge.arena.ArenaPacks.fell(this);
+            return;
+        }
         if (dev.primordia.neoforge.nest.Fainting.faints(this) && !dev.primordia.neoforge.civ.hero.Heroes.dies(this)) {
             dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
         entityData.set(DOWNED, false);
         hurt(damageSources().genericKill(), Float.MAX_VALUE);
+    }
+
+    /** Home from an apex's arena, where another stood in for it: as much of its health as that one had left, and the bond they made there. */
+    public void backFromArena(float health, long[] bondThen) {
+        setHealth(Math.max(1, health * getMaxHealth()));
+        long[] times = bond.saveTimes();
+        for (int i = 0; i < times.length; i++) if (i != 5 && i != 6) times[i] = bondThen[i]; // all but where it last walked: what is done once a day stays done
+        bond.load(times, bond.wantId(), bond.favourite());
+        applyBond();
     }
 
     /** Whether the boss fight near it gets it up again by itself: only where it would otherwise die for good. */
@@ -3784,6 +3898,31 @@ public class CreatureEntity extends TamableAnimal {
         return InteractionResult.sidedSuccess(client);
     }
 
+    /**
+     * What its owner's hand does to a companion's copy in an arena, instead of {@link #mobInteract}: food gets it up or heals it,
+     * and an empty hand strokes it or opens its pouch. Anything it would give for good (its bags, what it moults, an egg) stays
+     * with the one it stands in for.
+     */
+    public void tendCopy(ServerPlayer player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        FoodProperties food = stack.get(DataComponents.FOOD);
+        if (food != null && diet().accepts(isMeat(stack)) && !dev.primordia.neoforge.form.Shaken.stops(player)) {
+            if (isDowned() ? !canBeRevivedBy(player) : !isOwnedBy(player) || getHealth() >= getMaxHealth()) return;
+            if (isDowned()) revive(player);
+            else {
+                BossThreat.healed(player, this, food.nutrition());
+                heal(food.nutrition());
+                level().broadcastEntityEvent(this, (byte) 7);
+            }
+            stack.consume(1, player);
+            dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
+            playEat();
+        } else if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isOwnedBy(player) && !isDowned()) {
+            if (player.isShiftKeyDown()) Bonds.openPouch(this, player);
+            else Bonds.groom(this, player);
+        }
+    }
+
     /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
         if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) return; // a find's guard is won over at its find, never fed away
@@ -3842,7 +3981,7 @@ public class CreatureEntity extends TamableAnimal {
         java.util.Set<java.util.UUID> counted = new java.util.HashSet<>();
         for (ServerLevel level : player.server.getAllLevels()) {
             for (CreatureEntity c : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                    c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
+                    c -> c.isAlive() && !c.arenaCopy() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
                 counted.add(c.getUUID());
             }
         }

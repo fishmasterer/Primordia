@@ -105,7 +105,7 @@ Rival cities stand in civilizations of two or three under one ruler (`docs/civil
 
 Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. No city is built on one yet, but each saves the ground it has (`CityGround`). Ask `RivalCity.beyond` and `reach` how far a city goes, never `RivalCityLayout.footprint`.
 
-The ending of the Creature stage is the King of creatures: the apex of each of the twelve lands beaten or befriended (`docs/crowns.md`, `core/crown/Crown`, `neoforge/progress/Crowns`).
+The ending of the Creature stage is the King of creatures: the apex of each of the twelve lands beaten or befriended (`docs/crowns.md`, `core/crown/Crown`, `neoforge/progress/Crowns`). An Overworld apex can't be fought at its lair: right-clicking it opens the gate to its arena (`neoforge/arena/Gates`, `Challenges`).
 
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with the same 15 skills as their player, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
@@ -271,6 +271,10 @@ recap card at each stage change.
   commands (Focus, All in, Fall back) are the wheel's `FIGHT` group: they need a fight (`PackPlan.fighting`, sent to the
   client by `PackFightPayload`), not a whistle. All in turns places and falling back off; both end 5 s after the fight.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
+- DNA is for your kind in every stage. Levels 1 to 5 are the Creature stage's (`DnaRewards.level`, what every rule goes by). Later growth
+  is kept as keys on the player and raises the complexity cap (`core/progress/BodyGrowth`: 110, rivals won to 125, town levels to 140, five
+  kinds of planet to 155), shown as evolution levels 6 to 8 (`BodyGrowth.Ladder`, `EvolutionData.shownLevel`). `EvolutionData.creatureCap` is the
+  Creature's own room, for the arenas. In Space DNA trains colonists (`docs/colonies.md`).
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
   to change a format, append a step and add a case to `SaveGameTests`. Genomes keep their own `format` field.

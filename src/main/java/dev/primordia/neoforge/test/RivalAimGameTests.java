@@ -528,6 +528,25 @@ public final class RivalAimGameTests {
         }
         helper.succeed();
     }
+    /** The people of a town from before rulers took towns are told once that one can, and never in a world that knows. */
+    @GameTest(template = "floor", batch = "rival_aims_held_town_told")
+    public static void anOldTownIsToldThatItCanBeTaken(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p.getUUID(), 0);
+        try {
+            var before = dev.primordia.neoforge.util.Notices.waiting(p.server, p.getUUID()).size();
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsWarn(p.server, true);
+            helper.assertTrue(dev.primordia.neoforge.util.Notices.waiting(p.server, p.getUUID()).size() == before, "A world that knows says nothing");
+            dev.primordia.neoforge.civ.war.HeldTowns.forTestsWarn(p.server, false);
+            var told = dev.primordia.neoforge.util.Notices.waiting(p.server, p.getUUID());
+            helper.assertTrue(told.size() == before + 1 && told.get(before).getString().contains(t.name()), "An old one tells whoever lives in a town: " + told);
+            dev.primordia.neoforge.util.Notices.deliver(p);
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** A ruler's siege takes a town of players for real: nothing built is touched, and it comes back retaken, bought, at a peace or when the time is up. */
     @GameTest(template = "floor", batch = "rival_aims_held_town")
     public static void aRulerTakesATownAndItComesBack(GameTestHelper helper) {

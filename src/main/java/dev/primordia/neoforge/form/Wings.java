@@ -3,6 +3,7 @@ package dev.primordia.neoforge.form;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.WingRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.ServerScoped;
 import io.netty.buffer.ByteBuf;
@@ -17,7 +18,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -69,7 +69,7 @@ public final class Wings {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> { if (e.getEntity() instanceof ServerPlayer p) tick(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
             if (e.getTarget() instanceof ServerPlayer p && STATES.get().containsKey(p.getUUID()) && e.getEntity() instanceof ServerPlayer to)
-                PacketDistributor.sendToPlayer(to, new Shown(p.getId(), isGliding(p) ? OPEN : FOLD));
+                Net.send(to, new Shown(p.getId(), isGliding(p) ? OPEN : FOLD));
         });
     }
 
@@ -116,14 +116,14 @@ public final class Wings {
         s.rested = 0;
         s.last = p.position();
         s.moved = Vec3.ZERO;
-        PacketDistributor.sendToPlayersTrackingEntity(p, new Shown(p.getId(), what));
+        Net.watching(p, new Shown(p.getId(), what));
     }
 
     private static void fold(ServerPlayer p, State s) {
         if (!s.open) return;
         s.open = false;
         s.shut = p.level().getGameTime();
-        PacketDistributor.sendToPlayersTrackingEntity(p, new Shown(p.getId(), FOLD));
+        Net.watching(p, new Shown(p.getId(), FOLD));
     }
 
     /** One tick of a player's wings. Tests call it for mock players, which never tick. */

@@ -6,7 +6,6 @@ import dev.primordia.core.moment.Ease;
 import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
-import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.voice.Voice;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
@@ -80,7 +79,7 @@ public final class StagedMoments {
             lastMet = -APART;
         }
         newBody(mc, me);
-        int now = DnaRewards.level(ClientState.lifetimeDna()), was = level;
+        int now = ClientState.shownLevel(), was = level;
         boolean free = !me.isSpectator() && !MomentPlayer.playing() && mc.screen == null && me.tickCount > CALM && !GiveUpClient.downed();
         if (me.tickCount < CALM || now < was) level = now; // what the server tells on joining isn't news
         else if (now > was && free && calm(mc, me)) {

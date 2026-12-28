@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -73,7 +74,7 @@ public final class FieldWorlds {
         FieldLand land = plan.place().land();
         Open here = open.get().get(land);
         if (here == null) {
-            if (!clear(server, land)) return null;
+            if (!clear(server, FieldLevel.key(land))) return null;
             Map<Integer, FieldPlan> plans = new ConcurrentHashMap<>();
             FieldLevel level;
             try {
@@ -132,12 +133,12 @@ public final class FieldWorlds {
             return; // its files may still be held; they are cleared before it opens again
         }
         LOG.info("Closed the battle world of {}", land.id());
-        clear(server, land);
+        clear(server, FieldLevel.key(land));
     }
 
-    /** Deletes the ground a battle world has on disk. Only while it is closed. False if some is left. */
-    private static boolean clear(MinecraftServer server, FieldLand land) {
-        Path folder = DimensionType.getStorageFolder(FieldLevel.key(land), server.getWorldPath(LevelResource.ROOT));
+    /** Deletes the ground a world made for one fight has on disk. Only while it is closed. False if some is left. */
+    public static boolean clear(MinecraftServer server, ResourceKey<Level> world) {
+        Path folder = DimensionType.getStorageFolder(world, server.getWorldPath(LevelResource.ROOT));
         for (String kind : List.of("region", "entities", "poi")) {
             Path dir = folder.resolve(kind);
             if (!Files.isDirectory(dir)) continue;

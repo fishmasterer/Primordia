@@ -16,7 +16,7 @@ import java.util.UUID;
 /**
  * Server → client: all of a player's own weapons and what they know, when they log in and after every change.
  *
- * @param openTier the best tier they may make by now; 0 before a tribe
+ * @param openTier the best tier they may make by now; 0 before they have a body of their own
  * @param event    what just happened: "made", "salvaged", "worn", "off", "won", "no" for something refused, or "" for a change nobody asked for
  * @param about    the weapon it happened to
  */

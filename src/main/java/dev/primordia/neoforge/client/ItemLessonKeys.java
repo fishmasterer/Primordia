@@ -1,5 +1,13 @@
 package dev.primordia.neoforge.client;
 
+import java.util.Locale;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import dev.primordia.neoforge.weapon.WeaponBooks;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.journal.ItemLessons;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.ChatFormatting;
@@ -34,9 +42,23 @@ public final class ItemLessonKeys {
 
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent e) {
+        onWeapons(e);
         if (page(e.getItemStack()).isEmpty()) return;
         e.getToolTip().add(Component.translatable("primordia.ui.journal.item_lesson",
                 PlayerFormClient.JOURNAL.getTranslatedKeyMessage()).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** What a sword is worth in a creature's hand, and which books go onto its weapons. */
+    private static void onWeapons(ItemTooltipEvent e) {
+        if (e.getEntity() == null || ClientForms.self().filter(f -> f.genome != null).isEmpty()) return;
+        ItemStack s = e.getItemStack();
+        double[] attack = {0};
+        s.forEachModifier(EquipmentSlot.MAINHAND, (a, m) -> { if (a.is(Attributes.ATTACK_DAMAGE) && m.operation() == AttributeModifier.Operation.ADD_VALUE) attack[0] += m.amount(); });
+        if (attack[0] > 0) {
+            double adds = CombatRules.held(attack[0], ClientWeapons.book().wornBy(e.getEntity().getUUID(), Piece.Way.BLOW).isPresent());
+            e.getToolTip().add((adds > 0 ? Component.translatable("primordia.ui.held.adds", String.format(Locale.ROOT, "%.1f", adds)) : Component.translatable("primordia.ui.held.made")).withStyle(ChatFormatting.GRAY));
+        }
+        if (s.is(Items.ENCHANTED_BOOK) && !WeaponBooks.in(s).isEmpty()) e.getToolTip().add(Component.translatable("primordia.ui.held.book").withStyle(ChatFormatting.GRAY));
     }
 
     @SubscribeEvent

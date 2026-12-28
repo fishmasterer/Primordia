@@ -12,6 +12,47 @@ A crown is an ending of a stage. This page covers the **King of creatures**. It 
 - **Water and caves.** The reef needs a body that breathes water, the caves one that breathes air. Who can't go to the reef gets Gill slits at the Nest for DNA (`Crown.OFFER_DNA`).
 - **Whose friend you must be** before an apex can be calmed: `ApexKin` gives the species that really live round its lair, in water and underground too.
 
+## The arena world
+
+Every challenge is fought in an arena of its own, made for it and gone afterwards. `neoforge/arena` follows the [battlefields](battlefields.md); the ground is `core/arena` ([arenas](arenas.md)); the numbers are `core/crown/ArenaRules`. Operators can look at one with `/primordia arena visit <land>`, and `leave`.
+
+| Piece | What it does |
+|---|---|
+| `Arenas` | The challenges going on: asks, brings everyone, runs the fight, takes everyone home |
+| `Arena` | One challenge, and what a handler works with: places, blocks, players, packs, the apex |
+| `ArenaHandler` | Runs an arena's things. Set with `Arenas.handledBy`; one is made for each challenge |
+| `ArenaWorld`, `ArenaLevel`, `ArenaChunks` | One world, `primordia:arena`, with a row of arenas 2,048 blocks apart, each with its own biome. It opens for the first challenge and closes 30 seconds after the last person leaves. Always noon, never rain |
+| `ArenaPacks` | The companions that come along |
+| `ArenaGuard` | What an arena never does to anyone |
+
+- **Going.** The ground is made while everyone waits where they stand, then all are brought there. After 3 seconds, in which nobody can be hurt, the fight begins. It lasts 15 minutes at most.
+- **Coming back.** To the very spot, by the same `FieldTrip` as a battlefield's, kept on the player. Logging out, being taken elsewhere, or 30 seconds past the edge ends it for that player, and counts as lost. When the server stops everyone goes home before the world is saved. After a crash they log in where they came from.
+- **Nobody dies.** Whoever would is downed as anywhere if a teammate can still get them up, and else is taken home. When all are down it is lost. Who loses waits 2 minutes.
+- **Nothing is lost.** What is thrown away goes back into the pack; no command, pearl or teleport leads in.
+- **The pack.** A companion never leaves the world. It waits unseen where it stood (`CreatureEntity.away`, never saved), and a copy fights for it (`standFor`, as a hero's on a battlefield). So a crash can neither lose nor double one. A copy is never saved, can't leave the arena, isn't on the roster, and has an empty pouch; what it is given there goes to its owner. Its health and bond go to the companion afterwards, and one that fell comes home with a quarter of its health. Alone you bring three, two players two each, three or four one each.
+- **The ground** changes only through `Arena.change`. Block and fluid ticks are never scheduled, so water and sand stay where they are put. Only `Arena.place` brings in creatures and falling blocks.
+- **At most 4** challenges at once (`apexArenas` in the server config).
+
+## At the lair
+
+The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): it can be found and walked up to, but it harms nobody, and nothing hurts, moves or calms it. So it never has to come back. The Nether's and the planets' apexes fight where they are, as before. Nobody builds in the ring round one.
+
+| Piece | What it does |
+|---|---|
+| `Gates` | Those who gather at a lair: who comes, with which companions, to fight or to befriend, and who is ready. It checks everything `GateScreen` asks for |
+| `GatheringPayload`, `GatheringAnswerPayload` | A `core/arena/Gathering` to each of them, and their answers back. It is sent only when something changed |
+| `GateClient` | Opens, refreshes and closes the screen; the key held to leave an arena |
+| `Challenges` | The apex in its arena, and who has dealt with it when it is over |
+
+- **Coming along.** Right-click the apex. Teammates within 32 blocks can be asked, and join by right-clicking it too. The first to come chooses; when they leave, the next does. Any change (somebody comes or goes, fight or befriend) asks everyone to be ready again.
+- **Who can't.** Each reason is a key under `primordia.ui.gate.stop`. Somebody past the Creature stage goes alone. A friend of the apex never comes along against it; it greets them. Befriending needs the first of them to be Allied with a species of the land. A land once beaten can't be befriended.
+- **No room.** With every arena in use they stand in line, and the screen says how many groups are ahead.
+- **The apex there** is made fresh from the lair's design, at full health, with more of it for a larger group (`ArenaRules.health`). It is worked out at the lair whose friend each of them is, because the arena is a biome of its own (`Challenges.Challenge`).
+- **Beaten:** everyone still there who did at least a quarter of an even share of the harm, with their pack (`ArenaRules.shared`). Beaten again, it pays a little once a day.
+- **Befriended:** whoever answered it as it wished at least once and is Allied with its land themselves. Three wrong answers lose it. If anyone strikes it, it becomes a fight for all.
+- **Leaving.** Hold Backspace (`key.primordia.leave_arena`). After a win everyone may stay for 30 seconds.
+- **From outside,** those at the lair see the apex's health as a bar and hear how it went.
+
 ## Tests
 
-`CreatureGameTests` (`everyLandsApexMakesAKing`, `everyApexHasKinThatLiveThere`), `PlanetArenaGameTests` (`lairMapsSuitTheBody`).
+`CreatureGameTests` (`everyLandsApexMakesAKing`, `everyApexHasKinThatLiveThere`), `PlanetArenaGameTests` (`lairMapsSuitTheBody`). `ArenaGameTests` goes to an arena and back alone, by logging out, and as a group of two. `ApexGateGameTests`: the presence, who gathers, a fight for two, and befriending. `crownTests` checks the numbers.

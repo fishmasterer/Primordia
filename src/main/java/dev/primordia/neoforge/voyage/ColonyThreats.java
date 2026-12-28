@@ -7,6 +7,7 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -207,11 +208,17 @@ public final class ColonyThreats {
         return here.equals(there);
     }
 
-    /** The colony's turrets. A fed Guard at a Nest of the town's in its land holds off as much as one more. */
+    /** The colony's turrets. A fed Guard at a Nest of the town's in its land holds off as much as one more, and so do fully trained colonists. */
     static int turrets(MinecraftServer server, Outpost o) {
         int towers = o.count(TownBuilding.WATCHTOWER);
         boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.ARMS_DEALER); // the Watchtowers stage power
-        return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0);
+        return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0)
+                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0);
+    }
+
+    /** Whether somebody lives at a colony and its town's colonists are trained to this tier. */
+    private static boolean trained(MinecraftServer server, Outpost o, int tier) {
+        return !o.colonists().isEmpty() && dev.primordia.neoforge.tribe.TribeUpgradeData.of(server, o.town()).colonistTier() >= tier;
     }
 
     /** The same, less the watchtowers a raid's bombers have knocked out. */
@@ -292,7 +299,10 @@ public final class ColonyThreats {
         if (s.seconds % 2 == 0) shoot(level, o, alive, s);
         for (CreatureEntity g : level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(core).inflate(TURRET_REACH),
                 g -> dev.primordia.neoforge.nest.NestJobs.lives(g) && members.contains(g.getOwnerUUID()) && dev.primordia.neoforge.nest.NestJobs.defends(g)))
-            if (g.getTarget() == null || !g.getTarget().isAlive()) g.setTarget(alive.stream().min(java.util.Comparator.comparingDouble(g::distanceToSqr)).orElseThrow());
+            fights(g, alive);
+        // Trained colonists stand up for their colony as a Nest's Guards do.
+        if (trained(server, o, TribeUpgrades.COLONISTS_FIGHT)) for (UUID id : o.colonists())
+            if (level.getEntity(id) instanceof CreatureEntity g && g.isAlive() && g.distanceToSqr(core.getCenter()) <= TURRET_REACH * TURRET_REACH) fights(g, alive);
         boolean there = false;
         for (CreatureEntity c : alive) {
             if (c.distanceToSqr(core.getCenter()) <= 36) there = true;
@@ -307,6 +317,11 @@ public final class ColonyThreats {
         if (!there || ++s.held < HOLD) return false;
         settle(server, o, s.kind);
         return true;
+    }
+
+    /** Sets a defender on the nearest of them, unless it is fighting already. */
+    private static void fights(CreatureEntity g, List<CreatureEntity> alive) {
+        if (g.getTarget() == null || !g.getTarget().isAlive()) g.setTarget(alive.stream().min(java.util.Comparator.comparingDouble(g::distanceToSqr)).orElseThrow());
     }
 
     /** Whether one of a threat's party went with its chunk, not brought down or sent away. */
@@ -570,6 +585,10 @@ public final class ColonyThreats {
         Strike s = strikes.get().get(Climates.landKey(o));
         if (s != null) s.until = 0;
         second(server);
+    }
+
+    public static int forTestsTurrets(MinecraftServer server, Outpost o) {
+        return turrets(server, o);
     }
 
     public static boolean forTestsWaiting(Outpost o) {

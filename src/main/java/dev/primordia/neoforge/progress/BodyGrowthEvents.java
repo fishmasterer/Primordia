@@ -14,6 +14,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.RivalSavedData;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.PlanetLife;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -27,7 +28,7 @@ import java.util.UUID;
 
 /**
  * Your body keeps evolving after the Creature stage (Fable's gameplay review, step 1). A rival tribe won and each
- * town level raise the complexity cap; a rival city won gives tier IV of a part its species wears. Rules:
+ * town level raise the complexity cap, and so does each new kind of planet landed on; a rival city won gives tier IV of a part its species wears. Rules:
  * {@link BodyGrowth}. Wins are kept on the player ({@link EvolutionData#growth}) so each counts once, and a chief who
  * was away when a win happened catches up when they log in.
  */
@@ -42,7 +43,7 @@ public final class BodyGrowthEvents {
     }
 
     /** Which stage's allies hatch with your body, for the win message. */
-    enum Who { KIN, CITIZENS }
+    enum Who { KIN, CITIZENS, COLONISTS }
 
     /**
      * Adds growth keys and, if the cap rose, says so: the new cap, and that kin or citizens hatch with your body so
@@ -55,10 +56,19 @@ public final class BodyGrowthEvents {
         Evolution.set(p, after);
         int was = before.complexityCap(), now = after.complexityCap();
         if (now <= was) return false;
+        // The last win of a stage's growth is an evolution level too, and the toast says that instead.
+        int level = after.shownLevel();
+        boolean rose = level > before.shownLevel() && level > dev.primordia.core.progress.DnaRewards.MAX_LEVEL;
+        if (rose) dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.LEVEL, String.valueOf(level), "");
         // One toast, not a "Your body grows" toast and a "Your creature" toast saying the same (tribe playtest, Dec 2026).
-        Notify.toast(p, "progress.body_growth.title", Notify.text("progress.body_growth.cap", was, now)
-                .append(Component.literal(" "))
-                .append(Notify.text(who == Who.KIN ? "progress.body_growth.kin" : "progress.body_growth.citizens").withStyle(ChatFormatting.GRAY)));
+        Component detail = Notify.text("progress.body_growth.cap", was, now).append(Component.literal(" "))
+                .append(Notify.text(switch (who) {
+                    case KIN -> "progress.body_growth.kin";
+                    case CITIZENS -> "progress.body_growth.citizens";
+                    case COLONISTS -> "progress.body_growth.colonists";
+                }).withStyle(ChatFormatting.GRAY));
+        if (rose) Notify.Toast.of("evolution_level").title("progress.progression.evolution_level", level).detail(detail).send(p);
+        else Notify.toast(p, "progress.body_growth.title", detail);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         return true;
     }
@@ -81,6 +91,22 @@ public final class BodyGrowthEvents {
         String[] keys = new String[n];
         for (int l = 1; l <= n; l++) keys[l - 1] = BodyGrowth.townLevelKey(l);
         return keys;
+    }
+
+    /**
+     * The kinds of planet a player has landed on grow their body, once their own Civilization is finished: a Creature
+     * carried along in a friend's ship gains nothing yet. Every planet they ever landed on counts, so whoever landed
+     * before this release, or as a passenger, gets it all at once.
+     */
+    public static void planets(ServerPlayer p) {
+        if (!PlanetLife.tools(p)) return;
+        String[] keys = PlanetLife.landedOn(p).stream().flatMap(planet -> BodyGrowth.planetKind(planet).stream()).distinct().map(BodyGrowth::planetKey).toArray(String[]::new);
+        if (keys.length > 0) grow(p, Who.COLONISTS, keys);
+    }
+
+    /** Somebody stands on a planet: if it is a kind their body hasn't grown from, it does. Asked each second, so the common case is one look. */
+    public static void on(ServerPlayer p, dev.primordia.core.voyage.Planet planet) {
+        BodyGrowth.planetKind(planet).filter(k -> !Evolution.get(p).growth().contains(BodyGrowth.planetKey(k))).ifPresent(k -> planets(p));
     }
 
     /** A rival city joined a town: every member online gets tier IV of a part line its species wears. */
@@ -116,7 +142,7 @@ public final class BodyGrowthEvents {
         return part;
     }
 
-    /** At login: rivals your tribe won and town levels reached while you were away still grow your body. */
+    /** At login: rivals your tribe won and town levels reached while you were away still grow your body, and so do planets landed on before this counted. */
     public static void catchUp(ServerPlayer p) {
         MinecraftServer server = p.server;
         TribeSavedData.get(server).ledBy(p.getUUID()).ifPresent(tribe -> {
@@ -127,5 +153,6 @@ public final class BodyGrowthEvents {
         RivalCities.townOf(server, p.getUUID()).ifPresent(t -> {
             if (t.level() > 0) grow(p, Who.CITIZENS, levelKeys(t.level()));
         });
+        planets(p);
     }
 }

@@ -230,7 +230,9 @@ public final class Progression {
         if (credited != null && !dev.primordia.neoforge.form.Forms.isEvolved(credited)) credited = null;
         boolean snared = dev.primordia.neoforge.tribe.ChiefPowers.tookGiant(victim);
         if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex() || ranked.isGiant()) && credited != null) {
-            if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
+            if (ranked.isApex()) { // one in its arena counts for its whole group (Challenges)
+                if (ranked.arena() == null) Goals.apexDealt(credited, ranked, "defeated");
+            }
             else if (ranked.isGiant()) Giants.felled(credited, ranked, !snared && dev.primordia.neoforge.home.HomeFindWork.giantPays(credited, ranked));
             else Goals.alphaDealt(credited, ranked);
         }

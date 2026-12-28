@@ -533,7 +533,7 @@ Crafted jaws for your plain blow, which hold on to what they bite.
   - **Should happen:** Your creature bites the post.
 - [ ] Press Done and open Made parts. Click a pair of claws, then the won jaws, and press Save.
   - **Should happen:** The claws come off, because both are for your plain blow. Your creature has the new jaws in the world too.
-- [ ] With an empty hand, wait until your blow is ready, then bite a moving animal.
+- [ ] Wait until your blow is ready, then bite a moving animal.
   - **Should happen:** It stands still for half a second. The next hold on the same one comes 10 seconds later.
 
 ### Shooters
@@ -561,7 +561,7 @@ A town lets you learn and make tier III weapons.
   - **Should happen:** A dark piece of tier III fills in part of the way, and a diamond comes back.
 - [ ] Press a dark piece of tier III, then one of tier IV.
   - **Should happen:** The first says how much of it you know. The second says your town must win a rival city first.
-- [ ] Use From scratch, put the diamond weapon on under Made parts, save, and strike an animal with an empty hand.
+- [ ] Use From scratch, put the diamond weapon on under Made parts, save, and strike an animal.
   - **Should happen:** It strikes harder than bare hands, and from a little further.
 
 ### Weapons a city orders
@@ -654,7 +654,7 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 - [ ] Right-click the bearer.
   - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
 - [ ] Walk beside them for a while.
-  - **Should happen:** They keep to their way towards the city they named, and go round your town's land.
+  - **Should happen:** They keep to their way towards the city they named, and go round your town's land and ravines.
 - [ ] Press Robbers here, a little ahead of the lord.
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.
@@ -1101,6 +1101,23 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
   - **Should happen:** The first minutes play without a stutter or an error.
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
+
+### Your body's blow
+
+Your body does the hitting, whatever you hold, and enchanted books go on made weapons.
+
+**Set it up:** A tribe, a body with arms, two won pairs of claws, an anvil, two enchanted books, 30 experience levels, an iron sword and a diamond sword. You have a Nest, if none is near.
+
+- [ ] Point at the diamond sword in your inventory.
+  - **Should happen:** It says your body does the hitting, and that it adds 0.5.
+- [ ] Strike an animal with an empty hand, then another with the diamond sword.
+  - **Should happen:** Both take as many blows, or one fewer with the sword.
+- [ ] Use the Nest, put claws on under Made parts and save. Then sneak and use the Sharpness book on an anvil.
+  - **Should happen:** A line says the book is on your weapon, and 15 levels are gone. The card under Made parts names it.
+- [ ] Do the same with the Smite book.
+  - **Should happen:** It says the weapon has a book that adds damage already. The book and your levels stay.
+- [ ] Open the Journal's Guide at Your blow and your weapons.
+  - **Should happen:** It tells all of this.
 
 ### Founding a town
 

@@ -1,0 +1,115 @@
+package dev.primordia.core.civ.road;
+
+import java.util.Optional;
+
+/**
+ * Where a party on its way may be put down. The height the game knows for a column is where the open sky ends, and over a ravine or a
+ * cave without a roof that is its floor: whoever is put there can't get out again. Pure.
+ */
+public final class Footing {
+    private Footing() {}
+
+    /** The lie of the land. */
+    public interface Ground {
+        /** What {@link #y} says of a column nobody has loaded. */
+        int UNKNOWN = Integer.MIN_VALUE;
+
+        /** The first free block above the ground. */
+        int y(int x, int z);
+
+        /** Whether that ground is water or lava. */
+        boolean wet(int x, int z);
+    }
+
+    /** A column. */
+    public record Spot(int x, int z) {}
+
+    /** Walls this much higher, no farther off than {@link #WIDE}, shut a column in; and a step up of more than {@link #STEEP} is a wall and no slope. */
+    static final int DEEP = 10, WIDE = 24, STEEP = 3;
+    /** On this many of eight sides. A ravine is open at both its ends. */
+    static final int SIDES = 5;
+    private static final int[][] WAYS = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+
+    /** Whether a column is at the bottom of a hole: sheer walls on most of its sides. A valley, which one can walk out of, is none. */
+    public static boolean hole(Ground g, int x, int z) {
+        int y = g.y(x, z), shut = 0;
+        if (y == Ground.UNKNOWN) return false;
+        for (int i = 0; i < WAYS.length && shut < SIDES && shut + WAYS.length - i >= SIDES; i++) if (walled(g, x, y, z, WAYS[i])) shut++;
+        return shut >= SIDES;
+    }
+
+    private static boolean walled(Ground g, int x, int y, int z, int[] way) {
+        int last = y, high = 0;
+        boolean sheer = false;
+        for (int i = 1; i <= WIDE; i++) {
+            int h = g.y(x + way[0] * i, z + way[1] * i);
+            if (h == Ground.UNKNOWN) return false;
+            sheer |= h - last > STEEP;
+            last = h;
+            high = h - y >= DEEP ? high + 1 : 0; // a lone trunk is no wall
+            if (sheer && high >= 2) return true;
+        }
+        return false;
+    }
+
+    /** Whether a column is on a cliff: more than two of the eight a couple of blocks off are far above or below it. */
+    public static boolean cliff(Ground g, int x, int z) {
+        int y = g.y(x, z), off = 0;
+        for (int[] way : WAYS) {
+            int h = g.y(x + way[0] * 2, z + way[1] * 2);
+            if (h != Ground.UNKNOWN && Math.abs(h - y) > STEEP) off++;
+        }
+        return off > 2;
+    }
+
+    /** Whether one could walk the straight line from one place to another: no drop, wall or water on it, as far as it is known. */
+    public static boolean walkable(Ground g, double x, double z, double tx, double tz) {
+        double far = Math.hypot(tx - x, tz - z);
+        int last = Ground.UNKNOWN;
+        for (double go = 0; go <= far; go++) {
+            int cx = (int) Math.floor(x + (tx - x) * go / Math.max(1, far)), cz = (int) Math.floor(z + (tz - z) * go / Math.max(1, far)), h = g.y(cx, cz);
+            if (h == Ground.UNKNOWN) return true;
+            if (last != Ground.UNKNOWN && Math.abs(h - last) > STEEP || g.wet(cx, cz)) return false;
+            last = h;
+        }
+        return true;
+    }
+
+    /** Ways to run, in turns off the straight one. */
+    private static final double[] TURNS = {0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2};
+
+    /** Where one who runs from (x, z) towards (tx, tz) runs instead when a cliff or water is that way: as little aside as will do, and there if every way is bad. */
+    public static double[] run(Ground g, double x, double z, double tx, double tz) {
+        for (double turn : TURNS) {
+            double cos = Math.cos(turn), sin = Math.sin(turn), nx = x + (tx - x) * cos - (tz - z) * sin, nz = z + (tx - x) * sin + (tz - z) * cos;
+            if (walkable(g, x, z, nx, nz)) return new double[]{nx, nz};
+        }
+        return new double[]{tx, tz};
+    }
+
+    /** Whether a party can be put down here: known, dry, on no cliff and in no hole. */
+    public static boolean firm(Ground g, int x, int z) {
+        return g.y(x, z) != Ground.UNKNOWN && !g.wet(x, z) && !cliff(g, x, z) && !hole(g, x, z);
+    }
+
+    /** The first firm ground on the straight way to a place, at least {@code from} and at most {@code to} blocks along it. */
+    public static Optional<Spot> along(Ground g, double x, double z, double tx, double tz, double from, double to) {
+        double far = Math.hypot(tx - x, tz - z);
+        for (double go = from; go <= Math.min(to, far); go += 2) {
+            Spot s = new Spot((int) Math.floor(x + (tx - x) * go / far), (int) Math.floor(z + (tz - z) * go / far));
+            if (firm(g, s.x, s.z)) return Optional.of(s);
+        }
+        return Optional.empty();
+    }
+
+    /** The firm ground nearest to a place, on any side of it. */
+    public static Optional<Spot> near(Ground g, double x, double z, int within) {
+        for (int r = 0; r <= within; r += 4) for (int i = 0; i < 16; i++) {
+            double a = Math.PI * 2 * i / 16;
+            Spot s = new Spot((int) Math.floor(x + Math.cos(a) * r), (int) Math.floor(z + Math.sin(a) * r));
+            if (firm(g, s.x, s.z)) return Optional.of(s);
+            if (r == 0) break;
+        }
+        return Optional.empty();
+    }
+}

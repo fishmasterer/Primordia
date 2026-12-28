@@ -72,7 +72,9 @@ public final class Weapons {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.getServer() != null) died(c);
         });
+        HeldThings.register();
         WeaponBlows.register();
+        WeaponBooks.register();
     }
 
     // ---- the books ------------------------------------------------------------------------------------------
@@ -104,9 +106,10 @@ public final class Weapons {
 
     public static void forgetOldSkill(MinecraftServer server) { WeaponsData.get(server).update(dev.primordia.core.weapon.Armoury::withoutCarving); }
 
-    /** What a player may learn and make by now: nothing before they can lead a tribe, tier III in a town, and tier IV when that town has won a city. */
+    /** What a player may learn and make by now: bone in the Creature stage, iron once they can lead a tribe, tier III in a town, and tier IV when that town has won a city. */
     public static int openTier(ServerPlayer p) {
-        if (!Stages.allows(p, StageRules.Feature.TRIBE_COMMAND) || Stages.isSpawnling(p)) return 0;
+        if (Stages.isSpawnling(p)) return 0;
+        if (!Stages.allows(p, StageRules.Feature.TRIBE_COMMAND)) return Forms.genome(p).isPresent() ? CarvingRules.CREATURE_TIER : 0;
         Optional<Town> town = Towns.teamTown(p);
         boolean city = town.filter(t -> RivalCityData.get(p.server).held(t.id()) > 0).isPresent();
         return CarvingRules.openTier(town.isPresent(), city, book(p.server, p.getUUID()).known());
@@ -157,8 +160,8 @@ public final class Weapons {
     /** The one among them for a way of attacking. */
     public static Optional<Weapon> worn(ServerPlayer p, Way way) { return worn(p).stream().filter(w -> w.family().way == way).findFirst(); }
 
-    /** The weapon a player strikes a plain blow with: the one they wear, while they hold nothing. */
-    public static Optional<Weapon> inUse(ServerPlayer p) { return p.getMainHandItem().isEmpty() ? worn(p, Way.BLOW) : Optional.empty(); }
+    /** The weapon a player strikes a plain blow with: the one they wear, whatever is in their hand. */
+    public static Optional<Weapon> inUse(ServerPlayer p) { return worn(p, Way.BLOW); }
 
     /** The weapon on a creature: one of its own player's, and only while it is theirs alone. {@link CreatureEntity#weapon} remembers it. */
     static Optional<Weapon> worn(CreatureEntity c) {
@@ -225,7 +228,7 @@ public final class Weapons {
         String closed = closed(p);
         if (!closed.isEmpty()) return closed;
         String bar = bar(book(p.server, p.getUUID()).canMake(d, openTier(p)));
-        if (bar.equals("tier_closed") && d.topTier() >= CarvingRules.CITY_WON_TIER) return "tier_closed_4";
+        if (bar.equals("tier_closed")) return CarvingRules.closed(d.topTier());
         if (!bar.isEmpty()) return bar;
         Map<Material, Integer> cost = CarvingRules.cost(d);
         if (!p.hasInfiniteMaterials()) {
@@ -299,6 +302,9 @@ public final class Weapons {
     private static void take(ServerPlayer p, Item item, int n) {
         p.getInventory().clearOrCountMatchingItems(s -> s.is(item), n, p.inventoryMenu.getCraftSlots());
     }
+
+    /** A book went onto one of their weapons. */
+    static void enchanted(ServerPlayer p, Weapon now) { change(p.server, p.getUUID(), b -> b.with(now), "book", now.id()); }
 
     // ---- the market -----------------------------------------------------------------------------------------
 

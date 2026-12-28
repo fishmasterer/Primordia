@@ -112,6 +112,7 @@ public final class PlanetNests {
             if (list.size() >= ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(level.getServer(), o.dim(), o.town()))) break;
             if (!r.working().equals(Roles.BUILDER) || !(level.getEntity(r.id()) instanceof CreatureEntity c) || !NestJobs.lives(c)) continue;
             c.getPersistentData().putString(Outposts.TAG, o.town() + "|" + o.key());
+            dev.primordia.neoforge.tribe.TribeUpgradeData.applyColonist(c, dev.primordia.neoforge.tribe.TribeUpgradeData.of(level.getServer(), o.town()));
             list.add(r.id());
         }
         Outpost now = o.withColonists(list);
@@ -133,7 +134,10 @@ public final class PlanetNests {
         String dim = Voyage.dim(level);
         for (Outpost o : List.copyOf(d.allOutposts())) if (o.dim().equals(dim) && o.colonists().contains(resident)) {
             d.putOutpost(o.withColonists(o.colonists().stream().filter(u -> !u.equals(resident)).toList()));
-            if (level.getEntity(resident) != null) level.getEntity(resident).getPersistentData().remove(Outposts.TAG);
+            if (level.getEntity(resident) == null) continue;
+            level.getEntity(resident).getPersistentData().remove(Outposts.TAG);
+            if (level.getEntity(resident) instanceof CreatureEntity c)
+                dev.primordia.neoforge.tribe.TribeUpgradeData.applyColonist(c, dev.primordia.core.tribe.TribeUpgrades.State.NONE);
         }
     }
 

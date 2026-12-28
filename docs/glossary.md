@@ -133,6 +133,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Made part | A weapon you own, won or made, on the Made parts tab of the creature editor. **Put on**, **Take off** and **Shape another** are its words | crafted part, equip, unequip |
 | Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |
 | Cut, Pierce, Blunt | What a blade does: most against light armour, least lost to heavy armour, and only stuns, for captives | slash, thrust, crush |
+| Book (on a weapon) | An enchanted book put on a made weapon at an anvil: two at most, one of them for damage | enchant a weapon, socket, rune |
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
 | Carving skill | How well you make weapons, 0 to 300: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Championship | A contest in a city's colosseum: sixteen fighters, four rounds, and one weapon that is on show from the start. Whoever is beaten yields | tournament, Games |

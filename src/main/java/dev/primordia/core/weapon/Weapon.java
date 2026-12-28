@@ -1,5 +1,7 @@
 package dev.primordia.core.weapon;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,8 +12,14 @@ import java.util.UUID;
  * @param from   who made it, or whose it was
  * @param won    taken in a fight by the one who has it, and so worth more to take apart; lost for good when it changes hands
  * @param wearer the player or creature that wears it now
+ * @param enchants the books put on it, with their levels
  */
-public record Weapon(UUID id, Design design, Quality quality, String from, boolean won, Optional<UUID> wearer) {
+public record Weapon(UUID id, Design design, Quality quality, String from, boolean won, Optional<UUID> wearer, Map<Enchant, Integer> enchants) {
+    public Weapon { enchants = Enchant.clean(enchants, design.family()); }
+
+    /** With no books on it. */
+    public Weapon(UUID id, Design design, Quality quality, String from, boolean won, Optional<UUID> wearer) { this(id, design, quality, from, won, wearer, Map.of()); }
+
     /** Credits a plain weapon of each tier is worth. */
     private static final double[] WORTH = {60, 165, 450, 1250};
 
@@ -44,8 +52,16 @@ public record Weapon(UUID id, Design design, Quality quality, String from, boole
         return WORTH[low] * Math.pow(WORTH[low + 1] / WORTH[low], t - low);
     }
 
-    Weapon wornBy(UUID who) { return new Weapon(id, design, quality, from, won, Optional.ofNullable(who)); }
+    Weapon wornBy(UUID who) { return new Weapon(id, design, quality, from, won, Optional.ofNullable(who), enchants); }
 
     /** As it is for whoever gets it next. */
-    Weapon handedOver() { return new Weapon(id, design, quality, from, false, Optional.empty()); }
+    Weapon handedOver() { return new Weapon(id, design, quality, from, false, Optional.empty(), enchants); }
+
+    /** With one more book on it. Only after {@link Enchant#bar}. */
+    public Weapon with(Enchant e, int level) {
+        Map<Enchant, Integer> now = new EnumMap<>(Enchant.class);
+        now.putAll(enchants);
+        now.put(e, Math.min(e.most, level));
+        return new Weapon(id, design, quality, from, won, wearer, now);
+    }
 }

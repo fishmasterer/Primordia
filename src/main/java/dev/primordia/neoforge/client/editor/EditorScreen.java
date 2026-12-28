@@ -445,7 +445,7 @@ public class EditorScreen extends Screen {
         return this;
     }
 
-    /** Whether this body may wear a weapon: the player's own or a companion's, once they have a tribe. */
+    /** Whether this body may wear a weapon: the player's own or a companion's, once they are a creature. */
     private boolean mayShape() {
         return dev.primordia.neoforge.client.ClientWeapons.openTier() > 0 && !making() && !swimEditor()
                 && (target == minecraft.player || target instanceof CreatureEntity c && c.isOwnedBy(minecraft.player));
@@ -1196,6 +1196,7 @@ public class EditorScreen extends Screen {
 
     private void madeLines(Shelf.Made made, List<String> lines) {
         lines.add(WeaponDrawing.kind(made.weapon().design()));
+        if (!made.weapon().enchants().isEmpty()) lines.add(WeaponDrawing.books(made.weapon()));
         if (!made.fits()) lines.add(Tidepool.tr("shape.unfit." + made.weapon().family().id()));
         else if (!made.on() && made.weapon().wearer().filter(id -> !id.equals(target.getUUID())).isPresent()) lines.add(Tidepool.tr("editor.made.other.tip"));
     }

@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.crown.ArenaRules;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.crown.Crown.Land;
 import dev.primordia.core.crown.Crown.State;
@@ -17,6 +18,7 @@ public final class CrownTests {
     public static void main(String[] args) {
         tally();
         kinds();
+        arenas();
         System.out.println("Crown tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -41,6 +43,14 @@ public final class CrownTests {
         check(Crown.route(12, 0) == Style.KINDRED && Crown.route(0, 12) == Style.HUNTER && Crown.route(6, 6) == Style.ADAPTIVE, "the mix of ways picks the crown");
         for (Step s : Step.values()) check(Arrays.stream(Land.values()).anyMatch(l -> l.step == s), "a land of step " + s);
         check(Step.HOME.skulls() == 1 && Step.DEEP.skulls() == 4, "one to four skulls");
+    }
+
+    private static void arenas() {
+        check(ArenaRules.slot(0, 0) == 0 && ArenaRules.slot(ArenaRules.middle(3) - 88, 87) == 3 && ArenaRules.slot(-ArenaRules.APART, 0) == -1, "every arena has its slot");
+        check(ArenaRules.pack(1) == 3 && ArenaRules.pack(2) == 2 && ArenaRules.pack(4) == 1, "a larger group brings fewer each");
+        check(ArenaRules.things(8, 0, 100) == 8 && ArenaRules.things(8, 25, 100) == 5 && ArenaRules.things(8, 30, 100) == 0, "the arena's things stop at their share");
+        check(ArenaRules.health(1) == 1 && ArenaRules.health(2) == 1.55 && ArenaRules.health(9) == ArenaRules.health(4), "an apex has more health for more of them");
+        check(ArenaRules.shared(13, 100, 2) && !ArenaRules.shared(12, 100, 2) && !ArenaRules.shared(0, 0, 1), "a real part is a quarter of an even share");
     }
 
     private static void check(boolean ok, String what) {

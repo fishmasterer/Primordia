@@ -88,6 +88,20 @@ public final class PlanetLife {
         return StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS);
     }
 
+    /** Every planet a player has landed on that still has a recipe or a file, those from before firsts were kept too. */
+    public static List<Planet> landedOn(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        Set<String> ids = new java.util.LinkedHashSet<>();
+        for (String id : d.planetsOf(p.getUUID())) if (d.firsts(p.getUUID(), id).contains(SurveyRules.LANDED)) ids.add(id);
+        Set<String> marks = d.drives(p.getUUID());
+        for (String id : Planets.all().keySet()) if (marks.contains(dev.primordia.core.voyage.PlanetRules.landedMark(id))) ids.add(id);
+        return ids.stream().flatMap(id -> Planets.get(id).stream()).toList();
+    }
+
+    public static void forTestsLanded(ServerPlayer p, String planet) {
+        Voyage.Data.get(p.server).addFirst(p.getUUID(), planet, SurveyRules.LANDED);
+    }
+
     public static Set<String> firsts(ServerPlayer p, String planet) {
         return Voyage.Data.get(p.server).firsts(p.getUUID(), planet);
     }
@@ -222,6 +236,7 @@ public final class PlanetLife {
         if (first(p, id, planet, SurveyRules.LANDED) // opens the planet's page; the jump pays the landing (Jumps.firstLanding)
                 && Deeds.holds(p, dev.primordia.core.voyage.StagePower.GRACIOUS_GREETING) && ShipPowers.befriendNear(p) > 0)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.stage_power.kindred");
+        dev.primordia.neoforge.progress.BodyGrowthEvents.on(p, planet);
         Planet.Life life = planet.life();
         if (p.level() instanceof PlanetLevel made) reach(p, made, id, planet);
         if (p.level() instanceof PlanetLevel made && life.hasApex()) {

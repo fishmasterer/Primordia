@@ -275,10 +275,12 @@ public final class Standing {
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
         Optional<Philosophy> f = philosophy(server, town);
         if (f.isEmpty()) return;
+        java.util.Set<Side> met = Relations.ledger(server).relationsOf(Side.town(town)).keySet();
         for (var x : EmpireRealms.everyone(server).entrySet()) {
+            // This is asked every few seconds, so the thousands nobody has met are passed over first.
+            if (x.getKey().startsWith(dev.primordia.core.galaxy.EmpireGen.REACH) && !met.contains(Empire.side(x.getKey()))) continue;
             Memories.Bond b = d.bonds.get(Empires.key(town, x.getKey()));
             if (b != null && b.fit != null) continue;
-            if (x.getKey().startsWith(dev.primordia.core.galaxy.EmpireGen.REACH) && !Relations.ledger(server).known(Side.town(town), Empire.side(x.getKey()))) continue;
             b = bond(server, town, x.getKey());
             if (b.fit == null) b.fit = TalkRules.fit(f.get(), x.getValue().trait(), x.getValue().temperament());
             d.setDirty();

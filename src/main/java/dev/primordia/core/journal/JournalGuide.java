@@ -214,15 +214,16 @@ public final class JournalGuide {
                     "[key:team] is the team menu: see where everyone is, and turn their markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also in your Journal, under You.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your evolution level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
+                    "Your body keeps growing after that. Three rival tribes won make evolution level 6, town level 5 makes level 7, and landing on five kinds of planet makes level 8. Every win on the way makes room for more parts.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
                     "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
                     "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
             new Page("apex", "The apex", List.of(
                     "To finish the Creature stage, reach evolution level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From evolution level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
-                    "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a ring with four gaps. Pillars stun a charge, boulders crack a roll, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
-                    "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
+                    "Right-click the apex to challenge it. You choose to fight or befriend it, which creatures you bring (three alone, two each for two of you, otherwise one) and which teammates near by you ask along. Then you all go to its own arena.",
+                    "Each arena has things to use against the apex, and it can use them too. The screen at the lair tells what each does. Nobody dies there and nothing is lost. If you are beaten, catch your breath for two minutes and try again.",
+                    "To befriend it, be Allied with a species of its land yourself. Then answer its displays, as with any creature. If one of you strikes it, it becomes a fight. Only those who did a real share have dealt with it.",
                     "Either way it pays 300 DNA and two parts, and the Tribe stage opens: see Founding a tribe. Every land has an apex. Deal with all twelve first and you are King of creatures. Your Nest gives the maps, and your own Totem ends the chase.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
@@ -536,6 +537,13 @@ public final class JournalGuide {
                     "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each 20 minutes played teaches only so much of one skill, however often you sleep.",
                     "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
                     "Try this: press [key:skills], pick a skill and read how it trains.")),
+            new Page("made_weapons", "Your blow and your weapons", List.of(
+                    "Your blow is your body's. A sword, an axe or a mace in your hand adds a little, half a point at most. To hit harder, grow better claws, teeth or horns, and learn Claws by fighting.",
+                    "From the Creature stage you can shape a weapon that your body wears: at your Nest open the editor, then Shape weapon. Bone ones come first. A tribe opens iron, a town diamond, and a rival city won netherite.",
+                    "A made weapon counts whatever is in your hand, and then a sword adds nothing. Looting, Fire Aspect and Knockback on a held one still work, and so do shields and tools.",
+                    "Enchanted books go onto a made weapon too. Put the weapon on, then sneak and use the book on an anvil. It costs the book and 5 experience levels for each level of it.",
+                    "A weapon holds two books, and only one that adds damage: Sharpness, Smite or Bane of Arthropods, or Power on a shooter. Up to level III counts. Knockback, Fire Aspect and Flame go on as well.",
+                    "Rival chiefs, giants and the apex are fights for your body. Arrows do half to a chief and never fill a stagger bar. All you have learnt and wear adds 60% at most.")),
             new Page("levels", "Levels and focus", List.of(
                     "All you do counts toward your level as well. Each level gives you a focus point to place, and every fourth an attribute point. Press [key:skills]: the top right says how many wait.",
                     "A focus point goes into one skill, up to five. You learn that skill faster, and its knot moves further along. Past the knot you learn slowly, and soon nothing.",
@@ -807,7 +815,8 @@ public final class JournalGuide {
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
                     "The gold line at the top of your screen is the stage's goal: reach the Kiln at the heart of the galaxy and rekindle it. Under it are your next steps. Most count for your whole team, so a crew reads the same road.",
-                    "Many planets have no air, or are too hot, cold, heavy or dark for a body. The galaxy map shows how much yours covers, and what would cover the rest. On Hush, a Turtle Shell on your head is enough. Your ship and Landing Beacon shelter you.")),
+                    "Many planets have no air, or are too hot, cold, heavy or dark for a body. The galaxy map shows how much yours covers, and what would cover the rest. On Hush, a Turtle Shell on your head is enough. Your ship and Landing Beacon shelter you.",
+                    "Landing on a new kind of planet raises your complexity cap by 3, up to five times. There are seven kinds: one for each of the six families of life, and one where nothing lives. Any five will do.")),
             new Page("flight", "Flying your ship", List.of(
                     "The ship comes round to where you look. W and S set the throttle, A and D slide, [key:jump] climbs and sprint sinks. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
                     "In first person you sit in a real cockpit, with live screens and open glass. In third person you watch from behind the ship. A heavy ship turns slower: more engines, or more power to them, turn it faster.",
@@ -913,6 +922,7 @@ public final class JournalGuide {
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.",
+                    "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
                     "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built.",
                     "The Outpost block's Cargo tab sends goods to another colony or home each dawn. Barrels within 8 blocks of the Outpost send, chests there receive.")),
             new Page("terraforming", "Terraforming", List.of(
@@ -1144,7 +1154,7 @@ public final class JournalGuide {
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
-                    new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
+                    new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
