@@ -97,7 +97,7 @@ public record ThingRule(Set<Touch> by, int hits, int warn, int act, int rest, Sh
         // The Breaking Lake
         make().by(Touch.SHAKEN, Touch.RAMMED).time(14, 0, 1200).takes(Shape.ROUND, 6, 12).daze(40).is(Kind.THIN_ICE);
         make().by(Touch.SHAKEN, Touch.STRUCK, Touch.SHOT).time(25, 0, ONCE).takes(Shape.UNDER, 8, 30).hold(30).is(Kind.SHELF);
-        make().by(Touch.RAMMED).time(0, 0, ONCE).takes(Shape.WHO, 6, 5).daze(60).is(Kind.PILLAR);
+        make().by(Touch.STRUCK, Touch.SHOT, Touch.RAMMED).hits(2).time(16, 0, ONCE).takes(Shape.ROUND, 6, 15).daze(60).is(Kind.PILLAR);
         place(Zone.WARM).is(Kind.HOT_POOL);
         // The Hanging Dark
         make().by(Touch.SHOT, Touch.SHAKEN).time(16, 0, ONCE).takes(Shape.UNDER, 8, 30).daze(25).is(Kind.TOOTH);
@@ -127,11 +127,11 @@ public record ThingRule(Set<Touch> by, int hits, int warn, int act, int rest, Sh
         make().by(Touch.WEIGHT, Touch.RAMMED).time(0, 0, 300).takes(Shape.APEX, 6, 0).daze(25).push(1).zone(Zone.RIDE, When.READY).is(Kind.WINDMILL);
         make().by(Touch.STRUCK, Touch.RAMMED).time(8, 0, 600).takes(Shape.LINE, 5, 15).push(0.8).is(Kind.BALE);
         // The Drowned Hollow
-        make().by(Touch.WEIGHT, Touch.SHAKEN).time(10, 0, 240).takes(Shape.ROUND, 2, 0).daze(30).is(Kind.LILY_PAD);
-        make().by(Touch.BURNT).time(10, 0, 500).takes(Shape.ROUND, 8, 30).push(1).zone(Zone.LIFT, When.READY).is(Kind.GAS);
+        make().by(Touch.WEIGHT).time(10, 0, 240).takes(Shape.ROUND, 2, 0).daze(30).is(Kind.LILY_PAD);
+        make().by(Touch.BURNT, Touch.STRUCK, Touch.SHOT).time(10, 0, 500).takes(Shape.ROUND, 8, 30).push(1).zone(Zone.LIFT, When.READY).is(Kind.GAS);
         make().by(Touch.USED, Touch.RAMMED).time(40, 0, ONCE).takes(Shape.APEX, 0, 0).zone(Zone.DRAIN, When.SPENT).is(Kind.DAM);
         // The Burning Savanna
-        make().by(Touch.BURNT).time(15, 120, ONCE).zone(Zone.BURN, When.ACTING).is(Kind.DRY_GRASS);
+        make().by(Touch.BURNT, Touch.USED).time(15, 120, ONCE).zone(Zone.BURN, When.ACTING).is(Kind.DRY_GRASS);
         place(Zone.QUENCH).is(Kind.WATERHOLE);
         place(Zone.COOL).is(Kind.SHADE);
         // The Falling Mountain

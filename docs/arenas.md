@@ -56,10 +56,13 @@ In the world, `neoforge/arena/ArenaThings` does that: it is the `ArenaHandler` o
   while the thing warns, so it lands as it strikes. What comes back is put back as the plan has it, once nobody stands there.
 - Red dust on the ground shows where something is about to strike. What can be used glints when a player is near.
 - Companions use a thing by themselves when it would take the apex and none of their own side, and the apex when it would take one of them
-  and not itself.
+  and not itself. They walk up to one that is up to 12 blocks off. Running into a thing is worth three blows.
 - `dug` and `floored` are for an apex that goes under the ground; `slammed`, `roared` and `burned` are what the apex does to things.
+  Every blow in `ApexMoves.shakes` is a slam, so an apex without a stomp still brings loose stone and snow down.
+- What a thing takes from the apex has somebody to thank for it but no side it comes from, so armour and angles don't change it (`Arena.hurtApex`).
 
-`ArenaThingGameTests` sets off everything in each of the twelve arenas and looks whether it is back as it was.
+`ArenaThingGameTests` sets off everything in each of the twelve arenas and looks whether it is back as it was. It then does it again
+with each arena's own apex in the way, and looks at what each thing takes from it, whether it is dazed, and that all together stop at their share.
 
 ## Before the fight
 

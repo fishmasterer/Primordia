@@ -32,7 +32,7 @@ import java.util.Optional;
 public final class ElementsGameTests {
     private ElementsGameTests() {}
 
-    private static ServerPlayer wearing(GameTestHelper helper, String... parts) {
+    static ServerPlayer wearing(GameTestHelper helper, String... parts) {
         ServerPlayer p = TestPlayers.survival(helper);
         TestPlayers.ready(p);
         Genome g = Presets.ALL.get("starter").apply(p.getUUID());
