@@ -108,6 +108,9 @@ time someone goes in.
 - **Lamps are set for each room** (`Lamps`, `Interiors.LampBlock`): each use of a lamp goes to the next of warm, white, low and the room's own light, for all
   lamps over cells of the same sort of room that go on to each other. The strips, walls and floor take on the colour. Low gives 11 light and not 15.
   It is kept in the lamp's block, so it needs no save of its own; mending the rooms leaves it and a refit takes it along with its room.
+- **A lamp hangs over the middle of its room** (`Lamps.OFF_X`, `RoomDress.middled`): a room is four blocks wide, so that is where four blocks meet. The lamp's
+  block is one of the four; it and its centrepiece are drawn half a block off it, and using any of the four sets it. By a stairwell it stays on its own block.
+  With a ladder or something built beside it, a centrepiece is drawn at two thirds.
 - **At the ship's night the lamps go down** by 1.8 levels more, between 12800 and 14000, and come up from 22500. Only how it looks.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.

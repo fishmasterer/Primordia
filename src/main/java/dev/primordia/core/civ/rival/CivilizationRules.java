@@ -110,6 +110,56 @@ public final class CivilizationRules {
         return false;
     }
 
+    /** Cities that found a civilization of their own past a town's ring, the most remote of them, if at least so many others are left to join those there. */
+    public static final int REMOTE = 3;
+
+    /** Where cities past a ring belong: those that found a civilization of their own, and the others by the place in the list of the one each joins. */
+    public record Joined(List<RivalCity> fresh, java.util.Map<RivalCity, Integer> to) {}
+
+    /**
+     * Shares out the cities past a ring: the most remote and its nearest neighbours are a civilization of their own, and each of the rest joins the
+     * nearest there is that has room. All of them end up about as large.
+     *
+     * @param there the cities of each civilization there already
+     */
+    public static Joined join(Collection<RivalCity> far, List<List<RivalCity>> there) {
+        List<RivalCity> rest = new ArrayList<>(far);
+        rest.sort(Comparator.comparing(RivalCity::id));
+        if (there.isEmpty()) return new Joined(List.of(), java.util.Map.of());
+        List<RivalCity> fresh = new ArrayList<>();
+        if (rest.size() >= 2 * REMOTE) {
+            RivalCity most = rest.stream().max(Comparator.comparingDouble(c -> there.stream().mapToDouble(g -> nearest(c, g)).min().orElse(0))).orElseThrow();
+            rest.stream().sorted(Comparator.comparingDouble((RivalCity c) -> c == most ? -1 : between(most, c))).limit(REMOTE).forEach(fresh::add);
+            rest.removeAll(fresh);
+        }
+        int[] size = there.stream().mapToInt(List::size).toArray();
+        int all = rest.size();
+        for (int n : size) all += n;
+        int room = (all + size.length - 1) / size.length;
+        java.util.Map<RivalCity, Integer> to = new java.util.LinkedHashMap<>();
+        while (!rest.isEmpty()) {
+            RivalCity next = null;
+            int side = -1;
+            double least = Double.MAX_VALUE;
+            for (RivalCity c : rest) for (int i = 0; i < size.length; i++) {
+                double d = nearest(c, there.get(i));
+                if (size[i] < room && d < least) {
+                    least = d;
+                    next = c;
+                    side = i;
+                }
+            }
+            to.put(next, side);
+            size[side]++;
+            rest.remove(next);
+        }
+        return new Joined(fresh, to);
+    }
+
+    private static double nearest(RivalCity c, List<RivalCity> cities) {
+        return cities.stream().mapToDouble(o -> between(c, o)).min().orElse(1e9);
+    }
+
     /** All the ways between the cities of a group, added up. */
     static double apart(List<RivalCity> g) {
         double sum = 0;

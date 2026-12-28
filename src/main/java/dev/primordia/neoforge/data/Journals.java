@@ -443,7 +443,7 @@ public final class Journals {
             var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
             List<JournalPages.Rival> rows = new java.util.ArrayList<>();
             int won = 0;
-            for (java.util.UUID id : cities.atlas(t.id())) {
+            for (java.util.UUID id : cities.stageAtlas(t.id())) {
                 var c = cities.get(id);
                 if (c.isEmpty()) continue;
                 var st = cities.existing(id, t.id());
@@ -475,7 +475,7 @@ public final class Journals {
             var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
             List<dev.primordia.core.journal.HomePage.Rival> rivals = new java.util.ArrayList<>();
             int won = 0, total = 0;
-            for (java.util.UUID id : cities.atlas(t.id())) {
+            for (java.util.UUID id : cities.stageAtlas(t.id())) {
                 var c = cities.get(id);
                 if (c.isEmpty()) continue;
                 total++;

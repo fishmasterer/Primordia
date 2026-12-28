@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -7,6 +9,11 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Spire;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.FarCities;
+import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.claim.ClaimExempt;
@@ -57,6 +64,42 @@ public final class RivalCityGameTests {
 
     private static int top(ServerLevel level, int x, int z) {
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+    }
+
+    /** Seven cities past a town's ring: on its Atlas and on the map of lords before anybody came near, and none of them counts for its stage. */
+    @GameTest(template = "floor", batch = "far_cities", timeoutTicks = 400)
+    public static void farCitiesBringLordsAndNoWork(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)).offset(-40_000, 0, 40_000);
+        Town t = new Town(UUID.randomUUID(), UUID.randomUUID(), "Farrington", new Town.Hall(level.dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(t);
+        try {
+            List<UUID> ring = RivalCities.ensureRing(server, t);
+            Civilizations.ensure(server, ring.stream().map(id -> data.get(id).orElseThrow()).toList());
+            int sides = Civilizations.all(server).size();
+            FarCities.forTestsFind(server, t);
+            List<UUID> far = List.copyOf(data.far(t.id()));
+            helper.assertTrue(far.size() == RivalCityRules.FAR_CITIES, "All were found: " + far.size());
+            helper.assertTrue(data.stageAtlas(t.id()).equals(ring) && data.atlas(t.id()).size() == ring.size() + far.size(), "On its Atlas, but not of its stage");
+            helper.assertTrue(Spire.count(server, t).atlas() == ring.size(), "The Spire asks for none of them");
+            for (UUID id : far) {
+                var c = data.get(id).orElseThrow();
+                helper.assertTrue(data.rings().far().has(c.distanceTo(hall.getX(), hall.getZ())), "Past the ring");
+                helper.assertTrue(!c.placed() && data.onMap(c) && data.outer(id), "Its lord rides though nobody has been there");
+                helper.assertTrue(Civilizations.of(server, id).filter(s -> s.cities().size() >= 3).isPresent(), "It has a side");
+            }
+            helper.assertTrue(Civilizations.all(server).size() == sides + 1, "One side more");
+            helper.assertTrue(ring.stream().noneMatch(data::outer), "Those of the ring are as they were");
+            var back = RivalCityData.forTestsAgain(data, level.registryAccess());
+            helper.assertTrue(back.far(t.id()).equals(data.far(t.id())) && back.farOn() && back.stageAtlas(t.id()).equals(ring), "A save keeps that");
+        } finally {
+            for (UUID id : data.atlas(t.id())) RivalCityWorld.forget(server, id);
+            TownSavedData.get(server).remove(t.id());
+            data.forgetTown(t.id());
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "rival_city_lay")

@@ -31,6 +31,11 @@ public enum Rings {
         return Optional.empty();
     }
 
+    /** The land past the last band, where the far cities stand: more lords for every side, that no town needs for its stage. */
+    public RivalCityRules.Band far() {
+        return new RivalCityRules.Band(edge(), edge() + wide(480), 3, RivalCityRules.FAR_CITIES);
+    }
+
     /** The outer edge of the last band. */
     public int edge() {
         return bands.get(bands.size() - 1).to();

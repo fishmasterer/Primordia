@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.primordia.core.anim.DeathMotion;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightPose;
 import dev.primordia.core.anim.GaitPlanner;
@@ -60,12 +61,52 @@ final class ApexLookTests {
             check(name + "'s listed parts aren't drawn over it", !over);
             Genome plain = bare.withParts(bare.parts().stream().filter(p -> !RealParts.PARTS.get(p.partId()).filter(ApexLook::covers).isPresent()).toList());
             check(name + "'s body is drawn, in more boxes than the plain one", mesh.boxes().size() > mesh(plain, art).boxes().size());
+            leaps(name, new CreatureRig(g, RealParts.PARTS), g.spineLength());
+            check(name + " dies in its own way", DeathMotion.own(body));
             // Where two faces lie in one place the game draws now one and now the other: the Dunesting Tyrant's tail did.
             var shared = ApexFlush.shared(g, art);
             check(name + " has no two faces in one place (run ApexFlush): " + shared, shared.isEmpty());
         }
         check("every apex is sculpted", sculpted == designs);
         moves();
+    }
+
+    /** Which legs are front ones, as the rig has it. */
+    private static final double FRONT = 0.6;
+
+    /** A leap is done with the legs: they push it off, are drawn up over the top and reach for the ground. And it fights and dies as well off the ground as on it. */
+    private static void leaps(String name, CreatureRig rig, double length) {
+        RigAnimator a = new RigAnimator();
+        int air = 16;
+        double high = 2.6, y = 0, behind = 9, ahead = -9, up = -9;
+        for (int t = -4; t <= air; t++) {
+            double u = Math.max(0, (double) t / air), was = y;
+            y = 4 * high * u * (1 - u);
+            a.tick(rig.plan(), length, new RigAnimator.Move(0, t > 0 ? 0.35 : 0, y - was, t <= 0 || t == air, 0, 1, false, false, false));
+            if (t <= 0 || t == air) continue;
+            for (var l : rig.pose(a.motion(1), CreatureRig.FLAT).legs()) {
+                if (l.leg().seg() > FRONT) continue;
+                double z = (l.foot().z() - l.hip().z()) / l.leg().reach(), down = (l.foot().y() - l.hip().y()) / l.leg().reach();
+                if (t < air / 2) behind = Math.min(behind, z);
+                else if (t > air / 2 + 2) ahead = Math.max(ahead, z);
+                if (Math.abs(t - air / 2) <= 3) up = Math.max(up, down);
+            }
+        }
+        boolean legs = rig.plan().legs().stream().anyMatch(l -> l.leg().seg() <= FRONT);
+        check(name + " leaps with its legs: back " + behind + ", up " + up + ", ahead " + ahead, !legs || behind < -0.35 && up > -0.6 && ahead > 0.2);
+        for (boolean swims : new boolean[]{false, true}) {
+            double[] rears = new double[2];
+            for (int i = 0; i < 2; i++) {
+                RigAnimator b = new RigAnimator().apex("hart"); // whose death has it rear up
+                for (int t = 0; t < 20; t++) {
+                    b.dies(i == 0 ? -1 : 22, true);
+                    b.tick(rig.plan(), length, new RigAnimator.Move(0, 0, 0.1, false, 0, 1, swims, false, false));
+                }
+                var spine = rig.pose(b.motion(1), CreatureRig.FLAT).spine();
+                rears[i] = spine.getLast().y() - spine.getFirst().y();
+            }
+            check(name + " keeps its pose " + (swims ? "in the water" : "in the air") + ": " + (rears[1] - rears[0]), rears[1] - rears[0] > 0.1);
+        }
     }
 
     /** One of its own moves from end to end: the blow's pose comes with the blow, and it never jumps or spins back. */

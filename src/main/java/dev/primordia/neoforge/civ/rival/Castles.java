@@ -60,25 +60,29 @@ public final class Castles {
         if (level.isEmpty() || hunt.get().get() != null || now < after.get().getOrDefault(town.id(), 0L)) return;
         RivalCityData data = RivalCityData.get(server);
         int hx = town.hall().x(), hz = town.hall().z();
+        List<RivalCity> far = data.far(town.id()).stream().map(data::get).flatMap(Optional::stream).filter(c -> c.dim().equals(town.hall().dim())).toList();
         List<RivalCity> cities = data.stageAtlas(town.id()).stream().map(data::get).flatMap(Optional::stream).filter(c -> !FreeCities.is(server, c.id()) && c.dim().equals(town.hall().dim())).toList();
         int[] quota = RivalCityRules.castleQuota(RivalCityRules.castles(cities.size()));
-        for (int b = 0; b < quota.length; b++) {
-            RivalCityRules.Band band = data.rings().bands().get(b);
-            long have = data.castles().stream().filter(c -> c.dim().equals(town.hall().dim()) && !data.conquest(c.id()) && data.rings().at(c.distanceTo(hx, hz)).filter(band::equals).isPresent()).count();
-            if (have >= quota[b]) continue;
-            // One a pass, for whoever has the fewest. A band with nobody to ask doesn't keep the next one from getting its own.
-            Optional<RivalCity> lord = lords(server, cities, band, hx, hz);
-            if (lord.isEmpty()) continue;
-            hunt.get().set(new Hunt(server, level.get(), lord.get(), band, (x, z) -> data.rings().at(Math.hypot(x - hx, z - hz)).filter(band::equals).isPresent()));
-            return;
-        }
+        for (int b = 0; b < quota.length; b++) if (hunt(server, level.get(), cities, data.rings().bands().get(b), quota[b], hx, hz)) return;
+        if (FarCities.done(server, town) && hunt(server, level.get(), far, data.rings().far(), Math.min(RivalCityRules.FAR_CASTLES, far.size()), hx, hz)) return;
         after.get().put(town.id(), now + WAIT);
+    }
+
+    /** Begins the search for one more castle in a band that has fewer than {@code quota}, for whoever has the fewest. False if it has them, or there is nobody to ask: then the next band gets its own. */
+    private static boolean hunt(MinecraftServer server, ServerLevel level, List<RivalCity> cities, RivalCityRules.Band band, int quota, int hx, int hz) {
+        RivalCityData data = RivalCityData.get(server);
+        String dim = level.dimension().location().toString();
+        long have = data.castles().stream().filter(c -> c.dim().equals(dim) && !data.conquest(c.id()) && band.has(c.distanceTo(hx, hz))).count();
+        if (have >= quota) return false;
+        Optional<RivalCity> lord = lords(server, cities, band, hx, hz);
+        lord.ifPresent(l -> hunt.get().set(new Hunt(server, level, l, band, (x, z) -> band.has(Math.hypot(x - hx, z - hz)))));
+        return lord.isPresent();
     }
 
     /** The lord who gets the next castle in a band: one with a free city there, whose side has the fewest castles, and then who has. */
     private static Optional<RivalCity> lords(MinecraftServer server, List<RivalCity> cities, RivalCityRules.Band band, int hx, int hz) {
         RivalCityData data = RivalCityData.get(server);
-        return cities.stream().filter(c -> data.rings().at(c.distanceTo(hx, hz)).filter(band::equals).isPresent())
+        return cities.stream().filter(c -> band.has(c.distanceTo(hx, hz)))
                 .filter(c -> barren.get().getOrDefault(c.id(), 0L) <= server.overworld().getGameTime() && RivalActs.free(server, c.id()) && !EarlyCities.asleep(server, c.id()) && !data.isCharter(c.id()))
                 .min(Comparator.<RivalCity>comparingLong(c -> data.castles().stream().filter(o -> Civilizations.together(server, c.id(), o.id())).count())
                         .thenComparingLong(c -> of(server, c.id()).size()).thenComparing(RivalCity::id));
@@ -96,7 +100,10 @@ public final class Castles {
         RivalCity lord = data.get(h.lord.id()).filter(c -> RivalActs.free(server, c.id())).orElse(null);
         if (lord == null) return;
         if (h.site == null) barren.get().put(lord.id(), server.overworld().getGameTime() + BARREN);
-        else if (h.stillFits()) create(server, lord, h.seed, h.site, h.band.level());
+        else if (h.stillFits()) {
+            RivalCity made = create(server, lord, h.seed, h.site, h.band.level());
+            if (data.outer(lord.id())) data.markFarCastle(made.id());
+        }
     }
 
     /** The search for ground for a castle of a city's lord: from a few spots near the city, one after the other. */
@@ -176,6 +183,16 @@ public final class Castles {
         data.put(c);
         data.setLord(id, lord.id());
         return c;
+    }
+
+    /** All the castles of a town at once (RealmBench). */
+    static void forBench(MinecraftServer server, Town t) {
+        for (ensure(server, t); hunt.get().get() != null; ) {
+            CompletableFuture<Integer> read = hunt.get().get().reading;
+            if (read != null) read.join();
+            look(server);
+            if (hunt.get().get() == null) ensure(server, t);
+        }
     }
 
     /** Founds one for a city's lord anywhere near it (tests). */

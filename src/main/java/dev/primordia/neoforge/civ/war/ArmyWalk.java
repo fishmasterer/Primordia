@@ -30,6 +30,8 @@ final class ArmyWalk {
     /** How far ahead one that is stuck is put at least and at most, and how far to any side out of a hole. */
     private static final double HELP = 12, HELP_MOST = 64;
     private static final int OUT = 48;
+    /** How far round a spot room is looked for to put somebody down. */
+    private static final int ROOM = 8;
     /** Farther from its bearer than this, up and down too, one has been left behind; one nearer than the second is no trouble wherever it stands. */
     private static final double LEFT = 16, BESIDE = 6;
     /** Blocks a second all of them swim at, not much slower than they walk, and how much faster one swims who has fallen behind. */
@@ -158,7 +160,7 @@ final class ArmyWalk {
                 z = past.z() + 0.5;
             }
         }
-        double y = stretch == 1 && level ? to.y : l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        double y = stretch == 1 && level ? to.y : !Grounds.there(l, (int) Math.floor(x), (int) Math.floor(z)) ? creature.getY() : l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         creature.getNavigation().moveTo(x, y, z, speed);
         int stuck = headway.look(creature.getX(), creature.getZ(), to.x, to.z);
         if (stuck == 0) return false;
@@ -166,7 +168,7 @@ final class ArmyWalk {
         // Water, a wall or a ravine: it finds its own way round.
         BlockPos on = led ? street(l, to, far) : further(l, to, far);
         List<CreatureEntity> along = behind.get().stream().filter(c -> !c.isRemoved()).toList();
-        if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)) || along.stream().anyMatch(c -> RoadDriver.inSight(l, c.position())))) return false;
+        if (on == null || !Grounds.allThere(l, on, ROOM) || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)) || along.stream().anyMatch(c -> RoadDriver.inSight(l, c.position())))) return false;
         move(l, on);
         return true;
     }
@@ -217,7 +219,7 @@ final class ArmyWalk {
         // Nothing firm: where it is going may be such a place itself, and a wide water is swum.
         double go = Math.min(far - 1, PartyRules.WALK * PartyRules.HURRY * 2 * PartyRules.STEP / 20);
         Footing.Spot s = new Footing.Spot((int) Math.floor(x + (to.x - x) * go / far), (int) Math.floor(z + (to.z - z) * go / far));
-        if (!l.hasChunk(s.x() >> 4, s.z() >> 4) || go < far - 1 && Footing.hole(g, s.x(), s.z())) return null;
+        if (!Grounds.there(l, s.x(), s.z()) || go < far - 1 && Footing.hole(g, s.x(), s.z())) return null;
         return Grounds.ground(l, s.x(), s.z());
     }
 }

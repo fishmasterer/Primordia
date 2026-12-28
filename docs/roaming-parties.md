@@ -20,7 +20,7 @@ are drawn from as far (other creatures only to 64), so that a party is seen comi
 eyes: nearer than 96 blocks they walk up from behind a hill or a wall up to 64 blocks off, never from inside a city or a town, or wait
 until the player looks away (`Roamers.unseen`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
 
-- At most **10** parties in a world besides caravans: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
+- At most **24** parties in a world besides caravans: **one lord** for each city, the one home longest first, up to 12 of a civilization, and **2 bands**
   of robbers. At most one sets out every 10 seconds.
 - A lord has 15 + 15 for each level of their city troops, 30 more for a ruler, so 30 to 120, mostly of the lowest tier. They are the
   lord's own, not taken from the city's garrison. That is what a lord has who was never out. Later ones set out with what came home (see "A stop").
@@ -38,13 +38,13 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
 
 | Purpose | When | Worth |
 | --- | --- | --- |
-| Food | No food left: 12. One day left: 6. A lord carries 7 days and eats at dawn; with none, one troop leaves each dawn. Something to sell adds 2, and a quarter of them hurt 3 | highest |
+| Food | No food left: 12. One day left: 6. A lord carries 10 days and eats at dawn; with none, one troop leaves each dawn. Something to sell adds 2, and a quarter of them hurt 3 | highest |
 | Troops | Under a quarter of their full number: 11. Under half: 8. Under three quarters: 4. Under nine tenths: 1. A tribe's camp counts for half | |
 | Defend | Raiders are on the road to a city of their ruler's and the lord can be there before them: 4.5 for the ruler's own city, else 3.5, times the lord's strength over the raiders' (up to 2) | |
 | Hunt | Robbers were seen on a road of their ruler's within a day, and the lord is 1.5 times as strong: 10 while they are in sight, else 5 and less the staler the sighting; down to half if the lord is slower than they run. Given up after 90 seconds of chasing | |
 | Escort | Their city's traders are out on a road that had trouble in the last 2 days: 3.5 | |
 | Garrison | A city of their ruler's has far fewer troops than it should and the lord more than half of theirs: up to 8 for an empty one, falling fast with each troop that is there (`LordSiegeRules.leave`). They leave a fair share, at least 8 stay with them | |
-| Home | After 4 days out: 5, and 1 more each day | |
+| Home | Under two fifths of their full number fit: 4 to 6, more the fewer there are, however far it is. After 30 days out: 5, and 1 more each day | |
 | Patrol | Always: 1, plus 0.5 for each day since the road was last walked (up to 4), plus 1 if it had trouble. Halved for each other lord walking it already | lowest |
 
 - A lord's roads are those to the other cities of their ruler and to the city theirs trades with, within 1,500 blocks. A city with
@@ -292,7 +292,7 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
 - `primordia_roamers` (version 1) holds the parties, when each city's lord last came home, the trouble reports and when each road was
   last walked. It touches no other file. Rival cities, garrisons and armies are read, never written.
 - The way by road is worked out a stretch of 24 blocks at a time and kept until it is walked (`Roamers.leg`): looking at every road at every step took ticks over 10 ms once civilizations had paved theirs.
-- One pass over at most 10 parties every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
+- One pass over at most 24 parties (90 in a conquest) every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
   Bodies: at most 5 for each party near a player. Eight parties at once, 40 bodies on the move 66 to 110 blocks off, cost the server
   2.2 ms a tick of its 50 and a frame 5.4 ms with no graphics card at all (`-Pshots=lords`, build machine).
 - `primordia_hideouts` (version 1) holds the hideouts, the roads that are quiet after one fell, and the last day looked at.
@@ -323,7 +323,7 @@ Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|ro
 
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
-there is war; tours of 4 days with 7 days of food (Bannerlord's 30, for sieges a quarter as long), so that ten parties take turns; robbers wait by one road.
+there is war; 10 days of food (Bannerlord's 30, for sieges a quarter as long). Until 28 December 2026 lords went home after 4 days and each civilization had 2 out at most. Now every city's lord may be out, and need ends a tour; robbers wait by one road.
 Town patrols are fewer and smaller than Bannerlord's on the Civilization stage (2 of 8 to 12, not one for each town of 15 to 25), come out of the garrison, and only cities of level 4 and 5 send them.
 Whom lords go for and run from is Bannerlord's since 28 December 2026. Ours are the 90 seconds, the 128 blocks round a Hall, one hunter for an army, and hunting only near
 their own land. Still to follow: captains' parties that march without their player, which lords don't size up yet; and recruits taken from the

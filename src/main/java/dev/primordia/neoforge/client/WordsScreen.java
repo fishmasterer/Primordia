@@ -136,8 +136,11 @@ abstract class WordsScreen extends PlaceScreen {
         pose.pushPose();
         pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(dir[0], dir[1]))));
-        return LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(at.add(0, 1.2, 0)));
+        return light(at.add(0, 1.2, 0));
     }
+
+    /** The light at a spot of the picture. */
+    int light(Vec3 at) { return LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(at)); }
 
     /** Names keep off the lines at the top. */
     @Override
