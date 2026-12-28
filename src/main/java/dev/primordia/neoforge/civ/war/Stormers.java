@@ -88,6 +88,9 @@ final class Stormers {
     private int began, most;
 
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
+    /** Those who carry ladders to the wall just now. */
+    @Nullable
+    private LadderCrews crews;
     /** Those who fell, until everybody is put away. */
     private final List<CreatureEntity> down = new ArrayList<>();
     @Nullable
@@ -151,11 +154,13 @@ final class Stormers {
             for (ServerPlayer p : leaders) Notify.alert(p, "civ.storm.troops_run");
         }
         if (running >= 0) {
+            if (crews != null) crews.clear(level);
             run(s);
             return;
         }
+        ladders(level, s, g, leaders);
         for (Body b : bodies.values()) {
-            if (b.ladder != null) continue;
+            if (b.ladder != null || crews != null && crews.has(b.creature)) continue;
             if (!(level.getEntity(b.leader) instanceof ServerPlayer p) || !p.isAlive() || !area.contains(p.position())) {
                 b.creature.setTarget(null);
                 continue; // they hold where they are until somebody leads them again
@@ -167,6 +172,25 @@ final class Stormers {
             n.attackers.add(b.creature.getUUID());
         }
     }
+
+    /** Some of them carry the camp's ladders to the wall, more the more they are, and those that fell again. One crew sets out a second. */
+    private void ladders(ServerLevel level, Sieges.Siege s, Sieges.Geo g, List<ServerPlayer> leaders) {
+        if (!g.walled() || leaders.isEmpty()) return;
+        if (crews == null) crews = new LadderCrews(SiegeLadders.stock(s));
+        List<SiegeLadders.Ladder> there = new ArrayList<>(s.ladders);
+        SiegeLadders.loose(s.city).stream().filter(l -> l.phase == SiegeLadders.Phase.RISES).forEach(there::add);
+        crews.places().stream().filter(l -> !there.contains(l)).forEach(there::add);
+        if (there.size() >= Math.min(LADDERS, 1 + bodies.size() / PER_LADDER)) return;
+        List<CreatureEntity> free = bodies.values().stream().filter(b -> b.ladder == null && !crews.has(b.creature) && b.creature.getTarget() == null && !b.creature.isDowned() && !Ways.inside(g, b.creature.position()))
+                .map(Body::creature).toList();
+        if (free.size() < LadderCrews.LEAST) return;
+        Vec3 from = free.getFirst().position();
+        if (crews.stock().nearest(level, from) == null) return;
+        SiegeLadders.next(level, g, SiegeLadders.stone(level, s, g), Ways.nearest(g, leaders.getFirst().position()), from, there).ifPresent(to -> crews.send(level, to, free));
+    }
+
+    /** The most ladders troops keep at the wall, and how many of them it takes for one more. */
+    private static final int LADDERS = 4, PER_LADDER = 8;
 
     /** A leader who comes to the War Banner takes those who ran in again: from then on it is as if they had just come. */
     private void fetch(ServerLevel level, Sieges.Siege s, Town t) {
@@ -364,21 +388,24 @@ final class Stormers {
     /** One tick of those on a ladder: up to its top and, with nobody there to fight, down on the inside without harm. One whose ladder falls drops to its foot. */
     private void climb() {
         if (level == null) return;
-        for (Body b : bodies.values()) {
+        if (crews != null) crews.tick(level);
+        for (Body b : List.copyOf(bodies.values())) {
             SiegeLadders.Ladder l = b.ladder;
             if (l == null) continue;
             CreatureEntity c = b.creature;
             c.fallDistance = 0;
-            if (Sieges.Data.get(level.getServer()).all().stream().noneMatch(s -> s.ladders.contains(l))) {
+            if (l.phase == SiegeLadders.Phase.FALLS) { // with it
+                SiegeLadders.hold(c, l, b.up);
+                continue;
+            }
+            if (l.phase == SiegeLadders.Phase.LIES || Sieges.Data.get(level.getServer()).all().stream().noneMatch(s -> s.ladders.contains(l))) {
                 b.ladder = null;
+                if (l.phase == SiegeLadders.Phase.LIES && b.up > SiegeLadders.SAFE) c.hurt(level.damageSources().fall(), (float) (b.up - SiegeLadders.SAFE));
                 continue;
             }
             b.up += CLIMBS;
-            c.getNavigation().stop();
-            c.setDeltaMovement(Vec3.ZERO);
-            Vec3 foot = Vec3.atBottomCenterOf(l.foot);
             if (b.up < l.height - 1) {
-                c.setPos(foot.x, foot.y + b.up, foot.z);
+                SiegeLadders.hold(c, l, b.up);
                 continue;
             }
             Vec3 top = l.top();
@@ -388,7 +415,7 @@ final class Stormers {
                 c.setTarget(guard);
                 continue; // it stands at the top, which keeps the ladder up, until that guard is beaten
             }
-            Vec3 in = Vec3.atBottomCenterOf(CityGuards.ground(level, foot.add(Vec3.atLowerCornerOf(l.facing.getNormal()).scale(-Ways.INSIDE))));
+            Vec3 in = Vec3.atBottomCenterOf(CityGuards.ground(level, l.inside()));
             c.teleportTo(in.x, in.y, in.z);
             b.ladder = null;
         }
@@ -397,6 +424,7 @@ final class Stormers {
     private void fell(CreatureEntity c, boolean killed) {
         Body b = bodies.remove(c.getUUID());
         if (b == null || level == null) return;
+        if (crews != null) crews.release(c);
         Armies.fell(level.getServer(), b.party, b.stack.id(), killed);
         down.add(c);
     }
@@ -424,6 +452,8 @@ final class Stormers {
 
     /** Puts everybody away: they are a record again. */
     void clear(ServerLevel level) {
+        if (crews != null) crews.clear(level);
+        crews = null;
         for (Body b : bodies.values()) down.add(b.creature);
         bodies.clear();
         for (CreatureEntity c : down) {

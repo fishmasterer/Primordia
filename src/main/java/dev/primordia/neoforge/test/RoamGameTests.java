@@ -1261,9 +1261,10 @@ public final class RoamGameTests {
         Roster many = new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 400, List.of(), at.a.species(), home, 0, 0)));
         Roamers.forTestsPut(server, lord.with(many).with(new Roamer.Purpose(Goal.BESIEGE, c.id(), from.getX() + 0.5, from.getZ() + 0.5, 0)));
         java.util.TreeSet<Integer> sizes = new java.util.TreeSet<>();
-        int[] most = new int[7];
+        int[] most = new int[7], ladders = new int[2];
         helper.onEachTick(() -> {
-            int[] seen = LordSieges.forTestsSeen(c.id());
+            int[] seen = LordSieges.forTestsSeen(c.id()), up = LordSieges.forTestsLadders(c.id());
+            for (int i = 0; i < 2; i++) ladders[i] = Math.max(ladders[i], up[i]);
             for (int i = 0; i < most.length; i++) most[i] = Math.max(most[i], seen[i]);
             Roamers.get(server, lord.id()).ifPresent(r -> sizes.add(r.roster().fit(dev.primordia.neoforge.clock.WorldClock.day(server))));
         });
@@ -1285,8 +1286,9 @@ public final class RoamGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(LordSieges.on(server, c.id()).isEmpty(), "It ends: " + how.get())).thenExecute(() -> {
             helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
             helper.assertTrue(most[1] > 40 && most[2] >= 5 && most[3] >= 6 && most[4] >= 4 && most[6] >= 6, "Engines, and a fight at the gate: " + how.get());
+            helper.assertTrue(ladders[0] >= 1 && ladders[1] >= 1, "They carry ladders to the wall and climb them: " + java.util.Arrays.toString(ladders));
             helper.assertTrue(sizes.size() >= 10, "They fall a few at a time: " + sizes);
-        }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
+        }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() + java.util.Arrays.stream(LordSieges.forTestsLadders(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
             held.forEach(k -> level.setChunkForced(k.x, k.z, false));
             LordSieges.forTestsForget(server, all);
             RealmWars.forTestsForget(server, all);

@@ -1539,11 +1539,11 @@ Take a city by force: camp, assault, square, governor.
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
 - [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
-  - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
+  - **Should happen:** You see your camp before the real gate. It is built up on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
-- [ ] Use a ladder on the outer face of the wall, away from gates and towers.
-  - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
+- [ ] Watch your troops, or use a ladder on the outer face of the wall yourself.
+  - **Should happen:** They carry one over and climb. It leans on the wall, and falls with them when a guard pushes it off.
 - [ ] Fight your way to the square, and beat the governor there.
   - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
 - [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.

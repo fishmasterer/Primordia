@@ -489,6 +489,11 @@ public final class LordSieges {
         return new int[]{s.tents(), s.engines(), s.about(), s.attackers(), s.defenders(), s.readers(), s.fighting()};
     }
 
+    /** How many ladders of an assault are to be seen, and how many people on them or on the wall. */
+    public static int[] forTestsLadders(UUID city) {
+        return LordCamps.forTestsLadders(city);
+    }
+
     /** Whoever gave up a siege of these may come back at once. */
     static void forTestsAgain(Set<UUID> cities) {
         LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));

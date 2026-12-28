@@ -2998,6 +2998,25 @@ public final class CivTests {
 
     /** How a lord besieges a city nobody plays. */
     static void lordSieges() {
+        System.out.println("LadderLean");
+        for (int rise = 3; rise <= 16; rise++) {
+            int lean = dev.primordia.core.civ.war.LadderLean.lean(rise);
+            double against = dev.primordia.core.civ.war.LadderLean.against(rise, lean);
+            var rungs = dev.primordia.core.civ.war.LadderLean.rungs(rise, lean);
+            boolean on = rungs.size() == rise && rungs.getFirst().in() == 0 && rungs.getLast().in() == lean;
+            for (int i = 1; i < rungs.size(); i++) on &= rungs.get(i).in() - rungs.get(i - 1).in() >= 0 && rungs.get(i).in() - rungs.get(i - 1).in() <= 1;
+            check("a ladder " + rise + " high goes up in steps from its foot to the wall", on);
+            double[] top = dev.primordia.core.civ.war.LadderLean.on(rise, rise, lean, against), foot = dev.primordia.core.civ.war.LadderLean.on(0, rise, lean, against);
+            check("and whoever climbs it gets to its edge: " + top[0], Math.abs(top[1] - rise) < 0.3 && Math.abs(top[0] + lean + 0.5) < 0.5 && Math.abs(foot[0]) < 0.5);
+            double pitch = against, speed = 0;
+            int ticks = 0;
+            while (pitch < dev.primordia.core.civ.war.LadderLean.FLAT && ticks++ < 200) {
+                double[] now = dev.primordia.core.civ.war.LadderLean.fall(pitch, speed);
+                pitch = now[0];
+                speed = now[1];
+            }
+            check("pushed off it falls over in 1 to 4 seconds: " + ticks, ticks >= 20 && ticks <= 80);
+        }
         System.out.println("GuardLines");
         List<int[]> lines = dev.primordia.core.civ.war.GuardLines.places(20, 2, 2, (x, in) -> Math.abs(x) <= 3);
         check("they stand in lines across the way in, the middle first", lines.size() == 20 && lines.get(0)[0] == 0 && lines.get(0)[1] == 0 && lines.subList(0, 3).stream().allMatch(x -> x[1] == 0) && lines.get(3)[1] == 2);

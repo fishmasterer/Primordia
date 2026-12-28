@@ -156,12 +156,22 @@ and they are whole again for each assault.
 
 ### Ladders
 
-Use a ladder on the outer face of the wall, away from gates and towers. It goes up to the top, only through air. A guard on the wall
-within 24 blocks comes for it and, from 3 blocks, pushes it off in 8 seconds. Anyone at its top, or fighting that guard, stops it. A
-ladder pushed off lies at the foot of the wall. Sneak-use one to take it down yourself. Your party's troops climb it, companions don't.
+Your troops bring them up themselves. As soon as the assault begins up to 4 of them fetch a ladder from the camp, carry it to a bare stretch of
+the wall on the side where their leader is, at least 6 blocks from the next one, and swing it up in 2.5 seconds (`LadderCrews`). They keep one
+at the wall, and one more for every 8 of them, up to 4. Fewer than 2 can't carry one, and whoever is let go drops it with the rest of them.
 
-The rungs are blocks. They are kept with the siege and taken away when the ladder falls, when the assault or the siege ends, and when
-the world closes. A rung that no siege knows takes itself away within 3 seconds of its chunk ticking.
+You can raise one too: use a ladder on the outer face of the wall, away from gates and towers. It goes up only through air. Where it can't,
+it says why and shows the nearest places where it can. The land is the city's, but its claim and the siege's lock let ladders be.
+
+A ladder is a thing of its own (`LadderLean`, `SiegeLadderEntity`): its foot stands on the ground about a block from the wall for every three
+it is high, closer where there is less room, and its top lies on the wall's edge. Walk into it to climb. A guard on the wall within 24 blocks
+comes for it and, from 3 blocks, pushes it off in 8 seconds, as it rocks more and more. Anyone at its top, or fighting that guard, stops it.
+Pushed off, it tips over with whoever is on it. Troops and companions on it lose a point of health for each block above 3 they fell from, and
+players are thrown off. It lies there until your troops raise it again, or somebody of your town uses it to pick it up. Sneak-use one that stands
+to take it down. Companions climb one once their owner is on the wall or over it.
+
+What one climbs are blocks that aren't seen, along the ladder. They are kept with the siege and taken away when the ladder falls, when the
+assault or the siege ends, and when the world closes. A rung that no siege knows takes itself away within 3 seconds of its chunk ticking.
 
 ### The square
 
@@ -251,6 +261,7 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. Whoever is n
 - A bar at the top of the screen names the city and what is being built. In an assault it has both sides' numbers.
 - Catapults throw their stones at the wall. They are for show: the wall's own damage is in the sums, and no block is broken.
 - In an assault the ram and the tower roll up, and up to 14 besiegers fight up to 9 defenders before the gate. They can't hurt each other or be hurt. Whoever falls in the sums falls there, one body for its share of them, so the fight always ends as the sums do.
+- Up to 2 crews of 3 carry ladders to the wall beside the gate and raise them, and up to 3 climb each and fight whoever holds the wall there (`LordLadders`). In a round in which they lose no fewer than the city, one may be pushed off. There is nothing to climb for anybody else.
 - Pop-ups say that the siege begins, that they storm the city, and how it ended: how many fell, and how many stay as the garrison. The Journal's News keeps them.
 - Nothing of it is saved. It is built again when somebody comes near, and gone when the camp is.
 

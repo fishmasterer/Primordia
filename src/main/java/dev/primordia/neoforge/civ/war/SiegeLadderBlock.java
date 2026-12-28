@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.civ.war;
 
 import com.mojang.serialization.MapCodec;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -19,24 +22,24 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.Map;
 
 /**
- * One rung of a siege ladder against a city's wall. It stands only while a siege keeps track of it: every few seconds
+ * One rung of a siege ladder that leans on a city's wall, for whoever climbs it. It stands only while a siege keeps track of it: every few seconds
  * each rung asks {@link SiegeLadders}, and one that no assault knows any more takes itself away, so none is left in a
  * city even after a crash. Its {@code FACING} looks away from the wall.
  */
 public class SiegeLadderBlock extends HorizontalDirectionalBlock implements dev.primordia.neoforge.claim.ClaimExempt {
     public static final MapCodec<SiegeLadderBlock> CODEC = simpleCodec(SiegeLadderBlock::new);
-    private static final Map<Direction, VoxelShape> SHAPES = Map.of(
-            Direction.NORTH, Block.box(0, 0, 13, 16, 16, 16), Direction.SOUTH, Block.box(0, 0, 0, 16, 16, 3),
-            Direction.WEST, Block.box(13, 0, 0, 16, 16, 16), Direction.EAST, Block.box(0, 0, 0, 3, 16, 16));
+    /** How far from the wall's side of its block the ladder leans there, in quarters. */
+    public static final IntegerProperty DEPTH = IntegerProperty.create("depth", 0, 3);
+    /** Whether it is only the air before the ladder, or over its top, where somebody on it is: nothing to run into, but to hold on in. */
+    public static final BooleanProperty BEFORE = BooleanProperty.create("before");
     /** Ticks between one look and the next at whether it still belongs to an assault. */
     static final int LOOKS = 60;
 
     public SiegeLadderBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(DEPTH, 0).setValue(BEFORE, false));
     }
 
     @Override
@@ -46,12 +49,25 @@ public class SiegeLadderBlock extends HorizontalDirectionalBlock implements dev.
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING);
+        b.add(FACING, DEPTH, BEFORE);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPES.getOrDefault(state.getValue(FACING), Shapes.block());
+        if (state.getValue(BEFORE)) return Shapes.empty();
+        int d = state.getValue(DEPTH) * 4;
+        return switch (state.getValue(FACING)) {
+            case NORTH -> Block.box(0, 0, 13 - d, 16, 16, 16 - d);
+            case SOUTH -> Block.box(0, 0, d, 16, 16, d + 3);
+            case WEST -> Block.box(13 - d, 0, 0, 16 - d, 16, 16);
+            default -> Block.box(d, 0, 0, d + 3, 16, 16);
+        };
+    }
+
+    /** The ladder that is seen leans through all of its blocks ({@link SiegeLadderEntity}). */
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.INVISIBLE;
     }
 
     @Override

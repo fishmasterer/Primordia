@@ -57,7 +57,7 @@ final class Ways {
             if (up.isEmpty()) continue;
             Vec3 foot = Vec3.atBottomCenterOf(up.getFirst().foot), out = Vec3.atLowerCornerOf(up.getFirst().facing.getNormal());
             w.opened = true;
-            w.all.add(new Way(new Lane("ladder/" + side.name(), AssaultLanes.LADDER * up.size(), true, false, false), Kind.LADDER, side, foot, foot.add(out.scale(WAITS)), foot.add(out.scale(-INSIDE)), up));
+            w.all.add(new Way(new Lane("ladder/" + side.name(), AssaultLanes.LADDER * up.size(), true, false, false), Kind.LADDER, side, foot, foot.add(out.scale(WAITS)), up.getFirst().inside(), up));
         }
         for (VehicleEntity v : towers) {
             SiegeRules.Gate docks = g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).orElse(null), side = docks != null ? docks : nearest(g, v.position());

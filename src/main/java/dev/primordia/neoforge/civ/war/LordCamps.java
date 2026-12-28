@@ -59,6 +59,8 @@ public final class LordCamps {
     private static final int POST = 14, TENTS = 32, ENGINES = 22, FIGHT = 3;
     /** How far aside each engine stands, the way to the gate left free. */
     private static final int[] ASIDE = {-9, 9, -17, 17};
+    /** Where the rack with the ladders stands: so far before the gate, and so far aside. */
+    private static final int[] RACK = {26, 5};
     /** From how near it is seen and heard of, and how far off it is put away. */
     private static final int SHOW = 96, HIDE = 128;
     private static final int LOOK = 10;
@@ -89,6 +91,10 @@ public final class LordCamps {
         final Vec3 gate;
         final Direction out;
         final int colour, theirs;
+        final LordLadders ladders;
+        /** The rack in the camp, with the ladders it has when nobody storms. */
+        @Nullable
+        Engine rack;
         final List<Display.BlockDisplay> tents = new ArrayList<>();
         int stage;
         final List<Engine> engines = new ArrayList<>();
@@ -99,7 +105,7 @@ public final class LordCamps {
         /** Looks since the siege was over. */
         int over;
 
-        Shown(ServerLevel level, RivalCity city, UUID by, Vec3 gate, Direction out, int colour, int theirs) {
+        Shown(ServerLevel level, RivalCity city, UUID by, Vec3 gate, Direction out, int colour, int theirs, SiegeRules.Gate side) {
             this.level = level;
             this.city = city;
             this.by = by;
@@ -107,6 +113,8 @@ public final class LordCamps {
             this.out = out;
             this.colour = colour;
             this.theirs = theirs;
+            Sieges.Geo g = Sieges.Geo.of(level.getServer(), city);
+            ladders = new LordLadders(level, g, side, dev.primordia.core.civ.CityBuilder.stoneWall(dev.primordia.neoforge.civ.rival.RivalCityWorld.kit(level, city), city.size()), Vec3.atBottomCenterOf(ground(RACK[0] - 2, RACK[1])));
         }
 
         /** The ground so far before the gate and so far aside. */
@@ -125,6 +133,7 @@ public final class LordCamps {
             List<CreatureEntity> all = new ArrayList<>(about);
             all.addAll(attackers);
             all.addAll(defenders);
+            all.addAll(ladders.wall());
             return all;
         }
     }
@@ -133,10 +142,13 @@ public final class LordCamps {
 
     public static void register() {
         WorldClock.every(LOOK, LordCamps::tick);
-        WorldClock.every(1, server -> SHOWN.get().values().forEach(LordCamps::roll));
+        WorldClock.every(1, server -> SHOWN.get().values().forEach(s -> {
+            roll(s);
+            s.ladders.tick();
+        }));
         // They fight for show: who falls is what the siege says.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
-            if (e.getEntity() instanceof CreatureEntity c && !Armies.lies(c) && SHOWN.get().values().stream().anyMatch(s -> s.about.contains(c) || s.attackers.contains(c) || s.defenders.contains(c)))
+            if (e.getEntity() instanceof CreatureEntity c && !Armies.lies(c) && SHOWN.get().values().stream().anyMatch(s -> s.about.contains(c) || s.attackers.contains(c) || s.defenders.contains(c) || s.ladders.guards.containsValue(c)))
                 e.setCanceled(true);
         });
 
@@ -155,6 +167,7 @@ public final class LordCamps {
         if (s == null) return;
         s.many = many - r.attackers();
         s.defend = defend - r.defenders();
+        if (r.attackers() >= r.defenders()) s.ladders.lost();
         fall(s, s.attackers, Math.min(FALL, r.attackers()));
         fall(s, s.defenders, s.defend == 0 ? s.defenders.size() : Math.min(FALL, r.defenders()));
     }
@@ -220,7 +233,7 @@ public final class LordCamps {
         Roamer lord = Roamers.all(server).stream().filter(r -> r.lord() && r.purpose().same(Roamer.Goal.BESIEGE, c.id())).findFirst().orElse(null);
         if (lord == null) return;
         SiegeRules.Gate gate = Gateway.nearest(server, c, lord.x(), lord.z());
-        Shown s = new Shown(level, c, by.id(), Gateway.face(c, Sieges.Geo.of(server, c), gate, 0), Direction.getNearest(gate.dx, 0, gate.dz), Civilizations.colour(server, by), Civilizations.colour(server, c));
+        Shown s = new Shown(level, c, by.id(), Gateway.face(c, Sieges.Geo.of(server, c), gate, 0), Direction.getNearest(gate.dx, 0, gate.dz), Civilizations.colour(server, by), Civilizations.colour(server, c), gate);
         if (near(s) > SHOW || !level.isPositionEntityTicking(BlockPos.containing(s.gate)) || !level.isPositionEntityTicking(s.ground(TENTS + 6, 0))) return;
         SHOWN.get().put(c.id(), s);
     }
@@ -237,6 +250,11 @@ public final class LordCamps {
                 else Hideouts.tent(s.level, s.tents, on, at[1] == 0 ? s.out.getOpposite() : at[1] > 0 ? s.out.getCounterClockWise() : s.out.getClockWise());
             }
             s.stage++;
+        }
+        if (s.rack == null && s.stage > 1) s.rack = new Engine(CampWork.LADDERS, s.ground(RACK[0], RACK[1]));
+        if (s.rack != null && s.stands(s.rack.at) && s.rack.parts.size() < CampModels.of(CampWork.LADDERS).size()) {
+            Display.BlockDisplay d = part(s, s.rack, CampModels.of(CampWork.LADDERS).get(s.rack.parts.size()));
+            if (d != null) s.rack.parts.add(d);
         }
         for (int i = 0; i < camp.plan().size() && i < camp.built(); i++) {
             if (s.engines.size() <= i) s.engines.add(new Engine(camp.plan().get(i), s.ground(ENGINES, ASIDE[i % ASIDE.length])));
@@ -347,6 +365,7 @@ public final class LordCamps {
         s.attackers.removeIf(Entity::isRemoved);
         s.defenders.removeIf(Entity::isRemoved);
         if (storm == null) {
+            if (s.many > 0) s.ladders.over(s.taken);
             s.many = s.defend = 0;
             home(s, s.attackers, TENTS);
             home(s, s.defenders, -6);
@@ -369,8 +388,14 @@ public final class LordCamps {
             CreatureEntity c = body(s, s.city.id(), garrison.get(s.defenders.size() % garrison.size()), s.theirs, in);
             if (c != null) s.defenders.add(c);
         }
-        fight(s, s.attackers, s.defenders, FIGHT);
-        fight(s, s.defenders, s.attackers, 0);
+        s.ladders.look(s.attackers, top -> {
+            CreatureEntity c = garrison.isEmpty() ? null : body(s, s.city.id(), garrison.getFirst(), s.theirs, BlockPos.containing(top));
+            if (c != null) c.teleportTo(top.x, top.y, top.z);
+            return c;
+        });
+        List<CreatureEntity> free = s.attackers.stream().filter(c -> !s.ladders.busy(c)).toList();
+        fight(s, free, s.defenders, FIGHT);
+        fight(s, s.defenders, free, 0);
     }
 
     private static void fight(Shown s, List<CreatureEntity> side, List<CreatureEntity> foes, double before) {
@@ -404,7 +429,10 @@ public final class LordCamps {
 
     /** The camp is taken down, a piece at a time, and its people go. Returns whether nothing is left. */
     private static boolean packed(Shown s) {
-        if (s.over++ == 0) s.bar.removeAllPlayers();
+        if (s.over++ == 0) {
+            s.bar.removeAllPlayers();
+            s.ladders.over(s.taken);
+        }
         home(s, s.attackers, s.taken ? -6 : TENTS + 12);
         home(s, s.defenders, -6);
         if (s.over < 6) return false;
@@ -412,6 +440,8 @@ public final class LordCamps {
             for (int i = 0; i < 2 && !e.parts.isEmpty(); i++) e.parts.removeLast().discard();
             return false;
         }
+        if (s.rack != null) s.rack.parts.forEach(Entity::discard);
+        s.rack = null;
         for (int i = 0; i < 4 && !s.tents.isEmpty(); i++) s.tents.removeLast().discard();
         if (!s.tents.isEmpty()) return false;
         home(s, s.about, s.taken ? -6 : TENTS + 24);
@@ -424,6 +454,8 @@ public final class LordCamps {
         s.bar.removeAllPlayers();
         s.tents.forEach(Entity::discard);
         s.engines.forEach(e -> e.parts.forEach(Entity::discard));
+        if (s.rack != null) s.rack.parts.forEach(Entity::discard);
+        s.ladders.over(false);
         s.bodies().forEach(Armies::unmake);
     }
 
@@ -449,6 +481,12 @@ public final class LordCamps {
 
     /** What is seen of a siege: pieces of tents, pieces of engines, those about the fire, attackers, defenders, players who read of it, and those who fight somebody. */
     record Seen(int tents, int engines, int about, int attackers, int defenders, int readers, int fighting) {}
+
+    /** How many ladders of an assault are to be seen, and how many people on them or on the wall. */
+    static int[] forTestsLadders(UUID city) {
+        Shown s = SHOWN.get().get(city);
+        return s == null ? new int[2] : s.ladders.seen();
+    }
 
     static Seen forTestsSeen(UUID city) {
         Shown s = SHOWN.get().get(city);
