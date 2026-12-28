@@ -57,23 +57,48 @@ public final class RoadLayer {
     static final int SEE_CREW = 64;
     static final String CREW_TAG = "PrimordiaRoadCrew";
 
+    /** Ticks between two slices of the work, and how many of them make a pass over every road: 5 seconds. */
+    static final int SLICE = 5, SLICES = 20;
+    /** Where the pass over the roads has got to. */
+    private static final dev.primordia.neoforge.util.ServerScoped<int[]> at = dev.primordia.neoforge.util.ServerScoped.of(() -> new int[1]); // memory-only: a place in a list that is gone through again and again
+
+    /** A twentieth of the roads each time, so that a map full of them is no hitch. */
     static void pass(MinecraftServer server) {
         if (!Roads.enabled()) return;
         Roads.Data d = Roads.Data.get(server);
+        List<Roads.Road> all = d.all();
+        int slice = at.get()[0]++ % SLICES;
         boolean dirty = false;
-        for (Roads.Road r : d.all()) {
+        for (int i = slice; i < all.size(); i += SLICES) {
+            Roads.Road r = all.get(i);
             if (!r.line.usable()) continue;
             Optional<Town> town = TownSavedData.get(server).get(r.builder);
             Optional<String> dim = town.map(t -> t.hall().dim())
                     .or(() -> dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(r.builder).map(c -> c.dim()));
             if (dim.isEmpty()) continue;
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim.get())));
-            if (level == null) continue;
-            dirty |= layRoad(server, level, town, r, PER_PASS);
+            if (level == null || !near(level, r)) continue;
+            // Nothing changes under a player's feet or before their nose: a city's crew waits until they have gone on.
+            if (town.isEmpty()) watched = level.players().stream().filter(p -> !p.isSpectator()).map(p -> new RouteLine.Point(p.getBlockX(), p.getBlockZ())).toList();
+            try {
+                dirty |= layRoad(server, level, town, r, PER_PASS);
+            } finally {
+                watched = List.of();
+            }
         }
         if (dirty) d.setDirty();
-        crews(server);
     }
+
+    /** Whether any of a road's land is loaded. */
+    private static boolean near(ServerLevel level, Roads.Road r) {
+        for (RouteLine.Point p : r.line.points()) if (level.isLoaded(new BlockPos(p.x(), 0, p.z()))) return true;
+        return false;
+    }
+
+    /** A city's crew lays nothing this near a player. */
+    static final int KEEPS_OFF = 24;
+    /** Where the players are, for the road being laid now. */
+    private static List<RouteLine.Point> watched = List.of();
 
     /** One pass over one road. Returns whether its record changed. */
     public static boolean layRoad(MinecraftServer server, ServerLevel level, Town town, Roads.Road r, int budget) {
@@ -124,7 +149,22 @@ public final class RoadLayer {
         int laidNow = 0;
         while (r.laid < r.progress && r.laid < plan.reach() && laidNow < budget) {
             RouteLine.Point c = cols.get(r.laid);
-            if (!loaded(level, cols, r.laid)) break;
+            if (!loaded(level, cols, r.laid) || watched(c)) break;
+            if (builderTown.isEmpty()) {
+                int stretch = r.laid / LOOK_SPAN;
+                if (!r.left.contains(stretch) && r.free != stretch) {
+                    Optional<Boolean> built = built(server, level, r, stretch);
+                    if (built.isEmpty()) break; // not all of it can be seen yet
+                    if (built.get()) r.left.add(stretch);
+                    else r.free = stretch;
+                }
+                if (r.left.contains(stretch)) { // the road stops short of what somebody built and goes on behind it
+                    r.laid++;
+                    laidNow++;
+                    changed = true;
+                    continue;
+                }
+            }
             if (may.test(new BlockPos(c.x(), 0, c.z()))) layColumn(level, cols, r.laid, plan, tier, r);
             r.laid++;
             laidNow++;
@@ -145,6 +185,51 @@ public final class RoadLayer {
             Roads.tell(server, town, Notify.text("civ.roads.finished", Roads.name(server, r.target), n).withStyle(net.minecraft.ChatFormatting.GOLD));
         } else if (!r.finished) changed |= camp(server, level, r);
         return changed;
+    }
+
+    private static boolean watched(RouteLine.Point c) {
+        for (RouteLine.Point p : watched) if (p.dist(c) < KEEPS_OFF) return true;
+        return false;
+    }
+
+    /** A city's crew looks at a stretch of this many columns before it lays it, and this far to each side, above and below. */
+    static final int LOOK_SPAN = 8;
+    private static final int LOOK_SIDE = 8, LOOK_UP = 8, LOOK_DOWN = 3;
+
+    /**
+     * Whether anybody has built on or beside a stretch of a road: a house, a fence, a field, a chest. What crews laid doesn't count, nor what
+     * stands on the land of a rival city or in the camp the path goes to. Empty while some of it isn't loaded.
+     */
+    private static Optional<Boolean> built(MinecraftServer server, ServerLevel level, Roads.Road r, int stretch) {
+        List<RouteLine.Point> cols = r.columns();
+        int from = stretch * LOOK_SPAN, to = Math.min(cols.size(), from + LOOK_SPAN) - 1;
+        RouteLine.Point a = cols.get(from), b = cols.get(to), end = cols.get(cols.size() - 1);
+        int x0 = Math.min(a.x(), b.x()) - LOOK_SIDE, x1 = Math.max(a.x(), b.x()) + LOOK_SIDE, z0 = Math.min(a.z(), b.z()) - LOOK_SIDE, z1 = Math.max(a.z(), b.z()) + LOOK_SIDE;
+        if (!level.hasChunksAt(x0, z0, x1, z1)) return Optional.empty();
+        Map<Long, Boolean> city = new HashMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            if (r.path && Math.hypot(end.x() - x, end.z() - z) <= CAMP) continue;
+            if (city.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4), k -> dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), p.set(k.intValue() << 4, 0, (int) (k >> 32) << 4))
+                    .filter(o -> o.kind().equals(dev.primordia.core.claim.Claimant.CITY)).isPresent())) continue;
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            for (int y = top; y > top - LOOK_UP - LOOK_DOWN; y--) {
+                BlockState s = level.getBlockState(p.set(x, y, z));
+                if (s.isAir()) continue;
+                boolean made = s.hasBlockEntity() ? !s.is(BlockTags.BEEHIVES) : dev.primordia.neoforge.civ.rival.RivalCityWorld.made(s) || s.is(BlockTags.CROPS);
+                if (made && !Roads.ours(s) && !CrewWork.is(level, p)) return Optional.of(true);
+            }
+        }
+        return Optional.of(false);
+    }
+
+    /** From the end of a path this far all round is the camp it goes to. */
+    private static final int CAMP = 40;
+
+    /** How far a road reaches to each side at a column: a dirt path is two wide where it lies on the ground. */
+    private static int[] reach(Roads.Road r, List<RouteLine.Point> cols, List<RoadRules.Cell> cells, int i) {
+        int half = BridgeShape.half(cols, cells, i);
+        return new int[]{r.path && half == RoadRules.HALF_WIDTH ? 0 : -half, half};
     }
 
     /** The stop the crew waits at, and unknown ground ahead, are looked at again when loaded: hand work there counts. */
@@ -371,11 +456,12 @@ public final class RoadLayer {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             Roads.ground(level, p.x(), p.z()).ifPresent(g -> floor.put(p.key(), g.y()));
         }
-        for (int s = -half; s <= half; s++) {
+        int[] wide = reach(r, cols, plan.cells(), i);
+        for (int s = wide[0]; s <= wide[1]; s++) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             lay(level, p.x(), p.z(), cell, tier, cell.deck() ? state(BridgeShape.deck(cols, i, s, tier)) : null);
         }
-        steps(level, cols, i, plan.cells(), tier);
+        steps(level, cols, i, plan.cells(), tier, r);
         if (cell.deck()) {
             for (BridgeShape.Piece p : BridgeShape.column(cols, plan.cells(), i, tier, r::ground)) piece(level, p, floor.getOrDefault(new RouteLine.Point(p.x(), p.z()).key(), Integer.MIN_VALUE));
         } else if (cell.kind() == RoadRules.Kind.TUNNEL && i % ShapeRules.FRAME_EVERY == 0) {
@@ -386,15 +472,15 @@ public final class RoadLayer {
     }
 
     /** A one-block step gets a slab on its low side, on a bridge that comes down too, so wheels can take it. Returns whether any was missing. */
-    private static boolean steps(ServerLevel level, List<RouteLine.Point> cols, int i, List<RoadRules.Cell> cells, int tier) {
+    private static boolean steps(ServerLevel level, List<RouteLine.Point> cols, int i, List<RoadRules.Cell> cells, int tier, Roads.Road r) {
         if (i == 0) return false;
         int y = cells.get(i).y(), before = cells.get(i - 1).y();
         int low = TownStreets.needsSlab(y, before) ? i : TownStreets.needsSlab(before, y) ? i - 1 : -1;
         if (low < 0) return false;
         String step = cells.get(low).deck() ? BridgeShape.step(tier) : TownStreets.slab(tier);
-        int wide = BridgeShape.half(cols, cells, low);
+        int[] wide = reach(r, cols, cells, low);
         boolean any = false;
-        for (int s = -wide; s <= wide; s++) {
+        for (int s = wide[0]; s <= wide[1]; s++) {
             RouteLine.Point p = RouteLine.side(cols, low, s);
             BlockPos at = new BlockPos(p.x(), Math.min(y, before) + 1, p.z());
             if (!level.getBlockState(at).isAir() || !may.test(at)) continue;
@@ -768,7 +854,7 @@ public final class RoadLayer {
             r.repaired.put(from, day);
             long stock = town.map(t -> TownSavedData.get(server).ledger(t.id()).amount(dev.primordia.core.sim.Resource.MATERIALS)).orElse(Long.MAX_VALUE / 8);
             int mended = 0;
-            for (int i = from; i < to && mended < stock * 4; i++) if (!r.hanging.containsKey(i) && mend(level, cols, i, plan.cells(), tier, r)) mended++;
+            for (int i = from; i < to && mended < stock * 4; i++) if (!r.hanging.containsKey(i) && !r.left.contains(i / LOOK_SPAN) && mend(level, cols, i, plan.cells(), tier, r)) mended++;
             if (mended == 0 || town.isEmpty()) continue;
             var towns = TownSavedData.get(server);
             towns.putLedger(town.get().id(), towns.ledger(town.get().id()).spend(Map.of(dev.primordia.core.sim.Resource.MATERIALS, (mended + 3) / 4L)));
@@ -780,7 +866,8 @@ public final class RoadLayer {
         RoadRules.Cell c = cells.get(i);
         boolean any = false;
         int half = BridgeShape.half(cols, cells, i);
-        for (int s = -half; s <= half; s++) {
+        int[] wide = reach(r, cols, cells, i);
+        for (int s = wide[0]; s <= wide[1]; s++) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             BlockPos spot = new BlockPos(p.x(), c.y(), p.z());
             BlockState at = level.getBlockState(spot);
@@ -803,7 +890,7 @@ public final class RoadLayer {
             for (BridgeShape.Piece p : BridgeShape.column(cols, cells, i, tier, r::ground))
                 if (may.test(new BlockPos(p.x(), p.y(), p.z()))) any |= piece(level, p, p.role() == BridgeShape.Role.HANG ? under(level, p.x(), c.y(), p.z()) : 0);
         } else if (RoadRules.lantern(i, tier, c)) any |= lantern(level, cols, i, c, half, tier);
-        any |= steps(level, cols, i, cells, tier);
+        any |= steps(level, cols, i, cells, tier, r);
         return any;
     }
 

@@ -301,8 +301,7 @@ public final class JournalGuide {
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
                     "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns: you see as much as you have learned.",
-                    "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
-                    "A rival city's Security also moves with what happens near it. Each robbery on its roads lowers it, and robbers beaten there raise it. Below 50 its people are uneasy and it earns less. One you hold loses loyalty below 40.",
+                    "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing. In a rival city robberies nearby lower it, and below 50 its people are uneasy and it earns less.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
@@ -415,7 +414,7 @@ public final class JournalGuide {
                     "The rest stays with each city: how it feels about you, gifts, words, trade, favours and sieges. So you still win the cities one at a time.",
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
-                    "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
+                    "Try this: open your Journal at Rulers. It has a page for every ruler and lord whose city you have met: what they hold, whom they fight and what they think of you. Win a ruler over first if you want peace with all their cities.")),
             new Page("colosseum", "The colosseum", List.of(
                     "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate.",
                     "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
@@ -710,6 +709,13 @@ public final class JournalGuide {
                     "Beat an army on its way to raid you and there is no raid. Its city also has fewer guards until its troops are well again.",
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
+            new Page("hideouts", "Robbers' hideouts", List.of(
+                    "Robbers live in hideouts by the roads between cities. By night a band goes out for traders, and carries what it takes home. A good scout spots a hideout from afar, and anyone within 40 blocks. Your Atlas then shows it.",
+                    "Take troops along, walk up to their fire and right-click one of them. You see how many they are and what they hold. Attack leads your troops in. Send your troops lets them fight without you, which costs more of them.",
+                    "Only 10 of your troops go in with you, the best first: more would be heard. Your companions fight too. Go 80 blocks from the fight and you have lost.",
+                    "The chief comes out last with up to 3 others and offers to fight you alone, and is much tougher then: compare your health. Win and the others give up. Lose and you live, but the fight is lost. Say no and everybody fights.",
+                    "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road are safer and like you 5 more, and no robbers come there for 5 days.",
+                    "Lose, and your party goes home. Those you beat are missing there until others join, 2 each dawn. A hideout nobody clears is left after 8 days.")),
             new Page("captives", "Captives", List.of(
                     "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
@@ -1171,7 +1177,7 @@ public final class JournalGuide {
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
-                    new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum"),
+                    new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),

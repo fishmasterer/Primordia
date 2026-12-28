@@ -7,6 +7,34 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.44.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### A robbers' hideout
+
+Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
+
+**Set it up:** Your party of 16 stands out in the open near your town, and a hideout with 4 stolen crates is 25 blocks away.
+
+- [ ] Walk up to the fire.
+  - **Should happen:** Three tents, a fire with logs, two barrels and four robbers. The one with a flag is their chief.
+- [ ] Right-click the chief.
+  - **Should happen:** The talk says how many they are, that 4 crates lie there, and that only your best 10 go in.
+- [ ] Choose Attack and fight until few are left.
+  - **Should happen:** Your ten fight beside you. The chief comes out last with three others, and all of them stop.
+- [ ] Choose Fight the chief alone, and win.
+  - **Should happen:** The offer shows both healths. Nobody else strikes or is hurt. When the chief falls the others give up.
+- [ ] Look at the fire and read the chat.
+  - **Should happen:** The camp is gone, 64 leather lies there, and the chat names the chest's money and two glad cities.
+
 ## 0.43.0
 
 ### Every time
@@ -51,6 +79,21 @@ Cities have a colosseum outside a gate. Fight four rounds there for a weapon tha
   - **Should happen:** Six come at a time and fight one another too.
 - [ ] Walk out of the gate.
   - **Should happen:** The practice ends. A message says how many you beat.
+
+### A city whose roads aren't safe
+
+Robberies near a rival city make it less safe, and its people feel it.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Go in, talk to three of its people, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security says Calm, and lists its walls and its guards.
+- [ ] Press Rob its road four times and look at its numbers again.
+  - **Should happen:** Security is 20 lower and says Uneasy, with a line for the robberies. Its people are less happy.
+- [ ] Talk to its people again.
+  - **Should happen:** One of them is afraid of the robbers.
+- [ ] Press Beat the robbers and look once more.
+  - **Should happen:** A line for robbers beaten gives 5 back.
 
 ### Rival lords besiege a city
 
@@ -1296,6 +1339,8 @@ Everybody in a rival city can be talked to, and those at work do something for y
   - **Should happen:** The city's troops are shown, as at the governor.
 - [ ] Use a stall-holder and press Open the market.
   - **Should happen:** The same goods and prices as at the market keeper.
+- [ ] Go to the smith and press Use the forge.
+  - **Should happen:** Weapons are made there as at a Nest.
 - [ ] Take a candle to a shrine keeper and press Light a candle.
   - **Should happen:** One candle is gone and you heal. It works once a day.
 

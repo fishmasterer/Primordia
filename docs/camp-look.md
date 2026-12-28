@@ -55,7 +55,8 @@ Each hut shows what it is for from a distance: its own roof, and a carved block 
 | Armoury | bark | club and axe crossed, a wall where each weapon hangs once the tribe has made it |
 | Smoke Rack | none | fish and hides over a smoker, with a smoke of its own |
 
-- Roofs, posts and walls wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
+- Walls, drums, signs and the cloth on a roof's pole wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
+  Posts and roofs stay plain: paint on a block that repeats stripes the whole camp. Colour goes where someone would put it.
 - They are the first style of each hut, `<hut>_camp`. The other two styles are as they were. **Huts put up before keep the
   blueprint they were built from** (`den`, `larder`...), so those files must stay; moving a hut gives it the new look.
 - Costs, limits, beds, footprints and what a hut does have not changed. The Watch Post has the same two fires, and its

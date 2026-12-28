@@ -5,6 +5,10 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.PartyWits;
+import dev.primordia.core.field.MeetingRules;
+import dev.primordia.neoforge.civ.field.LordMeetings;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.road.Footing;
 import dev.primordia.core.civ.road.RouteLine;
@@ -192,6 +196,7 @@ public final class Roamers {
         long fed;
         /** How many caravans have chosen where to go next in this step: each looks at every market, so the others wait for the step after. */
         int chose;
+        private List<LordMeetings.Army> armies;
         /** The usual gap between neighbouring cities here, which every distance is weighed against. */
         final double gap;
 
@@ -218,6 +223,12 @@ public final class Roamers {
         void keep() {
             Kept next = new Kept(List.copyOf(out.values()), rested, trouble, walked, fed);
             change(server, k -> k.equals(next) ? k : next);
+        }
+
+        /** The armies players have with them, looked up once in a step, and only if a lord asks. */
+        List<LordMeetings.Army> armies() {
+            if (armies == null) armies = LordMeetings.armies(server);
+            return armies;
         }
 
         Optional<RivalCity> city(UUID id) {
@@ -294,7 +305,7 @@ public final class Roamers {
     }
 
     /** Blocks a second it makes; robbers who carry crates are slower. */
-    static double pace(Roamer r) {
+    public static double pace(Roamer r) {
         if (r.caravan()) return RoadParties.SPEED;
         return PartyRules.march(r.roster().stacks()) * (r.loot().isPresent() ? RoamRules.LADEN : 1);
     }
@@ -417,6 +428,8 @@ public final class Roamers {
             if (!w.out.containsKey(e.getKey())) enter(server, e.getKey(), last.lord() ? w.city(last.city()).orElse(null) : null); // home
         }
         HEADS.get().keySet().retainAll(w.out.keySet());
+        PLANS.get().keySet().retainAll(w.out.keySet());
+        GAVE_UP.get().values().removeIf(until -> until <= w.now);
         for (Roamer r : w.out.values()) show(server, r, w.now);
         FROM.get().keySet().removeIf(id -> !ENTERING.get().containsKey(id));
     }
@@ -475,6 +488,8 @@ public final class Roamers {
             RivalCity in = w.city(r.purpose().target()).orElse(null);
             if (in != null) FROM.get().put(r.id(), in.id());
             now = now.withInside(0).withFood(RoamRules.FOOD).with(recruited(server, home, now.roster(), Math.min(RoamRules.RECRUITS, full - now.roster().size())));
+            Purpose plan = PLANS.get().remove(r.id());
+            if (plan != null) now = now.with(plan); // who ran in here goes on with what they were about
             think = true;
         } else if (arrived(w, now)) {
             switch (now.purpose().goal()) {
@@ -489,9 +504,8 @@ public final class Roamers {
                     if (!now.purpose().target().equals(r.city())) w.walked.put(road(r.city(), now.purpose().target()), w.day); // walked once they reach its far end
                     think = true;
                 }
-                case FLEE -> { // home, and safe behind its wall
-                    w.rested.put(r.city(), w.day);
-                    return null;
+                case FLEE -> { // safe behind a wall of their side's
+                    return now.withInside(w.now + RoamRules.STAY);
                 }
                 case RAID -> {
                     // A town of players, in a war with them: they wait outside it for a night with somebody home (TownRaids.lord).
@@ -556,16 +570,14 @@ public final class Roamers {
             w.trouble.removeIf(t -> t.band().filter(lost::equals).isPresent());
             think = true;
         }
-        // An enemy lord in sight who would dare to fight them: they run for home, whatever they were about. One they could beat: they think again now.
-        Roamer here = now;
-        double mine = strength(server, now) + friends(w, now, false);
-        Roamer foe = w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(here.dim()) && o.from(here.x(), here.z()) <= RoamRules.SEES && RealmWars.atWar(server, here.city(), o.city()))
-                .max(Comparator.comparingDouble(o -> strength(server, o))).orElse(null);
-        if (foe != null && RoamRules.runs(mine, strength(server, foe) + RoamRules.THEIR_FRIENDS * friends(w, foe, false))) {
-            double[] door = gate(home, now.x(), now.z());
-            return go(w, aimed(w, now, Goal.FLEE, foe.id(), door[0], door[1]));
+        // Whoever is near and could be fought, or has to be run from, comes before the plan. Afterwards they take it up again.
+        PartyWits.Act act = weigh(w, now, home);
+        if (act.what() != PartyWits.What.CARRY_ON) return go(w, turnedTo(w, now, act));
+        Purpose plan = PLANS.get().remove(now.id());
+        if (plan != null || now.purpose().goal() == Goal.FLEE) {
+            if (plan != null) now = now.with(plan);
+            think = true;
         }
-        if (foe != null && !now.purpose().same(Goal.HUNT, foe.id()) || foe == null && now.purpose().goal() == Goal.FLEE) think = true;
         if (think) {
             Roamer asked = now;
             Optional<Want> best = RoamRules.best(wants(w, now, home), Optional.of(now.purpose()));
@@ -576,6 +588,93 @@ public final class Roamers {
         return go(w, now);
     }
 
+    // ---- whom a lord meets (PartyWits) --------------------------------------------------------------------------------
+
+    private static final ServerScoped<Map<UUID, Purpose>> PLANS = ServerScoped.of(HashMap::new); // memory-only: what a lord was about before they turned to somebody near; after a restart they weigh everything anew
+    private record Chase(UUID lord, UUID foe) {}
+    private static final ServerScoped<Map<Chase, Long>> GAVE_UP = ServerScoped.of(HashMap::new); // memory-only: until when a lord leaves alone whom they chased in vain; a restart lets them try again
+
+    private static boolean gaveUp(UUID lord, UUID foe, long now) {
+        return GAVE_UP.get().getOrDefault(new Chase(lord, foe), 0L) > now;
+    }
+
+    /**
+     * What a lord makes of the enemies near them, as a lord does in Bannerlord ({@link PartyWits}): enemy lords and players' armies alike, each
+     * with the friends beside it. One they can beat and catch they go for, from a stronger one they run.
+     */
+    private static PartyWits.Act weigh(Work w, Roamer r, RivalCity home) {
+        MinecraftServer server = w.server;
+        if (!RealmWars.atWar(server, r.city())) return PartyWits.NOTHING;
+        double look = 2 * PartyWits.SEES;
+        List<PartyWits.Other> foes = new ArrayList<>(), friends = new ArrayList<>();
+        Map<UUID, LordMeetings.Army> players = new HashMap<>();
+        for (Roamer o : w.out.values())
+            if (o.lord() && !o.inside(w.now) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= look && RealmWars.atWar(server, r.city(), o.city())) foes.add(other(server, o));
+        for (LordMeetings.Army a : w.armies()) {
+            double far = r.from(a.x(), a.z());
+            if (!a.dim().equals(r.dim()) || far > look || !RealmWars.atWar(server, r.city(), a.town().id()) || TownRaids.lordAt(a.town().id(), r.id())) continue;
+            players.put(a.party(), a);
+            foes.add(new PartyWits.Other(a.party(), a.x(), a.z(), a.strength() / LordMeetings.scale(server, r), a.pace(), far <= MeetingRules.CALL)); // this near, an army is met however fast it is
+        }
+        if (foes.isEmpty()) return PartyWits.NOTHING;
+        // Nobody is chased for ever.
+        if (r.purpose().goal() == Goal.HUNT && w.now - r.purpose().since() > RoamRules.CHASE && foes.stream().anyMatch(f -> f.id().equals(r.purpose().target())))
+            GAVE_UP.get().put(new Chase(r.id(), r.purpose().target()), w.now + MeetingRules.PARTED);
+        List<UUID> realm = realm(server, r.city());
+        for (Roamer o : w.out.values())
+            if (o.lord() && !o.id().equals(r.id()) && !o.inside(w.now) && o.dim().equals(r.dim()) && o.from(r.x(), r.z()) <= PartyWits.SEES && realm.contains(o.city())) friends.add(other(server, o));
+        int valour = home.trait() == RivalTrait.MARTIAL ? 1 : 0, mercy = home.trait() == RivalTrait.DEVOUT || home.trait() == RivalTrait.MERCHANT ? 1 : 0;
+        return PartyWits.decide(other(server, r), friends, friends, foes, r.x(), r.z(), PartyWits.SEES, true, r.purpose().goal() == Goal.FLEE,
+                PartyWits.nerve(valour, mercy) * turnsAside(w, r), f -> !gaveUp(r.id(), f.id(), w.now) && (!players.containsKey(f.id()) || mayHunt(w, r, players.get(f.id()))));
+    }
+
+    private static PartyWits.Other other(MinecraftServer server, Roamer r) {
+        return new PartyWits.Other(r.id(), r.x(), r.z(), strength(server, r), pace(r), false);
+    }
+
+    /** How readily a lord leaves what they are about for a foe: not at all in need or on the way home, in an army, or at a siege or a raid; hardly on the way to defend a place. */
+    private static double turnsAside(Work w, Roamer r) {
+        Purpose p = r.purpose().goal() == Goal.HUNT ? PLANS.get().getOrDefault(r.id(), r.purpose()) : r.purpose();
+        if (r.food() <= 0 || LordArmies.of(w.server, r.city()).isPresent()) return 0;
+        return switch (p.goal()) {
+            case FLEE, HOME, RECRUIT, SUPPLY, BESIEGE -> 0;
+            case RAID -> p.equals(r.purpose()) && arrived(w, r) ? 0 : 1;
+            case DEFEND -> PartyWits.BUSY;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Whether a lord may go for a player's army. Only one lord does at a time, with those beside them; and nobody begins it far from their own
+     * side's land or by the army's own Hall, where a siege and a raid have rules of their own.
+     */
+    private static boolean mayHunt(Work w, Roamer r, LordMeetings.Army a) {
+        if (!a.open() || LordMeetings.leaves(w.server, a.player(), r)) return false;
+        if (r.purpose().same(Goal.HUNT, a.party())) return true;
+        if (w.out.values().stream().anyMatch(o -> !o.id().equals(r.id()) && o.lord() && o.purpose().same(Goal.HUNT, a.party()) && o.from(r.x(), r.z()) > PartyWits.TOGETHER)) return false;
+        if (a.town().hall().dim().equals(a.dim()) && Math.hypot(a.town().hall().x() - a.x(), a.town().hall().z() - a.z()) < RoamRules.HALL) return false;
+        return lands(w.server, r.city()).stream().map(w::city).flatMap(Optional::stream).anyMatch(c -> c.dim().equals(r.dim()) && r.from(c.x(), c.z()) <= w.gap);
+    }
+
+    /** A lord who goes for somebody, or runs from them: to a safe place of their side's near by, or behind a friend who is the stronger. */
+    private static Roamer turnedTo(Work w, Roamer r, PartyWits.Act act) {
+        PartyWits.Other foe = act.foe().orElseThrow();
+        if (r.purpose().goal() != Goal.FLEE && !r.purpose().same(Goal.HUNT, foe.id())) PLANS.get().putIfAbsent(r.id(), r.purpose());
+        if (act.what() == PartyWits.What.ATTACK) return aimed(w, r, Goal.HUNT, foe.id(), foe.x(), foe.z());
+        List<double[]> safe = new ArrayList<>();
+        for (RivalCity c : refuges(w, r)) safe.add(gate(c, r.x(), r.z()));
+        List<UUID> realm = realm(w.server, r.city());
+        for (Roamer o : w.out.values())
+            if (o.lord() && !o.id().equals(r.id()) && !o.inside(w.now) && o.dim().equals(r.dim()) && realm.contains(o.city()) && strength(w.server, o) > foe.strength()) safe.add(new double[]{o.x(), o.z()});
+        double[] to = PartyWits.away(other(w.server, r), List.of(foe), safe);
+        return aimed(w, r, Goal.FLEE, foe.id(), to[0], to[1]);
+    }
+
+    /** The cities and castles of their side a lord can go into now. */
+    private static List<RivalCity> refuges(Work w, Roamer r) {
+        return lands(w.server, r.city()).stream().map(w::city).flatMap(Optional::stream).filter(c -> stands(w.server, c) && c.dim().equals(r.dim()) && LordSieges.on(w.server, c.id()).isEmpty() && Sieges.on(w.server, c.id()).isEmpty()).toList();
+    }
+
     /** Whether a lord has got where their purpose takes them. */
     private static boolean arrived(Work w, Roamer r) {
         return switch (r.purpose().goal()) {
@@ -583,7 +682,7 @@ public final class Roamers {
             case HUNT -> r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE;
             case RAID -> dev.primordia.neoforge.civ.TownSavedData.get(w.server).get(r.purpose().target()).isPresent() ? r.from(r.purpose().x(), r.purpose().z()) <= RoamRules.THERE
                     : w.city(r.purpose().target()).map(c -> at(r, c)).or(() -> LordRaids.tribe(w.server, r.purpose().target()).map(t -> r.from(t.camp().x() + 0.5, t.camp().z() + 0.5) <= RoamRules.THERE)).orElse(true);
-            case FLEE -> w.city(r.city()).map(c -> at(r, c)).orElse(true);
+            case FLEE -> refuges(w, r).stream().anyMatch(c -> at(r, c));
             default -> false;
         };
     }
@@ -595,6 +694,7 @@ public final class Roamers {
             case HUNT -> {
                 Roamer band = w.out.get(p.target());
                 if (band != null && band.from(r.x(), r.z()) <= RoamRules.SEES * 2) return new double[]{band.x(), band.z()};
+                for (LordMeetings.Army a : w.armies()) if (a.party().equals(p.target())) return new double[]{a.x(), a.z()};
             }
             case ESCORT, AMBUSH -> {
                 for (RivalRoads.Out o : w.roads) if (o.kind() == RoadParties.Kind.TRADE && o.from().equals(p.target()) && o.at() != null) return new double[]{o.at().x(), o.at().z()};
@@ -661,7 +761,7 @@ public final class Roamers {
         // In a war: enemy lords in sight, enemy cities to raid, and their own that an enemy lord is making for.
         for (Roamer o : w.out.values()) {
             if (!o.lord() || o.inside(w.now) || !o.dim().equals(r.dim()) || !RealmWars.atWar(server, r.city(), o.city())) continue;
-            if (o.from(r.x(), r.z()) <= RoamRules.SEES * 2) {
+            if (o.from(r.x(), r.z()) <= RoamRules.SEES * 2 && !gaveUp(r.id(), o.id(), w.now)) {
                 long chased = r.purpose().same(Goal.HUNT, o.id()) ? w.now - r.purpose().since() : 0;
                 out.add(new Want(Goal.HUNT, o.id(), o.x(), o.z(), RoamRules.huntLord(own + friends(w, r, false), strength(server, o) + RoamRules.THEIR_FRIENDS * friends(w, o, false),
                         RoamRules.far(o.from(r.x(), r.z()), w.gap), chased, pace / Math.max(0.01, pace(o)))));
@@ -809,7 +909,10 @@ public final class Roamers {
                 now = aimed(w, r, Goal.FLEE, lord.id(), to[0], to[1]);
             }
             case CARRY -> {
-                if (r.from(r.hx(), r.hz()) <= RoamRules.THERE) return null; // gone with what it took
+                if (r.from(r.hx(), r.hz()) <= RoamRules.THERE) { // what it took goes to the hideout
+                    Hideouts.stash(server, r);
+                    return null;
+                }
                 now = aimed(w, r, Goal.CARRY, r.city(), r.hx(), r.hz());
             }
             case AMBUSH -> {
@@ -1039,7 +1142,8 @@ public final class Roamers {
         double sum = 0;
         for (Roamer o : w.out.values()) {
             if (o.id().equals(r.id()) || (band ? !o.band() : !o.lord()) || !o.dim().equals(r.dim()) || o.inside(w.now) || !band && !realm.contains(o.city())) continue;
-            sum += strength(w.server, o) * RoamRules.beside(o.from(r.x(), r.z()));
+            double far = o.from(r.x(), r.z());
+            sum += strength(w.server, o) * (band ? RoamRules.beside(far) : PartyWits.beside(far)); // lords count each other as they do when they weigh going for somebody
         }
         return sum;
     }
@@ -1095,11 +1199,26 @@ public final class Roamers {
             RivalCity to = RivalActs.Data.get(server).partner(c.id()).flatMap(data::get).orElse(null);
             if (to == null || !stands(server, c) || !answers(server, to.id()) || !data.onMap(to) || !to.dim().equals(c.dim()) || w.walked.getOrDefault(road(c.id(), to.id()), -1L) == w.day) continue;
             if (w.out.values().stream().anyMatch(r -> r.band() && r.city().equals(c.id()) || r.lord() && (r.purpose().same(Goal.PATROL, to.id()) || r.purpose().same(Goal.ESCORT, c.id())))) continue;
-            double[] hide = RoamRules.hideout(line(server, c, to), server.overworld().getRandom().nextDouble());
+            if (!Hideouts.open(server, c.id(), to.id(), limits(server).bands())) continue;
+            double[] hide = Hideouts.on(server, c.id(), to.id()).map(h -> new double[]{h.x(), h.z()})
+                    .orElseGet(() -> RoamRules.hideout(line(server, c, to), server.overworld().getRandom().nextDouble()));
             if (dev.primordia.neoforge.civ.rival.Castles.watched(server, c.dim(), hide[0], hide[1])) continue; // nobody robs under a castle's walls
-            band(server, c, to, hide[0], hide[1], w.now).ifPresent(r -> w.out.put(r.id(), r));
+            band(server, c, to, hide[0], hide[1], w.now).ifPresent(r -> {
+                Hideouts.settle(server, c.id(), to.id(), r);
+                w.out.put(r.id(), r);
+            });
             return;
         }
+    }
+
+    /** Takes bands off the roads, back to their hideout or gone with it. Returns who they were. */
+    static List<Roamer> takeBands(MinecraftServer server, java.util.function.Predicate<Roamer> which) {
+        List<Roamer> took = all(server).stream().filter(Roamer::band).filter(which).toList();
+        if (took.isEmpty()) return took;
+        Set<UUID> ids = took.stream().map(Roamer::id).collect(Collectors.toSet());
+        ids.forEach(Roamers::putAway);
+        change(server, k -> new Kept(k.out().stream().filter(r -> !ids.contains(r.id())).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(ids::contains).isEmpty()).toList(), k.walked(), k.day()));
+        return took;
     }
 
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {
@@ -1441,6 +1560,8 @@ public final class Roamers {
     /** What it is about, in words. */
     public static Component doing(MinecraftServer server, Roamer r) {
         if (leaderless(server, r)) return Notify.text("civ.roam.doing.leaderless");
+        Optional<String> army = r.purpose().goal() == Goal.HUNT || r.purpose().goal() == Goal.FLEE ? Armies.get(server, r.purpose().target()).flatMap(a -> dev.primordia.neoforge.civ.TownSavedData.get(server).get(a.town())).map(t -> t.name()) : Optional.empty();
+        if (army.isPresent()) return Notify.text(r.purpose().goal() == Goal.HUNT ? "civ.roam.doing.hunt_army" : "civ.roam.doing.flee_army", army.get());
         Optional<Roamer> lord = r.purpose().goal() == Goal.HUNT ? get(server, r.purpose().target()).filter(Roamer::lord) : Optional.empty();
         if (lord.isPresent()) return Notify.text("civ.roam.doing.hunt_lord", who(server, lord.get()));
         if (r.purpose().goal() == Goal.FOLLOW) return Notify.text("civ.roam.doing.follow", get(server, r.purpose().target()).map(o -> who(server, o).getString()).orElse("?"));
@@ -1564,6 +1685,11 @@ public final class Roamers {
         wants(w, r, home).stream().sorted(Comparator.comparingDouble(Want::worth).reversed()).forEach(want -> out.append(String.format(java.util.Locale.ROOT, " %s %s %.2f;",
                 want.goal().name().toLowerCase(java.util.Locale.ROOT), w.city(want.target()).map(RivalCity::name).or(() -> LordRaids.tribe(p.server, want.target()).map(dev.primordia.core.tribe.RivalTribe::name)).orElse(Optional.ofNullable(w.out.get(want.target())).filter(Roamer::lord).map(o -> who(p.server, o).getString()).orElse("robbers")), want.worth())));
         return Optional.of(out.toString());
+    }
+
+    /** The farthest anyone at a city's gate is from its middle. */
+    public static int forTestsOut(RivalCity c) {
+        return out(c);
     }
 
     /** What a city's lord weighs now, as its goal and whom or what it is about. */

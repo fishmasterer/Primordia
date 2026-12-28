@@ -506,7 +506,7 @@ public final class RivalCities {
         RivalActs.dawn(server, jobs);
         jobs.add(() -> dev.primordia.neoforge.civ.act.GrandActs.newDay(server));
         jobs.add(() -> WellspringWorld.newDay(server));
-        jobs.add(() -> dev.primordia.neoforge.civ.road.RivalRoads.newDay(server)); // Merchants and partners pave their roads (roads design, step 5)
+        dev.primordia.neoforge.civ.road.RivalRoads.dawn(server, jobs); // civilizations, Merchants and partners pave their roads (docs/roads.md)
         return jobs;
     }
 

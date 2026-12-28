@@ -302,7 +302,7 @@ always play.
 
 - **Picture:** `client/JournalScene` puts what is picked into an `EditorStage` scene. Only one stage may be open at a time, as
   its textures have fixed names, so it closes the old one first.
-- **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town and Space (`Word`). Town and Space show only once
+- **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town, Rulers and Space (`Word`). Town, Rulers and Space show only once
   there is something in them. A word with several kinds of things on its shelf switches between them with small words above it.
 - **Shelf:** one row of tiles. Left and Right move along it.
 - **Groups:** what there is to say about the picked thing stands beside the picture, never on a sheet over it. At the top left

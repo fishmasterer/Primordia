@@ -6,6 +6,8 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.roam.Hideout;
+import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
@@ -26,6 +28,7 @@ import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.rival.Safety;
+import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
@@ -214,6 +217,34 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** What a band takes goes to its hideout, which stays when the band is gone, is kept in the save, and is left after some days. */
+    @GameTest(template = "floor", batch = "roam_hideout")
+    public static void robbersBringHomeWhatTheyTake(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 14);
+        Hideout h = null;
+        try {
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z());
+            h = Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), band);
+            UUID id = h.id();
+            helper.assertTrue(Hideouts.forTestsSettle(at.server, at.b.id(), at.a.id(), band).id().equals(id), "One hideout for a road, whichever way");
+            helper.assertTrue(h.roster().size() == HideoutRules.guards(at.a.level()) + 1 && Hideouts.band(at.server, h).isPresent(), "Some stay at home with their chief: " + h.roster().size());
+            Roamers.forTestsPut(at.server, band.with(java.util.Optional.of(new Roamer.Loot(at.a.id(), at.b.id(), LEATHER, 4))));
+            ticks(at, 1);
+            helper.assertTrue(!at.out(band) && Hideouts.get(at.server, id).orElseThrow().stash().equals(Map.of(LEATHER, 4)), "Home with it, and it is kept");
+            helper.assertTrue(Hideouts.spot(p, h) && !Hideouts.spot(p, Hideouts.get(at.server, id).orElseThrow()), "Spotted once");
+            helper.assertTrue(Hideouts.forTestsReadsBack(at.server), "It is in the save as it is");
+            Hideouts.forTestsDawn(at.server, h.until());
+            helper.assertTrue(Hideouts.get(at.server, id).isPresent(), "Lived in to its last day");
+            Hideouts.forTestsDawn(at.server, h.until() + 1);
+            helper.assertTrue(Hideouts.get(at.server, id).isEmpty() && Hideouts.forTestsOpen(at.server, at.a.id(), at.b.id(), 99), "Then left, and robbers may come again");
+        } finally {
+            if (h != null) Hideouts.forTestsForget(at.server, h.id());
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** A lord who comes upon robbers scatters them, and one who stands at a city of theirs beats its raiders off. */
     @GameTest(template = "floor", batch = "roam_fights")
     public static void aLordFightsForTheirRoadsAndCities(GameTestHelper helper) {
@@ -347,6 +378,10 @@ public final class RoamGameTests {
             helper.assertTrue(lawless == quiet - CitySafety.ROBBED_MOST && dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day, lawless) < dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day), "Its people are afraid: " + lawless);
             Safety.beaten(at.server, at.a.dim(), at.a.x() + 100, at.a.z());
             helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "Robbers beaten there make up for some of it");
+            double b = Safety.of(at.server, at.b);
+            Hideouts.fallen(at.server, Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 200, at.a.z())).id());
+            helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN + CitySafety.HIDEOUT && Safety.of(at.server, at.b) == b + CitySafety.HIDEOUT, "A hideout gone is good for both cities of its road");
+            lawless += CitySafety.HIDEOUT;
             Safety.robbed(at.server, at.a.dim(), at.a.x() + 9 * CitySafety.REACH, at.a.z() + 90 * CitySafety.REACH);
             helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "What happens far away is nothing to it");
         } finally {
@@ -894,6 +929,16 @@ public final class RoamGameTests {
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.get(strong).purpose().same(Goal.HUNT, weak.id()), "The stronger goes for the enemy lord in sight: " + at.get(strong).purpose());
             helper.assertTrue(at.get(weak).purpose().same(Goal.FLEE, strong.id()) && at.get(weak).x() > weak.x(), "The weaker runs for home: " + at.get(weak).purpose());
+            // Behind a wall of their own side's they are safe, and afterwards they are about what they were before.
+            Roamers.forTestsPut(at.server, at.get(weak).at(at.b.x() + 0.5 - Roamers.forTestsOut(at.b), at.b.z() + 0.5));
+            Roamers.forTestsPut(at.server, at.get(strong).at(at.b.x() - 60, at.b.z()));
+            ticks(at, 1);
+            helper.assertTrue(at.get(weak).inside() > 0, "They go in at the gate: " + at.get(weak));
+            Roamers.forTestsPut(at.server, at.get(strong).at(at.a.x() + 150, at.a.z()));
+            Roamers.forTestsPut(at.server, at.get(weak).withInside(1));
+            ticks(at, 1);
+            helper.assertTrue(at.get(weak).purpose().goal() != Goal.FLEE, "and come out again when nobody is there: " + at.get(weak).purpose());
+            Roamers.forTestsPut(at.server, at.get(weak).with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 12, at.b.species(), weak.roster().stacks().get(0).home())))));
             // Caught, they fight; the loser is off the roads or on the run, and the fallen are counted.
             Roamers.forTestsPut(at.server, at.get(weak).at(at.get(strong).x() + 6, at.get(strong).z()));
             Roamers.forTestsLook(at.server);

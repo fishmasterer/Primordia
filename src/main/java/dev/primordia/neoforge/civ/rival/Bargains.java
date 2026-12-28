@@ -50,7 +50,7 @@ public final class Bargains {
     private static final String WAR = "war:", EMBARGO = "embargo:", CITY = "city:", OURS = "ours:";
 
     /** Whether this player can sit down with the chief now: there is tribute to answer, a gift to give or a deal to make. */
-    static boolean open(ServerPlayer p, RivalCity c, Town t) {
+    public static boolean open(ServerPlayer p, RivalCity c, Town t) {
         return Dealings.open(p.server, c, t) && Dealings.may(p, t)
                 && (Dealings.demanded(p.server, c.id(), t.id()) > 0 || gift(p.server, c, t) || asks(p.server, c, t));
     }
@@ -139,19 +139,23 @@ public final class Bargains {
     }
 
     /** Sits a player down with the chief. */
-    static void show(ServerPlayer p, RivalCity c, Town t, Entity chief) {
+    public static void show(ServerPlayer p, RivalCity c, Town t, Entity chief) {
         Net.send(p, look(p, c, t, chief.getId()));
     }
 
     /** What a player offers across the table. */
     public static void offer(ServerPlayer p, BargainOfferPayload msg) {
         Entity e = p.serverLevel().getEntity(msg.entity());
-        if (e == null || e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
-        Optional<RivalCity> c = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
+        if (e == null) return;
+        // A city's lord met on the road sits down as its chief does at the bell (LordMeetings).
+        Optional<RivalCity> lord = dev.primordia.neoforge.civ.field.LordMeetings.speaks(p, e);
+        if (lord.isEmpty() && (e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)))) return;
+        Optional<RivalCity> c = lord.or(() -> RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id)));
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (c.isEmpty() || t.isEmpty() || RivalCityWorld.shut(p, c.get().id()) || !open(p, c.get(), t.get())) return;
+        if (c.isEmpty() || t.isEmpty() || lord.isEmpty() && RivalCityWorld.shut(p, c.get().id()) || !open(p, c.get(), t.get())) return;
         Optional<ChiefTalk.Reply> said = deal(p, c.get(), t.get(), msg);
-        if (said.isPresent()) CityTalk.answered(p, c.get(), t.get(), e, said.get(), with(p.server, msg));
+        if (said.isPresent() && lord.isPresent()) dev.primordia.neoforge.civ.field.LordMeetings.answered(p, e, ChiefTalk.reply(said.get(), c.get().trait(), c.get().name(), t.get().name(), with(p.server, msg)));
+        else if (said.isPresent()) CityTalk.answered(p, c.get(), t.get(), e, said.get(), with(p.server, msg));
         else show(p, c.get(), t.get(), e);
     }
 
