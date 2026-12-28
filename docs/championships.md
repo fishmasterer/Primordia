@@ -17,7 +17,7 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 Each fight has a colosseum of its own in another world, as an apex's challenge has. It is made while the player waits by the keeper, who then takes them there, and it is gone when all are home.
 
 - Its sand is 85 by 69, with slopes, rocks, dead trees and what else lies about in that land. It is as wide as 208 blocks with what stands round it.
-- There is one for each kind of land, and the city's colosseum decides which by the biome it stands in:
+- There is one for each kind of land, and the city's colosseum decides which by the biome it stands in, or the city by where its people live:
 
 | Land | What it is |
 | --- | --- |
@@ -28,7 +28,8 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 | Savanna | A ring of tusks |
 | Swamp | A ring on stilts |
 | Taiga | A ring of standing stones |
-| Sea, caves | A drowned court of shell and a hall in a geode. They are drawn, but no city there has a colosseum yet |
+| Sea | A drowned court of shell. Nobody who fights there runs out of air |
+| Caves | A hall in a geode |
 
 - Only the player goes. Their companions, mounts and heroes stay in the city; heroes who fight beside them do so as copies.
 - 80 of the city's people watch, and up to 8 players. The keeper takes a player to a seat while a fight is on. Whoever watches can't strike, be struck, use anything or leave the seats.

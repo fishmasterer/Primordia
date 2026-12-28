@@ -16,6 +16,7 @@ import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Fighter;
+import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.skill.Skill;
@@ -469,7 +470,8 @@ public final class ColosseumFights {
         SESSIONS.get().put(p.getUUID(), s);
         BlockPos by = Colosseums.of(p.server, s.city).map(a -> a.at(0, 1, 0)).orElse(p.blockPosition());
         String land = p.level().getBiome(by).unwrapKey().map(k -> k.location().toString()).orElse("");
-        s.scene = Scenes.open(p, s.city, ColosseumLand.of(CampPlan.biome(land).name()), new Scene.Fight() {
+        Dwelling home = RivalCityData.get(p.server).get(s.city).map(RivalCity::dwelling).orElse(Dwelling.LAND);
+        s.scene = Scenes.open(p, s.city, ColosseumLand.of(home, CampPlan.biome(land).name()), new Scene.Fight() {
             @Override
             public void ready(Scene scene) {
                 ServerPlayer now = player(s);

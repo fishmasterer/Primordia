@@ -38,6 +38,10 @@ Both stand on the parade ground, are part of the plan, and are the same each tim
   the square and one over the parade ground, let land folk breathe anywhere in the city.
 - **Caves:** a gatehouse on the land, over a stair in a square shaft. `lowCityTests` walks it.
 
+## Its colosseum
+
+It stands within the walls as in any city on a plan, and its fights are held in a drowned court or a hall in a geode ([championships.md](championships.md)).
+
 ## Looks
 
 `Land.SEA` ("reef") and `Land.CAVES` ("hollow") are lands like any other, but no town can choose them. `LowCity.dress` swaps whatever has no place there: wood, doors,

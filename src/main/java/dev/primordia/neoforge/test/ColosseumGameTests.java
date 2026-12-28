@@ -344,6 +344,37 @@ public final class ColosseumGameTests {
         }).thenSucceed();
     }
 
+    /** Cities of the sea and of the caves have their own: one is drowned, and nobody who fights there runs out of air. */
+    @GameTest(template = "floor", batch = "colosseum_low", timeoutTicks = 12_000)
+    public static void citiesBelowFightInTheirOwnLand(GameTestHelper helper) {
+        Set s = set(helper, 57000);
+        ServerPlayer p = s.p;
+        RivalCityData data = RivalCityData.get(p.server);
+        var steps = helper.startSequence();
+        for (var home : List.of(dev.primordia.core.dwell.Dwelling.WATER, dev.primordia.core.dwell.Dwelling.UNDERGROUND)) {
+            boolean sea = home == dev.primordia.core.dwell.Dwelling.WATER;
+            steps.thenExecute(() -> {
+                RivalCity c = data.get(s.city.id()).orElseThrow();
+                data.put(new RivalCity(c.id(), c.name(), c.species(), c.colour(), c.trait(), c.dim(), c.x(), c.y(), c.z(), c.ringLevel(), c.level(), c.citizens(), c.buildings(), c.stock(), c.guardBonus(), c.lastDefeatDay(),
+                        c.wants(), c.speciality(), c.wantsDay(), c.lastDay(), c.met(), c.founded(), c.roster(), home, c.castle(), c.ground()));
+                helper.assertTrue(ColosseumFights.practise(p, s.city.id()), "Begun");
+            }).thenWaitUntil(() -> helper.assertTrue(there(p), "Brought there")).thenExecute(() -> {
+                String biome = p.level().getBiome(p.blockPosition()).unwrapKey().orElseThrow().location().getPath();
+                helper.assertTrue(biome.equals(sea ? "warm_ocean" : "lush_caves") && p.level().getFluidState(p.blockPosition()).isEmpty() != sea, "In their own land: " + biome);
+                ColosseumFights.forTestsHurry(p);
+            }).thenWaitUntil(() -> {
+                ColosseumFights.forTestsHurry(p);
+                helper.assertTrue(!ColosseumFights.foes(p).isEmpty(), "It begins");
+            }).thenExecuteAfter(400, () -> {
+                helper.assertTrue(p.isAlive() && p.getAirSupply() > p.getMaxAirSupply() / 2 && ColosseumFights.foes(p).stream().allMatch(f -> f.getAirSupply() > f.getMaxAirSupply() / 2), "Nobody runs out of air: " + p.getAirSupply());
+                helper.assertTrue(ColosseumFights.forTestsCrowd(p).isEmpty() || ColosseumFights.forTestsCrowd(p).stream().filter(CreatureEntity::isAlive).count() > ColosseumFights.forTestsCrowd(p).size() * .9, "Nor does the crowd");
+                Scenes.leaves(p);
+                helper.assertTrue(home(p) && p.getAirSupply() == p.getMaxAirSupply(), "Home");
+            });
+        }
+        steps.thenExecute(s::gone).thenSucceed();
+    }
+
     /** What a fighter threw comes with them when they log out. */
     @GameTest(template = "floor", batch = "colosseum_trident", timeoutTicks = 6000)
     public static void aThrownTridentIsNotLost(GameTestHelper helper) {

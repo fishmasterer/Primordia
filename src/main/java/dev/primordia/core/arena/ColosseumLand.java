@@ -1,5 +1,7 @@
 package dev.primordia.core.arena;
 
+import dev.primordia.core.dwell.Dwelling;
+
 import java.util.Locale;
 import java.util.function.BiConsumer;
 
@@ -21,7 +23,16 @@ public enum ColosseumLand {
         this.lay = lay;
     }
 
-    /** The one of a city whose biome is in this group of the camps' ({@link dev.primordia.core.tribe.CampPlan#biome}). */
+    /** The one of a city whose people live there, in this group of biomes. */
+    public static ColosseumLand of(Dwelling home, String group) {
+        return switch (home) {
+            case WATER -> SEA;
+            case UNDERGROUND -> CAVES;
+            default -> of(group);
+        };
+    }
+
+    /** The one of a city on land whose biome is in this group of the camps' ({@link dev.primordia.core.tribe.CampPlan#biome}). */
     public static ColosseumLand of(String group) {
         return switch (group) {
             case "desert" -> DESERT;
