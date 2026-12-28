@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * What a party that nobody steers makes of others near it, as a lord's does in Bannerlord (its {@code DefaultMobilePartyAIModel}):
@@ -64,6 +65,14 @@ public final class PartyWits {
         return 1.06 * Math.min(3, 0.5 * (1 + odds)) * close;
     }
 
+    /** How bold a lord is by their character: each step of valour makes them go for a foe a little sooner, and each of mercy a little later. */
+    public static double nerve(int valour, int mercy) {
+        return 0.9 + 0.1 * valour - 0.05 * mercy;
+    }
+
+    /** One on the way to defend a place turns aside for a foe only this much as readily. */
+    public static final double BUSY = 0.33;
+
     /** What running from a foe is worth: over 1 it is done. Nothing from a weaker one. */
     public static double flee(double odds, double far) {
         return odds >= 1 ? 0 : 0.943 * Math.min(3, 1 / Math.max(1e-6, odds)) * Math.max(0, Math.min(4, 4 - far / CAUTION));
@@ -77,11 +86,19 @@ public final class PartyWits {
      * @param runs    whether it may run, and {@code running} whether it does already
      */
     public static Act decide(Other own, List<Other> with, List<Other> shields, List<Other> foes, double x, double z, double reach, boolean runs, boolean running) {
+        return decide(own, with, shields, foes, x, z, reach, runs, running, 1, f -> true);
+    }
+
+    /**
+     * The same for one with a character of their own ({@link #nerve}), who may not go for everybody: {@code may} says for whom. Those they may
+     * not go for they still run from.
+     */
+    public static Act decide(Other own, List<Other> with, List<Other> shields, List<Other> foes, double x, double z, double reach, boolean runs, boolean running, double nerve, Predicate<Other> may) {
         Other prey = null, dread = null;
         double most = 1, worst = 1;
         for (Other f : foes) {
             double far = f.from(own.x, own.z);
-            double a = f.from(x, z) > reach ? 0 : attack(odds(own, with, f, foes), far, own.pace, f);
+            double a = nerve <= 0 || f.from(x, z) > reach || !may.test(f) ? 0 : nerve * attack(odds(own, with, f, foes), far, own.pace, f);
             double b = !runs || far > SEES ? 0 : flee(odds(own, shields, f, foes), far);
             if (a > most) {
                 most = a;
