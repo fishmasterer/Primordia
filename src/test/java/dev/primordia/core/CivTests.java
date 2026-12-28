@@ -4851,7 +4851,32 @@ public final class CivTests {
             tiers.add(band.troop().tier());
         }
         check("bands of 6 to 12, of the second to the fourth rank: " + counts + tiers, counts.equals(java.util.Set.of(6, 9, 12)) && tiers.equals(java.util.Set.of(2, 3, 4)));
+        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : List.of(CitySize.TOWN, CitySize.CITY)) {
+            List<dev.primordia.core.civ.CityWards.Kind> own = dev.primordia.core.civ.CityGrid.WARDS.stream().map(w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w)).toList();
+            int tavern = dev.primordia.core.civ.rival.TavernRules.ward(own, java.util.Map.of()).orElseThrow();
+            var gang = dev.primordia.core.civ.rival.GangRules.ward(own, java.util.Map.of(tavern, dev.primordia.core.civ.CityWards.Kind.TAVERN));
+            check("a " + look + " " + size + " has a back street, and its tavern", gang.isPresent() && gang.get() != tavern);
+            var w = dev.primordia.core.civ.CityGrid.WARDS.get(gang.orElseThrow());
+            var placed = java.util.Map.of(gang.get(), dev.primordia.core.civ.CityWards.Kind.BACK_STREET);
+            var plan = CityBuilder.build(CityKit.of(look, null, null), size, 7, placed);
+            var leader = dev.primordia.core.civ.CityWards.job(look, size, w, placed).orElseThrow();
+            check("its leader is there, with room to stand", leader.name().equals("Gang leader") && open(plan, leader.dx(), leader.dz()));
+            for (int[] at : dev.primordia.core.civ.CityBackStreet.yard(w)) check("thugs have room in the yard", open(plan, at[0], at[1]));
+        }
+        java.util.Set<dev.primordia.core.civ.rival.GangRules.Kind> jobs = new java.util.HashSet<>();
+        for (int n = 0; n < 60; n++) {
+            java.util.UUID city = new java.util.UUID(n * 7919L, 3);
+            jobs.add(dev.primordia.core.civ.rival.GangRules.job(city, n % 7, true).kind());
+            check("no fight where there are none", dev.primordia.core.civ.rival.GangRules.job(city, n % 7, false).kind() == dev.primordia.core.civ.rival.GangRules.Kind.BRING);
+        }
+        check("both kinds of job come up", jobs.size() == 2);
+        check("three thugs for one, five at most", dev.primordia.core.civ.rival.GangRules.thugs(1) == 3 && dev.primordia.core.civ.rival.GangRules.thugs(9) == 5);
+        check("a leader pays an old friend more, to a point", dev.primordia.core.civ.rival.GangRules.pay(100, 0) == 100 && dev.primordia.core.civ.rival.GangRules.pay(100, 50) == 150);
         check("a tavern keeper speaks for nobody", dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Tavern keeper", "Farmer", "Mason")).keySet().equals(java.util.Set.of(1, 2)));
+    }
+
+    private static boolean open(CityBuilder.Plan p, int x, int z) {
+        return List.of(1, 2).stream().allMatch(y -> p.get(x, y, z) == null || p.get(x, y, z).equals("air"));
     }
 
     private static void voiceJobs() {
