@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
@@ -24,6 +25,7 @@ import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.rival.Safety;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
@@ -320,6 +322,37 @@ public final class RoamGameTests {
         } finally {
             at.leave();
         }
+        helper.succeed();
+    }
+
+    /** A robbery makes the nearest city less safe, which its sheet, its people and its holder's loyalty show; robbers beaten make up for it. */
+    @GameTest(template = "floor", batch = "roam_city_safety")
+    public static void aRobberyIsFeltInTheCity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 7);
+        try {
+            double quiet = Safety.of(at.server, at.a), other = Safety.of(at.server, at.b);
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z(), Map.of(LEATHER, 6));
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 155, at.a.z() + 6);
+            Roamers.forTestsPut(at.server, band.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), band.roster().stacks().get(0).home())))));
+            for (int i = 0; i < 10 && at.out(caravan); i++) ticks(at, 1);
+            double robbed = Safety.of(at.server, at.a);
+            helper.assertTrue(!at.out(caravan) && robbed == quiet - CitySafety.ROBBED && Safety.of(at.server, at.b) == other, "Its city is less safe, and the other as before: " + quiet + ", " + robbed);
+            helper.assertTrue(Safety.parts(at.server, at.a, 3).sum() > robbed, "It is forgotten in time");
+            helper.assertTrue(Safety.forTestsReadsBack(at.server), "And it is saved");
+
+            for (int i = 0; i < 6; i++) Safety.robbed(at.server, at.a.dim(), at.a.x() + 100, at.a.z());
+            double lawless = Safety.of(at.server, at.a);
+            long day = dev.primordia.neoforge.clock.WorldClock.day(at.server);
+            helper.assertTrue(lawless == quiet - CitySafety.ROBBED_MOST && dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day, lawless) < dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day), "Its people are afraid: " + lawless);
+            Safety.beaten(at.server, at.a.dim(), at.a.x() + 100, at.a.z());
+            helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "Robbers beaten there make up for some of it");
+            Safety.robbed(at.server, at.a.dim(), at.a.x() + 9 * CitySafety.REACH, at.a.z() + 90 * CitySafety.REACH);
+            helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "What happens far away is nothing to it");
+        } finally {
+            at.leave();
+        }
+        helper.assertTrue(Safety.parts(at.server, at.a, 0).robbed() == 0, "A city that is gone is forgotten");
         helper.succeed();
     }
 

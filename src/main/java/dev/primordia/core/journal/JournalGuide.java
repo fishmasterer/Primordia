@@ -302,6 +302,7 @@ public final class JournalGuide {
                     "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
                     "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns: you see as much as you have learned.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
+                    "A rival city's Security also moves with what happens near it. Each robbery on its roads lowers it, and robbers beaten there raise it. Below 50 its people are uneasy and it earns less. One you hold loses loyalty below 40.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),

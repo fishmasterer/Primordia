@@ -1,0 +1,10 @@
+{
+    Cities: {
+        a7abadf7-e95a-8da7-8337-ed1ba60562cc: {
+            Beaten: 5.0d,
+            Day: 3L,
+            Robbed: 15.0d
+        }
+    },
+    DataVersion: 1
+}

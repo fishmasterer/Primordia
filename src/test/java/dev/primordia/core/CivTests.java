@@ -1807,6 +1807,7 @@ public final class CivTests {
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
         voiceJobs();
         tavern();
+        safety();
         check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
                 && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
         check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
@@ -1815,7 +1816,7 @@ public final class CivTests {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
             boolean words = true, differ = true;
             for (RivalTrait trait : RivalTrait.values()) for (int food : new int[]{0, 1, 2, 9}) for (int order : new int[]{-1, 5, 25, 45, 65, 95}) for (int guards : new int[]{2, 50, 120}) for (int rel : new int[]{-90, 0, 60}) {
-                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), rel);
+                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), dev.primordia.core.civ.rival.CitySafety.parts(guards, 50, 100, 30, new dev.primordia.core.civ.rival.CitySafety.Roads(food == 0 ? 40 : food == 1 ? 8 : 0, food == 2 ? 5 : 0, 0), 0, false), rel);
                 for (var l : lines) words &= lang.contains("\"primordia.msg.civ.crowd." + l.key() + "\"");
                 for (int i = 0; i < 6; i++) differ &= !dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i, 4).equals(dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i + 1, 4));
             }
@@ -1825,6 +1826,44 @@ public final class CivTests {
         check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
                 && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
                 && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
+    }
+
+    /** How safe a city is: what the roads do to it, and what that does to its people, its income and who moves in. */
+    static void safety() {
+        var quiet = CitySafety.Roads.NONE;
+        java.util.function.BiFunction<Integer, CitySafety.Roads, Double> of = (guards, roads) -> CitySafety.parts(guards, 25, 50, 40, roads, 0, false).sum();
+        check("a quiet city with its usual guards is as it always was", of.apply(25, quiet) == CitySafety.QUIET && CitySafety.mood(CitySafety.QUIET) == 0
+                && CitySafety.income(CitySafety.QUIET) == 1 && CitySafety.loyalty(CitySafety.QUIET) == 0 && CitySafety.asTown(CitySafety.QUIET) == 100);
+        check("more guards help a little, and none at all leaves it uneasy", of.apply(50, quiet) == CitySafety.QUIET + CitySafety.STRONG && of.apply(0, quiet) == CitySafety.BARE);
+        var once = quiet.robbedOn(4);
+        check("a robbery takes some of it, and one alone changes little", of.apply(25, once) == CitySafety.QUIET - CitySafety.ROBBED && CitySafety.mood(of.apply(25, once)) == 0);
+        var often = quiet;
+        for (int i = 0; i < 9; i++) often = often.robbedOn(4);
+        double lawless = of.apply(0, often);
+        check("robbers alone never make a guarded city unsafe", of.apply(25, often) == CitySafety.UNSAFE && CitySafety.loyalty(CitySafety.UNSAFE) == 0);
+        check("with nobody on guard they make it lawless, and there is an end to it: " + lawless, often.robbed() == CitySafety.ROBBED_MOST && lawless == 20 && CitySafety.mood(lawless) == -6
+                && CitySafety.loyalty(lawless) == -2 && !CitySafety.welcomes(lawless) && Math.abs(CitySafety.income(lawless) - 0.94) < 1e-9);
+        check("robbers beaten give some back", of.apply(0, often.beatenOn(4)) == lawless + CitySafety.BEATEN);
+        check("a hideout gone gives more, and there is an end to that too", quiet.clearedOn(1).beaten() == CitySafety.HIDEOUT && quiet.clearedOn(1).clearedOn(1).clearedOn(1).beaten() == CitySafety.BEATEN_MOST);
+        check("a city taken by force has some days to find its guards", CitySafety.loyalty(20, HeldKind.OCCUPIED, 2) == 0 && CitySafety.loyalty(20, HeldKind.OCCUPIED, 3) == -2 && CitySafety.loyalty(20, HeldKind.PARTNER, 0) == -2);
+        check("all of it fades in time", often.on(9).robbed() < often.robbed() * 0.55 && often.on(60).quiet() && often.on(3).equals(often));
+        check("a siege and raided tribes count too", CitySafety.parts(25, 25, 50, 40, quiet, 6, true).sum() == CitySafety.QUIET - 6 - CitySafety.SIEGE);
+        var id = java.util.UUID.randomUUID();
+        var state = CitySafety.State.NONE.with(id, once);
+        check("what is quiet again isn't kept", state.of(id, 4).equals(once) && state.with(java.util.UUID.randomUUID(), quiet.robbedOn(90)).roads().size() == 1 && state.without(id).roads().isEmpty());
+
+        RivalCity c = city(2, RivalTrait.DEVOUT);
+        double calm = dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0), afraid = dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0, lawless);
+        check("its people feel it", calm - afraid == 6);
+        var good = RivalCityRules.day(c, 1, false, 1, CitySafety.QUIET).city();
+        var bad = RivalCityRules.day(c, 1, false, 1, 0).city();
+        check("a quiet day is the day it always had", good.equals(RivalCityRules.day(c, 1, false, 1).city()));
+        check("a lawless city takes in nobody and earns no more than a quiet one", bad.citizens() <= good.citizens() && RivalCityRules.day(c, 1, false, 1, 0).action() != RivalCityRules.Action.GROW);
+        RivalCity room = c;
+        for (int d = 1; d < 40 && RivalCityRules.day(room, d, false, 1).action() != RivalCityRules.Action.GROW; d++) room = RivalCityRules.day(room, d, false, 1).city();
+        if (RivalCityRules.day(room, 50, false, 1).action() == RivalCityRules.Action.GROW)
+            check("one that would grow doesn't while it is lawless", RivalCityRules.day(room, 50, false, 1, CitySafety.SHUNNED - 1).action() != RivalCityRules.Action.GROW
+                    && RivalCityRules.day(room, 50, false, 1, CitySafety.SHUNNED).action() == RivalCityRules.Action.GROW);
     }
 
     /** A rival city's troops: who they are, how the lost are replaced, and how they learn. */

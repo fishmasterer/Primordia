@@ -169,7 +169,10 @@ public final class RivalRoads {
             ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
             if (at == null || level == null || !show(level, p, c, at)) hide(p);
             else if (!drive(level, p, at)) {
-                if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
+                if (p.kind == Kind.TRADE) {
+                    stopped.get().put(key, WorldClock.day(server));
+                    Safety.robbed(server, c.dim(), p.vehicle.getX(), p.vehicle.getZ()); // whoever did it, its people hear of a cart that was stopped
+                }
                 beaten(server, p, c, o);
                 if (p.caravan != null) Roamers.stopped(level, p.vehicle.blockPosition(), p.caravan);
                 parties.get().remove(key); // no longer ours, so the wreck goes at its next second

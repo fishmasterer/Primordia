@@ -13,7 +13,6 @@ import dev.primordia.core.civ.rival.TradePacts.Pact;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.Roamer;
-import dev.primordia.core.civ.sheet.Security;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownSheets;
@@ -149,7 +148,7 @@ public final class TradeAgreements {
     }
 
     private static Place place(MinecraftServer server, UUID land, RivalCity c) {
-        return new Place(land, c.dim(), c.x(), c.z(), WorkshopRules.prosperity(c.level()), Security.target(c.guards(WorldClock.day(server)), 0, c.citizens()));
+        return new Place(land, c.dim(), c.x(), c.z(), WorkshopRules.prosperity(c.level()), dev.primordia.core.civ.rival.CitySafety.asTown(Safety.of(server, c)));
     }
 
     /** Every land: rival sides whose capital isn't a Hermit's, which keeps out of all dealings, and towns with the cities they hold. */

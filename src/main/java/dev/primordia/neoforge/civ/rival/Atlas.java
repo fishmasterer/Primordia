@@ -118,7 +118,7 @@ public final class Atlas {
             routes.add(new OpenAtlasPayload.Route(c.name(), TradeRoutes.isOpen(server, id, t.id()), TradeRoutes.book(server, c, t)));
             int relation = RivalCities.relation(server, c, t);
             boolean blocked = RivalCities.heldByAnother(server, id, t.id());
-            CitySheet sheet = CitySheet.of(c, today);
+            CitySheet sheet = CitySheet.of(c, today, Safety.of(server, c));
             int colour = Civilizations.colour(server, c);
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,

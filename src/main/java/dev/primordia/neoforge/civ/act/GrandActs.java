@@ -655,7 +655,7 @@ public final class GrandActs {
 
     /** A rival city's mood, which a Dark Sky over it holds down. */
     public static double mood(MinecraftServer server, RivalCity c) {
-        double mood = PreachRules.mood(c, WorldClock.day(server));
+        double mood = PreachRules.mood(c, WorldClock.day(server), dev.primordia.neoforge.civ.rival.Safety.of(server, c));
         return dark(server, c.id()) ? Math.min(mood, GrandActTuning.now().get("dark_sky_mood")) : mood;
     }
 

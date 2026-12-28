@@ -72,7 +72,7 @@ All start with `/primordia test`.
 | `clocks <full or empty>` | You and your pack have all your breath and wet, or none left |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `raid <nest, tribe, prowlers or town>` | That raid comes now. You get the Nest, tribe or town it needs |
-| `roam <lord, robbers or scores>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road. `scores` lists what the nearest lord could do and what each is worth |
+| `roam <lord, robbers or scores>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road. `robbed` is another robbery on the nearest city's roads, `cleared` robbers beaten there. `scores` lists what the nearest lord could do and what each is worth |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
 | `war <empire>` | War with an empire, and its war party now |
 | `land <planet> <star>` | Land on a generated planet: its number, then the star's name or number |

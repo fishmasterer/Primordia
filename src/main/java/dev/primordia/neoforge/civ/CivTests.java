@@ -139,7 +139,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
-                case "leaders" -> lords(p);
+                case "leaders", "city_security" -> lords(p);
                 case "town_wars" -> townWars(p);
                 case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
@@ -1134,13 +1134,20 @@ public final class CivTests {
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
                 + (what.equals("storm") ? "no lord besieges the nearest city. Press Besiege it first" : "the nearest city can't be besieged: its side is at war with nobody, or it is that side's last"));
+        if (what.equals("robbed") || what.equals("cleared")) {
+            RivalCity near = RivalCityData.get(server).all().stream().filter(c -> c.dim().equals(p.level().dimension().location().toString())).min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "no rival city is here";
+            if (what.equals("robbed")) dev.primordia.neoforge.civ.rival.Safety.robbed(server, near.dim(), near.x(), near.z());
+            else dev.primordia.neoforge.civ.rival.Safety.beaten(server, near.dim(), near.x(), near.z());
+            return near.name() + "'s Security is " + Math.round(dev.primordia.neoforge.civ.rival.Safety.of(server, near));
+        }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "robbed", "cleared");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {

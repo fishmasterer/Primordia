@@ -64,7 +64,7 @@ A player whose town isn't the city's friend may raid one (`neoforge/tribe/Villag
   those of their parties who can fight. It waits while nobody is there and is off after a minute. A server that stops ends it too.
 - **What they get:** 2 crates of its good and one of bread, by the Totem.
 - **For 8 days** it gives no food, goods or recruits and can't be raided again; smoke stands over the camp. Its people come back one a dusk, as after any fight.
-  Its city loses 2 security for each of those days, all of it back at the end.
+  Its city loses 2 security for each of those days, all of it back at the end, and its people feel it (`docs/city-safety.md`).
 - **Not allowed:** a tribe of the town's own city; one of a city that paid to be left alone; one of another town's city, unless the two have been at war since
   yesterday or longer and somebody of that town is online.
 

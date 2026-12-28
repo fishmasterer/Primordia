@@ -98,6 +98,6 @@ final class CityMissionTests {
     private static void spirits() {
         check("the mood goes up one band, no further", MoodState.of(10).lifted().band() == TownMood.Band.WEARY && MoodState.of(22).lifted().band() == TownMood.Band.RESTLESS
                 && MoodState.of(36).lifted().band() == TownMood.Band.CONTENT);
-        check("every line citizens ask for in a city has a remedy", TownMood.forCity(0, 100, 0, true, 0).stream().allMatch(r -> CityMissions.remedy(r.source()).isPresent()));
+        check("every line citizens ask for in a city has a remedy", TownMood.forCity(0, 100, 0, true, 0, 0).stream().allMatch(r -> CityMissions.remedy(r.source()).isPresent()));
     }
 }

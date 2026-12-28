@@ -39,10 +39,15 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
         this(foodDays, order, garrison, hurt, militia, squads, 0);
     }
 
-    /** A rival city's sheet, held or not. */
+    /** The sheet of a rival city with quiet roads. */
     public static CitySheet of(RivalCity c, long today) {
+        return of(c, today, CitySafety.QUIET);
+    }
+
+    /** A rival city's sheet, held or not, with how safe it is ({@link CitySafety}). */
+    public static CitySheet of(RivalCity c, long today, double safety) {
         int fit = c.guards(today), away = c.roster().away(today);
-        return new CitySheet((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), (int) Math.round(PreachRules.mood(c, today)),
+        return new CitySheet((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), (int) Math.round(PreachRules.mood(c, today, safety)),
                 fit, c.roster().size() - fit - away, GuardRules.militia(fit), c.roster().garrison().size() - c.roster().army().map(a -> a.squads().size()).orElse(0), away);
     }
 

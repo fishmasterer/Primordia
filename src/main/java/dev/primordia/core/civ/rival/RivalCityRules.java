@@ -249,9 +249,15 @@ public final class RivalCityRules {
 
     /** @param tribes how much of what its tribes should bring reaches it, 0 to 1 */
     public static Step day(RivalCity c, long today, boolean shutIn, double tribes) {
+        return day(c, today, shutIn, tribes, CitySafety.QUIET);
+    }
+
+    /** @param safety how safe it is ({@link CitySafety}): an unsafe city earns less, and nobody moves to a lawless one */
+    public static Step day(RivalCity c, long today, boolean shutIn, double tribes, double safety) {
         if (c.castle()) return castleDay(c, today, shutIn, tribes);
         Stockpile s = c.stock();
-        if (!shutIn) for (var e : income(c, tribes).entrySet()) s = s.add(e.getKey(), e.getValue());
+        double earns = CitySafety.income(safety);
+        if (!shutIn) for (var e : income(c, tribes).entrySet()) s = s.add(e.getKey(), e.getKey() == Resource.FOOD ? e.getValue() : Math.round(e.getValue() * earns));
         long food = s.amount(Resource.FOOD) - upkeep(c);
         s = s.add(Resource.FOOD, -Math.min(s.amount(Resource.FOOD), upkeep(c)));
         RivalCity fed = c.withStock(s).withLastDay(today);
@@ -271,7 +277,7 @@ public final class RivalCityRules {
         }
         if (lvl.isPresent() && fed.stock().has(lvl.get()))
             return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);
-        if (c.citizens() < fed.housing() && food >= 3 * upkeep(c))
+        if (c.citizens() < fed.housing() && food >= 3 * upkeep(c) && CitySafety.welcomes(safety))
             return new Step(fed.grown(c.level(), c.citizens() + 1, c.buildings(), fed.stock()), Action.GROW);
         return new Step(fed, Action.IDLE);
     }
@@ -312,11 +318,15 @@ public final class RivalCityRules {
     }
 
     public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes) {
+        return catchUp(c, today, shutIn, tribes, CitySafety.QUIET);
+    }
+
+    public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes, double safety) {
         long behind = today - c.lastDay();
         if (behind <= 0) return c;
         int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
         RivalCity cur = c;
-        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes).city();
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes, safety).city();
         return cur.withLastDay(today);
     }
 

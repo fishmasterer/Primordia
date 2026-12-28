@@ -126,7 +126,7 @@ public final class CityAsks {
         boolean held = Dealings.standing(server, c.id(), t.id()).holds();
         Optional<String> need = Optional.empty();
         if (held) {
-            var rows = PreachRules.rows(c, WorldClock.day(server));
+            var rows = PreachRules.rows(c, WorldClock.day(server), Safety.of(server, c));
             if (TownMood.target(rows) < dev.primordia.core.civ.mood.MoodValue.RESTLESS_FROM.get()) need = MoodState.worst(rows).map(TownMood.Row::source).flatMap(CityMissions::remedy);
         }
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());

@@ -120,6 +120,7 @@ A world starts with three free tribes and two sleeping villages (`docs/early-peo
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
 One free city stands on the sea floor and one in the caves (`docs/low-cities.md`, `neoforge/civ/rival/LowCities`): any loop where cities march, trade by road or need open ground must skip what `LowCities.is` says yes to. They trade with the land through a door each (`docs/doors.md`, `neoforge/civ/rival/Doors`): a new good goes at the end of `RivalCityRules.GOODS`, and into `LayerGoods` if only one home makes it.
 Each rival city has two or three free tribes that belong to it, feed it and go with it (`docs/villages.md`, `neoforge/tribe/Villages`, world data `primordia_villages`). For free tribes that belong to nobody ask `Villages.onTheirOwn`.
+What happens on the roads near a rival city is felt in it (`docs/city-safety.md`, `neoforge/civ/rival/Safety`): call `Safety.robbed` or `Safety.beaten` where somebody robs or beats robbers, and ask `Safety.of` for the number.
 
 Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; a world has one
 tribe of the sea and one of the caves and no such city yet, and anything that puts or moves a people by dry land asks `dwelling().buildable()` first, and every copy of their records keeps it.

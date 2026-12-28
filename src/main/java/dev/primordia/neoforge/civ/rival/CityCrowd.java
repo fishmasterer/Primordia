@@ -73,7 +73,7 @@ public final class CityCrowd {
 
     /** Everything its people could say to this player now. */
     static List<CrowdTalk.Line> lines(ServerPlayer p, RivalCity c) {
-        return CrowdTalk.lines(c, CitySheet.of(c, WorldClock.day(p.server)), RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.relation(p.server, c, t)).orElse(0));
+        return CrowdTalk.lines(c, CitySheet.of(c, WorldClock.day(p.server), Safety.of(p.server, c)), Safety.parts(p.server, c, 0), RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.relation(p.server, c, t)).orElse(0));
     }
 
     static Component words(RivalCity c, CrowdTalk.Line line) {
@@ -86,7 +86,7 @@ public final class CityCrowd {
         Component said = words(c, CrowdTalk.pick(lines(p, c), who, day));
         RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> {
             Asked today = today(p, c, t);
-            if (today.people.add(who) && today.people.size() == CrowdTalk.PEOPLE) heard(p, c, t, today, CitySheet.of(c, day), e);
+            if (today.people.add(who) && today.people.size() == CrowdTalk.PEOPLE) heard(p, c, t, today, CitySheet.of(c, day, Safety.of(p.server, c)), e);
         });
         return said;
     }
