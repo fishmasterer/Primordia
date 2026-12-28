@@ -373,7 +373,7 @@ public final class JournalGuide {
             new Page("wards", "Wards", List.of(
                     "Four plots together are a ward. In the planner, press the four squares at the bottom right, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
                     "I choose leaves a ward to you. Citizens fill it has them put up what suits it, at the usual prices. They never touch the reserve: 100 materials and 1,000 [money], unless you change it.",
-                    "They fill the ward nearest the Hall first, and only on natural ground. What you place yourself stays. Take something down, and that ward is left to you.",
+                    "They fill the ward nearest the Hall first. Take something down, and that ward is left to you. From town level 3 they also start homes in empty wards once 530 materials are in store, unless you pick no purpose and press I choose.",
                     "A painted ward counts as a district once a building that suits it stands, and districts make your town grow in size. Decorations don't count, so a Green ward never does.",
                     "Craft and Arms are loud: each House there costs 1 mood. Try this: paint one ward Homes and set it to Citizens fill it, then see what they build.",
                     "A ward is complete once all four plots hold what suits it, or decorations. It then has a name, a sign and a help of its own, like a show at dusk or a market every 3 days. Only the two of each kind nearest the Hall help.")),

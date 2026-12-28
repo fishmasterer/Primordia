@@ -109,7 +109,7 @@ public final class CivTests {
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "town_ground" -> roughTown(p);
-                case "grand_town" -> grandTown(p);
+                case "grand_town", "own_wards" -> grandTown(p);
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
@@ -845,6 +845,7 @@ public final class CivTests {
         TownBuildings.checkFinished(server);
         TownWallLayer.finish(server, t);
         TownDressLayer.finish(server, t);
+        for (int i = 0; i < 50 && TownGardenLayer.plantFor(server, t, Integer.MAX_VALUE) > 0; i++);
         toHall(p, t);
         return ready(p, t) + ". Everything in it is raised to level " + BuildingLevels.MAX;
     }

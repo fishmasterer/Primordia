@@ -4650,8 +4650,50 @@ public final class CivTests {
         var all = dev.primordia.core.civ.TownGardens.cells(4, java.util.List.of());
         var less = dev.primordia.core.civ.TownGardens.cells(4, java.util.List.of(w.get(3)));
         check("A ward with a building on any plot is not planted", all.size() == 12 * 144 && less.size() == 11 * 144);
+        townYards();
         check("Only grass and dirt are tilled", dev.primordia.core.civ.TownGardens.tills("minecraft:grass_block")
                 && !dev.primordia.core.civ.TownGardens.tills("minecraft:oak_planks") && !dev.primordia.core.civ.TownGardens.tills("minecraft:dirt_path"));
+    }
+
+    /** What empty wards become from town level 3: gardens, orchards and yards of nothing a building can't clear, and room kept for homes. */
+    static void townYards() {
+        var order = dev.primordia.core.civ.TownGardens.nearest(4);
+        var all = dev.primordia.core.civ.TownGardens.nearest(6);
+        check("The nearest wards keep their places as a town grows", order.size() == 12 && all.size() == 32 && all.subList(0, 12).equals(order));
+        check("Every other ward is kept for homes, a field until then", order.stream().filter(dev.primordia.core.civ.TownGardens::homes).count() == 6
+                && order.stream().filter(dev.primordia.core.civ.TownGardens::homes).allMatch(k -> dev.primordia.core.civ.TownGardens.look(k, 5) == dev.primordia.core.civ.TownGardens.Look.FIELD));
+        check("A town of level 2 has fields only", order.stream().allMatch(k -> dev.primordia.core.civ.TownGardens.look(k, 2) == dev.primordia.core.civ.TownGardens.Look.FIELD));
+        check("A town of level 3 has all four looks", order.stream().map(k -> dev.primordia.core.civ.TownGardens.look(k, 3)).distinct().count() == 4);
+        // hut_clearable, flowers and leaves, or a tree's trunk
+        var clears = java.util.regex.Pattern.compile("minecraft:(dirt|grass_block|dirt_path|water|short_grass|.*_leaves|.*_log|.*tulip|oxeye_daisy|allium|cornflower|azure_bluet|dandelion)"
+                + "|primordia:(camp_torch|log_seat|food_rack|food_basket|hide_rack|wood_pile|stake_fence)");
+        for (var look : dev.primordia.core.civ.TownGardens.Look.values()) {
+            if (look == dev.primordia.core.civ.TownGardens.Look.FIELD) continue;
+            for (var k : order) {
+                var ward = k.ward().orElseThrow();
+                var pieces = dev.primordia.core.civ.TownGardens.pieces(ward, look);
+                java.util.Set<Long> cells = new java.util.HashSet<>();
+                boolean inside = true, clear = true, leaves = true;
+                for (var p : pieces) {
+                    cells.add(dev.primordia.core.civ.TownWall.key(p.x(), p.z()));
+                    for (var s : p.spots()) {
+                        inside &= dev.primordia.core.civ.CityPlan.plotAt(p.x() + s.dx(), p.z() + s.dz(), 4).filter(ward::contains).isPresent();
+                        clear &= clears.matcher(dev.primordia.core.civ.TownWall.id(s.block())).matches();
+                        if (s.leaf()) leaves &= s.dy() >= 2 && s.block().matches(".*distance=[1-6],.*");
+                    }
+                }
+                check(look + " covers its ward once and stays in it", inside && cells.size() == 144 && pieces.size() == 144);
+                check(look + " is only what a building clears by itself", clear);
+                check(look + "'s leaves are held by their trunk and clear of the ground", leaves);
+            }
+        }
+        var none = dev.primordia.core.civ.WardPlan.NONE;
+        var first = none.choose(java.util.List.of(), 4, 3).orElseThrow();
+        check("They start with the ward nearest the Hall", first.equals(order.get(0)) && none.choose(java.util.List.of(), 4, 2).isEmpty());
+        check("Not where something stands, nor in a painted one", none.choose(java.util.List.of(first.ward().orElseThrow().get(3)), 4, 3).orElseThrow().equals(order.get(2))
+                && none.with(first, new dev.primordia.core.civ.WardPlan.Ward(dev.primordia.core.civ.WardPlan.Purpose.TRADE, false)).choose(java.util.List.of(), 4, 3).orElseThrow().equals(order.get(2)));
+        check("Never once told not to, whatever else changes", none.own(false).reserve(50).with(first, null).choose(java.util.List.of(), 4, 5).isEmpty());
+        check("Half the wards are never taken", order.stream().filter(k -> !dev.primordia.core.civ.TownGardens.homes(k)).count() == 6);
     }
 
     /** Your town's wall (city-design spec step 5, part 3): the rival's edge in the timber look, gates first, clear of every plot. */
