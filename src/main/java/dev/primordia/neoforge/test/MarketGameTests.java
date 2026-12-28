@@ -13,6 +13,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.CityMarket;
+import dev.primordia.neoforge.civ.rival.CitySheets;
 import dev.primordia.neoforge.civ.rival.MarketDesk;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -102,6 +103,33 @@ public final class MarketGameTests {
         MarketDesk.trade(p, new MarketTradePayload(keeper.getId(), Map.of(), Set.of(poor.id()), MarketRules.weapon(poor.design(), poor.quality()), 0));
         helper.assertTrue(Weapons.book(server, p.getUUID()).weapons().isEmpty(), "A poor one brings what any weapon does");
         keeper.discard();
+        TownGameTests.cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A city whose food is bought up takes in less than it eats, and its sheet says so. A lord's party never buys it short, and nobody sells to one under siege. */
+    @GameTest(template = "floor", batch = "town_market_food", timeoutTicks = 200)
+    public static void anEmptyFoodMarketMakesACityHungry(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), "Oakmere").orElseThrow();
+        MinecraftServer server = p.server;
+        RivalCity city = city(server, RivalCities.ensureRing(server, town).get(0), helper.absolutePos(new BlockPos(1, 1, 1)));
+        List<String> foods = dev.primordia.core.civ.rival.RivalCityRules.GOODS.stream().filter(i -> CityMarket.kind(i) == dev.primordia.core.civ.rival.CityPrices.Kind.FOOD).toList();
+        helper.assertTrue(Markets.fed(server, city) == 1, "A market nobody bought from has enough");
+        int may = foods.stream().mapToInt(i -> Markets.forArmies(server, city, i)).max().orElse(0);
+        helper.assertTrue(may > 0 && Markets.forArmies(server, city, CLAY) == 0, "A lord's party may buy some food, and only food: " + may);
+
+        for (String i : foods) for (int left = Markets.forArmies(server, city, i); left > 0; left = Markets.forArmies(server, city, i)) Markets.forTestsStock(server, city, i, Markets.stock(server, city, i) - 1);
+        helper.assertTrue(Markets.fed(server, city) == 1, "Lords buy all they may, and its people still have enough: " + Markets.fed(server, city));
+
+        for (String i : foods) Markets.forTestsStock(server, city, i, 0);
+        helper.assertTrue(Markets.fed(server, city) == 0, "Bought out, there is nothing: " + Markets.fed(server, city));
+        var why = CitySheets.forTestsFood(server, town, city);
+        helper.assertTrue(why.stream().anyMatch(c -> c.key().equals("city.food.market") && c.n() < 0), "The sheet says why: " + why);
+        for (String i : foods) Markets.forTestsStock(server, city, i, 20);
+        helper.assertTrue(Markets.fed(server, city) == 1, "Food sold there makes it good again");
         TownGameTests.cleanUp(helper, tribe);
         helper.succeed();
     }
