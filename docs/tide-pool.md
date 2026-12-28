@@ -208,9 +208,13 @@ some glow at night. `core/tidepool/SeaFlora` says what grows where, `SeaSculpt` 
 By night, and wherever no daylight reaches, it glows, so do anemones and coral, and whatever swims leaves a trail of sparks.
 Vents send up tiny bubbles, and the game's own bubbles and dust are drawn small. Now and then a Gulper or a shoal of
 Glimmerfry passes at the edge of the murk as a dark shape: only a picture on this client, it turns away before you reach it.
+The game never ticks these pictures, so `PoolPasser` tells their bodies to swim itself, each of a shoal in its own beat,
+and takes the colour out of them: a Spawnling's eyes would make even an unlit one bright by day.
 All of it goes with `spawnlingSea` on plain, which brings back the game's own specks.
 
 ## What a Spawnling sees and hears
+
+The water's colours and light go on after this stage, for creatures ([elements.md](elements.md)).
 
 The stage has to feel tiny, not only have tiny numbers. All of this is on the Spawnling's own client: no rule reads it
 and nothing is saved. Numbers: `core/tidepool/PoolSenses`.

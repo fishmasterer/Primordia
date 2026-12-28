@@ -3595,6 +3595,17 @@ public class CreatureEntity extends TamableAnimal {
         return dev.primordia.core.anim.FightGestures.tumble(getId(), fellAt == 0 ? 1000 : level().getGameTime() - fellAt + pt);
     }
 
+    /**
+     * Client: one tick of swimming for a body that is only a picture and so never ticks by itself.
+     *
+     * @param moved  how far it came this tick
+     * @param turned how far it turned, in degrees
+     */
+    public void swimsAlong(net.minecraft.world.phys.Vec3 moved, float turned) {
+        CreatureRig r = rig();
+        if (r != null && genome != null) dev.primordia.core.tidepool.PoolLife.swim(animator, r.plan(), genome.spineLength(), moved.x, moved.y, moved.z, turned);
+    }
+
     private void clientAnimationTick() {
         shove.tick(isDowned() || combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED);
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over

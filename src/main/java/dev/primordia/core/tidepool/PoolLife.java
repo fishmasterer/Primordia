@@ -1,5 +1,8 @@
 package dev.primordia.core.tidepool;
 
+import dev.primordia.core.anim.GaitPlanner;
+import dev.primordia.core.anim.RigAnimator;
+
 /**
  * The small moving things in a Spawnling's water, for the client alone: plankton that hangs still by day and glows by
  * night, bubbles that climb from a vent, and shapes that pass at the edge of the murk. Plankton and bubbles come from
@@ -63,9 +66,24 @@ public final class PoolLife {
         return roll < 0.4;
     }
 
-    /** Where one of a shoal swims, beside its middle: along the way it goes, up, and across. */
+    /** Where one of a shoal swims, beside its middle: along the way it goes, up, and across. Each drifts about in it at a pace of its own. */
     public static double[] place(int i, double seconds) {
-        double turn = i * 2.4, out = 0.22 * Math.sqrt(i);
-        return new double[]{Math.cos(turn) * out * 1.6 + 0.06 * Math.sin(seconds + i), Math.sin(i * 1.7) * 0.3 + 0.04 * Math.sin(seconds * 1.4 + i * 2), Math.sin(turn) * out};
+        double turn = i * 2.4, out = 0.27 * Math.sqrt(i), pace = 0.7 + 0.06 * (i * 5 % 11);
+        return new double[]{Math.cos(turn) * out * 1.6 + 0.16 * Math.sin(seconds * pace + i), Math.sin(i * 1.7) * 0.3 + 0.09 * Math.sin(seconds * pace * 0.8 + i * 2), Math.sin(turn) * out + 0.14 * Math.sin(seconds * pace * 1.2 + i * 2.7)};
+    }
+
+    /** How much of the way round to where it is going a shape turns in a tick: some of a shoal are quicker than others. */
+    public static float turns(int i) {
+        return 0.1f + 0.03f * (i * 3 % 5);
+    }
+
+    /** Ticks a shape has swum already as it comes in: long enough to be in full stroke, and another number for each of a shoal, so that they don't beat as one. */
+    public static int swum(int i) {
+        return 30 + i * 7;
+    }
+
+    /** One tick of a passing shape's swimming. It is always in open water, whatever the game knows of it: it is not in the level. */
+    public static void swim(RigAnimator body, GaitPlanner.GaitPlan plan, double length, double dx, double dy, double dz, double turned) {
+        body.tick(plan, length, new RigAnimator.Move(dx, dz, dy, false, turned, 1, true, false, false));
     }
 }
