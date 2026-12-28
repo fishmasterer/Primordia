@@ -87,6 +87,12 @@ public final class LordArmies {
         return Optional.empty();
     }
 
+    /** How many others are with a lord in an army on the march: 0 for one in none, or who still waits for theirs. */
+    static int joined(MinecraftServer server, UUID city) {
+        for (LordArmy a : all(server)) if (a.marching() && (a.leader().equals(city) || a.isJoined(city))) return a.joined().size();
+        return 0;
+    }
+
     private static Optional<Roamer> lord(Roamers.Work w, UUID city) {
         return w.out.values().stream().filter(r -> r.lord() && r.city().equals(city) && !Roamers.leaderless(w.server, r)).findFirst();
     }
@@ -228,6 +234,7 @@ public final class LordArmies {
             }
             return a;
         }
+        if (dev.primordia.neoforge.civ.rival.RealmBench.asked() && !a.joined().isEmpty()) dev.primordia.neoforge.civ.rival.RealmBench.note("an army on the march, " + (besieging ? "at its siege" : leader.inside(w.now) ? "in a city" : leader.purpose().goal().name().toLowerCase(java.util.Locale.ROOT)), 1);
         // Marching, it needs something worth its while: with nothing, it breaks up.
         if (look && !leader.inside(w.now)) {
             double best = narrow(w, leader, Roamers.wants(w, leader, home)).stream().filter(x -> x.goal() != Goal.SUPPLY).mapToDouble(x -> x.worth() * (leader.purpose().same(x.goal(), x.target()) ? RoamRules.KEEPS : 1)).max().orElse(0);
@@ -259,15 +266,17 @@ public final class LordArmies {
         for (Roamer o : could) all += Roamers.strength(server, o);
         RivalCity best = null;
         double worth = 0, alone = 0;
+        List<UUID> lands = Roamers.lands(server, home.id());
         for (RivalCity c : RivalCityData.get(server).places()) {
             if (!c.dim().equals(r.dim()) || !Roamers.stands(server, c) || !RivalActs.free(server, c.id()) || !RealmWars.atWar(server, home.id(), c.id()) || c.distanceTo(home.x(), home.z()) > RivalCityData.get(server).rings().wide(RoamRules.REACH)
                     || !LordSieges.may(server, home, c)) continue;
             double against = LordSieges.against(w, c), near = RoamRules.near(RoamRules.far(r.from(c.x(), c.z()), w.gap)), filled = (double) r.roster().size() / Math.max(1, full(server, home));
-            double with = LordSiegeRules.worth(all, against, c.level(), near, false, false, filled, 1);
+            double taste = w.targets.siege(home, c, lands);
+            double with = taste * LordSiegeRules.worth(all, against, c.level(), near, false, false, filled, 1);
             if (with > worth) {
                 worth = with;
                 best = c;
-                alone = LordSiegeRules.worth(own, against, c.level(), near, false, false, filled, (double) r.food() / RoamRules.FED);
+                alone = taste * LordSiegeRules.worth(own, against, c.level(), near, false, false, filled, (double) r.food() / RoamRules.FED);
             }
         }
         if (best == null || !ArmyRules.gathers(worth, alone, roll)) return Optional.empty();

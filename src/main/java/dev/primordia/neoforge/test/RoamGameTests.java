@@ -1553,6 +1553,34 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** Of two tribes as near, a lord goes for the richer. */
+    @GameTest(template = "floor", batch = "roam_targets")
+    public static void lordsGoForTheRicherTribe(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 15);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        var one = Villages.forTests(helper.getLevel(), at.b, new BlockPos(at.b.x(), at.b.y(), at.b.z() - 150));
+        var two = Villages.forTests(helper.getLevel(), at.b, new BlockPos(at.b.x(), at.b.y(), at.b.z() + 150));
+        try {
+            var tribes = RivalSavedData.get(at.server);
+            var poor = one;
+            for (int i = 0; i < 4 && poor.members() > 2; i++) poor = poor.freeMemberLost();
+            tribes.put(poor);
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.b.x() - 150, at.b.z());
+            Roamers.forTestsPut(at.server, lord.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 60, at.a.species(), lord.roster().stacks().get(0).home())))));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(poor.members() < two.members() && at.get(lord).purpose().same(Goal.RAID, two.id()), "They go for the tribe with more people: " + poor.members() + " and " + two.members() + ", " + at.get(lord).purpose());
+        } finally {
+            RealmWars.forTestsForget(at.server, both);
+            Villages.forget(at.server, at.b.id());
+            RivalSavedData.get(at.server).remove(one.id());
+            RivalSavedData.get(at.server).remove(two.id());
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** In a war a lord raids the tribes of the enemy's city, not the city, and a lord of that side comes to help. */
     @GameTest(template = "floor", batch = "roam_war_tribes")
     public static void lordsRaidTribes(GameTestHelper helper) {
