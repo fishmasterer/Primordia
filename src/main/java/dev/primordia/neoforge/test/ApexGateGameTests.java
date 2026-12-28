@@ -13,6 +13,7 @@ import dev.primordia.neoforge.arena.Arena;
 import dev.primordia.neoforge.arena.ArenaLevel;
 import dev.primordia.neoforge.arena.Arenas;
 import dev.primordia.neoforge.arena.Gates;
+import dev.primordia.neoforge.arena.Trial;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.faction.Relations;
@@ -54,8 +55,9 @@ public final class ApexGateGameTests {
     private static final int PATIENCE = 60000;
     private static final String JUNGLE = "JUNGLE";
 
-    private static ServerPlayer player(GameTestHelper helper, int x) {
-        ServerPlayer p = TestPlayers.mock(helper);
+    private static ServerPlayer player(GameTestHelper helper, int x) { return player(helper, x, TestPlayers.mock(helper)); }
+
+    private static ServerPlayer player(GameTestHelper helper, int x, ServerPlayer p) {
         p.setGameMode(GameType.SURVIVAL);
         BlockPos b = helper.absolutePos(new BlockPos(x, 2, 1));
         p.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 30, 0);
@@ -264,15 +266,84 @@ public final class ApexGateGameTests {
             Arenas.leaves(b);
             helper.assertTrue(Crowns.hunts(b).dealt().isEmpty() && Arenas.rest(b) > 0, "Leaving it is losing it");
             a.moveTo(it.getX() + 4, it.getY(), it.getZ());
-            helper.assertTrue(dev.primordia.neoforge.social.Social.greet(a, it) && it.impress().active(), "It lets them try");
-            for (int i = 0; i < 100 && it.impress().active(); i++) {
-                it.impress().forTestsMood(it, dev.primordia.core.anim.BodyTalk.mood(Display.CALL));
-                it.impress().answer(it, a, Display.CALL, 3);
-            }
-            helper.assertTrue(Crowns.hunts(a).befriended().contains(JUNGLE), "It trusts them: " + Crowns.hunts(a) + ", rapport " + it.impress().rapport());
+            it.setNoAi(true);
+            Trial trial = mine.trial();
+            helper.assertTrue(trial != null && other.trial() == null && Trial.of(a) == trial, "One is on trial, the other fights");
+            helper.assertTrue(dev.primordia.neoforge.social.Social.inStance(a) && !dev.primordia.neoforge.social.Social.greet(a, it), "They can answer at once, and a greeting starts nothing else");
+        }).thenWaitUntil(() -> {
+            Arena mine = Arenas.forTestsArena(a);
+            helper.assertTrue(mine.trial().tests(a), "It has chosen whom to test");
+        }).thenExecute(() -> {
+            Arena mine = Arenas.forTestsArena(a);
+            CreatureEntity it = mine.apex();
+            Trial trial = mine.trial();
+            // Trust rises by rows, falls by blows, and never below nothing.
+            for (int i = 0; i < 3; i++) row(helper, trial, a);
+            double won = trial.trust();
+            helper.assertTrue(won > 0 && trial.fights(), "Three clean rows win some of it: " + won);
+            TestPlayers.ready(a);
+            a.hurt(it.damageSources().mobAttack(it), 1);
+            double hurt = trial.trust();
+            helper.assertTrue(hurt < won, "A blow that lands costs trust: " + won + ", then " + hurt);
+            trial.forTestsAsk();
+            trial.answer(a, other(trial.asks()), 3);
+            helper.assertTrue(trial.trust() < hurt && trial.misses() == 0, "So does a wrong answer, and here the first failed row is forgiven");
+            it.hurt(a.damageSources().thorns(a), 1);
+            helper.assertTrue(mine.befriending(), "Spikes it ran into are no blow of theirs");
+            for (int i = 0; i < 30 && mine.trial() != null && Trial.of(a) != null; i++) row(helper, trial, a);
+            helper.assertTrue(Crowns.hunts(a).befriended().contains(JUNGLE), "It trusts them: " + Crowns.hunts(a) + ", trust " + trial.trust());
             Arenas.leaves(a);
             a.interactOn(apex, InteractionHand.MAIN_HAND);
             helper.assertTrue(Gates.forTests(a) == null && a.level() == helper.getLevel(), "At its lair it greets its friend, and there is nothing to fight about");
+            apex.discard();
+        }).thenSucceed();
+    }
+
+    private static Display other(Display d) { return d == Display.CALL ? Display.DANCE : Display.CALL; }
+
+    /** Every mood of one row, answered as it wishes. */
+    private static void row(GameTestHelper helper, Trial trial, ServerPlayer p) {
+        trial.forTestsAsk();
+        int moods = Crown.Land.valueOf(JUNGLE).step.trial.moods();
+        for (int i = 0; i < moods; i++) {
+            helper.assertTrue(trial.asks() != null, "It shows mood " + (i + 1));
+            trial.answer(p, trial.asks(), 3);
+            if (i < moods - 1) trial.forTestsNext();
+        }
+    }
+
+    /** Left to itself it attacks whoever it tests, then waits for an answer, and loses interest when none comes. The pack keeps out of it. */
+    @GameTest(template = "floor", batch = "apexTrial", timeoutTicks = PATIENCE + 2400)
+    public static void anApexTestsWhoWouldBefriendIt(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 1, TestPlayers.survival(helper));
+        CreatureEntity apex = apex(helper);
+        ally(helper, p, apex);
+        p.interactOn(apex, InteractionHand.MAIN_HAND);
+        ask(p, Act.BEFRIEND, null);
+        ask(p, Act.READY, null);
+        int[] seen = new int[2];
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "In the arena")).thenExecute(() -> {
+            CreatureEntity it = Arenas.forTestsArena(p).apex();
+            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            p.setHealth(1000);
+            TestPlayers.ready(p);
+            p.moveTo(it.getX() + 5, it.getY(), it.getZ());
+        }).thenWaitUntil(() -> {
+            Arena mine = Arenas.forTestsArena(p);
+            helper.assertTrue(mine != null, "Still there");
+            Trial t = mine.trial();
+            if (t != null && t.fights()) seen[0] = Math.max(seen[0], mine.apex().brain().made());
+            if (t != null && t.asks() != null) {
+                seen[1]++;
+                helper.assertTrue(mine.apex().getTarget() == null && !mine.apex().canAttack(p), "It holds still for an answer");
+            }
+            helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.OVER, "It loses interest in the end: moves " + seen[0] + ", ticks of moods " + seen[1]);
+        }).thenExecute(() -> {
+            int most = Crown.Land.valueOf(JUNGLE).step.trial.patience();
+            helper.assertTrue(seen[0] >= most && seen[1] > 100, "It attacked before each row: moves " + seen[0] + ", ticks of moods " + seen[1]);
+            helper.assertTrue(p.getHealth() < p.getMaxHealth(), "Its blows are real");
+            helper.assertTrue(Crowns.hunts(p).befriended().isEmpty(), "Nothing is won by waiting");
+            Arenas.leaves(p);
             apex.discard();
         }).thenSucceed();
     }

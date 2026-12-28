@@ -85,7 +85,7 @@ public final class BossPhase {
     }
 
     /** Whether a new phase waits for its roar, which comes before any other move. */
-    boolean due() { return due; }
+    boolean due() { return due && (boss.arena() == null || boss.arena().trial() == null || boss.arena().trial().fights()); }
 
     /** Whether it has called its herd or its guards. */
     public boolean called() { return called; }
@@ -93,19 +93,26 @@ public final class BossPhase {
     /** Whether it has its {@link #signature} yet: an apex in its last phase, a champion once it has rallied or changed. */
     boolean signs() { return plan() == Plan.APEX && phase >= temper().signsFrom() || plan() == Plan.CITY_CHAMPION && phase >= 2 || plan() == Plan.TRIBE_CHAMPION && called; }
 
-    /** Whole again. */
+    /** What is left of its health, from 1 to 0. While it is being befriended, of its mistrust. */
+    private double left() {
+        var trial = boss.arena() == null ? null : boss.arena().trial();
+        return trial != null ? 1 - trial.trust() : boss.getHealth() / Math.max(1, boss.getMaxHealth());
+    }
+
+    /** Whole again, which means nothing while it is being befriended. */
     void reset() {
+        if (boss.arena() != null && boss.arena().trial() != null) return;
         phase = 1;
         due = called = false;
     }
 
     /** Every server tick. */
     void tick() {
-        if (!boss.recovery().fighting()) {
+        if (!boss.recovery().fighting() && (boss.arena() == null || boss.arena().trial() == null)) {
             due = false;
             return;
         }
-        double health = boss.getHealth() / Math.max(1, boss.getMaxHealth());
+        double health = left();
         due = BossPhases.phase(plan(), health) > phase;
         if (plan() == Plan.TRIBE_CHAMPION && !called && health <= ChampionRules.RALLY_AT) {
             called = true;
@@ -120,7 +127,7 @@ public final class BossPhase {
     void roar() { boss.combat().tell(Kind.FURY, this::strike); }
 
     private void strike() {
-        phase = BossPhases.phase(plan(), boss.getHealth() / Math.max(1, boss.getMaxHealth()));
+        phase = BossPhases.phase(plan(), left());
         due = false;
         boss.clearStagger();
         if (boss.rush().flies()) boss.playSound(PrimordiaSounds.WING_BEAT.get(), 1.6f, 0.5f); // a gust from its wings
