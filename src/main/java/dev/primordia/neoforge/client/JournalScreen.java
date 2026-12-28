@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.diorama.Daylight;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.voyage.Badges;
+import dev.primordia.core.crown.Crown;
 import dev.primordia.core.journal.JournalGuide;
 import dev.primordia.core.journal.JournalPages;
 import dev.primordia.core.social.Reputation;
@@ -39,7 +40,7 @@ import java.util.Set;
 public class JournalScreen extends Screen {
     public enum Tab {
         YOU("you"), HOME("home"), PACK("pack"), SPECIES("species"), PARTS("parts"), GUIDE("guide"), LINEAGE("lineage"), PLANETS("planets"), RELICS("relics"),
-        CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), SEARCH("search");
+        CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), SEARCH("search");
 
         final String key;
 
@@ -48,7 +49,7 @@ public class JournalScreen extends Screen {
 
     /** The one row of words, each with the kinds of things on its shelf. */
     enum Word {
-        YOU(Tab.YOU, Tab.PACK), SPECIES(Tab.SPECIES), PARTS(Tab.PARTS), GUIDE(Tab.GUIDE), STORY(Tab.LINEAGE, Tab.NEWS, Tab.CATALOGUE), HOME(Tab.HOME),
+        YOU(Tab.YOU, Tab.CROWN, Tab.PACK), SPECIES(Tab.SPECIES), PARTS(Tab.PARTS), GUIDE(Tab.GUIDE), STORY(Tab.LINEAGE, Tab.NEWS, Tab.CATALOGUE), HOME(Tab.HOME),
         SPACE(Tab.PLANETS, Tab.RELICS, Tab.DEEDS);
 
         final List<Tab> tabs;
@@ -69,6 +70,7 @@ public class JournalScreen extends Screen {
     private static List<Tab> tabs() {
         List<Tab> out = new java.util.ArrayList<>(List.of(Tab.values()));
         if (ClientJournal.home().isEmpty()) out.remove(Tab.HOME);
+        if (ClientJournal.crown().isEmpty()) out.remove(Tab.CROWN); // shown from your first apex
         if (ShipClient.planets().isEmpty()) out.remove(Tab.PLANETS); // shown from your first landing
         if (ShipClient.relics().isEmpty()) out.remove(Tab.RELICS); // shown from your first relic
         if (ShipClient.deeds().isEmpty()) out.remove(Tab.DEEDS); // shown from Voyage, or a passenger's first deed
@@ -430,6 +432,7 @@ public class JournalScreen extends Screen {
         switch (word()) {
             case YOU -> {
                 out.add(new Tile(Tab.YOU, 0, 0, ClientForms.self().map(f -> f.genome.name()).orElse(Tidepool.tr("journal.word.you")), yours()));
+                if (open.contains(Tab.CROWN)) out.add(new Tile(Tab.CROWN, 0, 0, Tidepool.tr("journal.crown.title"), sign("icon_crown")));
                 var items = packItems();
                 int group = 0;
                 for (int i = 0; i < items.size(); i++) {
@@ -523,7 +526,7 @@ public class JournalScreen extends Screen {
     /** How many rows a kind has: at least one wherever an empty page has something to say. */
     private int rowsIn(Tab t) {
         return switch (t) {
-            case YOU, NEWS -> 1;
+            case YOU, NEWS, CROWN -> 1;
             case GUIDE -> guideItems().size();
             case SPECIES -> shownSpecies().size();
             case PARTS -> parts().size();
@@ -837,6 +840,7 @@ public class JournalScreen extends Screen {
             case PLANETS -> headPlanet(h);
             case RELICS -> headRelics(h);
             case DEEDS -> headDeeds(h);
+            case CROWN -> headCrown(h);
             case GUIDE, SEARCH -> { }
         }
         return h;
@@ -1762,6 +1766,54 @@ public class JournalScreen extends Screen {
             for (int i = 0; i < ids.size(); i++) JournalCatalogue.relic(g, ids.get(i), cx + (i % 3 - (Math.min(3, ids.size()) - 1) / 2f) * size / 2.4f, feet - size * 0.65f + i / 3 * size / 2.4f, size / (ids.size() == 1 ? 24f : 48f), by);
         };
     }
+
+    /** King of creatures: the twelve lands by how hard their apex is, what became of each, and the map a press asks the Nest for. */
+    private void headCrown(Head h) {
+        var page = ClientJournal.crown();
+        h.name = Tidepool.tr("journal.crown.title");
+        h.sub = Tidepool.tr(!page.route().isEmpty() ? "journal.crown.won." + page.route().toLowerCase(java.util.Locale.ROOT) : page.open() ? "journal.crown.open" : "journal.crown.closed");
+        h.big(Tidepool.tr("journal.crown.dealt"), page.done(), page.rows().size());
+        boolean more = page.open() && page.done() < page.rows().size();
+        if (more) h.then(Tidepool.tr(page.nest() ? "journal.crown.pick" : "journal.crown.at_nest")).colour(DIM);
+        for (var step : Crown.Step.values()) {
+            String id = "journal.crown.step." + step.name().toLowerCase(java.util.Locale.ROOT);
+            var rows = page.rows().stream().filter(r -> r.land().step == step).toList();
+            var q = (step.skulls() <= 2 ? h.left(step.name(), Tidepool.tr(id)) : h.right(step.name(), Tidepool.tr(id))).word(Tidepool.tr(id + ".word"))
+                    .value(Tidepool.tr("journal.count", rows.stream().filter(r -> r.state().done()).count(), rows.size())).brief(4);
+            for (var r : rows) {
+                String land = Tidepool.tr("journal.crown.land." + r.land().name().toLowerCase(java.util.Locale.ROOT));
+                boolean asks = more && page.nest() && !r.state().done();
+                String now = r.state().done() ? r.state().name().toLowerCase(java.util.Locale.ROOT) : r.map() ? "map" : !r.fits() ? "unfit" : asks ? "ask" : "waiting";
+                var l = q.line(land).pic(done(r.state().done())).colour(r.state().done() ? FAINT : CREAM)
+                        .value(Tidepool.tr("journal.crown.state." + now), r.state().done() ? GOOD : r.map() ? GOLD : !r.fits() ? BAD : asks ? BRIGHT : DIM);
+                List<String> tip = new ArrayList<>(List.of(land, Tidepool.tr("journal.crown.skulls", step.skulls())));
+                if (!r.state().done() && !r.fits()) tip.add(lacks(r.land()));
+                if (asks) {
+                    tip.add(Tidepool.tr("journal.crown.ask"));
+                    l.go(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(r.land().ordinal())));
+                }
+                l.tip(tip.toArray(String[]::new));
+            }
+        }
+        // What this body lacks for a land still to come, and the parts that give it: those found first.
+        var unfit = page.rows().stream().filter(r -> !r.state().done() && !r.fits()).toList();
+        if (!page.open() || unfit.isEmpty()) return;
+        boolean sea = unfit.stream().anyMatch(r -> r.land() == Crown.Land.REEF);
+        var body = h.right("lacks", Tidepool.tr("journal.crown.body")).brief(4);
+        body.words(lacks(unfit.get(0).land())).colour(CREAM);
+        var gives = sea ? List.of(dev.primordia.core.companion.Abilities.GILLS, dev.primordia.core.companion.Abilities.SEALED) : List.of(dev.primordia.core.companion.Abilities.LUNGS);
+        snap.parts().stream().filter(p -> dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.id()).filter(d -> !d.unlock().secret() && d.abilities().stream().anyMatch(gives::contains)).isPresent())
+                .sorted(java.util.Comparator.comparing((JournalPages.PartRow p) -> !p.found())).limit(4)
+                .forEach(p -> body.line(partName(p.id())).pic(done(p.found())).value(Tidepool.tr(p.found() ? "journal.crown.part.yours" : "journal.crown.part.find"), p.found() ? GOOD : DIM)
+                        .tip(partName(p.id()), p.note()));
+        if (sea && !page.offer().isEmpty()) {
+            var l = body.line(Tidepool.tr("journal.crown.offer", partName(page.offer()))).icon("dna").value(String.valueOf(page.offerDna()), page.nest() ? BRIGHT : DIM);
+            l.tip(Tidepool.tr("journal.crown.offer.tip"), Tidepool.tr(page.nest() ? "journal.crown.offer.press" : "journal.crown.at_nest"));
+            if (page.nest()) l.go(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(dev.primordia.neoforge.network.CrownAskPayload.PART)));
+        }
+    }
+
+    private static String lacks(Crown.Land land) { return Tidepool.tr(land == Crown.Land.REEF ? "journal.crown.lacks.water" : "journal.crown.lacks.air"); }
 
     /** The first is who you are in space (philosophy, power and rank); the rest are the badges. */
     private void headDeeds(Head h) {
