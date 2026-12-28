@@ -758,6 +758,13 @@ public final class JournalGuide {
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
+            new Page("siege_orders", "Leading an assault", List.of(
+                    "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
+                    "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
+                    "Click a gate, a ladder, a siege tower or a broken wall and they go in there. You can send your shields up the ladders and everyone else to the gate.",
+                    "C tells them to shoot or hold fire, and G lets them think for themselves again. Hold F for a second and your party leaves the assault.",
+                    "Four troops bring each ram to a gate and each siege tower to the wall. If the driver falls another takes over. Use the driver's seat to steer it yourself. Two work each catapult.",
+                    "Try this: have your archers hold where they can see the wall while the ram goes in, then charge when the gate falls.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
@@ -1179,7 +1186,7 @@ public final class JournalGuide {
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
-                    new Group("sieges", "siege", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),
+                    new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",

@@ -20,6 +20,9 @@ final class Ways {
     /** How far from a gate's middle a ram on its way to it may be. */
     private static final double NEAR_GATE = 24;
 
+    /** How near a way in somebody has to point to mean it. */
+    private static final double POINTS = 4;
+
     enum Kind { GATE, BREACH, LADDER, TOWER }
 
     /**
@@ -80,6 +83,26 @@ final class Ways {
     /** The gate whose outside is nearest to somewhere. */
     static SiegeRules.Gate nearest(Sieges.Geo g, Vec3 at) {
         return g.gates().stream().min(java.util.Comparator.comparingDouble(x -> Sieges.flat(at, g.face(x, 2)))).orElseThrow();
+    }
+
+    /** The way in that somebody points at: a ladder's foot, a gate, the breach or a tower; or null. */
+    String pointed(Sieges.Siege s, Sieges.Geo g, double x, double z) {
+        Vec3 at = new Vec3(x, 0, z);
+        String best = null;
+        double least = POINTS;
+        for (Way w : all) {
+            double d = switch (w.kind) {
+                case GATE -> Sieges.flat(at, g.face(w.side, 0));
+                case BREACH -> Sieges.flat(at, s.breach.face(0));
+                case TOWER -> Sieges.flat(at, w.spot);
+                case LADDER -> w.ladders.stream().mapToDouble(l -> Sieges.flat(at, Vec3.atBottomCenterOf(l.foot))).min().orElse(POINTS);
+            };
+            if (d < least) {
+                least = d;
+                best = w.lane.id();
+            }
+        }
+        return best;
     }
 
     /** The way of this name, or null if it is gone. */

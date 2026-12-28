@@ -998,7 +998,7 @@ final class CityGuards {
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
             if (shoots && !close) {
-                if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && !Storm.forming(d.city) && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
                     struck(c);
                     cooldown = 30;

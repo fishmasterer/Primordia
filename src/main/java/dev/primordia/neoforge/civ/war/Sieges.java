@@ -1147,7 +1147,7 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
-        boolean dark = now < s.darkUntil, still = dark || now < s.calmUntil;
+        boolean dark = now < s.darkUntil, still = dark || now < s.calmUntil || storm && n.fight.forming();
         if (!still) CityEngines.tick(level, s, g, n, now);
         Harbours.chain(level, s, g, n);
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
@@ -2045,6 +2045,21 @@ public final class Sieges {
     /** The besiegers' own troops who are in the city. */
     public static List<CreatureEntity> forTestsStormers(UUID city) {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
+    }
+
+    /** Troops who work an engine get off it for a player who wants it. */
+    public static void makeRoom(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
+        for (Entity e : List.copyOf(v.getPassengers())) for (Night n : nights.get().values()) if (n.stormers.has(e)) e.stopRiding();
+    }
+
+    /** Where a city's wall runs. */
+    public static Walls forTestsLine(MinecraftServer server, UUID city) {
+        return Geo.of(server, RivalCityData.get(server).get(city).orElseThrow()).line();
+    }
+
+    /** How much of a gate's health is gone, 0 to 1. */
+    public static double forTestsGate(MinecraftServer server, UUID city, SiegeRules.Gate gate) {
+        return on(server, city).orElseThrow().gates[gate.ordinal()];
     }
 
     /** Those of them who fight, and don't run. */

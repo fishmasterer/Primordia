@@ -94,7 +94,7 @@ final class FieldMapView {
 
     /** Where a group's middle is in the world: x and z. */
     static double[] place(FieldGroupsPayload.Row r) {
-        return new double[]{(ground == null ? 0 : ground.middle()) + r.x(), r.z()};
+        return new double[]{(ground == null || BattleHud.siege() ? 0 : ground.middle()) + r.x(), r.z()};
     }
 
     static double[] place(FieldGroupsPayload.Foe f) {

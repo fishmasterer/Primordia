@@ -80,6 +80,39 @@ settled as on a battlefield, and a player counts as 6 troops in what the screen 
 What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
 city's allies after 4 minutes, and the war wagon.
 
+### Forming up
+
+If you come with troops both sides first take their places, for up to a minute (`Assault.form`). Yours stand in ranks before the wall by sort: those who fight hand to hand in
+front, those who shoot behind. The defenders man the walls, and nobody and no engine shoots. Hold the orders key and press B for the horn, which begins the assault at once; it also
+begins when somebody comes within 12 blocks of the wall. Only whoever sounded the assault can blow it. Without troops there is nothing to wait for and it begins right away.
+
+### Orders
+
+The leader of a party orders its troops with the keys of a battlefield (`docs/battlefields.md`): hold the orders key, pick a sort of troop or everyone, and
+say what they do (`civ/war/StormOrders`). Until you say something they go about it by themselves, as below, and G hands them back.
+
+| Order | What they do |
+| --- | --- |
+| Go there | hold that spot, in the shape you chose. Point within 4 blocks of a gate, a ladder, a tower or a breach and they go in by it, whatever the others do |
+| Follow me | stay behind you |
+| Charge | go in now, by their own way, and for whoever is nearest. Point at a defender to have them go for that one |
+| Hold | stay where they are |
+| Fall back | wait 30 blocks from the wall |
+| Hold fire, shoot | whether those who can shoot do |
+| Retreat, F for a second | your party leaves the assault |
+
+Whoever is under orders to stand still fights only those who come at them. Courage is still their own: orders don't stop one who has had enough.
+There are no plans, captains or battle map in a siege.
+
+### Engine crews
+
+Your troops work the engines (`civ/war/EngineCrews`). Nobody of yours has to drive one, but take the driver's seat whenever you like: they get off for you.
+
+- **A ram or a siege tower** has four: one drives and the others walk behind. When the driver falls or runs the next takes over. A ram goes to the nearest gate, a tower to the wall 9 blocks beside
+  a gate (16 where there is only one), on a side that has no other tower. Two or more can push one that is too heavy for one small driver, and lift it over a block.
+- **A catapult or a bolt thrower** has two, the least trained.
+- An engine that hasn't come nearer for 25 seconds is stuck, and its crew leaves it. Troops under orders aren't taken for a crew.
+
 ### How it ends
 
 The rules are in `core/civ/war/AssaultEnd`, as in Bannerlord. Nobody holds a square, rings a bell or runs out of time.

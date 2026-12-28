@@ -88,8 +88,35 @@ public final class Storm {
         if (no.isPresent()) return no;
         Sieges.Siege s = SiegeCamp.at(p, banner).orElseThrow();
         s.led = p.getUUID();
-        Sieges.open(p.server, p.serverLevel(), s, RivalCityData.get(p.server).get(s.city).orElseThrow(), TownSavedData.get(p.server).get(s.town).orElseThrow());
+        RivalCity c = RivalCityData.get(p.server).get(s.city).orElseThrow();
+        Sieges.open(p.server, p.serverLevel(), s, c, TownSavedData.get(p.server).get(s.town).orElseThrow());
+        if (Armies.of(p).map(a -> Armies.number(p.server, a)).orElse(0) > 0) { // alone there is nobody to form up
+            Sieges.Night n = Sieges.night(s, c);
+            n.fight = new Assault();
+            n.fight.form();
+            Notify.alert(p, "civ.storm.forming", Assault.FORMS / SiegeRules.SECOND);
+        }
         return Optional.empty();
+    }
+
+    /** Whether both sides at a city still take their places, before the horn. */
+    static boolean forming(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n != null && n.fight != null && n.fight.forming();
+    }
+
+    /** A leader tells the troops of their party what to do, with the keys of a battlefield. */
+    public static void order(ServerPlayer p, dev.primordia.neoforge.network.FieldOrderPayload o) {
+        for (Sieges.Siege s : Sieges.Data.get(p.server).all()) {
+            Sieges.Night n = Sieges.nights().get(s.city);
+            RivalCity c = n == null || n.fight == null || !s.fighting() || !s.dim.equals(p.level().dimension().location().toString()) ? null : RivalCityData.get(p.server).get(s.city).orElse(null);
+            if (c == null || !n.stormers.leads(p)) continue;
+            Sieges.Geo g = Sieges.Geo.of(p.server, c);
+            if (o.say() == dev.primordia.core.field.FieldCommand.Say.HORN) {
+                if (p.getUUID().equals(s.led)) n.fight.sound(p.serverLevel(), g, List.of(p));
+            } else if (!n.fight.inHall()) n.stormers.order(p, o, s, g, n);
+            return;
+        }
     }
 
     /** How long after asking for it once the leader may ask again to have the assault called off, in ticks. */
@@ -269,6 +296,20 @@ public final class Storm {
     public static void forTestsAssault(MinecraftServer server, UUID city) {
         Sieges.Siege s = Sieges.on(server, city).orElseThrow();
         if (!s.fighting()) Sieges.open(server, (ServerLevel) level(server, s), s, RivalCityData.get(server).get(city).orElseThrow(), TownSavedData.get(server).get(s.town).orElseThrow());
+    }
+
+    /** Has both sides form up first, as when a player sounds the assault. */
+    public static void forTestsForm(ServerPlayer p, UUID city) {
+        Sieges.Siege s = Sieges.on(p.server, city).orElseThrow();
+        forTestsAssault(p.server, city);
+        s.led = p.getUUID();
+        Sieges.Night n = Sieges.night(s, RivalCityData.get(p.server).get(city).orElseThrow());
+        n.fight = new Assault();
+        n.fight.form();
+    }
+
+    public static boolean forTestsForming(UUID city) {
+        return forming(city);
     }
 
     /** As if the camp had stood this long. */

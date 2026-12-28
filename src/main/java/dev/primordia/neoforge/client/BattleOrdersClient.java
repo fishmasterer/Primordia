@@ -119,7 +119,7 @@ public final class BattleOrdersClient {
     /** Whether the player leads groups in a battle now, so that the orders key means them. */
     static boolean on() {
         Minecraft mc = Minecraft.getInstance();
-        return !groups.isEmpty() && mc.player != null && mc.level != null && FieldLevel.is(mc.level.dimension());
+        return !groups.isEmpty() && mc.player != null && mc.level != null && (FieldLevel.is(mc.level.dimension()) || BattleHud.siege());
     }
 
     /** Whether the cards and the map are up. */
@@ -134,7 +134,7 @@ public final class BattleOrdersClient {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void before(ClientTickEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !FieldLevel.is(mc.level.dimension())) groups = List.of();
+        if (mc.level == null || !FieldLevel.is(mc.level.dimension()) && !BattleHud.siege()) groups = List.of();
         boolean now = on() && mc.screen == null && PlayerFormClient.ORDERS.isDown();
         if (now && !down) {
             heldFor = 0;
@@ -149,7 +149,7 @@ public final class BattleOrdersClient {
             marks = List.of();
         }
         down = now;
-        if (on() && mc.screen == null) while (DeepClient.MAP.consumeClick()) open(mc, new BattleMapScreen());
+        if (on() && !BattleHud.siege() && mc.screen == null) while (DeepClient.MAP.consumeClick()) open(mc, new BattleMapScreen());
         if (!PlayerFormClient.ORDERS.isDown() && mc.screen == null) opened = false;
         if (!down || mc.screen != null) return;
         // A controller has no other keys to give orders with: there the button opens the wheel.
@@ -441,11 +441,13 @@ public final class BattleOrdersClient {
             Row row = Row.of(f.w, f.h, sorts().size(), false);
             aim(f, mc, keysTop(f, row), keys(f, row));
             int size = f.w < 400 ? 64 : 78;
-            FieldMapView.small(f, f.w - size - 8, 9, size);
-            String key = DeepClient.MAP.getTranslatedKeyMessage().getString();
-            double left = f.w - 7 - Fine.keyWide(key);
-            f.key(key, left, size + 13, false);
-            f.say(Component.literal(Tidepool.tr("battle.say.map")), left - 4, size + 14, 0xECDFBF, 1);
+            if (!BattleHud.siege()) { // a city has no map of its own
+                FieldMapView.small(f, f.w - size - 8, 9, size);
+                String key = DeepClient.MAP.getTranslatedKeyMessage().getString();
+                double left = f.w - 7 - Fine.keyWide(key);
+                f.key(key, left, size + 13, false);
+                f.say(Component.literal(Tidepool.tr("battle.say.map")), left - 4, size + 14, 0xECDFBF, 1);
+            }
             cards(f, row);
         }
     }
