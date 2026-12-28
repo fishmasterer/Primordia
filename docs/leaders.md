@@ -43,6 +43,18 @@ Somebody follows at once, with a new id, a name of their own and their own look.
 - Ours: a capital's heir is the ruler. In Bannerlord the leaders of the three strongest clans stand for the crown, so it can move to
   another city; here it stays. And a line never runs out: there is always somebody to follow.
 
+## Looking them up
+
+The Journal's **Rulers** word has a page for every civilization a town has met a city of, and for whoever leads each city it has met. It opens
+with the first rival city met. `Rulers` (neoforge/civ/rival) reads the pages from what is kept elsewhere each time the Journal opens and saves nothing; `RulersPage`
+(core/journal) is what is sent.
+
+- A civilization: its ruler, its known cities and castles, what towns took from it, its wars, its trade agreements, and what stands between it and the town.
+- A lord or ruler, drawn in their cloak and crown: where they are, their civilization, species and temperament, what they hold, their wars, what they think of the town and why.
+- What the town hasn't met is only a number ("2 more you haven't met"). Castles are known with their lord's city, as on the Atlas.
+- A city that a town holds, or that another city took in, has no leader's page. After a fall the heir has the page.
+- Names lead to each other's pages, a rival city's page leads to who leads it, and the search finds them all.
+
 ## Trying it
 
 Test menu, "A leader falls in battle": `test roam fall`.

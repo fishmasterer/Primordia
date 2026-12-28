@@ -422,6 +422,62 @@ public final class CivilizationGameTests {
         helper.succeed();
     }
 
+    /** The Journal's Rulers tab: only what the town has met, and the rest as a number. */
+    @GameTest(template = "floor", batch = "civilizations_rulers")
+    public static void theJournalTellsOfTheRulersATownHasMet(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Rulers.page(p).isEmpty(), "Nothing without a town");
+        Town t = town(helper, p.getUUID(), AWAY);
+        RivalCityData data = RivalCityData.get(server);
+        UUID keep = UUID.randomUUID();
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        try {
+            RivalCity a = city(helper, t, "Fernhaven", 0, 60), b = city(helper, t, "Holt", 100, 20), x = city(helper, t, "Oldmoor", 6000, 40), y = city(helper, t, "Reedvale", 6100, 10);
+            for (RivalCity c : List.of(a, b, x, y)) ids.add(c.id());
+            for (RivalCity c : List.of(b, x, y)) data.put(dev.primordia.core.civ.rival.CityStanding.fresh(c.id(), t.id(), 0));
+            Civilizations.ensure(server, List.of(a, b, x, y));
+            data.put(new RivalCity(keep, "Tradekeep", b.species(), b.colour(), b.trait(), b.dim(), b.x() + 200, b.y(), b.z() + 200, b.level(), b.level(), b.citizens(),
+                    b.buildings(), b.stock(), 0, -1, b.wants(), b.speciality(), b.wantsDay(), b.lastDay(), false).newCastle());
+            data.setLord(keep, b.id());
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, a.id(), x.id());
+            setRelation(helper, a, t, 40);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.RealmWars.atWar(server, a.id(), x.id()), "The two sides are at war");
+
+            var page = dev.primordia.neoforge.civ.rival.Rulers.page(p);
+            helper.assertTrue(page.realms().size() == 1 && page.leaders().size() == 1, "One civilization and one ruler are known: " + page);
+            var realm = page.realms().get(0);
+            var ruler = page.leaders().get(0);
+            helper.assertTrue(realm.unmet() == 1 && realm.ruler().equals(a.id().toString()) && realm.places().size() == 1 && realm.wars().foes().isEmpty() && realm.wars().unmet() == 1, "The rest is only counted: " + realm);
+            for (String secret : List.of("Holt", "Tradekeep", "Oldmoor", "Reedvale", dev.primordia.neoforge.civ.war.Leaders.name(server, x.id()) + ",", Civilizations.of(server, x.id()).orElseThrow().name()))
+                helper.assertFalse(page.toString().contains(secret), secret + " is told of unmet: " + page);
+            helper.assertTrue(ruler.rules().equals(realm.name()) && ruler.name().equals(dev.primordia.neoforge.civ.war.Leaders.name(server, a.id())) && ruler.relation() == 40 && !ruler.why().isEmpty(), "Who rules it, and what they think: " + ruler);
+
+            for (RivalCity c : List.of(b, x)) data.put(data.standing(c.id(), t.id(), 0).metNow());
+            page = dev.primordia.neoforge.civ.rival.Rulers.page(p);
+            realm = page.realm(realm.id()).orElseThrow();
+            var lord = page.leader(b.id().toString()).orElseThrow();
+            helper.assertTrue(page.realms().size() == 2 && !lord.ruler() && lord.realm().equals(realm.id()) && lord.places().stream().anyMatch(k -> k.name().equals("Tradekeep")), "A lord and his castle once his city is met: " + lord);
+            helper.assertTrue(realm.places().size() == 3 && realm.unmet() == 0 && realm.wars().unmet() == 0 && realm.wars().foes().get(0).id().equals(Civilizations.of(server, x.id()).orElseThrow().id().toString()), "The enemy by name: " + realm);
+
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            var sent = new dev.primordia.neoforge.network.SyncRulersPayload(page);
+            dev.primordia.neoforge.network.SyncRulersPayload.STREAM_CODEC.encode(buf, sent);
+            helper.assertTrue(dev.primordia.neoforge.network.SyncRulersPayload.STREAM_CODEC.decode(buf).equals(sent) && buf.readableBytes() == 0, "It arrives whole");
+
+            RivalCities.join(server, b.id(), t.id(), HeldKind.JOINED, 60);
+            Civilizations.ensure(server, List.of(a, b, x, y));
+            page = dev.primordia.neoforge.civ.rival.Rulers.page(p);
+            helper.assertTrue(page.leader(b.id().toString()).isEmpty() && page.realm(realm.id()).orElseThrow().lost().equals(List.of("Holt")), "A city the town won has no lord, and is lost to its civilization: " + page);
+        } finally {
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, ids);
+            dev.primordia.neoforge.civ.war.Leaders.forTestsForget(server, ids);
+            RivalCityWorld.forget(server, keep);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** Its castles lie on the table too, at far less, and one sold to a ruler goes to one of their lords. */
     @GameTest(template = "floor", batch = "civilizations_buy_castle")
     public static void aRulerSellsACastle(GameTestHelper helper) {

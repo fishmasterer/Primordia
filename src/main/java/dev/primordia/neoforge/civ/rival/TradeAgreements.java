@@ -120,7 +120,12 @@ public final class TradeAgreements {
 
     /** The lands a rival city's side, or a town, has one with, by name. */
     static List<String> names(MinecraftServer server, UUID land) {
-        return enabled() ? state(server).of(land).stream().filter(p -> WorldClock.day(server) < p.until()).map(p -> name(server, p.other(land))).toList() : List.of();
+        return with(server, land).stream().map(o -> name(server, o)).toList();
+    }
+
+    /** The lands a rival city's side, or a town, has one with. */
+    static List<UUID> with(MinecraftServer server, UUID land) {
+        return enabled() ? state(server).of(land).stream().filter(p -> WorldClock.day(server) < p.until()).map(p -> p.other(land)).toList() : List.of();
     }
 
     // ---- the lands --------------------------------------------------------------------------------------------------

@@ -170,6 +170,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
 | Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
+| Rulers (in the Journal) | The pages of the civilizations, rulers and lords a town has met (`docs/leaders.md`) | encyclopedia, realms |
 | Robbers | A band that waits by a road for traders nobody guards | brigands, looters, outlaws |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
