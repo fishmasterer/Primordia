@@ -393,6 +393,9 @@ public final class Voyage {
         if (Stages.readyToEnter(p) && town(p).flatMap(t -> Data.get(p.server).pad(t.id())).isPresent()) Stages.enter(p, Stage.VOYAGE);
     }
 
+    /** Whether a town's Launch Pad stands, which makes it a town of space. */
+    public static boolean hasPad(MinecraftServer server, UUID town) { return Data.get(server).pad(town).isPresent(); }
+
     /** Why this player can't place a pad here, as a refusal, or empty. */
     static Optional<VoyageRules.PadRefusal> padRefusal(ServerPlayer p, Level level, BlockPos pos) {
         Optional<Town> t = town(p);
@@ -415,7 +418,9 @@ public final class Voyage {
     /** The pad is down: it is the town's, and placing it is the act that starts Voyage. */
     static void padPlaced(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Town t = town(p).orElseThrow();
+        dev.primordia.neoforge.civ.rival.ConquestTowns.padPlaced(p.server, t);
         Data.get(p.server).setPad(t.id(), new Site(dim(level), pos));
+        dev.primordia.neoforge.civ.war.TownWars.padPlaced(p.server, t.id());
         finishCivilizationIfStarFell(p);
         boolean entered = Stages.enter(p, Stage.VOYAGE);
         level.playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 1.0f, 0.8f);
@@ -1001,6 +1006,11 @@ public final class Voyage {
                 var no = padRefusal(p, ctx.getLevel(), ctx.getClickedPos());
                 if (no.isPresent()) {
                     Notify.bar(p, Notify.Tone.DANGER, refusalKey(no.get()));
+                    return null;
+                }
+                var conquest = dev.primordia.neoforge.civ.rival.ConquestTowns.padRefusal(p, town(p).orElseThrow());
+                if (conquest.isPresent()) {
+                    Notify.alert(p, conquest.get());
                     return null;
                 }
             }

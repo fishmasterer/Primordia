@@ -202,6 +202,43 @@ public final class ConquestGameTests {
         helper.succeed();
     }
 
+    /** A Launch Pad takes a town out of the conquest: its leader alone places it, and is asked twice. The winners keep what they have. */
+    @GameTest(template = "floor", batch = "conquest_pad", timeoutTicks = 100)
+    public static void aLaunchPadTakesATownOutOfTheConquest(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), mate = TestPlayers.mock(helper);
+        MinecraftServer server = p.server;
+        Town t = town(helper, p.getUUID(), "Skyward", 0), other = town(helper, UUID.randomUUID(), "Groundham", 5000);
+        BlockPos pad = helper.absolutePos(new BlockPos(1, 2, 1));
+        try {
+            forTestsSet(server, planned(helper));
+            forTestsOpen(server);
+            helper.assertTrue(ConquestTowns.padRefusal(p, t).isEmpty(), "A town outside it is asked nothing");
+            ConquestTowns.forTestsEnter(server, t);
+            List<UUID> all = List.copyOf(standing(server));
+            RivalCities.join(server, all.get(0), t.id(), HeldKind.JOINED, 60);
+            helper.assertTrue(ConquestTowns.padRefusal(mate, t).isPresent() && ConquestTowns.padRefusal(mate, t).isPresent(), "Nobody but the leader, however often");
+            helper.assertTrue(ConquestTowns.padRefusal(p, t).isPresent() && ConquestTowns.padRefusal(p, t).isEmpty(), "The leader is warned once");
+            ConquestTowns.padPlaced(server, t);
+            helper.assertTrue(!ConquestTowns.in(server, t.id()) && RivalCities.holder(server, all.get(0)).isEmpty(), "It is out on its first day and gives back what it conquered");
+            dev.primordia.neoforge.voyage.Voyage.forTestsSetPad(helper.getLevel(), t.id(), pad);
+            Spire.forTestsRaised(server, t.id(), true);
+            helper.assertTrue(ConquestTowns.joinRefusal(p, t).isPresent() && dev.primordia.neoforge.civ.war.TownWars.refusal(server, t, other).filter(s -> s.contains("Launch Pad")).isPresent()
+                    && dev.primordia.neoforge.civ.war.TownWars.refusal(server, other, t).filter(s -> s.contains("Launch Pad")).isPresent(), "It can't come back, nor war with a town that has no pad, nor the other way round");
+
+            // The winners go to space with all they hold. A town that had a pad when it was in it before this rule stays in it.
+            ConquestTowns.forTestsEnter(server, t);
+            for (UUID id : all) RivalCities.join(server, id, t.id(), HeldKind.JOINED, 60);
+            ConquestTowns.forTestsTick(server);
+            helper.assertTrue(state(server).stage() == Stage.WON && ConquestTowns.padRefusal(p, t).isEmpty(), "Winners are asked nothing");
+            ConquestTowns.padPlaced(server, t);
+            helper.assertTrue(ConquestTowns.in(server, t.id()) && RivalCities.holder(server, all.get(0)).filter(t.id()::equals).isPresent(), "And lose nothing");
+        } finally {
+            dev.primordia.neoforge.voyage.Voyage.forTestsForget(server, t.id(), List.of());
+            done(server, List.of(t, other));
+        }
+        helper.succeed();
+    }
+
     /** It is won by the side that holds every place of it, and only then. */
     @GameTest(template = "floor", batch = "conquest_won", timeoutTicks = 100)
     public static void theConquestIsWon(GameTestHelper helper) {

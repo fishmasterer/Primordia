@@ -654,6 +654,8 @@ public final class ShipToolsGameTests {
             Diplomacy.setMode(q, TownDiplomacy.Mode.OPEN);
             for (int i = 0; i < TownDiplomacy.MODE_DELAY_DAYS; i++) { towns.tickOnlineDay(a.id()); towns.tickOnlineDay(b.id()); }
             Diplomacy.forTestsRivalSince(server, a.id(), b.id(), WorldClock.day(server) - 1);
+            helper.assertTrue(!TownWars.declareTribute(r.p, b.id()), "No war with a town that has no Launch Pad");
+            Voyage.forTestsSetPad(r.level, b.id(), helper.absolutePos(new BlockPos(90, 1, 0)));
             helper.assertTrue(TownWars.declareTribute(r.p, b.id()), "War");
             for (LivingEntity e : List.of(q, theirs, wolf)) helper.assertTrue(ShipTools.mayHurt(r.p, r.ship, e), "At war, " + e.getType());
             var shot = new dev.primordia.neoforge.voyage.ShipShot(r.p.damageSources().playerAttack(r.p), ShipPart.PULSE_CANNON);

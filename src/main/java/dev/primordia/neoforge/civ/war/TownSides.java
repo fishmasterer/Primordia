@@ -25,6 +25,7 @@ import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -104,9 +105,11 @@ public final class TownSides {
     /** The side a town fights on: of it and its allies, the one with the lowest id names it. */
     public static UUID id(MinecraftServer server, UUID town) {
         UUID least = town;
-        // Allies of whom only some are in the conquest are two sides: nobody is drawn into it by a friend.
+        // Allies of whom only some are in the conquest are two sides: nobody is drawn into it by a friend. Nor does a town that
+        // has a Launch Pad fight in the wars of one that has not.
+        boolean pad = Voyage.hasPad(server, town);
         boolean in = ConquestTowns.in(server, town);
-        for (Town o : Diplomacy.allies(server, town)) if (o.id().compareTo(least) < 0 && ConquestTowns.in(server, o.id()) == in) least = o.id();
+        for (Town o : Diplomacy.allies(server, town)) if (o.id().compareTo(least) < 0 && ConquestTowns.in(server, o.id()) == in && (in || Voyage.hasPad(server, o.id()) == pad)) least = o.id();
         return least;
     }
 

@@ -14,6 +14,7 @@ import dev.primordia.neoforge.civ.war.TownSides;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -112,6 +113,7 @@ public final class ConquestTowns {
         if (!PrimordiaConfig.get(PrimordiaConfig.CONQUEST) || !Conquest.open(server)) return Optional.of(Notify.text("civ.conquest.no.closed"));
         if (!t.leader().equals(p.getUUID())) return Optional.of(Notify.text("civ.conquest.no.leader"));
         if (in(server, t.id())) return Optional.of(Notify.text("civ.conquest.no.in"));
+        if (Voyage.hasPad(server, t.id())) return Optional.of(Notify.text("civ.conquest.no.pad"));
         if (!Spire.raised(server, t.id())) return Optional.of(Notify.text("civ.conquest.no.unfinished"));
         long wait = left(server, t.id()).map(m -> m.again() - WorldClock.day(server)).orElse(0L);
         return wait > 0 ? Optional.of(Notify.text("civ.conquest.no.again", wait)) : Optional.empty();
@@ -164,7 +166,11 @@ public final class ConquestTowns {
     /** The town leaves: it keeps what it entered with and gives back every place it conquered. */
     public static boolean leave(ServerPlayer p, Town t) {
         if (leaveRefusal(p, t).isPresent()) return false;
-        MinecraftServer server = p.server;
+        leaves(p.server, t);
+        return true;
+    }
+
+    private static void leaves(MinecraftServer server, Town t) {
         tell(server, "civ.conquest.left", t.name());
         RivalCityData data = RivalCityData.get(server);
         Member m = member(server, t.id()).orElseThrow();
@@ -172,7 +178,43 @@ public final class ConquestTowns {
         put(server, m.leaves(WorldClock.day(server)));
         data.offAtlas(t.id(), data.conquest());
         RealmWars.sorted(server);
-        return true;
+    }
+
+    // ---- the way to space -------------------------------------------------------------------------------------------
+
+    /** Whether a Launch Pad would take this town out of the conquest: it is in it, and its side hasn't won. */
+    private static boolean atStake(MinecraftServer server, Town t) {
+        return in(server, t.id()) && Conquest.state(server).winner().filter(w -> TownSides.id(server, w).equals(TownSides.id(server, t.id()))).isEmpty();
+    }
+
+    /** What keeps a player from placing their town's Launch Pad now: it takes the town out of the conquest, so the leader alone does it, and is asked twice. */
+    public static Optional<Component> padRefusal(ServerPlayer p, Town t) {
+        MinecraftServer server = p.server;
+        if (!atStake(server, t)) return Optional.empty();
+        if (!t.leader().equals(p.getUUID())) return Optional.of(Notify.text("civ.conquest.no.pad_leader"));
+        if (asked(p, PAD)) {
+            ASKED.get().remove(p.getUUID());
+            return Optional.empty();
+        }
+        ASKED.get().put(p.getUUID(), new Asked(PAD, p.level().getGameTime()));
+        RivalCityData data = RivalCityData.get(server);
+        List<RivalCity> holds = data.places().stream().filter(c -> RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()).toList();
+        long castles = holds.stream().filter(RivalCity::castle).count();
+        return Optional.of(Notify.text("civ.conquest.sure_pad", holds.size() - castles, castles, back(server, t)));
+    }
+
+    /** How many places a town would give back if it left now. */
+    private static long back(MinecraftServer server, Town t) {
+        Member m = member(server, t.id()).orElseThrow();
+        return RivalCityData.get(server).conquest().stream().filter(id -> !m.entered().contains(id) && RivalActs.holder(server, id).filter(h -> h.id().equals(t.id())).isPresent()).count();
+    }
+
+    /** A town's Launch Pad stands: it is out of the conquest, whenever it joined. */
+    public static void padPlaced(MinecraftServer server, Town t) {
+        if (!atStake(server, t)) return;
+        long back = back(server, t);
+        leaves(server, t);
+        Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.conquest.left_for_space", back);
     }
 
     /** News for the towns in it, and nobody else. */
@@ -185,6 +227,8 @@ public final class ConquestTowns {
 
     /** The buttons' target on the Towns page: begin the search, open the map, join it and leave it. */
     public static final String ASK = "ask", OPEN = "open", JOIN = "join", LEAVE = "leave";
+    /** Asked twice like those, but by placing the Launch Pad. */
+    private static final String PAD = "pad";
     /** A second press within this many ticks accepts. */
     private static final int CONFIRM_TICKS = 600;
     /** Days a town may keep a planned map to itself before another may plan its own. */
@@ -207,7 +251,7 @@ public final class ConquestTowns {
             return on && Spire.raised(server, t.id()) ? Optional.of(button(p, JOIN, joinRefusal(p, t))) : Optional.empty();
         }
         if (!on || !Spire.raised(server, t.id())) return Optional.empty();
-        Optional<Component> leader = leads ? Optional.empty() : Optional.of(Notify.text("civ.conquest.no.leader"));
+        Optional<Component> leader = !leads ? Optional.of(Notify.text("civ.conquest.no.leader")) : Voyage.hasPad(server, t.id()) ? Optional.of(Notify.text("civ.conquest.no.pad")) : Optional.empty();
         if (c.stage() == Stage.NONE || free(server, c, t)) return Optional.of(button(p, ASK, leader.or(() -> Conquest.here(server, t) ? Optional.empty() : Optional.of(Notify.text("civ.conquest.no.dimension")))));
         String by = c.by().flatMap(TownSavedData.get(server)::get).map(Town::name).orElse("?");
         if (c.by().filter(t.id()::equals).isEmpty()) return Optional.of(button(p, ASK, Optional.of(Notify.text("civ.conquest.no.theirs", by))));
