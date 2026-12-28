@@ -204,10 +204,15 @@ public final class RivalCityRules {
 
     /** @param tribes how much of what its tribes should bring reaches it, 0 to 1 ({@link VillageRules#share}) */
     public static Map<Resource, Long> income(RivalCity c, double tribes) {
+        return income(c, tribes, 1);
+    }
+
+    /** @param market how much of the food its people buy its market has, 0 to 1 ({@link CityGoods#shelved}) */
+    public static Map<Resource, Long> income(RivalCity c, double tribes, double market) {
         Map<Resource, Long> m = new EnumMap<>(Resource.class);
         m.put(Resource.MATERIALS, (long) Math.max(16, c.citizens()));
         m.put(Resource.WEALTH, (long) (c.citizens() / 4));
-        m.put(Resource.FOOD, (long) Math.ceil(c.citizens() * FOOD_PER_CITIZEN * VillageRules.fed(tribes)));
+        m.put(Resource.FOOD, (long) Math.ceil(c.citizens() * FOOD_PER_CITIZEN * VillageRules.fed(tribes, market)));
         return m;
     }
 
@@ -249,9 +254,14 @@ public final class RivalCityRules {
 
     /** @param tribes how much of what its tribes should bring reaches it, 0 to 1 */
     public static Step day(RivalCity c, long today, boolean shutIn, double tribes) {
+        return day(c, today, shutIn, tribes, 1);
+    }
+
+    /** @param market how much of the food its people buy its market has, 0 to 1 */
+    public static Step day(RivalCity c, long today, boolean shutIn, double tribes, double market) {
         if (c.castle()) return castleDay(c, today, shutIn, tribes);
         Stockpile s = c.stock();
-        if (!shutIn) for (var e : income(c, tribes).entrySet()) s = s.add(e.getKey(), e.getValue());
+        if (!shutIn) for (var e : income(c, tribes, market).entrySet()) s = s.add(e.getKey(), e.getValue());
         long food = s.amount(Resource.FOOD) - upkeep(c);
         s = s.add(Resource.FOOD, -Math.min(s.amount(Resource.FOOD), upkeep(c)));
         RivalCity fed = c.withStock(s).withLastDay(today);
@@ -312,11 +322,15 @@ public final class RivalCityRules {
     }
 
     public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes) {
+        return catchUp(c, today, shutIn, tribes, 1);
+    }
+
+    public static RivalCity catchUp(RivalCity c, long today, boolean shutIn, double tribes, double market) {
         long behind = today - c.lastDay();
         if (behind <= 0) return c;
         int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
         RivalCity cur = c;
-        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes).city();
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i, shutIn, tribes, market).city();
         return cur.withLastDay(today);
     }
 

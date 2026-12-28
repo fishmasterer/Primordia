@@ -35,6 +35,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
@@ -51,8 +52,8 @@ final class AtlasLandView implements AutoCloseable {
     /** The sky, which far land fades into. */
     private static final int SKY = 0xFFB4D0F0;
 
-    /** Something that stands on the land with no ground of its own: where in blocks, which way it is turned, and how high it hangs over the ground. */
-    record Token(Models.Token what, int colour, double x, double z, float yaw, double lift) {}
+    /** Something that stands on the land with no ground of its own: where in blocks, which way it is turned, and how large it is, 1 as a rule. */
+    record Token(Models.Token what, int colour, double x, double z, float yaw, double size) {}
 
     /** Somebody who stands on the land: where, in columns, which way they look, and how tall they are, in columns. */
     record Body(CreatureEntity who, double x, double y, double z, float yaw, double tall) {}
@@ -212,8 +213,9 @@ final class AtlasLandView implements AutoCloseable {
      *
      * @param lens  where from: its level is {@link #level}'s
      * @param shown which sites stand in full light; the others are dimmed. {@code hot} is the one that is lit up, or -1
+     * @param away  sites that sink out of the way, and {@code left}: how much of them is left, 1 to 0
      */
-    void draw(Lens lens, double midX, double midY, double width, double height, IntPredicate shown, int hot, List<Token> tokens, List<Body> bodies) {
+    void draw(Lens lens, double midX, double midY, double width, double height, IntPredicate shown, int hot, Set<Integer> away, double left, List<Token> tokens, List<Body> bodies) {
         Ground g = ground();
         ShaderInstance blocks = FarLand.blocks();
         RenderSystem.clearColor((SKY >> 16 & 255) / 255f, (SKY >> 8 & 255) / 255f, (SKY & 255) / 255f, 1);
@@ -262,7 +264,7 @@ final class AtlasLandView implements AutoCloseable {
         light(1);
         haze(blocks, lens, 1);
         land(g, lens, seen, view, eye, blocks);
-        places(g, lens, seen, view, eye, blocks, shown, hot);
+        places(g, lens, seen, view, eye, blocks, shown, hot, away, left);
         tokens(g, lens, view, eye, blocks, tokens);
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -330,10 +332,12 @@ final class AtlasLandView implements AutoCloseable {
         });
     }
 
-    private void places(Ground g, Lens lens, FrustumIntersection seen, Matrix4f view, Matrix4f eye, ShaderInstance blocks, IntPredicate shown, int hot) {
+    private void places(Ground g, Lens lens, FrustumIntersection seen, Matrix4f view, Matrix4f eye, ShaderInstance blocks, IntPredicate shown, int hot, Set<Integer> away, double left) {
         for (Ground.Stand t : g.shown(lens.level())) {
             Site s = g.sites().get(t.site());
-            double k = t.size() * lens.size(), room = (s.kind().room + 1) * k;
+            boolean sinks = away.contains(t.site());
+            if (sinks && left < 0.02) continue;
+            double k = t.size() * lens.size() * (sinks ? left : 1), room = (s.kind().room + 1) * k;
             float x = (float) (t.x() - lens.eyeX()), y = (float) (t.y() - lens.eyeY()), z = (float) (t.z() - lens.eyeZ());
             if (!seen.testAab((float) (x - room), y - 1, (float) (z - room), (float) (x + room), (float) (y + 11 * k), (float) (z + room))) continue;
             Piece p = piece(cast(models), new Model(s, t.soil()), () -> Models.of(s, t.soil()));
@@ -356,8 +360,10 @@ final class AtlasLandView implements AutoCloseable {
         for (Token t : tokens) {
             Piece p = piece(cast(models), new Thing(t.what, t.colour), () -> Models.of(t.what, t.colour));
             if (p == null || p.buffer == null) continue;
-            double x = t.x / lens.wide(), z = t.z / lens.wide(), k = lens.size();
-            Matrix4f at = new Matrix4f(view).translate((float) (x - lens.eyeX()), (float) (g.high(lens.level(), x, z) + t.lift * k - lens.eyeY()), (float) (z - lens.eyeZ()))
+            // You are never hidden behind a roof or a hill. You come last, so nothing that is hidden comes out.
+            if (t.what == Models.Token.YOU) RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            double x = t.x / lens.wide(), z = t.z / lens.wide(), k = lens.size() * t.size;
+            Matrix4f at = new Matrix4f(view).translate((float) (x - lens.eyeX()), (float) (g.high(lens.level(), x, z) - lens.eyeY()), (float) (z - lens.eyeZ()))
                     .rotateY((float) Math.toRadians(-t.yaw)).scale((float) k);
             p.buffer.bind();
             p.buffer.drawWithShader(at, eye, blocks);

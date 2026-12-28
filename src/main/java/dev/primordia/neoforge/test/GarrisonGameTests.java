@@ -564,6 +564,47 @@ public final class GarrisonGameTests {
         return city;
     }
 
+    /** Robbers on the road are spoken to. Before an army they can be fought or told to give themselves up or to pay; who asks once and hears no has to wait, and beaten robbers are gone. */
+    @GameTest(template = "floor", batch = "meeting_band", timeoutTicks = 4800)
+    public static void robbersOnTheRoadAreSpokenToAndFought(GameTestHelper helper) {
+        Place at = place(helper, "Robwall", 0, 0);
+        var city = foeholm(helper, at, 8, 4);
+        var server = at.p.server;
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        var some = dev.primordia.neoforge.civ.war.Roamers.forTestsBand(server, city.id(), city.id(), at.p.getX() + 4, at.p.getZ());
+        var band = some.with(new Roster(List.of(some.roster().stacks().getFirst().withSize(4)))); // few enough to fight where they stand
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, band);
+        dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+        var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(band.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, band, bearer), "Robbers speak");
+        int speaker = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElseThrow();
+        // Asked until the answer is known: once they say no, they hear no more of it for a while.
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:bribe");
+        int purse = dev.primordia.neoforge.money.Money.balance(at.p);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:bribe");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:give_up!");
+        boolean there = dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isPresent();
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(at.p) == purse, "Nobody is asked twice, or pays twice");
+        if (!there) { // they gave themselves up at the first word after a no was not said: all of them are captives
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty(), "The talk is over with them");
+        } else {
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:fight!");
+            boolean paid = !dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p);
+            if (paid) helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isPresent(), "Whoever took their money leaves them be");
+        }
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "It ends"))
+                .thenExecuteAfter(20, () -> {
+                    try {
+                        boolean fought = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty();
+                        helper.assertTrue(!fought || dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isEmpty(), "Eight beat a handful of robbers, and they are gone from the road");
+                        helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "Nobody is still fighting");
+                    } finally {
+                        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+                        unmeet(helper, at);
+                    }
+                }).thenSucceed();
+    }
+
     /**
      * A lord on the road is spoken to: anyone hears what he is about. In a war a much stronger army sends him home with a word, and one that fights
      * him fights where they stand; beaten with too few left, his party is off the roads and his dead count for the war.
@@ -1246,6 +1287,80 @@ public final class GarrisonGameTests {
 
     private static int foesLeft(net.minecraft.server.MinecraftServer server, UUID army) {
         return dev.primordia.neoforge.civ.war.RivalArmies.units(server, army).stream().mapToInt(dev.primordia.neoforge.civ.war.RivalArmies.Unit::fit).sum();
+    }
+
+    /** A party stays in the street while its leader is over a roof, and comes down from one. */
+    @GameTest(template = "floor", batch = "garrison_roof", timeoutTicks = 1300)
+    public static void aPartyStaysOffTheRoofs(GameTestHelper helper) {
+        Place at = place(helper, "Roofwall", 0, 12);
+        var server = at.p.server;
+        var level = helper.getLevel();
+        int x = at.town.hall().x() + 30, z = at.town.hall().z(), y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        // A house 13 wide and 7 high with a parapet, on open ground.
+        List<net.minecraft.core.BlockPos> house = new ArrayList<>();
+        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = 0; dy <= 7; dy++) {
+            boolean rim = Math.max(Math.abs(dx), Math.abs(dz)) == 6;
+            if (rim || dy == 6) house.add(new net.minecraft.core.BlockPos(x + dx, y + dy, z + dz));
+        }
+        for (int cx = x - 48 >> 4; cx <= x + 48 >> 4; cx++) for (int cz = z - 48 >> 4; cz <= z + 48 >> 4; cz++) level.setChunkForced(cx, cz, true);
+        house.forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState()));
+        at.p.setNoGravity(true);
+        at.p.moveTo(x - 20, y, z);
+        Squad like = at.serve(3, FOOT);
+        List<Squad> kinds = Troop.all().stream().limit(4).map(t -> Squad.trained(UUID.randomUUID(), like.rank(), java.util.Optional.of(t), 3, like.species(), like.home())).toList();
+        Party army = new Party(UUID.randomUUID(), at.town.id(), Party.Leader.player(at.p.getUUID()), new Roster(kinds), Party.State.MARCH, level.dimension().location().toString(), at.p.getX(), at.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
+        java.util.function.Supplier<List<CreatureEntity>> all = () -> java.util.stream.Stream.concat(Armies.bearer(army.id()).stream(), Armies.forTestsColumn(army.id()).stream()).toList();
+        boolean[] over = {false};
+        int[] seen = {0};
+        helper.onEachTick(() -> {
+            if (over[0]) for (CreatureEntity c : all.get()) seen[0] = Math.max(seen[0], c.blockPosition().getY() - y);
+        });
+        helper.startSequence().thenExecuteAfter(40, () -> {
+            Armies.forTestsPut(server, army);
+            Armies.forTestsTick(server);
+            Armies.forTestsTick(server);
+            helper.assertTrue(all.get().size() == 5, "They stand there: " + all.get().size());
+            at.p.moveTo(x, y + 14, z); // up over the house
+            over[0] = true;
+        }).thenExecuteAfter(900, () -> {
+            over[0] = false;
+            helper.assertTrue(seen[0] <= 2, "Nobody was put on the roof: " + seen[0]);
+            CreatureEntity b = Armies.bearer(army.id()).orElseThrow();
+            helper.assertTrue(Math.hypot(b.getX() - x, b.getZ() - z) < 20, "They wait below: " + b.position());
+            for (CreatureEntity c : all.get()) c.moveTo(x + 0.5, y + 7, z + 0.5);
+        }).thenExecuteAfter(120, () -> {
+            for (CreatureEntity c : all.get()) helper.assertTrue(c.getY() < y + 3, "All of them came down: " + c.position());
+            house.forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            for (int cx = x - 48 >> 4; cx <= x + 48 >> 4; cx++) for (int cz = z - 48 >> 4; cz <= z + 48 >> 4; cz++) level.setChunkForced(cx, cz, false);
+            Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.HOME));
+        }).thenSucceed();
+    }
+
+    /** However many kinds of troop a party has, and however they change, eight at most walk behind its banner and nobody is left standing. */
+    @GameTest(template = "floor", batch = "garrison_column", timeoutTicks = 200)
+    public static void eightAtMostWalkBehindTheBanner(GameTestHelper helper) {
+        Place at = place(helper, "Columnwall", 0, 12);
+        var server = at.p.server;
+        var hall = at.town.hall();
+        at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+        Squad like = at.serve(3, FOOT);
+        List<Squad> kinds = Troop.all().stream().limit(24).map(t -> Squad.trained(UUID.randomUUID(), like.rank(), java.util.Optional.of(t), 3, like.species(), like.home())).toList();
+        Party army = new Party(UUID.randomUUID(), at.town.id(), Party.Leader.player(at.p.getUUID()), new Roster(kinds.subList(0, 2)), Party.State.MARCH, helper.getLevel().dimension().location().toString(), at.p.getX(), at.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
+        Armies.forTestsPut(server, army);
+        Armies.forTestsTick(server);
+        Armies.forTestsTick(server);
+        int[][] parts = {{0, 2}, {0, 12}, {0, 24}, {10, 24}, {5, 13}, {0, 24}, {23, 24}, {0, 9}};
+        for (int[] part : parts) {
+            Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(new Roster(kinds.subList(part[0], part[1]))));
+            for (int i = 0; i < 3; i++) Armies.forTestsTick(server);
+            long stand = java.util.stream.StreamSupport.stream(helper.getLevel().getAllEntities().spliterator(), false)
+                    .filter(e -> e instanceof CreatureEntity c && !c.isRemoved() && Armies.madeHere(c) && c.groupOwner().filter(dev.primordia.core.ownership.Owner.settlement(army.id())::equals).isPresent()).count();
+            int want = Math.min(8, part[1] - part[0]);
+            helper.assertTrue(Armies.forTestsColumn(army.id()).size() == want && stand == want + 1, part[0] + " to " + part[1] + ": " + want + " and the bearer, but " + stand + " stand there");
+        }
+        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.HOME));
+        Armies.forTestsTick(server);
+        helper.succeed();
     }
 
     /** A party is one bearer and its column in the world, defends nothing at home, eats and mends on the road, and comes home to the garrison. */

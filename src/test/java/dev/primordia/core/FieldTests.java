@@ -192,6 +192,9 @@ public final class FieldTests {
         check(MeetingRules.yields(9, 3, false) && !MeetingRules.yields(8, 3, false) && !MeetingRules.yields(90, 3, true), "three to one gives way, but for a martial city");
         check(MeetingRules.passage(10, 10, 1000) == 75 && MeetingRules.passage(5, 10, 1000) == 225 && MeetingRules.passage(0, 10, 1000) == 375, "safe passage costs more of a purse the weaker one is");
         check(MeetingRules.passage(5, 10, 0) == MeetingRules.PASSAGE_LEAST && MeetingRules.passage(20, 10, 1000) == 75, "and never nothing");
+        check(MeetingRules.gives(100, 10, MeetingRules.BAND_SURRENDERS) == 0.5 && MeetingRules.gives(100, 20, MeetingRules.BAND_BRIBES) == 0.5, "robbers give in at even odds where the rule says");
+        check(MeetingRules.gives(100, 2, MeetingRules.BAND_SURRENDERS) > 0.75 && MeetingRules.gives(100, 30, MeetingRules.BAND_SURRENDERS) < 0.06 && MeetingRules.gives(10, 10, MeetingRules.BAND_BRIBES) == 0 && MeetingRules.gives(0, 0, MeetingRules.BAND_BRIBES) == 0,
+                "more surely the weaker they are, and never to one no stronger");
         check(MeetingRules.wants(10, 10, false) && !MeetingRules.wants(10, 9, false) && MeetingRules.wants(10, 8, true) && !MeetingRules.wants(10, 7, true), "a weaker army doesn't attack, and a martial city is bolder");
         check(MeetingRules.getsAway(1.2, 1, 1, 9, false) && !MeetingRules.getsAway(1, 1, 1, 9, false) && MeetingRules.getsAway(0.8, 1, 10, 5, false), "the faster gets away, and whoever nobody follows");
         check(!MeetingRules.beaten(5, 4) && MeetingRules.beaten(5, 5) && !MeetingRules.beaten(9, 7) && MeetingRules.beaten(9, 8) && !MeetingRules.beaten(40, 19) && MeetingRules.beaten(40, 20), "a handful fights to the last, more until half have fallen");

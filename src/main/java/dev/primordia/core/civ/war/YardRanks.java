@@ -74,6 +74,35 @@ public final class YardRanks {
         return CampShots.spot(middle, dir, at[0], (right ? at[1] : -at[1]) + by);
     }
 
+    /** The other views of the yard: {how wide they see, how steeply they look down, both in degrees, how near they are against what fits, how much worse that is}. */
+    private static final double[][] OTHERS = {{46, 42, 1, 0.03}, {46, 54, 1, 0.07}, {46, 20, 1, 0.05}, {60, 31, 1, 0.04}, {60, 45, 1, 0.06}, {60, 58, 1, 0.1}, {60, 18, 1, 0.08},
+            {75, 32, 1, 0.1}, {75, 48, 1, 0.12}, {75, 16, 1, 0.14}, {80, 25, 0.75, 0.3}, {80, 8, 0.6, 0.4}};
+
+    /** All views of the yard, the plain one first and the nearest last. */
+    public static YardSearch.Views views(double half, double aspect) {
+        return new YardSearch.Views() {
+            @Override
+            public int count() { return 1 + OTHERS.length; }
+
+            @Override
+            public CampShots.Shot at(double[] middle, double[] dir, int view) { return view(middle, dir, half, aspect, view); }
+
+            @Override
+            public double cost(int view) { return view == 0 ? 0 : OTHERS[view - 1][3]; }
+        };
+    }
+
+    /** One of the {@link #views}. */
+    public static CampShots.Shot view(double[] middle, double[] dir, double half, double aspect, int view) {
+        if (view == 0) return shot(middle, dir, half, aspect);
+        double[] o = OTHERS[view - 1];
+        double tall = Math.tan(Math.toRadians(o[0] / 2)), down = Math.toRadians(o[1]);
+        // The heads of the front row are nearest to the viewer, and have to fit the width as well.
+        double far = o[2] * Math.clamp((half + 0.8) / (tall * aspect) + FRONT * Math.cos(down) + 1.6 * Math.sin(down), 3.6 / tall, 26);
+        double[] eye = CampShots.spot(middle, dir, 0.6 + far * Math.cos(down), 0), at = CampShots.spot(middle, dir, 0.6, 0);
+        return new CampShots.Shot(new double[]{eye[0], eye[1] + 0.4 + far * Math.sin(down), eye[2]}, new double[]{at[0], at[1] + 0.4, at[2]}, o[0]);
+    }
+
     /** The view of the yard from before it, far enough off for {@code half} its width to fit a window {@code aspect} times as wide as it is high. */
     public static CampShots.Shot shot(double[] middle, double[] dir, double half, double aspect) {
         double fov = 46, far = Math.clamp((half + 0.8) / (Math.tan(Math.toRadians(fov / 2)) * aspect), 6.5, 24);
