@@ -31,7 +31,7 @@ The cities down there: [low-cities.md](low-cities.md).
 Totem behind it, the chief's home behind that, the gate in front.
 
 - **Sea:** the seabed is levelled 14 blocks out and graded 6 more. Whatever the plan leaves empty is water, and every block that can hold
-  water does. The hearth is a magma vent, and its bubbles give breath.
+  water does. The hearth is a magma vent, and its bubbles give breath. It never burns those who live in water.
 - **Cave:** a hall 10 high is dug out, its back wall and its east wall mended for the rooms cut in them, and any water, lava, sand or gravel
   round it stopped up. A way three wide is dug from the gate to the nearest cave floor within 36 blocks.
 

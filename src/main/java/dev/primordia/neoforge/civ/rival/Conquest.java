@@ -153,13 +153,18 @@ public final class Conquest {
     /** Spots weighed in one tick, which takes next to no time while none is let through to a look at its land. */
     private static final int SPOTS = 12;
 
+    /** Whether a town stands where the map would be. */
+    static boolean here(MinecraftServer server, Town t) {
+        return t.hall().dim().equals(server.overworld().dimension().location().toString());
+    }
+
     /** A town asks for the map: its places are looked for from now on. False if somebody did before, or the town isn't in the Overworld. */
     public static boolean ask(MinecraftServer server, Town t) {
-        if (!PrimordiaConfig.get(PrimordiaConfig.CONQUEST) || state(server).stage() != Stage.NONE || !t.hall().dim().equals(server.overworld().dimension().location().toString())) return false;
+        if (!PrimordiaConfig.get(PrimordiaConfig.CONQUEST) || state(server).stage() != Stage.NONE || !here(server, t)) return false;
         RivalCityData data = RivalCityData.get(server);
         List<UUID> own = data.stageAtlas(t.id());
         int castles = (int) data.castles().stream().filter(c -> c.distanceTo(t.hall().x(), t.hall().z()) < data.rings().edge()).count();
-        long seed = server.overworld().getSeed() ^ t.id().getLeastSignificantBits();
+        long seed = server.overworld().getSeed() ^ t.id().getLeastSignificantBits() + 31 * WorldClock.day(server); // a second try looks elsewhere
         Data.get(server).update(c -> ConquestRules.Conquest.plan(seed, t.id(), t.hall().x(), t.hall().z(), WorldClock.day(server),
                 Math.max(ConquestRules.LEAST, ConquestRules.CITIES - own.size()), Math.max(0, ConquestRules.CASTLES - castles)));
         return true;
@@ -297,6 +302,7 @@ public final class Conquest {
         update(server, c -> c.with(ConquestRules.share(c.places(), c.x(), c.z(), ConquestRules.EMPIRES)).at(Stage.READY));
         ConquestRules.Conquest c = state(server);
         LOG.info("The conquest of the world is planned: room for {} of {} cities and {} of {} castles", c.count(false), c.cities(), c.count(true), c.castles());
+        ConquestTowns.planned(server);
     }
 
     private static void update(MinecraftServer server, UnaryOperator<ConquestRules.Conquest> to) {
@@ -434,6 +440,14 @@ public final class Conquest {
             worst = Math.max(worst, t);
         }
         return new long[]{sum, worst};
+    }
+
+    /** The Test menu: the search stops here, and what it found is the plan. */
+    public static boolean forTestsEnough(MinecraftServer server) {
+        if (state(server).stage() != Stage.PLANNING || !state(server).enough()) return false;
+        LOOKING.get()[0] = null;
+        ready(server);
+        return true;
     }
 
     public static boolean forTestsReadsBack(MinecraftServer server) {

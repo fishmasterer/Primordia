@@ -818,7 +818,7 @@ tasks.register('penTests', JavaExec) {
 tasks.named('check') { dependsOn 'penTests' }
 tasks.register('yardTests', JavaExec) {
     group = 'verification'
-    description = 'Runs the dependency-free tests of where troops stand on the Party screen.'
+    description = 'Runs the dependency-free tests of where everybody stands on the Party, Recruits, talk and market screens.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.YardTests'
 }

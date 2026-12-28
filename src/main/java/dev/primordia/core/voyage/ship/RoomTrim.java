@@ -59,6 +59,7 @@ public final class RoomTrim {
         for (int i = 0; i < Trophies.EACH; i++) all.add("plate_" + i);
         for (int i = 0; i < FindShelf.EACH; i++) all.add("niche_stand_" + i);
         for (Zone.Look k : Zone.Look.values()) all.addAll(List.of("panel_low_" + k.id, "panel_mid_" + k.id, "panel_high_" + k.id, "tray_" + k.id));
+        for (Zone z : CENTRES) all.add("centre_" + z.id);
         for (Zone z : Zone.values()) if (!z.sign.isEmpty()) all.addAll(List.of("sign_" + z.id + "_left", "sign_" + z.id + "_right"));
         return List.copyOf(all);
     }
@@ -196,6 +197,21 @@ public final class RoomTrim {
             return out;
         }
         return out;
+    }
+
+    /** The rooms with a centrepiece over their middle. The bridge has its windows, and the Quarters their shelf of finds. */
+    public static final java.util.Set<Zone> CENTRES = java.util.Collections.unmodifiableSet(java.util.EnumSet.complementOf(java.util.EnumSet.of(Zone.NONE, Zone.BRIDGE, Zone.QUARTERS)));
+
+    /**
+     * What hangs round a lamp: the one thing its room is known by, over the first cell of the room only. It needs the block under the
+     * ceiling free to every side of the lamp, so whatever a player builds there takes its place.
+     */
+    public static List<Part> centre(View v, int x, int y, int z) {
+        int floor = y - Rooms.UP;
+        Zone zone = v.zone(x, floor, z);
+        if (!CENTRES.contains(zone) || v.zone(x - Rooms.ACROSS, floor, z) == zone || v.zone(x, floor, z - Rooms.ACROSS) == zone) return List.of();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (v.at(x + dx, y - 1, z + dz) != What.AIR) return List.of();
+        return List.of(new Part("centre_" + zone.id, Side.BACK, zone));
     }
 
     /** How far it is to a wall, 1 for the next block, and 3 for any farther. */

@@ -1,40 +1,45 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.look.FaceInput;
-import dev.primordia.neoforge.client.ui.CityBar;
-import dev.primordia.neoforge.client.ui.CreaturePortrait;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.core.civ.rival.TalkShots;
+import dev.primordia.core.tribe.CampShots;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CityTalkActionPayload;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * Talking to a rival city's chief or market keeper (playtest 19 Dec): the speaker stands on the left, turning its
- * head and eyes after the cursor; its words sit on a plain card on the right in large, dark type, with what you can
- * do there under them and its buttons at the foot. A greyed button says why on hover. Each press goes to the server,
- * which sends the talk back refreshed.
+ * Talking to a city's governor, a market keeper or anybody else who has something to say (docs/city-dealings.md): the player faces them
+ * where they stand ({@link TalkShots}). What can be said is a row of words. The chosen one says what it does, or why it can't be done now,
+ * and nothing is said before the gold button. Each press goes to the server, which sends the talk back refreshed.
  */
-public class CityTalkScreen extends Screen {
-    private static final Theme T = Theme.CIV;
-    private static final int W = 400, H = 220, FIG_W = 124, LINE = 11, TOP = 26;
-
+public class CityTalkScreen extends WordsScreen {
     private CityTalkPayload talk;
-    private List<FormattedCharSequence> said = List.of(), notes = List.of();
+    /** The action that is chosen. */
+    private String picked = "";
+    /** What is said and noted, in lines that fit. */
+    private List<Said> said = List.of();
     private int scroll;
-    private final Map<TidepoolButton, String> hints = new IdentityHashMap<>();
+
+    /** Who speaks, as long as the talk goes on, and the view of them. */
+    @Nullable private Entity speaker;
+    @Nullable private Look look;
+
+    private record Look(CampShots.Shot shot, Vec3 feet, Vec3 you, float size) {}
 
     public CityTalkScreen(CityTalkPayload talk) {
         super(talk.title());
@@ -46,136 +51,170 @@ public class CityTalkScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof CityTalkScreen s && s.talk.entity() == msg.entity()) {
             s.talk = msg;
+            s.scroll = 0;
             s.rebuildWidgets();
-        } else {
-            mc.setScreen(new CityTalkScreen(msg));
+        } else mc.setScreen(new CityTalkScreen(msg));
+    }
+
+    // ---- what can be said --------------------------------------------------------------------------------------------
+
+    @Nullable
+    private CityTalkPayload.Action action() { return talk.actions().stream().filter(a -> a.id().equals(picked)).findFirst().orElse(null); }
+
+    @Override
+    List<String> ids() { return talk.actions().stream().map(CityTalkPayload.Action::id).toList(); }
+
+    @Override
+    String chosen() { return picked; }
+
+    /** A second click on a word says it. */
+    @Override
+    void press(String id) {
+        if (id.equals(picked)) {
+            say();
+            return;
+        }
+        picked = id;
+        rebuildWidgets();
+    }
+
+    /** The wheel reads on where there is more to read, and otherwise goes to the next word. */
+    @Override
+    void step(int by) {
+        List<String> all = ids();
+        if (most() > 0) scroll = Math.clamp(scroll + by, 0, most());
+        else if (!all.isEmpty()) {
+            picked = all.get(Math.floorMod(all.indexOf(picked) + by, all.size()));
+            rebuildWidgets();
         }
     }
 
-    private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, H);
+    private void say() {
+        CityTalkPayload.Action a = action();
+        if (a == null || !a.enabled()) return;
+        PacketDistributor.sendToServer(new CityTalkActionPayload(talk.entity(), a.id()));
+        if (a.id().endsWith(CityTalkPayload.CLOSES)) onClose();
     }
 
-    private int textX(Tidepool.Rect f) { return f.x() + 12 + FIG_W + 8; }
-
-    private int textW(Tidepool.Rect f) { return f.right() - 12 - textX(f); }
-
-    private int buttonsTop(Tidepool.Rect f) {
-        int rows = (talk.actions().size() + 1) / 2 + 1; // two to a row, then Close
-        return f.bottom() - 10 - rows * (Tidepool.BUTTON_H + 3);
-    }
+    // ---- the two of them ---------------------------------------------------------------------------------------------
 
     @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        hints.clear();
-        Tidepool.Rect f = frame();
-        int tx = textX(f), tw = textW(f);
-        said = font.split(Component.literal("\u201C").append(named(talk.said())).append("\u201D"), tw - 16);
-        List<FormattedCharSequence> n = new ArrayList<>();
-        for (Component c : talk.notes()) n.addAll(font.split(named(c), tw - 16));
-        notes = n;
+    BlockPos place() { return minecraft.player.blockPosition(); }
 
-        int y = buttonsTop(f) + 3, half = (tw - 4) / 2;
-        for (int i = 0; i < talk.actions().size(); i++) {
-            var a = talk.actions().get(i);
-            int bx = tx + (i % 2) * (half + 4);
-            boolean wide = i == talk.actions().size() - 1 && i % 2 == 0;
-            var b = TidepoolButton.of(Tidepool.fit(font, Tidepool.named(a.label()), (wide ? tw : half) - 12), x -> send(a.id()), bx, y, wide ? tw : half);
-            b.theme(T);
-            b.active = a.enabled();
-            if (a.enabled() && i == 0) b.primary();
-            hints.put(b, Tidepool.named(a.hint()));
-            addRenderableWidget(b);
-            if (i % 2 == 1 || wide) y += Tidepool.BUTTON_H + 3;
+    @Override
+    Set<UUID> people() { return Set.of(); }
+
+    @Override
+    void gather() {
+        if (speaker == null && minecraft.level.getEntity(talk.entity()) != minecraft.player) speaker = minecraft.level.getEntity(talk.entity());
+        CreatureEntity you = made("talk:you", ClientForms.self().map(f -> f.genome).orElse(null));
+        if (look == null) look = speaker == null ? alone(you) : find(speaker, you);
+        CampView.to(look.shot());
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now = new ArrayList<>();
+        Set<Integer> out = new HashSet<>();
+        double[] eye = look.shot().eye(), feet = {look.feet().x, look.feet().y, look.feet().z};
+        // Whoever speaks stands still for as long as they are spoken to, and looks at the player.
+        if (speaker instanceof CreatureEntity c && c.genome().isPresent()) {
+            stand(cast, now, "", c, look.feet(), new double[]{(eye[0] + look.you().x) / 2, 0, (eye[2] + look.you().z) / 2}, TroopYardScreen.whole(c));
+            out.add(c.getId());
         }
-        addRenderableWidget(TidepoolButton.of(Tidepool.tr("towns.close"), b -> onClose(), f.right() - 12 - 60, f.bottom() - 10 - Tidepool.BUTTON_H, 60).theme(T));
-        scroll = Math.min(scroll, maxScroll());
+        if (you != null) stand(cast, now, "you", you, look.you(), speaker == null ? eye : feet, TroopYardScreen.whole(you) * look.size());
+        for (Entity e : minecraft.level.entitiesForRendering())
+            if (e != speaker && e instanceof CreatureEntity && (e.position().closerThan(look.you(), 1.4) || e.position().closerThan(look.feet(), 0.8))) out.add(e.getId());
+        cast(cast, now, out, eye);
+        CampView.ghost(List.of());
     }
 
-    /** The words with the money's name in them, where they leave room for it. */
-    private static Component named(Component c) {
-        return c.getString().contains("[money]") ? Component.literal(Tidepool.named(c.getString())).withStyle(c.getStyle()) : c;
+    /** A letter is read where the player stands. */
+    private Look alone(@Nullable CreatureEntity you) {
+        Vec3 at = minecraft.player.position();
+        double[] feet = {at.x, at.y, at.z};
+        return best(CampShots.dir(0, 0, 0, 0, minecraft.player.getYRot() + 180), dir -> new Look(CampShots.close(feet, dir, you == null ? 1.6 : TroopYardScreen.tall(you)), at, at, 1), 1);
     }
 
-    private void send(String action) {
-        PacketDistributor.sendToServer(new CityTalkActionPayload(talk.entity(), action));
-        if (action.endsWith(CityTalkPayload.CLOSES)) onClose();
+    private Look find(Entity who, @Nullable CreatureEntity you) {
+        Vec3 at = who.position(), me = minecraft.player.position();
+        double[] feet = {at.x, at.y, at.z};
+        double tall = who instanceof CreatureEntity c ? Math.max(TroopYardScreen.tall(c) * 0.55, c.getBbHeight() * TroopYardScreen.whole(c) / Math.max(0.1f, c.getScale())) : Math.max(who.getBbHeight(), who.getBbWidth() * 0.55);
+        double deep = you == null ? 1 : TroopYardScreen.tall(you), high = you == null ? 1.6 : Math.max(0.4, you.getBbHeight() * TroopYardScreen.whole(you) / Math.max(0.1f, you.getScale()));
+        return best(CampShots.dir(at.x, at.z, me.x, me.z, minecraft.player.getYRot()), dir -> {
+            TalkShots.Talk t = TalkShots.of(feet, dir, Math.max(0.5, tall), high, deep, (double) width / Math.max(1, height));
+            return new Look(t.shot(), at, CampView.free(t.you(), dir), (float) t.size());
+        }, tall);
     }
 
-    private int bodyTop(Tidepool.Rect f) { return f.y() + TOP + 8 + said.size() * LINE + 8; }
-
-    private int visibleNotes(Tidepool.Rect f) { return Math.max(1, (buttonsTop(f) - 6 - bodyTop(f)) / LINE); }
-
-    private int maxScroll() { return Math.max(0, notes.size() - visibleNotes(frame())); }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        Tidepool.scrim(g, width, height);
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
-        renderBackground(g, mx, my, pt);
-        Tidepool.Rect f = frame();
-        T.panel(g, f);
-        T.titlePlate(g, font, Tidepool.fit(font, getTitle().getString(), W - 60), f.cx(), f.y() + 2);
-
-        // The speaker, following the cursor with its head and eyes.
-        int fx0 = f.x() + 12, fy0 = f.y() + TOP, fx1 = fx0 + FIG_W, fy1 = f.bottom() - 10;
-        T.card(g, fx0, fy0, FIG_W, fy1 - fy0);
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getEntity(talk.entity()) instanceof CreatureEntity c && c.genome().isPresent()) {
-            double cx = (fx0 + fx1) / 2.0, cy = fy0 + (fy1 - fy0) * 0.4;
-            double lookYaw = Math.max(-0.6, Math.min(0.6, (mx - cx) / 150.0));
-            double lookPitch = Math.max(-0.3, Math.min(0.3, (my - cy) / 200.0));
-            float turn = (float) Math.max(-25, Math.min(25, (mx - cx) / 8.0));
-            CreaturePortrait.draw(g, c.genome().get(), fx0 + 4, fy0 + 4, fx1 - 4, fy1 - (talk.feeling().isEmpty() ? 4 : 18), CreaturePortrait.FRONT - turn, 10, true,
-                    new FaceInput(lookYaw, lookPitch, c.getUUID().hashCode(), false, false));
+    /** The way to look from that has the fewest walls in it, first of all the way the player looks already. */
+    private static Look best(double[] first, java.util.function.Function<double[], Look> from, double tall) {
+        Look best = null;
+        double most = Double.NEGATIVE_INFINITY;
+        for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) {
+            Look l = from.apply(CampShots.turned(first, eighths));
+            CampShots.Shot fit = CampView.fit(l.shot());
+            double good = CampView.shows(fit, List.of(l.feet().add(0, tall * 0.5, 0), l.feet().add(0, tall * 0.9, 0), l.you().add(0, 0.6, 0))) - CampShots.trouble(eighths, 0, 0)
+                    - 0.5 * new Vec3(fit.eye()[0], fit.eye()[1], fit.eye()[2]).distanceTo(new Vec3(l.shot().eye()[0], l.shot().eye()[1], l.shot().eye()[2])) / Math.max(1, tall);
+            if (good <= most) continue;
+            most = good;
+            best = new Look(fit, l.feet(), l.you(), l.size());
         }
-
-        // How its city feels about your town, under the speaker; why is the tooltip.
-        if (!talk.feeling().isEmpty()) {
-            int fw = 12 + font.width(Tidepool.bandName(talk.relation()));
-            CityBar.relation(g, font, (fx0 + fx1 - fw) / 2, fy1 - 14, talk.relation());
-        }
-
-        // The words, on a plain card so they read (the brick panel behind made them hard to).
-        int tx = textX(f), tw = textW(f), ty = f.y() + TOP;
-        int cardBottom = buttonsTop(f) - 2;
-        T.card(g, tx, ty, tw, cardBottom - ty);
-        int y = ty + 8;
-        for (FormattedCharSequence line : said) {
-            g.drawString(font, line, tx + 8, y, T.cardText(), false);
-            y += LINE;
-        }
-        y += 4;
-        if (!notes.isEmpty()) g.fill(tx + 8, y, tx + tw - 8, y + 1, T.cardMuted());
-        y += 4;
-        int end = Math.min(notes.size(), scroll + visibleNotes(f));
-        for (int i = scroll; i < end; i++, y += LINE) g.drawString(font, notes.get(i), tx + 8, y, T.cardMuted(), false);
-        if (maxScroll() > 0) Tidepool.right(g, font, (scroll + 1) + "-" + end + " / " + notes.size(), tx + tw - 6, cardBottom - 10, T.cardMuted(), false);
-
-        for (var r : renderables) r.render(g, mx, my, pt);
-        for (var h : hints.entrySet())
-            if (h.getKey().isHovered() && !h.getValue().isEmpty()) T.tooltip(g, font, wrapped(h.getValue(), 190), mx, my, width, height);
-        if (!talk.feeling().isEmpty() && mx >= fx0 && mx < fx1 && my >= fy1 - 18 && my < fy1) T.tooltip(g, font, talk.feeling(), mx, my, width, height);
+        return best;
     }
 
-    private List<String> wrapped(String s, int w) {
-        List<String> out = new ArrayList<>();
-        for (var line : font.getSplitter().splitLines(s, w, net.minecraft.network.chat.Style.EMPTY)) out.add(line.getString());
-        return out;
-    }
+    // ---- the words ---------------------------------------------------------------------------------------------------
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(dy)));
-        return true;
+    void buttons() {
+        if (action() == null) picked = talk.actions().stream().filter(CityTalkPayload.Action::enabled).findFirst().or(() -> talk.actions().stream().findFirst()).map(CityTalkPayload.Action::id).orElse("");
+        CityTalkPayload.Action a = action();
+        FinePress leave = FinePress.word(Tidepool.tr("talk.leave"), this::onClose), gold = a == null ? null : FinePress.gold(Tidepool.fit(font, Tidepool.named(a.label()), (int) (w * 0.55)), this::say);
+        if (gold != null) gold.active = a.enabled();
+        List<FinePress> words = new ArrayList<>();
+        for (CityTalkPayload.Action o : talk.actions()) {
+            FinePress b = FinePress.word(Tidepool.named(o.label()), () -> press(o.id())).on(() -> o.id().equals(picked));
+            if (!o.enabled()) b.colour(0xFF8A7258);
+            words.add(b);
+        }
+        lay(words, List.of(leave), gold, a == null ? List.of() : List.of(new Said(Tidepool.named(a.hint()), a.enabled() ? SOFT : BAD)));
+
+        List<Said> all = new ArrayList<>();
+        double room = Math.min(420, w - 2 * EDGE) - 12;
+        for (String s : lines("\u201C" + Tidepool.named(talk.said().getString()) + "\u201D", room)) all.add(new Said(s, WHITE));
+        for (Component c : talk.notes()) for (String s : lines(Tidepool.named(c.getString()), room)) all.add(new Said(s, SOFT));
+        said = all;
+        scroll = Math.clamp(scroll, 0, most());
     }
+
+    /** How many lines of what is said there is room for, under the speaker's head. */
+    private int fit() { return Math.max(2, (int) ((wordsY() - 10 - Math.max(56, h * 0.42)) / 11)); }
+
+    private int most() { return Math.max(0, said.size() - fit()); }
+
+    @Override
+    double low() { return wordsY() - 14 - 11 * Math.min(fit(), said.size()); }
+
+    @Override
+    void draw(Fine f, float pt, @Nullable String hot) {
+        boolean feels = !talk.feeling().isEmpty();
+        double end = w - EDGE;
+        if (feels) {
+            String band = Tidepool.bandName(talk.relation()), more = Tidepool.tr("talk.relation", talk.relation());
+            Component large = Tidepool.title(band);
+            int wide = Math.max(font.width(large), font.width(more));
+            f.say(large, w - EDGE, titleY(), talk.relation() > 0 ? GOOD : talk.relation() < 0 ? BAD : WHITE, 1);
+            f.say(Component.literal(more), w - EDGE, titleY() + 15, SOFT, 1);
+            end -= wide;
+            if (mx >= end && my >= titleY() - 2 && my < titleY() + 26) tip = talk.feeling();
+            end -= 12;
+        }
+        f.say(Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), (int) (end - EDGE))), EDGE, titleY(), WHITE, 0);
+
+        does(f);
+
+        int shown = Math.min(fit(), said.size());
+        aloud(f, said, scroll, shown);
+    }
+
+    /** Every name keeps off what is said. */
+    @Override
+    boolean words(double x, double y, double wide) { return true; }
 }

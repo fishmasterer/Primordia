@@ -3137,6 +3137,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
         if (aboard != null) return true;
+        if (livesInWater() && source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR)) return true; // a warm vent is their hearth
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
         return super.isInvulnerableTo(source);

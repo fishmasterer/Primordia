@@ -91,7 +91,7 @@ public final class CityTalk {
         acts.add(new CityTalkPayload.Action(FAVOUR, dev.primordia.core.civ.rival.ChiefFavours.kind(c.trait()).label,
                 no.map(r -> Favours.words(r, server, c, t)).orElseGet(() -> Favours.effect(server, c, t)), no.isEmpty()));
         boolean hostile = !held && Favours.mood(server, c, t) == ChiefTalk.Mood.HOSTILE;
-        acts.add(new CityTalkPayload.Action(NEWS, "Ask for news", hostile ? c.name() + " tells a town it is hostile to nothing."
+        acts.add(new CityTalkPayload.Action(NEWS, "News", hostile ? c.name() + " tells a town it is hostile to nothing."
                 : "Who has your town in its sights, raids on their way, the weakest city near you, and where a crate sells well.", !hostile));
         governed(server, c, t).ifPresent(s -> {
             var next = Governors.focus(s).next();
@@ -195,11 +195,11 @@ public final class CityTalk {
         }
         if (speaker != null) acts.add(action(BARGAIN, "Bargain", sum > 0 ? "Pay what it wants in goods as well as credits." : "Lay credits and goods on the table, and ask for a war, an end to trade or goods of its own.",
                 rank.isPresent() ? rank : Bargains.open(p, c, t) ? Optional.empty() : Optional.of(Notify.text("civ.bargain.rested", c.name()))));
-        acts.add(action(GIFT, "Give a gift", "From your own purse. One a day from " + t.name() + ".",
+        acts.add(action(GIFT, "Gift", "From your own purse. One a day from " + t.name() + ".",
                 Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
-        acts.add(action(KIND, "Say a kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
+        acts.add(action(KIND, "Kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
         Optional<Offers.Offer> offer = Offers.open(server, t).filter(o -> o.by().id().equals(c.id()));
         // What a town can only do now and then shares a page with the hard word, so that the screen never holds more than it has room for.
         boolean more = speaker != null && sum <= 0 && offer.isEmpty() && !demands(p, c, t).isEmpty();
@@ -231,7 +231,7 @@ public final class CityTalk {
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
         // Both kinds of trade share a page, for the same reason.
-        if (speaker != null && sum <= 0 && offer.isEmpty() && TradeAgreements.enabled()) acts.add(action(TRADES, "Talk about trade", TradeAgreements.line(server, c, t).isPresent() ? "Your trade agreement, and your own caravans." : "An agreement between your lands, and your own caravans.", Optional.empty()));
+        if (speaker != null && sum <= 0 && offer.isEmpty() && TradeAgreements.enabled()) acts.add(action(TRADES, "Trade", TradeAgreements.line(server, c, t).isPresent() ? "Your trade agreement, and your own caravans." : "An agreement between your lands, and your own caravans.", Optional.empty()));
         else route(p, c, t, rank).ifPresent(acts::add);
         return acts;
     }
@@ -256,7 +256,7 @@ public final class CityTalk {
     }
 
     private static CityTalkPayload.Action hardWord(Optional<Component> no) {
-        return action(HARD, "Say a hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", no);
+        return action(HARD, "Hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", no);
     }
 
     /** What this member can have the town do to the city now, by its weight ({@link Demands}). Each is there only while it can be done. */

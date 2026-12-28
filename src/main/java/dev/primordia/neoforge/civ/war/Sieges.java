@@ -791,6 +791,14 @@ public final class Sieges {
         return best;
     }
 
+    /** The Test menu: a spot so far out before each gate of a city, or nearer where a banner has to stand nearer, whatever its size and plan. */
+    public static List<BlockPos> forTestsBefore(MinecraftServer server, RivalCity c, int out) {
+        Geo g = Geo.of(server, c);
+        // A city with no wall is measured from its plaza's edge (gateDistance).
+        int most = SiegeRules.BANNER_RANGE - 4 - (g.walled() ? 0 : g.ring() - RivalCityLayout.SQUARE);
+        return g.gates().stream().map(gate -> BlockPos.containing(g.face(gate, Math.min(out, most)))).toList();
+    }
+
     /** A town member planted a War Banner. Returns whether it declared a siege (otherwise the banner comes back). */
     public static boolean declare(ServerPlayer p, BlockPos pos) {
         // Planted in a town a ruler holds, by its own people or an ally: the call to retake it. The banner comes back either way.

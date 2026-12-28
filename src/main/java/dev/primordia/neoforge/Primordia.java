@@ -123,6 +123,9 @@ public final class Primordia {
     /** The Town Chest: three rows that take only what the town can use, and a panel of what that is. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.TownChestMenu>> TOWN_CHEST_MENU =
             MENUS.register("town_chest", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.civ.TownChestMenu::new));
+    /** The Fitter's Bench of a ship's Workshop: a crafting table that knows what is in the hold. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.CraftingMenu>> BENCH_MENU =
+            MENUS.register("ship_bench", () -> new net.minecraft.world.inventory.MenuType<>(dev.primordia.neoforge.voyage.BenchMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     /** The Nest's Stores tab. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.nest.NestStoresMenu>> NEST_STORES_MENU =
             MENUS.register("nest_stores", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.nest.NestStoresMenu::new));
@@ -721,6 +724,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTownHall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenAtlasPayload.TYPE, dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.AtlasPlacePayload.TYPE, dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.place(msg)));
         r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,

@@ -969,6 +969,30 @@ public class InteriorGameTests {
             helper.assertTrue(p.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu, "The bench opens a crafting grid");
             p.closeContainer();
 
+            // It crafts, and the recipe book takes what the player doesn't carry from the hold: here two planks of theirs, and six of the ship's.
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.getInventory().setItem(3, new ItemStack(Items.OAK_PLANKS, 2));
+            s.bay().setItem(1, new ItemStack(Items.OAK_PLANKS, 10));
+            var chest = p.server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest")).orElseThrow();
+            p.awardRecipes(List.of(chest));
+            Interiors.forTestsUse(p, Rooms.Piece.BENCH);
+            var table = (net.minecraft.world.inventory.CraftingMenu) p.containerMenu;
+            table.handlePlacement(false, chest, p);
+            helper.assertTrue(table.getSlot(0).getItem().is(Items.CHEST), "A chest can be made: " + table.getSlot(0).getItem());
+            helper.assertTrue(s.bay().getItem(1).getCount() == 4 && p.getInventory().countItem(Items.OAK_PLANKS) == 0, "Six planks came from the hold: " + s.bay().getItem(1));
+            table.clicked(0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
+            helper.assertTrue(p.getInventory().countItem(Items.CHEST) == 1 && s.bay().getItem(1).getCount() == 4, "One chest, and nothing more is taken");
+            for (int i = 46; i < table.slots.size(); i++) {
+                table.clicked(i, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, p);
+                table.clicked(i, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
+                table.clicked(i, 0, net.minecraft.world.inventory.ClickType.THROW, p);
+                table.clicked(i, 5, net.minecraft.world.inventory.ClickType.SWAP, p);
+            }
+            helper.assertTrue(table.slots.size() > 46 && table.getCarried().isEmpty() && s.bay().getItem(1).getCount() == 4 && p.getInventory().countItem(Items.OAK_PLANKS) == 0, "The hold can't be emptied through the bench by hand");
+            p.closeContainer();
+            s.bay().clearContent();
+
             // Near the bench, out of a fight, the hull mends 1% for an ingot from the hold, every three seconds, up to 60%.
             Rooms.Spot b = shell.all(Rooms.Piece.BENCH).get(0);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);

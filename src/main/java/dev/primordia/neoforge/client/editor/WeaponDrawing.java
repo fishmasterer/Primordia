@@ -116,15 +116,8 @@ public final class WeaponDrawing {
         return plain;
     }
 
-    /** The body, with a part for a weapon of this family to be drawn on if it has none. */
     private static Genome ready(Genome body, Family family) {
-        if (WeaponLook.place(body, family, PartDataLoader.INSTANCE) >= 0) return body;
-        return PartDataLoader.INSTANCE.get(switch (family) {
-            case CLAW -> "primordia:arm_claw";
-            case TAIL -> "primordia:tail_blade";
-            case JAW -> "primordia:mouth_basic";
-            case SHOOTER -> "primordia:mouth_spitter";
-        }).map(d -> GenomeEdits.addPart(body, d)).filter(g -> WeaponLook.place(g, family, PartDataLoader.INSTANCE) >= 0)
+        return WeaponLook.ready(body, family, PartDataLoader.INSTANCE)
                 .orElseGet(() -> body.equals(plain()) ? body : ready(plain(), family)); // a body with a Space part to shoot from never takes a shooter
     }
 

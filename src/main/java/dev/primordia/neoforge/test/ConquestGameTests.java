@@ -226,6 +226,40 @@ public final class ConquestGameTests {
         helper.succeed();
     }
 
+    /** What the leader is offered on the Towns page, from the last banner on. */
+    @GameTest(template = "floor", batch = "conquest_choice", timeoutTicks = 100)
+    public static void theLeaderChoosesTheConquest(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        MinecraftServer server = p.server;
+        Town t = town(helper, p.getUUID(), "Choosing", 0), other = town(helper, q.getUUID(), "Watching", 5000);
+        try {
+            helper.assertTrue(ConquestTowns.choice(p, t).isEmpty(), "Nothing is offered before the stage is over");
+            Spire.forTestsRaised(server, t.id(), true);
+            Spire.forTestsRaised(server, other.id(), true);
+            offers(helper, p, t, ConquestTowns.ASK, true);
+            helper.assertTrue(ConquestTowns.press(p, ConquestTowns.ASK) && state(server).stage() == Stage.PLANNING, "One press begins the search");
+            offers(helper, p, t, ConquestTowns.OPEN, false);
+            offers(helper, q, other, ConquestTowns.ASK, false);
+            helper.assertTrue(standing(server).isEmpty() && Conquest.dismiss(server), "Nothing is in the world yet");
+
+            forTestsSet(server, planned(helper)); // sixteen cities are too few
+            helper.assertTrue(!Conquest.begin(server) && state(server).stage() == Stage.READY, "Too few places can't be opened");
+            forTestsOpen(server);
+            offers(helper, q, other, ConquestTowns.JOIN, true);
+            helper.assertTrue(!ConquestTowns.press(q, ConquestTowns.JOIN) && !ConquestTowns.in(server, other.id()), "The first press asks");
+            helper.assertTrue(ConquestTowns.press(q, ConquestTowns.JOIN) && ConquestTowns.in(server, other.id()), "The second joins");
+            offers(helper, q, other, ConquestTowns.LEAVE, false);
+        } finally {
+            done(server, List.of(t, other));
+        }
+        helper.succeed();
+    }
+
+    private static void offers(GameTestHelper helper, ServerPlayer p, Town t, String what, boolean enabled) {
+        var c = ConquestTowns.choice(p, t).orElse(null);
+        helper.assertTrue(c != null && c.what().equals(what) && c.enabled() == enabled, t.name() + " is offered " + what + ", not " + c);
+    }
+
     private static void done(MinecraftServer server, List<Town> towns) {
         clean(server);
         RivalCityData data = RivalCityData.get(server);

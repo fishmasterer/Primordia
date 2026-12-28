@@ -82,6 +82,23 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 - [ ] Follow them for a while.
   - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
 
+### Conquer the world
+
+A town that has finished its Civilization stage opens a far map of about 46 cities and 64 castles under eight empires.
+
+**Set it up:** You lead a town whose Civilization stage is over, and stand at its Town Hall. Use a new world: the far map stays in it for good.
+
+- [ ] Use the Hall, press Your town, then Towns. Press Conquer the world.
+  - **Should happen:** Chat says your people are looking for land. The button now says how many cities and castles they have found.
+- [ ] Wait about two minutes, then press Stop looking.
+  - **Should happen:** Chat says there is land for the conquest, with the numbers.
+- [ ] On the Towns page press Open the conquest, twice.
+  - **Should happen:** Chat says your town has opened the conquest, with its cities, castles and eight empires.
+- [ ] Open the Atlas.
+  - **Should happen:** Many rumoured cities lie far outside the ones you know.
+- [ ] Press Go to one of them, and wait a little.
+  - **Should happen:** A city of an empire is built, with its walls.
+
 ### Your town at war with a rival
 
 Your town is a side in the rivals' wars: its leader declares war and makes peace at a chief's, and rivals may declare war on it.
@@ -537,10 +554,10 @@ A city asks for a certain weapon every 3 days, and pays six times what its marke
 **Set it up:** You in a friendly city, with three won weapons. One of them fits an order.
 
 - [ ] Use the market keeper with an empty hand. Press Open the market, then click Orders.
-  - **Should happen:** Up to three weapons, with what each pays. The price is green where you have one that fits.
+  - **Should happen:** Up to three weapons on the counter, with what each pays. It is green where you have one that fits.
 - [ ] Click each order.
   - **Should happen:** It says how long it stays open, and whether you have one, can make one, or haven't learned to.
-- [ ] Press the arrow of the green one, then Trade.
+- [ ] Click the green one, press Put it in the trade, then Trade.
   - **Should happen:** You were paid what it said, and the order is gone. The keeper still has as much to spend.
 - [ ] Press Next dawn three times, then open the market again.
   - **Should happen:** There is a new order.
@@ -585,11 +602,11 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
 
 **Set it up:** You by the bell of a capital whose ruler likes you and is about as rich as your town.
 
-- [ ] Use the governor, by the bell, and press Talk about trade.
+- [ ] Use the governor, by the bell, and press Trade.
   - **Should happen:** It says what an agreement does. You can press Offer a trade agreement.
 - [ ] Press it.
   - **Should happen:** The governor agrees, and chat says for how many days.
-- [ ] Press Talk about trade again.
+- [ ] Press Trade again.
   - **Should happen:** It says that the agreement stands and how many days are left. The offer is gone.
 - [ ] Press Open the war map and find that land.
   - **Should happen:** Its line says that it has a trade agreement with your town.
@@ -1047,11 +1064,11 @@ Cities, villages and tribes offer their own troops, as Bannerlord's notables do.
 **Set it up:** A friendly city with every recruit's place open, and money in your town's fund. You stand before its Hall.
 
 - [ ] Use the city's governor and choose Recruits.
-  - **Should happen:** Four people of the city are on the left, each with three places. Your party is on the right.
-- [ ] Click some recruits, then point at the numbers below.
-  - **Should happen:** They show green in your party. The fund and the wages show what will change.
-- [ ] Press Recruit.
-  - **Should happen:** The fund pays, their places are empty, and a banner bearer with your troops walks behind you.
+  - **Should happen:** Four people of the city stand there with their recruits, and you stand in front.
+- [ ] Click a recruit twice, then another.
+  - **Should happen:** They walk over to you. At the top right your party, the fund and the wages show what will change.
+- [ ] Press Hire.
+  - **Should happen:** The fund pays and they stay with you. Once you close it, a banner bearer with your troops walks behind you.
 - [ ] Press Troops, click one of the tree and press an arrow by the title.
   - **Should happen:** The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops.
 - [ ] Press Back and Cancel, press Next dawn and ask the governor again.
@@ -1256,13 +1273,13 @@ A city makes and uses goods every day. What it is short of is dear, and every sa
 
 **Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants, three won weapons and money to spend.
 
-- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, then the arrow on your goods a few times.
-  - **Should happen:** The price drops with each crate, and under the lists it shows the price now and after.
-- [ ] Scroll down your own list, click a weapon and press its arrow. Then press Trade.
+- [ ] Use the market keeper, by the stall, with an empty hand. Press Open the market, click a crate on your cart, then + a few times.
+  - **Should happen:** The price drops with each crate, and the lines at the bottom say what it is now and after.
+- [ ] Click Weapons, then a weapon, and press Put it in the trade. Then press Trade.
   - **Should happen:** It is compared with what you fight with now. The city paid what it said, and the weapon is gone from Yours in the Shape view.
 - [ ] Press Next dawn, then open the market again.
   - **Should happen:** The keeper's purse has filled by a quarter of what was missing. What you sold stays cheap, and may get cheaper still.
-- [ ] Press Another market and use its keeper. Go back to the first and look at Where to sell it.
+- [ ] Press Another market and use its keeper. Go back to the first and click a crate of the same good.
   - **Should happen:** It names the other city and what it paid. Before you went there it said that you had seen no other price.
 - [ ] Use the governor, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
@@ -1277,8 +1294,8 @@ Rival cities stand in groups of two or three under one ruler.
   - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
 - [ ] Press Its other city, then use the governor there.
   - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
-- [ ] Open the Atlas and click both cities.
-  - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
+- [ ] Open the Atlas and come closer to both cities.
+  - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
@@ -1320,16 +1337,16 @@ Take a city by force: camp, assault, square, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
-- [ ] Use the War Banner, press Build and order Ladders.
-  - **Should happen:** A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready.
+- [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
+  - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
-- [ ] Fight your way to the square.
-  - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
-- [ ] Beat the governor, then hold the bell rope for 5 seconds.
-  - **Should happen:** The city joins your town as Occupied.
+- [ ] Fight your way to the square, and beat the governor there.
+  - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
+- [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.
+  - **Should happen:** The governor stands before you, and crates show what each would take.
 
 ### A lord's castle
 

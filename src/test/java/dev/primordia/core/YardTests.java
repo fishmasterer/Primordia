@@ -1,5 +1,10 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.StallShots;
+import dev.primordia.core.civ.rival.TalkShots;
+import dev.primordia.core.civ.war.CampGround;
+import dev.primordia.core.civ.war.SquareRanks;
+import dev.primordia.core.civ.war.TakenSquare;
 import dev.primordia.core.civ.war.YardRanks;
 import dev.primordia.core.civ.war.YardRanks.Kind;
 import dev.primordia.core.tribe.CampShots;
@@ -10,6 +15,7 @@ import java.util.List;
 /** Where troops stand for the Party screen: nobody in anybody else, everybody in the picture, however many there are. */
 public final class YardTests {
     private static int checks;
+    private static final double[][] WINDOWS = {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {854, 480}, {1280, 360}};
 
     private static void check(boolean ok, String what) {
         checks++;
@@ -41,6 +47,137 @@ public final class YardTests {
             }
         }
         check(YardRanks.bodies(200, 1) == YardRanks.BODIES && YardRanks.bodies(3, 1) == 3, "A few stand for many");
+        for (double size : new double[] {0.6, 1.2, 2, 5}) for (int groups = 1; groups <= 4; groups++) for (int each = 0; each <= 3; each++) for (int along = 0; along <= groups * each; along++) square(middle, dir, size, groups, each, along);
+        for (double tall : new double[] {0.5, 1, 2, 4, 9}) for (double you : new double[] {0.4, 1, 2, 4, 9}) for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0}) talk(middle, dir, tall, you, aspect);
+        for (double[] window : WINDOWS) stall(middle, dir, window[0], window[1]);
+        for (double[] window : WINDOWS) for (int plots : new int[] {3, 4}) for (double away : new double[] {8, 14, 30, 64}) for (double rise : new double[] {-3, 0, 5}) siege(plots, away, rise, window[0], window[1]);
+        for (double[] window : WINDOWS) taken(middle, dir, window[0], window[1]);
         System.out.println("YardTests: " + checks + " checks passed");
+    }
+
+    /** The Recruits screen: so many who offer troops, each with so many recruits, of whom so many come along. */
+    private static void square(double[] middle, double[] dir, double size, int groups, int each, int along) {
+        List<SquareRanks.Group> all = new ArrayList<>();
+        List<SquareRanks.One> with = new ArrayList<>();
+        for (int g = 0; g < groups; g++) {
+            List<SquareRanks.One> recruits = new ArrayList<>();
+            for (int r = 0; r < each; r++) {
+                recruits.add(new SquareRanks.One("g" + g + "r" + r, size));
+                if (with.size() < along) with.add(new SquareRanks.One("g" + g + "r" + r, size));
+            }
+            all.add(new SquareRanks.Group(new SquareRanks.One("g" + g, size), recruits));
+        }
+        SquareRanks.Square q = SquareRanks.stand(all, new SquareRanks.One("you", size), with);
+        String of = "square " + size + " " + groups + " " + each + " " + along;
+        check(q.at().size() == groups * (each + 1) + 1, "A place for everybody: " + of);
+        List<double[]> at = List.copyOf(q.at().values());
+        for (int a = 0; a < at.size(); a++) for (int b = 0; b < a; b++) check(Math.hypot(at.get(a)[0] - at.get(b)[0], at.get(a)[1] - at.get(b)[1]) > 0.45 + 0.4 * Math.min(size, YardRanks.LARGEST), "Nobody stands in anybody: " + of);
+        for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0}) {
+            CampShots.Shot s = YardRanks.shot(middle, dir, q.half(), aspect);
+            for (double[] o : at) {
+                double[] p = YardRanks.spot(middle, dir, o, true, 0);
+                double fx = s.at()[0] - s.eye()[0], fy = s.at()[1] - s.eye()[1], fz = s.at()[2] - s.eye()[2], len = Math.sqrt(fx * fx + fy * fy + fz * fz);
+                double ahead = ((p[0] - s.eye()[0]) * fx + (p[1] - s.eye()[1]) * fy + (p[2] - s.eye()[2]) * fz) / len;
+                check(ahead > 2 && Math.abs(p[0] - middle[0]) < ahead * Math.tan(Math.toRadians(s.fov() / 2)) * aspect, "In the picture at " + aspect + ": " + of + " " + o[1]);
+            }
+        }
+    }
+
+    /** Where a spot is on the screen, from -1 to 1 each way, up and to the right. */
+    private static double[] on(CampShots.Shot s, double x, double y, double z, double aspect) {
+        double fx = s.at()[0] - s.eye()[0], fy = s.at()[1] - s.eye()[1], fz = s.at()[2] - s.eye()[2], flat = Math.hypot(fx, fz), len = Math.hypot(flat, fy);
+        double dx = x - s.eye()[0], dy = y - s.eye()[1], dz = z - s.eye()[2], ahead = (dx * fx + dy * fy + dz * fz) / len;
+        double right = (-dx * fz + dz * fx) / flat, up = (dy * flat - (dx * fx + dz * fz) / flat * fy) / len, tall = Math.tan(Math.toRadians(s.fov() / 2)) * ahead;
+        check(ahead > 0.3, "Before the viewer");
+        return new double[] {right / tall / aspect, up / tall};
+    }
+
+    /** Talking to somebody: both can be seen, whatever their sizes, and the player isn't in front of who speaks. */
+    private static void talk(double[] feet, double[] dir, double tall, double high, double aspect) {
+        TalkShots.Talk t = TalkShots.of(feet, dir, tall, high, high * 1.2, aspect);
+        String of = "talk " + tall + " " + high + " " + aspect;
+        double[] head = on(t.shot(), feet[0], feet[1] + tall, feet[2], aspect), foot = on(t.shot(), feet[0], feet[1], feet[2], aspect);
+        check(head[0] > 0.2 && head[0] < 0.5 && head[1] > 0 && head[1] < 0.85 && foot[1] > -1, "The speaker is at the right, all of them: " + of + " " + head[0] + " " + head[1] + " " + foot[1]);
+        double[] you = t.you(), top = on(t.shot(), you[0], you[1] + high * t.size(), you[2], aspect);
+        check(top[0] < -0.4 && top[0] > -0.8 && top[1] > -0.4 && top[1] < 0.45, "The player is at the left, their head in the picture: " + of + " " + top[0] + " " + top[1]);
+        double gap = Math.hypot(you[0] - feet[0], you[2] - feet[2]);
+        check(gap > 0.3 * tall, "They don't stand in each other: " + of);
+    }
+
+    /** The market in a window of so many fine pixels: every crate, the keeper and the player in it, over the lines at the bottom and under those at the top. */
+    private static void stall(double[] middle, double[] dir, double wide, double high) {
+        int fits = StallShots.fits(wide);
+        double aspect = wide / high;
+        for (double lift : new double[] {0, 2, 4.5}) {
+            CampShots.Shot s = StallShots.shot(middle, dir, fits, aspect, lift);
+            String of = "market " + wide + " by " + high + " from " + lift;
+            double last = -2;
+            for (boolean cart : new boolean[] {false, true}) for (int i = 0; i < fits; i++) {
+                double[] c = StallShots.crate(cart, i, fits), p = CampShots.spot(middle, dir, c[0], c[1]);
+                double[] foot = on(s, p[0], p[1] + c[2], p[2], aspect), top = on(s, p[0], p[1] + c[2] + StallShots.CRATE + 0.46, p[2], aspect);
+                double y = (1 - foot[1]) / 2 * high, up = (1 - top[1]) / 2 * high, apart = (foot[0] - last) / 2 * wide;
+                check(Math.abs(foot[0]) < 0.95 && foot[0] > last, "In the picture, from left to right: " + of + " " + foot[0]);
+                check(last < -1 || apart > 27, "Room for a price over each: " + of + " " + apart);
+                check(y < high - (wide < 400 ? 102 : 62) && up > (lift > 0 ? 42 : 54), "Between the words: " + of + " " + up + " " + y);
+                last = foot[0];
+            }
+            double[] k = StallShots.keeper(), kp = CampShots.spot(middle, dir, k[0], k[1]), kt = on(s, kp[0], kp[1] + StallShots.KEEPER, kp[2], aspect);
+            check(Math.abs(kt[0]) < 0.05 && kt[1] < 0.85, "The keeper is in the middle: " + of);
+            double[] y = StallShots.player(fits), yp = CampShots.spot(middle, dir, y[0], y[1]), yt = on(s, yp[0], yp[1] + StallShots.PLAYER, yp[2], aspect);
+            double[] near = StallShots.crate(true, fits - 1, fits), np = CampShots.spot(middle, dir, near[0], near[1]), nt = on(s, np[0], np[1] + near[2], np[2], aspect);
+            check(yt[0] > 0 && yt[0] < 0.98 && yt[1] < nt[1], "The player doesn't hide the crates: " + of + " " + yt[1] + " " + nt[1]);
+        }
+    }
+
+    /** A siege camp so far before a gate: the gate, all of each plot and the troops can be seen, over the lines at the bottom. */
+    private static void siege(int plots, double away, double rise, double wide, double high) {
+        double[] banner = {100.5, 70, 40.5}, gate = {100.5 + away * 0.6, 70 + rise, 40.5 - away * 0.8}, dir = CampGround.dir(banner, gate);
+        double aspect = wide / high;
+        CampShots.Shot s = CampGround.shot(banner, gate, plots, aspect);
+        String of = "siege of " + plots + " from " + away + " under " + rise + ", " + wide + " by " + high;
+        double[] top = on(s, gate[0], gate[1] + CampGround.WALL, gate[2], aspect), foot = on(s, gate[0], gate[1], gate[2], aspect);
+        check(Math.abs(top[0]) < 0.02 && top[1] < 0.88 && foot[1] > -0.3 && foot[1] < top[1] - 0.1, "The whole gate is in the middle: " + of + " " + foot[1] + " " + top[1]);
+        double last = -2;
+        for (int i = 0; i < plots; i++) {
+            double[] m = CampGround.plot(banner, dir, i, plots), at = on(s, m[0], m[1] + 1, m[2], aspect);
+            check(at[0] - last > 34 / wide * 2 || last == -2, "Room for a name over each plot: " + of + " " + (at[0] - last));
+            last = at[0];
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) {
+                double[] c = CampShots.spot(m, dir, a * CampGround.HALF, b * CampGround.HALF), p = on(s, c[0], c[1], c[2], aspect);
+                check(Math.abs(p[0]) <= 1 && p[1] > -0.3 && p[1] < Math.max(foot[1] + 0.02, (foot[1] + top[1]) / 2), "All of each plot is before the gate and over the words: " + of + " " + p[0] + " " + p[1] + " " + foot[1]);
+            }
+        }
+        check(CampGround.APART > 2 * CampGround.HALF + 0.5, "Room between the plots");
+        for (int n = 1; n <= 9; n++) for (double size : new double[] {0.6, 1.2, 2}) {
+            List<double[]> round = CampGround.round(n, size);
+            for (int a = 0; a < n; a++) {
+                check(round.get(a)[0] > -CampGround.BEFORE + CampGround.HALF, "Nobody stands on a plot");
+                for (int b = 0; b < a; b++) check(Math.hypot(round.get(a)[0] - round.get(b)[0], round.get(a)[1] - round.get(b)[1]) > 0.9, "Nobody stands in anybody at the fire: " + n);
+            }
+        }
+        for (int i = 0; i < plots; i++) {
+            double[] m = CampGround.plot(banner, dir, i, plots);
+            CampShots.Shot near = CampGround.plot(m, dir, aspect);
+            double[] up = on(near, m[0], m[1] + 3, m[2], aspect), low = on(near, m[0], m[1], m[2], aspect);
+            check(up[1] < 0.8 && low[1] > -0.3, "What to build is over the words: " + of + " " + low[1] + " " + up[1]);
+        }
+    }
+
+    /** A city just taken: the governor and the crates can be seen, and nobody stands in anybody. */
+    private static void taken(double[] middle, double[] dir, double wide, double high) {
+        double aspect = wide / high;
+        CampShots.Shot s = YardRanks.shot(middle, dir, TakenSquare.HALF, aspect);
+        List<double[]> all = new ArrayList<>(List.of(TakenSquare.GOVERNOR, TakenSquare.YOU, TakenSquare.GOODS));
+        all.addAll(TakenSquare.TROOPS);
+        all.addAll(TakenSquare.PEOPLE);
+        all.addAll(TakenSquare.BANNERS);
+        for (int a = 0; a < all.size(); a++) for (int b = 0; b < a; b++) check(Math.hypot(all.get(a)[0] - all.get(b)[0], all.get(a)[1] - all.get(b)[1]) > 1.1, "Nobody stands in anybody in a taken city: " + a + " " + b);
+        for (double[] at : List.of(TakenSquare.GOVERNOR, TakenSquare.GOODS, TakenSquare.TROOPS.get(0), TakenSquare.TROOPS.get(1))) {
+            double[] p = CampShots.spot(middle, dir, at[0], at[1]), foot = on(s, p[0], p[1], p[2], aspect), top = on(s, p[0], p[1] + 1.9, p[2], aspect);
+            check(Math.abs(foot[0]) < 0.95 && foot[1] > -0.35 && top[1] < 0.7, "Seen in a taken city, " + wide + " by " + high + ": " + foot[0] + " " + foot[1] + " " + top[1]);
+        }
+        double[] you = CampShots.spot(middle, dir, TakenSquare.YOU[0], TakenSquare.YOU[1]), governor = CampShots.spot(middle, dir, TakenSquare.GOVERNOR[0], TakenSquare.GOVERNOR[1]);
+        check(on(s, governor[0], governor[1], governor[2], aspect)[0] - on(s, you[0], you[1], you[2], aspect)[0] > 0.25, "You don't hide the governor");
+        check(TakenSquare.crates(0).isEmpty() && TakenSquare.crates(0.2).size() < TakenSquare.crates(0.4).size(), "More crates for more loot");
     }
 }
