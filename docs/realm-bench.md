@@ -35,3 +35,6 @@ opens the second, then stops. It needs `eula=true` in `run/eula.txt`, a normal `
 and a new world. In a world with a town whose Civilization stage is over it opens the conquest for that town, and run again it says what still stands. `plan/30` then plays 30 days of it. In 12 days the longest ticks
 were 18 to 43 ms from the third day on, with 1 to 52 ticks of a day's 24,000 over 10 ms, most of them lords choosing where to go. A tick has 50 ms.
 Game tests are played in a flat world, where every spot is dry.
+
+`far/30` in place of `plan` founds a town at 0, 0, finds its ring, far cities and castles in that land, says who stands with whom and plays 30 days; `far/30/ring` does it
+without the far cities. `-Dprimordia.benchSeed=1` gives the same luck each time, for a world of one `level-seed`.

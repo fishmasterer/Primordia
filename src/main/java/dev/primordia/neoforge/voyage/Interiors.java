@@ -1612,6 +1612,17 @@ public final class Interiors {
         protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
             b.add(STYLE, OTHER, DETAIL, ZONE);
         }
+
+        /** The ceiling round a lamp is a part of it. */
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
+            if (!is(level) || !LampBlock.used(player, hit) || !(LampBlock.at(level, at) instanceof BlockPos lamp)) return InteractionResult.PASS;
+            if (level instanceof ServerLevel l) {
+                LampBlock.set(l, lamp, l.getBlockState(lamp).getValue(LampBlock.LAMPS).next());
+                l.playSound(null, at, net.minecraft.sounds.SoundEvents.LEVER_CLICK, net.minecraft.sounds.SoundSource.BLOCKS, 0.4f, 1.3f);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
     }
 
     /** A deck with a lamp in it, over the middle of a room. Using it sets all the lamps of that room ({@link Lamps}). */
@@ -1634,14 +1645,16 @@ public final class Interiors {
             return hit.getDirection() == net.minecraft.core.Direction.DOWN && player.getMainHandItem().isEmpty() && !player.isSpectator();
         }
 
-        @Override
-        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
-            if (!is(level) || !used(player, hit)) return InteractionResult.PASS;
-            if (level instanceof ServerLevel l) {
-                set(l, at, s.getValue(LAMPS).next());
-                l.playSound(null, at, net.minecraft.sounds.SoundEvents.LEVER_CLICK, net.minecraft.sounds.SoundSource.BLOCKS, 0.4f, 1.3f);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+        /** The lamp that is drawn over a place in a ceiling, or null: it is over the middle of the room, on four blocks. */
+        public static BlockPos at(BlockGetter level, BlockPos on) {
+            int plot = Rooms.plotAt(on.getX(), on.getZ());
+            if (plot == 0) return null;
+            Rooms.Corner c = Rooms.corner(plot);
+            int x = on.getX() - c.x(), z = on.getZ() - c.z();
+            if (!Lamps.lit(x, z)) return null;
+            Rooms.Spot s = Lamps.over(x, on.getY() - c.y() - Rooms.UP, z);
+            BlockPos lamp = place(plot, s);
+            return level.getBlockState(lamp).getBlock() instanceof LampBlock && (lamp.equals(on) || dev.primordia.core.voyage.ship.RoomTrim.middled(new RoomView(level, c), s.x(), s.y(), s.z())) ? lamp : null;
         }
 
         /** Sets a lamp and all others over the same sort of room that it goes on to, from cell to cell. */

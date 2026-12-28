@@ -332,6 +332,10 @@ public final class RivalCityWorld {
         List<dev.primordia.core.civ.rival.DryLand.Spot> all = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all()) {
             if (!t.hall().dim().equals(c.dim()) || !data.atlas(t.id()).contains(c.id())) continue;
+            if (data.far(t.id()).contains(c.id())) {
+                all.add((x, z) -> data.rings().far().has(Math.hypot(x - t.hall().x(), z - t.hall().z())));
+                continue;
+            }
             EarlyCities.band(server, c, t.hall().x(), t.hall().z()).ifPresent(band -> all.add((x, z) ->
                     EarlyCities.band(server, c.at(x, RivalCity.UNPLACED, z), t.hall().x(), t.hall().z()).filter(band::equals).isPresent()));
         }
@@ -496,8 +500,8 @@ public final class RivalCityWorld {
     /** The same as a siege meets it: a town whose kit has a stone wall (a Hermit's, or one in the desert) counts as stone. */
     public static RivalCityLayout.Wall wall(net.minecraft.server.MinecraftServer server, RivalCity c) {
         RivalCityData data = RivalCityData.get(server);
-        // A place of the conquest that nobody has come near yet has the walls it will be built with.
-        int[] shown = !c.placed() && data.conquest(c.id()) ? new int[]{0, c.size().ordinal() + 1} : data.shown(c.id());
+        // A place on the map that nobody has come near yet has the walls it will be built with.
+        int[] shown = !c.placed() && data.onMap(c) ? new int[]{0, c.size().ordinal() + 1} : data.shown(c.id());
         RivalCityLayout.Wall built = builtWall(shown);
         if (built != RivalCityLayout.Wall.PALISADE) return built;
         if (!c.placed()) return ahead.get().computeIfAbsent(new Ahead(c.id(), shown[1]), k -> palisade(server, c, shown, built)); // asked for at every look of every lord

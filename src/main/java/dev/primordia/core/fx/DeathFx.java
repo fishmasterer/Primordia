@@ -76,13 +76,14 @@ public final class DeathFx {
                     new Cue(76, 0, ApexFx.LEAF_BURST, Dye.RED_LEAF, 0, r * 0.7, 0.3, 0, 2.2f),
                     new Cue(80, 103, ApexFx.STREAM, Dye.GREEN, 0, r * 0.6, 0.6, 0, 0, 4.5f, 0)),
             "mantis", r -> List.of(
-                    new Cue(12, 0, ApexFx.SLASH, Dye.GOLD, 0, 0, 0, 0, 0, (float) r + 2, 100, -80, -8, 1.2f, 1),
-                    new Cue(22, 0, ApexFx.SLASH, Dye.GOLD, 0, 0, 0, 0, 0, (float) r + 2, -100, 80, 8, 1.2f, 1),
-                    new Cue(13, 0, ApexFx.LEAF_BURST, Dye.STRAW, r, 0, 0.5, 0, 1.4f),
-                    new Cue(23, 0, ApexFx.LEAF_BURST, Dye.STRAW, r, 0, 0.5, 0, 1.4f),
-                    new Cue(34, 64, ApexFx.LEAF_RING, Dye.STRAW, 0, 0, 0, 0, (float) r + 1, 0.4f),
-                    new Cue(66, 0, ApexFx.SPLASH, Dye.EARTH, 0, r * 0.9, 0, 0, (float) r * 0.8f, (float) r * 1.8f),
-                    new Cue(66, 0, ApexFx.LEAF_BURST, Dye.STRAW, 0, r * 0.9, 0.3, 0, 2.6f))));
+                    new Cue(12, 0, ApexFx.LEAF_BURST, Dye.STRAW, 0, -r * 0.6, 0.2, 0, 1.2f),
+                    new Cue(23, 0, ApexFx.LEAF_BURST, Dye.STRAW, 0, r * 0.6, 0.2, 0, 1.2f),
+                    new Cue(35, 0, ApexFx.SLASH, Dye.GOLD, 0, 0, 0, 0, 0, (float) r + 1.6f, 60, -60, 80, 0.4f, 1),
+                    new Cue(37, 0, ApexFx.SPLASH, Dye.EARTH, r + 1, 0, 0, 0, (float) r * 0.5f, (float) r * 1.2f),
+                    new Cue(37, 0, ApexFx.LEAF_BURST, Dye.STRAW, r + 1, 0, 0.3, 0, 2),
+                    new Cue(66, 0, ApexFx.SPLASH, Dye.EARTH, 0, r * 0.9, 0, 0, (float) r * 0.9f, (float) r * 2),
+                    new Cue(66, 0, ApexFx.LEAF_BURST, Dye.STRAW, 0, r * 0.9, 0.3, 0, 2.8f),
+                    new Cue(82, 110, ApexFx.LEAF_RING, Dye.STRAW, 0, r * 0.6, 0, 0, (float) r + 0.6f, 0.4f))));
 
     static {
         OWN.put("ribwalker", r -> List.of(
@@ -143,6 +144,12 @@ public final class DeathFx {
                 new Cue(39, 0, ApexFx.SPLASH, Dye.WATER, 0, -r * 0.4, 0, 0, (float) r, (float) r * 2.4f),
                 new Cue(46, 0, ApexFx.WAVE, Dye.WATER, 0, 0, 0, 0, (float) r, (float) r + 4, 11, 0, 0, 1.2f),
                 new Cue(46, 0, ApexFx.SPLASH, Dye.WATER, 0, 0, 0, 0, (float) r * 1.3f, (float) r * 3)));
+        OWN.put("elder", r -> List.of(
+                new Cue(14, 0, ApexFx.SPLASH, Dye.WATER, -r * 1.4, 0, 0, 0, 0.7f, 2),
+                new Cue(24, 0, ApexFx.SPLASH, Dye.WATER, -r * 1.4, 0, 0, 0, 0.7f, 2),
+                new Cue(44, 80, ApexFx.STREAM, Dye.WATER, r * 1.4, 0, 1, 0, 0, 5, 0), // its last breath, up to the light
+                new Cue(84, 0, ApexFx.SPLASH, Dye.EARTH, 0, r * 0.5, 0, 0, (float) r, (float) r * 2.2f),
+                new Cue(84, 0, ApexFx.SPLASH, Dye.WATER, 0, 0, 0, 0, (float) r * 1.2f, (float) r * 2.6f)));
         OWN.put("cinder", r -> List.of(
                 new Cue(16, 0, ApexFx.BURST, Dye.ASH, 0, 0, 2, 0, 1.1f),
                 new Cue(30, 0, ApexFx.BURST, Dye.ASH, 0, 0, 2, 0, 1.3f),
@@ -163,6 +170,16 @@ public final class DeathFx {
                 new Cue(54, 0, ApexFx.BURST, Dye.SNOW, r, 0, 0, 0, 1.6f),
                 new Cue(80, 0, ApexFx.SPLASH, Dye.SNOW, 0, r * 0.7, 0, 0, (float) r * 1.3f, (float) r * 2.6f),
                 new Cue(80, 0, ApexFx.WAVE, Dye.SNOW, 0, r * 0.6, 0, 0, (float) r, (float) r + 3.5f, 11, 0, 0, 1)));
+        OWN.put("bellow", r -> List.of(
+                new Cue(12, 0, ApexFx.BURST, Dye.DUST, r, 0, 0, 0, 0.9f),
+                new Cue(38, 0, ApexFx.WAVE, Dye.DUST, 0, 0, 0, 0, (float) r, (float) r + 5, 12, 0, 0, 0.9f),
+                // The hall answers: dust and grit come down from its roof.
+                new Cue(42, 0, ApexFx.BURST, Dye.DUST, r * 1.6, r * 1.4, 3, -0.08, 1.1f),
+                new Cue(45, 0, ApexFx.BURST, Dye.DUST, -r * 1.2, -r * 1.7, 3.4, -0.08, 1.3f),
+                new Cue(49, 0, ApexFx.BURST, Dye.DUST, r * 2, -r, 3.2, -0.08, 0.9f),
+                new Cue(52, 0, ApexFx.BURST, Dye.DUST, r * 1.2, 0, 0, 0, 1.1f),
+                new Cue(78, 0, ApexFx.SPLASH, Dye.DUST, 0, r * 0.7, 0, 0, (float) r * 1.2f, (float) r * 2.5f),
+                new Cue(86, 0, ApexFx.CLOUD, Dye.DUST, r * 1.7, r * 0.7, 0, 0, 0.8f, 24)));
         OWN.put("gloam", r -> List.of(
                 new Cue(6, 14, ApexFx.LURE, Dye.GREEN, r + 0.3, 0, 2, 0, 1.2f),
                 new Cue(20, 30, ApexFx.LURE, Dye.GREEN, r + 0.3, 0, 2, 0, 1),

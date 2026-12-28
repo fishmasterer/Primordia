@@ -64,7 +64,7 @@ In the world, `neoforge/arena/ArenaThings` does that: it is the `ArenaHandler` o
   Every blow in `ApexMoves.shakes` is a slam, so an apex without a stomp still brings loose stone and snow down.
 - What a thing takes from the apex has somebody to thank for it but no side it comes from, so armour and angles don't change it (`Arena.hurtApex`).
 
-`ArenaThingGameTests` sets off everything in each of the twelve arenas and looks whether it is back as it was. It then does it again
+`ArenaThingGameTests` sets off everything in each of the twelve arenas and looks whether it is back as it was, and that the arena's apex dies its own death to the end. It then does it again
 with each arena's own apex in the way, and looks at what each thing takes from it, whether it is dazed, and that all together stop at their share.
 
 ## Before the fight
@@ -73,8 +73,9 @@ with each arena's own apex in the way, and looks at what each thing takes from i
 the apex behind it. Players' names and the rings they stand in have their own colours; a creature's ring is dotted, in its owner's.
 
 - It shows a `Gathering`, which the server fills for each player, and hands back `Answer`s. It decides nothing itself. `refresh` takes a newer one.
-- `LairGround` says where everybody stands and where the view is. The fire, the tusks, the torches and the rings are drawn by the screen, so
-  the lair needs only some 9 blocks of open ground round the fire and 15 behind it.
+- `LairGround` says where everybody stands and where the view is. The fire, the tusks, the torches and the rings are drawn by the screen.
+- `LairStage` is the ground they stand on, in the manner of the apex's own arena. It is made up for the picture and drawn far above the world
+  (`LairStageView`), so what grows or slopes at the real lair doesn't matter. Everybody keeps their place while the screen is open.
 - A reason why something can't be done is a key under `primordia.ui.gate.stop`.
 - *What you know* lists `ArenaLand.kinds`, with `primordia.arena.thing.<kind>` and its `.tip`. What a tip says is what the thing must do.
 - Closing the screen sends `LEAVE`. When everyone is ready the server closes it with no answer.

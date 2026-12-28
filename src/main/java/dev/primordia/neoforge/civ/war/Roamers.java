@@ -893,7 +893,7 @@ public final class Roamers {
         double own = strength(server, r), pace = pace(r);
         Stops.wants(w, r, home, realm, troops, full, out);
         double[] door = gate(home, r.x(), r.z());
-        out.add(new Want(Goal.HOME, home.id(), door[0], door[1], RoamRules.home(w.day - r.setOut())));
+        out.add(new Want(Goal.HOME, home.id(), door[0], door[1], RoamRules.home(w.day - r.setOut(), full <= 0 ? 1 : (double) r.roster().fit(w.day) / full)));
         for (RivalRoads.Out o : w.roads) {
             RivalCity to = w.city(o.to()).orElse(null), from = w.city(o.from()).orElse(null);
             if (to == null || from == null || !to.dim().equals(r.dim())) continue;

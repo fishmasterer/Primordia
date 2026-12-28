@@ -168,11 +168,11 @@ public final class Conquest {
     public static boolean ask(MinecraftServer server, Town t) {
         if (!PrimordiaConfig.get(PrimordiaConfig.CONQUEST) || state(server).stage() != Stage.NONE || !here(server, t)) return false;
         RivalCityData data = RivalCityData.get(server);
-        List<UUID> own = data.stageAtlas(t.id());
-        int castles = (int) data.castles().stream().filter(c -> c.distanceTo(t.hall().x(), t.hall().z()) < data.rings().edge()).count();
+        int own = data.stageAtlas(t.id()).size() + data.far(t.id()).size(), out = data.far(t.id()).isEmpty() ? data.rings().edge() : data.rings().far().to();
+        int castles = (int) data.castles().stream().filter(c -> c.distanceTo(t.hall().x(), t.hall().z()) < out).count();
         long seed = server.overworld().getSeed() ^ t.id().getLeastSignificantBits() + 31 * WorldClock.day(server); // a second try looks elsewhere
         Data.get(server).update(c -> ConquestRules.Conquest.plan(seed, t.id(), t.hall().x(), t.hall().z(), WorldClock.day(server),
-                Math.max(ConquestRules.LEAST, ConquestRules.CITIES - own.size()), Math.max(0, ConquestRules.CASTLES - castles)));
+                Math.max(ConquestRules.LEAST, ConquestRules.CITIES - own), Math.max(0, ConquestRules.CASTLES - castles)));
         return true;
     }
 
@@ -292,7 +292,9 @@ public final class Conquest {
         String dim = server.overworld().dimension().location().toString();
         int edge = Math.max(ConquestRules.FROM, RivalCityData.get(server).rings().edge());
         if (Math.hypot(x - c.x(), z - c.z()) > ConquestRules.TO + 200) return false;
-        for (Town t : TownSavedData.get(server).all()) if (t.hall() != null && t.hall().dim().equals(dim) && Math.hypot(t.hall().x() - x, t.hall().z() - z) < edge) return false;
+        RivalCityData data = RivalCityData.get(server);
+        for (Town t : TownSavedData.get(server).all())
+            if (t.hall() != null && t.hall().dim().equals(dim) && Math.hypot(t.hall().x() - x, t.hall().z() - z) < (data.far(t.id()).isEmpty() ? edge : Math.max(edge, data.rings().far().to()))) return false;
         for (var t : TribeSavedData.get(server).all()) if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < edge) return false;
         return true;
     }

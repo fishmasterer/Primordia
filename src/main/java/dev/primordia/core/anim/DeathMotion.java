@@ -129,19 +129,29 @@ public final class DeathMotion {
                     beat(76, KEEL, 80, HEAD, 0.2, JAW, 0.2, FEET, 0.2),
                     beat(80, KEEL, 74, HEAD, 0.12, JAW, 0.15),
                     beat(92, KEEL, 78, HEAD, 0.2, JAW, 0.1))),
-            // It cuts twice at nobody and stands quite still. For a moment it might not be dead at all; then it tips over, stiff as a stalk.
-            "mantis", new Death(88, 66, 74, clip(ALIVE,
-                    beat(4, LEAN, 0.12, REACH, -0.1, HEAD, -0.2, JAW, 0.5),
-                    beat(10, SINK, 0.1, SPIN, -40, TWIST, -0.2, ARMS, 1.3, WIDE, 0.5),
-                    beat(14, SINK, 0.12, SPIN, 45, TWIST, 0.2, ARMS, 0.4),
-                    beat(20, SINK, 0.1, SPIN, 60, TWIST, 0.2, ARMS, 1.3, WIDE, 0.5),
-                    beat(24, SINK, 0.14, SPIN, -30, TWIST, -0.2, ARMS, 0.4),
-                    beat(34, LEAN, 0.12, HEAD, -0.05, ARMS, 1.1, ELBOW, 0.9),
-                    beat(54, LEAN, 0.12, HEAD, -0.05, ARMS, 1.1, ELBOW, 0.9),
-                    beat(66, LEAN, 0.1, KEEL, 88, ARMS, 1.1, ELBOW, 0.9),
-                    beat(69, LEAN, 0.1, HOP, 0.03, KEEL, 80, ARMS, 1.0, ELBOW, 0.8),
-                    beat(73, LEAN, 0.1, KEEL, 85, ARMS, 1.0, ELBOW, 0.8),
-                    beat(82, LEAN, 0.06, KEEL, 85, ARMS, 0.7, ELBOW, 1, HEAD, 0.15)))));
+            // Its legs give on one side and then the other. It throws up both scythes, drives them into the ground and hangs on them, shaking, until
+            // one slips; it goes over onto its back, kicks at the sky, and folds up as dead insects do.
+            "mantis", new Death(112, 66, 96, clip(ALIVE,
+                    beat(4, LEAN, 0.18, REACH, -0.12, HEAD, -0.35, JAW, 0.8, ARMS, 1.7, WIDE, 1),
+                    beat(12, SINK, 0.3, KEEL, -15, HEAD, 0.35, JAW, 0.2, ARMS, 0.7, SWAY, -0.4, ELBOW, -0.4),
+                    beat(18, SINK, 0.06, KEEL, 4, HEAD, -0.05, JAW, 0.4, ARMS, 1.2, WIDE, 0.5),
+                    beat(23, SINK, 0.28, KEEL, 13, HEAD, 0.3, ARMS, 0.8, SWAY, 0.4, ELBOW, -0.3),
+                    beat(31, LEAN, 0.4, KEEL, 0, HEAD, -0.35, JAW, 1, ARMS, 2.6, ELBOW, -1.1, WIDE, 0.3, FEET, 0.5),
+                    beat(34, LEAN, 0.42, KEEL, 0, HEAD, -0.35, JAW, 1, ARMS, 2.7, ELBOW, -1.1, WIDE, 0.3, FEET, 0.5),
+                    beat(37, LEAN, -0.3, SINK, 0.28, REACH, 0.22, HEAD, 0.4, JAW, 0.3, ARMS, 0.6),
+                    beat(43, LEAN, -0.12, SINK, 0.12, REACH, 0.16, HEAD, 0.1, JAW, 0.6, ARMS, 0.75, KEEL, 3),
+                    beat(46, LEAN, -0.16, SINK, 0.17, REACH, 0.18, HEAD, 0.18, JAW, 0.5, ARMS, 0.7, KEEL, -3),
+                    beat(49, LEAN, -0.12, SINK, 0.12, REACH, 0.16, HEAD, 0.1, JAW, 0.6, ARMS, 0.75, KEEL, 3),
+                    beat(54, LEAN, -0.3, SINK, 0.36, REACH, 0.2, HEAD, 0.5, JAW, 0.3, ARMS, 0.7, SWAY, 0.9, WIDE, 0.5, KEEL, 26),
+                    beat(60, HOP, 0.18, KEEL, 100, HEAD, -0.2, JAW, 0.7, ARMS, 1.3, WIDE, 1.2, FEET, 0.8, KICK, 0.4),
+                    beat(66, KEEL, 184, HEAD, -0.1, JAW, 0.6, ARMS, 1.5, WIDE, 1.5, FEET, 1, KICK, 0.9),
+                    beat(70, HOP, 0.06, KEEL, 168, HEAD, 0.1, JAW, 0.5, ARMS, 1.2, WIDE, 0.7, FEET, 0.2, KICK, 0.2),
+                    beat(74, KEEL, 176, HEAD, 0, JAW, 0.6, ARMS, 1.6, WIDE, 1.2, FEET, 1, KICK, 0.9),
+                    beat(79, KEEL, 172, HEAD, 0.15, JAW, 0.4, ARMS, 1.2, WIDE, 0.6, ELBOW, 0.4, FEET, 0.2, KICK, 0.3, FOLD, 0.3),
+                    beat(84, KEEL, 175, HEAD, 0.05, JAW, 0.5, ARMS, 1.4, WIDE, 0.8, ELBOW, 0.2, FEET, 0.7, KICK, 0.7, FOLD, 0.2),
+                    beat(94, KEEL, 173, HEAD, 0.35, JAW, 0.2, ARMS, 1.1, WIDE, -0.1, ELBOW, 1, FOLD, 0.8),
+                    beat(98, KEEL, 173, HEAD, 0.3, JAW, 0.25, ARMS, 1.15, WIDE, 0, ELBOW, 0.9, FOLD, 0.68),
+                    beat(106, KEEL, 173, HEAD, 0.45, JAW, 0.15, ARMS, 1, WIDE, -0.25, ELBOW, 1.3, FOLD, 1)))));
 
     static {
         // It cuts at the air once more, the fire in it climbs out of its ribs, and with nothing left to hold it up it folds onto its face.
@@ -198,6 +208,23 @@ public final class DeathMotion {
                 beat(70, SINK, 0.42, HEAD, 0.35, JAW, 0.3, KEEL, 7),
                 beat(84, SINK, 0.42, HEAD, 0.6, JAW, 0.15, KEEL, 9),
                 beat(96, SINK, 0.44, HEAD, 0.7, JAW, 0.1, KEEL, 9))));
+        // It fills itself with all the air in the hall for one more bellow, and gets half of it out. The rest leaves it slowly as it sinks, and it goes flat.
+        OWN.put("bellow", new Death(110, 78, 94, clip(ALIVE,
+                beat(4, LEAN, 0.1, REACH, -0.12, HEAD, -0.3, JAW, 0.8),
+                beat(12, SINK, 0.2, KEEL, -8, HEAD, 0.45, JAW, 0.2),
+                beat(18, SINK, 0.08, KEEL, 5, HEAD, 0.15, JAW, 0.4),
+                beat(28, SINK, 0.24, LEAN, -0.12, HEAD, 0.6, JAW, 0.3, FLARE, 1),
+                beat(34, SINK, 0.26, LEAN, -0.14, HEAD, 0.62, JAW, 0.1, FLARE, 1),
+                beat(38, LEAN, 0.42, REACH, 0.12, HEAD, -0.55, JAW, 1.15, FEET, 0.8),
+                beat(42, LEAN, 0.44, REACH, 0.12, HEAD, -0.6, JAW, 1.1, TWIST, 0.08, FEET, 0.7),
+                beat(46, LEAN, 0.4, REACH, 0.1, HEAD, -0.5, JAW, 1.15, TWIST, -0.08, FEET, 0.6),
+                beat(52, SINK, 0.34, LEAN, -0.2, REACH, 0.1, HEAD, 0.55, JAW, 0.4),
+                beat(60, SINK, 0.24, LEAN, -0.04, HEAD, 0.2, JAW, 0.7, KEEL, -6),
+                beat(70, SINK, 0.4, LEAN, -0.1, HEAD, 0.5, JAW, 0.5, KEEL, 14),
+                beat(78, KEEL, 80, HEAD, 0.25, JAW, 0.6, FEET, 0.4),
+                beat(81, KEEL, 73, HEAD, 0.1, JAW, 0.5, FEET, 0.2),
+                beat(86, KEEL, 78, HEAD, 0.16, JAW, 0.7, FLARE, 0.4),
+                beat(100, KEEL, 79, HEAD, 0.24, JAW, 0.2))));
         // It calls, and what answers runs by without stopping. It goes down in front, then behind, and lies over.
         OWN.put("rime", new Death(112, 80, 98, clip(ALIVE,
                 beat(4, LEAN, 0.08, REACH, -0.1, HEAD, -0.2, JAW, 0.5),
@@ -251,6 +278,19 @@ public final class DeathMotion {
                 beat(88, SINK, 0.5, SPIN, -360, KEEL, 10, HEAD, -0.2, JAW, 0.2, CURL, 1),
                 beat(100, SINK, 0.5, SPIN, -360, KEEL, 24, HEAD, 0.5, YAW, 0.2, TWIST, 0.12, CURL, 1.1),
                 beat(106, SINK, 0.5, SPIN, -360, KEEL, 26, HEAD, 0.55, YAW, 0.25, TWIST, 0.15, CURL, 1.1))));
+        // It turns up to the light, blows its last breath at it, and rolls over; and it goes down through the water slowly, like something let go of.
+        OWN.put("elder", new Death(120, 84, 100, clip(ALIVE,
+                beat(5, LEAN, 0.12, REACH, -0.1, HEAD, -0.3, JAW, 0.9, TWIST, 0.2, CURL, 0.6),
+                beat(14, LEAN, -0.08, HEAD, 0.3, JAW, 0.2, TWIST, -0.3, CURL, -0.8, KEEL, -14),
+                beat(24, HEAD, 0.1, JAW, 0.4, TWIST, 0.28, CURL, 0.8, KEEL, 12),
+                beat(38, LEAN, 0.42, HOP, 0.5, HEAD, -0.4, JAW, 0.5, TAIL, -0.3, CURL, -0.3),
+                beat(46, LEAN, 0.46, HOP, 0.62, HEAD, -0.5, JAW, 1.1, TAIL, -0.35, CURL, 0.3),
+                beat(54, LEAN, 0.4, HOP, 0.58, HEAD, -0.4, JAW, 0.9, TAIL, -0.2, CURL, -0.2, KEEL, 14),
+                beat(68, LEAN, 0.06, HOP, 0.42, HEAD, 0.2, JAW, 0.4, TWIST, 0.15, TAIL, 0.3, CURL, 0.5, KEEL, 74),
+                beat(84, HOP, 0, KEEL, 152, HEAD, 0.1, JAW, 0.6, TWIST, 0.22, TAIL, 0.35, CURL, 0.8),
+                beat(89, HOP, 0.05, KEEL, 144, HEAD, 0, JAW, 0.45, TWIST, 0.18, TAIL, 0.2, CURL, 0.6),
+                beat(96, KEEL, 148, HEAD, 0.08, JAW, 0.4, TWIST, 0.2, TAIL, 0.1, CURL, 0.9),
+                beat(112, KEEL, 148, HEAD, 0.12, JAW, 0.3, TWIST, 0.24, TAIL, 0, CURL, 1.1))));
         // It strikes the beat it has always kept, slower and slower, and its last blow never lands. It cools where it stands, and tips.
         OWN.put("keeper", new Death(110, 80, 70, clip(ALIVE,
                 beat(4, LEAN, 0.1, REACH, -0.08, HEAD, -0.2, JAW, 0.5),
@@ -291,6 +331,9 @@ public final class DeathMotion {
     }
 
     /** @param body the sculpted body of an apex ({@link dev.primordia.core.look.ApexLook}), or null */
+    /** Whether an apex with this body has a way of its own to die. */
+    public static boolean own(String body) { return body != null && OWN.containsKey(body); }
+
     private static Death of(String body, boolean apex) { return apex ? OWN.getOrDefault(body == null ? "" : body, GREAT) : PLAIN; }
 
     /** How many ticks it takes to die. */

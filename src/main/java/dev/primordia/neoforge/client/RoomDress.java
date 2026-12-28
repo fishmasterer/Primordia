@@ -53,9 +53,9 @@ public final class RoomDress {
     private static final Direction[] FLAT = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     /** What is on one block, and the room each of its sides is seen from. */
-    private record On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms, Map<Direction, Lamps> lamps, @Nullable ShelfClient.Filled niche, List<TrophyClient.Seen> trophies) {
+    private record On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms, Map<Direction, Lamps> lamps, @Nullable ShelfClient.Filled niche, List<TrophyClient.Seen> trophies, boolean middled) {
         On(List<RoomTrim.Part> parts, Map<Direction, Zone> rooms, Map<Direction, Lamps> lamps) {
-            this(parts, rooms, lamps, null, List.of());
+            this(parts, rooms, lamps, null, List.of(), false);
         }
 
         /** How the lamps are set in the room on that side. */
@@ -91,6 +91,7 @@ public final class RoomDress {
                 if (side != null && side.getAxis() != Direction.Axis.Y) for (int i = 0; i < turns; i++) from = from.getCounterClockWise();
                 List<BakedQuad> out = new ArrayList<>();
                 for (BakedQuad q : m.getQuads(null, from, RandomSource.create(0), ModelData.EMPTY, null)) out.add(coloured(turned(q, turns), part.zone(), lamps));
+                if (part.centre()) out.replaceAll(q -> middled(q, part.small() ? (float) RoomTrim.SMALL : 1));
                 return List.copyOf(out);
             });
         }
@@ -143,7 +144,7 @@ public final class RoomDress {
             if (s.getBlock() instanceof Interiors.LampBlock && s.getValue(Interiors.STYLE) == Inside.PLAIN) all.addAll(RoomTrim.centre(v, x, y, z));
             lamps.put(Direction.UP, v.lamps(x, y, z));
             lamps.put(Direction.DOWN, v.lamps(x, y - Rooms.UP, z));
-            return new On(all, rooms, lamps);
+            return new On(all, rooms, lamps, null, List.of(), s.getBlock() instanceof Interiors.LampBlock && RoomTrim.middled(v, x, y, z));
         }
         boolean window = s.getBlock() instanceof Interiors.WindowBlock;
         int up = window ? s.getValue(Interiors.WindowBlock.PANE) / 3 + 1 : s.is(Interiors.WALL_LOW.get()) ? RoomTrim.LOW : s.is(Interiors.WALL.get()) ? RoomTrim.MID : RoomTrim.HIGH;
@@ -156,14 +157,14 @@ public final class RoomDress {
         List<TrophyClient.Seen> trophies = up != RoomTrim.MID ? List.of() : TrophyClient.at(pos).stream()
                 .filter(t -> !v.shows(x, y, z, t.hung().side()) && rooms.containsKey(RoomView.way(t.hung().side()))).toList();
         // They take the place of what was put up on that side.
-        if (!trophies.isEmpty()) return new On(parts.stream().filter(p -> !RoomTrim.KEPT.contains(p.model()) || trophies.stream().noneMatch(t -> t.hung().side() == p.side())).toList(), rooms, lamps, null, trophies);
+        if (!trophies.isEmpty()) return new On(parts.stream().filter(p -> !RoomTrim.KEPT.contains(p.model()) || trophies.stream().noneMatch(t -> t.hung().side() == p.side())).toList(), rooms, lamps, null, trophies, false);
         ShelfClient.Filled niche = up != RoomTrim.HIGH ? ShelfClient.at(pos) : null;
         if (niche == null || v.shows(x, y, z, niche.side()) || !rooms.containsKey(RoomView.way(niche.side()))) return new On(parts, rooms, lamps);
         // The niche takes the place of the panel, and of what was put up on it. The posts at the wall's ends stay.
         List<RoomTrim.Part> all = new ArrayList<>(parts.stream().filter(p -> p.side() != niche.side() || p.model().startsWith("post_")).toList());
         all.add(new RoomTrim.Part("niche", niche.side(), Zone.QUARTERS));
         for (int i = 0; i < niche.worlds().size(); i++) all.add(new RoomTrim.Part("niche_stand_" + i, niche.side(), Zone.QUARTERS));
-        return new On(all, rooms, lamps, niche, List.of());
+        return new On(all, rooms, lamps, niche, List.of(), false);
     }
 
     /** The lamp over a cell was set: everything round that cell is drawn up again in its light. */
@@ -198,8 +199,10 @@ public final class RoomDress {
             Direction of = side != null ? side : s.getBlock() instanceof Interiors.DeckBlock ? Direction.DOWN : s.getValue(Interiors.PanelBlock.FACING);
             Zone z = window ? null : on.rooms.get(of);
             boolean cut = side == null && on.niche != null && of == RoomView.way(on.niche.side()); // nothing stands out where the wall is open
+            boolean lamp = side == null && on.middled; // the lamp itself, under the ceiling
             if (!bare && !cut) for (BakedQuad q : own) {
-                out.add(z == null || z == Zone.NONE ? q : coloured(q, z, on.lamps(of)));
+                BakedQuad as = z == null || z == Zone.NONE ? q : coloured(q, z, on.lamps(of));
+                out.add(lamp ? middled(as, 1) : as);
             }
             for (RoomTrim.Part p : on.parts) if (type == null || type == (RoomTrim.LEAFY.contains(p.model()) ? RenderType.cutout() : RenderType.solid())) out.addAll(parts.of(p, on.lamps(s, p), side));
             if (solid && side == null && on.niche != null) out.addAll(globes(on.niche));
@@ -323,6 +326,18 @@ public final class RoomDress {
         Direction d = q.getDirection();
         if (d.getAxis() != Direction.Axis.Y) for (int i = 0; i < turns; i++) d = d.getClockWise();
         return new BakedQuad(v, q.getTintIndex(), d, q.getSprite(), q.isShade(), q.hasAmbientOcclusion());
+    }
+
+    /** A face of a lamp or of what hangs round it, where the middle of the room is, and so many times as large as it hangs from there. */
+    private static BakedQuad middled(BakedQuad q, float size) {
+        int[] v = q.getVertices().clone();
+        for (int c = 0; c < 4; c++) {
+            int at = c * STEP;
+            v[at] = Float.floatToRawIntBits((Float.intBitsToFloat(v[at]) - 0.5f) * size + 0.5f + (float) Lamps.OFF_X);
+            v[at + 1] = Float.floatToRawIntBits(Float.intBitsToFloat(v[at + 1]) * size);
+            v[at + 2] = Float.floatToRawIntBits((Float.intBitsToFloat(v[at + 2]) - 0.5f) * size + 0.5f + (float) Lamps.OFF_Z);
+        }
+        return new BakedQuad(v, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade(), q.hasAmbientOcclusion());
     }
 
     /** A face in the colours of a room: what shines in its light's, the rest washed with it. */

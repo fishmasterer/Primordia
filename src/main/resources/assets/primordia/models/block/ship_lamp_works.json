@@ -3,6 +3,7 @@
   "ambientocclusion": false,
   "textures": {
     "all": "primordia:block/ship_lamp_works",
+    "ceiling": "primordia:block/ship_ceiling_works",
     "particle": "primordia:block/ship_lamp_works"
   },
   "elements": [
@@ -19,8 +20,37 @@
       ],
       "faces": {
         "down": {
-          "texture": "#all",
+          "texture": "#ceiling",
           "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -0.5,
+        0
+      ],
+      "to": [
+        16,
+        0,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#all"
+        },
+        "north": {
+          "texture": "#all"
+        },
+        "south": {
+          "texture": "#all"
+        },
+        "east": {
+          "texture": "#all"
+        },
+        "west": {
+          "texture": "#all"
         }
       },
       "shade": false,

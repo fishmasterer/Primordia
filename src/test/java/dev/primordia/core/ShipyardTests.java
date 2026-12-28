@@ -2199,7 +2199,7 @@ public final class ShipyardTests {
     static void ladders() {
         Side[] flat = {Side.FRONT, Side.BACK, Side.LEFT, Side.RIGHT};
         Set<String> shut = new java.util.TreeSet<>();
-        Set<String> climbed = new HashSet<>();
+        Set<String> climbed = new HashSet<>(), holes = new java.util.TreeSet<>();
         for (String id : Modules.ids()) for (int turn = 0; turn < 4; turn++) for (int mask = 0; mask < 16; mask++) for (boolean over : new boolean[]{true, false}) {
             ShipLayout l = ShipLayout.empty(id).place(new Placed("cabin", 1, over ? 1 : 3, 2));
             Placed room = new Placed(id, 1, 2, 2, turn, false);
@@ -2210,6 +2210,8 @@ public final class ShipyardTests {
             for (int i = 0; i < 4; i++) if ((mask & 1 << i) != 0 && l.at(1 + flat[i].x, 2, 2 + flat[i].z).isEmpty()) l = l.place(new Placed("cabin", 1 + flat[i].x, 2, 2 + flat[i].z));
             Rooms.Shell r = Rooms.of(l);
             Set<Rooms.Spot> on = walkable(r);
+            for (Rooms.Spot s : r.all(Rooms.Piece.LIGHT)) for (int dx = -1; dx <= 0; dx++) for (int dz = 0; dz <= 1; dz++)
+                if (!r.at(s.x() + dx, s.y(), s.z() + dz).name().startsWith("DECK") && dx - dz != 0) holes.add(id + " " + r.at(s.x() + dx, s.y(), s.z() + dz));
             for (Rooms.Spot s : r.all(Rooms.Piece.LADDER)) {
                 Rooms.Spot up = new Rooms.Spot(s.x(), s.y() + 1, s.z());
                 if (Math.floorMod(s.y(), Rooms.UP) != 0 || r.at(up.x(), up.y(), up.z()) == Rooms.Piece.LADDER) continue;
@@ -2224,6 +2226,7 @@ public final class ShipyardTests {
                 if (!clear || !off || !on.contains(up)) shut.add(id + (over ? " over" : " under") + " a ladder: clear " + clear + ", off " + off + ", reached " + on.contains(up) + " at " + up + " of " + room + " mask " + mask);
             }
         }
+        check("only by the Curlews' stairs is a lamp not over the middle: " + holes, holes.stream().allMatch(x -> x.startsWith("curlew_bridge_")));
         for (var k : dev.primordia.core.voyage.ship.RoomKind.values()) check(k + " is climbed to and from", climbed.contains(k.id()) || climbed.stream().anyMatch(c -> Modules.get(c).orElseThrow().room() == k));
         check("nothing stands on top of a ladder: " + shut, shut.isEmpty());
         // A Greenhouse over a ladder still has its three beds.
@@ -2465,10 +2468,22 @@ public final class ShipyardTests {
             int floor = s.y() - Rooms.UP;
             Zone zone = v.zone(s.x(), floor, s.z());
             boolean first = v.zone(s.x() - Rooms.ACROSS, floor, s.z()) != zone && v.zone(s.x(), floor, s.z() - Rooms.ACROSS) != zone, free = true;
-            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) free &= shell.at(s.x() + dx, s.y() - 1, s.z() + dz) == Rooms.Piece.FREE;
+            // The lamp is drawn as far from one wall as from the other, whatever the room.
+            double mx = s.x() + 0.5 + dev.primordia.core.voyage.ship.Lamps.OFF_X, mz = s.z() + 0.5 + dev.primordia.core.voyage.ship.Lamps.OFF_Z;
+            double wx = Math.floorDiv(s.x(), Rooms.ACROSS) * Rooms.ACROSS, wz = Math.floorDiv(s.z(), Rooms.ACROSS) * Rooms.ACROSS;
+            check(h + "'s lamp is over the middle", mx - (wx + 1) == wx + Rooms.ACROSS - mx && mz - (wz + 1) == wz + Rooms.ACROSS - mz);
+            boolean tight = false, walled = false;
+            for (int x = 1; x < Rooms.ACROSS; x++) for (int z = 1; z < Rooms.ACROSS; z++) {
+                Rooms.Piece under = shell.at((int) wx + x, s.y() - 1, (int) wz + z);
+                boolean middle = Math.abs(wx + x + 0.5 - mx) < 1 && Math.abs(wz + z + 0.5 - mz) < 1;
+                check("its four blocks are part of it", middle == dev.primordia.core.voyage.ship.Lamps.lit((int) wx + x, (int) wz + z));
+                walled |= v.at((int) wx + x, s.y() - 1, (int) wz + z) == RoomTrim.What.WALL;
+                if (middle) free &= under == Rooms.Piece.FREE;
+                else tight |= under != Rooms.Piece.FREE;
+            }
             List<RoomTrim.Part> on = RoomTrim.centre(v, s.x(), s.y(), s.z());
-            check(h + "'s " + zone + " at " + s + " has its centrepiece if it should: " + on, on.equals(RoomTrim.CENTRES.contains(zone) && first && free
-                    ? List.of(new RoomTrim.Part("centre_" + zone.id, Side.BACK, zone)) : List.of()));
+            check(h + "'s " + zone + " at " + s + " has its centrepiece if it should: " + on, on.equals(RoomTrim.CENTRES.contains(zone) && first && free && !walled
+                    ? List.of(new RoomTrim.Part("centre_" + zone.id, Side.BACK, zone, tight)) : List.of()));
             for (RoomTrim.Part p : on) {
                 check("there is such a part: " + p.model(), RoomTrim.models().contains(p.model()));
                 seen.add(p.zone());

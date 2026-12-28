@@ -456,10 +456,11 @@ def make(r):
         side("ship_deck_edge_" + n, {f: "#all" for f in ("north", "south", "east", "west")}, {"all": of("ship_ceiling", n)})
         for k in DECKS: side(f"{k}_top_{n}", {"up": "#all"}, {"all": of(k, n)})
         if n != "plain": side("ship_deck_odd_" + n, {"up": "#all"}, {"all": of("ship_deck_odd", n)})
-        lit = whole({"down": "#all"}); lit[0]["shade"] = False
-        lit[0]["neoforge_data"] = {"block_light": 13, "sky_light": 13}
+        # Under the ceiling: the game draws it over the middle of the room, half a block off its own (RoomDress).
+        lit = whole({"down": "#ceiling"}) + [{"from": [0, -0.5, 0], "to": [16, 0, 16], "faces": {f: {"texture": "#all"} for f in ("down", "north", "south", "east", "west")},
+                                              "shade": False, "neoforge_data": {"block_light": 13, "sky_light": 13}}]
         if n == "plain": continue  # make_ship_trim.py hangs a framed one
-        r.write("models/block", "ship_lamp_" + n, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"all": of("ship_lamp", n), "particle": of("ship_lamp", n)}, "elements": lit})
+        r.write("models/block", "ship_lamp_" + n, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"all": of("ship_lamp", n), "ceiling": of("ship_ceiling", n), "particle": of("ship_lamp", n)}, "elements": lit})
     for k in DECKS + ("ship_lamp",):
         parts, top = [], "ship_deck" if k == "ship_lamp" else k
         for n in SIX:

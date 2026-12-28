@@ -230,6 +230,8 @@ public final class BigCityTests {
                     && (i == 0 || wide.get(i).from() == wide.get(i - 1).to());
         }
         check("a wide one has the same bands, further out and with no gap", same && Rings.WIDE.at(399).isEmpty() && Rings.WIDE.at(1449).isPresent() && Rings.WIDE.edge() == 1450);
+        check("the far cities stand past the last band of either", java.util.Arrays.stream(Rings.values()).allMatch(r -> r.far().from() == r.edge() && r.far().has(r.edge()) && r.at(r.edge()).isEmpty() && !r.far().has(r.far().to()))
+                && Rings.WIDE.far().to() == 2050 && Rings.WIDE.far().share() == RivalCityRules.FAR_CITIES);
         check("a rule's distance is a quarter further there", Rings.WIDE.wide(1500) == 1875 && Rings.WIDE.usual(1875) == 1500);
         RivalCity a = city(0, CityGround.SQUARE), b = city(256, CityGround.SQUARE);
         check("two square cities are as far apart as ever", Rings.USUAL.neighbours(a, b) == 256 && a.wider() == 0 && a.within(96, 0, 96) && !a.within(70, 70, 96));
