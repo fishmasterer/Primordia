@@ -17,6 +17,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
     public static final ModConfigSpec.IntValue FIELD_PLACES;
     public static final ModConfigSpec.IntValue ARENAS;
+    public static final ModConfigSpec.IntValue COLOSSEUMS;
     public static final ModConfigSpec.DoubleValue WILD_DENSITY;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
@@ -120,6 +121,8 @@ public final class PrimordiaConfig {
                 .defineInRange("battlefieldTroops", dev.primordia.core.field.FieldPlaces.USUAL, dev.primordia.core.field.FieldPlaces.LEAST, dev.primordia.core.field.FieldPlaces.MOST);
         ARENAS = b.comment("Most challenges of apexes at once on this server, each in an arena of its own. Others wait their turn.")
                 .defineInRange("apexArenas", dev.primordia.core.crown.ArenaRules.USUAL, 1, dev.primordia.core.crown.ArenaRules.MOST);
+        COLOSSEUMS = b.comment("Most fights in colosseums at once on this server, each in one of its own. Others wait their turn.")
+                .defineInRange("colosseumFights", dev.primordia.core.contest.ColosseumRules.USUAL_FIGHTS, 1, dev.primordia.core.contest.ColosseumRules.MOST_FIGHTS);
         WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
                 "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
         WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")

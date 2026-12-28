@@ -761,7 +761,7 @@ public final class CityTalk {
         if (dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, e, action)) return;
         if (WellspringDeals.act(p, e, action)) return;
         if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
-        if (CityFolk.act(p, e, action)) return;
+        if (CityFolk.act(p, e, action) || HallLords.act(p, e, action) || HallCourt.act(p, e, action) || LordCells.act(p, e, action)) return;
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         String role = e.getPersistentData().getString(RivalCityWorld.TAG_ROLE);
         boolean chief = RivalCityWorld.CHIEF.equals(role);
@@ -775,6 +775,7 @@ public final class CityTalk {
             return;
         }
         if (action.startsWith("voice:")) {
+            if (CityVoices.askHero(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action)) return;
             keeper(p, c, e, CityVoices.act(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action).orElse(null));
             return;
         }

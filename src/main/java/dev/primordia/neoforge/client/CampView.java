@@ -318,8 +318,8 @@ public final class CampView {
         public boolean stands(double[] at) {
             var level = Minecraft.getInstance().level;
             BlockPos p = BlockPos.containing(at[0], at[1] + 0.6, at[2]);
-            return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
-                    && !level.getFluidState(p).is(FluidTags.WATER) && !level.getFluidState(p.below()).is(FluidTags.WATER);
+            return floored(new Vec3(at[0], at[1], at[2])) && level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                    && (Minecraft.getInstance().player.isUnderWater() || !level.getFluidState(p).is(FluidTags.WATER) && !level.getFluidState(p.below()).is(FluidTags.WATER));
         }
 
         @Override
@@ -377,14 +377,26 @@ public final class CampView {
     /** How far down the ground is looked for under somebody in the air. */
     private static final int DROP = 96;
 
-    /** The ground the player is over: right under their feet, or further down for somebody who flies. Their own place where there is none. */
-    static BlockPos ground() {
+    /** The ground the player is over: right under their feet, or further down for somebody who flies, falls or swims. Their own place where there is none. */
+    static BlockPos ground() { return BlockPos.containing(under().add(0, 0.2, 0)); }
+
+    /** The same, to the point. */
+    static Vec3 under() {
         Minecraft mc = Minecraft.getInstance();
-        BlockPos at = mc.player.blockPosition();
-        if (mc.player.onGround() || !mc.level.getFluidState(at).isEmpty()) return at;
-        Vec3 from = mc.player.position().add(0, 0.5, 0);
-        BlockHitResult hit = mc.level.clip(new ClipContext(from, from.subtract(0, DROP, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mc.player));
-        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? at : BlockPos.containing(hit.getLocation().add(0, 0.1, 0));
+        Vec3 at = mc.player.position();
+        // Whoever swims at the surface is at the water's surface, and whoever dives is over the sea floor.
+        Vec3 down = mc.player.onGround() ? at : drop(new double[]{at.x, mc.player.isUnderWater() ? at.y : mc.player.getEyeY() - 0.5, at.z});
+        return down == null ? at : down;
+    }
+
+    /** The first floor under a spot, however far down, or null where there is none: the water's surface from over it, and the sea floor from in it. */
+    @Nullable
+    static Vec3 drop(double[] at) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 from = new Vec3(at[0], at[1] + 0.5, at[2]);
+        BlockHitResult hit = mc.level.clip(new ClipContext(from, from.subtract(0, DROP, 0), ClipContext.Block.COLLIDER,
+                mc.level.getFluidState(BlockPos.containing(from)).isEmpty() ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? null : hit.getLocation();
     }
 
     /** How much of the way to full light the darkest picture is lifted. */
@@ -418,18 +430,22 @@ public final class CampView {
     static Vec3 free(double[] at, double[] dir) {
         for (double[] by : ASIDE) {
             Vec3 to = floor(new double[]{at[0] + dir[1] * by[0] - dir[0] * by[1], at[1], at[2] - dir[0] * by[0] - dir[1] * by[1]});
-            if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
+            if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && held(to) && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
         }
         // On a slope the ground can be further up or down than that.
         for (int by : new int[]{2, -3, 4, -6}) for (double[] aside : ASIDE) {
             Vec3 to = floor(new double[]{at[0] + dir[1] * aside[0] - dir[0] * aside[1], at[1] + by, at[2] - dir[0] * aside[0] - dir[1] * aside[1]});
             if (floored(to) && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
         }
-        return floor(at);
+        Vec3 to = floor(at), down = held(to) ? to : drop(at); // beside a roof or a cliff there is nothing near that height
+        return down == null ? to : down;
     }
 
     /** Whether there is ground right under a spot. */
     private static boolean floored(Vec3 at) { return !open(at.subtract(0, 0.1, 0)); }
+
+    /** Whether there is ground or the water's surface right under a spot. */
+    private static boolean held(Vec3 at) { return floored(at) || !Minecraft.getInstance().level.getFluidState(BlockPos.containing(at.subtract(0, 0.1, 0))).isEmpty(); }
 
     private static boolean open(Vec3 at) {
         Minecraft mc = Minecraft.getInstance();

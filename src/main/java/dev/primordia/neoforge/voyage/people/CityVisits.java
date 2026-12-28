@@ -732,7 +732,7 @@ public final class CityVisits {
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
             CreatureEntity m = Primordia.CREATURE.get().create(level);
             if (m == null) continue;
-            m.moveTo(x + 0.5, dev.primordia.neoforge.tribe.Rivals.standY(level, x, z, c.y() + 1), z + 0.5, level.getRandom().nextFloat() * 360f, 0);
+            m.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(dev.primordia.neoforge.tribe.Rivals.stand(level, x, z, c.y() + 1)), level.getRandom().nextFloat() * 360f, 0);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.EVENT, null);
             m.setGenome(dev.primordia.neoforge.progress.WildSpawns.designForNative(level.recipe(), hunter.get()));
             m.setPersistenceRequired();

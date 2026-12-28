@@ -1883,6 +1883,14 @@ public final class Sieges {
 
     // ---- telling ---------------------------------------------------------------------------------------------------------
 
+    /** Whether a player is where an assault on a city goes on now: in its camp or by the city. */
+    public static boolean assaults(ServerPlayer p) {
+        for (Siege s : Data.get(p.server).sieges.values())
+            if (s.fighting() && s.dim.equals(p.level().dimension().location().toString()) && (SiegeCamp.inCamp(s, p)
+                    || RivalCityData.get(p.server).get(s.city).filter(c -> Math.hypot(c.x() - p.getX(), c.z() - p.getZ()) <= c.reach() + dev.primordia.core.civ.war.SiegeTuning.now().campRange()).isPresent())) return true;
+        return false;
+    }
+
     public static Optional<Siege> on(MinecraftServer server, UUID city) {
         return Data.get(server).on(city);
     }

@@ -169,7 +169,7 @@ public final class TroopScreen extends WordsScreen {
         double aspect = (double) width / Math.max(1, height), size = TroopYardScreen.tall(c), low = 1 - 2 * (wordsY() - 14) / h, top = 1 - 2 * (titleY() + 36) / h;
         String now = Math.round(size * 20) + " " + width + " " + height + " " + Math.round(wordsY());
         if (look == null || !lookFor.equals(now)) {
-            Vec3 me = look == null ? minecraft.player.position() : look.feet();
+            Vec3 me = look == null ? CampView.under() : look.feet();
             look = TalkLook.alone(me, dir -> TroopPage.shot(TalkLook.at(me), dir, size, aspect, low, top));
             lookFor = now;
         }

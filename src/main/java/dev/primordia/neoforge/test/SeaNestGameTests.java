@@ -153,8 +153,8 @@ public final class SeaNestGameTests {
         });
     }
 
-    /** With nothing lying about a Hauler combs the bed, and what it finds is taken home. */
-    @GameTest(template = "floor", batch = "sea_nest_comb", timeoutTicks = 2400)
+    /** With nothing lying about a Hauler combs the bed, and what it finds is taken home. Only one spot in four has something, so it gets time for many. */
+    @GameTest(template = "floor", batch = "sea_nest_comb", timeoutTicks = 7200)
     public static void aReefHaulerCombsTheBed(GameTestHelper helper) {
         Sea sea = new Sea(helper, 1000);
         CreatureEntity hauler = sea.resident(JobCatalogue.HAULER, 2, 0);

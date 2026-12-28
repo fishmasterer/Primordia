@@ -659,7 +659,7 @@ public final class LordMeetings {
             Party own = Meetings.ready(p).orElse(null);
             Town t = own == null ? null : RivalCities.townOf(server, p.getUUID()).orElse(null);
             if (t == null) continue;
-            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
+            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above()) && !dev.primordia.neoforge.civ.war.Sieges.assaults(p); // nobody breaks into an assault
             out.add(new Army(p.getUUID(), own.id(), t, p.level().dimension().location().toString(), p.getX(), p.getZ(), Meetings.ours(p, own),
                     dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open));
         }
@@ -856,7 +856,8 @@ public final class LordMeetings {
                 }
                 Component who = Roamers.who(server, r);
                 Leaders.Fate fate = Roamers.beaten(server, r.id(), e.getValue(), Component.literal(t == null ? "" : t.name()));
-                if (p != null) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
+                if (fate == Leaders.Fate.DOWN && t != null) dev.primordia.neoforge.civ.war.LordCaptives.take(server, r.city(), t); // one who went down and lives is the town's captive
+                if (p != null && !(fate == Leaders.Fate.DOWN && t != null)) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
             }
         }
     }

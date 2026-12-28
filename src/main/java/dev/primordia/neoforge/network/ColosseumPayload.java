@@ -27,8 +27,9 @@ import java.util.UUID;
  * @param heroes   which of the fighters are the player's heroes, by their number
  * @param bodies   the fighters' bodies, by species
  * @param places   other cities that hold one, a line for each
+ * @param watch    whether somebody else fights here now, for the player to watch
  */
-public record ColosseumPayload(UUID city, String name, Optional<Championship> contest, Standing standing, List<Integer> heroes, Map<UUID, Genome> bodies, List<String> places) implements CustomPacketPayload {
+public record ColosseumPayload(UUID city, String name, Optional<Championship> contest, Standing standing, List<Integer> heroes, Map<UUID, Genome> bodies, List<String> places, boolean watch) implements CustomPacketPayload {
     /**
      * @param round    the round that is next, from 0
      * @param in       who is still in, by number
@@ -64,7 +65,8 @@ public record ColosseumPayload(UUID city, String name, Optional<Championship> co
         NUMBERS.encode(b, m.heroes);
         BODIES.encode(b, new HashMap<>(m.bodies));
         LINES.encode(b, m.places);
-    }, b -> new ColosseumPayload(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), CONTEST.decode(b), Standing.STREAM_CODEC.decode(b), NUMBERS.decode(b), BODIES.decode(b), LINES.decode(b)));
+        ByteBufCodecs.BOOL.encode(b, m.watch);
+    }, b -> new ColosseumPayload(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), CONTEST.decode(b), Standing.STREAM_CODEC.decode(b), NUMBERS.decode(b), BODIES.decode(b), LINES.decode(b), ByteBufCodecs.BOOL.decode(b)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

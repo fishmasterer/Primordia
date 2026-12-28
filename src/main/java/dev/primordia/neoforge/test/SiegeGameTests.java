@@ -1250,6 +1250,16 @@ public final class SiegeGameTests {
             party(f, 16);
             for (int i = 0; i < 3; i++) f.night();
             helper.assertTrue(Sieges.forTestsSentIn(f.city), "Nothing is on its way, so nobody waits");
+            // The 0.43.0 playtest: with a way in open, a leader who flew up or went to the banner for a moment lost them all for the rest of the assault.
+            Vec3 here = f.p.position();
+            int out = Sieges.forTestsStormers(f.city).size();
+            for (Vec3 off : List.of(new Vec3(0, 60, 0), new Vec3(0, 0, -200))) {
+                f.p.setPos(here.add(off));
+                for (int i = 0; i < 3; i++) f.night();
+                f.p.setPos(here);
+                f.night();
+                helper.assertTrue(!Sieges.forTestsBeaten(f.city) && Sieges.forTestsStormers(f.city).size() >= out, "They stay when their leader is away: " + off);
+            }
             CreatureEntity one = Sieges.forTestsStormers(f.city).getFirst();
             one.setTarget(null);
             one.moveTo(Vec3.atBottomCenterOf(foot));
@@ -1269,7 +1279,18 @@ public final class SiegeGameTests {
                 int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
                 helper.assertTrue(Sieges.forTestsBeaten(f.city) && left > 0, "They run before the last has fallen: " + left);
                 for (int i = 0; i < 14; i++) f.night();
-                helper.assertTrue(Sieges.forTestsStormers(f.city).isEmpty() && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == left, "And are a party again, out of this assault");
+                helper.assertTrue(Sieges.forTestsStormers(f.city).isEmpty() && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == left, "And are a party again");
+                f.night();
+                helper.assertTrue(Sieges.forTestsBeaten(f.city) && Sieges.forTestsStormers(f.city).isEmpty(), "Out of it while nobody fetches them");
+                BlockPos was = f.p.blockPosition();
+                at(f, f.banner.offset(2, 0, 2));
+                Armies.forTestsPut(f.server, Armies.of(f.p).orElseThrow().at(f.p.getX(), f.p.getZ()));
+                f.night();
+                helper.assertTrue(!Sieges.forTestsBeaten(f.city), "Their leader fetches them at the War Banner");
+                at(f, was);
+                f.night();
+                f.night();
+                helper.assertTrue(!Sieges.forTestsStormers(f.city).isEmpty() && !Sieges.forTestsBeaten(f.city), "and leads them in again");
                 f.timeUp();
                 dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
                 f.done();

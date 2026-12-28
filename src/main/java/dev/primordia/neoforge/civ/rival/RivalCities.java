@@ -503,6 +503,7 @@ public final class RivalCities {
         Castles.dawn(server, today, jobs);
         Markets.dawn(server, jobs);
         dev.primordia.neoforge.tribe.Villages.dawn(server, jobs);
+        for (RivalCity c : data.all()) jobs.add(() -> Troubles.dawn(server, c.id())); // after everything that may cause or end one
         for (Town t : TownSavedData.get(server).all()) jobs.add(() -> TownSavedData.get(server).get(t.id()).ifPresent(now -> townDawn(server, now)));
         jobs.add(() -> Fiefs.tidy(server));
         jobs.add(() -> FreeCities.newDay(server));

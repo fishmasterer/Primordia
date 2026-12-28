@@ -21,12 +21,13 @@ import java.util.Set;
 public final class CrownTests {
     private static int passed, failed;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         tally();
         kinds();
         arenas();
         crests();
         bodies();
+        steps();
         check(Step.HOME.allies(4) == 1 && Step.HARD.allies(4) == 2 && Step.HARD.allies(1) == 1 && Step.DEEP.allies(4) == 4 && Step.FAR.allies(0) == 1, "More friends for a harder land");
         System.out.println("Crown tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -60,6 +61,30 @@ public final class CrownTests {
         check(ArenaRules.things(8, 0, 100) == 8 && ArenaRules.things(8, 25, 100) == 5 && ArenaRules.things(8, 30, 100) == 0, "the arena's things stop at their share");
         check(ArenaRules.health(1) == 1 && ArenaRules.health(2) == 1.55 && ArenaRules.health(9) == ArenaRules.health(4), "an apex has more health for more of them");
         check(ArenaRules.shared(13, 100, 2) && !ArenaRules.shared(12, 100, 2) && !ArenaRules.shared(0, 0, 1), "a real part is a quarter of an even share");
+    }
+
+    /** A harder land's apex is harder for the body the arenas are set for, one with no gear and three companions. */
+    private static void steps() throws java.io.IOException {
+        double[] heavy = {.33, .4, .5, .6}, before = new double[2];
+        var pack = new dev.primordia.core.companion.PackPlaces.Place[] {dev.primordia.core.companion.PackPlaces.Place.FRONT, dev.primordia.core.companion.PackPlaces.Place.FLANK,
+                dev.primordia.core.companion.PackPlaces.Place.FLANK};
+        for (Step s : Step.values()) {
+            double takes = dev.primordia.core.progress.StageGoals.afterArmour(1.5 * s.attack, FightModel.BARE_DEFENCE, 0) / FightModel.BARE_HEALTH;
+            check(Math.abs(takes - heavy[s.ordinal()]) < 0.03, s + ": a heavy blow takes " + takes);
+            double sum = 0;
+            int n = 0;
+            for (Land l : Land.values()) if (l.step == s) {
+                var b = FightModel.apex(l.name().toLowerCase(java.util.Locale.ROOT)).in(s);
+                var r = FightModel.fight(b, java.util.List.of(FightModel.bare(pack)));
+                double alone = FightModel.fight(b, java.util.List.of(FightModel.bare())).seconds();
+                check(r.seconds() > 55 && r.seconds() < 200 && alone < 330, l + " takes " + r.seconds() + " s with a pack and " + alone + " alone");
+                check(r.stamina() > 25 && r.open() > .25, l + ": there is stamina to answer it, and openings: " + r.stamina() + ", " + r.open());
+                sum += r.seconds();
+                n++;
+            }
+            check(sum / n > before[0], s + " takes longer than the step before: " + sum / n);
+            before[0] = sum / n;
+        }
     }
 
     /** What a friend from a later stage gave is worth no more than a creature's own in an arena. */

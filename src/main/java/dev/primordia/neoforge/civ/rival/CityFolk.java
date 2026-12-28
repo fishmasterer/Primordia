@@ -213,7 +213,7 @@ public final class CityFolk {
     /** A button on one of their screens, checked again here. Whether it was one of theirs. */
     static boolean act(ServerPlayer p, Entity e, String action) {
         Optional<Person> found = person(p.server, e);
-        if (!action.startsWith("folk:") && (!action.startsWith("voice:") || found.isEmpty())) return false;
+        if (!action.startsWith("folk:") && !(WarTalk.is(action) && found.filter(x -> x.folk() == Folk.JAILER).isPresent()) && (!action.startsWith("voice:") || found.isEmpty())) return false;
         if (found.isEmpty() || RivalCityWorld.shut(p, found.get().city().id())) return true;
         Person x = found.get();
         RivalCity c = x.city();
@@ -233,6 +233,11 @@ public final class CityFolk {
         Optional<Town> town = town(p);
         if (town.isPresent()) {
             Town t = town.get();
+            Optional<Component> settled = x.folk() == Folk.JAILER ? CityJailDesk.lord(p, c, t, action) : Optional.empty();
+            if (settled.isPresent()) {
+                first(p, e, x, settled.get());
+                return true;
+            }
             switch (action) {
                 case MARKET -> {
                     if (x.folk().trades() && MarketDesk.closed(p, c, t).isEmpty()) {
@@ -287,7 +292,10 @@ public final class CityFolk {
                     }
                 }
                 case JOIN -> CityCrowd.join(p, c, t, e);
-                case CityVoices.GIVE, CityVoices.TAKE -> {
+                case Troubles.HERO -> {
+                    if (CityVoices.askHero(p, c, t, x.voice(), action)) return true;
+                }
+                case CityVoices.GIVE, CityVoices.TAKE, Troubles.GIVE -> {
                     Optional<Component> said = CityVoices.act(p, c, t, x.voice(), action);
                     if (said.isPresent()) {
                         first(p, e, x, said.get());
@@ -325,6 +333,8 @@ public final class CityFolk {
         List<Component> out = new ArrayList<>();
         out.add(way(p, Notify.text("civ.folk_talk.place.governor"), c.x() + RivalCityLayout.CHIEF_HALL[0], c.z() + RivalCityLayout.CHIEF_HALL[1]));
         out.add(way(p, Notify.text("civ.folk_talk.place.market"), c.x() + RivalCityLayout.KEEPER[0], c.z() + RivalCityLayout.KEEPER[1]));
+        for (java.util.UUID of : HallLords.in(p.server, c))
+            out.add(way(p, dev.primordia.neoforge.civ.war.Roamers.leader(p.server, of), HallCourt.door(p.server, c).getX(), HallCourt.door(p.server, c).getZ()));
         List<Map.Entry<String, CityWards.Job>> all = places(p.server, c);
         Map<Integer, Voice.Role> seats = seats(all);
         seats.forEach((i, r) -> {

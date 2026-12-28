@@ -82,20 +82,20 @@ Weapons for your arms, made of four pieces and put on in the creature editor.
 
 ### A championship in the colosseum
 
-Cities have a colosseum outside a gate. Fight four rounds there for a weapon that is on show, or practise for money.
+A colosseum's keeper takes you to a far larger one, made for the city's land. Fight four rounds there for a weapon that is on show, or practise for money.
 
 **Set it up:** You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.
 
 - [ ] Use the keeper, bet on yourself with + and press Enter.
-  - **Should happen:** The prize, the sides and your hero in gold are shown first. Then you stand on the sand, before a crowd.
+  - **Should happen:** The prize, the sides and your hero in gold are shown first. A moment later you are there, on the sand before a crowd.
 - [ ] Win the round, with God mode if you like.
   - **Should happen:** Beaten fighters yield and are gone. The sides of the next round are shown.
 - [ ] Win the other three.
-  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid.
+  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid. Soon after you are back by the keeper.
 - [ ] Use the keeper again and press Practise.
   - **Should happen:** Six come at a time and fight one another too.
-- [ ] Walk out of the gate.
-  - **Should happen:** The practice ends. A message says how many you beat.
+- [ ] Hold Backspace to leave.
+  - **Should happen:** The practice ends, and you are back where you stood. A message says how many you beat.
 
 ### A city whose roads aren't safe
 
@@ -782,9 +782,9 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 - [ ] Come closer to the city on the Atlas and point at the line under its name.
   - **Should happen:** One line is for what its tribes bring.
 - [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
-  - **Should happen:** They fight back. A red bar at the top says to beat them first.
+  - **Should happen:** They fight back, and your party helps if it is near. A red bar says to beat them first.
 - [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
-  - **Should happen:** Two kinds of crates lie there, the camp smokes, and its tribes bring less.
+  - **Should happen:** The bar counts down and your troops loot. Two kinds of crates lie there, the camp smokes, and its tribes bring less.
 
 ### Raids at dawn
 
@@ -1404,6 +1404,36 @@ Every town and city has a jail, where its jailer buys your captives and sells yo
 - [ ] Look round the cells.
   - **Should happen:** Nothing floats or blocks the way.
 
+### A lord's great hall
+
+A big city's keep and every castle has a great hall, where its lord sits with family, guests and guards who can be talked to.
+
+**Set it up:** You at the bell of a big city that likes your town. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way, then go up to the keep.
+  - **Should happen:** The lord is in the list, unless they are out on the road. The keep has four towers, and two guards stand at the hall's open door.
+- [ ] Go into the hall and look round.
+  - **Should happen:** A long clear floor, tables under a gallery on both sides, and a high seat at the far end. Nothing floats or blocks the way.
+- [ ] Talk to the lord, then press Where are the other lords?
+  - **Should happen:** Each lord of the same ruler, and where they are. A city on its own has no such button.
+- [ ] Talk to the family, a guest and a guard.
+  - **Should happen:** Each answers, and says whether the lord is in.
+- [ ] Go up a stair to the gallery.
+  - **Should happen:** The stairs are behind the front wall. You can walk along both sides.
+
+### Getting into a lord's hall
+
+The guards of a great hall let in those they know, take a bribe from others, and keep enemies out.
+
+**Set it up:** You before the great hall of a big city that thinks little of your town, with money in your purse. The city takes a while to build the first time.
+
+- [ ] Walk in through the open door.
+  - **Should happen:** You are back on the doorstep, and told to talk to a guard.
+- [ ] Talk to a guard and pay.
+  - **Should happen:** The money leaves your purse.
+- [ ] Walk in again.
+  - **Should happen:** Nobody stops you.
+
 ### Cities below
 
 One city in the caves and one on the sea floor, for you to visit and trade with.
@@ -1444,14 +1474,31 @@ Rival cities stand in groups of two or three under one ruler.
 
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
-- [ ] Use the ruler, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
+- [ ] Use the governor, by the bell.
+  - **Should happen:** It is called Governor of the city: the ruler sits in the great hall. Bargain can ask it for a war.
 - [ ] Press Its other city, then use the governor there.
   - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and come closer to both cities.
   - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
+
+### People who need help
+
+A city's captain, priest and market keeper ask for help with what is really wrong there.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Cause trouble, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security is 8 lower: its guards count for 4 less, and a line for too little food at its market takes 4.
+- [ ] Go to the market keeper.
+  - **Should happen:** They say the shelves are empty and ask for 32 Wheat. Below it says what it costs the city.
+- [ ] Give yourself 32 Wheat and press Hand over.
+  - **Should happen:** The town's fund is paid, a line in chat says they are grateful, and the wheat is on the market's shelves.
+- [ ] Find the captain, press Send a hero and pick one.
+  - **Should happen:** Each hero shows the days they need and how sure they are. The one you send is gone and their page says they help the city.
+- [ ] Talk to people in the street.
+  - **Should happen:** One of them says who filled the market.
 
 ### The war map
 

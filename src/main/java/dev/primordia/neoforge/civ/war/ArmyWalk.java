@@ -45,6 +45,8 @@ final class ArmyWalk {
     private WayPlan plan;
     /** Looks before it plans again, after it found no way. */
     private int unplanned;
+    /** Whether even a short way is planned round what stands in it: Minecraft's own path finding gives up at a wide wall. */
+    boolean round;
     private static final int AGAIN = 20;
 
     /** How far from its leader a player's own looks for a street, how much nearer to them it has to be, and how often it looks whether it is on a roof. */
@@ -113,13 +115,13 @@ final class ArmyWalk {
             late = left(creature, bearer) ? late + 1 : 0;
             if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
             // Its bearer is down in the street again, and it isn't.
-            if (led && creature.getY() - bearer.getY() > PartyRules.CLOSE - 1 && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+            if (creature.getY() - bearer.getY() > PartyRules.CLOSE - 1 && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
                 Armies.set(l, creature, bearer.blockPosition().below());
                 headway.reset();
                 return true;
             }
-        } else if (led && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
-            Vec3 by = to == null ? creature.position() : to;
+        } else if (++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+            Vec3 by = to == null || !led ? creature.position() : to;
             BlockPos down = Grounds.street(l, by.x, by.z, STREET, creature.blockPosition().getY()).or(() -> Grounds.street(l, creature.getX(), creature.getZ(), STREET, creature.blockPosition().getY())).orElse(null);
             if (down != null) {
                 move(l, down);
@@ -138,7 +140,7 @@ final class ArmyWalk {
         // A long way is walked a stretch at a time, the next one planned before this one ends, and never down into a hole on the way.
         double stretch = Math.min(1, STRETCH / far);
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-        plan(l, to, stretch < 1);
+        plan(l, to, stretch < 1 || round);
         if (plan != null) {
             Footing.Spot next = plan.next(Grounds.of(l), creature.getX(), creature.getZ());
             x = next.x() + 0.5;
@@ -203,12 +205,12 @@ final class ArmyWalk {
         Footing.Ground g = Grounds.of(l);
         if (far - 1 > HELP) {
             Footing.Spot s = Footing.along(g, x, z, to.x, to.z, HELP, Math.min(far - 1, HELP_MOST)).or(() -> Grounds.hole(l, x, z) ? Footing.near(g, x, z, OUT) : java.util.Optional.empty()).orElse(null);
-            if (s != null) return Grounds.top(l, s);
+            if (s != null) return Grounds.ground(l, s.x(), s.z());
         }
         // Nothing firm: where it is going may be such a place itself, and a wide water is swum.
         double go = Math.min(far - 1, PartyRules.WALK * PartyRules.HURRY * 2 * PartyRules.STEP / 20);
         Footing.Spot s = new Footing.Spot((int) Math.floor(x + (to.x - x) * go / far), (int) Math.floor(z + (to.z - z) * go / far));
         if (!l.hasChunk(s.x() >> 4, s.z() >> 4) || go < far - 1 && Footing.hole(g, s.x(), s.z())) return null;
-        return Grounds.top(l, s);
+        return Grounds.ground(l, s.x(), s.z());
     }
 }

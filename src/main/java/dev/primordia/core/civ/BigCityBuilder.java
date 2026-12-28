@@ -39,8 +39,8 @@ public final class BigCityBuilder {
     private final int turn;
     /** Whether the plan's quay or drop is there; without it the wall goes all the way round. */
     private final boolean open;
-    /** Drawn as it was before plans were gone over ({@link #before3}). */
-    private final boolean before3;
+    /** The plan's version it is drawn as ({@link RivalCityLayout#BIG_PLAN_VERSION}): before 3 plans weren't gone over, and before 4 a keep had a city's Hall in it. */
+    private final int as;
     private final Random random;
     private CityBuilder.Plan p;
     private final Rect all;
@@ -67,8 +67,8 @@ public final class BigCityBuilder {
         things.add(new Thing(reach, ground, blocks));
     }
 
-    private BigCityBuilder(CityShape shape, CityKit k, int seed, boolean open, int turn, boolean before3) {
-        this.before3 = before3;
+    private BigCityBuilder(CityShape shape, CityKit k, int seed, boolean open, int turn, int as) {
+        this.as = as;
         this.shape = shape;
         this.turn = turn;
         this.k = k;
@@ -84,7 +84,7 @@ public final class BigCityBuilder {
 
     /** The whole city. */
     public static CityBuilder.Plan build(CityShape shape, CityKit k, int seed) {
-        CityBuilder.Plan p = new BigCityBuilder(shape, k, seed, true, 0, false).build();
+        CityBuilder.Plan p = new BigCityBuilder(shape, k, seed, true, 0, RivalCityLayout.BIG_PLAN_VERSION).build();
         tidy(p, k);
         return LowCity.dress(p, k);
     }
@@ -99,19 +99,17 @@ public final class BigCityBuilder {
      * same plan. Its streets and houses are the ones it keeps, so growing adds round them and moves none.
      */
     public static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size) {
-        return build(on, k, seed, size, false);
+        return build(on, k, seed, size, RivalCityLayout.BIG_PLAN_VERSION);
     }
 
     /**
-     * As a city was built before {@link RivalCityLayout#BIG_PLAN_VERSION} 3: a tree left out of a village or a town took the
-     * walls of the houses near it along, and a shop left out left its awning in the air. Only for mending those that stand.
+     * As a city was built when {@link RivalCityLayout#BIG_PLAN_VERSION} was {@code as}. Before 3 a tree left out of a village or a town took
+     * the walls of the houses near it along, and a shop left out left its awning in the air; before 4 the keep had a city's Hall in it and no
+     * {@link GreatHall}. Only for mending those that stand.
      */
-    public static CityBuilder.Plan before3(CityGround on, CityKit k, int seed, CitySize size) {
-        return build(on, k, seed, size, true);
-    }
-
-    private static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size, boolean before3) {
-        BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED, on.turn(), before3);
+    public static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size, int as) {
+        boolean before3 = as < 3;
+        BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED, on.turn(), as);
         CityBuilder.Plan p = b.build();
         if (!size.atLeast(CitySize.CITY)) p = b.stage(p, size, before3);
         if (!before3) tidy(p, k);
@@ -297,7 +295,7 @@ public final class BigCityBuilder {
     }
 
     private void oldTown() {
-        oldTown(before3 ? CityBuilder.untidy(k, CitySize.CITY, seed, java.util.Map.of()) : CityBuilder.build(k, CitySize.CITY, seed), (x, z) -> k.look()).forEach((x, y, z, b) -> {
+        oldTown(as < 3 ? CityBuilder.untidy(k, CitySize.CITY, seed, java.util.Map.of()) : CityBuilder.build(k, CitySize.CITY, seed), (x, z) -> k.look()).forEach((x, y, z, b) -> {
             int[] at = CityGround.turned(x, z, 4 - turn);
             p.set(at[0], y, at[1], CityBuilder.turn(b, 4 - turn));
         });
@@ -639,12 +637,12 @@ public final class BigCityBuilder {
 
     /** How far in from a plan's edge each spot of its rectangle is, 1 at the very edge, 0 outside. */
     public static int[][] depths(CityShape shape) {
-        return new BigCityBuilder(shape, null, 0, true, 0, false).depth;
+        return new BigCityBuilder(shape, null, 0, true, 0, RivalCityLayout.BIG_PLAN_VERSION).depth;
     }
 
     /** The middles of the towers along a plan's wall, those beside the great gate first. */
     public static List<int[]> towers(CityShape shape, boolean open) {
-        return new BigCityBuilder(shape, null, 0, open, 0, false).towers();
+        return new BigCityBuilder(shape, null, 0, open, 0, RivalCityLayout.BIG_PLAN_VERSION).towers();
     }
 
     private void wall() {
@@ -764,6 +762,10 @@ public final class BigCityBuilder {
     }
 
     private void tower(int cx, int cz, int base, int top) {
+        tower(p, k, cx, cz, base, top);
+    }
+
+    static void tower(CityBuilder.Plan p, CityKit k, int cx, int cz, int base, int top) {
         for (int x = -3; x <= 3; x++)
             for (int z = -3; z <= 3; z++) {
                 boolean ex = Math.abs(x) == 3, ez = Math.abs(z) == 3;
@@ -789,6 +791,9 @@ public final class BigCityBuilder {
     private void keep() {
         thing(shape.keepGround(), shape.keepGround(), this::buildKeep);
     }
+
+    /** How far before the middle of the keep the front of its great hall stands. */
+    static final int HALL_FRONT = 9;
 
     private void buildKeep() {
         int cx = shape.keepX, cz = shape.keepZ, rise = shape.keepRise, r = CityShape.KEEP;
@@ -818,18 +823,20 @@ public final class BigCityBuilder {
                     p.set(cx + w, rise + y, cz + i, s.at(i, y, w));
                     p.set(cx - w, rise + y, cz + i, s.at(i, y, w));
                 }
-        CityBuilder.hall(hall, k, 4, seed);
-        hall.forEach((x, y, z, b) -> p.set(cx + x, rise + y, cz + z + 9, b));
-        for (int x : new int[] {-12, 12}) {
-            tower(cx + x, cz - 10, rise, 30);
-            tower(cx + x, cz + 1, rise, 25);
+        if (as < 4) {
+            CityBuilder.hall(hall, k, 4, seed);
+            hall.forEach((x, y, z, b) -> p.set(cx + x, rise + y, cz + z + 9, b));
+        } else GreatHall.build(p, k, cx, rise, cz + HALL_FRONT, seed);
+        for (int x : as < 4 ? new int[] {-12, 12} : new int[] {-14, 14}) {
+            tower(cx + x, cz + (as < 4 ? -10 : HALL_FRONT - GreatHall.DEEP + 4), rise, 30);
+            tower(cx + x, cz + (as < 4 ? 1 : HALL_FRONT - 3), rise, 25);
         }
         for (int x : new int[] {-14, 14})
-            for (int z : new int[] {9, 15}) {
+            for (int z : as < 4 ? new int[] {9, 15} : new int[] {15}) {
                 int y = rise + 1;
                 for (String b : k.lampColumn()) p.set(cx + x, y++, cz + z, b);
             }
-        p.set(cx, rise + 1, cz + 8, "bell[attachment=floor]"); // its lord's last stand is made by it
+        if (as < 4) p.set(cx, rise + 1, cz + 8, "bell[attachment=floor]"); // the great hall has its own
         stair(cx, cz + r + 1, rise);
         for (int x = -2; x <= 2; x++) for (int y = rise + 1; y <= rise + STOREY; y++) for (int z = r - 4; z <= r + 1; z++) p.set(cx + x, y, cz + z, "air");
     }

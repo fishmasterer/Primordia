@@ -2,6 +2,8 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.CitySafety;
+import dev.primordia.core.civ.rival.CityTroubles;
+import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
@@ -28,6 +30,7 @@ import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.rival.Safety;
+import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
@@ -337,6 +340,37 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A caravan turns back for its city when robbers who would beat its guards come for it, and goes on when they are gone. Those who lie in wait it doesn't see. */
+    @GameTest(template = "floor", batch = "roam_caravan_runs")
+    public static void aCaravanRunsFromRobbers(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 12);
+        try {
+            double sign = Math.signum(at.b.x() - at.a.x());
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + sign * 150, at.a.z(), Map.of(LEATHER, 6));
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + sign * 200, at.a.z());
+            Roster many = new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), band.roster().stacks().get(0).home())));
+            java.util.function.ToDoubleFunction<Roamer> on = r -> sign * (at.get(r).x() - at.a.x());
+            Roamers.forTestsForgetBands(at.server);
+            ticks(at, 1);
+            double free = on.applyAsDouble(caravan);
+            helper.assertTrue(free > 150, "Nobody about, it goes on its way: " + free);
+            Roamers.forTestsPut(at.server, band.with(many));
+            ticks(at, 1); // they see it, and set out
+            helper.assertTrue(at.get(band).purpose().goal() == Goal.AMBUSH, "They come for it: " + at.get(band).purpose());
+            double met = on.applyAsDouble(caravan);
+            ticks(at, 1);
+            helper.assertTrue(at.out(caravan) && on.applyAsDouble(caravan) < met && at.get(caravan).purpose().same(Goal.TRADE, at.b.id()), "It turns back, and still means to go there: " + met + " to " + on.applyAsDouble(caravan) + ", " + at.get(caravan).purpose());
+            Roamers.forTestsForgetBands(at.server);
+            double back = on.applyAsDouble(caravan);
+            ticks(at, 1);
+            helper.assertTrue(on.applyAsDouble(caravan) > back, "With them gone it goes on");
+        } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** Robbers take a caravan whose guards they can beat, and leave one alone whose guards they can't. */
     @GameTest(template = "floor", batch = "roam_caravan_robbed")
     public static void robbersTakeACaravanTheyCanBeat(GameTestHelper helper) {
@@ -394,6 +428,43 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A hideout by its road, or a garrison half gone, troubles a city until it is seen to, by a town or by a lord of its own. */
+    @GameTest(template = "floor", batch = "roam_troubles")
+    public static void whatIsWrongInACityHasACause(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 8);
+        try {
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.a.id()).of(Voice.Role.CAPTAIN).isEmpty(), "Its captain has nothing to ask");
+            double quiet = Safety.of(at.server, at.a);
+            var camp = Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z()));
+            var robbers = Troubles.forTestsDawn(at.server, at.a.id()).of(CityTroubles.Kind.ROBBERS).orElseThrow();
+            helper.assertTrue(robbers.about().equals(camp.id()) && Safety.of(at.server, at.a) == quiet - CityTroubles.FIRST, "The robbers' hideout troubles it: " + robbers);
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).of(CityTroubles.Kind.ROBBERS).isPresent(), "and the city at the other end of the road");
+            for (int i = 0; i < 2; i++) Troubles.forTestsDawn(at.server, at.a.id());
+            helper.assertTrue(Troubles.of(at.server, at.a.id()).drag(CityTroubles.Kind.ROBBERS, 0) == CityTroubles.FIRST + 2 && Troubles.forTestsReadsBack(at.server), "It weighs more each day, and is saved");
+
+            // A lord of its own who passes by with troops enough sees to it, sooner or later.
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 160, at.a.z());
+            Roamers.forTestsPut(at.server, lord.with(new Roster(List.of(Squad.trained(UUID.randomUUID(), Squad.Rank.at(3), java.util.Optional.empty(), 150, at.a.species(), lord.roster().stacks().getFirst().home())))));
+            for (int i = 0; i < 80 && Hideouts.get(at.server, camp.id()).isPresent(); i++) Troubles.forTestsDawn(at.server, at.a.id());
+            helper.assertTrue(Hideouts.get(at.server, camp.id()).isEmpty() && Troubles.of(at.server, at.a.id()).open().isEmpty(), "Their lord cleared it out");
+            var thanks = Troubles.of(at.server, at.a.id()).thanks(dev.primordia.neoforge.clock.WorldClock.day(at.server)).orElseThrow();
+            helper.assertTrue(thanks.kind() == CityTroubles.Kind.ROBBERS && thanks.town().isEmpty() && !thanks.by().isEmpty(), "and people say who did: " + thanks);
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).open().isEmpty(), "The other city has peace too");
+
+            // Raiders at a tribe of its.
+            var tribe = dev.primordia.neoforge.tribe.Villages.forTests(helper.getLevel(), at.b, helper.absolutePos(new BlockPos(2, 1, 2)));
+            dev.primordia.neoforge.tribe.Villages.raided(at.server, tribe.id());
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).of(Voice.Role.SPEAKER).orElseThrow().about().equals(tribe.id()), "Its priest asks for a raided tribe");
+            dev.primordia.neoforge.tribe.Villages.helped(at.server, tribe.id());
+            helper.assertTrue(dev.primordia.neoforge.tribe.Villages.mends(at.server, tribe.id()) == Math.max(4, 8 - dev.primordia.neoforge.clock.WorldClock.day(at.server)), "Helped, it mends in half the time");
+        } finally {
+            at.leave();
+        }
+        helper.assertTrue(Troubles.of(at.server, at.a.id()).equals(CityTroubles.City.NONE), "A city that is gone is forgotten");
+        helper.succeed();
+    }
+
     /** Near a player a caravan is a cart with its crew. Stopped, its goods lie on the road. */
     @GameTest(template = "floor", batch = "roam_caravan_seen", timeoutTicks = 200)
     public static void aCaravansCartCanBeStopped(GameTestHelper helper) {
@@ -447,7 +518,7 @@ public final class RoamGameTests {
 
             double calm = Safety.of(server, at.a);
             cart = TribeCarts.send(server, tribe, at.a, LEATHER);
-            Roamer band = Roamers.forTestsBand(server, at.a.id(), at.b.id(), at.a.x() - 110, at.a.z() + 5);
+            Roamer band = Roamers.forTestsBand(server, at.a.id(), at.b.id(), at.a.x() - 138, at.a.z() + 5); // right by its way: seen sooner, it would turn for the city
             for (int i = 0; i < 20 && at.out(cart); i++) ticks(at, 1);
             helper.assertTrue(!at.out(cart) && at.get(band).loot().filter(l -> l.item().equals(LEATHER) && l.crates() == VillageRules.CRATES).isPresent(), "Robbers take one: " + at.get(band));
             helper.assertTrue(Safety.of(server, at.a) == calm - CitySafety.ROBBED, "And its city is less safe, once: " + calm + ", " + Safety.of(server, at.a));
@@ -595,6 +666,50 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * The 0.43.0 playtest: a lord "appeared out of nowhere" beside a tribe. A party is there from far off, and never comes into the world
+     * before a player's eyes: it walks up from behind something, or waits until they look away.
+     */
+    @GameTest(template = "floor", batch = "roam_unseen", timeoutTicks = 400)
+    public static void aPartyNeverAppearsBeforeAPlayersEyes(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 0);
+        var level = helper.getLevel();
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(0, 0, -5000); // far from every test's box
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(by.offset(56, 0, 0)), 6).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        p.setNoGravity(true);
+        p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
+        // Out for so long that it goes home, whatever else a lord with troubled neighbours would do.
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z()).withSetOut(dev.primordia.neoforge.clock.WorldClock.day(at.server) - dev.primordia.core.civ.roam.RoamRules.TOUR - 100);
+        java.util.function.IntConsumer stands = x -> Roamers.forTestsPutUnseen(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.HOME, at.a.id(), by.getX() - 300, by.getZ() + 0.5, 0)).at(by.getX() + x + 0.5, by.getZ() + 0.5));
+        List<BlockPos> wall = new java.util.ArrayList<>();
+        for (int z = -8; z <= 8; z++) for (int y = 0; y < 7; y++) wall.add(by.offset(35, y, z));
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            stands.accept(100);
+            Roamers.forTestsShow(at.server, lord.id());
+            helper.assertTrue(Roamers.bearer(lord.id()).isPresent(), "It can be seen coming from a hundred blocks off");
+            Roamers.forTestsForget(at.server, Set.of(at.a.id()));
+            stands.accept(25);
+            Roamers.forTestsShow(at.server, lord.id());
+            helper.assertTrue(Roamers.bearer(lord.id()).isEmpty(), "It doesn't appear in the open where a player looks: " + Roamers.bearer(lord.id()).map(c -> c.position().subtract(by.getX(), by.getY(), by.getZ()).toString()).orElse("") + ", they look " + p.getLookAngle());
+            p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 90, 0);
+            Roamers.forTestsShow(at.server, lord.id());
+            helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> Math.abs(c.getX() - by.getX() - 25.5) < 3).isPresent(), "It is there once they look away");
+            Roamers.forTestsForget(at.server, Set.of(at.a.id()));
+            p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
+            wall.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+            stands.accept(25);
+            Roamers.forTestsShow(at.server, lord.id());
+            CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It comes from behind a wall"));
+            helper.assertTrue(bearer.getX() > by.getX() + 36 && at.get(lord).from(by.getX() + 25.5, by.getZ() + 0.5) < 1, "From behind it, while the party is where it was: " + bearer.position().subtract(by.getX(), by.getY(), by.getZ()));
+        }).thenWaitUntil(() -> helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> c.getX() < by.getX() + 30).isPresent(), "And walks up on its own feet: " + Roamers.bearer(lord.id()).map(c -> c.position().subtract(by.getX(), by.getY(), by.getZ()).toString()).orElse("gone") + ", " + Roamers.get(at.server, lord.id()).map(r -> r.purpose() + " at " + (r.x() - by.getX()) + " inside " + r.inside()).orElse("off the roads"))).thenExecute(() -> {
+            wall.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** Walls on three sides of its way, wider than Minecraft's own path finding sees round: a party walks round them all and is never put anywhere. */
     @GameTest(template = "floor", batch = "roam_plan", timeoutTicks = 1200)
     public static void aPartyPlansItsWayRound(GameTestHelper helper) {
@@ -708,7 +823,7 @@ public final class RoamGameTests {
     }
 
     /** A lord who is stuck isn't moved while a player sees any of their soldiers, and then all of them go together. */
-    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 1200)
+    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 2400)
     public static void aStuckPartyIsMovedTogether(GameTestHelper helper) {
         Pit pit = Pit.dig(helper);
         CreatureEntity[] one = {null};
@@ -729,8 +844,7 @@ public final class RoamGameTests {
             helper.assertTrue(pit.holds(pit.bearer()) && !pit.holds(one[0]), "Out of sight itself, it stays while one of its soldiers is watched: " + pit.bearer().position() + ", " + one[0].position());
             watching[0] = false;
             pit.lookAway();
-        }).thenIdle(60).thenExecute(() -> {
-            pit.together(many[0]);
+        }).thenWaitUntil(() -> pit.together(many[0])).thenExecute(() -> { // every step nearer to where it goes, in the pit too, gives it 30 seconds more
             pit.leave();
         }).thenSucceed();
     }
@@ -1129,7 +1243,12 @@ public final class RoamGameTests {
             Roamer helps = Roamers.forTestsLord(at.server, at.b.id(), at.b.x() + 60, at.b.z());
             Roamers.forTestsPut(at.server, helps.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 40, at.b.species(), helps.roster().stacks().get(0).home())))));
             Roamers.forTestsLook(at.server);
+            Roamer near = at.get(lord);
             helper.assertTrue(at.get(helps).purpose().same(Goal.DEFEND, tribe.id()), "Its own side's lord comes to help it: " + at.get(helps).purpose());
+            // Nobody knows where a raider goes who is still far off.
+            Roamers.forTestsPut(at.server, near.at(camp.getX() - RoamRules.ALARM - 20, camp.getZ()));
+            helper.assertTrue(Roamers.forTestsWants(at.server, at.b.id()).stream().noneMatch(x -> x.same(Goal.DEFEND, tribe.id())), "They hear of it only once the raider is near");
+            Roamers.forTestsPut(at.server, near);
             // One who leads an army is not called away, and an army defends nothing smaller than a city.
             LordArmies.forTestsPut(at.server, new dev.primordia.core.civ.war.LordArmy(at.b.id(), List.of(), List.of(), at.a.id(), at.b.id(), 0, 1, true, 100, 0));
             var weighs = Roamers.forTestsWants(at.server, at.b.id());

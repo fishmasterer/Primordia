@@ -45,7 +45,7 @@ record TalkLook(CampShots.Shot shot, Vec3 feet, Vec3 you, float size, float spea
     /** Somebody's body as it is drawn, or {@code plain} while their design hasn't come. */
     private static TalkShots.Body body(CreatureEntity c, TalkShots.Body plain) {
         TroopLooks.Look look = TroopLooks.of(c);
-        return look == null || look.rig() == null ? plain : TalkShots.Body.of(look.genome(), look.rig(), TroopYardScreen.whole(c));
+        return look == null || look.rig() == null ? plain : TalkShots.Body.of(look.genome(), look.rig(), TroopYardScreen.whole(c)).with(CreatureRenderer.eyes(c, look));
     }
 
     /** Somebody by themselves at {@code at}, first of all from where the player looks: the way that has the fewest walls in it. */

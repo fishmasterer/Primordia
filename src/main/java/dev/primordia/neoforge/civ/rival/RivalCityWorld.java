@@ -144,6 +144,24 @@ public final class RivalCityWorld {
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
+            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(HallLords.LORD)) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) HallLords.use(p, e.getTarget());
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
+            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(LordCells.CELL)) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) LordCells.use(p, e.getTarget());
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
+            if (e.getEntity() instanceof ServerPlayer p && HallCourt.who(e.getTarget()).isPresent()) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) HallCourt.use(p, e.getTarget());
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
                     && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
                 cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id, e.getTarget()));
@@ -180,7 +198,7 @@ public final class RivalCityWorld {
         Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (c.isEmpty()) return Optional.empty();
         String role = e.getPersistentData().getString(TAG_ROLE);
-        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
+        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) || role.startsWith(LordCells.CELL) ? "lord" : role.startsWith(HallCourt.COURT) ? HallCourt.looks(role) : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         String mood = "wary";
         if (town.isPresent()) {
@@ -361,7 +379,8 @@ public final class RivalCityWorld {
 
     /** Whether a place still has to be laid, built up to its size or mended. */
     public static boolean unfinished(RivalCityData data, RivalCity c) {
-        return !c.placed() || data.work(c.id()).from().isPresent() || c.ground().planned() && BigCityWorld.old(data.shown(c.id())) || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
+        return !c.placed() || data.work(c.id()).from().isPresent() || c.ground().planned() && BigCityWorld.old(data.shown(c.id()))
+                || c.castle() && data.shown(c.id())[2] < RivalCityLayout.CASTLE_PLAN_VERSION || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
     }
 
     /** How near its edge a player comes before a wide place is built. Its middle loads too late: they would see the near wall rise. */
@@ -548,12 +567,13 @@ public final class RivalCityWorld {
         RivalCityData data = RivalCityData.get(level.getServer());
         int[] s = data.shown(c.id());
         CitySize size = c.size();
-        boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
+        int version = RivalCityLayout.version(c.castle());
+        boolean current = s[2] >= version;
         boolean stands = builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent();
         if (current && stands) return;
         if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
             if (CityLooks.mend(level, c, false)) {
-                data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
+                data.setShown(c.id(), 0, s[1], version);
                 plans.get().remove(c.id());
                 planned.get().remove(c.id());
             }
@@ -594,7 +614,7 @@ public final class RivalCityWorld {
             if (!rowDone(c.id(), part, of)) return;
             if (rows + stop < all) { data.setShown(c.id(), rows + stop, s[1]); return; }
         }
-        data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
+        data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), version);
         plans.get().remove(c.id());
         planned.get().remove(c.id());
         outlines.get().remove(c.id());
@@ -1015,14 +1035,25 @@ public final class RivalCityWorld {
         boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
         if (!standing && LowCities.is(c)) return; // there is no ground to stand on before its streets are laid
         if (c.castle()) {
-            if (standing) Castles.watch(level, c, list);
+            if (standing) {
+                Castles.watch(level, c, list);
+                hall(level, c, list);
+            }
             return;
         }
         chief(level, c, list, standing);
         if (standing && c.buildings().contains(TownBuilding.MARKET)) keeper(level, c, list);
         townsfolk(level, c, list);
+        if (standing) hall(level, c, list);
         builtSize(RivalCityData.get(level.getServer()).shown(c.id())).filter(s -> s != CitySize.VILLAGE)
                 .ifPresent(size -> workers(level, c, size));
+    }
+
+    /** The lords in a place, their court in a great hall, and those in its jail. */
+    private static void hall(ServerLevel level, RivalCity c, List<UUID> list) {
+        HallLords.show(level, c, list);
+        HallCourt.show(level, c, list);
+        LordCells.show(level, c, list);
     }
 
     /** The first shown city folk in this role, or null. */
@@ -1033,10 +1064,16 @@ public final class RivalCityWorld {
         return null;
     }
 
+    /** Whether somebody is walking to a spot now, and not on a stroll of their own to somewhere else. */
+    private static boolean bound(CreatureEntity e, BlockPos to) {
+        var way = e.getNavigation().getPath();
+        return way != null && !way.isDone() && way.getTarget().closerThan(to, 2);
+    }
+
     /** Walks a city folk toward a spot when it has wandered off and isn't already on its way. */
     static void walk(CreatureEntity e, BlockPos to, int roam) {
         e.restrictTo(to, roam);
-        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && e.getNavigation().isDone())
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && !bound(e, to))
             e.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.8);
     }
 
@@ -1073,7 +1110,7 @@ public final class RivalCityWorld {
             e.teleportTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5);
         }
         e.restrictTo(hall, 1);
-        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && e.getNavigation().isDone())
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && !bound(e, hall))
             e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
     }
 
@@ -1207,6 +1244,11 @@ public final class RivalCityWorld {
     /** Runs the townsfolk's routine once, as if a player stood near (tests). */
     public static void forTestsTownsfolk(ServerLevel level, RivalCity c) {
         townsfolk(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
+    }
+
+    /** Shows the lords in a city's Hall once, as if a player stood near (tests). */
+    public static void forTestsHall(ServerLevel level, RivalCity c) {
+        hall(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
     }
 
     /** Runs the chief's and market keeper's routine once, as if a player stood near (tests). */
@@ -1597,6 +1639,7 @@ public final class RivalCityWorld {
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
         Safety.forget(server, city);
+        Troubles.forget(server, city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

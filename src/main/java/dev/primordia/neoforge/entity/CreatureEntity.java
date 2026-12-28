@@ -687,6 +687,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setArena(dev.primordia.neoforge.arena.Arena arena, double health) {
         this.arena = arena;
         coop.fixed(health);
+        if (arena.step() != null) setBase(Attributes.ATTACK_DAMAGE, arena.step().attack);
     }
 
     /**
@@ -1351,7 +1352,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.APEX && !isTame()) {
             // The apex's numbers come from the gear-aware fight model, not from its parts.
             setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.StageGoals.APEX_HEALTH);
-            setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.StageGoals.APEX_ATTACK);
+            setBase(Attributes.ATTACK_DAMAGE, arena == null || arena.step() == null ? dev.primordia.core.progress.StageGoals.APEX_ATTACK : arena.step().attack);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.StageGoals.APEX_ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);
@@ -2002,6 +2003,7 @@ public class CreatureEntity extends TamableAnimal {
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             else if (entityData.get(SETTLED) && !champion.on() && !isApex()) unstick.tick(this, true); // and so do visitors and other cities' folk
+            if (!isTame() && entityData.get(SETTLED) && dev.primordia.neoforge.util.Ticks.every(this, OffRoofs.EVERY)) OffRoofs.look(this);
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
             if (canBeImpressed()) {
@@ -3410,7 +3412,7 @@ public class CreatureEntity extends TamableAnimal {
     /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.borrowed(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
     }
 
@@ -3745,6 +3747,18 @@ public class CreatureEntity extends TamableAnimal {
         var at = rig().headPoint(level);
         double k = getScale() * getAgeScale(), yaw = Math.toRadians(yawDeg);
         return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
+    }
+
+    /** What {@link #armyFlag} is for one who walks behind a flag on the roads. */
+    public static final int TRAVELS = -1;
+    /** How far off a party on the roads is drawn: other creatures of a person's size only to 64. */
+    private static final double TRAVELS_SEEN = 128;
+
+    /** A party on the roads is drawn from as far as it has bodies, so that it is seen coming ({@code Roamers.SHOW}). */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distSq) {
+        double far = TRAVELS_SEEN * getViewScale();
+        return super.shouldRenderAtSqrDistance(distSq) || armyFlag() != 0 && distSq < far * far;
     }
 
     /** A long neck reaches far out of the hitbox, so the head still draws when the body is just off the screen's edge. */
