@@ -199,6 +199,14 @@ A city's caravan carries goods to wherever they pay best (`CaravanRules`, `neofo
   to four of the guards walk beside the cart, two on either side of its way. They are the caravan's own roster, which robbers and lords
   weigh; the bodies only show it, and nothing can hurt them. Bannerlord's caravans have 30 to 50 beside lords' parties of a hundred and
   more; ours have 5 to 9 beside lords' parties of our size.
+- **Speaking to it.** Right-click its master or a guard and the talk opens (`LordMeetings.caravan`): where it is going and how many guard
+  it. **Attack the caravan** and its guards fight as a lord's party does, also against a player alone; beaten, it is taken. **Hand over
+  your goods** and **Pay to go on** work by chance, the likelier the weaker it is beside the army: even odds at three tenths and at about
+  half of the army's strength, never when it is as strong (`MeetingRules.CARAVAN_SURRENDERS`, `CARAVAN_BRIBES`, Bannerlord's sums). It
+  pays a twentieth of its money and goods, 2,000 at most, and is then left be for a day; a no ends the asking for five minutes. A
+  caravan that is taken is as one whose cart was stopped (`RivalRoads.take`): its crates lie on the road and the two cities think less
+  of the town. Ours: this works at peace too, at that price, where Bannerlord lets only enemies be attacked. A player's own caravan,
+  or another player's, only says what it is about. Trading with a caravan is not built.
 - **Players** see it as a trade cart (`RivalRoads`), whose crew say where they are going. Stop the cart and its crates lie on the road, its city thinks 40 less of the town and the city it was going to 20 less.
 - A caravan of a town with nobody on waits where it is, and nobody can touch it.
 - **Its cart keeps out of ditches** (`RoadDriver`). Where the straight way to its place is over a drop, a wall or water it plans a way round
