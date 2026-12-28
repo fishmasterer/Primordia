@@ -27,6 +27,9 @@ public interface Moment {
     /** Drawn over the world, under the fades and the bars. */
     default void overlay(GuiGraphics g, double seconds) {}
 
+    /** Whether the rest of the screen stays hidden now though the player has the controls back. A message that comes then waits. */
+    default boolean alone(double seconds) { return false; }
+
     /** Whether holding the skip key now would do something. */
     default boolean canSkip(double seconds) { return false; }
 

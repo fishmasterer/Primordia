@@ -31,7 +31,10 @@ public final class CrowdMind {
 
     public CrowdMind(CreatureEntity body) {
         this.body = body;
-        body.goalSelector.addGoal(1, new FloatGoal(body));
+        body.goalSelector.addGoal(1, new FloatGoal(body) {
+            @Override
+            public boolean canUse() { return !body.livesInWater() && super.canUse(); } // they swim at any depth
+        });
         body.goalSelector.addGoal(7, new LookAtPlayerGoal(body, Player.class, 6.0f, 0.03f));
         body.goalSelector.addGoal(8, new Goal() {
             { setFlags(EnumSet.of(Flag.LOOK)); }

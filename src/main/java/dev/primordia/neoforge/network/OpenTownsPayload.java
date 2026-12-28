@@ -1,14 +1,19 @@
 package dev.primordia.neoforge.network;
 
 import dev.primordia.core.civ.rival.Bars;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Server → client: the "Other towns" menu ({@code civ.TownsMenu}). Every rival city and player town yours has met, as
@@ -19,9 +24,11 @@ import java.util.List;
  * @param header  buttons about your own town (its mode)
  * @param focus   the entry to select, or "" for the first
  * @param guests  one line on the guests of honour at your next festival
+ * @param bodies  the peoples of those places, each once
+ * @param yard    your own Hall, which those they sent stand before
  */
 public record OpenTownsPayload(String town, String mode, String pending, List<Action> header, List<Entry> entries, String focus,
-                               String guests) implements CustomPacketPayload {
+                               String guests, List<Genome> bodies, Optional<PartyPayload.Yard> yard) implements CustomPacketPayload {
     public static final Type<OpenTownsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_towns"));
 
     /**
@@ -35,13 +42,15 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
      * @param held     how your town holds the city ("partner", "kindred", ...), or ""
      * @param bars     what your town has won at a city it doesn't hold, drawn as one bar that stops at {@code cap}
      * @param feeling  how it feels about your town and why; {@code progress} what its bar stands for. Both are tooltips
+     * @param body     which of the bodies its people have, or -1, and {@code colour} the colour it flies, 0xRRGGBB
      */
     public record Entry(String id, boolean city, String name, String sub, String state, int relation, int loyalty, String held, Bars bars, int cap,
-                        List<String> feeling, List<String> progress, List<String> lines, List<Action> actions) {}
+                        List<String> feeling, List<String> progress, List<String> lines, List<Action> actions, int body, int colour) {}
 
     /** One button: what it does ({@code id}, sent back), its face, its hover text and whether it can be pressed now. */
     public record Action(String id, String label, String hint, boolean enabled) {}
 
+    private static final StreamCodec<ByteBuf, Genome> BODY = ByteBufCodecs.fromCodec(GenomeCodecs.GENOME);
     public static final StreamCodec<FriendlyByteBuf, OpenTownsPayload> STREAM_CODEC = StreamCodec.of(OpenTownsPayload::write, OpenTownsPayload::read);
 
     static void write(FriendlyByteBuf b, OpenTownsPayload m) {
@@ -67,9 +76,13 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
             writeLines(b, e.progress);
             writeLines(b, e.lines);
             writeActions(b, e.actions);
+            b.writeVarInt(e.body + 1);
+            b.writeInt(e.colour);
         }
         b.writeUtf(m.focus);
         b.writeUtf(m.guests);
+        b.writeCollection(m.bodies, BODY::encode);
+        b.writeOptional(m.yard, (o, y) -> o.writeBlockPos(y.middle()).writeBlockPos(y.door()));
     }
 
     static OpenTownsPayload read(FriendlyByteBuf b) {
@@ -85,9 +98,9 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
             String held = b.readUtf();
             Bars bars = new Bars(b.readVarInt(), b.readVarInt(), b.readVarInt());
             int cap = b.readVarInt();
-            entries.add(new Entry(id, city, name, sub, state, relation, loyalty, held, bars, cap, readLines(b), readLines(b), readLines(b), readActions(b)));
+            entries.add(new Entry(id, city, name, sub, state, relation, loyalty, held, bars, cap, readLines(b), readLines(b), readLines(b), readActions(b), b.readVarInt() - 1, b.readInt()));
         }
-        return new OpenTownsPayload(town, mode, pending, header, entries, b.readUtf(), b.readUtf());
+        return new OpenTownsPayload(town, mode, pending, header, entries, b.readUtf(), b.readUtf(), b.readList(BODY::decode), b.readOptional(o -> new PartyPayload.Yard(o.readBlockPos(), o.readBlockPos())));
     }
 
     private static void writeLines(FriendlyByteBuf b, List<String> lines) {

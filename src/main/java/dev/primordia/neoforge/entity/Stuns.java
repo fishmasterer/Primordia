@@ -48,6 +48,9 @@ public final class Stuns {
     /** Whether this blow is one of the body's moves, and not a plain blow. */
     public static boolean isMove(DamageSource s) { return s instanceof Blow; }
 
+    /** The move a blow was, if it was one. */
+    public static java.util.Optional<Kind> move(DamageSource s) { return s instanceof Blow b ? java.util.Optional.ofNullable(b.kind) : java.util.Optional.empty(); }
+
     /** Damage from a Space weapon part. Otherwise it is the source it was made from. */
     public static final class Weapon extends Blow {
         final boolean stuns;

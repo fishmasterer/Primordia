@@ -7,10 +7,13 @@ import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.Strain;
 import dev.primordia.core.companion.EarthThrow;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.network.ShotFeedbackPayload;
 import dev.primordia.neoforge.network.StrainPayload;
+import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
@@ -295,7 +298,7 @@ public final class PlayerShots {
         }
         if (best != null && s == Shot.SPIT) to = to.add(0, rule.drop(to.subtract(eye).horizontalDistance()), 0);
         if (!stray || aiming || rule.spread() <= 0) return to;
-        double off = Math.tan(Math.toRadians(rule.spread() * (dev.primordia.neoforge.dwell.PlayerElements.sense(p) == dev.primordia.core.dwell.Elements.Sense.CLEAR
+        double off = Math.tan(Math.toRadians(rule.spread() * SkillRules.spread(BodySkills.value(p, Skill.SHOOTING)) * (dev.primordia.neoforge.dwell.PlayerElements.sense(p) == dev.primordia.core.dwell.Elements.Sense.CLEAR
                 ? 1 : dev.primordia.core.dwell.Elements.BLIND_SPREAD))) * to.distanceTo(eye);
         var r = p.getRandom();
         return to.add((r.nextDouble() - 0.5) * 2 * off, (r.nextDouble() - 0.5) * 2 * off, (r.nextDouble() - 0.5) * 2 * off);

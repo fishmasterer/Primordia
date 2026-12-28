@@ -10,6 +10,7 @@ import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.moment.Sleeps;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.social.Social;
 import dev.primordia.neoforge.stage.Stages;
@@ -61,10 +62,18 @@ public final class FirstNeighbours {
         curious.get().clear();
     }
 
+    /**
+     * Whether a player can meet neighbours now. Not while they are still in the shell of the long sleep: the curious one would
+     * walk up and say hello in the middle of the scene. Public for game tests.
+     */
+    public static boolean ready(ServerPlayer p) {
+        return !p.isSpectator() && Forms.isEvolved(p) && !Stages.isSpawnling(p) && p.onGround() && !p.isInWater() && !Sleeps.asleep(p)
+                && Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.SOCIAL);
+    }
+
     /** A newcomer standing on land as a creature, with no friends yet, gets their neighbours once. */
     static void checkPlayer(ServerPlayer p) {
-        if (p.isSpectator() || !Forms.isEvolved(p) || Stages.isSpawnling(p) || !p.onGround() || p.isInWater()) return;
-        if (!Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.SOCIAL)) return;
+        if (!ready(p)) return;
         var j = Journals.get(p);
         if (j.hasLearned(MARK)) return;
         if (j.species().values().stream().anyMatch(r -> r.befriended() > 0) || p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) {

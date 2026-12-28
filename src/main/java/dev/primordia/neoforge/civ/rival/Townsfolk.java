@@ -92,7 +92,7 @@ final class Townsfolk {
                 listen(e, i, listens, middle, ground);
                 continue;
             }
-            var phase = home == null ? CityRoutine.Phase.OUT : CityRoutine.phase(time, i, level.isRaining());
+            var phase = home == null ? CityRoutine.Phase.OUT : CityRoutine.phase(time, i, level.isRaining() && c.rained());
             switch (phase) {
                 case HOME -> { if (e != null) c.goIn(e); }
                 case GOING_HOME -> {

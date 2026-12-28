@@ -14,10 +14,18 @@ What keeps it cheap:
 - Lords think again every ten seconds, but not all at the same step.
 - One caravan chooses its next city in a step, and one lord weighs gathering an army.
 - Which civilization a city is in is looked up, not searched for.
+- Ground for a castle is read off the server's thread, one spot at a time (`Castles.look`). A lord with no room round them is asked again only after 10 days.
+
+## Saving
+
+It isn't spread out, and needn't be. The world is saved every 5 minutes, all of it in one tick, so that no two files are from different moments.
+The first save after a start takes about 90 ms, as Java meets that code for the first time. Those after it take 5 to 20 ms (`RealmBench saves`),
+and a compressed file is written on another thread.
 
 ## The search in real land
 
 `JAVA_TOOL_OPTIONS=-Dprimordia.realmBench=plan ./gradlew runServer` plans the conquest (`docs/conquest.md`) for two towns 20,000 blocks apart and
 opens the second, then stops. It needs `eula=true` in `run/eula.txt`, a normal `level-type` and `max-tick-time=-1` in `run/server.properties`,
-and a new world. In a world with a town whose Civilization stage is over it opens the conquest for that town, and run again it says what still stands. `plan/30` then plays 30 days of it.
+and a new world. In a world with a town whose Civilization stage is over it opens the conquest for that town, and run again it says what still stands. `plan/30` then plays 30 days of it. In 12 days the longest ticks
+were 18 to 43 ms from the third day on, with 1 to 52 ticks of a day's 24,000 over 10 ms, most of them lords choosing where to go. A tick has 50 ms.
 Game tests are played in a flat world, where every spot is dry.
