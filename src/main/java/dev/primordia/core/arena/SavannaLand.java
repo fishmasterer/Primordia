@@ -78,11 +78,11 @@ final class SavannaLand {
     }
 
     /** A termite mound: something to stand behind. */
-    private static void mound(ArenaCanvas c, int x, int y, int z) {
+    static void mound(ArenaCanvas c, int x, int y, int z) {
         for (int h = -1; h < 6; h++) c.disc(x, y + h, z, 2.2 * (1 - h / 7.0), h % 2 == 0 ? "packed_mud" : "terracotta");
     }
 
-    private static void acacia(ArenaCanvas c, int x, int y, int z, int tall) {
+    static void acacia(ArenaCanvas c, int x, int y, int z, int tall) {
         c.trunk("acacia_log", x, y, z, x + 2, y + tall * 0.6, z, 0.7, 0.6);
         c.trunk("acacia_log", x + 2, y + tall * 0.6, z, x - 2, y + tall, z + 1, 0.5, 0.5);
         c.trunk("acacia_log", x + 2, y + tall * 0.6, z, x + 6, y + tall - 1, z - 1, 0.5, 0.5);

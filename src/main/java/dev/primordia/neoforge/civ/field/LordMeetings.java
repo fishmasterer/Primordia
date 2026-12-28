@@ -109,6 +109,13 @@ public final class LordMeetings {
             band(p, r, bearer.getId(), Notify.text("civ.band_talk.said." + (Meetings.ready(p).isPresent() ? "army" : "alone")));
             return true;
         }
+        if (r.caravan()) {
+            // A player's own caravan, or another's, is nobody's to stop here.
+            if (Meetings.busy(p.getUUID()) || dev.primordia.neoforge.civ.rival.Caravans.trade(p.server, r.id()).owner().isPresent()) return false;
+            met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
+            caravan(p, r, bearer.getId(), Notify.text(atWar(p, r) ? "civ.caravan_talk.said.war" : "civ.caravan_talk.said.peace"));
+            return true;
+        }
         if (!r.lord() || Roamers.leaderless(p.server, r) || Meetings.busy(p.getUUID()) || met.get().containsKey(p.getUUID()) && met.get().get(p.getUUID()).caught) return false;
         RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
         if (c == null) return false;
@@ -217,9 +224,10 @@ public final class LordMeetings {
         RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
         CreatureEntity bearer = Roamers.bearer(m.party).orElse(null);
         if (m.fighting) return true;
-        if (r != null && r.band()) {
+        if (r != null && (r.band() || r.caravan())) {
             if (bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) end(server, p.getUUID(), m);
-            else bandAct(p, r, m, action);
+            else if (r.band()) bandAct(p, r, m, action);
+            else caravanAct(p, r, m, action);
             return true;
         }
         if (c == null || bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) { // they have gone on
@@ -334,6 +342,97 @@ public final class LordMeetings {
         acts.add(new CityTalkPayload.Action(GIVE_UP, Notify.text("civ.band_talk.act.give_up").getString(), Notify.text(ask ? "civ.band_talk.act.give_up.hint" : can ? "civ.band_talk.act.hint_asked" : "civ.band_talk.act.hint" + why).getString(), ask));
         acts.add(new CityTalkPayload.Action(BRIBE, Notify.text("civ.band_talk.act.bribe").getString(), Notify.text(ask ? "civ.band_talk.act.bribe.hint" : can ? "civ.band_talk.act.hint_asked" : "civ.band_talk.act.hint" + why).getString(), ask));
         Net.send(p, new CityTalkPayload(speaker, r.city().toString(), Roamers.who(server, r), said, notes, acts));
+    }
+
+    // ---- caravans -----------------------------------------------------------------------------------------------------
+
+    private static boolean atWar(ServerPlayer p, Roamer r) {
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
+        return t != null && c != null && atWar(p.server, c, t);
+    }
+
+    /** What a caravan has that a threat could get out of it: its money and its crates at their usual price. */
+    private static double carries(MinecraftServer server, Roamer r) {
+        var t = dev.primordia.neoforge.civ.rival.Caravans.trade(server, r.id());
+        return t.money() + t.crates().entrySet().stream().mapToDouble(e -> e.getValue() * dev.primordia.core.civ.rival.CityGoods.worth(e.getKey())).sum();
+    }
+
+    /**
+     * A city's caravan is spoken to: where it is going and how many guard it. It can be attacked, or told to hand its goods over or to pay, which it
+     * does by chance the weaker it is (Bannerlord's sums for caravans). Taken either way it is as if its cart were stopped: its city holds it against the town.
+     */
+    private static void caravan(ServerPlayer p, Roamer r, int speaker, Component said) {
+        MinecraftServer server = p.server;
+        listen(server, r.id());
+        Party own = Meetings.ready(p).orElse(null);
+        FieldForce foes = foes(server, r).orElse(null);
+        List<Component> notes = new ArrayList<>();
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        Pair pair = new Pair(p.getUUID(), r.id());
+        boolean paid = bribed.get().containsKey(pair), said_no = asked.get().containsKey(pair), war = atWar(p, r);
+        int here = own == null ? 0 : Armies.number(server, own), there = Roamers.number(server, r);
+        notes.add(Notify.text("civ.band_talk.doing", Roamers.doing(server, r)));
+        if (own != null) {
+            double us = Meetings.ours(p, own), them = strength(server, r);
+            notes.add(Notify.text("civ.meeting.numbers", here, there));
+            notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
+        } else notes.add(Notify.text("civ.lord_talk.with", there));
+        if (paid) notes.add(Notify.text("civ.band_talk.paid"));
+        else if (!war) notes.add(Notify.text("civ.caravan_talk.peace"));
+        boolean can = own != null && foes != null && !paid, lone = own == null && foes != null && !paid;
+        String no = Notify.text(paid ? "civ.band_talk.act.hint_paid" : own == null ? "civ.band_talk.act.hint_no" : "civ.band_talk.act.hint_none").getString();
+        acts.add(new CityTalkPayload.Action(FIGHT, Notify.text("civ.caravan_talk.act.attack").getString(), can || lone ? Notify.text(lone ? "civ.band_talk.act.fight.hint_alone" : "civ.caravan_talk.act.attack.hint").getString() : no, can || lone));
+        FieldForce ours = can ? ours(p, foes) : null;
+        acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : no, ours != null));
+        boolean ask = can && !said_no;
+        String wait = ask ? "" : can ? Notify.text("civ.band_talk.act.hint_asked").getString() : no;
+        acts.add(new CityTalkPayload.Action(GIVE_UP, Notify.text("civ.caravan_talk.act.goods").getString(), ask ? Notify.text("civ.caravan_talk.act.goods.hint").getString() : wait, ask));
+        acts.add(new CityTalkPayload.Action(BRIBE, Notify.text("civ.caravan_talk.act.pay", dev.primordia.neoforge.money.Money.number(MeetingRules.caravanPays(carries(server, r)))).getString(), ask ? Notify.text("civ.caravan_talk.act.pay.hint").getString() : wait, ask));
+        Net.send(p, new CityTalkPayload(speaker, r.city().toString(), Roamers.who(server, r), said, notes, acts));
+    }
+
+    private static void caravanAct(ServerPlayer p, Roamer r, Met m, String action) {
+        MinecraftServer server = p.server;
+        Pair pair = new Pair(p.getUUID(), r.id());
+        Party own = Meetings.ready(p).orElse(null);
+        long now = WorldClock.now(server);
+        FieldForce foes = bribed.get().containsKey(pair) ? null : foes(server, r).orElse(null), ours = foes == null || own == null ? null : ours(p, foes);
+        if (foes != null && own == null && action.equals(FIGHT)) alone(p, r, m, foes);
+        if (ours == null) return;
+        double us = Meetings.ours(p, own), them = strength(server, r), luck = server.overworld().getRandom().nextDouble();
+        switch (action) {
+            case FIGHT -> start(p, r, null, m);
+            case SEND -> {
+                m.fighting = true;
+                SentTroops.fight(p, ours, foes);
+                end(server, p.getUUID(), m);
+            }
+            case GIVE_UP -> {
+                if (asked.get().containsKey(pair)) return;
+                if (luck < MeetingRules.gives(us, them, MeetingRules.CARAVAN_SURRENDERS)) {
+                    Notify.news(p, Notify.Tone.NEWS, "civ.caravan_talk.gave", Roamers.who(server, r));
+                    end(server, p.getUUID(), m);
+                    dev.primordia.neoforge.civ.rival.RivalRoads.take(server, r.id(), RivalCities.townOf(server, p.getUUID()).map(Town::id).orElse(null));
+                } else {
+                    asked.get().put(pair, now + MeetingRules.PARTED);
+                    caravan(p, r, m.speaker, Notify.text("civ.caravan_talk.said.never"));
+                }
+            }
+            case BRIBE -> {
+                if (asked.get().containsKey(pair)) return;
+                int sum = MeetingRules.caravanPays(carries(server, r));
+                if (sum > 0 && luck < MeetingRules.gives(us, them, MeetingRules.CARAVAN_BRIBES)) {
+                    dev.primordia.neoforge.money.Money.earn(p, sum, dev.primordia.core.money.MoneyRules.PASSAGE);
+                    bribed.get().put(pair, now + MeetingRules.BRIBED);
+                    caravan(p, r, m.speaker, Notify.text("civ.band_talk.said.pays", dev.primordia.neoforge.money.Money.number(sum)));
+                } else {
+                    asked.get().put(pair, now + MeetingRules.PARTED);
+                    caravan(p, r, m.speaker, Notify.text("civ.caravan_talk.said.never"));
+                }
+            }
+            default -> {}
+        }
     }
 
     private static void bandAct(ServerPlayer p, Roamer r, Met m, String action) {
@@ -560,7 +659,7 @@ public final class LordMeetings {
             Party own = Meetings.ready(p).orElse(null);
             Town t = own == null ? null : RivalCities.townOf(server, p.getUUID()).orElse(null);
             if (t == null) continue;
-            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
+            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above()) && !dev.primordia.neoforge.civ.war.Sieges.assaults(p); // nobody breaks into an assault
             out.add(new Army(p.getUUID(), own.id(), t, p.level().dimension().location().toString(), p.getX(), p.getZ(), Meetings.ours(p, own),
                     dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open));
         }
@@ -667,7 +766,7 @@ public final class LordMeetings {
                 units.add(new FieldForce.Unit(troop, fit, fit >= FieldForce.CAPTAINED, q.id()));
             }
         }
-        int colour = r.lord() ? Civilizations.colour(server, c) : 0x3A3A3A;
+        int colour = r.band() || c == null ? 0x3A3A3A : Civilizations.colour(server, c);
         return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, r.lord() ? Plan.Nature.city(Math.min(5, c.level())) : Plan.Nature.RAIDERS, units, new Lord(r.id(), r.city(), body, colour, squads, of, had)));
     }
 
@@ -734,6 +833,11 @@ public final class LordMeetings {
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;
+                if (r.caravan()) { // a beaten caravan is taken, as one whose cart was stopped; any other goes on
+                    if (how == Armies.Outcome.LOST) dev.primordia.neoforge.civ.rival.RivalRoads.take(server, r.id(), t == null ? null : t.id());
+                    else Roamers.hold(r.id(), 0);
+                    continue;
+                }
                 if (r.band()) { // robbers who are beaten are gone; any other go on as they were
                     if (how == Armies.Outcome.LOST) {
                         if (p != null) Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.scattered", Roamers.who(server, r));

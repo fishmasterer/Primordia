@@ -24,17 +24,19 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * The world the apexes' arenas stand in ({@link ArenaWorld}), after {@link FieldLevel}: a block changes only through
+ * A world the apexes' arenas or the colosseums stand in ({@link ArenaWorld}), after {@link FieldLevel}: a block changes only through
  * {@link #change}, a creature gets in only through {@link #place}, no water or sand moves by itself, and nothing in it is
  * ever saved. It is always noon, and never rains.
  */
 public final class ArenaLevel extends ServerLevel {
     public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "arena"));
+    /** The world the colosseums' fights are brought to ({@link Scenes}). It is another than the apexes', whose limits don't hold in it. */
+    public static final ResourceKey<Level> COLOSSEUM = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "colosseum"));
 
     private boolean changing, placing;
 
-    ArenaLevel(MinecraftServer server, LevelStem stem) {
-        super(server, server.executor, server.storageSource, new Dry(server), KEY, stem, FieldLevel.QUIET, false, BiomeManager.obfuscateSeed(0), List.of(), false, server.overworld().getRandomSequences());
+    ArenaLevel(MinecraftServer server, ResourceKey<Level> key, LevelStem stem) {
+        super(server, server.executor, server.storageSource, new Dry(server), key, stem, FieldLevel.QUIET, false, BiomeManager.obfuscateSeed(0), List.of(), false, server.overworld().getRandomSequences());
         blockTicks = new Still<>(this);
         fluidTicks = new Still<>(this);
     }
@@ -62,9 +64,19 @@ public final class ArenaLevel extends ServerLevel {
         public void schedule(ScheduledTick<T> tick) {}
     }
 
-    /** Whether a level is the arenas' world, on either side. */
+    /** Whether a level is the apexes' arenas' world, on either side. What limits a body or a weapon to that of the Creature stage asks this. */
     public static boolean is(Level level) {
         return level.dimension() == KEY;
+    }
+
+    /** Whether a level is the colosseums' world, on either side. */
+    public static boolean colosseum(Level level) {
+        return level.dimension() == COLOSSEUM;
+    }
+
+    /** Whether a level is either of the two: borrowed ground, where nothing lives, stays or follows, and that nobody can change. */
+    public static boolean borrowed(Level level) {
+        return is(level) || colosseum(level);
     }
 
     /** The only way a block changes here. Nothing beside it takes notice. */
@@ -81,9 +93,14 @@ public final class ArenaLevel extends ServerLevel {
 
     /** Puts something into an arena. No creature gets in any other way ({@link ArenaGuard}). */
     boolean place(Entity e) {
+        return letIn(() -> addFreshEntity(e));
+    }
+
+    /** Lets in whatever creatures {@code by} puts here. */
+    <T> T letIn(java.util.function.Supplier<T> by) {
         placing = true;
         try {
-            return addFreshEntity(e);
+            return by.get();
         } finally {
             placing = false;
         }

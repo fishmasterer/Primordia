@@ -27,6 +27,8 @@ public final class FarHerds {
     static final double WALKS = 0.4;
     /** How far a herd's middle strays from its spot, and its members from the middle. */
     static final double STRAY = 18, WIDE = 14;
+    /** No member, nor any of its body, comes further than this from its herd's spot: so far from a city or camp a herd is shown. */
+    public static final int REACH = (int) (STRAY + WIDE) + 6;
 
     /**
      * One herd.

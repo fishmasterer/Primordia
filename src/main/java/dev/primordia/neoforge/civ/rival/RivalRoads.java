@@ -369,6 +369,9 @@ public final class RivalRoads {
     }
 
     private static Vec3 ground(ServerLevel level, RoadParties.Spot at) {
+        int x = (int) Math.floor(at.x()), z = (int) Math.floor(at.z());
+        BlockPos on = Grounds.ground(level, x, z);
+        if (on.getX() != x || on.getZ() != z) return Vec3.atBottomCenterOf(on); // beside a house in its way
         return new Vec3(at.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x()), (int) Math.floor(at.z())), at.z());
     }
 
@@ -388,6 +391,28 @@ public final class RivalRoads {
             p.late = true;
         } else p.late = false;
         return true;
+    }
+
+    /**
+     * A town took a caravan on the road by word or by fight ({@code LordMeetings}): it is as if they had stopped its cart. Its goods lie there,
+     * and its city and the one it was going to hold it against them.
+     */
+    public static void take(MinecraftServer server, UUID caravan, @Nullable UUID town) {
+        for (String key : List.copyOf(parties.get().keySet())) {
+            Party p = parties.get().get(key);
+            RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
+            ServerLevel level = c == null ? null : RivalCities.level(server, c.dim()).orElse(null);
+            Roamer r = Roamers.get(server, caravan).orElse(null);
+            if (!caravan.equals(p.caravan) || c == null || o == null || level == null || r == null) continue;
+            if (town != null) p.struckBy.add(town);
+            if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
+            beaten(server, p, c, o);
+            BlockPos at = p.vehicle != null ? p.vehicle.blockPosition() : level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(r.x(), 0, r.z()));
+            Roamers.stopped(level, at, caravan);
+            parties.get().remove(key);
+            hide(p);
+            return;
+        }
     }
 
     private static void end(String key) {

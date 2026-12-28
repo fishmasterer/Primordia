@@ -1540,6 +1540,14 @@ public final class CivTests {
                                 bad.append(" ").append(land).append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
                         }
                     }
+                StringBuilder full = new StringBuilder();
+                for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
+                    for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
+                        var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
+                        int seats = hallSeats(plan);
+                        if (seats < 2) full.append(" ").append(land).append(look).append("/").append(size).append("=").append(seats);
+                    }
+                check("every Hall has room for two lords" + full, full.length() == 0);
                 check("the keeper's night desk and the chief's way into the Hall stand on a floor, under clear air" + bad, bad.length() == 0);
                 boolean own = true;
                 for (int i = 0; i < 8; i++) own &= dev.primordia.core.civ.rival.CityRoutine.phase(6000, dev.primordia.core.civ.rival.CityRoutine.WORKER + i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
@@ -4802,6 +4810,13 @@ public final class CivTests {
             boolean ground = under != null && !under.equals("air") && !under.startsWith("water") && !under.startsWith("farmland");
             return ground && clear.test(plan.get(x, 1, z)) && clear.test(plan.get(x, 2, z)) ? 0 : dev.primordia.core.crowd.WalkGrid.BLOCKED;
         });
+    }
+
+    /** How many lords find a place in a plan's Hall. */
+    static int hallSeats(dev.primordia.core.civ.CityBuilder.Plan plan) {
+        java.util.function.Predicate<String> air = b -> b == null || b.equals("air");
+        return dev.primordia.core.civ.HallSeats.find((x, z) -> !air.test(plan.get(x, 0, z)) && air.test(plan.get(x, 1, z)) && air.test(plan.get(x, 2, z))
+                && java.util.stream.IntStream.range(3, 17).anyMatch(h -> !air.test(plan.get(x, h, z)))).size();
     }
 
     /** Playtest 26 Dec: a city's people live all over it, and don't stand about in the square. */

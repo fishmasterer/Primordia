@@ -395,8 +395,8 @@ public final class Robbery {
             double angle = rng.nextDouble() * Math.PI * 2, dist = 3 + rng.nextDouble() * 4;
             int x = a.x() + (int) Math.round(Math.cos(angle) * dist), z = a.z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            CreatureEntity e = robber(level, robber.get().species(), a.robber(), a.robberName(), x, y, z);
+            BlockPos at = dev.primordia.neoforge.civ.road.Grounds.ground(level, x, z);
+            CreatureEntity e = robber(level, robber.get().species(), a.robber(), a.robberName(), at.getX(), at.getY(), at.getZ());
             if (e != null) out.add(e);
         }
         dev.primordia.neoforge.civ.road.Outposts.ambush(level, town, new BlockPos(a.x(), 0, a.z()));

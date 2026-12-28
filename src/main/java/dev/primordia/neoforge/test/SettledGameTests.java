@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.wild.FarHerds;
 import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.core.wild.spawn.SpawnerRules;
 import dev.primordia.neoforge.Primordia;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.wild.FarHerdSender;
 import dev.primordia.neoforge.wild.HerdNestBlockEntity;
 import dev.primordia.neoforge.wild.HerdNests;
 import dev.primordia.neoforge.wild.Settled;
@@ -37,12 +39,13 @@ public final class SettledGameTests {
 
     private static final BlockPos NEST = new BlockPos(3, 1, 3);
 
-    private static void inCity(GameTestHelper helper, Runnable checks) {
+    private static void inCity(GameTestHelper helper, Runnable checks) { inCity(helper, helper.absolutePos(NEST), checks); }
+
+    private static void inCity(GameTestHelper helper, BlockPos at, Runnable checks) {
         var server = helper.getLevel().getServer();
         UUID folk = UUID.randomUUID(), maker = UUID.randomUUID();
         var body = Presets.ALL.get("starter").apply(maker);
         SpeciesRegistry.get(server).player(maker, folk, body, body, body.name(), "TRIBAL");
-        BlockPos at = helper.absolutePos(NEST);
         RivalCity c = new RivalCity(UUID.randomUUID(), "Fernhaven", folk, 0, RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
                 at.getX(), at.getY(), at.getZ(), 2, 2, 24, RivalCityRules.start(2).buildings(), Stockpile.of(Map.of(Resource.FOOD, 432L), Stockpile.DEFAULT_CAP),
                 0, -1, List.of(), "minecraft:clay_ball", WorldClock.day(server), Long.MAX_VALUE, true);
@@ -67,23 +70,44 @@ public final class SettledGameTests {
         return new WildMark(5150, "test_grazers", where, helper.getLevel().getGameTime());
     }
 
+    /** The country round here is empty: cities that earlier tests left standing are gone. */
+    private static void alone(net.minecraft.server.level.ServerLevel level, BlockPos at) {
+        for (RivalCity c : List.copyOf(RivalCityData.get(level.getServer()).places()))
+            if (c.beyond(at.getX(), at.getZ()) < 200) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(level.getServer(), c.id());
+    }
+
     /** Herds spawn neither in a city nor right beside it, and do again once it is gone. */
     @GameTest(template = "floor", batch = "settled_spawns")
     public static void noHerdSpawnsInACity(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(NEST);
+        BlockPos at = helper.absolutePos(NEST).offset(-80000, 0, 0); // where no other test has left a city, a camp or a claim
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "Wild ground takes herds");
-        inCity(helper, () -> {
+        inCity(helper, at, () -> {
             RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();
             helper.assertTrue(Settled.refusesHerds(level, at.getX(), at.getZ()), "None by the bell stone");
             helper.assertTrue(Settled.refusesHerds(level, at.getX() + c.reach() + 4, at.getZ()), "None just outside the edge");
             helper.assertFalse(Settled.at(level, at.offset(c.reach() + 4, 0, 0)), "Though that is no longer the city");
-            // On whichever side no other test's city stands.
-            helper.assertTrue(java.util.stream.Stream.of(1, -1).anyMatch(d -> !Settled.refusesHerds(level, at.getX() + d * (c.reach() + 40), at.getZ())
-                    || !Settled.refusesHerds(level, at.getX(), at.getZ() + d * (c.reach() + 40))), "The land beyond keeps its herds, with cities at " + RivalCityData.get(level.getServer()).places().stream()
-                    .filter(RivalCity::placed).filter(o -> o.beyond(at.getX(), at.getZ()) < 200).map(o -> o.name() + " " + (o.x() - at.getX()) + " " + (o.z() - at.getZ())).toList());
+            helper.assertTrue(!Settled.refusesHerds(level, at.getX() + c.reach() + 40, at.getZ()), "The land beyond keeps its herds");
         });
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "A city that is gone keeps nothing out");
+        helper.succeed();
+    }
+
+    /** The herds seen far off keep to open country: none has a member on a roof. */
+    @GameTest(template = "floor", batch = "settled_far")
+    public static void noFarHerdStandsOnACity(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(NEST);
+        alone(level, at);
+        alone(level, at);
+        var inside = new FarHerds.Spot(at.getX() + 10, at.getZ(), 0, 9, 7);
+        helper.assertTrue(FarHerdSender.shows(level, inside), "Open country shows its herds");
+        inCity(helper, () -> {
+            RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();
+            helper.assertFalse(FarHerdSender.shows(level, inside), "None among the houses");
+            helper.assertFalse(FarHerdSender.shows(level, new FarHerds.Spot(at.getX() + c.reach() + 30, at.getZ(), 0, 9, 7)), "None that would stray in");
+            helper.assertTrue(FarHerdSender.shows(level, new FarHerds.Spot(at.getX() + c.reach() + 60, at.getZ(), 0, 9, 7)), "The land beyond shows its own");
+        });
         helper.succeed();
     }
 

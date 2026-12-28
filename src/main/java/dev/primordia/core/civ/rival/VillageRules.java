@@ -138,6 +138,8 @@ public final class VillageRules {
     public static final int MENDS = 8;
     /** Raiders stand this near the Totem, and the raid is off once none has for so many ticks. */
     public static final int RAID_RANGE = 32, RAID_LEFT = 60 * 20;
+    /** Whoever of them goes no farther than this still sees how it stands. */
+    public static final int RAID_SEEN = 128;
     /** Security its city loses for each day a raided tribe has not mended. */
     public static final int UNSAFE = 2;
 

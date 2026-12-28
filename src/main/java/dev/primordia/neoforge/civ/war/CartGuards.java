@@ -36,13 +36,15 @@ public final class CartGuards {
 
     private static final ServerScoped<List<CartGuards>> OUT = ServerScoped.of(ArrayList::new); // memory-only: bodies, made again from each caravan when a player comes near
 
+    private final java.util.UUID caravan;
     private final Entity cart;
     private final CreatureEntity leader;
     private final List<CreatureEntity> guards = new ArrayList<>();
     private final List<ArmyWalk> walks = new ArrayList<>();
     private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
 
-    private CartGuards(Entity cart, CreatureEntity leader) {
+    private CartGuards(java.util.UUID caravan, Entity cart, CreatureEntity leader) {
+        this.caravan = caravan;
         this.cart = cart;
         this.leader = leader;
     }
@@ -56,7 +58,7 @@ public final class CartGuards {
      */
     public static CartGuards make(ServerLevel level, Roamer r, Entity cart, CreatureEntity leader, int aboard, int colour) {
         MinecraftServer server = level.getServer();
-        CartGuards made = new CartGuards(cart, leader);
+        CartGuards made = new CartGuards(r.id(), cart, leader);
         made.count(server, r);
         List<Squad> stacks = r.roster().stacks().stream().sorted(Comparator.comparing(Squad::rank).reversed()).toList();
         int walk = Math.min(WALK, Roamers.number(server, r) - aboard);
@@ -85,6 +87,16 @@ public final class CartGuards {
     /** The flag over its leader says how many they are, all told. */
     public void count(MinecraftServer server, Roamer r) {
         leader.setArmyFlag(Roamers.number(server, r));
+    }
+
+    /** The caravan they are. */
+    public java.util.UUID caravan() {
+        return caravan;
+    }
+
+    /** Who leads a caravan, if it is there to be seen. */
+    public static Optional<CreatureEntity> leader(java.util.UUID caravan) {
+        return OUT.get().stream().filter(g -> g.caravan.equals(caravan) && !g.leader.isRemoved()).map(g -> g.leader).findFirst();
     }
 
     public List<CreatureEntity> walking() {
