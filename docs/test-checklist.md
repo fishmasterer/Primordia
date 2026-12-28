@@ -35,6 +35,21 @@ The Hall, wall, square and raised buildings grow with the town's level.
 - [ ] Load a world with an older town of level 3 or more, and wait by the Hall.
   - **Should happen:** The citizens rebuild its raised buildings two at a time, then the wall and Hall grow. Blocks you placed stay.
 
+### Citizens fill empty wards
+
+From town level 3, empty wards become gardens, orchards, yards and homes.
+
+**Set it up:** The same City of level 5 as Your town made grand. It takes up to a minute to set up.
+
+- [ ] Walk past the wards with no buildings.
+  - **Should happen:** Some are flower gardens with a pond, orchards inside a fence or market yards. Others are crop fields.
+- [ ] Press Fill the stores, then wait a few seconds.
+  - **Should happen:** A message says the citizens start homes in an empty ward. A House goes up on a field, paid from the stockpile.
+- [ ] Use the Hall, open Plan, press the four squares, then press I choose.
+  - **Should happen:** The text at the top left says that you choose. They start no homes in other empty wards.
+- [ ] Place a building in a garden.
+  - **Should happen:** It goes up as on open ground, and the trees in its way are felled.
+
 ### A robbers' hideout
 
 Go into a robbers' hideout with ten troops, face their chief and take back what they stole.

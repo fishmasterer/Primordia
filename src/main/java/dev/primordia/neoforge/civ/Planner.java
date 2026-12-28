@@ -263,6 +263,8 @@ public final class Planner {
         });
         own.put("Wards", painted);
         own.putInt("Reserve", wards.reserve());
+        own.putBoolean("OwnWards", wards.own());
+        own.putBoolean("Grown", t.level() >= dev.primordia.core.civ.WardPlan.OWN_LEVEL);
         own.putInt("Citizens", TownWards.citizens(p.server, t.id()));
         own.putInt("Fund", dev.primordia.neoforge.money.Money.fund(p.server, t.id()));
         places.add(own);

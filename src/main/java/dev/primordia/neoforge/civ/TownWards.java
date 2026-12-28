@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDraft;
+import dev.primordia.core.civ.TownGardens;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.WardPlan;
@@ -63,7 +64,8 @@ public final class TownWards {
         TownDrafts.Data.get(server).update(k -> new TownDrafts.Kept(k.towns(), w.equals(WardPlan.NONE) ? WorldCodecs.without(k.wards(), town) : WorldCodecs.with(k.wards(), town, w)));
     }
 
-    /** Changes a town's wards: {@code paint purpose fill plot}, {@code clear plot} or {@code reserve n}. Returns what to tell the player, or null. */
+    /** Changes a town's wards: {@code paint purpose fill plot}, {@code clear plot}, {@code reserve n}
+     * or {@code own on|off}. Returns what to tell the player, or null. */
     static Component change(ServerPlayer p, Town t, String[] a) {
         if (!Roles.may(p.server, t, p.getUUID(), TownRoles.Act.BUILD)) return Notify.text("civ.planner.no.not_you");
         WardPlan w = of(p.server, t.id());
@@ -81,6 +83,7 @@ public final class TownWards {
                 WardLife.unsign(p.server, t, w, Planner.plot(a, 1));
                 w = w.with(Planner.plot(a, 1), null);
             }
+            case "own" -> w = w.own(a[1].equals("on"));
             case "reserve" -> w = w.reserve(Integer.parseInt(a[1]));
             default -> {}
         }
@@ -92,6 +95,10 @@ public final class TownWards {
     static void handsOff(MinecraftServer server, UUID town, CityPlan.Plot plot) {
         WardPlan w = of(server, town);
         w.at(plot).filter(WardPlan.Ward::fill).ifPresent(x -> set(server, town, w.with(plot, x.fill(false))));
+        // One that is painted for nothing they might choose for homes again.
+        if (w.own() && w.at(plot).isEmpty() && WardPlan.key(plot).filter(TownGardens::homes).isPresent()
+                && TownSavedData.get(server).get(town).filter(t -> t.level() >= WardPlan.OWN_LEVEL).isPresent())
+            set(server, town, w.with(plot, new WardPlan.Ward(WardPlan.Purpose.HOMES, false)));
     }
 
     static int citizens(MinecraftServer server, UUID town) {
@@ -105,8 +112,16 @@ public final class TownWards {
             Optional<Town> t = towns.get(id);
             if (t.isEmpty()) set(server, id, WardPlan.NONE);
             else WardLife.tick(server, t.get());
-            if (t.isPresent() && of(server, id).wards().values().stream().anyMatch(WardPlan.Ward::fill)) fill(server, t.get());
         }
+        for (Town t : List.copyOf(towns.all())) {
+            WardPlan w = of(server, t.id());
+            if (chooses(t, w) || w.wards().values().stream().anyMatch(WardPlan.Ward::fill)) fill(server, t);
+        }
+    }
+
+    /** Whether the citizens may start on an empty ward nobody painted. */
+    private static boolean chooses(Town t, WardPlan w) {
+        return w.own() && t.level() >= WardPlan.OWN_LEVEL && TownRefits.on();
     }
 
     private static void fill(MinecraftServer server, Town t) {
@@ -129,22 +144,39 @@ public final class TownWards {
         for (CityPlan.Plot ward : blocked.keySet()) taken.addAll(ward.ward().orElseThrow());
         while (true) {
             Optional<TownDraft.Entry> next = wards.next(data.buildings(t.id()), taken, rings, citizens);
-            if (next.isEmpty()) return;
+            CityPlan.Plot chosen = null;
+            if (next.isEmpty()) { // no painted ward needs them: homes in an empty one, once there is plenty
+                Set<CityPlan.Plot> used = new HashSet<>(taken);
+                for (TownBuilding.Placed b : data.buildings(t.id())) used.addAll(b.plots());
+                int more = wards.reserve() * (WardPlan.OWN_RESERVE - 1);
+                if (!chooses(t, wards) || TownBuilding.HOUSE.materials + more > materials) return;
+                Optional<CityPlan.Plot> k = wards.choose(used, rings, t.level());
+                if (k.isEmpty()) return;
+                chosen = k.get();
+                next = Optional.of(new TownDraft.Entry(TownBuilding.HOUSE, chosen, false));
+            }
             TownBuilding kind = next.get().kind();
             CityPlan.Plot p = next.get().plot();
             if (kind.materials > materials || kind.money() > 0 && kind.money() > money) return; // they save up, as the planner says
             BlockPos middle = new BlockPos(hall.getX() + p.minX() + CityPlan.PLOT / 2, hall.getY(), hall.getZ() + p.minZ() + CityPlan.PLOT / 2);
             Optional<Component> no = !level.hasChunkAt(middle) ? Optional.of(Notify.text("civ.draft.far"))
                     : !wild(level, middle) ? Optional.of(Notify.text("civ.draft.blocked", kind.displayName)) : TownBuildings.raise(server, level, t, next.get(), true);
-            if (no.isEmpty()) return;
+            if (no.isEmpty()) {
+                if (chosen != null) {
+                    set(server, t.id(), wards.with(chosen, new WardPlan.Ward(WardPlan.Purpose.HOMES, true)));
+                    ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
+                    if (leader != null) Notify.event(leader, "town", "civ.town_wards.chosen", t.name());
+                }
+                return;
+            }
             CityPlan.Plot ward = WardPlan.key(p).orElseThrow();
             blocked.put(ward, new Blocked(no.get(), now + RETRY));
             taken.addAll(ward.ward().orElseThrow()); // on to the next ward
         }
     }
 
-    /** Whether the top of the land is as nature left it. A leader may build on a floor or a roof somebody laid; the citizens don't by themselves. */
+    /** Whether the top of the land is as nature left it, or a field. A leader may build on a floor or a roof somebody laid; the citizens don't by themselves. */
     private static boolean wild(ServerLevel level, BlockPos at) {
-        return TownStreetLayer.survey(level, at.getX(), at.getZ(), at.getY()).filter(c -> TownStreets.natural(c.id())).isPresent();
+        return TownStreetLayer.survey(level, at.getX(), at.getZ(), at.getY()).filter(c -> TownStreets.natural(c.id()) || c.id().equals("minecraft:farmland")).isPresent();
     }
 }
