@@ -472,7 +472,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, genome, rig, look, pose, scale, cloaked, last, buffers, packedLight);
             if (entity instanceof net.minecraft.world.entity.LivingEntity living && !cloaked) {
                 ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
-                if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
+                if (living instanceof net.minecraft.world.entity.player.Player pl) {
+                    GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
+                    CrestClient.render(pl, rig, pose, boxes, posed.bodyBoxes(), last, buffers, SKIN, packedLight, overlay);
+                }
             }
             WingTrails.drawn(entity, motion, boxes, last, camera);
             if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);

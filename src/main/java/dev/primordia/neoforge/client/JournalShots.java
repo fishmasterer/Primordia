@@ -80,7 +80,7 @@ final class JournalShots {
             ClientJournal.devCrown(new dev.primordia.core.crown.Crown.Page(java.util.Arrays.stream(lands).map(l -> new dev.primordia.core.crown.Crown.Row(l,
                     l.ordinal() < 5 ? states[1 + l.ordinal() % 3] : states[0], l != dev.primordia.core.crown.Crown.Land.REEF, l == dev.primordia.core.crown.Crown.Land.DESERT)).toList(),
                     true, "", true, dev.primordia.neoforge.progress.Crowns.GILLS, 100, "Oakmere",
-                    List.of(new dev.primordia.core.crown.Crown.King("Fern", "KINDRED", 41), new dev.primordia.core.crown.Crown.King("Ash", "HUNTER", 63))));
+                    List.of(new dev.primordia.core.crown.Crown.King("Fern", "KINDRED", 41), new dev.primordia.core.crown.Crown.King("Ash", "HUNTER", 63)), true));
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.setScreen(new JournalScreen(told));
         }
