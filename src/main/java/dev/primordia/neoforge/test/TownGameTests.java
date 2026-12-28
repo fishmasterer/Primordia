@@ -94,6 +94,15 @@ public final class TownGameTests {
                 dimId, totem.getX(), totem.getY(), totem.getZ()));
         Claimant land = new Claimant(Claimant.SETTLEMENT, t.id());
         for (ChunkRef c : TribeRules.claimChunks(dimId, totem.getX(), totem.getZ(), t.claimRadius())) Claims.claim(server, c, land, 0, p.getUUID());
+        // A test that fails never reaches its own cleanUp. Its town and cities then stayed in the world, later tests' rings took
+        // those cities for their own, and each of them failed in its turn with "No value present".
+        final Tribe made = t;
+        helper.testInfo.addListener(new net.minecraft.gametest.framework.GameTestListener() {
+            @Override public void testStructureLoaded(net.minecraft.gametest.framework.GameTestInfo info) {}
+            @Override public void testPassed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) {}
+            @Override public void testFailed(net.minecraft.gametest.framework.GameTestInfo info, net.minecraft.gametest.framework.GameTestRunner runner) { forget(server, made); }
+            @Override public void testAddedForRerun(net.minecraft.gametest.framework.GameTestInfo old, net.minecraft.gametest.framework.GameTestInfo now, net.minecraft.gametest.framework.GameTestRunner runner) {}
+        });
         return t;
     }
 
@@ -119,7 +128,11 @@ public final class TownGameTests {
 
     static void cleanUp(GameTestHelper helper, Tribe t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
-        var server = helper.getLevel().getServer();
+        forget(helper.getLevel().getServer(), t);
+    }
+
+    /** Takes a test's tribe, its town and its cities out of the world. Safe to call twice. */
+    static void forget(net.minecraft.server.MinecraftServer server, Tribe t) {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
         TownSavedData.get(server).remove(t.id());
