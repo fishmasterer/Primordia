@@ -72,6 +72,7 @@ public final class ClientJournal {
             case "jump" -> net.minecraft.client.Minecraft.getInstance().options.keyJump;
             case "orders" -> PlayerFormClient.ORDERS;
             case "party" -> PlayerFormClient.PARTY;
+            case "skills" -> PlayerFormClient.SKILLS;
             case "power" -> PlayerFormClient.SHIP_POWER;
             case "look" -> HelmClient.LOOK;
             case "cut" -> HelmClient.CUT;

@@ -18,6 +18,7 @@ import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.PlayerSieges;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.civ.war.WorldSight;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
@@ -204,7 +205,15 @@ public final class WarMaps {
         }
         return new OpenAtlasPayload.War(nations(server, t, dim), due(server, t, dim), fellows,
                 pins(server, t.id()).stream().filter(x -> x.dim().equals(dim)).map(x -> new OpenAtlasPayload.Pin(x.id(), x.x(), x.z(), x.text(), x.byName(), mayRemove(p, t, x))).toList(), bands(p, t, dim),
-                dev.primordia.neoforge.civ.war.WorldSight.of(server, t));
+                sight(p, t));
+    }
+
+    /** What the town knows of the roads, and what this player alone has found on the ground. */
+    private static WorldSight.Sight sight(ServerPlayer p, Town t) {
+        WorldSight.Sight all = WorldSight.of(p.server, t);
+        List<WorldSight.Seen> parties = new ArrayList<>(all.parties());
+        parties.addAll(dev.primordia.neoforge.skill.Tracks.found(p, t.hall().dim()));
+        return new WorldSight.Sight(parties, all.sieges());
     }
 
     /** The town's own parties: the players', and those their heroes lead. */

@@ -17,6 +17,8 @@ import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.work.Job;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -31,6 +33,7 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.tribe.TribeCombatRules;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
@@ -180,11 +183,11 @@ public final class Armies {
 
     /** The same for a player's own, with the heroes beside them. */
     public static int most(ServerPlayer p, UUID town) {
-        return HeroRules.troops(most(p.server, town), Heroes.with(p));
+        return HeroRules.troops(most(p.server, town), PartySkills.gift(p, HeroGift.TROOPS));
     }
 
     private static int most(MinecraftServer server, Party p) {
-        return HeroRules.troops(most(server, p.town()), Heroes.with(server, p));
+        return HeroRules.troops(most(server, p.town()), PartySkills.gift(server, p, HeroGift.TROOPS));
     }
 
     /** The player a party belongs to, if they are on: the one who leads it, or whose hero does. */
@@ -210,7 +213,7 @@ public final class Armies {
 
     /** What makes up a party's morale. */
     public static List<RosterRules.Reason> morale(MinecraftServer server, Party p) {
-        return RosterRules.reasons(p.roster(), most(server, p), p.hungry(), p.spirit(), (int) Heroes.gift(server, p, HeroGift.MORALE));
+        return RosterRules.reasons(p.roster(), most(server, p), p.hungry(), p.spirit(), (int) PartySkills.gift(server, p, HeroGift.MORALE));
     }
 
     // ---- setting out and coming home --------------------------------------------------------------------------------
@@ -272,12 +275,13 @@ public final class Armies {
         long day = Garrisons.day(server, t.id());
         for (Party p : all(server)) {
             if (!p.town().equals(t.id())) continue;
-            int eats = RosterRules.eats(p.mouths()), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
+            int eats = (int) Math.ceil(RosterRules.eats(p.mouths()) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)))), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
             int most = most(server, p);
             java.util.Random luck = new java.util.Random(server.overworld().getRandom().nextLong());
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
+            PartySkills.partyDawn(server, p, before - p.roster().fit(day));
             Roster r = hungry > 0 ? RosterRules.starved(p.roster(), RosterRules.STARVED, RosterRules.ROAD)
-                    : RosterRules.mended(p.roster(), day, RosterRules.mends(healer(server, p), Heroes.gift(server, p, HeroGift.MEND)), luck);
+                    : RosterRules.mended(p.roster(), day, RosterRules.mends(healer(server, p), PartySkills.gift(server, p, HeroGift.MEND)), luck);
             // A captain's troops sleep at home as the garrison does.
             if (p.leader().kind() == Party.Leader.Kind.COMPANION && Captains.athome(p, t)) r = r.each(s -> s.withHurt(List.of()));
             Roster paid = r.each(pay);
@@ -393,7 +397,7 @@ public final class Armies {
 
     /** How fast a party goes, a plain troop's walk being 1, with what the heroes with it add. */
     public static double pace(MinecraftServer server, Party p) {
-        return PartyRules.pace(p.roster().stacks()) * (1 + Heroes.gift(server, p, HeroGift.PACE));
+        return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, HeroGift.PACE));
     }
 
     /** Where a party is going, or null while it stays: one in another dimension than its leader waits, and so does one whose leader is in a battle. */
@@ -440,7 +444,7 @@ public final class Armies {
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
             Vec3 to = heads(server, p, t, player(server, p));
-            double hurry = 1 + Heroes.gift(server, p, HeroGift.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            double hurry = 1 + PartySkills.gift(server, p, HeroGift.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8));
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(creature.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(creature.position());
@@ -643,7 +647,7 @@ public final class Armies {
 
     /** One of a stack has fallen in a battle: a hero there may save them, or they are gone for good, or hurt until its wound is healed. Written down at once, so a battle that never ends loses nothing but its ending. */
     public static void fell(MinecraftServer server, Party army, UUID stack, boolean killed) {
-        change(server, army, p -> p.with(p.roster().fell(stack, killed && !(server.overworld().getRandom().nextDouble() < Heroes.gift(server, p, HeroGift.SPARE)), Garrisons.day(server, p.town()), RosterRules.ROAD)));
+        change(server, army, p -> p.with(p.roster().fell(stack, killed && !(server.overworld().getRandom().nextDouble() < PartySkills.gift(server, p, HeroGift.SPARE)), Garrisons.day(server, p.town()), RosterRules.ROAD)));
     }
 
     /** Those of a beaten party's knocked out whom the others took. */
@@ -707,7 +711,7 @@ public final class Armies {
     /** What one of its stacks has learnt, in {@link SquadRules#lesson}'s measure. */
     public static void learnt(MinecraftServer server, Party army, UUID stack, double xp) {
         change(server, army, p -> p.with(p.roster().change(stack, s -> {
-            Squad now = SquadRules.learnt(s, xp * (1 + Heroes.gift(server, p, HeroGift.LEARN)));
+            Squad now = SquadRules.learnt(s, xp * (1 + PartySkills.gift(server, p, HeroGift.LEARN)));
             TownSavedData.get(server).get(p.town()).ifPresent(t -> Garrisons.tellReady(server, t, s, now));
             return now;
         })));
@@ -740,6 +744,7 @@ public final class Armies {
         }
         Data.get(server).put(p);
         if (how == Outcome.WON) Heroes.won(server, p);
+        PartySkills.fought(server, p, how == Outcome.WON);
         if (how == Outcome.LOST && captain) Captains.beaten(server, p);
         if (how == Outcome.LOST) sendHome(server, p);
     }

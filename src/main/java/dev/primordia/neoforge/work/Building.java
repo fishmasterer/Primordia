@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -543,6 +544,7 @@ public final class Building {
 
     public static void finished(ServerLevel level, WorkOrder o, String name) {
         LAST_NAG.get().remove(o.id());
+        PartySkills.built(level.getServer(), o.owner());
         tell(level.getServer(), o, Notify.text("work.building.at_finished", name, o.x(), o.y(), o.z())
                 .withStyle(ChatFormatting.GREEN));
         level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), PrimordiaSounds.BUILDER_WORK.get(),

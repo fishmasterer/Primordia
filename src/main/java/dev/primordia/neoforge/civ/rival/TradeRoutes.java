@@ -233,7 +233,7 @@ public final class TradeRoutes {
         int done = doneToday(server, cityId, town.id());
         TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
         int gained = w.loyalty() == 0 ? 0 : RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
-        RivalCities.addRelation(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
+        RivalCities.warm(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
         put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
         put(server, cityId, town.id(), TradeRoute.TODAY, done + 1);

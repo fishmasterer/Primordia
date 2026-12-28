@@ -23,6 +23,7 @@ import dev.primordia.core.diorama.NestBed;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.diorama.Stage;
 import dev.primordia.core.diorama.StageLight;
+import dev.primordia.core.diorama.StageSet;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.Img;
 import dev.primordia.core.look.LivingSkin;
@@ -129,6 +130,8 @@ public final class EditorStage {
         WIDE,
         /** The same, in a Nest of twigs on bare ground, with two eggs. */
         NEST,
+        /** Bare ground before a tribe's Totem and tents, or a town's square before its Hall. */
+        CAMP, TOWN,
         /** A beach by the open sea, which lies behind the creature as it is first seen. */
         SHORE
     }
@@ -331,14 +334,16 @@ public final class EditorStage {
     /** Lays the wide country, again when the viewer has moved back among its trees or the Nest has to grow. */
     private void lay(double size, double eye, Vec3 near) {
         int clear = Math.min(28, (int) Math.ceil((eye + 2) / 4) * 4);
-        double nest = scene == Scene.NEST ? NestBed.radius(size) : 0;
+        boolean set = scene == Scene.CAMP || scene == Scene.TOWN;
+        double nest = scene == Scene.NEST ? NestBed.radius(size) : set ? StageSet.bare(size) : 0;
         if (wide != null && wide.country.clear() >= clear && ring == nest) return;
         long from = System.nanoTime();
         if (wide != null) wide.close();
         ring = nest;
         if (seaward == null) seaward = near.scale(-1);
         Country c = scene == Scene.SHORE ? Country.shore(setting, cover, clear, size / 2 + 0.8, seaward.x(), seaward.z(), seed) : Country.land(setting, cover, clear, nest > 0 ? Math.max(nest + 1.9, reach) : 0, seed);
-        wide = new WideGround(this, setting, c, nest > 0 ? NestBed.of(nest, seaward, seed) : List.of(), scene == Scene.SHORE);
+        wide = new WideGround(this, setting, c, set || nest <= 0 ? List.of() : NestBed.of(nest, seaward, seed),
+                scene == Scene.CAMP ? StageSet.camp(size, seaward) : scene == Scene.TOWN ? StageSet.town(size, seaward) : List.of(), scene == Scene.SHORE);
         com.mojang.logging.LogUtils.getLogger().debug("Laid {} {} in {} ms", setting, scene, (System.nanoTime() - from) / 1_000_000);
     }
 

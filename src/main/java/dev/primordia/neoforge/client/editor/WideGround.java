@@ -15,6 +15,7 @@ import dev.primordia.core.diorama.Diorama;
 import dev.primordia.core.diorama.NestBed;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.diorama.StageLight;
+import dev.primordia.core.diorama.StageSet;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -31,6 +32,9 @@ import java.util.List;
 final class WideGround implements AutoCloseable {
     private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
+    /** The shade of a side that shines by itself. */
+    private static final float OWN_LIGHT = -1;
+
     /** A plant close to the creature. */
     private record Plant(Diorama.Prop prop, List<EditorStage.Corner> corners) {}
 
@@ -45,7 +49,7 @@ final class WideGround implements AutoCloseable {
     private VertexBuffer land, sea;
     private Daylight lit;
 
-    WideGround(EditorStage stage, Setting setting, Country country, List<NestBed.Piece> bed, boolean shore) {
+    WideGround(EditorStage stage, Setting setting, Country country, List<NestBed.Piece> bed, List<NestBed.Piece> set, boolean shore) {
         this.country = country;
         this.setting = setting;
         this.shore = shore;
@@ -59,8 +63,9 @@ final class WideGround implements AutoCloseable {
         for (NestBed.Piece p : bed) {
             boolean flat = p.box().hy() < 0.02;
             if (!flat) solid.add(p.box());
-            box(p, EditorStage.picture(p.block()), flat);
+            box(nest, p, EditorStage.picture(p.block()), flat);
         }
+        for (NestBed.Piece p : set) box(still, p, EditorStage.picture(p.block()), p.box().hy() < 0.02);
         if (!country.liquid().isEmpty()) {
             TextureAtlasSprite s = stage.surface(country.liquid());
             int tint = stage.waterTint(country.liquid());
@@ -78,7 +83,7 @@ final class WideGround implements AutoCloseable {
     }
 
     /** A twig or straw: a block's side as long and wide as the box is, so its pixels keep their size. */
-    private void box(NestBed.Piece p, TextureAtlasSprite s, boolean flat) {
+    private static void box(List<EditorStage.Corner> out, NestBed.Piece p, TextureAtlasSprite s, boolean flat) {
         OrientedBox b = p.box();
         double[] half = {b.hx(), b.hy(), b.hz()};
         for (int f = 0; f < 6; f++) {
@@ -88,11 +93,11 @@ final class WideGround implements AutoCloseable {
             // The side's two long ways, and how much of the picture each takes.
             int across = -1, down = -1;
             for (int k = 0; k < 3; k++) if ((corners[0] >> k & 1) != (corners[2] >> k & 1)) { if (across < 0) across = k; else down = k; }
-            float shade = (float) (0.66 + 0.34 * n.y()) * (n.y() > 0.5 ? 1 : 0.95f);
+            float shade = (p.tint() & StageSet.LIT) != 0 ? OWN_LIGHT : (float) (0.66 + 0.34 * n.y()) * (n.y() > 0.5 ? 1 : 0.95f);
             for (int c : corners) {
                 Vec3 at = b.corner(c);
                 float u = (float) Math.min(1, half[across] * 2) * (c >> across & 1), v = (float) Math.min(1, half[down] * 2) * (c >> down & 1);
-                nest.add(new EditorStage.Corner((float) at.x(), (float) at.y(), (float) at.z(), s.getU(0.02f + u * 0.96f), s.getV(0.02f + v * 0.96f), shade, p.tint()));
+                out.add(new EditorStage.Corner((float) at.x(), (float) at.y(), (float) at.z(), s.getU(0.02f + u * 0.96f), s.getV(0.02f + v * 0.96f), shade, p.tint() & 0xFFFFFF));
             }
         }
     }
@@ -112,7 +117,7 @@ final class WideGround implements AutoCloseable {
             BufferBuilder b = new BufferBuilder(room, VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
             boolean own = alpha == 0xFF000000 && corners == water; // lava shines by itself
             for (EditorStage.Corner c : corners) b.addVertex(c.x(), c.y(), c.z()).setUv(c.u(), c.v())
-                    .setColor(own ? -1 : EditorStage.times(light.land(new Vec3(c.x(), c.y(), c.z()), c.shade(), List.of()), c.tint()) & 0xFFFFFF | alpha).setUv2(0, 0);
+                    .setColor(own ? -1 : c.shade() == OWN_LIGHT ? 0xFF000000 | c.tint() : EditorStage.times(light.land(new Vec3(c.x(), c.y(), c.z()), c.shade(), List.of()), c.tint()) & 0xFFFFFF | alpha).setUv2(0, 0);
             VertexBuffer out = new VertexBuffer(VertexBuffer.Usage.STATIC);
             out.bind();
             out.upload(b.buildOrThrow());

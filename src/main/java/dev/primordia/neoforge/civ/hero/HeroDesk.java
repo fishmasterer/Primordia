@@ -30,6 +30,14 @@ import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.HeroPayload;
+import dev.primordia.neoforge.network.SkillPagePayload;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.skill.Learning;
+import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.core.stage.StageFlow;
+import dev.primordia.core.genome.Genome;
+import java.util.Arrays;
 import dev.primordia.neoforge.network.PartyPayload;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.KinStories;
@@ -96,6 +104,10 @@ public final class HeroDesk {
                 Duties.governors(p, m.id());
                 yield false;
             }
+            case SKILLS -> {
+                Net.send(p, skills(p));
+                yield false;
+            }
             case FIEFS -> {
                 dev.primordia.neoforge.civ.rival.Fiefs.show(p, m.id());
                 yield false;
@@ -140,6 +152,22 @@ public final class HeroDesk {
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
         return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
                 Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), List.of(), outfit(c), KinStories.of(server, id).deeds()));
+    }
+
+    /** The skill page: the player's own sheet and those of their heroes, or nobody before there is a body to learn with. */
+    public static SkillPagePayload skills(ServerPlayer p) {
+        String stage = StageFlow.furthest(Stages.current(p), Stages.progress(p).completed());
+        List<SkillPagePayload.Person> all = new ArrayList<>();
+        List<Skill> open = Arrays.stream(Skill.values()).filter(s -> Learning.open(p, s)).toList();
+        Genome own = Forms.genome(p).orElse(null);
+        if (own == null || open.isEmpty()) return new SkillPagePayload(stage, all);
+        all.add(new SkillPagePayload.Person(p.getUUID(), p.getGameProfile().getName(), own, Skills.of(p.server, p.getUUID()), open, open.stream().filter(s -> !SkillParts.has(s, Forms.fight(p))).toList()));
+        for (Hero h : Heroes.owned(p.server, p.getUUID())) {
+            Skill fights = Heroes.fights(p.server, h);
+            body(p.server, p.getUUID(), h.id(), find(p.server, h.id())).ifPresent(b -> all.add(new SkillPagePayload.Person(h.id(), h.name(), b, h.settled(fights).sheet(),
+                    HeroRules.SKILLS.stream().map(s -> s.fights() ? fights : s).toList(), List.of())));
+        }
+        return new SkillPagePayload(stage, all);
     }
 
     /** A player's heroes for the Party screen: those who go with them first. One nobody knows the whereabouts of isn't shown. */

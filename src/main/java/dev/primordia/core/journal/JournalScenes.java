@@ -372,6 +372,14 @@ public final class JournalScenes {
                     step("It winds up.", "Then it strikes.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("ability_lunge", Spot.ABOVE_RIGHT)),
                     step("Step aside.", "A late sidestep makes a lunge miss.", you(Spot.ABOVE_LEFT), wild(Spot.MID)),
                     step("Fill its stagger bar.", "Then strike while it is down.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.9, Spot.ABOVE_RIGHT)))),
+            new Scene("skills", List.of(
+                    step("You learn by doing.", "Hit what fights back.", you(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Press [key:skills].", "Your skills hang around your creature.", you(Spot.MID), key("skills", Spot.ABOVE_MID)),
+                    step("Pick one.", "It says what it does and how it trains.", you(Spot.LEFT), bar(0.4, Spot.ABOVE_MID), item("minecraft:iron_ore", Spot.RIGHT)))),
+            new Scene("tracks", List.of(
+                    step("Somebody went by here.", "A good scout finds their tracks.", you(Spot.LEFT), item("minecraft:leather_boots", Spot.RIGHT)),
+                    step("Stand by them.", "You read who, how many and how long ago.", you(Spot.MID), item("minecraft:leather_boots", Spot.ABOVE_MID)),
+                    step("Look at the Atlas.", "The tracks are on it too.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("evade", List.of(
                     step("Tap to sidestep.", "Press [key:evade] as you move.", you(Spot.ABOVE_LEFT), key("evade", Spot.LEFT), wild(Spot.RIGHT)),
                     step("Hold to brace.", "Face the hit.", you(Spot.LEFT), key("evade", Spot.ABOVE_LEFT), wild(Spot.MID)),

@@ -694,6 +694,7 @@ public final class Tribes {
             TribeCards.check(server, t);
             Tribe.Dusk d = SmokeRack.beforeMeal(server, t).dusk(dev.primordia.neoforge.civ.Townsfolk.fed(server, t), dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent(), CrewOrders.away(t)); // the Smoke Rack tops up a short meal (brief T extra)
             data.put(d.tribe());
+            if (d.eaten() > 0 && !d.tribe().starving()) dev.primordia.neoforge.skill.PartySkills.teach(server, t.chief(), dev.primordia.core.skill.Skill.PROVIDING, dev.primordia.core.skill.SkillRules.fed(t.members().size()));
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
             Firepit.dusk(server, here, d.tribe()); // the night's logs, or the fire goes out (brief T4)
             boolean hungry = d.tribe().starving();

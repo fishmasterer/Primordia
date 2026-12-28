@@ -299,7 +299,7 @@ public final class CityAsks {
 
     private static void relation(MinecraftServer server, UUID city, Town t, String number, String reason) {
         int n = CityMissions.now().whole(number);
-        if (n != 0) RivalCities.addRelation(server, city, t.id(), n, reason);
+        if (n != 0) RivalCities.warm(server, city, t.id(), n, reason);
     }
 
     private static void news(ServerPlayer p, Town t, Notify.Tone tone, String key, Object... args) {

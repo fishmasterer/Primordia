@@ -148,9 +148,9 @@ public final class HeroGameTests {
         Heroes.forTestsPut(p.server, Heroes.get(p.server, id).orElseThrow().withSkill(Skill.LEADING, 150).withSkill(Skill.CLAWS, 150));
         helper.assertTrue(!Heroes.choose(TestPlayers.mock(helper), id, HeroPerk.MORE_TENTS), "Not a stranger's to choose");
         c.moveTo(p.position());
-        helper.assertTrue(Armies.most(p, t.id()) == alone + 10, "Leading 150 is ten troops more: " + Armies.most(p, t.id()));
+        helper.assertTrue(Armies.most(p, t.id()) == alone + 37, "Leading 150 is a troop more for each 4 points: " + Armies.most(p, t.id()));
         helper.assertTrue(Heroes.choose(p, id, HeroPerk.MORE_TENTS) && !Heroes.choose(p, id, HeroPerk.DRILLMASTER), "One of the two");
-        helper.assertTrue(Armies.most(p, t.id()) == alone + 18, "and eight for the perk: " + Armies.most(p, t.id()));
+        helper.assertTrue(Armies.most(p, t.id()) == alone + 45, "and eight for the perk: " + Armies.most(p, t.id()));
         float was = c.getMaxHealth();
         helper.assertTrue(Heroes.choose(p, id, HeroPerk.THICK_HIDE) && Math.abs(c.getMaxHealth() / was - 1.15) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
         c.moveTo(p.position().add(200, 0, 0));

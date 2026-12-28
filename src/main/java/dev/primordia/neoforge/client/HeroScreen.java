@@ -1,8 +1,11 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.client.ui.FocusCard;
@@ -336,9 +339,16 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     }
 
     /** What a skill gives now, as the player reads it: a count, or hundredths. */
-    private static String amount(Skill s, int level) {
-        double n = HeroRules.gain(s).at(level);
-        return HeroRules.gain(s).atTop() < 1 ? Math.round(n * 100) + "%" : s == Skill.LEADING ? String.valueOf((int) n) : String.format(java.util.Locale.ROOT, "%.1f", n);
+    static String amount(Skill s, int level) {
+        java.util.function.ToDoubleFunction<Skill> of = x -> x == s ? level : 0;
+        return switch (s) {
+            case LEADING -> String.valueOf((int) HeroRules.points(of, HeroGift.TROOPS));
+            case TRADING -> Math.round(100 * (1 - TradeRank.cut(1, level))) + "%";
+            case PROVIDING -> String.format(java.util.Locale.ROOT, "%.1f", HeroRules.points(of, HeroGift.LOYALTY));
+            case HEALING -> Math.round(100 * HeroRules.points(of, HeroGift.MEND)) + "%";
+            case SCOUTING -> String.valueOf((int) ScoutRules.further(level));
+            default -> Math.round(100 * HeroRules.points(of, HeroGift.DAMAGE)) + "%";
+        };
     }
 
     /** The pop-up: two talents, of which one can be had. */

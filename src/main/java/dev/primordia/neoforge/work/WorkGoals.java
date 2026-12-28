@@ -190,6 +190,7 @@ public final class WorkGoals {
             index = -1;
             target = null;
             ticksPerBlock = dev.primordia.neoforge.civ.Moods.pace(c, (int) Math.round(ticksPerBlock / dev.primordia.neoforge.nest.NestCare.speed(c) / dev.primordia.neoforge.civ.Crews.speed(c, dev.primordia.core.sim.Roles.BUILDER)));
+            ticksPerBlock = Math.max(1, (int) Math.round(ticksPerBlock / (1 + dev.primordia.neoforge.skill.PartySkills.building(c))));
             cooldown = ticksPerBlock;
             stuck = 0;
         }

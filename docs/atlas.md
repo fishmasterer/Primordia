@@ -28,7 +28,8 @@ plan, and to choose where a captain stands guard.
 ## Whom the town sees
 
 `WorldSight.of(server, town)` decides it, and only reads. A lord, an army, robbers or a caravan is on the Atlas while within 200 blocks of
-a member, the Hall, a city or castle the town holds or a party of the town. Lords who joined an army are counted with whoever leads it. A siege
+the Hall or a city or castle the town holds, or while a member or a party of the town sees it ([scouting](scouting.md)). Tracks and hideouts are there
+only for the player who found them. Lords who joined an army are counted with whoever leads it. A siege
 by rival lords shows if the town has met the city. A city the town hasn't met is never named: its lord is "a lord from afar". It is
 as things stood when the Atlas was opened.
 

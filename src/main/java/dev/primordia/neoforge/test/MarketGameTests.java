@@ -6,6 +6,7 @@ import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
@@ -197,7 +198,7 @@ public final class MarketGameTests {
         helper.assertTrue(row.tomorrow() > 0 && row.pays() >= CityMarket.of(server, other, town.id()).pays(WHEAT), "The second rank knows both: " + row);
         // Each rank lowers the keeper's cut: from 6% to 3.75% at the top.
         Markets.forTestsProfit(server, p.getUUID(), 12_000);
-        helper.assertTrue(Math.abs(MarketDesk.forTestsLook(p, city, town, keeper.getId()).markUp() - look.markUp() / 1.6) < 1e-9 && Heroes.sold(p, other.id(), 1_000, 0) == 0, "Rank 4 pays a smaller cut, and nothing on top");
+        helper.assertTrue(Math.abs(MarketDesk.forTestsLook(p, city, town, keeper.getId()).markUp() - look.markUp() * (1 + TradeRank.SKILL * TradeRank.skill(made)) / 1.6) < 1e-9 && Heroes.sold(p, other.id(), 1_000, 0) == 0, "Rank 4 pays a smaller cut, and nothing on top");
         var buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         MarketPayload.STREAM_CODEC.encode(buf, look);
         helper.assertTrue(MarketPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "The screen's numbers arrive whole");

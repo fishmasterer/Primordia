@@ -16,6 +16,7 @@ import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
@@ -38,6 +39,7 @@ final class HeroTests {
     static void run() {
         sheets();
         points();
+        scouting();
         learning();
         choices();
         howMany();
@@ -91,6 +93,23 @@ final class HeroTests {
     }
 
     /** What a point gives and what learning takes ({@link SkillRules}). */
+    private static void scouting() {
+        check("sight by day, by night and at the top", ScoutRules.sight(0, false, 0) == 96 && ScoutRules.sight(0, true, 0) == 48 && Math.abs(ScoutRules.sight(300, false, 0) - 240) < 1e-9 && ScoutRules.sight(300, false, 9_999) == 480);
+        check("a few stay hidden longer, and the woods hide everyone", ScoutRules.shows(100, 1, false) < ScoutRules.shows(100, 100, false) && ScoutRules.shows(100, 100_000, false) == 100 && ScoutRules.shows(100, 100_000, true) == 70);
+        check("a hideout is spotted close by and never past the reach", ScoutRules.hideout(100, 0) == 1 && ScoutRules.hideout(100, 120) == 0 && ScoutRules.hideout(100, 60) == 0.75);
+        check("many leave tracks more often, and longer; snow covers them", ScoutRules.leavesNone(50) == 0 && ScoutRules.lasts(10, 0, false) < ScoutRules.lasts(100, 0, false) && ScoutRules.lasts(9_999, 1, false) == ScoutRules.LONGEST && ScoutRules.lasts(9_999, 1, true) == ScoutRules.LONGEST / 2);
+        check("nobody finds tracks without the skill", !ScoutRules.finds(0, 0, 0, 100, false) && ScoutRules.finds(50, 0, 10, 60, false));
+        check("old, far, small and at night are harder", !ScoutRules.finds(50, 0, 41, 60, false) && !ScoutRules.finds(50, ScoutRules.LONGEST, 10, 60, false) && !ScoutRules.finds(50, 0, 10, 60, true) && ScoutRules.finds(300, ScoutRules.LONGEST, 100, 20, false));
+        check("a fact for each 25 points", !ScoutRules.tells(24, ScoutRules.Fact.SIZE) && ScoutRules.tells(25, ScoutRules.Fact.SIZE) && ScoutRules.tells(250, ScoutRules.Fact.NAME) && !ScoutRules.tells(249, ScoutRules.Fact.NAME));
+        boolean within = true;
+        for (int v = 0; v <= 300; v += 10) for (long seed = -20; seed < 20; seed++) for (int n = 0; n < 40; n++) {
+            int[] a = ScoutRules.about(v, n, seed);
+            within &= a[0] >= 0 && a[0] <= n && n <= a[1] && a[1] - a[0] <= 10;
+        }
+        check("a guess holds the truth, and the top knows it", within && ScoutRules.about(300, 17, 5)[0] == 17 && ScoutRules.about(300, 17, 5)[1] == 17 && ScoutRules.about(0, 17, 5)[1] - ScoutRules.about(0, 17, 5)[0] == 10);
+        check("a lord's track teaches more than a friend's, and standing still nothing", ScoutRules.found(0, 30, ScoutRules.LORD) == 10 * ScoutRules.found(0, 30, 1) && ScoutRules.travelled(0.1, 20, false) == 0 && ScoutRules.travelled(4.3, 30, true) > ScoutRules.travelled(4.3, 30, false));
+    }
+
     private static void points() {
         check("a point costs 30, then 10 and its number more", SkillRules.experience(1) == 30 && SkillRules.experience(2) == 71 && Math.abs(SkillRules.experience(100) - 219_150) < 1 && SkillRules.experience(300) > 4.9e6);
         boolean back = true;
@@ -105,6 +124,9 @@ final class HeroTests {
         check("the next day teaches again, each skill by itself", SkillRules.learnt(full, Skill.CLAWS, 50, true, 5).today().of(Skill.CLAWS, 5) == 50 && SkillRules.learnt(full, Skill.TAIL, 50, false, 4).today().of(Skill.CLAWS, 4) == SkillRules.DAY);
         check("the top is the top", SkillRules.learnt(Sheet.NONE.with(Skill.TAIL, 300), Skill.TAIL, 50, false, 1).today().of(Skill.TAIL, 1) == 0);
         check("what 300 gives", Math.abs(SkillRules.damage(Skill.CLAWS, 300) - 0.45) < 1e-9 && Math.abs(SkillRules.damage(Skill.SHOOTING, 300) - 0.33) < 1e-9 && SkillRules.damage(Skill.RUNNING, 300) == 0 && SkillRules.pace(300) < 0.2 && Math.abs(SkillRules.evade(300) - 0.7) < 1e-9 && SkillRules.heavy(0) == 1);
+        check("what 300 gives a party", HeroRules.points(x -> 300, HeroGift.TROOPS) == 75 && Math.abs(HeroRules.points(x -> 300, HeroGift.MORALE) - 30) < 1e-9 && Math.abs(HeroRules.points(x -> 300, HeroGift.MEND) - 3) < 1e-9
+                && HeroRules.points(x -> 3, HeroGift.TROOPS) == 0 && HeroRules.points(x -> 300, HeroGift.HIRE) == 0 && SkillRules.mining(300) < 0.2 && Math.abs(SkillRules.standing(300) - 1.5) < 1e-9);
+        check("twenty deals with villagers are a day of them", 20 * SkillRules.VILLAGER == SkillRules.DAY_MINECRAFT);
         check("more is learnt from afar and when hunted", SkillRules.blow(5, 32) > SkillRules.blow(5, 0) && SkillRules.ran(10, true) > SkillRules.ran(10, false));
     }
 
@@ -146,14 +168,14 @@ final class HeroTests {
 
     /** What the best hero there can be gives stays under what keeps the game even. */
     private static void caps() {
-        check("their own blows: 40 in a hundred at most", Math.abs(HeroRules.damage(best(HeroGift.DAMAGE), false) - 0.40) < 1e-9);
+        check("their own blows: 60 in a hundred at most", Math.abs(HeroRules.damage(best(HeroGift.DAMAGE), false) - 0.60) < 1e-9);
         check("and 20 against another player's side in peace", HeroRules.damage(best(HeroGift.DAMAGE), true) == 0.20);
         check("recruits: a quarter off at most", HeroRules.gives(best(HeroGift.HIRE), HeroGift.HIRE) == 0.25);
         check("pace: 15 in a hundred at most", HeroRules.gives(best(HeroGift.PACE), HeroGift.PACE) == 0.15);
-        check("troops: twenty for Leading and up to 24 for perks", HeroRules.troops(RosterRules.party(0, false), List.of(best(HeroGift.TROOPS))) == RosterRules.party(0, false) + 44);
+        check("troops: 75 for Leading and up to 24 for talents", HeroRules.troops(RosterRules.party(0, false), List.of(best(HeroGift.TROOPS))) == Math.min(170, RosterRules.party(0, false) + 99));
         check("a party never has more than 170", HeroRules.troops(150, List.of(best(HeroGift.TROOPS))) == 170 && HeroRules.troops(170, List.of(best(HeroGift.TROOPS))) == 170);
         Hero one = at(300, Skill.LEADING), other = at(150, Skill.LEADING);
-        check("only the best counts, never the sum", HeroRules.best(List.of(one, other, one), HeroGift.TROOPS) == 20 && HeroRules.best(List.of(), HeroGift.TROOPS) == 0);
+        check("only the best counts, never the sum", HeroRules.best(List.of(one, other, one), HeroGift.TROOPS) == 75 && HeroRules.best(List.of(), HeroGift.TROOPS) == 0);
         check("a governor's gifts are for the place, never the party", HeroRules.best(List.of(best(HeroGift.LOYALTY)), HeroGift.LOYALTY) == 0 && HeroRules.gives(best(HeroGift.LOYALTY), HeroGift.LOYALTY) == 5);
     }
 

@@ -14,6 +14,7 @@ import dev.primordia.core.diorama.NestBed;
 import dev.primordia.core.diorama.Setting;
 import dev.primordia.core.diorama.Stage;
 import dev.primordia.core.diorama.StageLight;
+import dev.primordia.core.diorama.StageSet;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.editor.BodyReading;
 import dev.primordia.core.part.PartCategories;
@@ -37,6 +38,7 @@ final class EditorStageTests {
         wideCountryRunsToTheHorizon();
         shoreHasTheSeaBehind();
         nestHoldsTheCreature();
+        placesStandBehind();
         lightHasThreeLamps();
         shadowFallsAwayFromTheSun();
         nothingHidesTheCreature();
@@ -96,6 +98,16 @@ final class EditorStageTests {
             check("the sea is on the side asked for, and dry land on the other", c.height((int) (x * 20), (int) (z * 20)) < 0 && c.height((int) (-x * 20), (int) (-z * 20)) >= 0);
             check("the sea is water", c.liquid().equals("water"));
             check("it goes on past the blocks", c.far().stream().anyMatch(f -> f.sea() && f.x() * x + f.z() * z > 200) && c.far().stream().noneMatch(f -> f.sea() && f.x() * x + f.z() * z < -200));
+        }
+    }
+
+    private static void placesStandBehind() {
+        for (double size : new double[]{0.5, 4, 12}) for (boolean town : new boolean[]{false, true}) {
+            Vec3 back = new Vec3(0.6, 0, -0.8);
+            var set = town ? StageSet.town(size, back) : StageSet.camp(size, back);
+            check("no piece is larger than a block", !set.isEmpty() && set.stream().allMatch(p -> p.box().hx() <= 0.5 + 1e-9 && p.box().hy() <= 0.5 + 1e-9 && p.box().hz() <= 0.5 + 1e-9));
+            check("what stands is behind the creature", set.stream().filter(p -> p.box().center().y() > 0.1).allMatch(p -> p.box().center().dot(back) > StageSet.scale(size)));
+            check("and there are few enough to draw: " + set.size(), set.size() < 8_000);
         }
     }
 

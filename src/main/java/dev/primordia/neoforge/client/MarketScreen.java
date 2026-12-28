@@ -683,9 +683,10 @@ public class MarketScreen extends TroopYardScreen {
         return new Label(WeaponDrawing.title(o.likely()), "", price, price, have != null ? GOOD : SOFT, in != null, in == null ? o.likely() : in.design());
     }
 
-    /** The keeper's cut at a rank, in words. The market's own is already this player's. */
-    private String cut(int rank) {
-        return String.format(java.util.Locale.ROOT, "%.1f%%", 100 * TradeRank.cut(market.markUp() * (1 + TradeRank.SKILL * rank()), rank));
+    /** The keeper's cut, in words: the market's own is already this player's, and with more Trading it is less. */
+    private String cut(double trading) {
+        double now = TradeRank.skill(market.profit());
+        return String.format(java.util.Locale.ROOT, "%.1f%%", 100 * TradeRank.cut(market.markUp() * (1 + TradeRank.SKILL * now), Math.max(now, trading)));
     }
 
     private int rank() { return TradeRank.rank(market.profit()); }
@@ -695,12 +696,12 @@ public class MarketScreen extends TroopYardScreen {
         List<String> out = new ArrayList<>(List.of(Tidepool.tr("market.rank", rank())));
         for (int r = 1; r <= Math.min(rank(), TradeRank.NEWS); r++) out.add("+ " + Tidepool.tr("market.rank." + r));
         if (rank() >= TradeRank.BEST) out.add("+ " + Tidepool.tr("market.rank." + TradeRank.BEST));
-        if (rank() > 0) out.add("+ " + Tidepool.tr("market.rank.each", cut(rank()), WorkshopRules.most(rank())));
+        if (rank() > 0) out.add("+ " + Tidepool.tr("market.rank.each", cut(0), WorkshopRules.most(rank())));
         int next = TradeRank.next(rank());
         if (next > 0) {
             out.add(Tidepool.tr("market.rank.next", Tidepool.number(market.profit()), Tidepool.number(next), rank() + 1));
             if (rank() < TradeRank.NEWS || rank() + 1 == TradeRank.BEST) out.add(Tidepool.tr("market.rank." + (rank() + 1)));
-            out.add(Tidepool.tr("market.rank.each", cut(rank() + 1), WorkshopRules.most(rank() + 1)));
+            out.add(Tidepool.tr("market.rank.each", cut(TradeRank.STEP * (rank() + 1)), WorkshopRules.most(rank() + 1)));
         }
         return out;
     }

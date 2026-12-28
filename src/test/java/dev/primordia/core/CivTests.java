@@ -3012,7 +3012,7 @@ public final class CivTests {
         check("goods from home count for a sixth, once those that were bought are gone", Math.abs(more.profit() - (800 - 300 + 400 / 6.0)) < 1e-9 && more.left().equals(TradeRank.Lot.NONE));
         check("a sale at a loss is one", TradeRank.sell(lot, 4, 200).profit() == -100 && TradeRank.sell(lot, 0, 0).left().equals(lot));
         check("a hero's talent adds an eighth at most", TradeRank.better(0) == 0 && TradeRank.better(0.1) == 0.1 && TradeRank.better(0.5) == TradeRank.MOST);
-        check("each rank lowers the keeper's cut, from 6% to 3.75%", TradeRank.cut(0.06, 0) == 0.06 && Math.abs(TradeRank.cut(0.06, 2) - 0.0461538) < 1e-6 && Math.abs(TradeRank.cut(0.06, 4) - 0.0375) < 1e-9);
+        check("each point of Trading lowers the keeper's cut, from 6% to 3.75%", TradeRank.cut(0.06, 0) == 0.06 && Math.abs(TradeRank.cut(0.06, 150) - 0.0461538) < 1e-6 && Math.abs(TradeRank.cut(0.06, 300) - 0.0375) < 1e-9);
     }
 
     static void workshops() {

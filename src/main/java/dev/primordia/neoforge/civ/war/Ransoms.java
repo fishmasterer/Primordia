@@ -7,10 +7,13 @@ import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.level.ServerPlayer;
@@ -71,6 +74,7 @@ public final class Ransoms {
     static void pay(ServerPlayer p, Town t, RivalCity c, Captives sold) {
         if (sold.isEmpty()) return;
         int n = price(sold);
+        Learning.teach(p, Skill.LOOTING, sold.size() * (double) SkillRules.CAPTIVE, false);
         CityTroops.back(p.server, c.id(), sold.all().stacks());
         Markets.pay(p.server, c, -n);
         Money.earnFund(p.server, t.id(), n, MoneyRules.RANSOM);

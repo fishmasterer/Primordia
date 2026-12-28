@@ -268,6 +268,7 @@ public final class TestTools {
                 .then(word("event", s -> EarlyTests.EVENTS, EarlyTests::event))
                 .then(word("go", s -> CivTests.PLACES, CivTests::go))
                 .then(town)
+                .then(word("skill", s -> dev.primordia.neoforge.skill.SkillTools.WHAT, dev.primordia.neoforge.skill.SkillTools::act))
                 .then(word("hero", s -> dev.primordia.neoforge.civ.hero.HeroTools.WHAT, dev.primordia.neoforge.civ.hero.HeroTools::act))
                 .then(Commands.literal("stage").then(stage))
                 .then(number("nest", 1, NestLevels.MAX, TestTools::nest))

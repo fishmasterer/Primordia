@@ -131,6 +131,23 @@ Troops learn from the crafted weapons you give them, as with Bannerlord's quarte
 - [ ] Take some troops with you, walk 100 blocks away and open the Party screen. Try it, then press Camp and try again.
   - **Should happen:** Give weapons is there for your own troops only while you camp.
 
+### Skills and tracks
+
+Fifteen skills learned by doing, shown on your creature, and tracks to read.
+
+**Set it up:** A town with a hero beside you. You stand at its Hall, and nothing is learned yet.
+
+- [ ] Hit a zombie with your bare claws until it falls.
+  - **Should happen:** Claws and jaws goes up at the right of the screen, one point at a time.
+- [ ] Press the Skills key (I) and click a few skills.
+  - **Should happen:** Your creature stands before a Hall at dusk, with its skills around it. The bottom left says what each does and how it trains.
+- [ ] Click your hero's name at the top left.
+  - **Should happen:** Their body stands there with the six skills they learn.
+- [ ] Press All at 100, then open the page again.
+  - **Should happen:** Each cord has four beads, and every second one is carved bone.
+- [ ] Close it, press Robbers here, then Tracks here.
+  - **Should happen:** Footprints lie on the ground around you, with words about who made them. The Atlas shows them too.
+
 ### Vehicles of your own
 
 A Field Workshop builds vehicles that are yours and not your town's.

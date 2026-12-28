@@ -110,6 +110,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientContest.set(msg));
     }
 
+    public static void tracks(dev.primordia.neoforge.network.TracksPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TracksClient.set(msg));
+    }
+
     public static void skills(dev.primordia.neoforge.network.SkillsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientSkills.set(msg.sheet()));
     }
@@ -176,6 +180,10 @@ public final class ClientPayloadHandlers {
 
     public static void kinPage(dev.primordia.neoforge.network.KinPagePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> KinScreen.got(msg));
+    }
+
+    public static void skillPage(dev.primordia.neoforge.network.SkillPagePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> SkillScreen.got(msg));
     }
 
     public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {

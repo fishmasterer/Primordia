@@ -34,9 +34,9 @@ public final class Fine implements AutoCloseable {
     public final double unit;
     private float alpha = 1;
 
-    private Fine(GuiGraphics g) {
+    private Fine(GuiGraphics g, double unit) {
         this.g = g;
-        unit = unit(Minecraft.getInstance().getWindow().getGuiScale());
+        this.unit = unit;
         w = g.guiWidth() / unit;
         h = g.guiHeight() / unit;
     }
@@ -46,8 +46,11 @@ public final class Fine implements AutoCloseable {
         return 2 * Math.max(1, Math.floor(scale / 2)) / scale;
     }
 
-    public static Fine open(GuiGraphics g) {
-        Fine f = new Fine(g);
+    public static Fine open(GuiGraphics g) { return open(g, unit(Minecraft.getInstance().getWindow().getGuiScale())); }
+
+    /** The same with units of a page's own size. */
+    public static Fine open(GuiGraphics g, double unit) {
+        Fine f = new Fine(g, unit);
         g.pose().pushPose();
         g.pose().scale((float) f.unit, (float) f.unit, 1);
         RenderSystem.enableBlend();

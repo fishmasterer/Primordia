@@ -2,12 +2,14 @@ package dev.primordia.core.civ.hero;
 
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.ToDoubleFunction;
 
 /** How heroes learn, what they may choose, how many follow a player, and what they give. Pure. None of the numbers is playtested. */
 public final class HeroRules {
@@ -144,30 +146,23 @@ public final class HeroRules {
 
     // ---- what they give ---------------------------------------------------------------------------------------------
 
-    /** What a skill gives from its first point on: so much of something at {@link Skill#TOP}, and the same share of it below. */
-    public record Gain(HeroGift gives, double atTop) {
-        public double at(int level) {
-            return atTop * level / Skill.TOP;
-        }
-    }
-
-    /** One for each of {@link #SKILLS}. */
-    public static Gain gain(Skill s) {
-        return switch (s) {
-            case LEADING -> new Gain(HeroGift.TROOPS, 20);
-            case CLAWS, TAIL, SHOOTING -> new Gain(HeroGift.DAMAGE, 0.20);
-            case TRADING -> new Gain(HeroGift.HIRE, 0.10);
-            case PROVIDING -> new Gain(HeroGift.LOYALTY, 2);
-            case HEALING -> new Gain(HeroGift.MEND, 0.20);
-            case SCOUTING -> new Gain(HeroGift.PACE, 0.10);
-            default -> throw new IllegalArgumentException("A hero can't learn " + s + " yet");
+    /** What the points of somebody's skills add to something, before any talent: the same for a player as for a hero (docs/skills.md). */
+    public static double points(ToDoubleFunction<Skill> of, HeroGift g) {
+        return switch (g) {
+            case TROOPS -> Math.floor(of.applyAsDouble(Skill.LEADING) / 4);
+            case MORALE -> 0.1 * of.applyAsDouble(Skill.LEADING);
+            case DAMAGE -> Skill.FIGHTING.stream().mapToDouble(s -> SkillRules.damage(s, of.applyAsDouble(s))).max().orElse(0);
+            case MEND -> 0.01 * of.applyAsDouble(Skill.HEALING);
+            case RECOVER -> 0.005 * of.applyAsDouble(Skill.HEALING);
+            case LOYALTY -> 2 * of.applyAsDouble(Skill.PROVIDING) / Skill.TOP;
+            case INCOME -> 0.0005 * of.applyAsDouble(Skill.PROVIDING);
+            default -> 0;
         };
     }
 
     /** What one hero's skills and perks add to something. */
     public static double gives(Hero h, HeroGift g) {
-        double n = 0;
-        for (Skill s : SKILLS) if (gain(s).gives() == g) n += gain(s).at(h.level(s));
+        double n = points(h::level, g);
         for (HeroPerk p : h.perks()) if (p.gives == g) n += p.amount;
         return Math.min(g.most, n);
     }
@@ -179,7 +174,12 @@ public final class HeroRules {
 
     /** The troops a party may have, with those who go with it. */
     public static int troops(int most, Collection<Hero> with) {
-        return Math.max(most, Math.min(MOST_TROOPS, most + (int) best(with, HeroGift.TROOPS)));
+        return troops(most, best(with, HeroGift.TROOPS));
+    }
+
+    /** The same, when the best of those with it adds so many. */
+    public static int troops(int most, double more) {
+        return Math.max(most, Math.min(MOST_TROOPS, most + (int) more));
     }
 
     /** What a hero's blow does more: less against another player's side in peace. */

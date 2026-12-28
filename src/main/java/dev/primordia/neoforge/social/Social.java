@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.social;
 
 import dev.primordia.neoforge.Motes;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.clock.WorldClock;
@@ -247,7 +248,7 @@ public final class Social {
         String s = species(c);
         if (s.isEmpty()) return;
         if (delta < 0) grudges(p).putLong("h:" + s, WorldClock.day(p.server)); // forgiveness starts over
-        var change = Relations.changeStanding(p, s, delta);
+        var change = Relations.changeStanding(p, s, PartySkills.warmth(p, delta));
         Reputation.Band before = change.before().band(), after = change.after().band();
         if (after != before) {
             // The species' name, not this creature's: a named one ("Brakin raid leader") read as "Brakin raid leaders".

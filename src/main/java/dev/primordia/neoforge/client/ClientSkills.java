@@ -4,6 +4,7 @@ import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.skill.MinecraftActs;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -46,11 +47,13 @@ public final class ClientSkills {
         }
         told = true;
         sheet = now;
+        MinecraftActs.onClient(now.value(Skill.BUILDING));
     }
 
     static void clear() {
         sheet = Sheet.NONE;
         told = false;
+        MinecraftActs.onClient(0);
         GAINS.clear();
     }
 
@@ -69,6 +72,10 @@ public final class ClientSkills {
             Gain x = GAINS.get(i);
             y -= 11;
             int fade = (int) Math.max(8, 255 * Math.min(1, (SHOWN - (now - x.at)) / 800.0)); // text fainter than that is drawn solid
+            if (sheet.level(x.skill) == 1) {
+                Tidepool.right(g, font, Tidepool.tr("skill.look", PlayerFormClient.SKILLS.getTranslatedKeyMessage().getString()), g.guiWidth() - 8, y, fade << 24 | 0xCDBF9F, true);
+                y -= 11;
+            }
             Tidepool.right(g, font, Tidepool.tr("skill.gained", Tidepool.tr("skill." + x.skill.id()), sheet.level(x.skill)), g.guiWidth() - 8, y, fade << 24 | Tidepool.TEXT & 0xFFFFFF, true);
         }
     }

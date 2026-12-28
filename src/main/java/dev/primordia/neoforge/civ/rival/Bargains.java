@@ -221,13 +221,13 @@ public final class Bargains {
         if (gift) {
             int by = CityDealings.giftRelation(CityBargain.sum(d), Dealings.treaty(server, c.id(), t.id()));
             Dealings.put(server, c.id(), t.id(), CityDealings.GIFT_DAY, day);
-            RivalCities.addRelation(server, c.id(), t.id(), by, "a gift");
+            by = RivalCities.warm(server, c.id(), t.id(), by, "a gift");
             Dealings.news(p, t, Notify.Tone.NEWS, "civ.bargain.gift", c.name(), Money.text(gave), by);
             return Optional.of(ChiefTalk.Reply.GIFT);
         }
         Dealings.put(server, c.id(), t.id(), CityBargain.DAY, day);
         int by = CityBargain.thanks(d);
-        if (by > 0) RivalCities.addRelation(server, c.id(), t.id(), by, "a good bargain");
+        if (by > 0) by = RivalCities.warm(server, c.id(), t.id(), by, "a good bargain");
         ChiefTalk.Reply said = ChiefTalk.Reply.KIND;
         List<String> got = new ArrayList<>();
         if (msg.asks() + wants > 0) got.add(Money.text((int) Math.min(Integer.MAX_VALUE, msg.asks() + wants)).getString());

@@ -9,6 +9,7 @@ import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -359,9 +360,9 @@ public final class Outfits {
                 .map(p -> points(p, Stat.CHARISMA)).orElse(0.0);
     }
 
-    /** A deed warming a rival by {@code delta}, raised by the chief's Charisma ({@link OutfitRules#warmth}). */
+    /** A deed warming a rival by {@code delta}, raised by the chief's Charisma ({@link OutfitRules#warmth}) and Befriending. */
     public static int warmth(MinecraftServer server, UUID tribe, int delta) {
-        return delta <= 0 ? delta : OutfitRules.warmth(delta, chiefCharisma(server, tribe));
+        return delta <= 0 ? delta : PartySkills.warmth(TribeSavedData.get(server).get(tribe).map(t -> server.getPlayerList().getPlayer(t.chief())).orElse(null), OutfitRules.warmth(delta, chiefCharisma(server, tribe)));
     }
 
     // ---- members' job skills -----------------------------------------------------------------------------------------

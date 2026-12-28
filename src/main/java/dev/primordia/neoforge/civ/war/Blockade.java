@@ -7,11 +7,14 @@ import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.ChatFormatting;
@@ -39,7 +42,10 @@ final class Blockade {
         if (manned) s.manned += Sieges.SECOND;
         Sieges.Data.get(server).setDirty();
         if (manned) bombard(server, level, s, c, t);
-        if (Breaches.open(server, level, s, Sieges.Geo.of(server, c))) Sieges.tell(server, t, Notify.text("civ.siege.walls_down", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
+        if (Breaches.open(server, level, s, Sieges.Geo.of(server, c))) {
+            PartySkills.teach(server, t.leader(), Skill.BUILDING, SkillRules.BREACHED);
+            Sieges.tell(server, t, Notify.text("civ.siege.walls_down", c.name(), s.breach.gate().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD));
+        }
         // A camp has the time to set itself up that an assault on foot takes. From then on the city looks at it six times a day, and at once when its friends fight there.
         long now = WorldClock.now(server) / Sieges.SECOND;
         if (!manned || AssaultRules.wait(0, s.camp) > 0 || now % RELIEF_LOOKS != 0) return;
