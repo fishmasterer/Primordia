@@ -47,6 +47,11 @@ final class ArmyWalk {
     private int unplanned;
     private static final int AGAIN = 20;
 
+    /** How far from its leader a player's own looks for a street, how much nearer to them it has to be, and how often it looks whether it is on a roof. */
+    private static final int STREET = 32, ROOF = 4;
+    private static final double GAIN = 3;
+    private int looks;
+
     /** Those who walk behind it, for a bearer. */
     private final Supplier<List<CreatureEntity>> behind;
     /** Whom it walks behind, for all others. */
@@ -107,6 +112,19 @@ final class ArmyWalk {
         if (bearer != null) {
             late = left(creature, bearer) ? late + 1 : 0;
             if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
+            // Its bearer is down in the street again, and it isn't.
+            if (led && creature.getY() - bearer.getY() > PartyRules.CLOSE - 1 && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+                Armies.set(l, creature, bearer.blockPosition().below());
+                headway.reset();
+                return true;
+            }
+        } else if (led && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+            Vec3 by = to == null ? creature.position() : to;
+            BlockPos down = Grounds.street(l, by.x, by.z, STREET, creature.blockPosition().getY()).or(() -> Grounds.street(l, creature.getX(), creature.getZ(), STREET, creature.blockPosition().getY())).orElse(null);
+            if (down != null) {
+                move(l, down);
+                return true;
+            }
         } else if (!led && !creature.isInWater() && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && Grounds.hole(l, creature.getX(), creature.getZ()))) to = null; // it waits for them, unless it is the one who can't get to them, or in the water, where it goes on to the bank first
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
         creature.setSwimPace(bearer != null && far > SPREAD ? SWIM * CATCH_UP : SWIM);
@@ -138,15 +156,33 @@ final class ArmyWalk {
         if (stuck == 0) return false;
         if (bearer != null) return join(l, stuck);
         // Water, a wall or a ravine: it finds its own way round.
-        BlockPos on = further(l, to, far);
+        BlockPos on = led ? street(l, to, far) : further(l, to, far);
         List<CreatureEntity> along = behind.get().stream().filter(c -> !c.isRemoved()).toList();
         if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)) || along.stream().anyMatch(c -> RoadDriver.inSight(l, c.position())))) return false;
+        move(l, on);
+        return true;
+    }
+
+    /** Puts it there, and everybody behind it. */
+    private void move(ServerLevel l, BlockPos on) {
         headway.reset();
         plan = null;
         unplanned = 0;
         Armies.set(l, creature, on.below());
-        for (CreatureEntity c : along) Armies.set(l, c, creature.blockPosition().below());
-        return true;
+        for (CreatureEntity c : behind.get()) if (!c.isRemoved()) Armies.set(l, c, creature.blockPosition().below());
+    }
+
+    /** Where a player's own that is stuck goes on from: a street on the way to them or near them. Null if it is best off where it is, unless they are far ahead. */
+    @Nullable
+    private BlockPos street(ServerLevel l, Vec3 to, double far) {
+        Footing.Ground g = Grounds.of(l);
+        int height = creature.blockPosition().getY();
+        for (double go = Math.min(HELP, far - 1); go <= Math.min(far - 1, HELP_MOST); go += 2) {
+            Footing.Spot s = new Footing.Spot((int) Math.floor(creature.getX() + (to.x - creature.getX()) * go / far), (int) Math.floor(creature.getZ() + (to.z - creature.getZ()) * go / far));
+            if (go >= GAIN && Footing.street(g, s.x(), s.z(), height)) return Grounds.top(l, s);
+        }
+        BlockPos by = Grounds.street(l, to.x, to.z, STREET, height).filter(b -> Math.hypot(b.getX() + 0.5 - to.x, b.getZ() + 0.5 - to.z) <= far - GAIN).orElse(null);
+        return by != null || far <= STREET ? by : further(l, to, far);
     }
 
     /** Keeps the stretch it is on up to date; none for a short way. While others plan it stays with the old one. */

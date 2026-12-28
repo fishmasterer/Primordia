@@ -452,6 +452,7 @@ public final class Armies {
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
             Vec3 to = heads(server, p, t, player(server, p));
+            if (to != null && walk.led() && p.state() == State.MARCH) to = below(to);
             double hurry = 1 + PartySkills.gift(server, p, Boon.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             if (this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8))) trail.clear(); // everybody came along
@@ -466,6 +467,17 @@ public final class Armies {
                 double own = hurry * CompanionRules.catchUp(w.creature().getAttributeValue(Attributes.MOVEMENT_SPEED));
                 w.walk().to(at, true, w.creature().position().distanceTo(at) > 4 ? own * 1.15 : Math.max(1, own * 0.8), 1);
             }
+        }
+
+        private Vec3 over = Vec3.ZERO, street = Vec3.ZERO;
+
+        /** The street by a roof that its leader is on or flies over, or where they are. */
+        private Vec3 below(Vec3 leader) {
+            if (leader.distanceToSqr(over) > 1) {
+                over = leader;
+                street = grounded((ServerLevel) creature.level(), leader, creature.blockPosition().getY());
+            }
+            return street;
         }
 
         /** One of each stack walks behind it, those who are better first. */
@@ -488,6 +500,14 @@ public final class Armies {
                 column.add(new Walker(s, c, new ArmyWalk(c, walk.led(), creature)));
             }
         }
+    }
+
+    /** How far from a roof the street below it may be. */
+    private static final int STREET = 32;
+
+    /** Where a party waits for one who is on a roof or over it: in the street by it. Anywhere else, where they are. */
+    private static Vec3 grounded(ServerLevel level, Vec3 at, int height) {
+        return dev.primordia.neoforge.civ.road.Grounds.roof(level, at) ? dev.primordia.neoforge.civ.road.Grounds.street(level, at.x, at.z, STREET, height).map(Vec3::atBottomCenterOf).orElse(at) : at;
     }
 
     /** The bearer of a party, if it stands in the world now. */
@@ -525,6 +545,7 @@ public final class Armies {
         at = dev.primordia.neoforge.civ.road.Grounds.stand(level, p.x(), p.z(), p.x(), p.z());
         // Under a roof or in a cave it comes to where its leader stands, not on top of it.
         if (leader != null && leader.level() == level && p.from(leader.getX(), leader.getZ()) <= PartyRules.BEHIND) at = leader.blockPosition();
+        if (p.leader().kind() == Party.Leader.Kind.PLAYER) at = BlockPos.containing(grounded(level, Vec3.atBottomCenterOf(at), at.getY()));
         Unit first = units(server, p).stream().filter(u -> u.fit() > 0).findFirst().orElse(null);
         CreatureEntity c = first == null ? null : Captains.bearer(level, p).or(() -> fighter(level, p, first.squad().id())).orElse(null);
         if (c == null) return;
