@@ -164,7 +164,7 @@ public final class TribeLife {
     // ---- doors ------------------------------------------------------------------------------------------------
 
     /**
-     * A tribe's people open the wooden doors in their way, as villagers do, and shut them behind them. Minecraft's own
+     * A tribe's people, and a rival city's, open the wooden doors in their way, as villagers do, and shut them behind them. Minecraft's own
      * goal measures to the door's corner, too far for most of our bodies, and an open door leaves less room than most
      * are wide: those squeeze through rather than stand at it for good.
      */
@@ -186,7 +186,8 @@ public final class TribeLife {
             // A body that swims has another navigation, which knows no doors.
             if (!(c.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav)) return false;
             // Whoever comes for the Totem's food tries the doors too; only an iron one keeps them out.
-            boolean kin = TribeGoals.tribe(c).isPresent() || RivalRaids.isRaider(c) || NightProwlers.isProwler(c) || FoodThieves.isThief(c);
+            boolean kin = TribeGoals.tribe(c).isPresent() || RivalRaids.isRaider(c) || NightProwlers.isProwler(c) || FoodThieves.isThief(c)
+                    || dev.primordia.neoforge.civ.rival.RivalCityWorld.shows(c); // a governor goes in by the Hall's door
             nav.setCanOpenDoors(kin); // its getter tells of passing open doors, not of opening shut ones
             var path = nav.getPath();
             if (!kin || !c.horizontalCollision || path == null || path.isDone()) return false;
