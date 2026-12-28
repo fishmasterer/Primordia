@@ -118,6 +118,11 @@ public final class CivTests {
                     Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
                     yield at;
                 }
+                case "gang" -> {
+                    for (var i : java.util.List.of(net.minecraft.world.item.Items.LEATHER, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.COOKED_BEEF, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.EMERALD))
+                        p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(i, 16));
+                    yield crowds(p);
+                }
                 case "city_folk" -> {
                     p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CANDLE, 4));
                     yield crowds(p) + ", and you have 4 candles";
