@@ -43,6 +43,34 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
   keeps that tier, whatever becomes of the town. `Weapons` looks every ten seconds and tells the player.
 - Making, wearing and taking apart are done at a Nest. Taking off works anywhere, so nothing can hold on to a weapon.
 
+## The body's blow and what is held
+
+Minecraft is the world and your hands. Your blow is your body's, everywhere and in every stage (Sky, 28 Dec 2026).
+
+- **Whoever has a creature's body** strikes with it, whatever they hold. Before there is one, and as a Spawnling, nothing changes.
+- **A blow** is (1 + the body's attack + what is held) x the made weapon x what is learnt. The body's attack is `CombatRules.playerBodyAttack`: it starts at 2, so a new
+  creature isn't lost without a sword, reaches 4 at a set of fangs, then counts at half up to 7.
+- **Something held adds** a tenth of what it would add to a bare hand, enchantments and a mace's fall with it, and 0.5 at most (`CombatRules.held`). With a made weapon
+  on it adds nothing. It strikes at the body's pace. Looting, Fire Aspect, Knockback, shields and tools work as ever. `HeldThings` and `Forms.applyGear` see to it.
+- **A made weapon and the Claws skill count** whatever is in hand, and Claws learns from every such blow.
+- **Bosses** (`FightModel`): with that a tribe's chief has at least 600 health, a city's 950 and an apex 370. All that is learnt and worn comes to 60% at most there
+  (`Learnt`). An arrow, or whatever else Minecraft shoots or throws, does half to a chief, gets nothing from an opening and fills no stagger bar.
+- Players are told once (`HeldThings.tell`), and the Journal has it under Your blow and your weapons.
+
+## Books (`Enchant`, `WeaponBooks`)
+
+Sneak and use an enchanted book on an anvil with the weapon on. It costs the book, 5 experience levels for each level that counts, and now and then the anvil.
+
+| Book | Most | On | Does |
+|---|---|---|---|
+| Sharpness; Power | III | claws, jaws, tails; shooters | 2% a level |
+| Smite, Bane of Arthropods | III | claws, jaws, tails | 5% a level, against what Minecraft has them for |
+| Knockback | I | claws, tails | a push |
+| Fire Aspect; Flame | I | claws, jaws, tails; shooters | burns for 3 seconds |
+
+Two on a weapon, and only one that adds damage. None counts against another player or what is theirs, unless the server is at war, and a boss is neither pushed nor
+burned. They stay when a weapon changes hands and are gone when it is taken apart. A weapon saved without any reads as before.
+
 ## Where they come from
 
 - **Made** in the Shape view, for materials, a charcoal and stamina that comes back at a Nest.

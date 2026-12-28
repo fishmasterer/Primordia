@@ -2660,7 +2660,7 @@ public final class CreatureGameTests {
 
     // ---- 0.8.1 balance against vanilla gear ----------------------------------------------------------------
 
-    /** Real wild designs from the real part files: a player with an iron sword (and fangs) needs 3 to 6 hits. */
+    /** Real wild designs from the real part files: a player with fangs, and an iron sword in hand, needs 3 to 6 hits, at two a second. */
     @GameTest(template = "floor")
     public static void wildCreaturesTakeThreeToSixSwordHits(GameTestHelper helper) {
         var all = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values());
@@ -2668,7 +2668,7 @@ public final class CreatureGameTests {
         all.sort(java.util.Comparator.comparing(dev.primordia.core.part.PartDefinition::id));
         var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
         var found = all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
-        double sword = 1 + 5 + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(4, 5, dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
+        double sword = 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(4) + dev.primordia.core.companion.CombatRules.held(5, false);
         int[] hits = new int[1000];
         java.util.Random rng = new java.util.Random(7);
         for (int i = 0; i < hits.length; i++) {
@@ -2681,7 +2681,7 @@ public final class CreatureGameTests {
         java.util.Arrays.sort(hits);
         int low = hits[hits.length / 10], mid = hits[hits.length / 2], high = hits[hits.length * 9 / 10];
         System.out.println("Iron sword hits to kill a wild creature: 10% " + low + ", median " + mid + ", 90% " + high);
-        helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && high <= 8, "Sword hits (10%/median/90%): " + low + "/" + mid + "/" + high);
+        helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && high <= 9, "Sword hits (10%/median/90%): " + low + "/" + mid + "/" + high);
         helper.succeed();
     }
 

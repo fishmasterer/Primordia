@@ -26,6 +26,12 @@ import dev.primordia.core.progress.GiantRules;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.tribe.RivalRules;
 
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.Piece;
+import dev.primordia.core.weapon.Quality;
+import dev.primordia.core.weapon.WeaponStats;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -543,17 +549,39 @@ public final class FightModel {
         return java.util.Arrays.stream(places).map(p -> new Ally(p, bite, p == Place.FRONT, p != Place.FRONT)).toList();
     }
 
-    /** Level 4 in diamond with these companions; level 3 in iron. */
-    static Side diamond(Place... pack) { return new Side(7 + 1.25, 0.625, pack(4, pack)); }
+    /**
+     * A player who strikes with their body, in armour of their stage.
+     *
+     * @param raw    the body's attack over a bare hand
+     * @param tier   of the made weapon they wear, or 0 with an iron sword in hand
+     * @param claws  their Claws skill, 0 to 300
+     * @param learnt what talents, Prowess and books multiply their blows by besides, before the most there is at a boss
+     */
+    static Side player(double raw, int tier, double claws, double learnt, int level, Place... pack) {
+        double gain = CombatRules.learnt(1, (1 + SkillRules.damage(Skill.CLAWS, claws)) * learnt);
+        if (tier == 0) return new Side((1 + CombatRules.playerBodyAttack(raw) + CombatRules.held(5, false)) * gain, .5, pack(level, pack));
+        WeaponStats w = WeaponStats.of(Design.of(List.of(Piece.HOOKED_RAKE, Piece.LONG_HOOK, Piece.TWIN_SICKLE, Piece.CLEAVER).get(tier - 1)), Quality.PLAIN);
+        return new Side(w.blow(raw) * gain, 1 / Math.min(2, w.rate() * (1 + SkillRules.blows(claws))), pack(level, pack));
+    }
 
-    static Side iron(Place... pack) { return new Side(6 + 1, 0.625, pack(3, pack)); }
+    /** A level-3 creature with a sword, who meets a giant. */
+    static Side young(Place... pack) { return player(6, 0, 30, 1, 3, pack); }
 
-    /** A player of the stage {@code chief} belongs to: level 3 in iron against a tribe, level 4 in diamond against a city. */
-    static Side stage(Boss chief) { return chief.plan == Plan.CITY_CHAMPION ? diamond() : iron(); }
+    /** A grown creature with a bone weapon, who faces the apex. */
+    static Side grown(Place... pack) { return player(10, 1, 60, 1, 4, pack); }
+
+    /** With everything there is to learn and wear, which is held to {@link CombatRules#LEARNT_MOST_AT_BOSSES}. */
+    static Side finished(Place... pack) { return player(16, 4, 300, 1.8, 4, pack); }
+
+    /** The strongest bow there is, Power V, at full draw. */
+    static Side archer(Place... pack) { return new Side(19, 1.15, pack(4, pack), true); }
+
+    /** A player of the stage {@code chief} belongs to: iron against a tribe, diamond against a city. */
+    static Side stage(Boss chief, Place... pack) { return chief.plan == Plan.CITY_CHAMPION ? player(12, 3, 150, 1, 4, pack) : player(10, 2, 90, 1, 3, pack); }
 
     /** The same with companions of their own. */
     static Side pack(Boss chief) {
-        return chief.plan == Plan.CITY_CHAMPION ? diamond(Place.FRONT, Place.FLANK, Place.FLANK) : iron(Place.FRONT, Place.FLANK, Place.FLANK);
+        return stage(chief, Place.FRONT, Place.FLANK, Place.FLANK);
     }
 
     static War war(Boss chief, int kin) { return new War(kin, chief.plan == Plan.CITY_CHAMPION ? HONOUR_GUARDS : TRIBE_GUARDS, GUARD_HEALTH); }
@@ -577,22 +605,22 @@ public final class FightModel {
             for (int n : PARTIES) row("war party of " + n, b, List.of(kin(p)), war(b, n));
             row("two and a party of 10", b, List.of(kin(p), p), war(b, 10));
         }
-        Side pack = diamond(Place.FRONT, Place.FLANK, Place.FLANK), darts = diamond(Place.FRONT, Place.CIRCLE, Place.BEHIND);
+        Side pack = grown(Place.FRONT, Place.FLANK, Place.FLANK), darts = grown(Place.FRONT, Place.CIRCLE, Place.BEHIND);
         List<String> all = new ArrayList<>(LAIRS);
         all.addAll(OTHERS);
         for (String d : all) {
             Boss b = apex(d);
-            row("alone", b, List.of(diamond()));
+            row("alone", b, List.of(grown()));
             row("pack of three", b, List.of(pack));
             row("with runner and flier", b, List.of(darts));
             row("two players", b, List.of(pack, pack));
             row("four players", b, List.of(pack, pack, pack, pack));
         }
         for (Boss b : giants()) {
-            row("alone", b, List.of(iron()));
-            row("pack of two", b, List.of(iron(Place.FRONT, Place.FLANK)));
-            row("bruiser and runner", b, List.of(iron(Place.FRONT, Place.CIRCLE)));
-            row("two players", b, List.of(iron(Place.FRONT, Place.FLANK), iron(Place.FRONT, Place.FLANK)));
+            row("alone", b, List.of(young()));
+            row("pack of two", b, List.of(young(Place.FRONT, Place.FLANK)));
+            row("bruiser and runner", b, List.of(young(Place.FRONT, Place.CIRCLE)));
+            row("two players", b, List.of(young(Place.FRONT, Place.FLANK), young(Place.FRONT, Place.FLANK)));
         }
     }
 }

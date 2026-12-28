@@ -45,7 +45,7 @@ Guards already fight pillagers, as they fight any monster but creepers.
 
 Two calls were not built because they would break rules already in place:
 
-- **Enchanting Primordia gear (finding 14).** No Primordia tool or weapon a player uses wears out: the tribe weapons are members' rack tools, and Captain's gear grows by tiers. Outfits already take armour enchantments. There is nothing for Unbreaking or Mending to work on.
+- **Enchanting Primordia gear (finding 14).** Since then seven enchanted books go onto weapons made of pieces ([weapon-parts.md](weapon-parts.md), "Books"). For the rest it stands: No Primordia tool or weapon a player uses wears out: the tribe weapons are members' rack tools, and Captain's gear grows by tiers. Outfits already take armour enchantments. There is nothing for Unbreaking or Mending to work on.
 - **Potions against planet hazards (finding 15).** `core/voyage/Hazard` keeps anti-grind rule 3: there is never a consumable to carry for a hazard. A potion is one.
 
 ## Gameplay ties, the Cobblemon way

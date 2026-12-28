@@ -1,10 +1,12 @@
 package dev.primordia.neoforge.weapon;
 
+import dev.primordia.neoforge.skill.Learnt;
 import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.weapon.Enchant;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponStats;
@@ -17,6 +19,7 @@ import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.team.Teams;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -36,7 +39,7 @@ import java.util.UUID;
 
 /**
  * What a worn weapon does to a plain blow. The body's own attack stays what it was, so Lunge, Spit and every other move are the body's; only a
- * plain blow with empty hands, or a companion's bite, is the weapon's.
+ * plain blow, whatever is in hand, or a companion's bite, is the weapon's.
  */
 public final class WeaponBlows {
     private WeaponBlows() {}
@@ -59,6 +62,8 @@ public final class WeaponBlows {
     /** How much of a weapon's reach doesn't count against this one. */
     public static double tooFar(Weapon w, LivingEntity struck) { return held(struck) ? Math.max(0, w.stats().reach() - w.heldStats().reach()) : 0; }
 
+    /** What Knockback I does in Minecraft. */
+    private static final double PUSH = .5;
     private static final double LATE = 1;
 
     /**
@@ -114,7 +119,8 @@ public final class WeaponBlows {
         if (e.getEntity().level().isClientSide || sweeping) return;
         DamageSource s = e.getSource();
         if (s instanceof dev.primordia.neoforge.entity.Stuns.Slam slam) {
-            pierce(e, slam.tail.tail().kind()); // how hard it hits is in the slam already
+            Learnt.raise(e, books(slam.tail, e.getEntity())); // how hard it hits is in the slam already
+            pierce(e, slam.tail.tail().kind());
             return;
         }
         boolean held = held(e.getEntity());
@@ -122,24 +128,50 @@ public final class WeaponBlows {
             Weapon made = g.made().orElse(null);
             if (made == null) return;
             if (held) e.setAmount((float) (e.getAmount() * made.shooter().playerShare(made.heldShooter())));
+            Learnt.raise(e, books(made, e.getEntity()));
             pierce(e, made.shooter().kind());
             return;
         }
         WeaponStats w;
-        double by;
+        double by, learnt;
         if (biting != null && s.getEntity() == biter && s.getDirectEntity() == biter) { // not what the bitten one gives back
             w = biting.stats();
             by = w.companionDamage() * (held ? w.companionPlayerShare(biting.heldStats()) : 1);
+            learnt = books(biting, e.getEntity());
         } else {
             Weapon worn = of(s).orElse(null);
             if (worn == null) return;
             ServerPlayer p = (ServerPlayer) s.getEntity();
             w = worn.stats();
-            by = w.over(raw(p)) * (held ? w.playerShare(raw(p), worn.heldStats()) : BodySkills.player(e.getEntity()).isPresent() ? 1 : 1 + Talents.own(p, Boon.BLADE)); // the skill alone comes to the most there is against another player
+            by = w.over(raw(p)) * (held ? w.playerShare(raw(p), worn.heldStats()) : 1);
+            learnt = books(worn, e.getEntity()) * (BodySkills.player(e.getEntity()).isPresent() ? 1 : 1 + Talents.own(p, Boon.BLADE)); // the skill alone comes to the most there is against another player
             READY.get().put(p.getUUID(), p.level().getGameTime() + Math.round((held ? Math.max(w.dodgeAfter(), worn.heldStats().dodgeAfter()) : w.dodgeAfter()) * 20));
         }
         e.setAmount((float) (e.getAmount() * by));
+        Learnt.raise(e, learnt);
         pierce(e, w.kind());
+    }
+
+    /** Whether the books on a weapon count against this one: not a player nor anything of theirs, unless the server is at war. */
+    private static boolean booksCount(LivingEntity struck) { return PrimordiaConfig.townWar() || BodySkills.player(struck).isEmpty(); }
+
+    /** What the damage books on a weapon multiply a blow at this one by. */
+    private static double books(Weapon w, LivingEntity struck) {
+        if (w.enchants().isEmpty() || !booksCount(struck)) return 1;
+        double more = 0;
+        for (var has : w.enchants().entrySet()) if (switch (has.getKey()) {
+            case SMITE -> struck.getType().is(EntityTypeTags.SENSITIVE_TO_SMITE);
+            case BANE_OF_ARTHROPODS -> struck.getType().is(EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS);
+            default -> true;
+        }) more += has.getKey().damage(has.getValue());
+        return 1 + more;
+    }
+
+    /** What the other books do once it has hit. Neither moves nor burns a boss. */
+    private static void booksLanded(Weapon w, LivingEntity by, LivingEntity hit) {
+        if (w.enchants().isEmpty() || Stuns.boss(hit) || !booksCount(hit)) return;
+        if (w.enchants().containsKey(Enchant.KNOCKBACK)) hit.knockback(PUSH, by.getX() - hit.getX(), by.getZ() - hit.getZ());
+        if (w.enchants().containsKey(Enchant.FIRE_ASPECT) || w.enchants().containsKey(Enchant.FLAME)) hit.igniteForSeconds(Enchant.BURNS);
     }
 
     private static void pierce(LivingIncomingDamageEvent e, Piece.Kind kind) {
@@ -151,14 +183,18 @@ public final class WeaponBlows {
     private static void landed(LivingDamageEvent.Post e) {
         if (e.getEntity().level().isClientSide || sweeping || e.getNewDamage() <= 0) return;
         LivingEntity hit = e.getEntity();
+        if (e.getSource() instanceof Stuns.Slam slam && slam.getEntity() instanceof LivingEntity by) booksLanded(slam.tail, by, hit);
+        else if (e.getSource().getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob g && g.getOwner() instanceof LivingEntity by) g.made().ifPresent(m -> booksLanded(m, by, hit));
         if (biting != null && e.getSource().getEntity() == biter && e.getSource().getDirectEntity() == biter) {
             if (biting.family() == Piece.Family.JAW) hold(hit);
+            booksLanded(biting, biter, hit);
             return;
         }
         Weapon w = of(e.getSource()).orElse(null);
         if (w == null) return;
         ServerPlayer p = (ServerPlayer) e.getSource().getEntity();
         if (w.family() == Piece.Family.JAW && p.getUUID().equals(full)) hold(hit);
+        booksLanded(w, p, hit);
         Piece blade = w.design().blade();
         if (blade == Piece.RAM_FIST) hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STUN_TICKS, 2), p);
         else if (blade == Piece.CRUSHER && !held(hit)) hit.knockback(CombatRules.attackKnockback(1.6) + .4, p.getX() - hit.getX(), p.getZ() - hit.getZ());

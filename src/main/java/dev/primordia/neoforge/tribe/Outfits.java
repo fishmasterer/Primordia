@@ -349,7 +349,7 @@ public final class Outfits {
     static void hit(LivingIncomingDamageEvent e) {
         if (!(e.getSource().getEntity() instanceof LivingEntity attacker) || attacker.level().isClientSide) return;
         double prowess = points(attacker, Stat.PROWESS);
-        if (prowess > 0) e.setAmount((float) OutfitRules.damage(e.getAmount(), prowess));
+        if (prowess > 0) dev.primordia.neoforge.skill.Learnt.raise(e, OutfitRules.damage(1, prowess));
     }
 
     // ---- Charisma: the chief's deeds with rivals ---------------------------------------------------------------------

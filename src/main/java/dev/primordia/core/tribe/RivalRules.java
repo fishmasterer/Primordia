@@ -29,10 +29,10 @@ public final class RivalRules {
     public static final long CHIEF_RETURN_TICKS = 3 * 60 * 20;
     /**
      * A rival chief has twice its wild body's health, and never less than {@link #CHIEF_MIN_HEALTH} with
-     * {@link #CHIEF_MIN_ARMOUR} armour. The floor makes its champion fight 30 to 45 seconds for a level-3 player in
-     * iron with three kin, by {@code FightModel} in the core tests. (It was 80 when a chief had no fight of its own.)
+     * {@link #CHIEF_MIN_ARMOUR} armour. The floor makes its champion fight 30 to 45 seconds for a level-3 player
+     * with an iron weapon and three kin, by {@code FightModel} in the core tests. (It was 80 when a chief had no fight of its own.)
      */
-    public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 450, CHIEF_MIN_ARMOUR = 6;
+    public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 600, CHIEF_MIN_ARMOUR = 6;
     /** And at least this attack: one heavy hit takes 20 to 25% of the health of that same player. */
     public static final double CHIEF_MIN_ATTACK = 6.2;
     /** The floors of a chief whose tribe is won, who fights nobody as a champion; its attack is its body's. */

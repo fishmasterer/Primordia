@@ -133,7 +133,7 @@ public final class Stuns {
 
     /**
      * A player's own blow that knocks a battle's troop out for certain: a stunning one, or one from a blunt part of their
-     * body ({@link dev.primordia.core.companion.KnockoutRules}). With something in hand the plain blow is that thing's.
+     * body ({@link dev.primordia.core.companion.KnockoutRules}). Whatever is in hand, the plain blow is the body's.
      */
     private static boolean knocksOut(DamageSource s) {
         if (!(s.getEntity() instanceof ServerPlayer p)) return false;
@@ -144,7 +144,7 @@ public final class Stuns {
         // A weapon worn takes the place of whatever the arm under it was.
         var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p);
         if (worn.isPresent()) return worn.get().stats().kind() == dev.primordia.core.weapon.Piece.Kind.BLUNT;
-        return p.getMainHandItem().isEmpty() && Forms.fight(p).blunt().contains(Kind.SNAP);
+        return Forms.fight(p).blunt().contains(Kind.SNAP);
     }
 
     /** A crafted shooter's lump, near enough to knock out. */
@@ -172,7 +172,8 @@ public final class Stuns {
         return (s.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob || s instanceof dev.primordia.neoforge.form.AcidPools.Burn) && s.getEntity() instanceof ServerPlayer;
     }
 
-    private static boolean boss(LivingEntity e) {
+    /** A giant, an apex or a rival chief who stands and fights. */
+    public static boolean boss(LivingEntity e) {
         return e instanceof CreatureEntity c && (c.isGiant() || c.isApex() || c.champion().on());
     }
 

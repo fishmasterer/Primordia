@@ -77,7 +77,7 @@ final class WeaponNumbers {
         double raw = raw();
         if (!(target instanceof Player p)) return new double[]{(raw + 1) * (w == null ? 1 : w.companionDamage()), 0, w == null ? 0 : w.reach(), 0};
         double worn = ClientWeapons.book().wornBy(p.getUUID(), Way.BLOW).map(x -> x.stats().reach()).orElse(0.0);
-        double arm = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - (p.getMainHandItem().isEmpty() ? worn : 0);
+        double arm = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - worn;
         return w == null ? new double[]{1 + CombatRules.playerBodyAttack(raw), 2, arm, 0} : new double[]{w.blow(raw), w.rate(), arm + w.reach(), w.dodgeAfter()};
     }
 

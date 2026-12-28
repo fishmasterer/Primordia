@@ -95,7 +95,7 @@ public final class SkillGameTests {
         helper.assertTrue(one > 0, "A monster does");
         p.getInventory().setItem(p.getInventory().selected, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
         bitten(p, foe(helper, EntityType.HUSK, 6));
-        helper.assertTrue(value(p, Skill.CLAWS) == one, "But not a sword");
+        helper.assertTrue(value(p, Skill.CLAWS) > one, "And with a sword in hand it is still the body that strikes");
         p.getInventory().setItem(p.getInventory().selected, net.minecraft.world.item.ItemStack.EMPTY);
         helper.assertTrue(value(p, Skill.TAIL) == 0 && value(p, Skill.SHOOTING) == 0, "And only what it was struck with");
         Mob other = foe(helper, EntityType.HUSK, 6);

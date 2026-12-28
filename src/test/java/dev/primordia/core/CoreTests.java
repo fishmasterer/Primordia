@@ -1709,8 +1709,8 @@ public final class CoreTests {
         double cap = dev.primordia.core.companion.StaggerRules.capacity(dev.primordia.core.progress.StageGoals.APEX_HEALTH, dev.primordia.core.progress.StageGoals.Rank.APEX);
         check("the apex's bar is three quarters of its health, an alpha's a quarter", cap == dev.primordia.core.progress.StageGoals.APEX_HEALTH * 0.75
                 && dev.primordia.core.companion.StaggerRules.capacity(100, dev.primordia.core.progress.StageGoals.Rank.ALPHA) == 25);
-        check("a few good rounds fill it: 10 open diamond-sword hits on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
-                Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 10);
+        check("a few good rounds fill it: 10 to 12 open blows of a bone weapon on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(FightModel.grown().hit() * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
+                Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(FightModel.grown().hit() * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 12);
         check("it holds for a while after a hit", dev.primordia.core.companion.StaggerRules.decay(50, cap, 20) == 50);
         check("then drains", dev.primordia.core.companion.StaggerRules.decay(50, cap, 200) < 50 && dev.primordia.core.companion.StaggerRules.decay(0.01, cap, 200) == 0);
         check("a roar is a real chunk but never a knockdown on its own", dev.primordia.core.companion.StaggerRules.ROAR_SHARE > 0.1 && dev.primordia.core.companion.StaggerRules.ROAR_SHARE * 3 < 1);
@@ -3062,39 +3062,43 @@ public final class CoreTests {
         check("fast legs + sprint stay under the creature chase bonus", dev.primordia.core.companion.CombatRules.PLAYER_SPRINT_BONUS
                 < dev.primordia.core.companion.CompanionRules.SPRINT_MULTIPLIER - 1);
         // Against vanilla mobs (zombie 20 health 2 armour, enderman 40 health): player attack = 1 + (stat - 1).
-        int starter = dev.primordia.core.companion.CombatRules.hitsToKill(2, 20, 2);
-        check("a starter body kills a zombie bare-handed in 10 to 12 hits", starter >= 10 && starter <= 12);
+        int starter = dev.primordia.core.companion.CombatRules.hitsToKill(1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(1), 20, 2);
+        check("a starter body kills a zombie bare-handed in 6 to 7 hits", starter >= 6 && starter <= 7);
         int fangs = dev.primordia.core.companion.CombatRules.hitsToKill(5, 20, 2);
         check("fangs kill a zombie in about as many hits as an iron sword", fangs >= 4 && fangs <= 5);
         int fangsLunge = dev.primordia.core.companion.CombatRules.hitsToKill(5 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 20, 2);
         check("a lunge is a strong opener but not a one-shot", fangsLunge >= 3);
         int heavy = dev.primordia.core.companion.CombatRules.hitsToKill(12 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 40, 0);
         check("even a maxed-out lunge needs two hits on an enderman", heavy >= 2);
-        // Vanilla gear (0.8.1): body and gear don't simply stack.
-        var CR = dev.primordia.core.companion.CombatRules.class;
-        double fangsBody = 4; // fangs: attack 5, so 4 above a bare hand
-        double withIron = 1 + 5 + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(fangsBody, 5, dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
-        check("fangs plus an iron sword hit a bit harder than the sword, far below both stacked (" + withIron + ")", withIron > 6 && withIron <= 7.5 && CR != null);
-        check("a bare body keeps its full attack", dev.primordia.core.companion.CombatRules.bodyBonusWithGear(fangsBody, 0, 0.25) == fangsBody);
-        // Same-tier wild creatures (20 to 40 health, 2 to 6 armour) take 3 to 6 hits from a player with an iron sword.
+        // The body's blow is the blow, and what is held adds a little (Sky, 28 Dec 2026).
+        double iron = dev.primordia.core.companion.CombatRules.held(5, false), stone = dev.primordia.core.companion.CombatRules.held(4, false);
+        check("a sword adds a tenth of its own, half a point at most", iron == 0.5 && Math.abs(stone - 0.4) < 1e-9 && dev.primordia.core.companion.CombatRules.held(40, false) == 0.5);
+        check("nothing with a made weapon on, and never less than nothing", dev.primordia.core.companion.CombatRules.held(5, true) == 0 && dev.primordia.core.companion.CombatRules.held(-1, false) == 0);
+        for (double raw = 0; raw <= 40; raw += 0.5) {
+            double bare = 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(raw);
+            check("a sword in hand is worth less than a fifth of the body's blow at " + raw, dev.primordia.core.companion.CombatRules.held(20, false) < 0.2 * bare);
+            check("a better body never hits less hard at " + raw, dev.primordia.core.companion.CombatRules.playerBodyAttack(raw + 0.5) >= bare - 1);
+            // Two blows a second against a sword's 1.6 of 6: from the first day the body does at least as much.
+            check("a body beats an iron sword in a bare hand, at " + raw, 2 * (bare + iron) >= 0.7 * 1.6 * 6);
+        }
+        check("all that is learnt and worn comes to 60% at a boss", dev.primordia.core.companion.CombatRules.learnt(1, 2.5) == 1.6 && Math.abs(1.45 * dev.primordia.core.companion.CombatRules.learnt(1.45, 1.4) - 1.6) < 1e-9
+                && dev.primordia.core.companion.CombatRules.learnt(1.6, 1.2) == 1 && dev.primordia.core.companion.CombatRules.learnt(1.6, 0.5) == 0.5);
         double plated = dev.primordia.core.companion.CombatRules.bodyBonusWithGear(8, 15, dev.primordia.core.companion.CombatRules.ARMOUR_OVERLAP);
         check("plated body in iron armour: armour 15 plus 4, not 23", 15 + plated == 19);
         // Tribe playtest (Dec 2026): a jungle body (scythes, beak, spines, horns: attack 20) three-shot a rival chief
         // with a stone sword. Part attack past a set of fangs now counts at half, up to a cap.
-        check("body attack up to fangs counts in full", dev.primordia.core.companion.CombatRules.playerBodyAttack(4) == 4
-                && dev.primordia.core.companion.CombatRules.playerBodyAttack(2) == 2 && dev.primordia.core.companion.CombatRules.playerBodyAttack(-1) == 0);
+        check("a weak body has a floor to stand on, gone by fangs", dev.primordia.core.companion.CombatRules.playerBodyAttack(4) == 4
+                && dev.primordia.core.companion.CombatRules.playerBodyAttack(2) == 3 && dev.primordia.core.companion.CombatRules.playerBodyAttack(-1) == 2);
         check("body attack past fangs counts at half", dev.primordia.core.companion.CombatRules.playerBodyAttack(6) == 5);
         check("a maxed-out body punches no harder than a netherite sword",
                 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(39) <= 8);
-        double stoneSword = 4, strongBody = dev.primordia.core.companion.CombatRules.playerBodyAttack(19);
-        double strongHit = 1 + stoneSword + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(strongBody, stoneSword,
-                dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
+        double strongHit = 1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(19) + stone;
         check("a strong body with a stone sword hits like a netherite sword, not 21 (" + strongHit + ")", strongHit >= 8 && strongHit <= 10);
         double smallChief = 10 * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER;
         double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief, false);
         double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0, false);
         check("a small-bodied chief still has the floor health and armour", chiefHealth == dev.primordia.core.tribe.RivalRules.CHIEF_MIN_HEALTH && chiefArmour == dev.primordia.core.tribe.RivalRules.CHIEF_MIN_ARMOUR);
-        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(260, false) == 260
+        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(320, false) == 320
                 && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(8, false) == 0);
         int critHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit * 1.5, chiefHealth, chiefArmour);
         int plainHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit, chiefHealth, chiefArmour);
@@ -3699,11 +3703,11 @@ public final class CoreTests {
 
     static void roamingGiants() throws java.io.IOException {
         var R = dev.primordia.core.progress.GiantRules.class;
-        // Fight: a level-3 player in iron with a pack of two.
+        // Fight: a level-3 player with a pack of two.
         var places = List.of(dev.primordia.core.companion.PackPlaces.Place.FLANK, dev.primordia.core.companion.PackPlaces.Place.CIRCLE);
         for (var giant : FightModel.giants()) for (var second : places) {
-            double t = FightModel.fight(giant, List.of(FightModel.iron(dev.primordia.core.companion.PackPlaces.Place.FRONT, second))).seconds();
-            check("a " + giant.name() + " in iron with a pack takes 30 to 75 s (" + (int) t + ")", t >= 30 && t <= 75 && R != null);
+            double t = FightModel.fight(giant, List.of(FightModel.young(dev.primordia.core.companion.PackPlaces.Place.FRONT, second))).seconds();
+            check("a " + giant.name() + " with a pack takes 30 to 75 s (" + (int) t + ")", t >= 30 && t <= 75 && R != null);
         }
         double stomp = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK * dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).damage(), 15, 0);
         check("its stomp takes about a third of the 24 health of a level-3 body in iron (" + stomp + ")", stomp >= 6.5 && stomp <= 10);
@@ -3764,6 +3768,12 @@ public final class CoreTests {
             }
             check(chief.name() + ": parties of 4, 10 and 16 are within 20% of each other (" + shortest + " to " + longest + ")", shortest >= 0.8 * longest);
         }
+        for (var chief : FightModel.chiefs()) {
+            boolean city = chief.plan() == dev.primordia.core.companion.BossPhases.Plan.CITY_CHAMPION;
+            double usual = FightModel.fight(chief, List.of(FightModel.stage(chief))).seconds(), best = FightModel.fight(chief, List.of(FightModel.finished())).seconds(), bow = FightModel.fight(chief, List.of(FightModel.archer())).seconds();
+            check(chief.name() + ": even with everything learnt it is a fight (" + best + ")", best >= (city ? 28 : 15));
+            check(chief.name() + ": the best bow is no way round it (" + bow + " against " + usual + ")", bow > 1.2 * usual);
+        }
         // How hard they hit: a heavy hit's share of the health of the player they are balanced for.
         double stomp = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).damage(), charge = dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.CHARGE).damage();
         for (double move : new double[] {stomp, charge}) {
@@ -3796,7 +3806,8 @@ public final class CoreTests {
         for (var c : FightModel.chiefs()) {
             boolean big = c.plan() == city;
             double boss = dev.primordia.core.companion.Might.of(c.health(), c.attack(), c.armour(), 0, 0.3, 1, List.of());
-            double you = big ? dev.primordia.core.companion.Might.of(30, 9, 20, 8, 0.2, 1.6, List.of()) : dev.primordia.core.companion.Might.of(24, 8, 15, 0, 0.2, 1.6, List.of());
+            var strikes = FightModel.stage(c);
+            double you = big ? dev.primordia.core.companion.Might.of(30, strikes.hit(), 20, 8, 0.2, 1 / strikes.interval(), List.of()) : dev.primordia.core.companion.Might.of(24, strikes.hit(), 15, 0, 0.2, 1 / strikes.interval(), List.of());
             double kin = dev.primordia.core.companion.Might.of(40, 5, 4, 0, 0.3, 1, List.of());
             var alone = dev.primordia.core.companion.Might.odds(you, boss);
             var three = dev.primordia.core.companion.Might.odds(you + 3 * kin, boss);
@@ -3809,21 +3820,23 @@ public final class CoreTests {
 
     static void stageGoal() throws java.io.IOException {
         var G = dev.primordia.core.progress.StageGoals.class;
-        // Apex fight: a level-4 player in diamond with a pack of three.
+        // Apex fight: a grown creature with a bone weapon and a pack of three.
         var front = dev.primordia.core.companion.PackPlaces.Place.FRONT;
         var flank = dev.primordia.core.companion.PackPlaces.Place.FLANK;
         List<String> designs = new ArrayList<>(FightModel.LAIRS);
         designs.addAll(FightModel.OTHERS);
         for (String d : designs) {
             var apex = FightModel.apex(d);
-            var pack = FightModel.diamond(front, flank, flank);
+            var pack = FightModel.grown(front, flank, flank);
             var one = FightModel.fight(apex, List.of(pack));
             check("the " + d + " apex takes 60 to 120 s with a pack (" + one.seconds() + ")", one.seconds() >= 60 && one.seconds() <= 120 && G != null);
             check(d + ": it falls a few times, not all the time (" + one.falls() + ")", one.falls() >= 3 && one.falls() <= 8);
             check(d + ": the player it hunts has the stamina to answer it (" + one.stamina() + ")", one.stamina() > 25);
             check(d + ": no apex only snaps (" + one.heavies() + " big moves a minute)", one.heavies() >= 4);
-            double alone = FightModel.fight(apex, List.of(FightModel.diamond())).seconds();
+            double alone = FightModel.fight(apex, List.of(FightModel.grown())).seconds();
             check(d + ": alone it is a longer fight, but not endless (" + (int) alone + " s)", alone > 1.2 * one.seconds() && alone <= 240);
+            double bow = FightModel.fight(apex, List.of(FightModel.archer())).seconds();
+            check(d + ": the best bow is slower than claws (" + (int) bow + " s)", bow > alone);
             var two = FightModel.fight(apex, List.of(pack, pack));
             var four = FightModel.fight(apex, List.of(pack, pack, pack, pack));
             check(d + ": friends neither drag it out nor end it at once (" + (int) two.seconds() + ", " + (int) four.seconds() + " s)", two.seconds() <= one.seconds() * 1.1 && four.seconds() >= 50);

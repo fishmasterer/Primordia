@@ -536,6 +536,13 @@ public final class JournalGuide {
                     "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each day teaches only so much of one skill.",
                     "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
                     "Try this: press [key:skills], pick a skill and read how it trains.")),
+            new Page("made_weapons", "Your blow and your weapons", List.of(
+                    "Your blow is your body's. A sword, an axe or a mace in your hand adds a little, half a point at most. To hit harder, grow better claws, teeth or horns, and learn Claws by fighting.",
+                    "From the Creature stage you can shape a weapon that your body wears: at your Nest open the editor, then Shape weapon. Bone ones come first. A tribe opens iron, a town diamond, and a rival city won netherite.",
+                    "A made weapon counts whatever is in your hand, and then a sword adds nothing. Looting, Fire Aspect and Knockback on a held one still work, and so do shields and tools.",
+                    "Enchanted books go onto a made weapon too. Put the weapon on, then sneak and use the book on an anvil. It costs the book and 5 experience levels for each level of it.",
+                    "A weapon holds two books, and only one that adds damage: Sharpness, Smite or Bane of Arthropods, or Power on a shooter. Up to level III counts. Knockback, Fire Aspect and Flame go on as well.",
+                    "Rival chiefs, giants and the apex are fights for your body. Arrows do half to a chief and never fill a stagger bar. All you have learnt and wear adds 60% at most.")),
             new Page("levels", "Levels and focus", List.of(
                     "All you do counts toward your level as well. Each level gives you a focus point to place, and every fourth an attribute point. Press [key:skills]: the top right says how many wait.",
                     "A focus point goes into one skill, up to five. You learn that skill faster, and its knot moves further along. Past the knot you learn slowly, and soon nothing.",
@@ -1137,7 +1144,7 @@ public final class JournalGuide {
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
-                    new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
+                    new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
