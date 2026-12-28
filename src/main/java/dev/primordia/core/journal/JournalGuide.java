@@ -760,7 +760,7 @@ public final class JournalGuide {
                     "When your town has raised the last banner, or its allies have joined it, space is open. Your leader may also conquer the world: use the Hall, press Your town, then Towns.",
                     "Conquer the world first looks for land, which takes about ten minutes. Then it shows how many cities and castles fit. Open the conquest brings them all in, once in a world, under eight empires.",
                     "The cities and castles your town holds by then stay safe. What you conquer is safe while nobody of your town is on, but not for longer than 7 real days.",
-                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered.",
+                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered. A Launch Pad takes you out too.",
                     "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",

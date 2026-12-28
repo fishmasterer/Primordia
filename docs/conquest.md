@@ -7,7 +7,7 @@ numbers is playtested.
 ## The leader's choice
 
 A button on the Towns page (`ConquestTowns.choice` and `press`), once the town has raised its last banner or its allies have joined it. Space
-opens just the same, whatever they choose. **Conquer the world** begins the search, which changes nothing. Then the button says what was found,
+opens just the same, but a town has to choose: its Launch Pad takes it out of the conquest. **Conquer the world** begins the search, which changes nothing. Then the button says what was found,
 and **Open the conquest** is pressed twice. Later it is **Join the conquest** for other towns, and **Leave the conquest** for those in it. If a town
 plans a map and doesn't open it, another may plan its own after 3 days. The winners get a title on screen, a banner each, and a line at the Unity Spire.
 
@@ -45,6 +45,7 @@ to 0.14 ms on average, with its longest at 12 to 19 ms on most days.
 
 - The town that opens it is in it. Any other joins by its leader once its own Civilization stage is over. The server setting `conquest` forbids both.
 - Its cities go on the Atlas of a town in it. The Unity Spire, the union and the ring of 7 count `stageAtlas`, which leaves them out.
+- A town with a Launch Pad can't join, open or plan it. Placing the pad takes a town out at once, however short it has been in, unless its side has won. Only the leader can place it then, and is told what the town holds and gives back before the second try. A town that had both before this rule stays in it.
 - A town may leave after 5 days. It keeps what it entered with, gives back every place it conquered, and may join again after 10 days.
 - Allied towns are one side, but only those in it: an ally outside is a side of its own and isn't drawn in.
 - It is won by the side that holds every city and castle of it. The town with the most of them has the title.

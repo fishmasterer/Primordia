@@ -22,6 +22,7 @@ import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -126,6 +127,8 @@ public final class TownWars {
     public static Optional<String> refusal(MinecraftServer server, Town t, Town o) {
         boolean bothOpen = Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.OPEN && Diplomacy.mode(server, o.id()) == TownDiplomacy.Mode.OPEN;
         if (dev.primordia.neoforge.civ.TeamTowns.bonded(server, t.id(), o.id())) return Optional.of("Your leaders share a team. Teammates' towns can't go to war.");
+        if (Voyage.hasPad(server, t.id()) != Voyage.hasPad(server, o.id()))
+            return Optional.of((Voyage.hasPad(server, t.id()) ? t : o).name() + " has a Launch Pad and the other town has none. Towns at war must both have one, or neither.");
         return TownDiplomacy.warRefusal(switchOn(), Diplomacy.met(server, t.id(), o.id()), Diplomacy.relation(server, t.id(), o.id()).stance(),
                         Diplomacy.inTruce(server, t.id(), o.id()), bothOpen, Diplomacy.rivalSince(server, t.id(), o.id()), WorldClock.day(server), t.level(), o.level())
                 .or(() -> PlayerSieges.safe(server, t.id(), o.id()));
@@ -213,6 +216,14 @@ public final class TownWars {
         towns.get(b).ifPresent(x -> both.addAll(RivalCities.members(server, x)));
         Notify.eventAll(server, both, "town", "civ.town_war.peace", towns.get(a).map(Town::name).orElse("?"),
                 towns.get(b).map(Town::name).orElse("?"), TownDiplomacy.TRUCE_DAYS);
+    }
+
+    /** A town's Launch Pad stands: its wars with towns that have none are over. */
+    public static void padPlaced(MinecraftServer server, UUID town) {
+        for (War w : wars(server)) {
+            UUID other = w.attacker().equals(town) ? w.defender() : w.defender().equals(town) ? w.attacker() : null;
+            if (other != null && !Voyage.hasPad(server, other)) end(server, w.attacker(), w.defender());
+        }
     }
 
     /** The two towns' stance from war to neutral, unless it changed within the day. */

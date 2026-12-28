@@ -335,6 +335,7 @@ public final class PlanetToolGameTests {
             Diplomacy.setMode(q, TownDiplomacy.Mode.OPEN);
             for (int i = 0; i < TownDiplomacy.MODE_DELAY_DAYS; i++) { towns.tickOnlineDay(a.id()); towns.tickOnlineDay(b.id()); }
             Diplomacy.forTestsRivalSince(server, a.id(), b.id(), WorldClock.day(server) - 1);
+            Voyage.forTestsSetPad(helper.getLevel(), b.id(), helper.absolutePos(new BlockPos(90, 1, 0))); // both have one, or no war
             helper.assertTrue(TownWars.declareTribute(r.p, b.id()), "War");
             Outpost still = Outpost.found(c.id(), o.id, o.id, 300, 100, 0, 1);
             Voyage.Data.get(server).putOutpost(still);
