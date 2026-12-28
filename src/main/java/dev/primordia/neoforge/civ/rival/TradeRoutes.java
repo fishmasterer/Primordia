@@ -114,7 +114,8 @@ public final class TradeRoutes {
         }
         if (Dealings.paused(server, c.id(), town.id())) out.add("Stopped: your leader or a steward can start it again with its governor.");
         TradeRoute.Grade g = grade(server, c.id(), town);
-        out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id())) + ".");
+        out.add("Route: " + TradeRoute.describe(g, doneToday(server, c.id(), town.id()), Doors.more(server, c.id())) + ".");
+        if (LowCities.is(c)) out.add("  " + Doors.line(server, c, town.id()).getString());
         if (g != TradeRoute.Grade.RAIL)
             out.add("  Raise it: ride to the city along a road (" + TradeRoute.Grade.ROAD.perDay + " a day) or a rail (" + TradeRoute.Grade.RAIL.perDay + " a day).");
         OptionalDouble gap = dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, c);
@@ -203,17 +204,23 @@ public final class TradeRoutes {
         return deliver(server, cityId, town, item, 0);
     }
 
-    /** As {@link #deliver(MinecraftServer, UUID, Town, String)}, with {@code extra} more allowed today (a crewed vehicle's). */
+    /** As {@link #deliver(MinecraftServer, UUID, Town, String)}, with {@code extra} more allowed today (a crewed vehicle's). To a city below it goes by its door. */
     public static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra) {
+        return deliver(server, cityId, town, item, extra, true);
+    }
+
+    private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, boolean door) {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
         if (c.isEmpty() || !isOpen(server, cityId, town.id())) return Optional.empty();
         int done = doneToday(server, cityId, town.id());
-        if (TradeRoute.left(grade(server, cityId, town), done - extra) <= 0) return Optional.empty();
+        if (TradeRoute.left(grade(server, cityId, town), done - extra, Doors.more(server, cityId)) <= 0) return Optional.empty();
         CityMarket market = CityMarket.of(server, c.get(), town.id());
+        if (door) market = market.tolled(town.id());
         int paid = market.pays(item);
         Delivered d = count(server, c.get(), town, item, market.band(item), paid);
         market.moved(item, 1);
         Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
+        Doors.passed(server, c.get(), 1, door && Doors.toll(server, c.get(), town.id()) > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(paid) : 0);
         return Optional.of(d);
     }
 
@@ -238,6 +245,16 @@ public final class TradeRoutes {
         return new Delivered(w, gained, paid);
     }
 
+    /** Crates that still count for a town's route today, with what its door lets through. */
+    public static int left(MinecraftServer server, RivalCity c, Town t) {
+        return TradeRoute.left(grade(server, c.id(), t), doneToday(server, c.id(), t.id()), Doors.more(server, c.id()));
+    }
+
+    /** A town's route and what it still carries today, in a line. */
+    public static String describe(MinecraftServer server, RivalCity c, Town t) {
+        return TradeRoute.describe(grade(server, c.id(), t), doneToday(server, c.id(), t.id()), Doors.more(server, c.id()));
+    }
+
     /** The player hands the keeper a crate from their hand. */
     static void handOver(ServerPlayer p, RivalCity c, ItemStack held) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
@@ -251,11 +268,11 @@ public final class TradeRoutes {
             Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.delivery_crate_one_item", TradeRoute.CRATE);
             return;
         }
-        if (TradeRoute.left(grade(p.server, c.id(), t.get()), doneToday(p.server, c.id(), t.get().id())) <= 0) {
+        if (left(p.server, c, t.get()) <= 0) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.trade_routes.has_carried_all_can", grade(p.server, c.id(), t.get()).displayName.toLowerCase(), c.name());
             return;
         }
-        Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item);
+        Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item, 0, Doors.at(p, c));
         if (d.isEmpty()) return;
         held.shrink(TradeRoute.CRATE);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
@@ -267,7 +284,7 @@ public final class TradeRoutes {
     static void tell(ServerPlayer p, RivalCity c, Town t, Delivered d) {
         var s = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id()));
         Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), "\"" + d.worth().band().says + "\"", s.holds() ? "loyalty" : "Trade", d.loyaltyGained(),
-                s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())), Money.text(d.paid()));
+                s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), describe(p.server, c, t), Money.text(d.paid()));
     }
 
     // ---- crews ------------------------------------------------------------------------------------------------
@@ -296,7 +313,7 @@ public final class TradeRoutes {
                 from.add(v.get().hold());
                 from.addAll(stores);
             }
-            while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id()) - extra) > 0) {
+            while (left(server, c.get(), town) + extra > 0) {
                 Optional<String> item = pick(server, from, cityId, town);
                 if (item.isEmpty() || deliver(server, cityId, town, item.get(), extra).isEmpty()) break;
                 take(from, item.get(), TradeRoute.CRATE);

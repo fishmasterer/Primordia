@@ -123,6 +123,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.vehicle.VehicleSavedData.NAME, SaveFormats.VEHICLES, dev.primordia.neoforge.civ.vehicle.VehicleSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.Roles.Data.NAME, SaveFormats.TOWN_ROLES, dev.primordia.neoforge.civ.Roles.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Doors.Data.NAME, SaveFormats.DOORS, dev.primordia.neoforge.civ.rival.Doors.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.FreeCities.Data.NAME, SaveFormats.FREE_CITIES, dev.primordia.neoforge.civ.rival.FreeCities.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Crews.Data.NAME, SaveFormats.TOWN_CREWS, dev.primordia.neoforge.civ.Crews.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Townsfolk.Data.NAME, SaveFormats.TOWN_FAMILIES, dev.primordia.neoforge.civ.Townsfolk.Data.FACTORY);

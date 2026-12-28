@@ -670,6 +670,7 @@ public final class CityTalk {
         else {
             String board = CityMarket.of(server, c, town.get().id()).board();
             if (!board.isEmpty()) notes.add(Component.literal(board));
+            if (Doors.at(p, c)) notes.add(Doors.line(server, c, town.get().id()));
             acts.add(market(p, c, town.get()));
             MarketDesk.saw(p, c, town.get());
         }
@@ -683,7 +684,7 @@ public final class CityTalk {
             if (open) {
                 said = Component.literal(pick(p, "Back again from " + t.name() + "? Bring me a crate and I'll make it worth the walk.",
                         "The road from " + t.name() + " is well worn by now. What have you brought?"));
-                notes.add(Component.literal("Your route: " + TradeRoute.describe(TradeRoutes.grade(server, c.id(), t), TradeRoutes.doneToday(server, c.id(), t.id())) + "."));
+                notes.add(Component.literal("Your route: " + TradeRoutes.describe(server, c, t) + "."));
                 notes.add(Component.literal("A crate is " + TradeRoute.CRATE + " of one item. The less we have of it the more it pays, and each one we get lowers its price until we use it up."));
                 TradeDeals.status(server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
                 acts.add(deliver(p, c, t));
@@ -717,7 +718,11 @@ public final class CityTalk {
             if (first != null) said = first;
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts, relation(p, c), feeling(p, c)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), said, notes, acts, relation(p, c), feeling(p, c)));
+    }
+
+    private static Component keeperName(Entity speaker, RivalCity c) {
+        return Doors.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaker.getDisplayName() : Component.literal(c.name() + " market keeper");
     }
 
     /** The keeper's screen while it hears an offer for the city: the prices the town may name, and a way back. */
@@ -777,7 +782,7 @@ public final class CityTalk {
         ItemStack crate = crate(p, c);
         if (crate == null) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Carry " + TradeRoute.CRATE + " of one item in a stack.", false);
         if (Dealings.paused(p.server, c.id(), t.id())) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", Notify.text("civ.dealings.is_stopped", c.name()).getString(), false);
-        if (TradeRoute.left(TradeRoutes.grade(p.server, c.id(), t), TradeRoutes.doneToday(p.server, c.id(), t.id())) <= 0)
+        if (TradeRoutes.left(p.server, c, t) <= 0)
             return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Your route has carried all it can today.", false);
         return new CityTalkPayload.Action(DELIVER, "Hand over " + TradeRoute.CRATE + " " + crate.getHoverName().getString(),
                 worth(p, c, t, BuiltInRegistries.ITEM.getKey(crate.getItem()).toString()), true);
@@ -786,6 +791,7 @@ public final class CityTalk {
     /** What the keeper says to a crate of a good, and what it pays. */
     private static String worth(ServerPlayer p, RivalCity c, Town t, String item) {
         CityMarket m = CityMarket.of(p.server, c, t.id());
+        if (Doors.at(p, c)) m = m.tolled(t.id());
         return "\"" + m.band(item).says + "\" Pays your town " + Money.number(m.pays(item)) + " [money]." + (item.equals(c.speciality()) ? " It wins you nothing here: the city makes its own." : "");
     }
 
@@ -816,7 +822,7 @@ public final class CityTalk {
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         String role = e.getPersistentData().getString(RivalCityWorld.TAG_ROLE);
         boolean chief = RivalCityWorld.CHIEF.equals(role);
-        if (found.isEmpty() || !chief && !RivalCityWorld.KEEPER.equals(role)) return;
+        if (found.isEmpty() || !chief && !RivalCityWorld.keeps(role)) return;
         RivalCity c = found.get();
         if (RivalCityWorld.shut(p, c.id())) return; // a siege declared while the screen was open
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
@@ -865,7 +871,7 @@ public final class CityTalk {
 
     /** A page of the keeper's own, such as the one about workshops. */
     static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
     }
 
     private static void send(ServerPlayer p, CityTalkPayload talk) {

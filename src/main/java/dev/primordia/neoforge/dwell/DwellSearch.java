@@ -60,7 +60,7 @@ public final class DwellSearch {
 
     private static void commands(RegisterCommandsEvent e) {
         var sites = Commands.literal("sites");
-        for (Dwelling d : List.of(Dwelling.WATER, Dwelling.UNDERGROUND)) sites.then(Commands.literal(d.id()).executes(c -> show(c, d)).then(Commands.literal("build_city").executes(c -> city(c, d))));
+        for (Dwelling d : List.of(Dwelling.WATER, Dwelling.UNDERGROUND)) sites.then(Commands.literal(d.id()).executes(c -> show(c, d)).then(Commands.literal("build_city").executes(c -> city(c, d))).then(Commands.literal("grow_gate").executes(c -> gate(c, d))));
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(sites));
     }
 
@@ -78,6 +78,15 @@ public final class DwellSearch {
         if (at != null && c.getSource().getPlayer() != null) c.getSource().getPlayer().teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
         c.getSource().sendSuccess(() -> Component.literal(city.map(x -> x.name() + ": " + Coords.of(x.x(), x.y(), x.z()) + ", its way down at " + Coords.of(at.getX(), at.getY(), at.getZ())).orElse("no place in reach")), false);
         return at == null ? 0 : 1;
+    }
+
+    /** Sends as many crates through the gate of this home's city as it needs to grow. */
+    private static int gate(CommandContext<CommandSourceStack> c, Dwelling d) {
+        var server = c.getSource().getServer();
+        var city = dev.primordia.neoforge.civ.rival.LowCities.of(server, d);
+        city.ifPresent(x -> dev.primordia.neoforge.civ.rival.Doors.passNow(server, x, dev.primordia.neoforge.civ.rival.Doors.stage(server, x.id()).next().crates - dev.primordia.neoforge.civ.rival.Doors.crates(server, x.id()), 0));
+        c.getSource().sendSuccess(() -> Component.literal(city.map(x -> x.name() + ": " + dev.primordia.neoforge.civ.rival.Doors.crates(server, x.id()) + " crates through its gate").orElse("no such city yet")), false);
+        return city.isPresent() ? 1 : 0;
     }
 
     private static int say(CommandContext<CommandSourceStack> c, Dwelling d, String what, DwellSites.Need need, BlockPos from) {

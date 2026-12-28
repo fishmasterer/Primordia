@@ -146,7 +146,7 @@ public final class TownsMenu {
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
         lines.add((wants.isEmpty() ? "" : "Wants " + String.join(", ", wants) + ". ") + "Sells " + RivalCityWorld.itemName(c.speciality()) + ".");
-        lines.add(open ? "Trade route: " + TradeRoute.describe(TradeRoutes.grade(server, c.id(), t), TradeRoutes.doneToday(server, c.id(), t.id())) + "."
+        lines.add(open ? "Trade route: " + TradeRoutes.describe(server, c, t) + "."
                 : "No trade route yet.");
         if (s.holds()) {
             lines.add("Its ways: " + c.trait().displayName + ". It " + CityWays.gives(c.trait()) + "."

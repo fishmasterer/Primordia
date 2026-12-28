@@ -1196,10 +1196,15 @@ public final class CivTests {
         ServerLevel level = Towns.levelOf(server, t);
         RivalCity c = dev.primordia.neoforge.civ.rival.LowCities.buildNow(level, dev.primordia.core.dwell.Dwelling.UNDERGROUND, Towns.hallOf(t))
                 .orElseThrow(() -> new Refused(NO_CAVERN));
-        relation(server, t, c, 40);
+        relation(server, t, c, 50);
+        if (!TradeRoutes.isOpen(server, c.id(), t.id())) {
+            Optional<String> no = TradeRoutes.open(server, c, t);
+            if (no.isPresent()) throw new Refused(no.get());
+        }
         to(p, level, dev.primordia.neoforge.civ.rival.LowCities.landing(level, c));
         p.setYRot(180);
-        return c.name() + " lies under you. Its stair goes down through the gatehouse before you";
+        give(p, net.minecraft.world.item.Items.WHEAT, 4 * TradeRoute.CRATE);
+        return c.name() + " lies under you, with a trade route to your town. Its stair goes down through the gatehouse before you, and its gatekeeper stands behind you";
     }
 
     /** A castle of the nearest free city's lord, seen from before its gate, where a War Banner may be planted. */
