@@ -2809,6 +2809,9 @@ public final class CreatureGameTests {
         helper.assertTrue(page.roll().size() == kings + 1 && page.roll().get(kings).name().equals(p.getGameProfile().getName()) && page.roll().get(kings).route().equals("KINDRED"), "On the world's roll once: " + page.roll());
         helper.assertTrue(p.getDisplayName().getString().equals(p.getGameProfile().getName() + " the King") && !dev.primordia.neoforge.progress.Crowns.isKing(chief), "Named a king: " + p.getDisplayName().getString());
         helper.assertTrue(!page.atStake() && !dev.primordia.neoforge.progress.Crowns.atStake(p), "A king has no crown to lose");
+        dev.primordia.neoforge.progress.Crowns.crest(p);
+        dev.primordia.neoforge.progress.Crowns.crest(chief);
+        helper.assertTrue(page.crest() && !dev.primordia.neoforge.progress.Crowns.page(p).crest() && !dev.primordia.neoforge.progress.Crowns.page(chief).route().equals("KINDRED"), "A king wears the crest, and can take it off");
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         var sent = new dev.primordia.neoforge.network.SyncCrownPayload(page);
         dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC.encode(buf, sent);

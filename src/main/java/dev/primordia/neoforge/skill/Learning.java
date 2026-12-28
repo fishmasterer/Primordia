@@ -59,6 +59,7 @@ public final class Learning {
 
     /** Whether a skill is open to a player yet: closed ones are hidden and learn nothing. */
     public static boolean open(ServerPlayer p, Skill s) {
+        if (dev.primordia.neoforge.arena.ArenaLevel.is(p.level()) && !s.opens.equals(Stage.CREATURE)) return false; // nothing of a later stage works there
         return Forms.isEvolved(p) && !Stages.isSpawnling(p) && Stage.order(StageFlow.furthest(Stages.current(p), Stages.progress(p).completed())) >= Stage.order(s.opens);
     }
 

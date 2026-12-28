@@ -13,8 +13,22 @@ import java.util.Set;
 public final class Crown {
     private Crown() {}
 
+    private static final int ALL = Integer.MAX_VALUE;
+
     /** How hard a land's apex is, fixed by the land. */
-    public enum Step { HOME, HARD, FAR, DEEP;
+    public enum Step { HOME(1, 1), HARD(2, 1.3), FAR(ALL, 1.6), DEEP(ALL, 1.6);
+        private final int allies;
+        /** How much more trust it takes to befriend its apex than any other creature. */
+        public final double trust;
+
+        Step(int allies, double trust) {
+            this.allies = allies;
+            this.trust = trust;
+        }
+
+        /** With how many of the {@code live} species its apex answers for you must be Allied to befriend it. */
+        public int allies(int live) { return Math.max(1, Math.min(allies, live)); }
+
         /** One to four, as it is shown. */
         public int skulls() { return ordinal() + 1; }
     }
@@ -55,10 +69,11 @@ public final class Crown {
      * @param nest  whether they stand at a Nest of theirs, which gives the maps
      * @param tribe the team's tribe that waits for them, which they may join instead, or ""
      * @param roll  the world's kings of creatures, the first of them first
+     * @param crest whether a king wears the crest
      * @param offer the part the Nest offers to a player who has none that lets them stay under water, or ""
      */
-    public record Page(List<Row> rows, boolean open, String route, boolean nest, String offer, int offerDna, String tribe, List<King> roll) {
-        public static final Page NONE = new Page(List.of(), false, "", false, "", 0, "", List.of());
+    public record Page(List<Row> rows, boolean open, String route, boolean nest, String offer, int offerDna, String tribe, List<King> roll, boolean crest) {
+        public static final Page NONE = new Page(List.of(), false, "", false, "", 0, "", List.of(), false);
 
         public Page {
             rows = List.copyOf(rows);

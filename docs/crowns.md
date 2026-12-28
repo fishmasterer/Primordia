@@ -10,7 +10,8 @@ A crown is an ending of a stage. This page covers the **King of creatures**. It 
 - **The Journal page** (`JournalScreen`, Crown) shows each land with its state, its step and what the body lacks to go there. The server makes the page (`Crowns.page`), the client only draws it.
 - **What closes it.** Only a Totem of their own, or moving on with their team's tribe. So the Totem's screen says how many apexes are dealt with and asks for a second press (`FoundScreen`), and a team's tribe waits until they join it on the Journal's page, which warns the same way (`TeamStages.follow`, `Crowns.join`). Who has won the crown reads no warning and moves on with the team at once. The status screen shows how far the crown is.
 - **The roll of kings.** `KingsData` (`primordia_kings`) keeps the world's kings in order, with their crown and the day. The Journal's page shows it, the first marked. The others online are told of a new king.
-- **The title.** A king's name reads "Fern the King" in chat and "Fern, King of creatures" in the player list (`Crowns.register`), in every later stage.
+- **The crest.** A king wears a crest on the head: a wreath (Kindred), a gold crown (Adaptive) or a crown of fangs (Hunter), made by `core/anim/CrownMesh` for the head box that is really drawn. It does nothing, and goes on and off on the Journal's page. Look at all three with `CrownSheet` (a main class of the core tests).
+- **The title.** A king's name reads "Fern the King" in chat, over their head and "Fern, King of creatures" in the player list (`Crowns.register`), in every later stage.
 - **Maps at the Nest.** After the first apex, a Creature within 16 blocks of their own Nest asks there for the map to any land not dealt with (`Crowns.askMap`). The first map of all leads to the nearest home land (`StageGoals.FIRST_MAP_HOME`).
 - **Water and caves.** The reef needs a body that breathes water, the caves one that breathes air. Who can't go to the reef gets Gill slits at the Nest for DNA (`Crown.OFFER_DNA`).
 - **Whose friend you must be** before an apex can be calmed: `ApexKin` gives the species that really live round its lair, in water and underground too.
@@ -52,8 +53,11 @@ The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): i
 - **No room.** With every arena in use they stand in line, and the screen says how many groups are ahead.
 - **The apex there** is made fresh from the lair's design, at full health, with more of it for a larger group (`ArenaRules.health`). It is worked out at the lair whose friend each of them is, because the arena is a biome of its own (`Challenges.Challenge`).
 - **Beaten:** everyone still there who did at least a quarter of an even share of the harm, with their pack (`ArenaRules.shared`). Beaten again, it pays a little once a day.
-- **Befriended:** whoever answered it as it wished at least once and is Allied with its land themselves. Three wrong answers lose it. If anyone strikes it, it becomes a fight for all.
+- **Befriended:** whoever answered it as it wished at least once and is Allied with enough species of its land themselves: one, two in the hard lands, and all of them in the far and deep ones (`Crown.Step`). It takes more trust there too. Three wrong answers lose it. If anyone strikes it, it becomes a fight for all.
 - **Leaving.** Hold Backspace (`key.primordia.leave_arena`). After a win everyone may stay for 30 seconds.
+- **Only what is a Creature's.** `core/crown/ArenaBody`: a tier IV part counts as tier III, a made weapon above tier I does nothing, and a body more complex than its own DNA allows is cut to it. It holds for what a friend handed over too.
+- **Potions** are left at the door: effects wait outside (`Arena.atTheDoor`) and potions, golden apples and tipped arrows can't be used. Food works.
+- **One revive** for each player in a challenge (`ArenaRules.REVIVES`). Whoever falls again is out of it.
 - **From outside,** those at the lair see the apex's health as a bar and hear how it went.
 
 ## Tests

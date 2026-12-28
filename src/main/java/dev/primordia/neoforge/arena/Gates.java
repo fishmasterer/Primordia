@@ -263,7 +263,7 @@ public final class Gates {
         var level = server.overworld();
         List<Genome> kin = Goals.kin(level, g.apex);
         Set<UUID> allied = new HashSet<>();
-        for (ServerPlayer p : coming.keySet()) if (!ApexKin.allied(p, kin).isEmpty()) allied.add(p.getUUID());
+        for (ServerPlayer p : coming.keySet()) if (ApexKin.trusted(p, g.land, kin)) allied.add(p.getUUID());
         Arenas.Answer how = Arenas.begin(coming, new Challenges.Challenge(g.land, g.apex.getUUID(), lair, g.apex.genome().orElseThrow(), kin, allied, g.befriend));
         for (ServerPlayer p : coming.keySet()) Notify.bar(p, how == Arenas.Answer.COMING ? Notify.Tone.HINT : Notify.Tone.NOTE, how.key());
         if (how != Arenas.Answer.COMING) {
@@ -313,7 +313,7 @@ public final class Gates {
 
     private static String noBefriending(Gate g, ServerPlayer p) {
         if (Crowns.hunts(p).dealt().contains(g.land.name())) return "beaten";
-        return ApexKin.allied(p, Goals.kin(p.serverLevel(), g.apex)).isEmpty() ? "stranger" : "";
+        return ApexKin.trusted(p, g.land, Goals.kin(p.serverLevel(), g.apex)) ? "" : "stranger";
     }
 
     private static String unready(Gate g, ServerPlayer p) {
@@ -360,10 +360,13 @@ public final class Gates {
             if (p == you) yours = all;
             guests.add(new Gathering.Guest(e.getKey(), p.getGameProfile().getName(), Forms.genome(p).orElse(null), e.getValue().ready, all.stream().filter(Gathering.Beast::coming).toList()));
         }
+        List<Genome> kin = Goals.kin(you.serverLevel(), g.apex);
+        List<String> friends = ApexKin.allied(you, kin);
         return new Gathering(Challenges.arena(g.land),
                 new Gathering.Apex(g.apex.getUUID(), g.apex.getName().getString(), g.apex.genome().orElse(null), g.apex.getScale() * g.apex.getAgeScale()),
                 you.getUUID(), g.befriend, new Gathering.Strength(Crown.Land.valueOf(g.land.name()).step.skulls(), (int) Math.round(100 * ArenaRules.health(of)), ArenaRules.pack(of)),
                 guests, yours, pals(you, g), Crown.done(Crowns.hunts(you).dealt()), Crown.Land.values().length,
+                kin.stream().map(k -> new Gathering.Kin(k.name(), friends.contains(k.id().toString()))).distinct().toList(), ApexKin.needs(g.land, kin),
                 new Gathering.Stops(host ? "" : "host", host ? noBefriending(g, you) : "host", says(g, you)));
     }
 

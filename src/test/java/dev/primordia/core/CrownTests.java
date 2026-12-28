@@ -1,10 +1,16 @@
 package dev.primordia.core;
 
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.CrownMesh;
+import dev.primordia.core.crown.ArenaBody;
 import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.crown.Crown.Land;
 import dev.primordia.core.crown.Crown.State;
 import dev.primordia.core.crown.Crown.Step;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.progress.StageGoals.Style;
 
 import java.util.Arrays;
@@ -19,6 +25,9 @@ public final class CrownTests {
         tally();
         kinds();
         arenas();
+        crests();
+        bodies();
+        check(Step.HOME.allies(4) == 1 && Step.HARD.allies(4) == 2 && Step.HARD.allies(1) == 1 && Step.DEEP.allies(4) == 4 && Step.FAR.allies(0) == 1, "More friends for a harder land");
         System.out.println("Crown tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -51,6 +60,34 @@ public final class CrownTests {
         check(ArenaRules.things(8, 0, 100) == 8 && ArenaRules.things(8, 25, 100) == 5 && ArenaRules.things(8, 30, 100) == 0, "the arena's things stop at their share");
         check(ArenaRules.health(1) == 1 && ArenaRules.health(2) == 1.55 && ArenaRules.health(9) == ArenaRules.health(4), "an apex has more health for more of them");
         check(ArenaRules.shared(13, 100, 2) && !ArenaRules.shared(12, 100, 2) && !ArenaRules.shared(0, 0, 1), "a real part is a quarter of an even share");
+    }
+
+    /** What a friend from a later stage gave is worth no more than a creature's own in an arena. */
+    private static void bodies() {
+        Genome g = LookPreview.starter(dev.primordia.core.genome.Paint.DEFAULT);
+        check(ArenaBody.of(g) == g, "A creature's own body is as it is");
+        var first = g.parts().getFirst();
+        Genome city = g.withParts(java.util.List.of(new dev.primordia.core.genome.PartPlacement(PartTiers.id(PartTiers.baseOf(first.partId()), 4), first.seg(), first.angleDeg(), first.offset(),
+                first.scale(), first.mirror(), first.shape())));
+        check(PartTiers.tierOf(ArenaBody.of(city).parts().getFirst().partId()) == 3, "A city's part counts as the best one found");
+        var s = new dev.primordia.core.part.Stats(40, 0.3, 10, 5, 16, 0.5);
+        check(ArenaBody.of(s, 110, 110).equals(s) && Math.abs(ArenaBody.of(s, 140, 105).attack() - 7.5) < 1e-9 && ArenaBody.of(s, 140, 105).speed() == 0.3, "A body over its cap is cut to it");
+    }
+
+    /** Every crest sits on top of the head, of any size of body, with or without parts. */
+    private static void crests() {
+        Genome g = LookPreview.starter(dev.primordia.core.genome.Paint.DEFAULT);
+        Genome small = GenomeEdits.reshape(g, GenomeEdits.MIN_LENGTH, GenomeEdits.MIN_RADIUS), large = GenomeEdits.reshape(g, GenomeEdits.MAX_LENGTH, GenomeEdits.MAX_RADIUS);
+        for (Genome body : java.util.List.of(small, large, small.withParts(java.util.List.of()), large.withParts(java.util.List.of()))) {
+            CreatureRig rig = new CreatureRig(body, CoreTests.PARTS);
+            var pose = rig.pose(0, CreatureRig.FLAT);
+            var head = pose.spine().get(pose.spine().size() - 1);
+            for (Style s : java.util.List.of(Style.KINDRED, Style.ADAPTIVE, Style.HUNTER)) {
+                var made = CrownMesh.boxes(s, rig, pose, java.util.List.of(), 0);
+                check(made.size() >= 12 && made.stream().allMatch(p -> p.box().hx() > 0 && p.box().hy() > 0 && p.box().hz() > 0 && p.box().center().y() > head.y()
+                        && p.box().center().distanceTo(head) < 0.6 + 4 * body.maxRadius()), s + " sits on the head of a body " + body.spineLength() + " long");
+            }
+        }
     }
 
     private static void check(boolean ok, String what) {
