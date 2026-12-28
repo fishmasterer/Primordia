@@ -220,8 +220,8 @@ public final class TownWars {
                 towns.get(b).map(Town::name).orElse("?"), TownDiplomacy.TRUCE_DAYS);
     }
 
-    /** Whose Launch Pad would end a war was told so, and at which game time. Memory-only: a restart only asks again. */
-    private static final ServerScoped<Map<UUID, Long>> PAD_WARNED = ServerScoped.of(HashMap::new);
+    /** Whose Launch Pad would end a war was told so, and at which game time. */
+    private static final ServerScoped<Map<UUID, Long>> PAD_WARNED = ServerScoped.of(HashMap::new); // memory-only: a restart only asks again
     /** A second try within this many ticks accepts, as for leaving the conquest. */
     private static final int PAD_CONFIRM_TICKS = 600;
 

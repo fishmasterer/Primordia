@@ -679,7 +679,7 @@ public final class SaveGameTests {
                 && old.home(resident).isEmpty() && old.residents(town).isEmpty(), "The old file loads with nobody's home saved");
 
         CompoundTag v2 = up.copy();
-        v2.putInt(Versioned.TAG, 3); // as a save stamps it
+        v2.putInt(Versioned.TAG, 4); // as a save stamps it
         CompoundTag held = new CompoundTag();
         held.putUUID("Town", town);
         held.putString("Office", "marshal");
@@ -694,7 +694,7 @@ public final class SaveGameTests {
         helper.assertTrue(now.home(resident).equals(Optional.of(town)) && now.residents(town).equals(java.util.List.of(resident)), "A saved home loads");
         helper.assertTrue(now.offices(town).equals(java.util.Map.of(dev.primordia.core.civ.TownRoles.Office.MARSHAL, resident)), "And an office");
         CompoundTag saved = now.save(new CompoundTag(), provider);
-        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.get("Offices").equals(v2.get("Offices")) && saved.getInt(Versioned.TAG) == 3,
+        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.get("Offices").equals(v2.get("Offices")) && saved.getInt(Versioned.TAG) == 4,
                 "And is saved again as it was: " + saved);
         helper.succeed();
     }
