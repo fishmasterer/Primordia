@@ -11,10 +11,13 @@ Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it
 
 | Piece | When | Notes |
 | --- | --- | --- |
-| Hall | From the start, on the ground kept north of the square (21 by 9) | It takes 2 to 6 minutes. The leader hears when it starts and when it stands, and the Town page says how far it is. One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
-| Square | From the start | Paved, a stall, a lamp at each corner |
-| Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
+| Hall | From the start, on the ground kept north of the square (21 by 9) | It takes 2 to 6 minutes. The leader hears when it starts and when it stands, and the Town page says how far it is. It has a storey for each size of town or each town level, whichever is more, up to four; two end towers from level 4 and a clock tower at level 5 (`TownDress.stage`). A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
+| Square | From the start | Paved, a stall, a lamp at each corner. Two more stalls from town level 2, two fountains from level 4, braziers before the Hall at level 5 |
+| Streets | From the start | Dirt path, then stone from town level 2 (`TownStreets.tier`). A rival town has gravel |
+| Avenues | Lamps and trees from a town, kerbs in a city or from town level 3, banners from level 4 | They follow the hills as the streets do. Doorsteps stay clear |
 | Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
+
+![A Merchant City at town level 5, its front-row Houses raised to level 3](city-look-level-5.jpg)
 
 ## The ground
 
@@ -42,7 +45,8 @@ out when the town grows. Each layer waits until the ground it stands on is ready
 
 By size: a village has a low stone wall with hedge, rails and lantern posts, and a roofed gate on each lane; a town a log
 palisade on a stone foot, with banners, corner towers and gatehouses; a city a stone wall with towers. Each comes in the
-look's stone, wood, roof and colour (`core/civ/TownRampart`).
+look's stone, wood, roof and colour (`core/civ/TownRampart`). The town's level counts too (`TownWall.kit`): from level 3 a town's
+wall is stone, and it is at least 7 high at level 4 and 9 at level 5. When the level rises the citizens rebuild it a gate or a few columns at a time.
 
 - **It follows the land.** Towers and gates stand level. Between them the wall goes up and down a block at a time, never
   lower than the ground under it, on a footing of its own stone up to 12 deep. Where the ground falls away faster than that it
@@ -67,7 +71,7 @@ steep, it waits, and the leader hears what is in the way and where; the Town pag
 hut is in work and its chests are empty. Ground nobody holds joins the town's land. The citizens' own lamps and trees are not counted as civic objects
 in the town's mood.
 
-**A third storey** goes on a standing House only when a player asks: use the Town Blueprint, set to House, on it twice,
+**Another storey** goes on a standing House only when a player asks: use the Town Blueprint, set to House, on it twice,
 in a city. It costs 15 materials. It is a work order with a new blueprint id (`/s3`); a blueprint an id names never changes. The same use raises any
 building to level 2 or 3, which changes what it does: `docs/building-levels.md`.
 

@@ -1,12 +1,14 @@
 package dev.primordia.core.civ.rival;
 
 import dev.primordia.core.civ.Colosseum;
+import dev.primordia.core.civ.ColosseumDoor;
+import dev.primordia.core.civ.ColosseumGate;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where a square city's {@link Colosseum} may stand: outside the wall, beside the road to one of the four gates, with its open gate on that
+ * Where the {@link ColosseumGate} of a square city may stand: outside the wall, beside the road to one of the four gates, with its open gate on that
  * road. The city that is already standing has no room for one inside.
  */
 public final class ColosseumSite {
@@ -14,12 +16,10 @@ public final class ColosseumSite {
 
     /** How wide the graded ring round one is, and how far it keeps from the middle of the road, so that the ring never reaches the road. */
     public static final int TAPER = 8, ROAD = 12;
-    /** Blocks between the city's own ground and a colosseum's: both their graded rings fit in it. */
+    /** Blocks between the city's own ground and its colosseum's: both their graded rings fit in it. */
     public static final int GAP = RivalCityLayout.TAPER + TAPER + 1;
     /** Ground that rises or falls no more than this is taken as soon as it is seen; ground worse than the second is never taken. */
-    public static final int EVEN = 8, WORST = 30;
-    /** How far out from a spot's middle the look at its ground goes. */
-    public static final int LOOK = Colosseum.LONG / 2 + 1;
+    public static final int EVEN = 3, WORST = 12;
 
     /**
      * A piece of ground by its north-west corner.
@@ -31,7 +31,13 @@ public final class ColosseumSite {
 
         public int midZ() { return z + depth / 2; }
 
-        public Colosseum building() { return new Colosseum(width, depth, front); }
+        public ColosseumDoor building() { return whole() ? new Colosseum(width, depth, front) : new ColosseumGate(width, depth, front); }
+
+        /** Whether it has room for a whole colosseum, as those built before the fights moved have. */
+        public boolean whole() { return Math.max(width, depth) == Colosseum.LONG; }
+
+        /** How far out from its middle the look at its ground goes. */
+        public int look() { return Math.max(width, depth) / 2 + 1; }
 
         /** How many blocks outside this ground a column is; 0 on it. */
         public int outside(int px, int pz) {
@@ -41,7 +47,7 @@ public final class ColosseumSite {
 
     /** The eight spots round a city whose ground reaches {@code half} from {@code cx, cz}, in the order this city tries them. */
     public static List<Spot> round(int cx, int cz, int half, long seed) {
-        int near = half + GAP, l = Colosseum.LONG, s = Colosseum.SHORT;
+        int near = half + GAP, l = ColosseumGate.DEEP, s = ColosseumGate.WIDE;
         List<Spot> all = new ArrayList<>();
         for (int side = 0; side < 4; side++)
             for (int hand = 0; hand < 2; hand++) {

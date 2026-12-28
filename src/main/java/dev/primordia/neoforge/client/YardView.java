@@ -14,6 +14,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.vehicle.Pads;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.voyage.ShipEntity;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -41,7 +42,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * The Workshop's pad as its two screens show it (docs/vehicles.md, "The two screens"): while one of them is open the view
+ * What stands on a pad as the screens over it show it: a Workshop's vehicle, or a ship at its berth ({@link DockScreen}). The Workshop's pad as its two screens show it (docs/vehicles.md, "The two screens"): while one of them is open the view
  * stands beside the pad in the world, and the vehicle on the screen is drawn on it. The player stays where they are. A pad
  * that isn't loaded, as when the Planner opens a Workshop far off, has no such view, and the screens draw their own.
  */
@@ -60,7 +61,11 @@ public final class YardView {
 
     @Nullable private static BlockPos workshop;
     @Nullable private static VehiclePad pad;
-    private static double floor;
+    /** The ship whose berth this is, or null: a new one stands in the middle of the launch pad. */
+    @Nullable private static ShipEntity berthed;
+    private static boolean ships;
+    /** The middle of what stands there, its ground, and the way its nose points as a yaw of the game's. */
+    private static double middleX, middleZ, floor, facing;
     private static long since;
     @Nullable private static Vec3 fromEye;
     private static float fromYaw, fromPitch;
@@ -82,14 +87,47 @@ public final class YardView {
     /** Turns to the pad of this Workshop, unless the view is there. */
     static void at(BlockPos at) {
         Minecraft mc = Minecraft.getInstance();
-        boolean there = on() && at.equals(workshop);
+        boolean there = on() && at.equals(workshop) && !ships;
         if (there) return;
         workshop = null;
         seen = null;
         if (mc.level == null || mc.player == null || !mc.level.isLoaded(at) || !(mc.level.getBlockState(at).getBlock() instanceof dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlock)) return;
+        ships = false;
+        berthed = null;
+        pad = Pads.of(mc.level, at);
+        VehiclePad.Column m = pad.middle();
+        stand(mc, at, m.x() + 0.5, m.z() + 0.5, Pads.survey(mc.level, pad).floor(), Math.toDegrees(Math.atan2(-pad.dx(), pad.dz())));
+    }
+
+    /** Turns to the berth of a ship: where it stands, or the middle of its launch pad while it has none. */
+    static void berth(BlockPos at, @Nullable ShipEntity ship) {
+        Minecraft mc = Minecraft.getInstance();
+        if (on() && at.equals(workshop) && ships) {
+            if (ship != null && ship != berthed) { // another was taken out: the view goes over to it from where it is
+                middleX = ship.getX();
+                middleZ = ship.getZ();
+                floor = ship.getY();
+                facing = ship.getYRot();
+            }
+            berthed = ship;
+            return;
+        }
+        workshop = null;
+        seen = null;
+        if (mc.level == null || mc.player == null || !mc.level.isLoaded(at)) return;
+        ships = true;
+        berthed = ship;
+        pad = null;
+        if (ship != null) stand(mc, at, ship.getX(), ship.getZ(), ship.getY(), ship.getYRot());
+        else stand(mc, at, at.getX() + 0.5, at.getZ() + 0.5, at.getY() + 1, mc.player.getYRot());
+    }
+
+    private static void stand(Minecraft mc, BlockPos at, double x, double z, double ground, double nose) {
         workshop = at.immutable();
-        pad = Pads.of(mc.level, workshop);
-        floor = Pads.survey(mc.level, pad).floor();
+        middleX = x;
+        middleZ = z;
+        floor = ground;
+        facing = nose;
         Camera c = mc.gameRenderer.getMainCamera();
         fromEye = mc.player.getEyePosition();
         fromYaw = c.getYRot();
@@ -100,6 +138,10 @@ public final class YardView {
         foot = lookAt = null;
         zoom = 1;
         away = 0;
+        if (ships) {
+            radius = 9;
+            middle = 2;
+        }
         pitch = 24;
         yaw = ROUND[0];
         for (float a : ROUND) {
@@ -140,7 +182,7 @@ public final class YardView {
         if (whole.modules().isEmpty()) return;
         ShipMesh.Model m = ShipMesh.model(whole);
         float[] to = {-m.origin()[0] / 16f / (float) ShipLayout.ACROSS, -m.origin()[1] / 16f / (float) ShipLayout.UP, -m.origin()[2] / 16f / (float) ShipLayout.ACROSS};
-        float big = (float) FrameStats.size(whole), tall = (float) (m.frame().high() / ShipLayout.UP) * big;
+        float big = ships ? (float) ShipLayout.ACROSS : (float) FrameStats.size(whole), tall = ships ? (float) m.frame().high() : (float) (m.frame().high() / ShipLayout.UP) * big;
         float wide = (float) (Math.hypot(m.frame().hl(), m.frame().hw()) / ShipLayout.ACROSS) * big;
         float reach = Math.max(2.5f, (float) Math.hypot(wide, tall / 3));
         if (foot == null) {
@@ -173,8 +215,12 @@ public final class YardView {
     }
 
     /** Whether a vehicle in the world isn't drawn, since something else stands in its place. */
+    static boolean hides(ShipEntity s) {
+        return on() && ships && !layers.isEmpty() && s == berthed;
+    }
+
     static boolean hides(VehicleEntity v) {
-        return on() && !layers.isEmpty() && pad.holds(v.getX(), v.getY(), v.getZ());
+        return on() && !ships && !layers.isEmpty() && pad.holds(v.getX(), v.getY(), v.getZ());
     }
 
     /** Whether what a Workshop builds isn't drawn on its pad, for the same reason. */
@@ -191,8 +237,7 @@ public final class YardView {
 
     /** What is looked at: the middle of the vehicle, or a part of it, a little low so that the row at the foot of the screen hides nothing. */
     private static PadCamera camera() {
-        VehiclePad.Column m = pad.middle();
-        double facing = Math.toDegrees(Math.atan2(-pad.dx(), pad.dz())), x = m.x() + 0.5, y = floor + middle, z = m.z() + 0.5;
+        double x = middleX, y = floor + middle, z = middleZ;
         if (lookAt != null && foot != null) {
             double f = Math.toRadians(-facing), dx = (lookAt[0] - foot[0]) * size, dz = (lookAt[2] - foot[2]) * size;
             x += dx * Math.cos(f) + dz * Math.sin(f);
@@ -267,18 +312,17 @@ public final class YardView {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !on() || foot == null) return; // see HutStakePreview: survives Sodium
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = e.getCamera().getPosition();
-        VehiclePad.Column m = pad.middle();
         PoseStack ps = e.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
         ps.pushPose();
-        ps.translate(m.x() + 0.5 - cam.x, floor - cam.y, m.z() + 0.5 - cam.z);
-        ps.mulPose(Axis.YP.rotationDegrees((float) -Math.toDegrees(Math.atan2(-pad.dx(), pad.dz()))));
-        ps.scale(size, size, size);
+        ps.translate(middleX - cam.x, floor - cam.y, middleZ - cam.z);
+        ps.mulPose(Axis.YP.rotationDegrees((float) -facing));
+        ps.scale(size, ships ? (float) ShipLayout.UP : size, size);
         ps.translate(-foot[0], -foot[1], -foot[2]);
         Matrix4f grid = new Matrix4f(ps.last().pose());
         // The game's clip space goes from -1 to 1 up the screen and away from the eye.
         seen = new Matrix4f().translate(0.5f, 0.5f, 0).scale(0.5f, -0.5f, -2000).mul(e.getProjectionMatrix()).mul(e.getModelViewMatrix()).mul(grid);
-        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(m.x() + 0.5, floor + 1, m.z() + 0.5));
+        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(middleX, floor + 1, middleZ));
         for (ShipPreview.Layer l : layers) if (l.alpha() >= 1) layer(ps, l, light);
         var sheet = buffers.getBuffer(RenderType.textBackground());
         for (ShipPreview.Plate p : plates) p.draw(sheet, grid);
@@ -291,7 +335,7 @@ public final class YardView {
     private static void layer(PoseStack ps, ShipPreview.Layer l, int light) {
         if (l.ship().modules().isEmpty()) return;
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        int paint = VehicleLooks.DEFAULT.accent();
+        int paint = ships ? ShipClient.speciesPaint(Minecraft.getInstance().player) : VehicleLooks.DEFAULT.accent();
         float[] o = ShipMesh.model(l.ship()).origin();
         ps.pushPose();
         ps.scale(1 / (float) ShipLayout.ACROSS, 1 / (float) ShipLayout.UP, 1 / (float) ShipLayout.ACROSS);

@@ -1462,7 +1462,7 @@ public final class GarrisonGameTests {
         Place at = place(helper, "Roofwall", 0, 12);
         var server = at.p.server;
         var level = helper.getLevel();
-        int x = at.town.hall().x() + OUT, z = at.town.hall().z();
+        int x = at.town.hall().x() + OUT, z = at.town.hall().z() - 9000; // far from the cities of other tests: in one only the flag bearer walks along
         load(level, x, z, true);
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         // A house 13 wide and 7 high with a parapet, on open ground.

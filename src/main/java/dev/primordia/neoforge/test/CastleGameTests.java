@@ -3,7 +3,10 @@ package dev.primordia.neoforge.test;
 import com.mojang.logging.LogUtils;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.core.civ.CastlePlan;
+import dev.primordia.core.civ.CityDress;
+import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.GreatHall;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -13,6 +16,7 @@ import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Union;
 import dev.primordia.neoforge.civ.rival.Fiefs;
+import dev.primordia.neoforge.civ.rival.HallCourt;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -29,6 +33,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -145,6 +150,9 @@ public final class CastleGameTests {
     private static void siege(GameTestHelper helper, ServerLevel level, ServerPlayer p, Town t, RivalCity c, UUID lord) {
         MinecraftServer server = level.getServer();
         RivalCityData data = RivalCityData.get(server);
+        keep(helper, level, c);
+        court(helper, level, p, c, List.of("court:CASTELLAN", "court:GUEST", "court:GUARD", "court:OTHER_GUARD"));
+        guards(helper, level, p, t, c, lord);
         int ring = CastlePlan.RING, inner = ring - CastlePlan.INNER_GATE;
         BlockPos o = new BlockPos(c.x(), c.y(), c.z());
         // The banner: near its one gate, and nowhere behind it.
@@ -172,10 +180,10 @@ public final class CastleGameTests {
         helper.assertTrue(!ladder(p, level, o, 4, ring, Direction.SOUTH), "nor on the gatehouse");
         helper.assertTrue(ladder(p, level, o, -66, 25, Direction.WEST) && SiegeLadders.forTestsCount(server, c.id()) == 2, "The wall further back takes one too");
 
-        // Past the gap nothing holds the court, though both gates are shut.
+        // Whoever is in the court has won nothing by it.
         stand(p, o.offset(3, 1, 4));
         Sieges.forTestsStep(server, c.id(), false);
-        helper.assertTrue(Storm.forTestsWave(c.id()) == 1, "The first wave meets whoever is in the court, with the inner gate still shut");
+        helper.assertTrue(Sieges.on(server, c.id()).orElseThrow().meter() == 0, "The court is not what is fought for");
 
         var union = Union.count(server, t);
         Sieges.forTestsWin(level, c.id());
@@ -188,6 +196,98 @@ public final class CastleGameTests {
         RivalCities.leave(server, c.id(), t.id(), 0, "the test let it go");
         dev.primordia.neoforge.civ.rival.Castles.forTestsDay(server, c.lastDay() + 1);
         helper.assertTrue(data.lord(c.id()).isPresent(), "Let go, it is the nearest lord's by dawn");
+    }
+
+    /** One that stands from before castles had a great hall gets it, and what somebody built where it goes up stays. */
+    private static void keep(GameTestHelper helper, ServerLevel level, RivalCity c) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        List<String> pieces = dev.primordia.neoforge.civ.rival.CityLooks.pieces(level, c);
+        int seed = (int) c.id().getLeastSignificantBits();
+        var was = CityDress.before(pieces, CitySize.CASTLE, seed, java.util.Map.of(), 3);
+        var now = CityDress.plan(pieces, CitySize.CASTLE, seed);
+        for (var ch : CityDress.changes(now, was)) {
+            BlockPos at = new BlockPos(c.x() + ch.x(), c.y() + ch.y(), c.z() + ch.z());
+            level.setBlock(at, ch.now() == null ? Blocks.AIR.defaultBlockState() : dev.primordia.neoforge.work.Building.stateOf(ch.now()).orElseThrow(), 2 | 16 | 32);
+        }
+        helper.assertFalse(RivalCityWorld.unfinished(data, c), "One built today has nothing to mend");
+        data.setShown(c.id(), 0, CitySize.CASTLE.ordinal() + 1, 3);
+        helper.assertTrue(RivalCityWorld.unfinished(data, c) && HallCourt.place(level.getServer(), c).isEmpty(), "An older one has no great hall yet, and is come back to");
+        BlockPos theirs = new BlockPos(c.x() + 13, c.y() + 5, c.z() + CityGrid.HALL_Z0 - 8);
+        level.setBlock(theirs, Blocks.BRICKS.defaultBlockState(), 2 | 16 | 32);
+        for (int i = 0; i < 200 && RivalCityWorld.unfinished(data, c); i++) {
+            RivalCityWorld.forTestsWide(level, c);
+            java.util.concurrent.locks.LockSupport.parkNanos(50_000_000); // its plans are drawn beside the game
+        }
+        var hall = HallCourt.place(level.getServer(), c).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It gets one"));
+        int[] wrong = {0, 0};
+        now.forEach((x, y, z, b) -> {
+            BlockPos at = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+            if (y < 1 || Math.abs(x) > 18 || z > -10 || z < -39 || at.equals(theirs)) return;
+            wrong[1]++;
+            var is = level.getBlockState(at);
+            if (b.equals("air") ? !is.isAir() : !is.is(dev.primordia.neoforge.work.Building.stateOf(b).orElseThrow().getBlock())) wrong[0]++;
+        });
+        helper.assertTrue(wrong[1] > 5000 && wrong[0] == 0, "It stands as it is drawn: " + wrong[0] + " of " + wrong[1] + " blocks are something else");
+        helper.assertTrue(level.getBlockState(theirs).is(Blocks.BRICKS), "What somebody built stays");
+        helper.assertTrue(level.getBlockState(HallCourt.at(c, hall, new GreatHall.Spot(0, 5, 0))).is(Blocks.IRON_BARS), "The grating is over its door");
+    }
+
+    /** Whoever is in a great hall stands in their place, once each, and answers. */
+    static void court(GameTestHelper helper, ServerLevel level, ServerPlayer p, RivalCity c, List<String> roles) {
+        MinecraftServer server = level.getServer();
+        for (int i = 0; i < 2; i++) RivalCityWorld.forTestsHall(level, c);
+        var hall = HallCourt.place(server, c).orElseThrow();
+        List<net.minecraft.world.entity.Entity> there = new java.util.ArrayList<>(RivalCityWorld.folk(server, c.id()).stream().filter(e -> !role(e).equals("citizen") && (role(e).startsWith("court:") || role(e).startsWith("lord:"))).toList());
+        helper.assertTrue(there.stream().map(CastleGameTests::role).sorted().toList().equals(roles.stream().sorted().toList()), "In the hall: " + there.stream().map(CastleGameTests::role).toList());
+        var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(HallCourt.at(c, hall, new GreatHall.Spot(-10, 1, -25)), HallCourt.at(c, hall, new GreatHall.Spot(10, 4, 3)));
+        for (var e : there) helper.assertTrue(box.contains(e.position()) && level.noCollision(e, e.getBoundingBox().move(0, 0.1, 0)), role(e) + " has room: " + e.position());
+        for (var e : there) {
+            p.teleportTo(level, e.getX() + 1, e.getY(), e.getZ(), 0, 0);
+            String read = dev.primordia.neoforge.network.LookQueryPayload.answer(p, e.getId()).orElseThrow().role();
+            helper.assertTrue(List.of("lord", "court", "castellan", "guard").contains(read), "Read as " + read);
+            dev.primordia.neoforge.civ.rival.CityTalk.act(p, e.getId(), role(e).startsWith("lord:") ? "hall:about" : "court:lord");
+        }
+    }
+
+    /** Strangers are put out until they pay, enemies until they slip in, and friends walk in. */
+    private static void guards(GameTestHelper helper, ServerLevel level, ServerPlayer p, Town t, RivalCity c, UUID lord) {
+        MinecraftServer server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        var hall = HallCourt.place(server, c).orElseThrow();
+        BlockPos inside = HallCourt.at(c, hall, GreatHall.HOLDING), step = HallCourt.at(c, hall, GreatHall.DOORSTEP);
+        java.util.function.IntConsumer liked = n -> RivalCities.addRelation(server, lord, t.id(), n - RivalCities.relation(server, data.get(lord).orElseThrow(), t), "test");
+        java.util.function.BooleanSupplier stays = () -> {
+            stand(p, inside);
+            HallCourt.forTestsWatch(level, c);
+            boolean in = p.blockPosition().equals(inside);
+            helper.assertTrue(in || p.blockPosition().equals(step), "Inside, or on the doorstep: " + p.blockPosition());
+            return in;
+        };
+        int had = RivalCities.relation(server, data.get(lord).orElseThrow(), t);
+        liked.accept(40);
+        helper.assertTrue(stays.getAsBoolean(), "A friend walks in");
+        liked.accept(-60);
+        helper.assertTrue(!stays.getAsBoolean(), "An enemy is put out: " + RivalCities.relation(server, data.get(lord).orElseThrow(), t));
+        helper.assertTrue(HallCourt.forTestsSneak(p, c, 0.99) && !stays.getAsBoolean(), "and is caught");
+        helper.assertTrue(!HallCourt.forTestsSneak(p, c, 0), "Only once a day");
+        liked.accept(0);
+        helper.assertTrue(!stays.getAsBoolean(), "A stranger is put out");
+        var guard = RivalCityWorld.folk(server, c.id()).stream().filter(e -> role(e).equals("court:GUARD")).findFirst().orElseThrow();
+        java.util.function.IntSupplier purse = () -> dev.primordia.neoforge.money.Money.balance(p);
+        dev.primordia.neoforge.money.Money.pay(p, purse.getAsInt(), "test");
+        stand(p, step);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, guard.getId(), "court:bribe");
+        helper.assertTrue(!stays.getAsBoolean(), "Without money nobody looks away");
+        dev.primordia.neoforge.money.Money.earn(p, 10_000, "test");
+        int full = purse.getAsInt();
+        stand(p, step);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, guard.getId(), "court:bribe");
+        helper.assertTrue(purse.getAsInt() < full && stays.getAsBoolean(), "Paid, a stranger gets in: " + purse.getAsInt());
+        liked.accept(had);
+    }
+
+    private static String role(net.minecraft.world.entity.Entity e) {
+        return e.getPersistentData().getString("PrimordiaCityRole");
     }
 
     private static void stand(ServerPlayer p, BlockPos at) {

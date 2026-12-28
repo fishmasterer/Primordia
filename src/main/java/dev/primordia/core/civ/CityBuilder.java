@@ -134,16 +134,27 @@ public final class CityBuilder {
         return look == CityKit.Look.BUILDER && Math.max(Math.abs(x), Math.abs(z)) == INNER_RING + 2 && Math.min(Math.abs(x), Math.abs(z)) > 6 && y >= 1 && y <= 3;
     }
 
+    private static Plan castle(Plan p, CityKit k, int seed, int as) {
+        CastlePlan.build(p, k, seed, as);
+        LandShapes.settle(p, k);
+        LandShapes.cover(p, k);
+        if (k.land() != null && k.land().growth() == Land.Growth.FIRS) LandShapes.snowfall(p, CitySize.CASTLE);
+        return p;
+    }
+
+    /** A castle as it was built when the version of its plan was {@code as}: only for mending those that stand. */
+    static Plan castle(CityKit k, int seed, int as) {
+        Plan p = castle(new Plan(CastlePlan.HALF), k, seed, as);
+        if (as >= 3) PlanTidy.tidy(p, k, (x, z) -> true);
+        return p;
+    }
+
     /** As it was built before {@link PlanTidy}, faults and all: only for mending the cities that stand. */
     public static Plan untidy(CityKit k, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
         int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : size == CitySize.CASTLE ? CastlePlan.HALF : WALLED_HALF;
         Plan p = new Plan(half);
         if (size == CitySize.CASTLE) {
-            CastlePlan.build(p, k, seed);
-            LandShapes.settle(p, k);
-            LandShapes.cover(p, k);
-            if (k.land() != null && k.land().growth() == Land.Growth.FIRS) LandShapes.snowfall(p, size);
-            return p;
+            return castle(p, k, seed, dev.primordia.core.civ.rival.RivalCityLayout.CASTLE_PLAN_VERSION);
         }
         Heights h = heights(k.look(), size);
         ground(p, k, size, seed);
@@ -707,7 +718,7 @@ public final class CityBuilder {
 
     /** The same for a kit: a land without timber has a stone wall round its towns too. */
     public static boolean stoneWall(CityKit k, CitySize size) {
-        return stoneWall(k.look(), size) || size == CitySize.TOWN && k.land() != null && k.land().stoneTown();
+        return stoneWall(k.look(), size) || size == CitySize.TOWN && (k.townStone() || k.land() != null && k.land().stoneTown());
     }
 
     /** Where a watcher stands on a post of this kit's wall ({@link #perch(CityKit.Look, int, CitySize, boolean)}). */

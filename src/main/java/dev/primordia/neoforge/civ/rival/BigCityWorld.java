@@ -88,10 +88,10 @@ public final class BigCityWorld {
             CityGround ground = c.ground();
             int seed = (int) c.id().getLeastSignificantBits();
             int top = LowCityWorld.top(level, c);
-            boolean old = old(RivalCityData.get(level.getServer()).shown(c.id()));
+            int as = RivalCityData.get(level.getServer()).shown(c.id())[2];
             f = CompletableFuture.supplyAsync(() -> {
                 CityBuilder.Plan now = BigCityBuilder.build(ground, kit, seed, size);
-                Optional<CityBuilder.Plan> then = before.map(s -> old ? BigCityBuilder.before3(ground, was, seed, s) : BigCityBuilder.build(ground, was, seed, s));
+                Optional<CityBuilder.Plan> then = before.map(s -> BigCityBuilder.build(ground, was, seed, s, as));
                 LowGround.Cavern cavern = c.dwelling() == dev.primordia.core.dwell.Dwelling.UNDERGROUND ? LowGround.cavern(now, ground, size) : null;
                 if (LowCityWorld.low(c)) {
                     LowCityWorld.ways(c, top, now);

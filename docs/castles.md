@@ -21,7 +21,24 @@ whatever counts cities skips castles by itself.
 - 153 blocks across, close to the middle one of Bannerlord's castles. The wall is no square: a front that is attacked, and sides that fall back from it.
 - One gate, to the south. A second gate stands 9 blocks behind it. Its towers and gatehouse look over both.
 - Behind the front lies an open yard, then the buildings of the garrison, and the keep at the far end with its court and bell.
+- The keep is a great hall (below) with a tower at each corner.
 - It is built a few rows at a time, within a small part of each tick, once a player comes near its edge.
+
+## The great hall
+
+`core/civ/GreatHall`: one high room, 23 by 27 outside, in every castle and in the keep of every city on a plan (`docs/big-cities.md`). A square city has only the
+Hall on its square, and so has one on a plan until it is a city.
+
+- One way in, 3 wide and 4 high, always open under a raised grating, with a guard on either side.
+- The middle is clear, 15 by 21, with nothing over it lower than 7 but the bell. Long tables stand under a gallery on both sides, and the stairs to it are behind the front wall.
+- At the far end is a step up to the high seat, with banners and coloured glass behind it. Walls, roof, wood and colours are the land's and the city's own.
+- `GreatHall.place` says where the hall of a place is, or that it has none, and `Place.of` turns one of the named spots (`SEAT`, `DOOR`, `SHOOTERS` and so on) into
+  an offset from the bell. `HallCourt.place` and `HallCourt.at` do the same in the world.
+- A castle from before there were any (`RivalCityLayout.CASTLE_PLAN_VERSION` below 4) gets it in place of its old keep, once nobody stands there and no siege is on. What
+  somebody built stays. For cities see "Mending" in `docs/big-cities.md`.
+
+Who is in it: `docs/city-folk.md`. **From Bannerlord:** a keep with a lord's hall in every town and castle, where its lord, their family and visiting lords are met.
+**Ours:** its size and look, the guests, and that it stands open.
 
 ## Where and how many
 
@@ -92,10 +109,7 @@ As a city is besieged (`docs/sieges.md`), but:
 | Second gate | It bars the way only. Whoever comes by the gap or a ladder goes round it |
 | Garrison | The attacked wall is manned first |
 | Sorties, harbour | None |
-| Last stand | The castellan with 5 honour guards, where a governor has 2 |
-
-The last stand is for Bannerlord's second fight in the lord's hall, which follows when 20 or more defenders ran from the walls. Ours is always fought, by
-the bell before the keep.
+| Last fight | Before the keep, with the castellan, if enough of the garrison ran (`docs/sieges.md`, "How it ends") |
 
 ## Not built yet
 

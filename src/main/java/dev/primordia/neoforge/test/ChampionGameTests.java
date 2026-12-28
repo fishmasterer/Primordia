@@ -481,9 +481,10 @@ public final class ChampionGameTests {
         f.level().setDayTime(18000);
         later(5, () -> {
             f.p().moveTo(Vec3.atBottomCenterOf(f.centre().offset(5, 0, 0)));
+            Sieges.forTestsInWar(f.server(), f.city()); // where a chief still makes a last stand by the bell
             f.night();
             f.night();
-            // The three waves in the square, one after another.
+            Sieges.forTestsSetMeter(f.server(), f.city(), 0.9999);
             for (int i = 0; i < 8 && Sieges.on(f.server(), f.city()).orElseThrow().phase() == SiegeRules.Phase.OPEN; i++) {
                 down(f);
                 f.night();

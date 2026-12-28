@@ -73,18 +73,40 @@ buttons: `neoforge/civ/rival/CityJailDesk`.
 - **Your people** whom the city took when it stormed a city of yours (`docs/town-wars.md`) are bought back here, for what the governor asks. It works in a war too.
 - **Captives** you bring are bought as the governor buys them (`docs/captives.md`).
 
-**Not as in Bannerlord:** nobody breaks out or bribes a guard. Lords aren't held yet.
+- **Leaders your town holds** (`docs/leaders.md`, "Captive leaders") sit in the cells of the first of its cities to have a jail (`LordCells`), and can be talked to through the bars. The town's leader
+  takes ransom for them or lets them go there, at that city's jailer, or at a jailer of their own side.
+
+**Not as in Bannerlord:** nobody breaks out or bribes a guard.
 
 ## Lords in the Hall
 
-A lord who isn't on the road is in a Hall (`neoforge/civ/rival/HallLords`), at the back of the room, day and night: their own city's while they rest at home, and
-any of their ruler's while they are inside for food, for troops or to be safe. At most three in one Hall. A ruler at home stands by the bell of the capital instead, a leader in
-hiding is nowhere, and nobody is there in a siege. They look as they do at the head of their troops.
+A lord who isn't on the road is in a Hall (`neoforge/civ/rival/HallLords`), day and night: their own city's while they rest at home, and any of their ruler's while they
+are inside for food, for troops or to be safe. At most three in one Hall. A leader in hiding is nowhere, and nobody is there in a siege. They look as they do at the head
+of their troops.
 
+- **In a great hall** (`docs/castles.md`) the city's own lord stands before the high seat and the others at the ends of the dais. A ruler at home is there too, and
+  a governor stands by the bell. In a square city, or one still growing, they stand at the back of the Hall on the square, and a ruler at home stands by the bell.
+- **The lord's court** (`HallCourt`) is in a great hall with them: two of the family by the high seat, two guests at the tables and two guards at the door. A new lord has a
+  family of their own. A castle has a castellan on the high seat and one guest, as its lord lives in their city. Each says whether the lord is in and where they are if not,
+  though not to a town at war with them. A town that holds the place finds its hall empty.
 - They say what keeps them, bargain and buy captives, as on the road (`docs/roaming-parties.md`). A city on its own has a lord who speaks of war and peace.
 - **Where are the other lords?** They tell where each lord of the same ruler is and what they are about. Not to a town at war with them, nor to one they can't stand (-50 or less).
 - Anybody at work who is asked the way names the lords who are in.
-- Where they stand is found on the Hall's own floor (`core/civ/HallSeats`), so any Hall will do.
+- In a Hall on the square, where they stand is found on its own floor (`core/civ/HallSeats`), so any Hall will do.
+
+## Who gets in
+
+The guards at the door of a great hall let in whom `core/civ/rival/HallGate` says. In a castle it is the lord's city that counts.
+
+| Who | At the door |
+|---|---|
+| Of a town the place thinks 20 or more of | Walks in |
+| Of any other town, or of none | Pays the guards from their own purse: 100, and 50 more for each level of the place over the first. It holds 3 days |
+| Of a town at war with it, or that it can't stand (-50 or less) | Kept out. They can try to slip in: 50 in 100, 20 better at night, 10 worse in a war. It holds for the day. Caught, they can try nowhere until tomorrow |
+
+- Whoever is inside without leave is put back on the doorstep and told to talk to a guard (`HallGuards`). In creative mode nobody is stopped.
+- No guards stand there in a siege, nor where a town holds the place, so anybody can walk in.
+- **From Bannerlord:** free, bribed and shut halls, by standing and enmity, and a disguise with a chance. **Ours:** the numbers, a bribe that holds for days, and that being caught costs a day and no fight.
 
 ## The rest
 

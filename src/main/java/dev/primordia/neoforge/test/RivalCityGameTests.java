@@ -117,7 +117,7 @@ public final class RivalCityGameTests {
         var size = RivalCityWorld.builtSize(data.shown(c.id())).orElseThrow();
         int seed = (int) c.id().getLeastSignificantBits();
         var looks = dev.primordia.neoforge.civ.rival.CityLooks.pieces(level, laid);
-        var faults = dev.primordia.core.civ.CityDress.changes(dev.primordia.core.civ.CityDress.untidy(looks, size, seed, java.util.Map.of()), dev.primordia.core.civ.CityDress.plan(looks, size, seed));
+        var faults = dev.primordia.core.civ.CityDress.changes(dev.primordia.core.civ.CityDress.before(looks, size, seed, java.util.Map.of(), 2), dev.primordia.core.civ.CityDress.plan(looks, size, seed));
         helper.assertTrue(faults.size() > 10, "Its first plan had faults: " + faults.size());
         BlockPos[] theirs = new BlockPos[1];
         for (var f : faults) {
@@ -167,14 +167,15 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
-    /** Its colosseum is made of real blocks, stands outside the wall on the city's own land, and is saved. */
+    /** The gatehouse of its colosseum is made of real blocks, stands outside the wall on the city's own land, and is saved. */
     @GameTest(template = "floor", batch = "rival_city_colosseum")
     public static void aCityBuildsAColosseumOutsideItsGate(GameTestHelper helper) {
         java.util.Set<String> bad = new java.util.TreeSet<>();
         for (var look : dev.primordia.core.civ.CityKit.Look.values())
-            new dev.primordia.core.civ.Colosseum(72, 60, 0).build(dev.primordia.core.civ.CityKit.of(look, "spruce", null), (x, y, z, b) -> {
-                if (dev.primordia.neoforge.work.Building.stateOf(b).isEmpty()) bad.add(b);
-            });
+            for (dev.primordia.core.civ.ColosseumDoor door : List.of(new dev.primordia.core.civ.Colosseum(72, 60, 0), new dev.primordia.core.civ.ColosseumGate(19, 14, 0)))
+                door.build(dev.primordia.core.civ.CityKit.of(look, "spruce", null), (x, y, z, b) -> {
+                    if (dev.primordia.neoforge.work.Building.stateOf(b).isEmpty()) bad.add(b);
+                });
         helper.assertTrue(bad.isEmpty(), "Unknown blocks: " + bad);
 
         ServerLevel level = helper.getLevel();
@@ -188,9 +189,13 @@ public final class RivalCityGameTests {
         double[] mid = spot.building().middle();
         BlockPos sand = arena.at((int) mid[0], 0, (int) mid[1]);
         helper.assertTrue(spot.outside(laid.x(), laid.z()) > RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER, "Outside the city");
-        helper.assertTrue(!level.getBlockState(sand).isAir() && level.getBlockState(sand.above()).isAir(), "Open sand in the middle");
+        helper.assertTrue(!level.getBlockState(sand).isAir() && level.getBlockState(sand.above()).isAir(), "Open in the middle");
         var seat = spot.building().seats().get(0);
-        helper.assertTrue(level.getBlockState(arena.at(seat.x(), seat.y(), seat.z())).getBlock() instanceof net.minecraft.world.level.block.StairBlock, "Seats round it");
+        helper.assertTrue(level.getBlockState(arena.at(seat.x(), seat.y(), seat.z())).isSolid() && level.getBlockState(arena.at(seat.x(), seat.y() + 1, seat.z())).isAir(), "Room for people about it");
+        helper.assertTrue(!spot.whole() && level.getBlockState(arena.at(spot.building().host()[0], 1, spot.building().host()[1])).isAir(), "A gatehouse, with its keeper's place free");
+        var old = new dev.primordia.core.civ.rival.ColosseumSite.Spot(spot.x(), spot.z(), 72, 60, 0);
+        dev.primordia.neoforge.civ.rival.Colosseums.forTestsWhole(server, c.id(), old, arena.y());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Colosseums.of(server, c.id()).filter(a -> a.spot().equals(old)).isPresent(), "A city that built a whole one keeps it");
         helper.assertTrue(Claims.ownerAt(server, level.dimension(), sand).filter(RivalCityWorld.claimant(c.id())::equals).isPresent(), "On the city's own land");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Colosseums.forTestsReadsBack(server), "Saved whole");
         RivalCityWorld.forget(server, c.id());

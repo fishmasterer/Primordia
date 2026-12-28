@@ -4,6 +4,7 @@ import dev.primordia.core.arena.ColosseumLand;
 import dev.primordia.core.arena.ColosseumPlan;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.Colosseum;
+import dev.primordia.core.civ.ColosseumGate;
 import dev.primordia.core.contest.ColosseumRules;
 
 import java.io.IOException;
@@ -24,10 +25,42 @@ public final class ColosseumTests {
             ground(c, "front " + front + (along ? " along" : " across") + ": ");
         }
         sites();
+        for (int front = 0; front < 4; front++) for (CityKit.Look look : CityKit.Look.values()) gatehouse(front, look);
         for (ColosseumLand land : ColosseumLand.values()) scene(land);
         everyCallerKnowsWhichWorldItMeans();
         System.out.println("Colosseum tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The gatehouse of a square city's: on its ground, with a way in to the bars, and room for the keeper and for whoever stands about. */
+    private static void gatehouse(int front, CityKit.Look look) {
+        String at = "gatehouse " + look + " front " + front + ": ";
+        boolean along = front % 2 == 0;
+        ColosseumGate g = new ColosseumGate(along ? ColosseumGate.WIDE : ColosseumGate.DEEP, along ? ColosseumGate.DEEP : ColosseumGate.WIDE, front);
+        int w = along ? ColosseumGate.WIDE : ColosseumGate.DEEP, d = along ? ColosseumGate.DEEP : ColosseumGate.WIDE;
+        String[][][] all = new String[w][ColosseumGate.TOP + 1][d];
+        boolean[] outside = {false};
+        g.build(CityKit.of(look, null, null), (x, y, z, b) -> {
+            if (x < 0 || z < 0 || y < 0 || x >= w || z >= d || y > ColosseumGate.TOP) outside[0] = true;
+            else all[x][y][z] = b;
+        });
+        check(!outside[0], at + "nothing stands outside its ground");
+        boolean whole = true;
+        for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) whole &= all[x][0][z] != null;
+        check(whole, at + "no hole in the ground");
+        Set<Integer> been = new HashSet<>();
+        ArrayDeque<int[]> next = new ArrayDeque<>(List.of(g.gate()));
+        while (!next.isEmpty()) {
+            int[] p = next.poll();
+            if (p[0] < 0 || p[1] < 0 || p[0] >= w || p[1] >= d || all[p[0]][1][p[1]] != null || all[p[0]][2][p[1]] != null || !been.add(p[0] * 100 + p[1])) continue;
+            for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) next.add(new int[] {p[0] + s[0], p[1] + s[1]});
+        }
+        check(been.contains((int) g.middle()[0] * 100 + (int) g.middle()[1]), at + "the street leads into its hall");
+        int[] host = g.host();
+        check(been.contains(host[0] * 100 + host[1]), at + "the keeper stands where one can walk");
+        Set<Integer> taken = new HashSet<>(Set.of(host[0] * 100 + host[1]));
+        for (var s : g.seats()) check(s.y() == 0 && been.contains(s.x() * 100 + s.z()) && taken.add(s.x() * 100 + s.z()), at + "room for whoever stands about at " + s);
+        check(g.seats().size() >= 10, at + "for ten of them");
     }
 
     /** The one of a land that the fights are brought to. */
@@ -149,7 +182,7 @@ public final class ColosseumTests {
             check(road, at + "clear of the roads");
             int gx = s.x() + c.gate()[0], gz = s.z() + c.gate()[1];
             boolean northSouth = Math.abs(s.midZ()) > Math.abs(s.midX());
-            check(northSouth ? Math.abs(gx) < Math.abs(s.midX()) - 20 : Math.abs(gz) < Math.abs(s.midZ()) - 20, at + "its gate looks at the road");
+            check(northSouth ? Math.abs(gx) < Math.abs(s.midX()) - 5 : Math.abs(gz) < Math.abs(s.midZ()) - 5, at + "its gate looks at the road");
         }
         var flat = new java.util.ArrayList<dev.primordia.core.civ.rival.RivalCityLayout.Sample>();
         for (int i = 0; i < 40; i++) flat.add(new dev.primordia.core.civ.rival.RivalCityLayout.Sample(i, 0, 60 + i % 5, i < 5));

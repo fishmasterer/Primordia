@@ -3,6 +3,7 @@ package dev.primordia.core.civ;
 import dev.primordia.core.tribe.CampPlan;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -165,6 +166,13 @@ public final class CityWards {
         };
         Box b = Box.of(null, null, w.x0(), w.z0(), CityGrid.WARD, w.turn());
         return java.util.Optional.of(new Job(name, b.wx(at[0], at[2]), at[1], b.wz(at[0], at[2])));
+    }
+
+    /** Where a prisoner stands in each cell of the jail, as {@link Job} has it; empty for any other ward. */
+    public static List<int[]> cells(CityKit.Look look, CitySize size, CityGrid.Ward w, Map<Integer, Kind> placed) {
+        if (kindOf(look, size, w, placed) != Kind.JAIL) return List.of();
+        Box b = Box.of(null, null, w.x0(), w.z0(), CityGrid.WARD, w.turn());
+        return CityJail.CELLS.stream().map(at -> new int[] {b.wx(at[0], at[2]), at[1], b.wz(at[0], at[2])}).toList();
     }
 
     // ---- a turned box of local coordinates -----------------------------------------------------------------------

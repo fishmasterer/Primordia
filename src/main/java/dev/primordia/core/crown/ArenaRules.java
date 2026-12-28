@@ -59,6 +59,8 @@ public final class ArenaRules {
     public static final double TOO_HURT = 0.3;
     /** How long everyone stays after a win, to look round and to take what the apex leaves. */
     public static final int WON = 600;
+    /** The most of a player's whole health that one blow takes in an arena: nothing there kills somebody who is unhurt. */
+    public static final float ONE_BLOW = 0.85f;
     /** How often a player can be got up again in one challenge. The next time they fall, they are out of it. */
     public static final int REVIVES = 1;
     /** What beating an apex again pays, once a day for each land. */
