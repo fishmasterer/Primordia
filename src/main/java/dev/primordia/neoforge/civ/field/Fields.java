@@ -112,6 +112,13 @@ public final class Fields {
         /** What stands before the lines; null where nobody fights. */
         @Nullable LaidDefences defences;
         int decided;
+        /** Whose battle it is, where they met the foe, and the dice for it. Null where nobody fights. */
+        @Nullable UUID host;
+        Vec3 at = Vec3.ZERO;
+        long seed;
+        /** Whether friends may still ride in, and everyone who has been here: nobody comes back. */
+        boolean open;
+        final Set<UUID> been = new HashSet<>();
         private final long asked = Util.getMillis();
 
         Stand(String dim, int x, int z, FieldSize size, CompletableFuture<FieldPlan> making) {
@@ -164,15 +171,59 @@ public final class Fields {
      * @param land the kind of land to make instead of what is there, for looking at it; null for the ground's own
      */
     public static Answer visit(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land) {
-        return ask(p, land, Map.of());
+        return ask(p, land, Map.of(), 0);
     }
 
     /** The same for a battle between two armies, the player leading the one that attacks. Only they may come. */
     public static Answer fight(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land, FieldForce own, FieldForce enemy) {
-        return ask(p, land, Map.of(FieldSide.NORTH, own, FieldSide.SOUTH, enemy));
+        return fight(p, land, own, enemy, false);
     }
 
-    private static Answer ask(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land, Map<FieldSide, FieldForce> forces) {
+    /** The same, and with {@code open} the player's friends near may ride in until the horn ({@link RideIn}). */
+    static Answer fight(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land, FieldForce own, FieldForce enemy, boolean open) {
+        int friends = open ? RideIn.troops(RideIn.near(p)) : 0;
+        Answer a = ask(p, land, Map.of(FieldSide.NORTH, own, FieldSide.SOUTH, enemy), friends);
+        if (a == Answer.COMING) stand(p.getUUID()).open = open;
+        return a;
+    }
+
+    /** The battle a player asked for that friends may still ride into: where it was met. */
+    static Optional<Vec3> open(UUID host) {
+        return stands.get().stream().filter(s -> s.open && host.equals(s.host)).map(s -> s.at).findFirst();
+    }
+
+    /** Everyone whose battle friends may still ride into. */
+    static List<UUID> hosts() {
+        return stands.get().stream().filter(s -> s.open).map(s -> s.host).toList();
+    }
+
+    /** Whether somebody has been in a player's battle, and so can't come to it again. */
+    static boolean been(UUID host, UUID player) {
+        return stands.get().stream().anyMatch(s -> host.equals(s.host) && s.been.contains(player));
+    }
+
+    /** Has a friend come to a player's battle, on that player's side. {@link RideIn} says who may. False once it is too late. */
+    static boolean ride(ServerPlayer p, UUID host) {
+        Stand s = stands.get().stream().filter(x -> x.open && host.equals(x.host)).findFirst().orElse(null);
+        if (s == null || stand(p.getUUID()) != null || s.been.contains(p.getUUID())) return false;
+        s.sides.put(p.getUUID(), FieldSide.NORTH);
+        return true;
+    }
+
+    /** How far a player's battle is, which goes on without them while a friend of theirs is there. */
+    static Optional<Phase> phaseOf(UUID host) {
+        Stand s = stand(host);
+        if (s == null) s = stands.get().stream().filter(x -> x.decided == 0 && !x.sides.isEmpty() && host.equals(x.host)).findFirst().orElse(null);
+        return Optional.ofNullable(s).map(x -> x.phase);
+    }
+
+    /** Whether a party is in a battle now, with its leader or without. */
+    public static boolean fights(UUID party) {
+        for (Stand s : stands.get()) if (s.decided == 0) for (FieldForce f : s.forces.values()) for (FieldLedger.Own o : f.owns()) if (o.is(party)) return true;
+        return false;
+    }
+
+    private static Answer ask(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land, Map<FieldSide, FieldForce> forces, int friends) {
         if (stand(p.getUUID()) != null) return Answer.ALREADY;
         if (p.level().dimension() != Level.OVERWORLD || !p.isAlive()) return Answer.NOT_HERE;
         ServerLevel level = p.serverLevel();
@@ -193,13 +244,16 @@ public final class Fields {
             // What a battle doesn't fill others may have.
             int places = all == 0 ? 0 : FieldPlaces.free(PrimordiaConfig.get(PrimordiaConfig.FIELD_PLACES), stands.get().stream().filter(s -> s.decided == 0).mapToInt(s -> s.places).sum());
             if (all > 0 && places == 0) return Answer.NO_ROOM;
-            FieldSize size = forces.isEmpty() ? FieldSize.SMALL : FieldSize.of(Math.min(all, places));
+            FieldSize size = forces.isEmpty() ? FieldSize.SMALL : FieldSize.of(Math.min(all + friends, places));
             here = new Stand(dim, x, z, size, CompletableFuture.supplyAsync(() -> FieldPlan.of(known.map(FieldBook.Field::place).orElseGet(() -> {
                 var there = FieldReader.read(level, x, z);
                 return land == null ? there : new dev.primordia.core.field.FieldPlace(land, there.hills(), there.water(), there.woods(), there.seed());
             })), Util.backgroundExecutor()));
             here.places = Math.min(all, places);
             here.forces.putAll(forces);
+            if (!forces.isEmpty()) here.host = p.getUUID();
+            here.at = p.position();
+            here.seed = level.getRandom().nextLong();
             stands.get().add(here);
         }
         Stand s = here;
@@ -248,6 +302,7 @@ public final class Fields {
             s.defences.left(p, s.phase == Phase.FORMING);
             if (s.phase == Phase.FORMING) tellLaid(p.server, s);
         }
+        if (s.battle != null) s.battle.left(p);
         s.sides.remove(p.getUUID());
         s.arrived.remove(p.getUUID());
         s.outside.remove(p.getUUID());
@@ -337,19 +392,37 @@ public final class Fields {
 
     /** Draws up both armies, each led by the first player on its side. Their creatures come while everyone forms up. */
     private static void muster(MinecraftServer server, Stand s) {
-        Map<FieldSide, ServerPlayer> leaders = new EnumMap<>(FieldSide.class);
-        s.sides.forEach((id, side) -> {
-            ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null) leaders.putIfAbsent(side, p);
-        });
-        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders, s.places);
+        draw(server, s);
         s.defences = new LaidDefences(s.spot.level(), s.middle(), s.size, s.ground.join(), s::top);
         for (FieldSide side : s.forces.keySet()) s.battle.chosen(side).forEach(w -> s.defences.put(w, null));
     }
 
-    /** Whether all who may have asked for the horn: those who lead, or everyone where nobody fights. */
+    /** The armies as they are now, under the one whose battle it is and the friends who have come. */
+    private static void draw(MinecraftServer server, Stand s) {
+        Map<FieldSide, List<ServerPlayer>> leaders = new EnumMap<>(FieldSide.class);
+        s.sides.forEach((id, side) -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null && (id.equals(s.host) || s.arrived.contains(id))) leaders.computeIfAbsent(side, k -> new ArrayList<>()).add(p);
+        });
+        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders, s.places, s.seed);
+    }
+
+    /** A friend has come, with their army or without one: both sides are drawn up anew with them, and what was ordered stands. */
+    private static void joined(MinecraftServer server, Stand s, FieldSide side, @Nullable FieldForce with) {
+        if (with != null) s.forces.put(side, s.forces.get(side).with(with));
+        int all = s.forces.values().stream().mapToInt(FieldForce::count).sum();
+        int free = FieldPlaces.free(PrimordiaConfig.get(PrimordiaConfig.FIELD_PLACES), stands.get().stream().filter(o -> o != s && o.decided == 0).mapToInt(o -> o.places).sum());
+        s.places = Math.max(s.places, Math.min(all, free));
+        FieldBattle was = s.battle;
+        was.clear();
+        draw(server, s);
+        s.battle.carry(was);
+        s.formed = Math.min(s.formed, FieldRules.DEPLOY - RideIn.READY);
+    }
+
+    /** Whether all who may have asked for the horn: those who have the say on their side, or everyone where nobody fights. */
     private static boolean called(MinecraftServer server, Stand s) {
-        List<UUID> ask = s.battle == null ? List.copyOf(s.arrived) : s.arrived.stream().filter(id -> server.getPlayerList().getPlayer(id) instanceof ServerPlayer p && s.battle.leads(p)).toList();
+        List<UUID> ask = s.battle == null ? List.copyOf(s.arrived) : s.arrived.stream().filter(id -> server.getPlayerList().getPlayer(id) instanceof ServerPlayer p && s.battle.says(p)).toList();
         return !ask.isEmpty() && s.called.containsAll(ask);
     }
 
@@ -397,7 +470,7 @@ public final class Fields {
         if (s.battle.over()) {
             s.decided = 1;
             s.battle.tell(); // the last of it, whatever tick it is
-            s.battle.settle();
+            s.battle.settle(present(server, s));
             s.battle.tally();
             Optional<FieldSide> won = s.battle.won();
             s.defences.settle(server, won.map(w -> s.forces.keySet().stream().filter(o -> o != w).findFirst().orElse(null)).orElse(null));
@@ -410,6 +483,13 @@ public final class Fields {
             }
         }
         return true;
+    }
+
+    /** Everyone still on the field. */
+    private static Set<UUID> present(MinecraftServer server, Stand s) {
+        Set<UUID> out = new HashSet<>();
+        for (UUID id : s.arrived) if (server.getPlayerList().getPlayer(id) instanceof ServerPlayer p && p.level() == s.spot.level()) out.add(id);
+        return out;
     }
 
     private static boolean loaded(Stand s) {
@@ -433,7 +513,7 @@ public final class Fields {
         s.bar.removeAllPlayers();
         unmark(s);
         if (s.battle != null) {
-            s.battle.settle();
+            s.battle.settle(Set.of());
             s.battle.clear();
         }
         if (s.spot == null) return;
@@ -450,6 +530,7 @@ public final class Fields {
             if (s.arrived.contains(id)) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null || !p.isAlive() || p.level() instanceof FieldLevel) {
+                if (p != null) gone(s, p);
                 s.sides.remove(id);
                 continue;
             }
@@ -470,6 +551,8 @@ public final class Fields {
                 from = p.position();
             }
             p.stopFallFlying();
+            boolean friend = s.battle != null && !id.equals(s.host);
+            FieldForce with = friend ? FieldForce.of(p, s.forces.get(side).body(), s.forces.get(side).colour()).orElse(null) : null; // asked while they are still beside it
             boolean behind = s.battle != null && dev.primordia.neoforge.nest.CreatureMoves.leavesBehind(p);
             FieldTrip.start(p, from);
             moving.get().add(id);
@@ -480,10 +563,12 @@ public final class Fields {
             }
             if (!(p.level() instanceof FieldLevel)) { // something else would not let them go
                 FieldTrip.forget(p);
-                s.sides.remove(id);
+                gone(s, p);
                 continue;
             }
             s.arrived.add(id);
+            s.been.add(id);
+            if (friend) joined(server, s, side, with);
             if (s.defences != null) tellLaid(server, s);
             if (behind) Notify.chat(p, Notify.Tone.HINT, "civ.battlefield.companions");
             if (s.battle == null) s.bar.addPlayer(p); // a battle has a screen of its own (client/BattleHud)
@@ -545,6 +630,7 @@ public final class Fields {
 
     private static void horn(MinecraftServer server, Stand s) {
         s.phase = Phase.FOUGHT;
+        s.open = false;
         s.bar.removeAllPlayers();
         s.sides.keySet().retainAll(s.arrived); // whoever still hasn't come is too late
         unmark(s);
@@ -561,10 +647,14 @@ public final class Fields {
         }
     }
 
-    /** Has the horn sound as soon as everyone stands on the field, for the one who leads and needn't wait. Where two players lead, both have to ask, and nobody else can hurry or keep them. False unless they are forming up. */
+    /** Has the horn sound as soon as everyone stands on the field, for the one who leads and needn't wait. Where friends fight together only the one whose battle it is may. False unless they are forming up. */
     public static boolean soundHorn(ServerPlayer p) {
         Stand s = stand(p.getUUID());
         if (s == null || s.phase != Phase.FORMING) return false;
+        if (s.battle != null && !s.battle.says(p)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.horn_other", s.battle.sayer(p));
+            return true;
+        }
         s.called.add(p.getUUID());
         return true;
     }

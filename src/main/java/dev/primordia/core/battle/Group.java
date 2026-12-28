@@ -120,6 +120,9 @@ public final class Group {
         return run;
     }
 
+    /** What the morale of the party it came with adds to everyone's courage at the start. */
+    double morale;
+
     public boolean broken() {
         return broken;
     }
@@ -168,8 +171,8 @@ public final class Group {
 
     /** Whether the player who leads its side stands close enough to steady one. */
     boolean steadied(Fighter f) {
-        Fighter l = army.leader;
-        return l != null && l.played && l.up() && l.off(f) < 8;
+        for (Fighter l : army.leaders) if (l.played && l.up() && l.off(f) < 8) return true;
+        return false;
     }
 
     /** One leaves its place for good: the one behind steps up, and the next behind that one, so the front stays whole. */

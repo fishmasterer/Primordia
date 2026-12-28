@@ -1427,6 +1427,15 @@ public final class RoamGameTests {
                 start.citizens(), start.buildings(), start.stock(), 0, -1, List.of(LEATHER), "minecraft:clay_ball", 0, Long.MAX_VALUE, true));
         RivalCity c = RivalCityWorld.buildNow(level, at.b.id()).orElseThrow(), far = city(helper, "Lastholm", 34_600, row * 3000 + 1000, at.b.species());
         Set<UUID> all = Set.of(at.a.id(), c.id(), far.id());
+        // What it leaves behind had the test of the castle fail after it.
+        whenFailed(helper, () -> {
+            LordSieges.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, all);
+            RivalCityWorld.forget(server, far.id());
+            RivalActs.Data.get(server).forget(far.id());
+            data.forgetCity(far.id());
+        });
         var walls = dev.primordia.core.civ.war.Walls.of(c.ground(), c.size());
         var side = walls.gates().get(0);
         java.util.function.BiFunction<Integer, Integer, BlockPos> spot = (out, aside) -> new BlockPos(c.x() + walls.face(side, out)[0] + (side.dx == 0 ? aside : 0), c.y(), c.z() + walls.face(side, out)[1] + (side.dz == 0 ? aside : 0));
@@ -1455,6 +1464,7 @@ public final class RoamGameTests {
             if (LordSieges.forTestsStorms(c.id()) && storm[0]++ == 0) storm[1] = data.get(c.id()).orElseThrow().roster().size();
             int[] seen = LordSieges.forTestsSeen(c.id()), up = LordSieges.forTestsLadders(c.id());
             for (int i = 0; i < 2; i++) ladders[i] = Math.max(ladders[i], up[i]);
+            if (storm[0] > 0) LordSieges.forTestsHold(c.id(), ladders[0] == 0 || ladders[1] == 0); // a quick assault can be over before a crew is at the wall
             for (int i = 0; i < most.length; i++) most[i] = Math.max(most[i], seen[i]);
             Roamers.get(server, lord.id()).ifPresent(r -> sizes.add(r.roster().fit(dev.primordia.neoforge.clock.WorldClock.day(server))));
         });

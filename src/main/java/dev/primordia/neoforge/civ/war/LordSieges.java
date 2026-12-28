@@ -264,7 +264,7 @@ public final class LordSieges {
             return null;
         }
         Storm on = STORMS.get().get(c.id());
-        if (on != null) return storm(w, was, on, c, by, lords);
+        if (on != null) return HELD.get().contains(c.id()) ? was : storm(w, was, on, c, by, lords);
         Camp camp = was.later(PartyRules.STEP);
         int stones = camp.count(CampWork.CATAPULT) * BlockadeRules.stones(was.stood(), camp.stood());
         if (stones > 0) LordCamps.fires(c.id(), stones);
@@ -541,6 +541,7 @@ public final class LordSieges {
         return STORMS.get().containsKey(city);
     }
 
+    /** Keeps those before a city from storming it, or an assault that has begun from going on: its people fight, and no round is decided. */
     public static void forTestsHold(UUID city, boolean hold) {
         if (hold) HELD.get().add(city);
         else HELD.get().remove(city);

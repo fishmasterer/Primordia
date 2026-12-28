@@ -562,7 +562,7 @@ final class Stormers {
                         java.util.Optional.ofNullable(t).map(x -> x.what().shown), (float) own.stream().mapToDouble(b -> b.creature.getX()).average().orElse(0),
                         (float) own.stream().mapToDouble(b -> b.creature.getY()).average().orElse(0), (float) own.stream().mapToDouble(b -> b.creature.getZ()).average().orElse(0), mood));
             });
-            Net.send(p, new FieldGroupsPayload(rows, List.of(), -1, ours, theirs, 0, horn));
+            Net.send(p, new FieldGroupsPayload(rows, List.of(), -1, ours, theirs, 0, horn, List.of(), true));
         }
     }
 

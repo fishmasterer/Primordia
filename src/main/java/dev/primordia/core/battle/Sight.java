@@ -82,7 +82,7 @@ final class Sight {
                 s.now = true;
                 break;
             }
-            if (!s.now && army.leader != null && army.leader.up()) s.now = sees(army.leader, a);
+            for (Fighter l : army.leaders) if (!s.now && l.up()) s.now = sees(l, a);
             if (s.now) {
                 s.at = tick;
                 s.saw();

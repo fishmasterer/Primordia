@@ -168,7 +168,7 @@ public final class Armies {
 
     /** The army a player leads, if it is near enough to fight with them. */
     public static Optional<Party> with(ServerPlayer p) {
-        return of(p).filter(x -> x.dim().equals(dim(p.level())) && PartyRules.with(x, p.getX(), p.getZ()));
+        return of(p).filter(x -> x.dim().equals(dim(p.level())) && PartyRules.with(x, p.getX(), p.getZ()) && !dev.primordia.neoforge.civ.field.Fields.fights(x.id()));
     }
 
     /** Whether a party is within so many blocks of a place. */
@@ -334,6 +334,7 @@ public final class Armies {
     public static boolean order(ServerPlayer p, State to) {
         Optional<Party> army = of(p);
         if (army.isEmpty()) return false;
+        if (dev.primordia.neoforge.civ.field.Fields.fights(army.get().id())) return false;
         if (to == State.HOME) sendHome(p.server, army.get());
         else Data.get(p.server).put(army.get().with(to));
         Notify.bar(p, Notify.Tone.NEWS, "civ.army.order." + to.name().toLowerCase(java.util.Locale.ROOT), number(p.server, army.get()));
@@ -356,7 +357,13 @@ public final class Armies {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)
                     || !madeHere(c)) return;
             Party party = walksFor(c).flatMap(id -> get(p.server, id)).orElse(null);
-            if (party == null || player(p.server, party) != p) return;
+            if (party == null) return;
+            if (player(p.server, party) != p) {
+                if (!dev.primordia.neoforge.civ.field.RideIn.talk(p, party, c)) return; // a friend's, whose battle they may ride into
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
             if (party.leader().kind() == Party.Leader.Kind.COMPANION) Heroes.talk(p, party.leader().id());
             else if (!MarchTalk.open(p, party, c)) PartyOrders.open(p); // they have something to ask first
             e.setCanceled(true);
@@ -440,7 +447,7 @@ public final class Armies {
         return switch (p.state()) {
             case CAMP -> null;
             case HOME -> byRoad(server, p, new Vec3(t.hall().x(), 0, t.hall().z()));
-            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(leader.getUUID()) || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
+            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.fights(p.id()) || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(leader.getUUID()) || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
         };
     }
 

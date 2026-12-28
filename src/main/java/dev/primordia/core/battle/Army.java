@@ -15,7 +15,8 @@ public final class Army {
     final Plan.Nature nature;
     final List<Group> groups = new ArrayList<>();
     final List<Fighter> fighters = new ArrayList<>();
-    Fighter leader;
+    /** The players or the rival leader at its head; the first says when it begins and what its plan is. */
+    final List<Fighter> leaders = new ArrayList<>();
     Commander commander;
     Sight sight;
     Army enemy;
@@ -46,8 +47,13 @@ public final class Army {
         return fighters;
     }
 
+    /** The first of those who lead it, or null. */
     public Fighter leader() {
-        return leader;
+        return leaders.isEmpty() ? null : leaders.getFirst();
+    }
+
+    public List<Fighter> leaders() {
+        return leaders;
     }
 
     public boolean broken() {
@@ -68,9 +74,9 @@ public final class Army {
         return all == 0 ? 0 : n / all;
     }
 
-    /** How many of it still wait off the field, and what morale and how the two sides compared add to everyone's courage at the start. */
+    /** How many of it still wait off the field, and what the two sides' strength adds to everyone's courage at the start. */
     int waiting;
-    double morale, odds;
+    double odds;
 
     /** Says how many of this side wait for a place on the field. While any do it isn't beaten, and its losses are weighed against them too. */
     public void reserve(int n) {

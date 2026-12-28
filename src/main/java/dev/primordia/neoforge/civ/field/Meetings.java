@@ -65,6 +65,7 @@ import java.util.UUID;
 public final class Meetings {
     private Meetings() {}
 
+    static final String OWN = "fight_own" + CityTalkPayload.CLOSES;
     private static final String FIGHT = "fight" + CityTalkPayload.CLOSES, SEND = "send" + CityTalkPayload.CLOSES, PART = "part" + CityTalkPayload.CLOSES, YIELD = "yield" + CityTalkPayload.CLOSES;
 
     /** Two armies facing each other. Once the fight is on, {@code battle} is where it got to. */
@@ -224,10 +225,10 @@ public final class Meetings {
         }
         if (now - m.since < MeetingRules.ANSWER) return;
         if (!m.told) part(server, m); // nobody came to speak
-        else if (MeetingRules.wants(ours(p, own), strength(server, a), martial(server, a))) {
+        else if (MeetingRules.wants(ours(p, own) + RideIn.strength(p), strength(server, a), martial(server, a))) {
             Notify.news(p, Notify.Tone.DANGER, "civ.meeting.they_attack", city(server, a).map(RivalCity::name).orElse(""));
             p.closeContainer(); // the talk, if it is still open
-            start(p, own, a, m);
+            start(p, own, a, m, false);
         } else {
             p.closeContainer();
             part(server, m);
@@ -250,19 +251,22 @@ public final class Meetings {
         m.speaker = bearer.getId();
         double us = ours(p, own), them = strength(p.server, a);
         int here = Armies.number(p.server, own) + Captains.joins(p, Armies.number(p.server, own)).stream().mapToInt(x -> Armies.number(p.server, x)).sum(), there = number(p.server, a);
-        boolean faster = away(p, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us, them, martial(p.server, a));
+        boolean faster = away(p, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us + RideIn.strength(p), them, martial(p.server, a));
         List<Component> notes = new ArrayList<>();
         notes.add(Notify.text("civ.meeting.numbers", here, there));
         notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
         notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
         if (MeetingRules.battlefield(here, there) && CreatureMoves.leavesBehind(p)) notes.add(Notify.text("civ.meeting.companions"));
+        boolean friends = RideIn.offered(p, here, there);
+        if (friends) notes.add(RideIn.note(p));
         notes.add(wants ? Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20) : Notify.text("civ.meeting.they_wait"));
         FieldForce foes = foes(p.server, a).orElse(null), ours = foes == null ? null : side(p, foes).orElse(null);
-        List<CityTalkPayload.Action> acts = List.of(
+        List<CityTalkPayload.Action> acts = new ArrayList<>(List.of(
                 action(FIGHT, "fight", true, ""),
                 new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours == null ? "" : SentTroops.hint(p, ours, foes).getString(), ours != null),
                 action(YIELD, "yield", yields, yields ? "" : "_no"),
-                action(PART, "part", faster, faster ? "" : "_no"));
+                action(PART, "part", faster, faster ? "" : "_no")));
+        if (friends) acts.add(1, RideIn.own(OWN));
         String said = "civ.meeting.said." + (yields ? "afraid" : c.trait() == RivalTrait.MARTIAL ? "martial" : a.town().equals(own.town()) ? "bound" : "other");
         Net.send(p, new CityTalkPayload(bearer.getId(), c.id().toString(), Notify.text("civ.meeting.title", c.name()),
                 Notify.text(said, RivalCities.townOf(p.server, p.getUUID()).map(Town::name).orElse("")), notes, acts));
@@ -281,7 +285,8 @@ public final class Meetings {
         if (m.fighting || own == null || a == null) return true;
         String city = city(p.server, a).map(RivalCity::name).orElse("");
         switch (action) {
-            case FIGHT -> start(p, own, a, m);
+            case FIGHT -> start(p, own, a, m, false);
+            case OWN -> start(p, own, a, m, true);
             case SEND -> send(p, a, m);
             case PART -> {
                 if (!away(p, own, a)) return true;
@@ -301,7 +306,8 @@ public final class Meetings {
 
     // ---- the fight --------------------------------------------------------------------------------------------
 
-    private static void start(ServerPlayer p, Party party, RivalArmies.Army a, Meeting m) {
+    /** @param alone no friend may ride in */
+    private static void start(ServerPlayer p, Party party, RivalArmies.Army a, Meeting m, boolean alone) {
         MinecraftServer server = p.server;
         FieldForce foes = foes(server, a).orElse(null);
         FieldForce own = foes == null ? null : side(p, foes).orElse(null);
@@ -311,10 +317,7 @@ public final class Meetings {
         }
         m.fighting = true;
         m.own = party;
-        if (MeetingRules.battlefield(own.count(), foes.count()) && Fields.fight(p, null, own, foes) == Fields.Answer.COMING) {
-            Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
-            return;
-        }
+        if (RideIn.field(p, own, foes, alone, Notify.text("civ.meeting.title", city(server, a).map(RivalCity::name).orElse("")))) return;
         m.formed = m.fought = true; // they fight once
         here(p, party, a, own, foes);
     }
@@ -346,7 +349,7 @@ public final class Meetings {
 
     private static void fighting(MinecraftServer server, Meeting m, @Nullable ServerPlayer p) {
         if (fights.get().containsKey(m.player)) return;
-        Fields.Phase phase = p == null ? null : Fields.phase(p).orElse(null);
+        Fields.Phase phase = Fields.phaseOf(m.player).orElse(null); // it goes on without them while a friend is there
         if (phase != null) {
             m.formed |= phase == Fields.Phase.FORMING || phase == Fields.Phase.FOUGHT;
             m.fought |= phase == Fields.Phase.FOUGHT;
@@ -478,6 +481,16 @@ public final class Meetings {
     /** A rival army as it would stand in a fight. */
     public static Optional<FieldForce> forTestsFoes(MinecraftServer server, UUID army) {
         return RivalArmies.get(server, army).flatMap(a -> foes(server, a));
+    }
+
+    /** Whether somebody has a part in a player's fight on the spot, so that the foes go for them. */
+    public static boolean forTestsIn(ServerPlayer host, net.minecraft.world.entity.LivingEntity e) {
+        return fightOf(host.getUUID()).filter(f -> f.forTestsIn(e)).isPresent();
+    }
+
+    /** Whether a troop fights for the player there. */
+    public static boolean forTestsOurs(ServerPlayer host, net.minecraft.world.entity.LivingEntity e) {
+        return fightOf(host.getUUID()).filter(f -> f.forTestsOurs(e)).isPresent();
     }
 
     public static boolean forTestsFightsHere(ServerPlayer p) {

@@ -35,15 +35,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /**
  * A fight too small for a battlefield (docs/battlefields.md, "Where they stand"): eight a side step out of their armies'
  * records at the two banners, and the next when one falls. They fight by the rules of a {@link RingFight}, and so does the player; those who shoot
- * and the player's companions have minds of their own. Who falls is written down at once.
+ * and the player's companions have minds of their own. Who falls is written down at once. A friend of the player's town is in it from the moment
+ * they, or a companion of theirs, hurt a foe there; it stays the player's fight, and what a friend fells by hand gives its weapons to them.
  */
 final class SmallFight {
     /** Ticks between looks, and how many step out on each side at one. */
@@ -111,6 +114,11 @@ final class SmallFight {
     /** The player has nobody with them: it is lost when they die, and nobody's if they get away. */
     private final boolean lone;
     private boolean died;
+    /** Friends who have hurt a foe here and are in it now, and the tier of each foe a friend felled. */
+    private final Set<UUID> friends = new HashSet<>();
+    private final Map<UUID, List<Integer>> byHand = new HashMap<>();
+    /** The friends, and everybody's companions, who came into the ring. */
+    private final Set<LivingEntity> beside = new HashSet<>();
     /** How they fight hand to hand. */
     private RingFight ring;
 
@@ -155,9 +163,20 @@ final class SmallFight {
     /** Whoever is in it now that wasn't, or isn't any more: the player and their companions come and go. */
     private void joins() {
         if (last == Last.ALONE) return;
+        for (UUID id : List.copyOf(friends)) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+            if (p != null && p.level() == level && p.isAlive() && p.position().distanceTo(banners.get(FieldSide.NORTH)) <= MeetingRules.LEFT) continue;
+            friends.remove(id);
+            beside.removeIf(e -> {
+                if (!id.equals(whose(e))) return false;
+                ring.out(e);
+                return true;
+            });
+        }
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(banners.get(FieldSide.NORTH).add(banners.get(FieldSide.SOUTH)).scale(0.5), 2 * SIGHT, 2 * SIGHT, 2 * SIGHT), this::ours)) {
             boolean in = e.isAlive() && foe(FieldSide.SOUTH, e);
             if (in == ring.has(e)) continue;
+            if (in) beside.add(e);
             if (!in) ring.out(e);
             else if (e instanceof ServerPlayer p) ring.add(p, side(FieldSide.NORTH));
             else if (e instanceof CreatureEntity c) ring.beside(c, side(FieldSide.NORTH));
@@ -301,7 +320,7 @@ final class SmallFight {
             if (Math.abs(ground.getY() - at.y) > STEP) ground = BlockPos.containing(at); // a roof or a pit, where nobody would reach them
             Armies.set(level, c, ground.below());
             c.setYRot((float) Math.toDegrees(Math.atan2(at.x - to.x, to.z - at.z)));
-            c.enterBattle(f.unit.troop().tier(), force.healer(level.getServer()), true);
+            c.enterBattle(f.unit.troop().tier(), force.healer(level.getServer(), f.unit), true);
             stand(c, last == Last.ASKS && held.contains(f));
             f.body = c;
             bodies.put(c.getUUID(), f);
@@ -357,10 +376,25 @@ final class SmallFight {
     }
 
     private boolean ours(@Nullable Entity e) {
-        return e != null && (e.getUUID().equals(player) || e instanceof TamableAnimal a && player.equals(a.getOwnerUUID()));
+        UUID who = whose(e);
+        return who != null && (who.equals(player) || friends.contains(who));
     }
 
-    /** Whether a blow is one among friends, which does nothing. */
+    /** The player somebody is, or who has them as a companion; null for anybody else. */
+    @Nullable
+    private static UUID whose(@Nullable Entity e) {
+        return e instanceof ServerPlayer ? e.getUUID() : e instanceof TamableAnimal a ? a.getOwnerUUID() : null;
+    }
+
+    /** Whether somebody is a player, or a player's companion, who has no part in this and can't take one: of another town, or of none. */
+    private boolean outsider(Entity e) {
+        UUID who = whose(e);
+        if (who == null || ours(e)) return false;
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(who);
+        return p == null || !RideIn.helps(p, player);
+    }
+
+    /** Whether a blow is one among friends, or to or from a player who has no part in this. Either does nothing. */
     boolean friendly(LivingEntity to, @Nullable Entity by) {
         if (by == null || by == to) return false;
         Fighter a = bodies.get(by.getUUID()), b = bodies.get(to.getUUID());
@@ -369,6 +403,9 @@ final class SmallFight {
             Fighter c = held.getLast();
             return !(b == c && by.getUUID().equals(player) || a == c && to.getUUID().equals(player));
         }
+        Entity other = a == null ? by : b == null ? to : null; // somebody who didn't step out of either army
+        if (other != null && outsider(other)) return true;
+        if (other != null && (a != null ? a : b).side == FieldSide.NORTH && whose(other) != null) return true; // a friend who has struck nobody yet is one all the same
         FieldSide x = a != null ? a.side : ours(by) ? FieldSide.NORTH : null, y = b != null ? b.side : ours(to) ? FieldSide.NORTH : null;
         return over > 0 || x != null && x == y;
     }
@@ -377,6 +414,8 @@ final class SmallFight {
         ring.took(e);
         Entity by = e.getSource().getEntity();
         Fighter a = by == null ? null : bodies.get(by.getUUID()), b = bodies.get(e.getEntity().getUUID());
+        UUID who = whose(by);
+        if (b != null && b.side == FieldSide.SOUTH && over == 0 && last != Last.ALONE && who != null && !who.equals(player) && level.getServer().getPlayerList().getPlayer(who) != null) friends.add(who);
         if (a != null && b != null && a.side != b.side) teach(a, b, e.getNewDamage() / e.getEntity().getMaxHealth(), false);
     }
 
@@ -388,6 +427,8 @@ final class SmallFight {
         Fighter f = bodies.get(c.getUUID()), a = by == null ? null : bodies.get(by.getUUID());
         if (f == null || f.down) return;
         if (a != null && a.side != f.side) teach(a, f, 0, true);
+        UUID who = whose(by);
+        if (f.side == FieldSide.SOUTH && who != null && friends.contains(who) && forces.get(f.side).leaves()) byHand.computeIfAbsent(who, k -> new ArrayList<>()).add(f.unit.troop().tier());
         down(f, killed);
     }
 
@@ -416,7 +457,7 @@ final class SmallFight {
             FieldSide lost = won == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH;
             Map<FieldForce.Unit, Integer> all = new java.util.LinkedHashMap<>();
             for (Fighter f : fighters) if (f.side == lost && f.down) all.merge(f.unit, 1, Integer::sum);
-            AfterBattle.won(level.getServer(), forces.get(won), down(lost, knocked.getOrDefault(lost, Map.of())), down(lost, all));
+            AfterBattle.won(level.getServer(), forces.get(won), down(lost, knocked.getOrDefault(lost, Map.of())), down(lost, all), null, won == FieldSide.NORTH ? byHand : Map.of());
         }
         forces.forEach((side, force) -> {
             force.fought(level.getServer(), won == null ? Outcome.DRAWN : won == side ? Outcome.WON : Outcome.LOST, forces.get(side == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH));
@@ -425,6 +466,14 @@ final class SmallFight {
 
     private List<Captured.Down> down(FieldSide side, Map<FieldForce.Unit, Integer> n) {
         return n.entrySet().stream().map(e -> new Captured.Down(forces.get(side), e.getKey(), e.getValue())).toList();
+    }
+
+    boolean forTestsIn(LivingEntity e) {
+        return ring.has(e);
+    }
+
+    boolean forTestsOurs(LivingEntity e) {
+        return bodies.get(e.getUUID()) instanceof Fighter f && f.side == FieldSide.NORTH;
     }
 
     boolean decided() {

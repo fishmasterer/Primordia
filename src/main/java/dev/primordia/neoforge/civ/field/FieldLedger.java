@@ -27,6 +27,16 @@ public interface FieldLedger {
         return 0;
     }
 
+    /** The players' armies it is made of, that of whoever met the foe first. None for a rival city's or a lord's. */
+    default List<Own> owns() {
+        return List.of();
+    }
+
+    /** The player's army a squad of it is from, if it is from any. */
+    default Optional<Own> own(@javax.annotation.Nullable UUID squad) {
+        return squad == null ? Optional.empty() : owns().stream().filter(o -> o.has(squad)).findFirst();
+    }
+
     /** How many of a squad have learnt enough for the next rank. */
     default int ready(MinecraftServer server, UUID squad) {
         return 0;
@@ -71,8 +81,78 @@ public interface FieldLedger {
     /** It is over; {@code pride} is what a win is worth to those who won it. */
     void fought(MinecraftServer server, Armies.Outcome how, double pride);
 
+    /** The armies of friends who fight side by side. Each thing is written down where the one it happened to belongs. */
+    record Joint(List<Own> owns) implements FieldLedger {
+        public Joint {
+            owns = List.copyOf(owns);
+        }
+
+        private Optional<Own> of(FieldForce.Unit unit) {
+            return own(unit.squad());
+        }
+
+        @Override
+        public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
+            return of(unit).flatMap(o -> o.made(level, unit));
+        }
+
+        @Override
+        public boolean healer(MinecraftServer server) {
+            return owns.getFirst().healer(server);
+        }
+
+        @Override
+        public int ready(MinecraftServer server, UUID squad) {
+            return own(squad).map(o -> o.ready(server, squad)).orElse(0);
+        }
+
+        @Override
+        public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
+            of(unit).ifPresent(o -> o.fell(server, unit, killed));
+        }
+
+        @Override
+        public Optional<Squad> squad(UUID squad) {
+            return own(squad).flatMap(o -> o.squad(squad));
+        }
+
+        @Override
+        public Optional<Squad> captured(MinecraftServer server, UUID squad, int n) {
+            return own(squad).flatMap(o -> o.captured(server, squad, n));
+        }
+
+        @Override
+        public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {
+            own(squad).ifPresent(o -> o.learnt(server, squad, xp, worth));
+        }
+
+        @Override
+        public void fought(MinecraftServer server, Armies.Outcome how, double pride) {
+            owns.forEach(o -> o.fought(server, how, pride));
+        }
+    }
+
     /** An army that marches with a player, and those of the heroes who go along with it. */
     record Own(Party party, List<Party> more) implements FieldLedger {
+        @Override
+        public List<Own> owns() {
+            return List.of(this);
+        }
+
+        /** The player who leads it, or the hero of one that goes alone. */
+        public UUID leader() {
+            return party.leader().id();
+        }
+
+        boolean has(UUID stack) {
+            return party.roster().stack(stack).isPresent() || more.stream().anyMatch(p -> p.roster().stack(stack).isPresent());
+        }
+
+        /** Whether a party is one of these. */
+        boolean is(UUID id) {
+            return party.id().equals(id) || more.stream().anyMatch(p -> p.id().equals(id));
+        }
+
         /** The one of them a stack marches with. */
         private Party of(UUID stack) {
             return more.stream().filter(p -> p.roster().stack(stack).isPresent()).findFirst().orElse(party);

@@ -21,8 +21,10 @@ import java.util.Optional;
  * @param ours how many of their side's troops still stand, and {@code theirs} of the enemy's
  * @param waits how many of {@code ours} wait off the field for a place on it
  * @param horn seconds until the horn, or 0 once it has sounded
+ * @param friends the groups of friends who fight on the same side
+ * @param says whether the player has the say on their side: over the horn and the plan
  */
-public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int ours, int theirs, int waits, int horn) implements CustomPacketPayload {
+public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int ours, int theirs, int waits, int horn, List<Foe> friends, boolean says) implements CustomPacketPayload {
     public static final Type<FieldGroupsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "field_groups"));
 
     /**
@@ -41,7 +43,7 @@ public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int
     }
 
     /**
-     * A group of the enemy's, where it is or was last seen.
+     * A group of the enemy's, where it is or was last seen, or of a friend's.
      *
      * @param id  its number, for {@code ATTACK_GROUP}
      * @param now whether it is seen now
@@ -59,17 +61,25 @@ public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan, int
         o.writeFloat(r.x).writeFloat(r.y).writeFloat(r.z);
         o.writeEnum(r.mood);
         });
-        b.writeCollection(p.foes, (o, f) -> {
-            o.writeVarInt(f.id);
-            o.writeEnum(f.sort);
-            o.writeVarInt(f.count).writeVarInt(f.came).writeFloat(f.x).writeFloat(f.y).writeFloat(f.z).writeBoolean(f.broken).writeBoolean(f.now);
-            o.writeEnum(f.mood);
-        });
+        b.writeCollection(p.foes, FieldGroupsPayload::write);
         b.writeVarInt(p.plan + 1).writeVarInt(p.ours).writeVarInt(p.theirs).writeVarInt(p.waits).writeVarInt(p.horn);
+        b.writeCollection(p.friends, FieldGroupsPayload::write);
+        b.writeBoolean(p.says);
     }, b -> new FieldGroupsPayload(b.readList(i -> new Row(i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readFloat(), i.readEnum(Shape.class),
             i.readBoolean(), i.readBoolean(), i.readOptional(o -> o.readEnum(Order.Kind.class)), i.readFloat(), i.readFloat(), i.readFloat(), i.readEnum(GroupMood.class))),
-            b.readList(i -> new Foe(i.readVarInt(), i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readFloat(), i.readFloat(), i.readBoolean(), i.readBoolean(), i.readEnum(GroupMood.class))),
-            b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.readList(FieldGroupsPayload::foe),
+            b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readList(FieldGroupsPayload::foe), b.readBoolean()));
+
+    private static void write(FriendlyByteBuf o, Foe f) {
+        o.writeVarInt(f.id);
+        o.writeEnum(f.sort);
+        o.writeVarInt(f.count).writeVarInt(f.came).writeFloat(f.x).writeFloat(f.y).writeFloat(f.z).writeBoolean(f.broken).writeBoolean(f.now);
+        o.writeEnum(f.mood);
+    }
+
+    private static Foe foe(FriendlyByteBuf i) {
+        return new Foe(i.readVarInt(), i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readFloat(), i.readFloat(), i.readBoolean(), i.readBoolean(), i.readEnum(GroupMood.class));
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

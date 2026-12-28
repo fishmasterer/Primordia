@@ -167,6 +167,7 @@ public final class BattleHud {
         }
         for (var f : msg.foes())
             if (f.now()) mark(f.id(), false, f.sort(), FieldMapView.place(f), f.y() + theirsHigh, f.count() / (double) Math.max(1, f.came()), f.mood(), now);
+        for (var f : msg.friends()) mark(f.id(), true, f.sort(), FieldMapView.place(f), f.y() + (ours == null ? TALL : oursHigh), f.count() / (double) Math.max(1, f.came()), f.mood(), now);
     }
 
     private static void mark(int id, boolean own, Troop.Group sort, double[] at, double y, double left, GroupMood mood, long now) {
@@ -176,7 +177,7 @@ public final class BattleHud {
         p.left = left;
         p.mood = mood;
         p.here = true;
-        news.told(id, own, sort, mood, now);
+        if (!own || id < 0) news.told(id, own, sort, mood, now); // a friend's are theirs to hear of
     }
 
     static void accept(FieldBlowPayload msg) {
@@ -213,6 +214,11 @@ public final class BattleHud {
     /** Whether the armies still form up, so that the horn can be sounded. */
     static boolean forming() {
         return (on() || siege()) && told.horn() > 0;
+    }
+
+    /** Whether the horn waits for the player's word, and not for a friend's. */
+    static boolean sounds() {
+        return forming() && told.says();
     }
 
     /** Whether the battle is over, and the orders key means going home. */
@@ -334,7 +340,8 @@ public final class BattleHud {
         if (told.waits() > 0) f.say(Component.literal(Tidepool.tr("battle.waits", told.waits())), left - 9 - Tidepool.font().width(Tidepool.title(String.valueOf(told.ours()))), y - 1, QUIET, 1);
         if (told.horn() > 0) {
             f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), c, y + 11, Fine.NEWS, 0.5);
-            keys(f, c, y + 21, Tidepool.tr("battle.horn.how"), false, Tidepool.tr("battle.key.b"));
+            if (told.says()) keys(f, c, y + 21, Tidepool.tr("battle.horn.how"), false, Tidepool.tr("battle.key.b"));
+            else f.say(Component.literal(Tidepool.tr("battle.horn.friend")), c, y + 22, QUIET, 0.5);
             return;
         }
         if (tally != null) {

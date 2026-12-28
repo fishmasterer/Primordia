@@ -110,7 +110,7 @@ public final class GarrisonGameTests {
         }
     }
 
-    private static final Troop FOOT = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.role().group() == Troop.Group.LINE).findFirst().orElseThrow();
+    static final Troop FOOT = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.role().group() == Troop.Group.LINE).findFirst().orElseThrow();
 
     private static PartyDraft.Step move(boolean mine, Squad s, int n) {
         return new PartyDraft.Step(PartyDraft.What.MOVE, mine, s.species(), PartyDraft.kind(s), "", n);
@@ -563,7 +563,7 @@ public final class GarrisonGameTests {
     }
 
     /** A party of so many of a town at its Hall, its leader beside it, and a rival city's army {@code far} off on its way to that town. */
-    private static UUID meet(GameTestHelper helper, Place at, int own, int citizens, int far) {
+    static UUID meet(GameTestHelper helper, Place at, int own, int citizens, int far) {
         var city = foeholm(helper, at, own, citizens);
         return dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(at.p.server, city.id(), at.town.id(), at.p.getX() + far, at.p.getZ());
     }
@@ -1059,7 +1059,7 @@ public final class GarrisonGameTests {
     }
 
     /** Neither army nor city is left for the tests after this one. */
-    private static void unmeet(GameTestHelper helper, Place at) {
+    static void unmeet(GameTestHelper helper, Place at) {
         openGround(helper.getLevel(), at.town.hall(), false);
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(at.p.server);
         rivals.all().stream().filter(c -> c.name().equals("Foeholm")).map(dev.primordia.core.civ.rival.RivalCity::id).toList().forEach(rivals::forgetCity);
@@ -1123,7 +1123,7 @@ public final class GarrisonGameTests {
     private static final java.util.Map<UUID, BlockPos> grounds = new java.util.HashMap<>();
 
     /** The player and their army go where the ground is level all round, clear of every other test's walls and lids: a fight goes far. */
-    private static void level(GameTestHelper helper, Place at) {
+    static void level(GameTestHelper helper, Place at) {
         var level = helper.getLevel();
         int x = at.p.getBlockX(), z = at.p.getBlockZ(), floor = level.getMinBuildHeight() + 4;
         while (!levelAt(level, x, z, floor)) {
@@ -1634,7 +1634,7 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
-    private static int foesLeft(net.minecraft.server.MinecraftServer server, UUID army) {
+    static int foesLeft(net.minecraft.server.MinecraftServer server, UUID army) {
         return dev.primordia.neoforge.civ.war.RivalArmies.units(server, army).stream().mapToInt(dev.primordia.neoforge.civ.war.RivalArmies.Unit::fit).sum();
     }
 

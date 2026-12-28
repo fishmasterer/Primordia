@@ -80,7 +80,7 @@ public final class BattleOrdersClient {
 
     private static List<Mark> marks = List.of();
 
-    private static List<FieldGroupsPayload.Foe> foes = List.of();
+    private static List<FieldGroupsPayload.Foe> foes = List.of(), friends = List.of();
     private static int plan = -1;
     /** Whether the orders key has done something while a wheel or map was open, so that it isn't a tap once that closes. */
     private static boolean opened;
@@ -90,6 +90,7 @@ public final class BattleOrdersClient {
     static void accept(FieldGroupsPayload msg) {
         groups = msg.groups();
         foes = msg.foes();
+        friends = msg.friends();
         plan = msg.plan();
     }
 
@@ -99,6 +100,11 @@ public final class BattleOrdersClient {
 
     static List<FieldGroupsPayload.Foe> foes() {
         return foes;
+    }
+
+    /** The groups of friends on the player's side, who are not theirs to order. */
+    static List<FieldGroupsPayload.Foe> friends() {
+        return friends;
     }
 
     /** Which of {@link FieldCommand#PLANS} the captains were given, or -1. */
@@ -225,7 +231,7 @@ public final class BattleOrdersClient {
             case GLFW.GLFW_KEY_C -> give(FieldCommand.Say.SHOTS);
             case GLFW.GLFW_KEY_G -> give(FieldCommand.Say.OWN_CALL);
             case GLFW.GLFW_KEY_B -> {
-                if (BattleHud.forming()) give(FieldCommand.Say.HORN);
+                if (BattleHud.sounds()) give(FieldCommand.Say.HORN);
             }
             default -> {
                 return k >= GLFW.GLFW_KEY_0 && k <= GLFW.GLFW_KEY_9;

@@ -2918,6 +2918,21 @@ public final class CivTests {
         check("and the food they had left", dev.primordia.core.civ.war.LootRules.food(6) == 12);
         check("and half as many goods as there were of them", dev.primordia.core.civ.war.LootRules.goods(7) == 4 && dev.primordia.core.civ.war.LootRules.goods(-1) == 0);
         spoils();
+        shares();
+    }
+
+    /** What friends win together is dealt by strength: all of it, nothing twice, and never a head each. */
+    private static void shares() {
+        for (List<Double> worth : List.of(List.of(1.0), List.of(3.0, 1.0), List.of(30.0, 10.0, 5.0), List.of(1.0, 1.0, 1.0), List.of(0.0, 0.0), List.of(7.0, 0.0))) for (int n = 0; n < 60; n++) {
+            double all = worth.stream().mapToDouble(w -> w).sum();
+            int[] got = new dev.primordia.core.civ.war.LootShares(worth).split(n);
+            check("all is dealt: " + worth, java.util.stream.IntStream.of(got).sum() == n);
+            for (int i = 0; i < got.length; i++) {
+                double due = n * (all <= 0 ? 1.0 / got.length : worth.get(i) / all);
+                check("each within one of their share: " + worth + " of " + n + " " + java.util.Arrays.toString(got), Math.abs(got[i] - due) <= 1 + 1e-6 && (due > 0 || got[i] == 0));
+            }
+        }
+        check("the best goes to the strongest first", new dev.primordia.core.civ.war.LootShares(List.of(1.0, 3.0)).deal(List.of("a", "b", "c", "d")).get(1).getFirst().equals("a"));
     }
 
     private static void spoils() {
