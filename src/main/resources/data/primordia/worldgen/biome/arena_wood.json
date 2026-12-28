@@ -1,0 +1,23 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.4,
+  "effects": {
+    "sky_color": 11849672,
+    "fog_color": 15785132,
+    "water_color": 5929578,
+    "water_fog_color": 2767402,
+    "grass_color": 11053116,
+    "foliage_color": 14189098,
+    "particle": {
+      "options": {
+        "type": "minecraft:falling_spore_blossom"
+      },
+      "probability": 0.0002
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

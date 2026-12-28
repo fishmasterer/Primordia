@@ -21,7 +21,12 @@ public final class BlockadeRules {
 
     /** Walls after a stone, as the share of them that is lost. */
     public static double struckWalls(double lost, boolean stone) {
-        double now = lost + SiegeTuning.now().catapultBlow() / (stone ? SiegeTuning.now().wallStone() : SiegeTuning.now().wallPalisade());
+        return struckWalls(lost, stone, 1);
+    }
+
+    /** The same after one that hits so many times as hard. */
+    public static double struckWalls(double lost, boolean stone, double hard) {
+        double now = lost + hard * SiegeTuning.now().catapultBlow() / (stone ? SiegeTuning.now().wallStone() : SiegeTuning.now().wallPalisade());
         return now > 1 - 1e-9 ? 1 : now;
     }
 

@@ -102,7 +102,7 @@ public final class BodySkills {
 
     /** What a player's skill adds to a hit on this one, held back against other players and theirs. */
     private static double more(ServerPlayer p, Skill s, LivingEntity struck) {
-        double all = SkillRules.damage(s, value(p, s));
+        double all = SkillRules.damage(s, value(p, s)) + Talents.edge(p);
         return player(struck).map(o -> Math.min(all, towns(p.server, p.getUUID(), o, (a, b) -> TownWars.between(p.server, a, b).isPresent())
                 ? SkillRules.MOST_AT_WAR : SkillRules.MOST_AT_PLAYERS)).orElse(all);
     }

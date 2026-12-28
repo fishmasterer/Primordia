@@ -114,6 +114,17 @@ public final class Places {
             case "abyssal", "selke_sea", "selke_deeps", "selke_reef", "brumal_sea" -> Land.SEA;
             case "selke_isles" -> Land.COAST;
             case "verdance_bog" -> Land.SWAMP;
+            // The apexes' arenas (docs/arenas.md). The cave is told by its roof, as any cave is.
+            case "arena_grove" -> Land.JUNGLE;
+            case "arena_lake" -> Land.SNOW;
+            case "arena_ship" -> Land.COAST;
+            case "arena_mesa", "arena_temple" -> Land.DESERT;
+            case "arena_wood" -> Land.FOREST;
+            case "arena_field", "arena_savanna" -> Land.MEADOW;
+            case "arena_hollow" -> Land.SWAMP;
+            case "arena_slope" -> Land.HEIGHTS;
+            case "arena_city" -> Land.SEA;
+            case "arena_cave" -> Land.THIN;
             default -> {
                 if (b.startsWith("hush_")) yield Land.THIN;
                 if (b.startsWith("scald_")) yield Land.EMBER;

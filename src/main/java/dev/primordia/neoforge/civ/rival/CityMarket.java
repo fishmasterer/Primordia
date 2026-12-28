@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.sim.Resource;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownGoodsMap;
@@ -68,7 +69,7 @@ public final class CityMarket {
     /** The same for one of a town's players, whose Trading, or that of a hero with them, lowers the keeper's cut. */
     public static CityMarket of(net.minecraft.server.level.ServerPlayer p, RivalCity c, UUID town) {
         CityMarket m = of(p.server, c, town);
-        CityMarket theirs = new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, PartySkills.best(p, Skill.TRADING)));
+        CityMarket theirs = new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, PartySkills.best(p, Skill.TRADING)) * (1 - PartySkills.gift(p, Boon.BUY)));
         return Doors.at(p, c) ? theirs.tolled(town) : theirs;
     }
 

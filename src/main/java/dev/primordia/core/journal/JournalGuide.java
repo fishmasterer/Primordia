@@ -541,7 +541,8 @@ public final class JournalGuide {
                     "A focus point goes into one skill, up to five. You learn that skill faster, and its knot moves further along. Past the knot you learn slowly, and soon nothing.",
                     "An attribute point goes into Strength, Toughness, Cunning, Charm or Wits. It does the same for all three skills that hang from it, but less for each.",
                     "There are never enough for everything, so choose what you want to be good at. The stages behind you gave you your first points, by the way you played them.",
-                    "Heroes have levels too. They place their own points, unless you say on their page that you will.")),
+                    "Heroes have levels too. They place their own points, unless you say on their page that you will.",
+                    "Every 50 points a skill offers two talents, and one last talent at 300. The first helps you, the second your people. Pick the skill, press Choose a talent and take one, for good.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
                     "They show as footprints on the ground, and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
@@ -664,7 +665,7 @@ public final class JournalGuide {
                     "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the governor, choose Recruits and press Playhouse to see who waits there for hire.",
                     "Leading, Scouting and the way they fight grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
                     "Trading grows when you trade with them beside you, Providing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
-                    "At 150 and at 250 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
+                    "At 50, 100, 150, 200 and 250 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",

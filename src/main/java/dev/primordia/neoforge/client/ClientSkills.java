@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.skill.Sheet;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.TalentRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.skill.MinecraftActs;
@@ -47,7 +50,7 @@ public final class ClientSkills {
         }
         told = true;
         sheet = now;
-        MinecraftActs.onClient(now.value(Skill.BUILDING));
+        MinecraftActs.onClient(SkillRules.mining(now.value(Skill.BUILDING)) + TalentRules.gives(now.talents(), Boon.DIG));
     }
 
     static void clear() {

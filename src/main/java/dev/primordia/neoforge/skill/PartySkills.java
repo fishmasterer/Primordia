@@ -1,7 +1,7 @@
 package dev.primordia.neoforge.skill;
 
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.ownership.Owner;
@@ -48,19 +48,25 @@ public final class PartySkills {
     }
 
     /** What the best of a player and those with them adds to something. */
-    public static double gift(ServerPlayer p, HeroGift g) {
+    public static double gift(ServerPlayer p, Boon g) {
         return gift(p, Heroes.with(p), g);
     }
 
     /** The same for a party. */
-    public static double gift(MinecraftServer server, Party party, HeroGift g) {
+    public static double gift(MinecraftServer server, Party party, Boon g) {
         return gift(leader(server, party), Heroes.with(server, party), g);
     }
 
+    /** The same for a player who may be away, whose heroes then count for nothing. */
+    public static double gift(MinecraftServer server, UUID player, Boon g) {
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        return p != null ? gift(p, g) : Talents.of(server, player, g);
+    }
+
     /** As above, with these heroes. */
-    public static double gift(@Nullable ServerPlayer p, Collection<Hero> with, HeroGift g) {
+    public static double gift(@Nullable ServerPlayer p, Collection<Hero> with, Boon g) {
         double heroes = HeroRules.best(with, g);
-        return p == null || g.governs() || !g.shared() ? heroes : Math.max(heroes, HeroRules.points(s -> own(p, s), g));
+        return p == null || !g.shared() ? heroes : Math.max(heroes, Math.min(g.most, HeroRules.points(s -> own(p, s), g) + Talents.own(p, g)));
     }
 
     /** The player at the head of a party, if they are on. */
@@ -119,10 +125,10 @@ public final class PartySkills {
 
     // ---- a tribe or town ----------------------------------------------------------------------------------------------
 
-    /** How much faster a builder works, by the Building of whoever leads their tribe or town, or keeps them. */
+    /** How much faster a builder works, by the Building and the talents of whoever leads their tribe or town, or keeps them. */
     public static double building(CreatureEntity c) {
         Optional<UUID> leads = Ownership.owner(c).flatMap(o -> leader(c.getServer(), o));
-        return leads.map(l -> SkillRules.town(Skills.value(c.getServer(), l, Skill.BUILDING))).orElse(0.0);
+        return leads.map(l -> SkillRules.town(Skills.value(c.getServer(), l, Skill.BUILDING)) + Talents.of(c.getServer(), l, Boon.BUILD)).orElse(0.0);
     }
 
     /** A building stands. */

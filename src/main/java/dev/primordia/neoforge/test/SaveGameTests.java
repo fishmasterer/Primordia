@@ -414,7 +414,7 @@ public final class SaveGameTests {
         var pip = heroes.stream().filter(h -> h.name().equals("Pip")).findFirst().orElseThrow();
         // Leading 50.99 of 100, scouting 50.2 and fighting 2.8 as they were counted then; both talents of level 50 are still theirs.
         helper.assertTrue(asha.level(Skill.LEADING) == 152 && asha.level(Skill.SCOUTING) == 150 && asha.level(Skill.TAIL) == 8 && Math.abs(asha.fought() - 3 * Math.sqrt(8)) < 1e-9
-                && asha.perks().size() == 2 && dev.primordia.core.civ.hero.HeroRules.open(asha).isEmpty(), "Three times what they were, and the same talents: " + asha);
+                && asha.sheet().talents().size() == 2 && dev.primordia.core.civ.hero.HeroRules.open(asha).stream().noneMatch(o -> o.getFirst().at == 150), "Three times what they were, and the same talents: " + asha);
         helper.assertTrue(pip.level(Skill.HEALING) == 40 && pip.fought() == 0 && pip.duty().kind() == dev.primordia.core.civ.hero.Duty.Kind.GOVERN, "and the other: " + pip);
 
         java.util.UUID a = new java.util.UUID(3, 1), b = new java.util.UUID(3, 2), c = new java.util.UUID(3, 3);

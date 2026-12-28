@@ -279,7 +279,7 @@ public final class Forms {
     }
 
     /** Every modifier a land body has, for one that has none. */
-    private static final String[] OF_THE_BODY = {"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb",
+    private static final String[] OF_THE_BODY = {"health", "talent_health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb",
             "weapon_rate", "weapon_reach", "running", "claws"};
 
     public static void applyStats(ServerPlayer p) {
@@ -309,6 +309,7 @@ public final class Forms {
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         double running = BodySkills.value(p, Skill.RUNNING);
         modifier(p, Attributes.MOVEMENT_SPEED, "running", SkillRules.pace(running), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        dev.primordia.neoforge.skill.Talents.toughen(p);
         applyGear(p, s);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.SCALE, "scale", fit.height() / 1.8 - 1, AttributeModifier.Operation.ADD_VALUE);
