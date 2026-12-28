@@ -425,14 +425,17 @@ public final class LordSieges {
         data.put(now);
         for (Roamer o : lords) w.out.put(o.id(), leave(server, o, c.id(), o.roster().size()).with(new Purpose(Goal.HOME, by.id(), by.x() + 0.5, by.z() + 0.5, w.now)));
         if (c.castle()) {
-            RivalCity lord = dev.primordia.neoforge.civ.rival.Castles.award(server, now, theirs.id(), Optional.of(theirs.id())).orElse(theirs);
+            // It is theirs, or their ruler's, until the lords of their side have voted.
+            data.setLord(c.id(), theirs.id());
+            RivalCity lord = theirs;
+            Clans.votes(server, c.id(), by.id());
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.castle", ChatFormatting.RED, RealmWars.name(server, RealmWars.side(server, by.id())), c.name(), lord.name());
             return;
         }
         List<UUID> heard = List.of(c.id(), by.id());
         UUID was = RealmWars.side(server, by.id());
         RivalActs.takenByLords(server, theirs, now, held, how);
-        if (held.isEmpty()) Clans.taken(w, c.id(), from);
+        if (held.isEmpty()) Clans.taken(w, c.id(), from, by.id());
         // The lord of a city that is lost and who leads it no more has nobody to go home to.
         w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()) && Roamers.leaderless(server, o));
         RealmWars.renamed(server, was, RealmWars.side(server, by.id()));

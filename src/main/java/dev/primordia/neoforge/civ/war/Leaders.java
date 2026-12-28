@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.clan.Clan;
 import dev.primordia.core.civ.clan.Standing;
+import dev.primordia.core.civ.clan.VoteRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Leader;
@@ -45,38 +46,44 @@ public final class Leaders {
     /**
      * @param clans     the families that have no city ({@link Clans}): their heads are among the others, under the family's id
      * @param standings the renown and sway of each family that has won or spent any, by what its lord goes by
+     * @param votes     the places taken in war that are still to be voted on
      */
-    public record Kept(List<Leader> all, List<Clan> clans, Map<UUID, Standing> standings) {
-        static final Kept NONE = new Kept(List.of(), List.of(), Map.of());
+    public record Kept(List<Leader> all, List<Clan> clans, Map<UUID, Standing> standings, List<VoteRules.Vote> votes) {
+        static final Kept NONE = new Kept(List.of(), List.of(), Map.of(), List.of());
 
         public Kept {
             all = List.copyOf(all);
             clans = List.copyOf(clans);
             standings = Map.copyOf(standings);
+            votes = List.copyOf(votes);
+        }
+
+        Kept voting(List<VoteRules.Vote> on) {
+            return new Kept(all, clans, standings, on);
         }
 
         Kept with(Map<UUID, Standing> more) {
             Map<UUID, Standing> next = new java.util.HashMap<>(standings);
             next.putAll(more);
-            return new Kept(all, clans, next);
+            return new Kept(all, clans, next, votes);
         }
 
         Kept with(Leader l) {
             List<Leader> next = new ArrayList<>(all);
             next.removeIf(o -> o.city().equals(l.city()));
             next.add(l);
-            return new Kept(next, clans, standings);
+            return new Kept(next, clans, standings, votes);
         }
 
         Kept with(Clan c) {
             List<Clan> next = new ArrayList<>(clans);
             next.removeIf(o -> o.id().equals(c.id()));
             next.add(c);
-            return new Kept(all, next, standings);
+            return new Kept(all, next, standings, votes);
         }
 
         Kept without(UUID clan) {
-            return new Kept(all, clans.stream().filter(c -> !c.id().equals(clan)).toList(), standings);
+            return new Kept(all, clans.stream().filter(c -> !c.id().equals(clan)).toList(), standings, votes);
         }
 
         /** Who went by one id goes by another, in the place of whoever did. */
@@ -85,13 +92,13 @@ public final class Leaders {
             Standing its = next.remove(was);
             if (its == null) next.remove(now);
             else next.put(now, its);
-            return new Kept(all.stream().filter(l -> !l.city().equals(now)).map(l -> l.city().equals(was) ? l.leading(now) : l).toList(), clans, next);
+            return new Kept(all.stream().filter(l -> !l.city().equals(now)).map(l -> l.city().equals(was) ? l.leading(now) : l).toList(), clans, next, votes.stream().map(v -> v.renamed(was, now)).toList());
         }
 
         Kept unled(UUID id) {
             Map<UUID, Standing> next = new java.util.HashMap<>(standings);
             next.remove(id);
-            return new Kept(all.stream().filter(l -> !l.city().equals(id)).toList(), clans, next);
+            return new Kept(all.stream().filter(l -> !l.city().equals(id)).toList(), clans, next, votes);
         }
     }
 
@@ -119,10 +126,17 @@ public final class Leaders {
                 WorldCodecs.field(Codec.DOUBLE, "Renown", 0.0).forGetter(Standing::renown),
                 WorldCodecs.field(Codec.DOUBLE, "Sway", 0.0).forGetter(Standing::sway)
         ).apply(i, Standing::new));
+        private static final Codec<VoteRules.Vote> VOTE = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID_TEXT.fieldOf("Place").forGetter(VoteRules.Vote::place),
+                WorldCodecs.UUID_TEXT.fieldOf("Side").forGetter(VoteRules.Vote::side),
+                WorldCodecs.UUID_TEXT.fieldOf("Took").forGetter(VoteRules.Vote::took),
+                WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(VoteRules.Vote::day)
+        ).apply(i, VoteRules.Vote::new));
         static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(LEADER, () -> SaveBackups.unreadable(NAME)), "Leaders", List.<Leader>of()).forGetter(Kept::all),
                 WorldCodecs.field(WorldCodecs.list(CLAN, () -> SaveBackups.unreadable(NAME)), "Clans", List.<Clan>of()).forGetter(Kept::clans),
-                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, STANDING), "Standings", Map.<UUID, Standing>of()).forGetter(Kept::standings)
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, STANDING), "Standings", Map.<UUID, Standing>of()).forGetter(Kept::standings),
+                WorldCodecs.field(VOTE.listOf(), "Votes", List.<VoteRules.Vote>of()).forGetter(Kept::votes)
         ).apply(i, Kept::new));
         public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.LEADERS, CODEC, () -> Kept.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -256,7 +270,8 @@ public final class Leaders {
     }
 
     public static void forTestsForget(MinecraftServer server, java.util.Set<UUID> cities) {
-        Data.get(server).update(k -> new Kept(k.all().stream().filter(l -> !cities.contains(l.city())).toList(), k.clans(), k.standings().entrySet().stream().filter(e -> !cities.contains(e.getKey())).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
+        Data.get(server).update(k -> new Kept(k.all().stream().filter(l -> !cities.contains(l.city())).toList(), k.clans(), k.standings().entrySet().stream().filter(e -> !cities.contains(e.getKey())).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
+                k.votes().stream().filter(v -> !cities.contains(v.place())).toList()));
     }
 
     public static boolean forTestsReadsBack(MinecraftServer server) {

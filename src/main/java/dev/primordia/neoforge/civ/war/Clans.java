@@ -3,12 +3,14 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.clan.Clan;
 import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.clan.Standing;
+import dev.primordia.core.civ.clan.VoteRules;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Leader;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.util.Ids;
+import dev.primordia.neoforge.civ.rival.Castles;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -133,14 +135,23 @@ public final class Clans {
      * more, and somebody of the victors' leads it from now.
      *
      * @param from the side it was taken from, before it changed hands
+     * @param by   what the lord who took it goes by: it is theirs until the vote, if they have none
      */
-    static void taken(Roamers.Work w, UUID city, Optional<UUID> from) {
+    static void taken(Roamers.Work w, UUID city, Optional<UUID> from, UUID by) {
         MinecraftServer server = w.server;
         Civilization to = Civilizations.of(server, city).orElse(null), was = side(server, from.orElse(null)).orElse(null);
         if (to == null || was == null || was.id().equals(to.id()) || !leaves(w, city, was)) return;
-        seat(w, city, ClanRules.gets(landless(server).stream().filter(c -> c.side().equals(to.id()) && Leaders.free(server, c.id())).toList(), city));
+        List<Clan> wait = waiting(server, to.id());
+        Optional<Clan> back = wait.stream().filter(c -> c.lost().filter(city::equals).isPresent()).findFirst(), took = wait.stream().filter(c -> c.id().equals(by)).findFirst();
+        // Who had it before has it back. Else those without a city vote on it, if there are any.
+        if (back.isEmpty() && !wait.isEmpty()) votes(server, city, by);
+        seat(w, city, back.or(() -> took).or(() -> ClanRules.gets(wait, city)));
         // What is left of a side that is gone looks for another.
         joins(server);
+    }
+
+    private static List<Clan> waiting(MinecraftServer server, UUID side) {
+        return landless(server).stream().filter(c -> c.side().equals(side) && Leaders.free(server, c.id())).toList();
     }
 
     /** A town took a city by force: the same, but whoever leads it from now answers to the town. */
@@ -191,6 +202,89 @@ public final class Clans {
         return Civilizations.all(server).stream().filter(v -> v.id().equals(id) && !v.fallen()).findFirst();
     }
 
+    // ---- who gets a place -------------------------------------------------------------------------------------------
+
+    /** The lords of a side are to vote on a place one of them took ({@link VoteRules}). */
+    static void votes(MinecraftServer server, UUID place, UUID by) {
+        Civilization v = Civilizations.of(server, by).filter(x -> !x.alone()).orElse(null);
+        if (v == null) return;
+        Leaders.Data.get(server).update(k -> {
+            List<VoteRules.Vote> on = new ArrayList<>(k.votes());
+            on.removeIf(x -> x.place().equals(place));
+            on.add(new VoteRules.Vote(place, v.id(), by, WorldClock.day(server)));
+            return k.voting(on);
+        });
+    }
+
+    /** The votes that are due are held. One on a place that is no longer the side's is dropped. */
+    private static void vote(MinecraftServer server, long today) {
+        for (VoteRules.Vote x : Leaders.Data.get(server).get().votes()) {
+            if (!x.due(today)) continue;
+            Leaders.Data.get(server).update(k -> k.voting(k.votes().stream().filter(o -> !o.place().equals(x.place())).toList()));
+            RivalCityData data = RivalCityData.get(server);
+            RivalCity place = data.get(x.place()).orElse(null);
+            Civilization v = side(server, x.side()).orElse(null);
+            RivalCity capital = v == null ? null : data.get(v.capital()).orElse(null);
+            if (place == null || capital == null || RivalActs.holder(server, place.id()).isPresent()) continue;
+            if (place.castle() ? data.lord(place.id()).filter(v::has).isEmpty() : !v.has(place.id()) || v.capital().equals(place.id()) || !RivalActs.free(server, place.id())) continue;
+            hold(server, x, place, v, capital);
+        }
+    }
+
+    private static void hold(MinecraftServer server, VoteRules.Vote x, RivalCity place, Civilization v, RivalCity capital) {
+        RivalCityData data = RivalCityData.get(server);
+        List<UUID> cities = v.cities().stream().filter(id -> RivalActs.free(server, id) && data.get(id).filter(c -> Roamers.stands(server, c)).isPresent()).toList(), lords = new ArrayList<>(cities);
+        for (Clan c : landless(server)) if (c.side().equals(v.id())) lords.add(c.id());
+        List<UUID> may;
+        UUID has; // whoever has it now
+        if (place.castle()) {
+            has = data.lord(place.id()).orElseThrow();
+            int all = cities.stream().mapToInt(id -> 1 + Castles.of(server, id).size()).sum();
+            List<UUID> near = cities.stream().filter(id -> data.get(id).filter(c -> c.dim().equals(place.dim())).isPresent()).toList();
+            may = near.stream().filter(id -> VoteRules.may(Castles.holds(server, place, id).size(), all)).toList();
+            if (may.isEmpty()) may = near;
+        } else {
+            has = place.id();
+            may = new ArrayList<>(waiting(server, v.id()).stream().map(Clan::id).toList());
+            if (Leaders.free(server, has)) may.add(has);
+        }
+        if (may.isEmpty()) return;
+        List<VoteRules.Stand> stand = VoteRules.stand(may.stream().map(id -> new VoteRules.Stand(id, Castles.merit(server, place, id, capital, x.took()))).toList());
+        VoteRules.Result r = VoteRules.hold(stand, lords.stream().filter(id -> !id.equals(capital.id())).map(id -> voter(server, id, stand)).toList(), voter(server, capital.id(), stand));
+        Map<UUID, Standing> costs = new HashMap<>();
+        r.paid().forEach((id, n) -> costs.put(id, new Standing(0, -n)));
+        gains(server, costs);
+        bench(stand.size() < 2 ? "a place goes to the only one who may" : r.most().equals(r.best()) ? "a vote for the best claim" : "a vote for another", stand.size());
+        if (r.overruled()) bench("a ruler goes against a vote", 1);
+        String name = Leaders.name(server, r.winner());
+        if (!r.winner().equals(has)) {
+            if (place.castle()) data.setLord(place.id(), r.winner());
+            else gives(server, place, v, r.winner());
+        }
+        if (stand.size() > 1) tell(server, List.of(place.id(), capital.id()), r.overruled() ? "civ.clan.overruled" : "civ.clan.voted", v.name(), place.name(), name);
+    }
+
+    /** A city's lord makes room for another of their side, who had none, and waits for one in their stead. */
+    private static void gives(MinecraftServer server, RivalCity c, Civilization v, UUID to) {
+        Roamers.Work w = new Roamers.Work(server);
+        Clan next = of(server, to).orElseThrow(), out = new Clan(Ids.next(), v.id(), Optional.empty(), c.level(), w.day);
+        Leaders.Data.get(server).update(k -> k.with(out).renamed(c.id(), out.id()));
+        Roamers.renamed(w, c.id(), out.id());
+        seat(w, c.id(), Optional.of(next));
+        w.keep();
+    }
+
+    private static VoteRules.Voter voter(MinecraftServer server, UUID id, List<VoteRules.Stand> stand) {
+        Map<UUID, Double> likes = new HashMap<>();
+        Optional<RivalTrait> own = Leaders.of(server, id).map(Leader::trait);
+        for (var s : stand) likes.put(s.family(), VoteRules.likes(own.equals(Leaders.of(server, s.family()).map(Leader::trait)), luck(new UUID(id.getMostSignificantBits(), s.family().getLeastSignificantBits()))));
+        return new VoteRules.Voter(id, standing(server, id).sway(), likes);
+    }
+
+    private static void bench(String what, double n) {
+        dev.primordia.neoforge.civ.rival.RealmBench.note(what, n);
+    }
+
     // ---- each dawn --------------------------------------------------------------------------------------------------
 
     /** A city that is back with the side it was taken from has its old lord again, and a family whose side is gone serves another. */
@@ -198,6 +292,7 @@ public final class Clans {
         if (SharedTestWorld.is(server)) return;
         joins(server);
         returns(server);
+        vote(server, WorldClock.day(server));
         days(server);
         found(server, ClanRules.FOUND);
         if (dev.primordia.neoforge.civ.rival.RealmBench.asked()) for (Leader l : Leaders.Data.get(server).get().all()) dev.primordia.neoforge.civ.rival.RealmBench.note("sway a lord has", standing(server, l.city()).sway());
@@ -256,7 +351,13 @@ public final class Clans {
     }
 
     private static void tell(MinecraftServer server, UUID city, String key, Object... args) {
-        for (var t : RivalActs.townsKnowing(server, city)) RivalActs.tell(server, t, Notify.text(key, args).withStyle(ChatFormatting.GRAY));
+        tell(server, List.of(city), key, args);
+    }
+
+    /** News for the towns that have met any of these cities, once each. */
+    private static void tell(MinecraftServer server, List<UUID> cities, String key, Object... args) {
+        java.util.Set<UUID> heard = new java.util.HashSet<>();
+        for (UUID city : cities) for (var t : RivalActs.townsKnowing(server, city)) if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text(key, args).withStyle(ChatFormatting.GRAY));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------------
@@ -268,6 +369,24 @@ public final class Clans {
     public static void forTestsDawn(MinecraftServer server) {
         joins(server);
         returns(server);
+    }
+
+    /** A family without a city joins a side. */
+    public static UUID forTestsJoins(MinecraftServer server, Civilization v, Standing s) {
+        Clan clan = new Clan(Ids.next(), v.id(), Optional.empty(), ClanRules.NEW_LEVEL, WorldClock.day(server));
+        Leaders.Data.get(server).update(k -> k.with(clan).with(Map.of(clan.id(), s)));
+        RivalCity capital = RivalCityData.get(server).get(v.capital()).orElseThrow();
+        Leaders.stranger(server, capital.as(clan.id(), capital.trait()));
+        return clan.id();
+    }
+
+    /** The votes that wait are held now. */
+    public static void forTestsVote(MinecraftServer server) {
+        vote(server, Long.MAX_VALUE);
+    }
+
+    public static void forTestsEnd(MinecraftServer server, List<UUID> clans) {
+        for (UUID id : clans) if (of(server, id).isPresent()) ends(server, id);
     }
 
     public static void forTestsForget(MinecraftServer server, java.util.Set<UUID> cities) {

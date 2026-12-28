@@ -7,6 +7,7 @@ import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
 import dev.primordia.core.civ.clan.Clan;
 import dev.primordia.core.civ.clan.ClanRules;
+import dev.primordia.core.civ.clan.VoteRules;
 import dev.primordia.core.civ.rival.CityUnrest;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -410,8 +411,44 @@ final class RoamTests {
         check("nobody gathers with less than an army costs, and all begin with enough", ClanRules.begins(0.0) >= ClanRules.NEEDS && 3 * near < ClanRules.NEEDS);
         check("holding an army costs a quarter of calling it", ClanRules.holds(80, 0) == 20 && ClanRules.holds(80, 100) == 0);
         check("which nobody pays who can't", ClanRules.pays(5, 5, true) == 0 && ClanRules.pays(-3, 0, true) == 0 && ClanRules.pays(400, 4, true) == 1 && ClanRules.pays(16, 4, false) == 0.5);
+        votes();
         var poor = new dev.primordia.core.civ.clan.Standing(10, 20).plus(5, -50);
         check("renown is never lost, sway may fall below nothing", poor.renown() == 15 && poor.sway() == -30 && new dev.primordia.core.civ.clan.Standing(-4, 9999).equals(new dev.primordia.core.civ.clan.Standing(0, dev.primordia.core.civ.clan.Standing.MOST)));
+    }
+
+    /** Who gets a place that a side took. */
+    private static void votes() {
+        UUID a = new UUID(5, 1), b = new UUID(5, 2), c = new UUID(5, 3), d = new UUID(5, 4), king = new UUID(5, 9);
+        var due = new VoteRules.Vote(a, king, b, 4);
+        check("a vote is held the day after", !due.due(4) && due.due(5) && due.renamed(b, c).took().equals(c) && due.renamed(a, c).equals(due));
+        check("three stand, the best claim first", VoteRules.stand(List.of(new VoteRules.Stand(a, 1), new VoteRules.Stand(b, 5), new VoteRules.Stand(c, 3), new VoteRules.Stand(d, 2))).stream().map(VoteRules.Stand::family).toList().equals(List.of(b, c, d)));
+        check("on a side of many nobody holds more than a third", VoteRules.may(1, 6) && !VoteRules.may(2, 6) && VoteRules.may(2, 9) && VoteRules.may(4, 5));
+        List<VoteRules.Stand> stand = List.of(new VoteRules.Stand(a, 10), new VoteRules.Stand(b, 9));
+        var rich = new VoteRules.Voter(king, 500, Map.of());
+        var plain = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of()), new VoteRules.Voter(d, 10, Map.of(b, 2.0))), rich);
+        check("a close one is backed for 20, and whoever can't pay has no vote: " + plain, plain.winner().equals(a) && plain.paid().equals(Map.of(c, 20.0)) && !plain.overruled());
+        var liked = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), rich);
+        check("liking counts, and more of it is worth more: " + liked, liked.winner().equals(b) && liked.best().equals(a) && liked.paid().equals(Map.of(c, 100.0)));
+        check("nobody spends more than half on more than the least vote", VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 130, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 60.0))
+                && VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 25, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 20.0)));
+        var against = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 500, Map.of(a, 2.0)));
+        check("a ruler who thinks much more of another goes against it, and pays: " + against, against.winner().equals(a) && against.overruled() && against.paid().get(king) == 3 * VoteRules.POINT);
+        check("but not without the sway for it", !VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 50, Map.of(a, 2.0))).overruled());
+        check("with one who may there is no vote", VoteRules.hold(stand.subList(0, 1), List.of(new VoteRules.Voter(c, 500, Map.of())), rich).equals(new VoteRules.Result(a, a, a, Map.of())));
+        java.util.Random luck = new java.util.Random(5);
+        int agree = 0, n = 2000;
+        for (int i = 0; i < n; i++) {
+            List<VoteRules.Stand> three = VoteRules.stand(List.of(new VoteRules.Stand(a, 1 + luck.nextDouble()), new VoteRules.Stand(b, 1 + luck.nextDouble()), new VoteRules.Stand(c, 1 + luck.nextDouble())));
+            List<VoteRules.Voter> who = new java.util.ArrayList<>();
+            for (UUID v : List.of(a, b, c, d, new UUID(6, 1), new UUID(6, 2))) {
+                Map<UUID, Double> likes = new java.util.HashMap<>();
+                for (UUID o : List.of(a, b, c)) likes.put(o, VoteRules.likes(luck.nextInt(6) == 0, luck.nextDouble()));
+                who.add(new VoteRules.Voter(v, 40 + luck.nextInt(200), likes));
+            }
+            VoteRules.Result r = VoteRules.hold(three, who, rich);
+            if (r.most().equals(r.best())) agree++;
+        }
+        check("most votes agree with the best claim, and not all: " + agree + " of " + n, agree > n * 0.6 && agree < n);
     }
 
     private static void deserters() {

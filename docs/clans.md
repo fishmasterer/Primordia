@@ -11,13 +11,11 @@ kept with the leaders in `primordia_leaders`, tested by `RoamGameTests.aLordOutl
   knee and lead the city for the victors, as every lord did before.
 - **They live at their ruler's city**: they set out from it, rest and find troops there. They lead as many troops as the lord of a city of the
   level they lost, and do whatever other lords do. They are called "of" their side.
-- **The city's new lord** is one of the victors' who has none: the one it was taken from before, else the one from the greatest city. With
-  nobody waiting it is a stranger, with a temperament of their own.
+- **The city's new lord** is one of the victors' who has none: the one it was taken from before, else whoever took it until their side has
+  voted, else the one from the greatest city. With nobody waiting it is a stranger, with a temperament of their own.
 - **A city that comes back** to the side it was taken from has its old lord again the next dawn, unless either lord is out, hiding or held.
 - **A family ends** when its lord dies without a city. One whose side is gone serves the side with the fewest cities on its world from then.
 - The towns that know the city hear of each of these.
-
-In Bannerlord a clan without a place waits for a vote on the next one. Votes are not built yet.
 
 **Some never had one.** A side of two cities or more keeps one such family, and in the conquest of the world its share of 20 in all, by its
 cities, up to 3. A new map of the conquest starts with them; elsewhere, and when one ends, a side that is short finds another with a chance of
@@ -45,8 +43,27 @@ What Bannerlord calls influence: what a lord's word weighs on their own side. It
 | Ruling a side | 3 a day |
 | Marching in another's army | (troop strength + 20) / 200 a day |
 
-It is spent on **armies** (`docs/lord-armies.md`). A lord begins with 100 to 200, by their own luck. The Journal's Rulers pages show a lord's
+It is spent on **armies** (`docs/lord-armies.md`) and on **votes**. A lord begins with 100 to 200, by their own luck. The Journal's Rulers pages show a lord's
 sway, but not their renown, and the lords without a city of the sides whose ruler's city your town knows.
+
+## Who gets a place
+
+A city or castle that lords take in war is voted on by the lords of their side at the next dawn (`VoteRules`). Until then it is with the lord
+who took it, or with their ruler if it is a castle and they have no city.
+
+- **Who may have it.** A city: those of the side without one, and whoever has it now. A castle: any lord of a city, but on a side with 6 places or
+  more nobody who would then hold over a third of them.
+- **Three stand**, those with the best claim: Bannerlord's sum (`FiefRules.merit`), with renown for the clan's tier. Whoever took it, rules,
+  or holds little has the better one.
+- **Every lord backs one**, by claim, by how they like them (a like temperament, and a little by luck that never changes), and themselves before others.
+  A vote costs 20, 60 or 100 sway and counts 1, 2 or 3 points, by how far their choice is ahead of the next in their eyes. Nobody spends more
+  than half of their sway on more than the least, and who has under 20 has no vote.
+- **The ruler has the last word.** They follow the vote unless another is worth half as much again to them. That costs them 20 sway a point.
+- Whoever had the city and loses the vote waits for the next. With only one who may have it there is no vote.
+- The towns that know the place or its ruler's city hear how it went. A place that changed sides meanwhile is not voted on, and neither is
+  one that a town takes, or a city that comes back to the lord who lost it.
+
+**Ours:** a lord leads one city at most and lives there, so nobody with a city stands for another, and only lords of cities hold castles. Bannerlord's clans hold any number of both.
 
 ## For code
 
