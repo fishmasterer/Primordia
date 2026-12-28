@@ -805,9 +805,9 @@ public final class JournalGuide {
             new Page("unrest", "Cities that rise", List.of(
                     "The cities under one ruler are not always glad of it. One that lords have just conquered resents them for about a month. One that is hungry, crowded or unsafe blames whoever rules it.",
                     "When its people have had enough they are restless. Your chat says so if you have met that city, people in its streets speak of it, and the Atlas has a line for it.",
-                    "Then any day may see them rise. They throw the ruler out and go home to the side they were conquered from, or stand alone if that is gone. Either way they are at war with the one they left.",
+                    "Then any day may see them rise and throw the ruler out, and be at war with them. They go home to the side they were conquered from, or stand alone if that is gone or has a truce with the ruler.",
                     "You have a hand in it. Robbed roads and raided tribes make a city's people angrier with its ruler. Beaten robbers and full markets calm them. A lord of the ruler's near by, or a siege, keeps them quiet for now.",
-                    "If your town is at war with that ruler, a city that rises likes you 15 more. A city you took by force can rise against you too, unless enough of your troops guard it.")),
+                    "If lords took a city from you and it rises, your leader can ask its governor within 30 days to have it back. That is war with that ruler. A city you took by force can rise against you too, unless enough of your troops guard it.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. They are built one after another, faster with more troops in the camp.",
                     "A ram breaks a gate, and a catapult hits engines, then gates. Carry a ladder to a plain stretch of wall and raise it; stand at its top, or a guard pushes it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",

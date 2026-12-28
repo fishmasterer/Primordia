@@ -300,7 +300,7 @@ final class RoamTests {
 
     private static void unrest() {
         UUID by = new UUID(1, 1), home = new UUID(2, 2);
-        CityUnrest.City own = CityUnrest.own(by), taken = CityUnrest.taken(Optional.empty(), Optional.of(home), by, 0);
+        CityUnrest.City own = CityUnrest.own(by), taken = CityUnrest.taken(Optional.empty(), Optional.of(home), false, by, 0);
         check("a conquered city resents it, and less each day", taken.resents(0) == 1 && taken.resents(15) == 0.5 && taken.resents(CityUnrest.SETTLED) == 0 && own.resents(0) == 0);
         check("one that lives well settles", rises(taken, 60) == -1 && rises(taken, 55) == -1);
         check("one that lives badly is ready to within a week", rises(taken, 40) >= 4 && rises(taken, 40) <= 7 && rises(taken, 20) < rises(taken, 40));
@@ -308,9 +308,12 @@ final class RoamTests {
         CityUnrest.City c = taken;
         for (int day = 1; day <= CityUnrest.SETTLED; day++) c = CityUnrest.dawn(c, 60, day);
         check("after a month it is theirs", c.since() < 0 && c.home().isEmpty() && !c.restless());
-        check("taken again before that, it still knows its home", CityUnrest.taken(Optional.of(taken), Optional.of(by), new UUID(3, 3), 5).home().equals(Optional.of(home)));
-        check("and is glad to be back", CityUnrest.taken(Optional.of(taken), Optional.of(by), home, 5).equals(CityUnrest.own(home)));
-        CityUnrest.City angry = new CityUnrest.City(10, by, Optional.empty(), -1);
+        check("taken again before that, it still knows its home", CityUnrest.taken(Optional.of(taken), Optional.of(by), true, new UUID(3, 3), 5).home().equals(Optional.of(home)));
+        check("and is glad to be back", CityUnrest.taken(Optional.of(taken), Optional.of(by), false, home, 5).equals(CityUnrest.own(home)));
+        CityUnrest.City towns = CityUnrest.taken(Optional.empty(), Optional.of(home), true, by, 0);
+        check("it knows that it was a town's, until it settles", towns.town() && CityUnrest.dawn(towns, 60, 5).town() && !CityUnrest.dawn(towns, 60, CityUnrest.SETTLED).town() && CityUnrest.taken(Optional.of(towns), Optional.of(by), false, new UUID(3, 3), 5).town());
+        check("a month after it rose it may again", !new CityUnrest.Rose(3, by, Optional.empty(), false).over(32) && new CityUnrest.Rose(3, by, Optional.empty(), false).over(33));
+        CityUnrest.City angry = new CityUnrest.City(10, by, Optional.empty(), false, -1);
         check("it rises some day, unless it is kept", CityUnrest.rises(angry, false, 0.1) && !CityUnrest.rises(angry, false, 0.9) && !CityUnrest.rises(angry, true, 0) && !CityUnrest.rises(own, false, 0));
     }
 

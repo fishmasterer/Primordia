@@ -1507,13 +1507,30 @@ public final class RoamGameTests {
             helper.assertTrue(RealmWars.atWar(server, b.id(), at.a.id()), "They are at war");
             helper.assertTrue(at.get(its).purpose().same(Goal.HOME, b.id()), "Its own lord comes home: " + at.get(its).purpose());
             int now = RivalCityData.get(server).get(b.id()).orElseThrow().roster().size();
-            helper.assertTrue(now == troops - Math.round(troops * CityUnrest.FALLS), "Some of the garrison fell: " + troops + " to " + now);
+            helper.assertTrue(now == Math.max(b.resting(), troops - Math.round(troops * CityUnrest.FALLS)), "Some of the garrison fell and its people took their place: " + troops + " to " + now);
             Unrest.forTestsDawn(server, b.id());
             helper.assertTrue(Unrest.of(server, b).orElseThrow().since() < 0, "Among its own again");
 
+            // Conquered again, it doesn't rise a second time within the month.
+            RivalActs.takenByLords(server, at.a, b);
+            for (int i = 0; i < 40; i++) {
+                Unrest.forTestsPut(server, b.id(), 5);
+                Unrest.forTestsDawn(server, b.id());
+            }
+            helper.assertTrue(Civilizations.together(server, at.a.id(), b.id()), "Once in 30 days at most");
+            // While its home has a truce with the ruler it stands alone, and goes home after.
+            RivalCity rest = b == far ? at.b : far;
+            if (RealmWars.state(server).war(own, RealmWars.side(server, at.a.id())).isEmpty()) RealmWars.forTestsWar(server, rest.id(), at.a.id());
+            RealmWars.forTestsPeace(server, rest.id(), at.a.id());
+            helper.assertTrue(Unrest.forTestsRise(server, b.id()) && Unrest.forTestsReadsBack(server), "It is ruled from another");
+            Unrest.forTestsDawn(server, b.id());
+            helper.assertTrue(!Civilizations.together(server, b.id(), rest.id()) && !RealmWars.atWar(server, rest.id(), at.a.id()) && RealmWars.atWar(server, b.id(), at.a.id()), "In a truce its home stays out of it");
+            RealmWars.forTestsForget(server, Set.of(own, RealmWars.side(server, at.a.id())));
+            Unrest.forTestsDawn(server, b.id());
+            helper.assertTrue(Civilizations.together(server, b.id(), rest.id()) && RealmWars.atWar(server, rest.id(), at.a.id()), "When that is over it goes home, and the war is theirs");
+
             // Its home is no more: it stands alone.
             RealmWars.forTestsForget(server, all);
-            RivalCity rest = b == far ? at.b : far;
             RivalActs.takenByLords(server, at.a, b);
             RivalActs.takenByLords(server, at.a, rest);
             helper.assertTrue(Unrest.forTestsRise(server, b.id()), "It is ruled from another");
@@ -1758,6 +1775,17 @@ public final class RoamGameTests {
             dev.primordia.neoforge.civ.war.CityCaptives.forTestsPut(server, held);
             RealmWars.forTestsPeace(server, at.a.id(), t.id());
             helper.assertTrue(dev.primordia.neoforge.civ.war.CityCaptives.held(server, at.a.id(), t.id()) == 0 && dev.primordia.neoforge.civ.war.Garrisons.of(server, t.id()).roster().size() == before + 12, "With the peace they are home");
+            // It throws out the lord's side: it was the town's, and is again if its leader asks, once the truce is over.
+            RivalCity lost = RivalCityData.get(server).get(at.b.id()).orElseThrow();
+            helper.assertTrue(Unrest.of(server, lost).filter(u -> u.town() && u.home().filter(t.id()::equals).isPresent()).isPresent() || Civilizations.isSeat(server, at.b.id()), "It knows whose it was: " + Unrest.of(server, lost));
+            helper.assertTrue(Unrest.forTestsRise(server, at.b.id()), "It is ruled from the lord's city");
+            helper.assertTrue(RivalActs.holder(server, at.b.id()).isEmpty() && !Civilizations.together(server, at.a.id(), at.b.id()) && !RealmWars.atWar(server, t.id(), at.a.id()), "It doesn't come back unasked, nor bring a war");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WarTalk.peace(p, lost, t).stream().anyMatch(a -> a.id().equals("city:back") && !a.enabled()) && dev.primordia.neoforge.civ.rival.WarTalk.act(p, lost, t, "city:back").isEmpty(), "Not in a truce with that side");
+            RealmWars.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, Set.of(RealmWars.side(server, at.a.id())));
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WarTalk.act(p, lost, t, "city:back").isPresent(), "The leader asks");
+            helper.assertTrue(RivalActs.holder(server, at.b.id()).filter(x -> x.id().equals(t.id())).isPresent() && RealmWars.atWar(server, t.id(), at.a.id()), "The city is the town's again, and that is war");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.WarTalk.act(p, lost, t, "city:back").isEmpty(), "Once");
         } finally {
             dev.primordia.neoforge.civ.war.CityCaptives.forTestsForget(server, all);
             dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
