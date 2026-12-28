@@ -45,6 +45,8 @@ final class Assault {
     private static final int HUNTED = 8, HUNTS = 5 * SiegeRules.SECOND;
     /** How near the hall one who runs is safe, and how long the besiegers' troops have to get away when they are called off. */
     private static final double SAFE = 5;
+    /** One who runs is seen to for at least so long. */
+    private static final int FLEES = 3 * SiegeRules.SECOND;
     private static final int GETS_AWAY = 20 * SiegeRules.SECOND;
     /** What the second bell gives every defender. */
     private static final double BELL_HEART = 25;
@@ -58,6 +60,8 @@ final class Assault {
     private final Set<UUID> known = new HashSet<>();
     /** The garrison without its militia, and both. */
     private int defended, all;
+    /** The besiegers' troops who have come so far. */
+    private int came;
     /** Defenders on their way to the hall with the ticks they have run, and those who got there: hired ones are nobody's troops. */
     private final Map<UUID, Integer> running = new LinkedHashMap<>();
     private final List<Squad> ran = new ArrayList<>();
@@ -125,16 +129,11 @@ final class Assault {
         }
         if (n.spawned && nerves == null) begin(level, s, c, n, people);
         if (nerves != null) {
+            nerves.more(true, n.stormers.came() - came); // a party that came later
+            came = n.stormers.came();
             feel(level, s, g, n);
             seek(level, g, n, attackers, now);
         }
-    }
-
-    /** How many defenders have a place as the garrison takes its lines. */
-    void places(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Night n, List<LivingEntity> attackers) {
-        n.stormers.muster(level, t, attackers);
-        int guards = c.guards(WorldClock.day(server));
-        n.places = Math.max(1, AssaultEnd.places(attackers.size() + n.stormers.waiting(level), guards + GuardRules.militia(guards))[1]);
     }
 
     private void begin(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Night n, int people) {
@@ -145,7 +144,8 @@ final class Assault {
         List<Squad> of = CityTroops.defenders(level.getServer(), c, defended);
         for (Squad x : of) defend += x.rank().strength();
         defend += Math.max(0, defended - of.size());
-        nerves = new Nerves(level.random.nextLong(), people + n.stormers.count() + n.stormers.waiting(level), attack, all, defend);
+        came = n.stormers.came();
+        nerves = new Nerves(level.random.nextLong(), people + came, attack, all, defend);
         quiet = 0;
     }
 
@@ -168,6 +168,15 @@ final class Assault {
             nerves.at(id, CityGuards.placeOf(n, e), e.getX(), e.getY(), e.getZ());
         }
         n.stormers.feel(level, nerves, known);
+        for (Stormers.Fall f : n.stormers.fallen()) {
+            known.remove(f.who());
+            nerves.fell(f.who(), f.by(), f.shot());
+            quiet = 0;
+        }
+        for (UUID id : n.stormers.gone()) {
+            known.remove(id);
+            nerves.left(id);
+        }
         for (UUID id : List.copyOf(known)) {
             if (n.stormers.has(id)) continue;
             CreatureEntity e = level.getEntity(id) instanceof CreatureEntity x ? x : null;
@@ -180,19 +189,18 @@ final class Assault {
             nerves.fell(id, by == null ? null : by.getUUID(), blow != null && blow.getDirectEntity() != by);
             quiet = 0;
         }
-        for (Stormers.Fall f : n.stormers.fallen()) {
-            known.remove(f.who());
-            nerves.fell(f.who(), f.by(), f.shot());
-            quiet = 0;
-        }
         for (Nerves.Soldier x : nerves.second()) if (x.attacks) n.stormers.breaks(x.id); else if (level.getEntity(x.id) instanceof CreatureEntity e) breaks(g, e);
         Vec3 to = refuge(g);
         for (UUID id : List.copyOf(running.keySet())) {
             int ticks = running.merge(id, SiegeRules.SECOND, Integer::sum);
             if (!(level.getEntity(id) instanceof CreatureEntity e)) continue;
-            if (ticks < AssaultEnd.RUNS && e.position().distanceTo(to) > SAFE) continue;
+            if (ticks < FLEES || ticks < AssaultEnd.RUNS && e.position().distanceTo(to) > SAFE) continue;
             arrives(level, n, e);
         }
+    }
+
+    void forTestsBreak(ServerLevel level, Sieges.Night n, Sieges.Geo g, int many) {
+        CityGuards.fighting(level, n).stream().filter(e -> !CityGuards.isMilitia(e)).limit(many).toList().forEach(e -> breaks(g, e));
     }
 
     private static Vec3 refuge(Sieges.Geo g) {
@@ -321,7 +329,7 @@ final class Assault {
         s.meter = 0;
         s.gathers = AssaultEnd.GATHERS;
         for (int i = 0; i < s.open.length; i++) s.open[i] = s.gates[i] >= 1;
-        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, s.city, s.town, dev.primordia.neoforge.civ.rival.AtlasView.FORCE, dev.primordia.neoforge.civ.rival.AtlasView.KEPT, 0);
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, s.city, s.town, dev.primordia.core.civ.rival.AtlasView.FORCE, dev.primordia.core.civ.rival.AtlasView.KEPT, 0);
         Sieges.Data.get(server).setDirty();
     }
 

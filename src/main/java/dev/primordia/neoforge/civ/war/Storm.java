@@ -301,6 +301,27 @@ public final class Storm {
         return n != null && n.fight != null && n.fight.inHall();
     }
 
+    /** The assault is called off at once. */
+    public static void forTestsOver(MinecraftServer server, UUID city) {
+        Sieges.Siege s = Sieges.on(server, city).orElseThrow();
+        Assault.over(server, (ServerLevel) level(server, s), s, RivalCityData.get(server).get(city).orElseThrow(), TownSavedData.get(server).get(s.town).orElseThrow(), dev.primordia.core.civ.war.AssaultEnd.End.CALLED_OFF);
+    }
+
+    /** So many of the city's soldiers lose heart now. */
+    public static void forTestsBreak(ServerLevel level, UUID city, int many) {
+        Sieges.nights().get(city).fight.forTestsBreak(level, Sieges.nights().get(city), Sieges.Geo.of(level.getServer(), RivalCityData.get(level.getServer()).get(city).orElseThrow()), many);
+    }
+
+    public static boolean forTestsSecondBell(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n != null && n.secondBell;
+    }
+
+    /** How long the camp still has to gather. */
+    public static int forTestsGathers(MinecraftServer server, UUID city) {
+        return Sieges.on(server, city).orElseThrow().gathers;
+    }
+
     public static boolean forTestsRetreat(ServerPlayer p, BlockPos banner) {
         return retreat(p, banner);
     }

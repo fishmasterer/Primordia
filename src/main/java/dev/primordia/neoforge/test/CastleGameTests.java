@@ -172,10 +172,10 @@ public final class CastleGameTests {
         helper.assertTrue(!ladder(p, level, o, 4, ring, Direction.SOUTH), "nor on the gatehouse");
         helper.assertTrue(ladder(p, level, o, -66, 25, Direction.WEST) && SiegeLadders.forTestsCount(server, c.id()) == 2, "The wall further back takes one too");
 
-        // Past the gap nothing holds the court, though both gates are shut.
+        // Whoever is in the court has won nothing by it.
         stand(p, o.offset(3, 1, 4));
         Sieges.forTestsStep(server, c.id(), false);
-        helper.assertTrue(Storm.forTestsWave(c.id()) == 1, "The first wave meets whoever is in the court, with the inner gate still shut");
+        helper.assertTrue(Sieges.on(server, c.id()).orElseThrow().meter() == 0, "The court is not what is fought for");
 
         var union = Union.count(server, t);
         Sieges.forTestsWin(level, c.id());

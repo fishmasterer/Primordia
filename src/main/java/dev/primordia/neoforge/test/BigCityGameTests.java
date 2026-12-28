@@ -622,30 +622,27 @@ public final class BigCityGameTests {
             SiegeGround.forTestsBar(p);
         }
 
-        // The three waves, with nobody left standing each second.
-        stand(p, o.offset(3, 1, 4));
-        for (int i = 0; i < 400 && !Sieges.forTestsDone(id); i++) {
+        // Some run for the keep, and the rest are beaten: the governor makes his stand there.
+        stand(p, front.apply(9, 2));
+        Storm.forTestsBreak(level, id, 20);
+        for (int i = 0; i < 16; i++) Sieges.forTestsStep(server, id, false);
+        for (int i = 0; i < 400 && !Storm.forTestsHall(id) && Sieges.on(server, id).isPresent(); i++) {
             SiegeGameTests.down(p, id);
             Sieges.forTestsStep(server, id, false);
-            if (i == 0) helper.assertTrue(Storm.forTestsWave(id) == 1, "The first wave meets whoever is in the square");
         }
-        helper.assertTrue(Sieges.forTestsDone(id), "The square is won: wave " + Storm.forTestsWave(id));
-        helper.assertTrue(Sieges.forTestsChief(level, id).isEmpty(), "Its governor waits in the keep");
-        for (int i = 0; i < 3; i++) Sieges.forTestsStep(server, id, false);
-        helper.assertTrue(Sieges.forTestsChief(level, id).isEmpty(), "until somebody comes there");
+        helper.assertTrue(Storm.forTestsHall(id), "The walls are won, and the hall is next: " + Storm.forTestsRan(id)[0] + " ran");
+        for (int i = 0; i < 11; i++) Sieges.forTestsStep(server, id, false);
         int[] s = w.stand();
         BlockPos keep = o.offset(s[0], s[2] + 1, s[1]);
-        stand(p, keep.offset(1, 0, 1));
-        Sieges.forTestsStep(server, id, false);
-        var chief = Sieges.forTestsChief(level, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The governor steps out in the keep"));
-        helper.assertTrue(chief.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(keep)) < 36, "by its bell: " + chief.position() + ", " + keep);
-        long guards = Sieges.forTestsDefenders(level, id).stream().filter(e -> e != chief && e.distanceTo(chief) < 12).count();
-        helper.assertTrue(guards >= 5, "with five honour guards: " + guards);
+        var chief = Sieges.forTestsChief(level, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The governor stands in the keep"));
+        helper.assertTrue(chief.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(keep)) < 36, "by its hall: " + chief.position() + ", " + keep);
+        long guards = Sieges.forTestsDefenders(level, id).stream().filter(e -> e.distanceTo(chief) < 20).count();
+        helper.assertTrue(guards >= 5 && p.distanceTo(chief) < 30, "with those who ran, and the besiegers face them: " + guards + ", " + p.position());
         SiegeGameTests.down(p, id);
         chief.invulnerableTime = 0;
         chief.hurt(level.damageSources().playerAttack(p), 100_000);
-        for (int i = 0; i < 8 && RivalCities.holder(server, id).isEmpty(); i++) Sieges.forTestsStep(server, id, false);
-        helper.assertTrue(RivalCities.holder(server, id).equals(Optional.of(t.id())), "The bell rope is held: the city is taken");
+        for (int i = 0; i < 3 && RivalCities.holder(server, id).isEmpty(); i++) Sieges.forTestsStep(server, id, false);
+        helper.assertTrue(RivalCities.holder(server, id).equals(Optional.of(t.id())), "He yields: the city is taken");
         helper.assertTrue(!shut.test(w.ring) && !shut.test(w.innerRing()) && !level.getBlockState(gap.offset(gate.dx, 3, gate.dz)).isAir(), "Its gates are open again, and its wall is whole");
     }
 

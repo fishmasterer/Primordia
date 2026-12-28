@@ -106,7 +106,7 @@ public final class Sieges {
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3_600_000f).sound(SoundType.CHAIN)
                     .noLootTable().pushReaction(PushReaction.BLOCK)));
 
-    static final String GUARD = "guard", MILITIA = "militia", HONOUR = "honour";
+    public static final String GUARD = "guard", MILITIA = "militia", HONOUR = "honour";
     static final int SECOND = SiegeRules.SECOND;
     /** Attackers count from this far outside the city's footprint. */
     static final int AREA = 24;
@@ -435,10 +435,10 @@ public final class Sieges {
         final long[] ramUntil = new long[4];
         /** Ticks a ram has been at each gate without a break (memory-only). */
         final int[] ramFor = new int[4];
-        /** The assault, in a siege on a city no other town holds (memory-only: the world closing calls it off), and how many defenders have a place in the world as it begins. */
+        /** The assault, in a siege on a city no other town holds (memory-only: the world closing calls it off), and how many besiegers there are as the garrison takes its lines. */
         @javax.annotation.Nullable
         Assault fight;
-        int places = AssaultEnd.PLACES;
+        int besiegers;
         long catapultUntil;
         /** The city's war wagon (memory-only: the world closing takes it back in), when it may strike again, and whether it has been out tonight. */
         UUID sortie;
@@ -1139,7 +1139,10 @@ public final class Sieges {
             n.gatesShut = true;
         }
         if (!n.spawned && loaded && !attackers.isEmpty()) {
-            if (storm) n.fight.places(server, level, s, c, t, n, attackers);
+            if (storm) {
+                n.stormers.muster(level, t, attackers);
+                n.besiegers = attackers.size() + n.stormers.waiting(level);
+            }
             CityGuards.garrison(server, level, s, c, g, n);
             n.spawned = true;
         }
@@ -2034,6 +2037,16 @@ public final class Sieges {
     /** The besiegers' own troops who are in the city. */
     public static List<CreatureEntity> forTestsStormers(UUID city) {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
+    }
+
+    /** Those of them who fight, and don't run. */
+    public static List<CreatureEntity> forTestsSteady(UUID city) {
+        return nights.get().containsKey(city) ? nights.get().get(city).stormers.fighting() : List.of();
+    }
+
+    /** Sends a defender after whoever is at a place. */
+    public static void forTestsHunt(CreatureEntity guard, BlockPos at) {
+        CityGuards.hunts(guard, at);
     }
 
     /** Whether the besiegers' troops have been sent in. */

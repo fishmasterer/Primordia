@@ -90,8 +90,10 @@ final class Stormers {
     private int began, most;
     /** The parties that came, and how many of each of their stacks have run from this assault. */
     private final Map<UUID, Party> parties = new LinkedHashMap<>();
+    private int came;
     private final Map<UUID, Integer> away = new LinkedHashMap<>();
     private final List<Fall> falls = new ArrayList<>();
+    private final List<UUID> gone = new ArrayList<>();
 
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     /** Those who fell, until everybody is put away. */
@@ -114,7 +116,11 @@ final class Stormers {
     }
 
     boolean has(Entity e) {
-        return bodies.containsKey(e.getUUID());
+        return has(e.getUUID());
+    }
+
+    boolean has(UUID id) {
+        return bodies.containsKey(id);
     }
 
     /** Whether they have been sent in (tests). */
@@ -131,9 +137,21 @@ final class Stormers {
         return (int) bodies.values().stream().filter(b -> b.runs < 0).count();
     }
 
+    /** Those of them who don't run (tests). */
+    List<CreatureEntity> fighting() {
+        return bodies.values().stream().filter(b -> b.runs < 0).map(Body::creature).toList();
+    }
+
     /** How many have run and are back with their party's record. */
     int ran() {
         return away.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /** Who has got away since this was last asked. */
+    List<UUID> gone() {
+        List<UUID> out = List.copyOf(gone);
+        gone.clear();
+        return out;
     }
 
     /** Who fell since this was last asked. */
@@ -149,10 +167,17 @@ final class Stormers {
 
     /** The parties of the town's players who are here now are in it, and stay in it when their leader falls or goes. */
     void muster(ServerLevel level, Town t, List<LivingEntity> attackers) {
-        for (LivingEntity a : attackers) if (a instanceof ServerPlayer p) Armies.with(p).filter(x -> x.town().equals(t.id())).ifPresent(x -> parties.put(x.id(), x));
+        for (LivingEntity a : attackers) if (a instanceof ServerPlayer p) Armies.with(p).filter(x -> x.town().equals(t.id())).ifPresent(x -> {
+            if (parties.put(x.id(), x) == null) came += Armies.number(level.getServer(), x);
+        });
         parties.replaceAll((id, p) -> Armies.get(level.getServer(), id).orElse(p));
         parties.keySet().removeIf(id -> Armies.get(level.getServer(), id).isEmpty());
         began = Math.max(began, count() + waiting(level));
+    }
+
+    /** How many troops all the parties had as they came. */
+    int came() {
+        return came;
     }
 
     /** How many of a stack can still step out. */
@@ -366,6 +391,7 @@ final class Stormers {
             return;
         }
         bodies.remove(b.creature.getUUID());
+        gone.add(b.creature.getUUID());
         away.merge(b.stack.id(), 1, Integer::sum);
         Armies.forget(b.creature);
         b.creature.discard();
