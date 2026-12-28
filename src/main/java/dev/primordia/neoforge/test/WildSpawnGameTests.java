@@ -562,10 +562,10 @@ public final class WildSpawnGameTests {
         double[] nearest = {Double.MAX_VALUE};
         helper.onEachTick(() -> nearest[0] = Math.min(nearest[0], dev.primordia.neoforge.social.CuriousGoal.gap(curious, p)));
         helper.succeedWhen(() -> {
-            helper.assertTrue(nearest[0] < 4, "It should come over, got as near as " + nearest[0] + " blocks" + running(curious)
-                    + ", blocker '" + goal(curious, dev.primordia.neoforge.social.CuriousGoal.class).blocker(p) + "'");
+            String doing = ", nearest " + nearest[0] + " blocks" + running(curious) + ", blocker '" + goal(curious, dev.primordia.neoforge.social.CuriousGoal.class).blocker(p) + "'";
+            helper.assertTrue(nearest[0] < 4, "It should come over" + doing);
             int now = dev.primordia.neoforge.faction.Relations.standing(p, dev.primordia.neoforge.social.Social.species(curious));
-            helper.assertTrue(now == before + dev.primordia.core.social.Approach.SNIFF_STANDING, "Sniffed: standing " + before + " to " + now);
+            helper.assertTrue(now == before + dev.primordia.core.social.Approach.SNIFF_STANDING, "Sniffed: standing " + before + " to " + now + doing);
         });
     }
 
