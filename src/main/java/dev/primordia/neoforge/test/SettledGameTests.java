@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.wild.FarHerds;
 import dev.primordia.core.wild.spawn.Niche;
 import dev.primordia.core.wild.spawn.SpawnerRules;
 import dev.primordia.neoforge.Primordia;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.wild.FarHerdSender;
 import dev.primordia.neoforge.wild.HerdNestBlockEntity;
 import dev.primordia.neoforge.wild.HerdNests;
 import dev.primordia.neoforge.wild.Settled;
@@ -82,6 +84,22 @@ public final class SettledGameTests {
             helper.assertFalse(Settled.refusesHerds(level, at.getX() + c.reach() + 40, at.getZ()), "The land beyond keeps its herds");
         });
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "A city that is gone keeps nothing out");
+        helper.succeed();
+    }
+
+    /** The herds seen far off keep to open country: none has a member on a roof. */
+    @GameTest(template = "floor", batch = "settled_far")
+    public static void noFarHerdStandsOnACity(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(NEST);
+        var inside = new FarHerds.Spot(at.getX() + 10, at.getZ(), 0, 9, 7);
+        helper.assertTrue(FarHerdSender.shows(level, inside), "Open country shows its herds");
+        inCity(helper, () -> {
+            RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();
+            helper.assertFalse(FarHerdSender.shows(level, inside), "None among the houses");
+            helper.assertFalse(FarHerdSender.shows(level, new FarHerds.Spot(at.getX() + c.reach() + 30, at.getZ(), 0, 9, 7)), "None that would stray in");
+            helper.assertTrue(FarHerdSender.shows(level, new FarHerds.Spot(at.getX() + c.reach() + 60, at.getZ(), 0, 9, 7)), "The land beyond shows its own");
+        });
         helper.succeed();
     }
 
