@@ -28,8 +28,8 @@ its people calms them. Beating the ruler's lords near by takes away what keeps i
 
 World data `primordia_city_unrest`: the loyalty of each city that is ruled from another, by which side, and from whom and when it was conquered, and for 30 days which cities rose. An older world begins with every city at 60.
 
-**How it goes** (30 days on the full map, `docs/realm-bench.md`, with 35 in place of 45): three cities were conquered, two of them in the last days, and none rose, so a rising is seen in the tests only. Cities ruled from another stood at 53 on
-average, and nowhere but in a conquered one were people restless. So the map doesn't fall apart by itself. Such a city is on the edge, and what lords and players do near it decides.
+**How it goes** (30 days on five full maps, `docs/realm-bench.md`): 33 cities were conquered, 12 spared, 19 plundered and 2 wrecked. 3, 3 and 1 of them rose, most after three weeks. Cities ruled from another without a
+conquest stay calm, so the map doesn't fall apart by itself. A conquered one is on the edge, and what lords and players do near it decides.
 
 **From Bannerlord:** loyalty that drifts, what a foreign ruler, hunger and low security take from it, one day in four, at war with the old ruler at once, and lords near by who keep a city down.
 **Ours:** it drifts to the people's mood, resentment ends after a month, and a city goes home if it can.
