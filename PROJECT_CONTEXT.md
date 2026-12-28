@@ -204,6 +204,7 @@ recap card at each stage change.
   fight stays within 6 blocks of the ring (`neoforge/entity/LairRing`): past that the apex turns back, targets nobody, and
   takes no harm from a player's side. The ring is saved on the apex when it is put down (`PrimordiaRing`), so an apex
   already out in an older save has none. Giants and alphas never have one. A stomp's ring stops at anything two blocks high.
+  Round the ring stands the apex's home (`docs/apex-homes.md`), and an apex at home stays inside it. A ring's bones stay the top of their columns, or the lair isn't found again.
 - Planet arenas (`neoforge/progress/PlanetArenas`, laid over the plain floor by `PlanetLife.build`): a new Waymark on Selke
   stands in a tide pool (3 deep in the middle, wading water with four sandbars, dry shore from 9 out), and one on Loft has
   four stone arches and, where the island ends near the ring, a catch ledge 3 below it. One already found keeps its floor.

@@ -84,6 +84,8 @@ public final class StageGoals {
     public static final int HUNT_DNA = 100, HUNT_SAMPLES = 1;
     /** The lair is built and its apex appears when you come this close. */
     public static final int LAIR_WAKE_RANGE = 48;
+    /** From this far it comes where the land about it is loaded already, so that it is there to be seen before one is near. */
+    public static final int LAIR_SEEN_RANGE = 96;
     /** The ring of an Overworld lair built before lairs were arenas ({@code ArenaRules}). Those stay as they are. */
     public static final int OLD_LAIR_RADIUS = 7;
 

@@ -75,7 +75,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         // A stalking creature (stealth) is hidden like any invisible mob; spectators still see it.
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
         if (viewer != null && entity.isInvisibleTo(viewer) || CampView.without(entity)) return;
-        packedLight = PoolMeetings.light(entity, packedLight);
+        packedLight = dev.primordia.neoforge.client.ground.LairPresence.light(entity, PoolMeetings.light(entity, packedLight));
         // Its name's plate is tested against nothing, so a body drawn after it would be over it: if bodies wait, the name waits behind them.
         int nameLight = packedLight;
         BodyQueue.after(poseStack, buffers, stack -> super.render(entity, entityYaw, partialTick, stack, buffers, nameLight));
