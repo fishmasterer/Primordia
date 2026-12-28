@@ -94,6 +94,8 @@ public final class BigCityBuilder {
     /** The old town comes tidied, as a square city is, and stays the same as one. */
     private static void tidy(CityBuilder.Plan p, CityKit k) {
         PlanTidy.tidy(p, k, (x, z) -> Math.max(Math.abs(x), Math.abs(z)) > CityShape.OLD_TOWN);
+        // The old town was put right as it was drawn, before its neighbours stood round it.
+        PlanTidy.windows(p, (x, z) -> Math.max(Math.abs(x), Math.abs(z)) <= CityShape.OLD_TOWN);
     }
 
     /**
