@@ -129,21 +129,35 @@ public final class ShipClient {
         else if (Minecraft.getInstance().screen instanceof StudyScreen open) open.refresh(msg.tag());
     }
 
+    /** The Ship Display's full view. */
+    public static void status(dev.primordia.neoforge.voyage.VoyagePayloads.ShipStatus msg) {
+        Minecraft.getInstance().setScreen(new ShipStatusScreen(msg.tag()));
+    }
+
     /** The Greenhouse's beds: a screen opens, or an open one hears what grows. */
     public static void grow(dev.primordia.neoforge.voyage.VoyagePayloads.Grow msg) {
         if (msg.tag().getBoolean("Open")) Minecraft.getInstance().setScreen(new GrowScreen(msg.tag()));
         else if (Minecraft.getInstance().screen instanceof GrowScreen open) open.refresh(msg.tag());
     }
 
-    /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
+    /** The pilot used a pad with their ship parked on it, or something there changed: the dock opens, or the Shipyard on what it is to work on. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         var open = Minecraft.getInstance().screen;
         if (open instanceof ShipCrewScreen crew) {
             crew.refresh(msg);
             return;
         }
+        if (open instanceof DockScreen dock && dock.at(msg.pos())) {
+            dock.refresh(msg);
+            return;
+        }
+        // The pad shows the ships first. A plan to work on, and a first ship, go straight to the Shipyard.
+        if (!(open instanceof ShipEditorScreen) && !msg.yard().getBoolean("Straight") && !msg.yard().getBoolean("None")) {
+            Minecraft.getInstance().setScreen(new DockScreen(msg));
+            return;
+        }
         ShipEditorScreen next = new ShipEditorScreen(msg);
-        if (open instanceof ShipEditorScreen old) next.like(old); // the hangar changed: the same list, brought up to date
+        if (open instanceof ShipEditorScreen old) next.like(old); // brought up to date
         Minecraft.getInstance().setScreen(next);
     }
 
@@ -161,11 +175,11 @@ public final class ShipClient {
     /** How far the dry dock has got: the pad opened its screen, or an open one is brought up to date. */
     public static void dock(dev.primordia.neoforge.voyage.VoyagePayloads.Dock msg) {
         var mc = Minecraft.getInstance();
-        boolean there = mc.screen instanceof DryDockScreen s && s.about(msg);
+        boolean there = mc.screen instanceof DockScreen s && s.about(msg);
         if (msg.steps() == 0) {
             if (there) mc.setScreen(null);
-        } else if (there) ((DryDockScreen) mc.screen).show(msg);
-        else if (msg.open()) mc.setScreen(new DryDockScreen(msg));
+        } else if (there) ((DockScreen) mc.screen).show(msg);
+        else if (msg.open()) mc.setScreen(new DockScreen(msg));
     }
 
     /** The local player's species colour, which tints their ship's trim. */
@@ -219,6 +233,11 @@ public final class ShipClient {
         public ShipRenderer(EntityRendererProvider.Context ctx) {
             super(ctx);
             shadowRadius = 1.0f;
+        }
+
+        @Override
+        public boolean shouldRender(ShipEntity s, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+            return !YardView.hides(s) && super.shouldRender(s, frustum, x, y, z);
         }
 
         @Override

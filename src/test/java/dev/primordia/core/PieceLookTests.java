@@ -54,7 +54,7 @@ public final class PieceLookTests {
 
         var health = java.util.stream.IntStream.range(0, 9).mapToObj(i -> new ShipBoards.Health("n" + i, 90 - i * 10)).toList();
         var stops = java.util.stream.IntStream.range(0, 5).mapToObj(i -> new ShipBoards.Stop("w" + i, i)).toList();
-        ShipBoards b = new ShipBoards("Hush", false, java.util.List.of(), dev.primordia.core.voyage.ship.LarderShelf.EMPTY, stops, 3, 1, 5, java.util.List.of("a", "b", "c"), health, java.util.List.of(0, 2, 0, 0, 1), java.util.List.of());
+        ShipBoards b = new ShipBoards("Hush", false, java.util.List.of(), dev.primordia.core.voyage.ship.LarderShelf.EMPTY, stops, 3, 1, 5, java.util.List.of("a", "b", "c"), health, java.util.List.of(0, 2, 0, 0, 1), java.util.List.of(), false, "");
         check("the worst hurt come first, as many as fit", b.crew().size() == ShipBoards.CREW && b.crew().get(0).share() == 10);
         check("the last worlds are kept, the newest last", b.journey().size() == ShipBoards.STOPS && b.journey().getLast().world().equals("w4"));
         check("the first system without power is named", b.out().equals(Optional.of(dev.primordia.core.voyage.ship.PowerSystem.SHIELD)) && ShipBoards.EMPTY.out().isEmpty());

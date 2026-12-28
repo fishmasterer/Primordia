@@ -1407,16 +1407,15 @@ public final class DevShots {
             case 337 -> mc.setScreen(new FlightShot());
             case 360 -> shot(mc, "ship-power-hud");
             case 365 -> {
-                mc.setScreen(new ShipEditorScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+                mc.setScreen(new DockScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                         net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of("outpost", "ring2", "corsair", "rank3", "rank4", "rank7"), 3,
                         new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), devYard())));
-                if (mc.screen instanceof ShipEditorScreen s) { s.devShow(dart, "SHIPS", null, 0, 0, 0); s.devOpen(1, ""); }
             }
             case 385 -> shot(mc, "shipyard-10-hangar");
-            case 387 -> mc.setScreen(new ShipCrewScreen(null, new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
+            case 387 -> mc.setScreen(new ShipCrewScreen(null, m -> {}, new dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor(
                     net.minecraft.core.BlockPos.ZERO, dart.encode(), java.util.List.of(), 3, new dev.primordia.neoforge.voyage.VoyagePayloads.Aboard(0, 0, 0), devYard())));
             case 400 -> shot(mc, "shipyard-11-crew");
-            case 402 -> mc.setScreen(new DryDockScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Dock(net.minecraft.core.BlockPos.ZERO, java.util.UUID.randomUUID(),
+            case 402 -> mc.setScreen(new DockScreen(new dev.primordia.neoforge.voyage.VoyagePayloads.Dock(net.minecraft.core.BlockPos.ZERO, java.util.UUID.randomUUID(),
                     GUNSHIP.encode(), 14, 31, java.util.Map.of("minecraft:iron_ingot", 12, "minecraft:copper_ingot", 4), true)));
             case 415 -> shot(mc, "shipyard-12-dry-dock");
             case 417 -> mc.setScreen(new BuildShot());
