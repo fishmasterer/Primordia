@@ -70,6 +70,37 @@ public final class BossPhases {
 
     public static boolean chains(Plan plan, int phase) { return (plan == Plan.APEX || plan == Plan.CITY_CHAMPION) && phase >= 2; }
 
+    /**
+     * How an apex fights beyond its strength. No wind-up is ever shorter for it.
+     *
+     * @param chain      how many moves it makes in a row at most
+     * @param chainsFrom the phase it starts to
+     * @param signsFrom  the phase it has its {@link Signature} from
+     * @param rest       its rests, times the usual
+     * @param holds      ticks it may hold a heavy swing back for, which catches whoever steps aside too early; 0 for never
+     */
+    public record Temper(int chain, int chainsFrom, int signsFrom, double rest, int holds) {
+        /** Every apex outside the arenas. */
+        public static final Temper USUAL = new Temper(2, 2, 3, 1, 0);
+    }
+
+    /** One in so many of the swings it can hold back is held. */
+    public static final int HOLDS_ONE_IN = 3;
+
+    /** Whether a swing can be held back: a plain one of its body's parts, which anyone can brace against. */
+    public static boolean holds(Kind k) { return k.weight != Weight.LIGHT && MoveRules.MELEE_PART_MOVES.contains(k) && !red(k); }
+
+    /** Whether it goes straight on after {@code made} moves in a row. */
+    public static boolean chains(Plan plan, int phase, Temper t, int made) {
+        return plan == Plan.APEX ? phase >= t.chainsFrom && made < t.chain : made < 2 && chains(plan, phase);
+    }
+
+    /** As {@link #rest(Plan, int, int, boolean)}, for this temper. A rest that was an opening stays one. */
+    public static int rest(Plan plan, int phase, Temper t, int rest, boolean chain) {
+        int usual = rest(plan, phase, rest, chain);
+        return plan != Plan.APEX ? usual : Math.max(Math.min(usual, SHORTEST_OPENING_TICKS), (int) Math.round(usual * t.rest));
+    }
+
     /** Whether {@code second} may follow {@code first} in a chain: another move, and no second red one. */
     public static boolean follows(Kind first, Kind second) { return first != second && !(red(first) && red(second)); }
 

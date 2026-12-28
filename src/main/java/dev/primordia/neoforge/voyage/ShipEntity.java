@@ -620,11 +620,16 @@ public class ShipEntity extends LivingEntity implements Decked {
         b.define(DATA_LANDED, false);
     }
 
+    /** The design as this client was last told it. */
+    @Nullable private String shownAs;
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_OWNER.equals(key) && level().isClientSide) owner = entityData.get(DATA_OWNER).orElse(null);
-        if (DATA_DESIGN.equals(key) && level().isClientSide) {
+        // Told again with nothing new, as through an open door with any other change, it stays as it is, its ramp where it lies.
+        if (DATA_DESIGN.equals(key) && level().isClientSide && !entityData.get(DATA_DESIGN).equals(shownAs)) {
+            shownAs = entityData.get(DATA_DESIGN);
             ShipLayout.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
                 show(d);
                 applyHull(false);
@@ -1572,6 +1577,17 @@ public class ShipEntity extends LivingEntity implements Decked {
         }
         rampWas = ramp;
         ramp = net.minecraft.util.Mth.approach(ramp, landed ? 0 : 1, tickCount <= 1 ? 1 : GEAR_SPEED);
+    }
+
+    /**
+     * A tick of a ship that is only looked at and never ticked itself, as the one seen through its own open door is
+     * ({@code client.DoorView}): its ramp lies on the ground there, and its lamps and vanes go on as on the ship itself.
+     */
+    public void seen() {
+        if (!level().hasChunkAt(blockPosition())) return; // its ground has not come yet
+        moveRamp();
+        moveGear();
+        animate();
     }
 
     /** Whether it neither moves nor turns: only then is a door a place that stays where it is. */

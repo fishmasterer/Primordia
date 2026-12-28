@@ -42,7 +42,12 @@ public final class YardSearch {
     public record Found(double[] middle, double[] dir, int view, double shown) {}
 
     /** The rows of a line-up: how far to the viewer each is. */
-    private static final double[] ROWS = {2.6, 0, -2.6};
+    private static final double[] ROWS = {2.6, 0, -2.6, -4.2};
+    /** The ground between the rows and before the line, where a thing would stand in the way, and the ground behind it, which is best open: how much each counts. */
+    private static final double[] BEFORE = {-3.4, -1.9, -1.2, 0.8, 1.5, 3.3, 4, 4.8, 5.6}, BEHIND = {-6, -8.5, -11, -14};
+    private static final double CLEAR_BEFORE = 0.5, CLEAR_BEHIND = 0.35;
+    /** A single thing among them or before them, such as a bell, spoils a line-up nearly as much as several: so many spots with something on them do half of it. */
+    private static final double ONE_THING = 3;
     /** How uneven the floor may be, how much higher or lower than wanted, and the most places that are looked at from every view. */
     private static final double STEP = 0.55, OFF = 3;
     private static final int LOOKED = 28;
@@ -108,7 +113,20 @@ public final class YardSearch {
             n[third]++;
             if (Math.abs(at[1] - middle[1]) <= STEP && ground.stands(at)) good[third]++;
         }
-        return new Level(middle, dir, line, part(good, n) + WORST * worst(good, n) - cost);
+        double things = (1 - part(good, n)) * line.size() + taken(middle, dir, half, BEFORE, ground) * BEFORE.length * half * 4;
+        return new Level(middle, dir, line, part(good, n) + WORST * worst(good, n) - cost
+                - CLEAR_BEFORE * things / (things + ONE_THING) - CLEAR_BEHIND * taken(middle, dir, half, BEHIND, ground));
+    }
+
+    /** How much of the ground beside a line-up has something on it or isn't level with it, give or take a step, 0 to 1. */
+    private static double taken(double[] middle, double[] dir, double half, double[] rows, Ground ground) {
+        int across = Math.max(6, (int) Math.ceil(half * 4)), bad = 0;
+        for (double row : rows) for (int i = 0; i <= across; i++) {
+            double[] at = CampShots.spot(middle, dir, row, half * (2.0 * i / across - 1));
+            at[1] = ground.floor(at);
+            if (Math.abs(at[1] - middle[1]) > 1.1 || !ground.stands(at)) bad++;
+        }
+        return (double) bad / (rows.length * (across + 1));
     }
 
     /** How much of a line-up is in the picture with nothing before it: all of it, and its worst third. */

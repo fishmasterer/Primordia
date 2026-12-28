@@ -28,7 +28,6 @@ import dev.primordia.neoforge.network.PartyPayload.Up;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -414,7 +413,7 @@ public final class PartyScreen extends TroopYardScreen {
                 Vec3 was = before.containsKey(key) && going != null ? going.from().lerp(before.get(key), going.gone()) : before.containsKey(key) ? before.get(key) : last > 0 ? before.get(twin(id) + "#" + i % last) : null;
                 if (was != null && (before.containsKey(key) ? before.get(key) : was).distanceToSqr(at) > 0.01) walks.put(key, CampView.Walk.now(was, at));
                 stood.put(key, at);
-                stand(cast, now, id, c, at, shot.eye(), scale);
+                stand(cast, now, id, c, at, alone ? shot.eye() : YardRanks.facing(new double[]{at.x, at.y, at.z}, yard.dir(), side == right), scale);
                 CampView.Walk walk = walks.get(key);
                 if (walk != null && walk.gone() < 1) cast.set(cast.size() - 1, cast.getLast().going(walk));
             }
@@ -424,8 +423,7 @@ public final class PartyScreen extends TroopYardScreen {
         cast.addAll(over);
         Set<Integer> out = new HashSet<>();
         bodies().values().forEach(c -> out.add(c.getId()));
-        // The town's own watch would stand among them a second time.
-        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity c && c.squadMarks() != 0) out.add(e.getId());
+        out.addAll(others());
         cast(cast, now, out, shot.eye());
         CampView.ghost(List.of());
         if (much() != said) rebuildWidgets(); // Shift or Control was pressed, or let go

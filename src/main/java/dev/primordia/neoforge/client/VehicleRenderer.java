@@ -30,7 +30,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
     /** One on a pad whose Workshop shows something else in its place isn't drawn. */
     @Override
     public boolean shouldRender(VehicleEntity v, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
-        return !YardView.hides(v) && super.shouldRender(v, frustum, x, y, z);
+        return !YardView.hides(v) && !CampView.without(v) && super.shouldRender(v, frustum, x, y, z);
     }
 
     @Override

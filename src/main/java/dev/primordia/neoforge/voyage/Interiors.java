@@ -1712,7 +1712,8 @@ public final class Interiors {
 
     /**
      * The door in the wall. While its ship's doorway stands open ({@link Doorways}) it is no wall to the players who see
-     * through it, and is not drawn for them: nothing of that is a state of the block, so nothing of it is saved.
+     * through it, and only its lintel is drawn for them ({@code client.DoorLintel}): nothing of that is a state of the block, so
+     * nothing of it is saved.
      */
     public static class DoorBlock extends PieceBlock {
         DoorBlock(Properties props) {
@@ -1723,11 +1724,6 @@ public final class Interiors {
         protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos pos, CollisionContext c) {
             return c instanceof net.minecraft.world.phys.shapes.EntityCollisionContext e && e.getEntity() instanceof Player p && Doorways.passable(p, pos)
                     ? net.minecraft.world.phys.shapes.Shapes.empty() : super.getCollisionShape(s, l, pos, c);
-        }
-
-        @Override
-        protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState s) {
-            return Doorways.clientOpen || Thread.currentThread() == Doorways.meshing ? net.minecraft.world.level.block.RenderShape.INVISIBLE : net.minecraft.world.level.block.RenderShape.MODEL;
         }
     }
 

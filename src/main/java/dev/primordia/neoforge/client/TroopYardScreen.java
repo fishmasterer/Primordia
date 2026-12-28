@@ -73,6 +73,8 @@ abstract class TroopYardScreen extends PlaceScreen {
             top = Math.max(top, s.feet().y + s.tall());
         }
         Vec3 at = sum.scale(1.0 / all.size());
-        tag(new Vec3(at.x, top + 0.3, at.z), line, WHITE, under, colour, chosen().equals(id), id);
+        // Over the heads of its last row, not on them: seen from above, that one is higher up in the picture.
+        double middle = 1 / CampView.perBlock(at), last = all.stream().mapToDouble(s -> 1 / CampView.perBlock(s.feet())).max().orElse(middle), deep = last - middle;
+        tag(new Vec3(at.x, top + 0.3 + (deep > 0 && deep < 9 ? 0.6 * deep : 0), at.z), line, WHITE, under, colour, chosen().equals(id), id);
     }
 }

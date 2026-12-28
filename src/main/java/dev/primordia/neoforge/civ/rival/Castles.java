@@ -318,7 +318,7 @@ public final class Castles {
     }
 
     private static CreatureEntity watcher(ServerLevel level, List<UUID> list, int i) {
-        for (UUID id : list) if (level.getEntity(id) instanceof CreatureEntity e && e.getPersistentData().getInt(RivalCityWorld.TAG_INDEX) == i) return e;
+        for (UUID id : list) if (level.getEntity(id) instanceof CreatureEntity e && WATCH.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) && e.getPersistentData().getInt(RivalCityWorld.TAG_INDEX) == i) return e;
         return null;
     }
 }
