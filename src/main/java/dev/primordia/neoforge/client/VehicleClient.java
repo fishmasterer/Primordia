@@ -20,6 +20,7 @@ public final class VehicleClient {
         e.registerEntityRenderer(Vehicles.WRECK.get(), WreckRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.civ.war.CityEngines.ENGINE.get(), SiegeEngineRenderer::new);
         e.registerEntityRenderer(dev.primordia.neoforge.civ.war.Harbours.CHAIN.get(), HarbourChainRenderer::new);
+        e.registerEntityRenderer(dev.primordia.neoforge.civ.war.CityEngines.LADDER.get(), SiegeLadderRenderer::new);
     }
 
     /** The pilot of a vehicle of the air: the jump key climbs, the sprint key sinks. */

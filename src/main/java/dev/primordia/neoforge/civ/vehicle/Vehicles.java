@@ -950,7 +950,7 @@ public final class Vehicles {
     public static final int STONE_FLIGHT_TICKS = 16;
 
     /** Throws a stone from {@code from} to {@code to}; it lands with a puff and a thud. */
-    static void launchStone(ServerLevel level, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
+    public static void launchStone(ServerLevel level, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
         var stone = missile(level, from, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), new net.minecraft.world.phys.Vec3(0.4, 0.4, 0.4), null);
         if (stone != null) flights.get().add(new Flight(stone, from, to, STONE_FLIGHT_TICKS, new int[]{0}));
     }
@@ -962,7 +962,7 @@ public final class Vehicles {
         var stone = EntityType.BLOCK_DISPLAY.create(level);
         if (stone == null) return null;
         var turn = new org.joml.Quaternionf();
-        if (way != null && way.lengthSqr() > 1e-6) turn.rotationTo(0, 0, 1, (float) way.x, (float) way.y, (float) way.z);
+        if (way != null && way.lengthSqr() > 1e-6) turn.rotationYXZ((float) Math.atan2(way.x, way.z), (float) -Math.atan2(way.y, Math.hypot(way.x, way.z)), 0); // its width stays level
         var mid = turn.transform(new org.joml.Vector3f((float) scale.x / -2, (float) scale.y / -2, (float) scale.z / -2));
         net.minecraft.nbt.CompoundTag tag = stone.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         tag.put("block_state", net.minecraft.nbt.NbtUtils.writeBlockState(block));
