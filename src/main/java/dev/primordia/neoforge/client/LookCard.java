@@ -224,7 +224,7 @@ public final class LookCard {
             is = whose(c, mc, known);
             boolean wild = !c.isTame() && !rival && c.belonging() == dev.primordia.core.tribe.Belonging.NONE && (known == null || known.tribe().isEmpty());
             if (wild && !c.rank().title.isEmpty()) is = Component.literal(c.rank().title);
-            else if (wild && how != null && !c.isChampion() && known.odds().isEmpty()) is = Component.translatable("primordia.look.wild_as", how.getString().toLowerCase(Locale.ROOT));
+            else if (wild && c.ringSide() == dev.primordia.core.contest.RingSide.NONE && how != null && !c.isChampion() && known.odds().isEmpty()) is = Component.translatable("primordia.look.wild_as", how.getString().toLowerCase(Locale.ROOT));
         }
         if (party != null) is = is == null ? party[1] : Component.empty().append(is).append(" · ").append(party[1]);
         if (is != null) w.first.add(Bit.of(is, SOFT));
@@ -300,7 +300,9 @@ public final class LookCard {
                                    @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
         Component line;
         // A tribe's kin and a rival tribe's members belong to their tribe, not to "someone" or the wild (playtest 0.25.8).
-        if (known != null && known.rival().startsWith("city_")) {
+        if (c.ringSide() != dev.primordia.core.contest.RingSide.NONE) { // in a colosseum only their side matters
+            line = Component.translatable("primordia.look.ring." + c.ringSide().key()).withStyle(st -> st.withColor(c.ringSide().rgb));
+        } else if (known != null && known.rival().startsWith("city_")) {
             // A rival city's folk: "Fenreach · Market keeper · friendly" (playtest 19 Dec: they read "Wild").
             line = Component.translatable("primordia.look." + known.rival(), known.owner(),
                     Component.translatable("primordia.look.city_role." + (known.role().isEmpty() ? "citizen" : known.role())));

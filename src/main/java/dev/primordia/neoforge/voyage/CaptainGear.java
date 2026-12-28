@@ -379,9 +379,9 @@ public final class CaptainGear {
 
     // ---- what it does ------------------------------------------------------------------------------------------
 
-    /** Whether gear that moves its wearer about works here: never in a ship's rooms, a seat or water. */
+    /** Whether gear that moves its wearer about works here: never in a ship's rooms, a colosseum, a seat or water. */
     public static boolean moves(Player p) {
-        return !Interiors.is(p.level()) && !p.isPassenger() && !p.isInWater() && !p.isSpectator() && !p.getAbilities().flying && !Stages.isSpawnling(p);
+        return !Interiors.is(p.level()) && !dev.primordia.neoforge.arena.ArenaLevel.colosseum(p.level()) && !p.isPassenger() && !p.isInWater() && !p.isSpectator() && !p.getAbilities().flying && !Stages.isSpawnling(p);
     }
 
     private static void damaged(LivingDamageEvent.Pre e) {

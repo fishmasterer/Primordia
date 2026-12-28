@@ -3,6 +3,7 @@ package dev.primordia.neoforge.form;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.WingRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.arena.ArenaLevel;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -77,7 +78,7 @@ public final class Wings {
     public static boolean free(Player p) {
         return !p.onGround() && !p.isShiftKeyDown() && !p.getAbilities().flying && !p.isInWater() && !p.isInLava() && !p.onClimbable()
                 && !p.isPassenger() && !p.isFallFlying() && !p.isSpectator() && !p.isSleeping() && p.isAlive() && !Forms.downedHere(p)
-                && Forms.has(p, Abilities.GLIDE);
+                && Forms.has(p, Abilities.GLIDE) && !ArenaLevel.colosseum(p.level()); // where nobody may get out of the others' reach
     }
 
     /** Whether a player's wings are out, on either side. */
@@ -106,7 +107,7 @@ public final class Wings {
             fold(p, s);
             return;
         }
-        if (what != OPEN && what != FLAP || !Forms.has(p, Abilities.GLIDE) || p.isPassenger() || p.isSpectator() || Forms.isDowned(p)) return;
+        if (what != OPEN && what != FLAP || !Forms.has(p, Abilities.GLIDE) || ArenaLevel.colosseum(p.level()) || p.isPassenger() || p.isSpectator() || Forms.isDowned(p)) return;
         if (what == FLAP) {
             if (s.left <= 0) return;
             s.left--;
