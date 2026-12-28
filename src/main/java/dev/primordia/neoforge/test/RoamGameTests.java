@@ -1120,6 +1120,11 @@ public final class RoamGameTests {
                 was.put(b, level.getBlockState(b));
                 level.setBlock(b, (y == -5 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.WATER).defaultBlockState(), 2);
             }
+            // What an earlier test in the same world has left standing there, such as the invisible walls round its houses, would hold them up in the water.
+            for (int y = -1; y < 12; y++) for (int x = -4; x < wide + 12; x++) for (int z = -72; z <= 72; z++) {
+                BlockPos b = bank.offset(x, y, z);
+                if (!level.getBlockState(b).isAir()) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
             Roamers.forTestsPut(at.server, lord.at(by.getX() - 0.5, by.getZ() + 0.5));
             ticks(at, 1);
             ticks[2] = all.get().size();
