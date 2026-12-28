@@ -4426,8 +4426,8 @@ public final class TownGameTests {
             helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounced(server, a.id(), b.id()), "The old rivalry is dropped");
             helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "A teammate's town can't be named rival");
             helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.endAlliance(q, a.id()), "Nor can the alliance be ended");
-            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.refusal(server, a, b).filter(x -> x.contains("team")).isPresent(),
-                    "Nor war declared: " + dev.primordia.neoforge.civ.war.TownWars.refusal(server, a, b));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.refusal(server, a, b, null).filter(x -> x.contains("team")).isPresent(),
+                    "Nor war declared: " + dev.primordia.neoforge.civ.war.TownWars.refusal(server, a, b, null));
 
             // Each leader lives in their own town; the teammate who leads none lives in the oldest.
             var inA = dev.primordia.neoforge.civ.rival.RivalCities.members(server, a);

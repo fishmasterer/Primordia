@@ -422,7 +422,6 @@ public final class Voyage {
     /** The pad is down: it is the town's, and placing it is the act that starts Voyage. */
     static void padPlaced(ServerPlayer p, ServerLevel level, BlockPos pos) {
         Town t = town(p).orElseThrow();
-        dev.primordia.neoforge.civ.rival.ConquestTowns.padPlaced(p.server, t);
         Data.get(p.server).setPad(t.id(), new Site(dim(level), pos));
         dev.primordia.neoforge.civ.war.TownWars.padPlaced(p.server, t.id());
         finishCivilizationIfStarFell(p);
@@ -1024,11 +1023,6 @@ public final class Voyage {
                 var war = dev.primordia.neoforge.civ.war.TownWars.padWarning(p, t);
                 if (war.isPresent()) {
                     Notify.alert(p, war.get());
-                    return null;
-                }
-                var conquest = dev.primordia.neoforge.civ.rival.ConquestTowns.padRefusal(p, t);
-                if (conquest.isPresent()) {
-                    Notify.alert(p, conquest.get());
                     return null;
                 }
             }
