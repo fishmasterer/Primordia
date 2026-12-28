@@ -85,16 +85,17 @@ public final class Ambience {
         }
         Map<Bed, Float> now = heard ? beds : Map.of();
         PLAYING.values().removeIf(l -> l.isStopped() || !mc.getSoundManager().isActive(l));
-        PLAYING.forEach((bed, loop) -> loop.want = now.getOrDefault(bed, 0f));
+        float hush = (float) (1 - 0.85 * dev.primordia.neoforge.client.ground.LairPresence.near()); // the land falls silent near an apex
+        PLAYING.forEach((bed, loop) -> loop.want = now.getOrDefault(bed, 0f) * hush);
         now.forEach((bed, loud) -> {
             if (PLAYING.containsKey(bed)) return;
-            Loop loop = new Loop(event(bed.sound()), loud);
+            Loop loop = new Loop(event(bed.sound()), loud * hush);
             PLAYING.put(bed, loop);
             mc.getSoundManager().play(loop);
         });
         if (age >= lifeAt) {
             lifeAt = age + Mth.nextInt(r, Places.LIFE_MIN, Places.LIFE_MAX);
-            life(mc, mc.player, spot, beds, r);
+            if (hush > 0.6f) life(mc, mc.player, spot, beds, r);
         }
     }
 

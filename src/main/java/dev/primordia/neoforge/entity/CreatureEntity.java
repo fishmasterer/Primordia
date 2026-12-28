@@ -1153,6 +1153,7 @@ public class CreatureEntity extends TamableAnimal {
             @Override
             public boolean canUse() { return !livesInWater() && super.canUse(); } // they swim at any depth
         });
+        goalSelector.addGoal(1, new LairLife.HomeGoal(this)); // an apex at home rests and prowls inside its ring
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
         goalSelector.addGoal(6, new dev.primordia.neoforge.wild.spawn.GliderGoal(this));
         goalSelector.addGoal(5, new dev.primordia.neoforge.wild.spawn.RoofGoal(this));
@@ -1837,6 +1838,14 @@ public class CreatureEntity extends TamableAnimal {
     /** Keeps a wild alpha, giant or apex out of holes and traps. */
     private final BossUnstick bossUnstick = new BossUnstick(this);
 
+    private final LairLife lairLife = new LairLife(this);
+
+    LairLife lairLife() { return lairLife; }
+
+    /** Who an apex at its lair looks at now. Known on the server only. */
+    @Nullable
+    public ServerPlayer watching() { return lairLife.watched(); }
+
     public BossUnstick bossUnstick() { return bossUnstick; }
 
     /** Whom a wild alpha, giant or apex goes for in a fight, and which move it makes. */
@@ -1980,6 +1989,7 @@ public class CreatureEntity extends TamableAnimal {
             champion.tick();
             recovery.tick();
             bossUnstick.tick();
+            lairLife.tick();
             threat.tick();
             leash.tick();
             elements.tick();
