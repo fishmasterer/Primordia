@@ -714,7 +714,7 @@ public final class JournalGuide {
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",
-                    "Lift siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
+                    "Lift the siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
                     "Try this: look at How to take it on the siege screen. It says how each way looks for the party you have with you.")),
             new Page("city_taken", "A city you took", List.of(
                     "When you take a city you say what becomes of it. Mercy takes nothing. Pillage takes a fifth of its goods and its market keeper's money, but costs loyalty. Devastate takes twice as much, costs more, and the city drops a level.",

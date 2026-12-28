@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.Primordia;
@@ -11,12 +12,16 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -27,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * What the screens that are a real place share (docs/tribe-screens.md, docs/nest.md): the place seen through {@link CampView}, a name over
@@ -350,6 +356,26 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         return titleY() + 15;
     }
 
+    /** The most room the lines at the top of a side have. */
+    double half() { return Math.min(230, w / 2 - EDGE - 6); }
+
+    List<String> said(String text) {
+        return font.getSplitter().splitLines(text, (int) half(), Style.EMPTY).stream().map(q -> q.getString().strip()).toList();
+    }
+
+    /** A line at the top, on the left or against the right edge, that says more about itself under the mouse. Where it ends. */
+    double say(Fine f, String text, double x, double y, boolean right, int colour, Supplier<List<String>> more) {
+        int wide = font.width(text);
+        if (right) x -= wide;
+        f.say(Component.literal(text), x, y, colour, 0);
+        if (mx >= x && mx < x + wide && my >= y - 1 && my < y + 10) tip = more.get().stream().filter(s -> !s.isEmpty()).toList();
+        return right ? x - 10 : x + wide + 10;
+    }
+
+    void title(Fine f, String text, boolean right) {
+        f.say(Tidepool.title(Tidepool.fitTitle(font, text, (int) half())), right ? w - EDGE : EDGE, titleY(), WHITE, right ? 1 : 0);
+    }
+
     /** A line that is cut off where it has no more room; the mouse over it says all of it. */
     void line(Fine f, String text, double x, double y, double room, int colour) {
         String fit = Tidepool.fit(font, text, (int) Math.max(20, room));
@@ -375,6 +401,9 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
 
     /** Whether a name with its top left corner there would lie on the page's own words. */
     boolean words(double x, double y, double wide) { return y < titleY() + 29 && x < w * 0.5 || y < titleY() - 5; }
+
+    /** The same for a page that has lines at the top on both sides. */
+    boolean corners(double x, double y, double wide) { return y < titleY() + 15 + 4 * 13 && (x < Math.min(EDGE + 130, w * 0.3) || x + wide > w - Math.min(EDGE + 130, w * 0.3)) || y < titleY() + 10; }
 
     private void drawTags(Fine f) {
         tags.sort(Comparator.comparing((Tag t) -> !t.chosen()).thenComparing(Comparator.comparingDouble((Tag t) -> t.y()).reversed())); // the chosen one and then the lowest stay put, and others make way upward
@@ -473,4 +502,12 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         f.g.pose().popPose();
     }
 
+    /** A block with its lower left corner at the back there, as large as asked. */
+    void block(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, double x, double y, double z, double wide, double high, double deep) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.scale((float) wide, (float) high, (float) deep);
+        minecraft.getBlockRenderer().renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+        pose.popPose();
+    }
 }
