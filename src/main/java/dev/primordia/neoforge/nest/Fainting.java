@@ -126,6 +126,10 @@ public final class Fainting {
 
     /** It leaves in a puff and starts to recover. */
     public static void faint(CreatureEntity c) {
+        if (c.arenaCopy()) { // or there would be two of it
+            dev.primordia.neoforge.arena.ArenaPacks.fell(c);
+            return;
+        }
         ServerLevel level = (ServerLevel) c.level();
         MinecraftServer server = level.getServer();
         boolean hero = Heroes.of(c).isPresent();

@@ -341,7 +341,11 @@ public final class Arenas {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;
             if (!made) Notify.bar(p, Notify.Tone.NOTE, "progress.arena.failed");
-            home(a, p);
+            try {
+                home(a, p);
+            } catch (RuntimeException e) { // the others still go home, and the arena still closes
+                LOG.error("Primordia could not take everyone home from the arena of {}", a.land, e);
+            }
         }
         state.get().arenas.remove(a);
         if (a.spot == null) return;

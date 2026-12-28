@@ -643,7 +643,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean isPushable() { return aboard == null && !away && super.isPushable(); }
 
     @Override
-    public boolean canBeLeashed() { return aboard == null && super.canBeLeashed(); }
+    public boolean canBeLeashed() { return aboard == null && !arenaCopy() && super.canBeLeashed(); }
 
     @Override
     public boolean startRiding(net.minecraft.world.entity.Entity on, boolean force) { return aboard == null && super.startRiding(on, force); }
@@ -3404,10 +3404,10 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     /** Home from an apex's arena, where another stood in for it: as much of its health as that one had left, and the bond they made there. */
-    public void backFromArena(float health, long bondValue) {
+    public void backFromArena(float health, long[] bondThen) {
         setHealth(Math.max(1, health * getMaxHealth()));
         long[] times = bond.saveTimes();
-        times[0] = bondValue;
+        for (int i = 0; i < times.length; i++) if (i != 5 && i != 6) times[i] = bondThen[i]; // all but where it last walked: what is done once a day stays done
         bond.load(times, bond.wantId(), bond.favourite());
         applyBond();
     }
@@ -3837,6 +3837,31 @@ public class CreatureEntity extends TamableAnimal {
         return InteractionResult.sidedSuccess(client);
     }
 
+    /**
+     * What its owner's hand does to a companion's copy in an arena, instead of {@link #mobInteract}: food gets it up or heals it,
+     * and an empty hand strokes it or opens its pouch. Anything it would give for good (its bags, what it moults, an egg) stays
+     * with the one it stands in for.
+     */
+    public void tendCopy(ServerPlayer player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        FoodProperties food = stack.get(DataComponents.FOOD);
+        if (food != null && diet().accepts(isMeat(stack)) && !dev.primordia.neoforge.form.Shaken.stops(player)) {
+            if (isDowned() ? !canBeRevivedBy(player) : !isOwnedBy(player) || getHealth() >= getMaxHealth()) return;
+            if (isDowned()) revive(player);
+            else {
+                BossThreat.healed(player, this, food.nutrition());
+                heal(food.nutrition());
+                level().broadcastEntityEvent(this, (byte) 7);
+            }
+            stack.consume(1, player);
+            dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
+            playEat();
+        } else if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isOwnedBy(player) && !isDowned()) {
+            if (player.isShiftKeyDown()) Bonds.openPouch(this, player);
+            else Bonds.groom(this, player);
+        }
+    }
+
     /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
         if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) return; // a find's guard is won over at its find, never fed away
@@ -3895,7 +3920,7 @@ public class CreatureEntity extends TamableAnimal {
         java.util.Set<java.util.UUID> counted = new java.util.HashSet<>();
         for (ServerLevel level : player.server.getAllLevels()) {
             for (CreatureEntity c : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                    c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
+                    c -> c.isAlive() && !c.arenaCopy() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
                 counted.add(c.getUUID());
             }
         }
