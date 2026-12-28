@@ -200,6 +200,7 @@ public final class TestGuides {
                     List.of(step("Use someone in the street with an empty hand. Press Ask the way.", "A talk like the governor's opens. The way to each trade is right."),
                             step("Find a soldier and press Recruits.", "The city's troops are shown, as at the governor."),
                             step("Use a stall-holder and press Open the market.", "The same goods and prices as at the market keeper."),
+                            step("Go to the smith and press Use the forge.", "Weapons are made there as at a Nest."),
                             step("Take a candle to a shrine keeper and press Light a candle.", "One candle is gone and you heal. It works once a day.")),
                     List.of(CITY, DAWN, HALL)),
             new Guide("tavern", "A city's tavern", CITIES, NEXT, "Every town and city has a Playhouse with a tavern in it, to hire people and sell captives.",

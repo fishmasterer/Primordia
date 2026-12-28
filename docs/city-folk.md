@@ -9,7 +9,7 @@ Use somebody at work or a door guard with anything in hand, and a citizen in the
 | Who | What they are good for |
 | --- | --- |
 | Stall-holder, smith, farmer, mason | Opens the city's market, with the keeper's prices, stock and purse |
-| Smith | Also which weapons the city has ordered, and what they pay |
+| Smith | Also which weapons the city has ordered, and what they pay, and their forge: weapons are made, taken apart and put on there as at a Nest (`Weapons.atForge`), unless the city is hostile. It costs nothing, as in Bannerlord |
 | Soldier, door guard | The city's recruits, as at the governor |
 | Tavern keeper | Heroes, soldiers for hire, a buyer for captives and a rumour (below) |
 | Porter | Takes a crate for the town's trade route |

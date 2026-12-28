@@ -41,7 +41,7 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
   game refuses a blow from too far (`ClientWeapons`), and the server does a block later, for a slow connection.
 - Tribe opens tiers I and II, living in a town III, and a city that town holds IV (`CarvingRules.openTier`). Whoever has learned a piece of a tier
   keeps that tier, whatever becomes of the town. `Weapons` looks every ten seconds and tells the player.
-- Making, wearing and taking apart are done at a Nest. Taking off works anywhere, so nothing can hold on to a weapon.
+- Making, wearing and taking apart are done at a Nest, or at the forge of a rival city whose smith you spoke to and stand by (`Weapons.atForge`). Taking off works anywhere, so nothing can hold on to a weapon.
 
 ## The body's blow and what is held
 
