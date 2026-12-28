@@ -58,12 +58,13 @@ public final class Arena {
     boolean started;
     /** What they came to do, or null when they only look round. */
     @Nullable Challenges.Challenge challenge;
-    /** Those who had a part in befriending it, and the harm each player and their pack did it. */
-    final Set<UUID> performed = new HashSet<>();
+    /** The harm each player and their pack did it. */
     final Map<UUID, Double> harm = new HashMap<>();
     @Nullable CreatureEntity apex;
     /** They came to befriend it. A blow of theirs turns it into a fight. */
     boolean befriending;
+    /** How far that has come, or null for a fight. */
+    @Nullable Trial trial;
     private int blindUntil;
     /** How much of the apex's health the arena's things have taken. */
     private double byThings;
@@ -169,10 +170,9 @@ public final class Arena {
         return challenge == null ? null : dev.primordia.core.crown.Crown.Land.valueOf(challenge.land().name()).step;
     }
 
-    /** How much trust it takes to befriend this apex: more, the harder its land. */
-    public int trustTaken() {
-        return (int) Math.round(dev.primordia.core.social.SocialRules.RAPPORT_GOAL * (step() == null ? 1 : step().trust));
-    }
+    /** The trial of those who came to befriend the apex, while it goes on. */
+    @Nullable
+    public Trial trial() { return befriending ? trial : null; }
 
     /** Whether the apex would see anybody now. */
     public boolean apexSees() { return time() >= blindUntil; }
@@ -200,9 +200,6 @@ public final class Arena {
 
     /** The species of the land its lair is in. */
     public List<Genome> kin() { return challenge == null ? List.of() : challenge.kin(); }
-
-    /** A player answered the apex as it wished. */
-    public void performed(ServerPlayer p) { performed.add(p.getUUID()); }
 
     /**
      * One of the arena's things hurts the apex. It does nothing while the apex is being befriended.

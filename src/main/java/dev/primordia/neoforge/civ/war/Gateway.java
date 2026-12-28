@@ -43,7 +43,7 @@ final class Gateway {
     }
 
     /** The middle of a gateway, or so far outside a place without a wall. Its gates stand where its wall will be, and its houses end long before that. */
-    private static Vec3 face(RivalCity c, Sieges.Geo g, SiegeRules.Gate gate, int out) {
+    static Vec3 face(RivalCity c, Sieges.Geo g, SiegeRules.Gate gate, int out) {
         if (g.walled()) return g.face(gate, out);
         double edge = c.ground().wayOut(gate.dx, gate.dz, c.size()) + out;
         return new Vec3(c.x() + 0.5 + gate.dx * edge, c.y() + 1, c.z() + 0.5 + gate.dz * edge);
@@ -85,9 +85,20 @@ final class Gateway {
 
     /** Where a party whose way is to (x, z) stands before the gate it comes out of, whether anything of the place is loaded or not. */
     static double[] outside(MinecraftServer server, RivalCity c, double x, double z) {
-        Sieges.Geo g = Sieges.Geo.of(server, c);
-        Vec3 to = new Vec3(x, 0, z), at = g.gates().stream().map(o -> face(c, g, o, BEFORE)).min(Comparator.comparingDouble(o -> Sieges.flat(to, o))).orElseThrow();
+        return outside(server, c, x, z, BEFORE);
+    }
+
+    /** The same, so many blocks before it. */
+    static double[] outside(MinecraftServer server, RivalCity c, double x, double z, int before) {
+        Vec3 at = face(c, Sieges.Geo.of(server, c), nearest(server, c, x, z), before);
         return new double[]{at.x, at.z};
+    }
+
+    /** The gate nearest to somewhere. */
+    static SiegeRules.Gate nearest(MinecraftServer server, RivalCity c, double x, double z) {
+        Sieges.Geo g = Sieges.Geo.of(server, c);
+        Vec3 to = new Vec3(x, 0, z);
+        return g.gates().stream().min(Comparator.comparingDouble(o -> Sieges.flat(to, face(c, g, o, BEFORE)))).orElseThrow();
     }
 
     Vec3 front() {

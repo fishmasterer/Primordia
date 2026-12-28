@@ -10,7 +10,7 @@ import java.util.function.BiPredicate;
  * put right with a block or two of what stands round it. A plan drawn without this pass is the city as it was built before
  * it, so the difference between the two is what a standing city needs ({@code CityLooks.mend}).
  */
-final class PlanTidy {
+public final class PlanTidy {
     private PlanTidy() {}
 
     /** How far a beam may reach for a wall on either side. */
@@ -28,7 +28,7 @@ final class PlanTidy {
             String id = id(b);
             List<Spot> to = id.endsWith("lantern") && (b.contains("hanging=true") || id.equals("sea_lantern")) || id.equals("bell") && b.contains("ceiling") ? hung
                     : id.endsWith("_carpet") ? cloth : id.endsWith("_bed") ? beds : id.equals("ladder") ? ladders
-                    : id.endsWith("_door") && b.contains("half=lower") ? doors : id.endsWith("glass_pane") || id.equals("iron_bars") ? panes : id.equals(post) ? beams : null;
+                    : id.endsWith("_door") && b.contains("half=lower") ? doors : window(b) ? panes : id.equals(post) ? beams : null;
             if (to != null) to.add(new Spot(x, y, z, b));
         });
         for (Spot s : beams) reach(p, s);
@@ -38,10 +38,31 @@ final class PlanTidy {
         for (Spot s : ladders) lean(p, s, post);
         for (Spot s : ladders) open(p, s);
         for (Spot s : doors) step(p, s, k);
-        // A window shut in at the bottom may be all that a pane over it looked past, so all are judged before any is filled.
+        fill(p, panes);
+    }
+
+    /** Fills only the windows in the columns {@code here} says yes to: what was built up against after it was put right by itself. */
+    static void windows(CityBuilder.Plan p, BiPredicate<Integer, Integer> here) {
+        List<Spot> panes = new ArrayList<>();
+        p.forEach((x, y, z, b) -> { if (y > 0 && here.test(x, z) && window(b)) panes.add(new Spot(x, y, z, b)); });
+        fill(p, panes);
+    }
+
+    /** Whether a block is a window's. */
+    public static boolean window(String b) {
+        String id = id(b);
+        return id.endsWith("glass_pane") || id.equals("iron_bars");
+    }
+
+    /** With a pane at the end of a row filled, the next is where two walls meet, so it goes round until none is left. */
+    private static void fill(CityBuilder.Plan p, List<Spot> panes) {
         List<Spot> fill = new ArrayList<>();
-        for (Spot s : panes) if (blind(p, s)) wall(p, s).ifPresent(w -> fill.add(new Spot(s.x, s.y, s.z, w)));
-        for (Spot s : fill) p.set(s.x, s.y, s.z, s.b);
+        do {
+            fill.clear();
+            // A window shut in at the bottom may be all that a pane over it looked past, so all are judged before any is filled.
+            for (Spot s : panes) if (s.b.equals(p.get(s.x, s.y, s.z)) && blind(p, s)) wall(p, s).ifPresent(w -> fill.add(new Spot(s.x, s.y, s.z, w)));
+            for (Spot s : fill) p.set(s.x, s.y, s.z, s.b);
+        } while (!fill.isEmpty());
     }
 
     /** Only the lamps, for a town's raised House: one that hangs from nothing falls. */

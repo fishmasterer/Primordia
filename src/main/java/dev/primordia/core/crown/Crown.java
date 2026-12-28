@@ -1,6 +1,7 @@
 package dev.primordia.core.crown;
 
 import dev.primordia.core.companion.BossPhases.Temper;
+import dev.primordia.core.crown.TrialRules.Trial;
 import dev.primordia.core.progress.StageGoals;
 
 import java.util.Arrays;
@@ -17,21 +18,21 @@ public final class Crown {
     private static final int ALL = Integer.MAX_VALUE;
 
     /** How hard a land's apex is, fixed by the land. */
-    public enum Step { HOME(1, 1, 1, 7, new Temper(1, 9, 3, 1.1, 0)),
-        HARD(2, 1.3, 1.25, 8.5, new Temper(2, 1, 3, 1, 0)),
-        FAR(ALL, 1.6, 1.5, 10.5, new Temper(3, 1, 3, 0.9, 10)),
-        DEEP(ALL, 1.6, 1.8, 12.5, new Temper(3, 1, 2, 0.85, 10));
+    public enum Step { HOME(1, new Trial(1, 6, 2, 6, 3), 1, 7, new Temper(1, 9, 3, 1.1, 0)),
+        HARD(2, new Trial(2, 5, 3, 6, 3), 1.25, 8.5, new Temper(2, 1, 3, 1, 0)),
+        FAR(ALL, new Trial(3, 4.5, 4, 6, 4), 1.5, 10.5, new Temper(3, 1, 3, 0.9, 10)),
+        DEEP(ALL, new Trial(3, 4, 4, 7, 4), 1.8, 12.5, new Temper(3, 1, 2, 0.85, 10));
 
         private final int allies;
-        /** How much more trust it takes to befriend its apex than any other creature. */
-        public final double trust;
+        /** What it takes to befriend its apex. */
+        public final Trial trial;
         /** Its apex's health in its arena, times {@code StageGoals.APEX_HEALTH}, and its attack there: set for a grown body with nothing on it and three companions. */
         public final double health, attack;
         public final Temper temper;
 
-        Step(int allies, double trust, double health, double attack, Temper temper) {
+        Step(int allies, Trial trial, double health, double attack, Temper temper) {
             this.allies = allies;
-            this.trust = trust;
+            this.trial = trial;
             this.health = health;
             this.attack = attack;
             this.temper = temper;

@@ -5,6 +5,7 @@ import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
+import dev.primordia.core.civ.PlanTidy;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.LandShapes;
 import dev.primordia.core.civ.LowGround;
@@ -138,6 +139,8 @@ public final class BigCityWorld {
 
     /** How far past the open edge the land is looked at, and the most a quay's city may lie above its water. */
     private static final int LOOK = 14, OVER_WATER = 12;
+    /** Towers stand out from the wall by no more than this. */
+    private static final int TOWERS = 6;
     /** A quay lies this far over the water. */
     private static final int QUAY = 2;
     /** A drop's land lies at least this far under the city's. */
@@ -190,7 +193,7 @@ public final class BigCityWorld {
     private static boolean open(CityGround on, int dx, int dz) {
         int[] p = CityGround.turned(dx, dz, 4 - on.turn());
         CityShape s = on.shape().orElseThrow();
-        return s.edgeTowards(p[0], p[1]) == s.open();
+        return s.open() != CityShape.Edge.WALL && s.edgeTowards(p[0], p[1]) == s.open(); // one with a wall all round has no open side
     }
 
     // ---- building -----------------------------------------------------------------------------------------------------
@@ -318,14 +321,29 @@ public final class BigCityWorld {
         if (drawn.isEmpty()) return;
         int[] s = data.shown(c.id());
         CityShape.Rect b = c.ground().bounds(size);
-        int pad = BigCityBuilder.JETTY, west = b.x0() - pad, rows = b.x1() + pad - west + 1, dx = west + s[0], north = b.z0() - pad, south = b.z1() + pad;
+        boolean lookKept = w.from().get().equals(palette(level, c)), land = lookKept && old(s) && !LowCityWorld.low(c);
+        int pad = BigCityBuilder.JETTY, west = b.x0() - pad, rows = b.x1() + pad - west + 1;
+        if (s[0] >= rows) {
+            grade(level, c, size, w, s, drawn.get().now(), s[0] - rows, b);
+            return;
+        }
+        int dx = west + s[0], north = b.z0() - pad, south = b.z1() + pad;
         int z0 = north + w.part() * RivalCityWorld.PART, z1 = Math.min(south, z0 + RivalCityWorld.PART - 1);
         if (!RivalCityWorld.ask(level, c.x() + dx, c.x() + dx, c.z() + z0, c.z() + z1)) return;
         CityBuilder.Plan was = drawn.get().before().orElseThrow(), now = drawn.get().now();
-        RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c);
+        RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c), wild = RivalCityWorld.untouched(level, c);
         if (inTheWay(level, c, was, now, dx, z0, z1)) return;
         for (int z = z0; z <= z1; z++) {
-            if (Math.max(Math.abs(dx), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx, z)) continue;
+            if (!mine(ground, w.kept(), dx, z)) continue;
+            if (land) RivalCityWorld.strays(level, wild, c.x() + dx, c.z() + z);
+            if (Math.max(Math.abs(dx), Math.abs(z)) <= CityShape.OLD_TOWN) {
+                // Its pieces are CityLooks' own, but a window that something was built up against since is none of a piece's.
+                if (lookKept) for (int y = 1; y <= HIGH; y++) {
+                    String from = was.get(dx, y, z), to = now.get(dx, y, z);
+                    if (from != null && to != null && PlanTidy.window(from) && !PlanTidy.window(to)) change(level, c, dx, y, z, from, to);
+                }
+                continue;
+            }
             rebuild(level, c, was, now, dx, z);
         }
         joinChanged(level, c, was, now, dx, z0, z1);
@@ -335,10 +353,85 @@ public final class BigCityWorld {
         }
         boolean done = s[0] + 1 >= rows;
         // One that took a new look was perhaps half done when the plan was put right: only a pass that changes no look counts.
-        boolean mended = done && old(s) && w.from().get().equals(palette(level, c));
+        boolean mended = done && old(s) && lookKept;
+        if (done && land) {
+            data.setShown(c.id(), rows, s[1], s[2]);
+            data.setWork(c.id(), w.part(0));
+            return;
+        }
         data.setShown(c.id(), done ? 0 : s[0] + 1, s[1], mended ? RivalCityLayout.BIG_PLAN_VERSION : s[2]);
         data.setWork(c.id(), done ? Work.NONE.due(w.due()) : w.part(0));
         if (done) DRAWN.get().remove(c.id());
+    }
+
+    /** A city with a wall all round had no land graded round it up to plan 3: gates opened onto a hillside, or a drop. */
+    private static boolean neverGraded(ServerLevel level, RivalCity c, CitySize size) {
+        return size.atLeast(CitySize.CITY) && c.ground().shape().filter(s -> s.open() == CityShape.Edge.WALL).isPresent() && !CityLooks.onDeck(level.getServer(), c.id());
+    }
+
+    /** One strip of the land round a standing city: what hangs in the air there goes, and one that never had it graded gets its slope; where somebody has built since, it stays as it is. */
+    private static void grade(ServerLevel level, RivalCity c, CitySize size, Work w, int[] s, CityBuilder.Plan plan, int row, CityShape.Rect b) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        int bank = RivalCityLayout.WIDE_BANK, dx = b.x0() - bank + row, north = b.z0() - bank, south = b.z1() + bank;
+        int z0 = north + w.part() * RivalCityWorld.PART, z1 = Math.min(south, z0 + RivalCityWorld.PART - 1);
+        if (!RivalCityWorld.ask(level, c.x() + dx, c.x() + dx, c.z() + z0, c.z() + z1)) return;
+        Set<Long> kept = new java.util.HashSet<>(w.kept());
+        for (int z = c.z() + z0 >> 4; z <= c.z() + z1 >> 4; z++) if (settled(level, c, size, c.x() + dx >> 4, z)) kept.add(net.minecraft.world.level.ChunkPos.asLong(c.x() + dx >> 4, z));
+        if (neverGraded(level, c, size)) {
+            slope(level, c, null, plan, size, kept, dx, z0, z1, bank, c.y());
+            foundations(level, c, plan, size, kept, dx, z0, z1);
+        }
+        RivalCityWorld.Ground wild = RivalCityWorld.untouched(level, c);
+        for (int z = z0; z <= z1; z++) RivalCityWorld.strays(level, wild, c.x() + dx, c.z() + z);
+        if (z1 < south) {
+            data.setWork(c.id(), w.part(w.part() + 1));
+            return;
+        }
+        boolean done = dx >= b.x1() + bank;
+        data.setShown(c.id(), done ? 0 : s[0] + 1, s[1], done ? RivalCityLayout.BIG_PLAN_VERSION : s[2]);
+        data.setWork(c.id(), done ? Work.NONE.due(w.due()) : w.part(0));
+        if (done) DRAWN.get().remove(c.id());
+    }
+
+    /** What stands out from the wall was put up round the land there: the land goes from between it, and what is missing of it comes. */
+    private static void foundations(ServerLevel level, RivalCity c, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1) {
+        RivalCityWorld.Ground g = RivalCityWorld.untouched(level, c);
+        Set<Integer> feet = new java.util.TreeSet<>();
+        plan.forEach(dx, dx + 1, (x, y, z, b) -> { if (z >= z0 && z <= z1 && c.ground().beyond(x, z, size) > 0 && mine(g, kept, x, z)) feet.add(z); });
+        for (int z : feet) {
+            for (int y = HIGH; y > 0; y--) {
+                String b = plan.get(dx, y, z);
+                BlockPos at = new BlockPos(c.x() + dx, c.y() + y, c.z() + z);
+                BlockState is = level.getBlockState(at), to = b == null ? Blocks.AIR.defaultBlockState() : Building.stateOf(b).orElse(is);
+                if (!is.is(to.getBlock()) && (is.isAir() || RivalCityWorld.natural(is) || RivalCityWorld.overGround(is)) && !(is.isAir() && b == null)) level.setBlock(at, to, QUIET);
+            }
+            for (int y = 0; y > -RivalCityWorld.OPEN_DEEP; y--) {
+                BlockPos at = new BlockPos(c.x() + dx, c.y() + y, c.z() + z);
+                if (!level.getBlockState(at).canBeReplaced()) break;
+                String b = y == 0 ? plan.get(dx, 0, z) : null;
+                level.setBlock(at, b == null ? y == 0 ? g.top() : g.under() : Building.stateOf(b).orElse(g.top()), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** What crews pave a road with and set beside it. */
+    private static boolean road(BlockState s) {
+        return s.is(Blocks.DIRT_PATH) || s.is(Blocks.STONE_BRICKS) || s.is(Blocks.STONE_BRICK_WALL) || s.is(Blocks.OAK_FENCE) || s.is(Blocks.SPRUCE_FENCE);
+    }
+
+    /** Whether somebody lives in a chunk outside a city: a road through it doesn't count. */
+    private static boolean settled(ServerLevel level, RivalCity c, CitySize size, int cx, int cz) {
+        for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
+            BlockPos p = e.getKey();
+            if (c.ground().beyond(p.getX() - c.x(), p.getZ() - c.z(), size) > TOWERS && !RivalCityWorld.natural(e.getValue()) && p.getY() > c.y() - 2 * RivalCityWorld.BUILT_DEPTH) return true;
+        }
+        int made = 0;
+        for (int x = cx << 4; x < (cx << 4) + 16; x++) for (int z = cz << 4; z < (cz << 4) + 16; z++) {
+            if (c.ground().beyond(x - c.x(), z - c.z(), size) <= TOWERS) continue;
+            BlockState st = level.getBlockState(new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z));
+            if (RivalCityWorld.made(st) && !road(st) && ++made >= RivalCityWorld.MADE_LIMIT) return true;
+        }
+        return false;
     }
 
     /** Whether a player stands where a strip gets a wall that wasn't there. */
@@ -439,7 +532,10 @@ public final class BigCityWorld {
             // A jetty stands over the water, on nothing.
             if (low) LowCityWorld.column(level, c, d.cavern(), dx, z, st.get());
             else if (c.ground().beyond(dx, z, size) > 0) over(level, new BlockPos(c.x() + dx, c.y(), c.z() + z), st.get());
-            else RivalCityWorld.levelColumn(level, c.x() + dx, c.y(), c.z() + z, st.get(), ground.under());
+            else {
+                RivalCityWorld.fell(level, c.x() + dx, c.z() + z, (x, tz) -> x >= c.x() + dx && RivalCityWorld.untouched(level, c).mine().test(x, tz) && !stood(c, stands, x - c.x(), tz - c.z()));
+                RivalCityWorld.levelColumn(level, c.x() + dx, c.y(), c.z() + z, st.get(), ground.under());
+            }
         }
         // A tower stands out from the wall by a few blocks: the land under it is levelled too, but where the wall is open.
         Set<Integer> feet = new java.util.HashSet<>();
@@ -535,10 +631,11 @@ public final class BigCityWorld {
         plan.forEach(dx, dx + 1, (x, y, z, b) -> feet.add(z));
         RivalCityWorld.Ground g = RivalCityWorld.untouched(level, c);
         for (int dz = z0; dz <= z1; dz++) {
+            double far = c.ground().away(dx, dz, size);
             int d = (int) Math.ceil(c.ground().beyond(dx, dz, size));
             if (d <= 0 || d > bank || feet.contains(dz) || !mine(g, kept, dx, dz) || openSide(c, size, dx, dz)) continue;
             if (LowCityWorld.low(c)) LowCityWorld.slope(level, c, cavern, dx, dz, d);
-            else RivalCityWorld.taper(level, g, foot, c.x() + dx, c.z() + dz, d, bank);
+            else if (far <= bank) RivalCityWorld.taper(level, g, foot, c.x() + dx, c.z() + dz, far, bank, (x, z) -> c.ground().beyond(x - c.x(), z - c.z(), size) > TOWERS);
         }
     }
 }

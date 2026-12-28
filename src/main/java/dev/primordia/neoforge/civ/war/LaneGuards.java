@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultLanes.Stand;
+import dev.primordia.core.civ.war.GuardLines;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -43,9 +44,14 @@ final class LaneGuards {
         String retakes;
         int gathered;
         final int[] shutting = new int[4];
+        /** Who has which place in the lines at each way in, and those places, looked for again now and then. */
+        final Map<String, Map<UUID, Integer>> stand = new HashMap<>();
+        final Map<String, Lines> lines = new HashMap<>();
         /** The ways in that anybody comes at now. */
         final java.util.Set<String> pressed = new java.util.HashSet<>();
     }
+
+    private record Lines(List<BlockPos> places, int of, long until) {}
 
     static void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, Ways ways, List<LivingEntity> attackers) {
         if (ways.all.isEmpty()) return;
@@ -115,16 +121,31 @@ final class LaneGuards {
             Vec3 meet = safe(ways, stands, ways.of(mind.retakes)).hold();
             mind.gathered = back.stream().allMatch(c -> near(c.position(), meet)) ? GATHERS : mind.gathered + SiegeRules.SECOND;
         }
-        Map<String, Integer> places = new HashMap<>();
+        Map<String, List<CreatureEntity>> there = new java.util.LinkedHashMap<>();
+        java.util.Set<UUID> going = new java.util.HashSet<>();
         for (CreatureEntity c : foot) {
             Ways.Way w = ways.of(mind.holds.get(c.getUUID()));
             if (w == null) continue;
             boolean goes = w.lane().id().equals(mind.retakes) && mind.gathered >= GATHERS;
+            if (goes) going.add(c.getUUID());
             // Those of a lost way in wait at the nearest safe one until it is their turn.
             if (!goes && mind.lost.contains(w.lane().id()) && inside < AssaultLanes.FORCE) w = safe(ways, stands, w);
-            int place = places.merge(w.lane().id(), 1, Integer::sum) - 1;
-            CityGuards.hold(c, w.side(), post(level, w, place), goes);
+            there.computeIfAbsent(w.lane().id(), k -> new ArrayList<>()).add(c);
         }
+        mind.stand.keySet().retainAll(there.keySet());
+        long time = level.getGameTime();
+        there.forEach((id, who) -> {
+            Ways.Way w = ways.of(id);
+            Lines l = mind.lines.get(id);
+            if (l == null || time >= l.until() || l.of() < who.size()) mind.lines.put(id, l = new Lines(lines(level, w.hold(), w.kind() == Ways.Kind.LADDER, w.side(), who, who.size()), who.size(), time + LOOKS));
+            List<BlockPos> places = l.places();
+            Map<UUID, CreatureEntity> by = new HashMap<>();
+            who.forEach(c -> by.put(c.getUUID(), c));
+            Map<UUID, Integer> has = GuardLines.take(who.stream().map(CreatureEntity::getUUID).toList(), mind.stand.getOrDefault(id, Map.of()),
+                    (c, i) -> Sieges.flat(by.get(c).position(), Vec3.atBottomCenterOf(places.get(Math.min(i, places.size() - 1)))));
+            mind.stand.put(id, has);
+            has.forEach((c, i) -> CityGuards.hold(by.get(c), w.side(), places.get(Math.min(i, places.size() - 1)), going.contains(c)));
+        });
         shut(level, s, g, n, mind, foot, attackers);
     }
 
@@ -141,12 +162,54 @@ final class LaneGuards {
         return best;
     }
 
-    /** Where the {@code i}th defender of a way in stands: side by side across it, three to a row, further in with each. */
-    private static BlockPos post(ServerLevel level, Ways.Way w, int i) {
-        int along = new int[]{0, 1, -1}[i % 3], in = i / 3;
-        Vec3 at = w.hold().add(w.side().dx == 0 ? along : -w.side().dx * in, 0, w.side().dz == 0 ? along : -w.side().dz * in);
+    /** Where {@code n} of the defenders of a way in stand, never empty: in lines across it, with room for the size of {@code who}, and further in with each ({@link GuardLines}). */
+    static List<BlockPos> lines(ServerLevel level, Vec3 hold, boolean open, SiegeRules.Gate side, List<CreatureEntity> who, int n) {
         // Under a gatehouse the floor is what counts, not the roof.
-        return w.kind() == Ways.Kind.LADDER ? CityGuards.ground(level, at) : BlockPos.containing(at);
+        BlockPos first = floor(level, open ? CityGuards.ground(level, hold) : BlockPos.containing(hold));
+        for (BlockPos b = BlockPos.containing(hold); first == null && b.getY() > hold.y - 5; b = b.below()) first = floor(level, b);
+        BlockPos front = first == null ? BlockPos.containing(hold) : first;
+        int wide = GuardLines.apart(who.stream().mapToDouble(LaneGuards::wide).max().orElse(1));
+        Map<Long, BlockPos> floors = new HashMap<>();
+        floors.put(0L, front);
+        List<int[]> places = GuardLines.places(n, wide, wide, (aside, in) -> {
+            // As high as beside it, or a step up or down from there.
+            for (int[] d : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) {
+                BlockPos from = floors.get(key(aside + d[0], in + d[1]));
+                BlockPos at = from == null ? null : floor(level, at(front, side, aside, in).atY(from.getY()));
+                if (at == null) continue;
+                floors.put(key(aside, in), at);
+                return true;
+            }
+            return false;
+        });
+        return places.stream().map(p -> floors.get(key(p[0], p[1]))).toList();
+    }
+
+    private static long key(int aside, int in) {
+        return aside * 1000L + in;
+    }
+
+    private static BlockPos at(BlockPos front, SiegeRules.Gate side, int aside, int in) {
+        return front.offset(side.dx == 0 ? aside : -side.dx * in, 0, side.dz == 0 ? aside : -side.dz * in);
+    }
+
+    /** Where somebody can stand there, at most a step higher or lower, or null. */
+    @javax.annotation.Nullable
+    private static BlockPos floor(ServerLevel level, BlockPos at) {
+        for (int up : new int[]{0, 1, -1}) {
+            BlockPos p = at.above(up);
+            if (free(level, p) && free(level, p.above()) && !free(level, p.below())) return p;
+        }
+        return null;
+    }
+
+    private static boolean free(ServerLevel level, BlockPos at) {
+        return level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+    }
+
+    /** How wide one is as drawn: its hitbox is slim, to fit through doors. */
+    private static double wide(CreatureEntity c) {
+        return c.genome().map(x -> net.minecraft.util.Mth.clamp(dev.primordia.core.anim.BodyFit.stands(x, c.rig())[0], c.getBbWidth(), 3)).orElse((double) c.getBbWidth());
     }
 
     /** A gate that was opened at its winch and not beaten down is shut again by a defender who stands there long enough undisturbed. */

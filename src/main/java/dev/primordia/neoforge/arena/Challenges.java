@@ -18,6 +18,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -50,7 +52,8 @@ public final class Challenges {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
-            if (e.getNewDamage() > 0 && e.getEntity() instanceof CreatureEntity c && c.arena() != null) struck(c.arena(), e.getSource().getEntity(), e.getNewDamage());
+            if (e.getNewDamage() > 0 && e.getEntity() instanceof CreatureEntity c && c.arena() != null) struck(c.arena(), e.getSource(), e.getNewDamage());
+            if (e.getNewDamage() > 0 && e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof CreatureEntity c && c.arena() != null && c.arena().trial() != null) c.arena().trial().hit(p);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, (LivingDeathEvent e) -> {
             if (!e.isCanceled() && e.getEntity() instanceof CreatureEntity c && c.arena() != null) beaten(c.arena());
@@ -88,6 +91,7 @@ public final class Challenges {
         apex.calm(ArenaRules.READY);
         if (!a.place(apex)) throw new IllegalStateException("The apex could not be put in");
         a.apex = apex;
+        if (a.befriending) a.trial = new Trial(a, a.step().trial);
     }
 
     /** Every tick of the fight. It goes for somebody as long as anybody stands. */
@@ -100,19 +104,25 @@ public final class Challenges {
             Arenas.over(a, false);
             return;
         }
-        if (a.befriending || a.ticks % 20 != 0 || !a.apexSees() || apex.getTarget() != null || !apex.isAlive()) return;
+        if (a.trial() != null) {
+            if (apex.isAlive()) a.trial().tick();
+            return;
+        }
+        if (a.ticks % 20 != 0 || !a.apexSees() || apex.getTarget() != null || !apex.isAlive()) return;
         a.players().stream().filter(p -> !Forms.isDowned(p) && !p.isCreative() && apex.canAttack(p))
                 .min(Comparator.comparingDouble(apex::distanceToSqr)).ifPresent(apex::setTarget);
     }
 
-    private static void struck(Arena a, @Nullable Entity by, double harm) {
+    private static void struck(Arena a, DamageSource source, double harm) {
+        Entity by = source.getEntity();
         ServerPlayer p = by instanceof ServerPlayer it ? it : by instanceof CreatureEntity c && c.getOwner() instanceof ServerPlayer o ? o : null;
         if (p == null || !a.arrived.contains(p.getUUID())) return;
         a.harm.merge(p.getUUID(), harm, Double::sum);
         if (p == by && ArenaGear.worn(p)) a.geared.add(p.getUUID());
-        if (!a.befriending || a.phase != Arena.Phase.FIGHT) return;
+        // Only a blow of their own turns it, not the spikes it ran into.
+        if (p != by || source.is(DamageTypes.THORNS) || !a.befriending || a.phase != Arena.Phase.FIGHT) return;
+        if (a.trial != null) a.trial.end();
         a.befriending = false;
-        if (a.apex != null) a.apex.impress().end(a.apex);
         for (ServerPlayer o : a.players()) Notify.bar(o, Notify.Tone.DANGER, "progress.arena.turned", p.getDisplayName());
     }
 
@@ -134,13 +144,13 @@ public final class Challenges {
         Arenas.over(a, true);
     }
 
-    /** It trusts them: whoever performed, and is Allied with its land themselves, has befriended it. */
-    public static void befriended(Arena a) {
+    /** It trusts them: whoever stood their share of its trial, and is Allied with its land themselves, has befriended it. */
+    static void befriended(Arena a) {
         if (a.phase != Arena.Phase.FIGHT || a.challenge == null || a.apex == null) return;
         a.apex.setTarget(null);
         a.level().broadcastEntityEvent(a.apex, (byte) 7); // hearts
         for (ServerPlayer p : a.players()) {
-            if (!a.performed.contains(p.getUUID()) || !a.trusts(p)) Notify.event(p, "creature", "progress.arena.no_part");
+            if (!a.trial.hadPart(p) || !a.trusts(p)) Notify.event(p, "creature", "progress.arena.no_part");
             else if (!Crowns.hunts(p).dealt().contains(a.challenge.land().name())) {
                 Goals.apexDealt(p, a.apex, Goals.CALMED);
                 Goals.apexCalmed(p, a.apex);
@@ -149,8 +159,8 @@ public final class Challenges {
         Arenas.over(a, true);
     }
 
-    /** They answered it wrongly too often. */
-    public static void bored(Arena a) {
+    /** They failed too many rows running. */
+    static void bored(Arena a) {
         if (a.phase != Arena.Phase.FIGHT || !a.befriending) return;
         for (ServerPlayer p : a.players()) Notify.bar(p, Notify.Tone.NOTE, "progress.arena.bored");
         Arenas.over(a, false);
