@@ -1438,6 +1438,21 @@ In a war a lord raids the tribes of the enemy's cities, and another comes to hel
 - [ ] Wait for 6 minutes.
   - **Should happen:** Chat says who raided the tribe. The camp smokes, and the lord leaves.
 
+### Tribes' carts on the road
+
+A tribe's goods go to its city by cart, and whoever takes the cart has them.
+
+**Set it up:** A town that has met two cities. You stand outside one by day. The city takes a while to build the first time.
+
+- [ ] Press Tribe's cart here and look at the names over its crew.
+  - **Should happen:** They say which tribe's cart it is and which city it goes to.
+- [ ] Walk beside it for a while.
+  - **Should happen:** It drives to its city, and is gone at the gate.
+- [ ] Press Tribe's cart here again, and hit the cart until it breaks.
+  - **Should happen:** 2 crates lie on the road. Chat says its city thinks 10 less of your town.
+- [ ] Pick the city on the Atlas and look at its food.
+  - **Should happen:** Its tribes bring less than before.
+
 ### Laying siege
 
 Take a city by force: camp, assault, square, governor.

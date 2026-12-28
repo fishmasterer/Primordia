@@ -291,7 +291,7 @@ public final class BigCityGameTests {
         RivalCityData data = RivalCityData.get(server);
         BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 40_000);
         var s = RivalCityRules.start(1);
-        UUID id = UUID.randomUUID();
+        UUID id = new UUID(UUID.randomUUID().getMostSignificantBits(), 43); // its shape comes from the low half: some shapes had no awning in the air
         RivalCity founded = new RivalCity(id, "Mendham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.DEVOUT, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 1, 1,
                 s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(CityGround.on(CityShape.HILL, 1));
         data.put(founded.grown(2, 24, RivalCityRules.start(2).buildings(), founded.stock()));
