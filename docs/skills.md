@@ -24,7 +24,7 @@ changing what anybody knows. Beside it is what the day played has taught, for th
 | Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
 | Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
 | Scouting | Their party sees 0.48 blocks further a point, finds tracks and reads more from them ([scouting](scouting.md)) |
-| Tactics | A party's troops hit 0.03% harder on a battlefield, and a party led by a hero does 0.13% better in a fight nobody sees |
+| Tactics | A party's troops hit 0.03% harder on a battlefield, and a party led by a hero, or sent to fight without its player, does 0.13% better |
 | Looting | 0.25% more money, food and goods after a won fight |
 | Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs, or in a player's own town while nobody else governs it |
 | Healing | 1% more of a party's hurt mend each dawn, and heroes recover 0.5% faster |

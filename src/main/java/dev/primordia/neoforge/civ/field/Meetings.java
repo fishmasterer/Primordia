@@ -65,7 +65,7 @@ import java.util.UUID;
 public final class Meetings {
     private Meetings() {}
 
-    private static final String FIGHT = "fight" + CityTalkPayload.CLOSES, PART = "part" + CityTalkPayload.CLOSES, YIELD = "yield" + CityTalkPayload.CLOSES;
+    private static final String FIGHT = "fight" + CityTalkPayload.CLOSES, SEND = "send" + CityTalkPayload.CLOSES, PART = "part" + CityTalkPayload.CLOSES, YIELD = "yield" + CityTalkPayload.CLOSES;
 
     /** Two armies facing each other. Once the fight is on, {@code battle} is where it got to. */
     private static final class Meeting {
@@ -241,8 +241,10 @@ public final class Meetings {
         notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
         if (MeetingRules.battlefield(here, there) && CreatureMoves.leavesBehind(p)) notes.add(Notify.text("civ.meeting.companions"));
         notes.add(wants ? Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20) : Notify.text("civ.meeting.they_wait"));
+        FieldForce foes = foes(p.server, a).orElse(null), ours = foes == null ? null : side(p, foes).orElse(null);
         List<CityTalkPayload.Action> acts = List.of(
                 action(FIGHT, "fight", true, ""),
+                new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours == null ? "" : SentTroops.hint(p, ours, foes).getString(), ours != null),
                 action(YIELD, "yield", yields, yields ? "" : "_no"),
                 action(PART, "part", faster, faster ? "" : "_no"));
         String said = "civ.meeting.said." + (yields ? "afraid" : c.trait() == RivalTrait.MARTIAL ? "martial" : a.town().equals(own.town()) ? "bound" : "other");
@@ -264,6 +266,7 @@ public final class Meetings {
         String city = city(p.server, a).map(RivalCity::name).orElse("");
         switch (action) {
             case FIGHT -> start(p, own, a, m);
+            case SEND -> send(p, a, m);
             case PART -> {
                 if (!away(p, own, a)) return true;
                 Notify.bar(p, Notify.Tone.NOTE, "civ.meeting.parted", city);
@@ -285,8 +288,7 @@ public final class Meetings {
     private static void start(ServerPlayer p, Party party, RivalArmies.Army a, Meeting m) {
         MinecraftServer server = p.server;
         FieldForce foes = foes(server, a).orElse(null);
-        Town town = RivalCities.townOf(server, p.getUUID()).orElse(null);
-        FieldForce own = foes == null ? null : FieldForce.of(p, foes.body(), town == null ? 0x3F6FD8 : Garrisons.colour(server, town)).orElse(null);
+        FieldForce own = foes == null ? null : side(p, foes).orElse(null);
         if (own == null) {
             part(server, m);
             return;
@@ -299,6 +301,18 @@ public final class Meetings {
         }
         m.formed = m.fought = true; // they fight once
         here(p, party, a, own, foes);
+    }
+
+    /** The player's side of it: their party, and the captains who go along. */
+    private static Optional<FieldForce> side(ServerPlayer p, FieldForce foes) {
+        return FieldForce.of(p, foes.body(), RivalCities.townOf(p.server, p.getUUID()).map(t -> Garrisons.colour(p.server, t)).orElse(0x3F6FD8));
+    }
+
+    /** They fight without their leader, and it is over at once. */
+    private static void send(ServerPlayer p, RivalArmies.Army a, Meeting m) {
+        FieldForce foes = foes(p.server, a).orElse(null), own = foes == null ? null : side(p, foes).orElse(null);
+        if (own != null) SentTroops.fight(p, own, foes);
+        part(p.server, m);
     }
 
     /** They fight where they stand. */
@@ -331,7 +345,7 @@ public final class Meetings {
         Party own = m.formed || p == null ? null : ready(p).orElse(null);
         RivalArmies.Army a = own == null ? null : RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.AWAY).stream().filter(x -> x.id().equals(m.army)).findFirst().orElse(null);
         FieldForce foes = a == null ? null : foes(server, a).orElse(null);
-        FieldForce ours = foes == null ? null : FieldForce.of(p, foes.body(), RivalCities.townOf(server, p.getUUID()).map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8)).orElse(null);
+        FieldForce ours = foes == null ? null : side(p, foes).orElse(null);
         m.formed = m.fought = true;
         if (ours != null) here(p, own, a, ours, foes);
         else part(server, m);
@@ -353,7 +367,7 @@ public final class Meetings {
     }
 
     /** What a body brings to a fight before any training: its health times its blow, as a rank's strength is both together. */
-    private static double worth(@Nullable Genome body) {
+    static double worth(@Nullable Genome body) {
         if (body == null) return Stats.BASE.health() * Stats.BASE.attack();
         Stats s = StatCalculator.profile(body, PartDataLoader.INSTANCE).stats();
         return s.health() * s.attack();
