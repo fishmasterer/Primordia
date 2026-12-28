@@ -174,7 +174,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Chart room | 1 | rank 4 | Chart Table | anyone aboard reads at the table where there is work and what a post paid when they were last there ("The Chart table", below), and from there the galaxy map; only the pilot, at the helm, sets a course |
 | Greenhouse | 1 | rank 4 | three beds | one plant from the hold becomes 8 in a day, wherever the ship is ("The Greenhouse", below) |
 
-Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
+Bunks stand two high, one over the other. "Help me choose" in the Shipyard has **Live aboard**, which offers Quarters, a
 Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
 
 | Spore | Ours | Differences |
