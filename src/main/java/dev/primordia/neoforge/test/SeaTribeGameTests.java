@@ -271,6 +271,9 @@ public final class SeaTribeGameTests {
         helper.assertTrue(Tribes.foundingRefusal(p, totem).equals(java.util.Optional.of(Founding.Refusal.SEABED)), "Lungs only: " + Tribes.foundingRefusal(p, totem));
         Forms.set(p, java.util.Optional.of(body(p.getUUID(), true)));
         helper.assertTrue(Tribes.foundingRefusal(p, totem).isEmpty(), "With gills: " + Tribes.foundingRefusal(p, totem));
+        Forms.set(p, java.util.Optional.of(body(p.getUUID(), false)));
+        p.setData(Primordia.FORM, Forms.get(p).bornTo(dev.primordia.core.dwell.Dwelling.WATER));
+        helper.assertTrue(Tribes.foundingRefusal(p, totem).isEmpty(), "Born to the sea, with no gills: " + Tribes.foundingRefusal(p, totem));
         Tribe t = Tribes.found(p, totem, "Reef Tribe").orElseThrow();
         helper.assertTrue(SeaCamp.at(level, t) && level.getBlockState(TribeLife.fire(level, t).below()).is(Blocks.MAGMA_BLOCK), "A camp in the sea, round a vent");
         helper.assertTrue(Claims.ownerAt(p.server, level.dimension(), at).equals(java.util.Optional.of(new Claimant(Claimant.SETTLEMENT, t.id()))), "On its own land");

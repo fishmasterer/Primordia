@@ -67,7 +67,7 @@ Totem behind it, the chief's home behind that, the gate in front.
 In a cave a tribe always worked: huts are carved into the rock and people keep to floors they can walk to ([tribe-camps.md](tribe-camps.md)).
 On the sea floor (`neoforge/tribe/SeaCamp`):
 
-- **Founding:** the Totem goes on a Reef Nest. The chief's body must breathe under water by itself (Gill slits or its own air), as kin hatch with it; else
+- **Founding:** the Totem goes on a Reef Nest. The chief's body must breathe under water by itself (born to the sea, Gill slits or its own air), as kin hatch with it; else
   `Founding.Refusal.SEABED`. The same is asked when a tribe moves its Totem there, of every member at hand.
 - **`CampGround.wet(level, totem)`** says whether a camp is in the sea. There water counts as air for standing, walking, hut spots and doorways, on both sides.
 - **Kin** swim (`CreatureEntity.setReefHome`). A creature that can't breathe there isn't taken in.
