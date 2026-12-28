@@ -86,6 +86,10 @@ stand beside it. The Found a town screen shows the count.
 Trees standing on a plot are felled when a building is ordered there, and those round it when it is finished
 (`TownClearing`). A tree with anything built onto it stays, and still blocks the plot. Trees on empty plots stay.
 
+Leaves of a tree that is gone don't hang over a town (`TownLeaves`). The game's own decay only works near a player, and never
+on leaves that touch a log, which the posts of a town's wall and houses are. One chunk of each town is looked over a second,
+and leaves that grew there and hang on no tree fall. Leaves a player placed stay, and so do any on a log that is not the town's own.
+
 ## Look and colour
 
 One of six looks and one of eight colours, picked at the Town Hall block when it is founded and changed later by the
