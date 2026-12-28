@@ -12,6 +12,7 @@ import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.CreatureProfile;
+import dev.primordia.core.crown.ArenaBody;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.part.Stats;
 import dev.primordia.core.progress.Diet;
@@ -127,9 +128,19 @@ public final class Forms {
         sync(player);
     }
 
+    /** What a player's body can do and is worth where they are: in an arena, only what the Creature stage gives. */
+    private static CreatureProfile profile(Player player, Genome g) {
+        return StatCalculator.profile(dev.primordia.neoforge.arena.ArenaLevel.is(player.level()) ? ArenaBody.of(g) : g, PartDataLoader.INSTANCE);
+    }
+
+    private static Stats stats(ServerPlayer p, CreatureProfile profile) {
+        if (!dev.primordia.neoforge.arena.ArenaLevel.is(p.level())) return profile.stats();
+        return ArenaBody.of(profile.stats(), profile.complexity(), dev.primordia.core.progress.CreatureGoals.complexityCapFor(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna()));
+    }
+
     /** An ability's level for this player's body: 0 without it, else 1 to 3 from the best tier of part granting it. */
     public static int abilityLevel(Player player, String ability) {
-        return genome(player).map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).level(ability)).orElse(0);
+        return genome(player).map(g -> profile(player, g).level(ability)).orElse(0);
     }
 
     public static Set<String> abilities(Player player) {
@@ -296,8 +307,8 @@ public final class Forms {
             return;
         }
         dev.primordia.neoforge.tidepool.TidePool.removeStats(p);
-        CreatureProfile profile = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE);
-        Stats s = profile.stats();
+        CreatureProfile profile = profile(p, g.get());
+        Stats s = stats(p, profile);
         BodyFit fit = fit(g.get());
         // Growth steps between levels 4 and 5 add up to two hearts, inside the 60 cap.
         int growth = dev.primordia.core.progress.DnaRewards.growthHealth(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna());
@@ -378,7 +389,7 @@ public final class Forms {
         if (!(e.getEntity() instanceof ServerPlayer p) || dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return;
         // The event fires before vanilla swaps the item's own modifiers, so re-weigh once that has happened.
         p.server.execute(() -> genome(p).ifPresent(g -> {
-            applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats());
+            applyGear(p, stats(p, profile(p, g)));
             dev.primordia.neoforge.weapon.HeldThings.changed(p);
         }));
     }

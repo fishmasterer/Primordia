@@ -129,6 +129,7 @@ public final class ChiefPowers {
     public static boolean use(ServerPlayer p, ChiefPower.Kind kind) {
         Optional<Tribe> led = tribe(p);
         if (led.isEmpty()) return refuse(p, "only_the_chief");
+        if (dev.primordia.neoforge.arena.ArenaLevel.is(p.level())) return refuse(p, "arena");
         Tribe t = led.get();
         ChiefPower power = power(p, t, kind);
         long day = WorldClock.day(p.server);

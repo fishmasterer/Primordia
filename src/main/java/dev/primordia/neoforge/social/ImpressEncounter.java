@@ -324,7 +324,7 @@ public final class ImpressEncounter {
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.speciesName());
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
-        goal = SocialRules.RAPPORT_GOAL;
+        goal = c.arena() == null ? SocialRules.RAPPORT_GOAL : c.arena().trustTaken();
         if (c.isKnockedOut()) {
             goal = dev.primordia.core.companion.WeaponRules.goal(Social.band(p, c), c.isAlpha());
             rapport = 0;

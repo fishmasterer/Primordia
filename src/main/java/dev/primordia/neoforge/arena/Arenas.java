@@ -189,9 +189,15 @@ public final class Arenas {
         if (a != null) a.burned(at);
     }
 
-    /** Somebody would die there. Nobody does: they are downed as anywhere if someone can get them up, or else they are out of it. Always true. */
+    /** Somebody would die there. Nobody does: they are downed as anywhere if someone can get them up and nobody has before, or else they are out of it. Always true. */
     static boolean dying(ServerPlayer p, DamageSource source) {
-        if (Forms.goesDown(p, source)) return true;
+        Arena a = of(p);
+        int before = a == null ? 0 : a.downed.getOrDefault(p.getUUID(), 0);
+        if (before < ArenaRules.REVIVES && Forms.goesDown(p, source)) {
+            if (a != null) a.downed.put(p.getUUID(), before + 1);
+            Notify.bar(p, Notify.Tone.DANGER, "progress.arena.one_revive");
+            return true;
+        }
         p.setHealth(1);
         state.get().fallen.add(p.getUUID()); // not from here, in the middle of the blow
         return true;
@@ -229,6 +235,9 @@ public final class Arenas {
         ArenaPacks.home(p, a.level(), pack);
         Fields.bringBelongings(p, a.level());
         Forms.standUp(p);
+        p.removeAllEffects();
+        for (var effect : a.atTheDoor.getOrDefault(p.getUUID(), List.of())) p.addEffect(effect);
+        a.atTheDoor.remove(p.getUUID());
         if (fell) p.setHealth(Math.max(1, p.getMaxHealth() * (float) dev.primordia.core.companion.CompanionRules.REVIVE_HEALTH));
         p.clearFire();
         p.setAirSupply(p.getMaxAirSupply());
@@ -434,6 +443,8 @@ public final class Arenas {
                 continue;
             }
             a.arrived.add(id);
+            a.atTheDoor.put(id, p.getActiveEffects().stream().map(net.minecraft.world.effect.MobEffectInstance::new).toList());
+            p.removeAllEffects();
             List<ArenaPlan.Spot> spots = a.plan.pack(a.places.get(id));
             List<UUID> came = new ArrayList<>();
             for (CreatureEntity c : pack) {

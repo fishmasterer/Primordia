@@ -195,6 +195,8 @@ public final class FieldGameTests {
             helper.assertTrue(left < 2 * side, "Somebody falls");
         }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
         .thenExecute(() -> helper.assertTrue(wound[0], "A blow can be seen coming"))
+        // The first may fall before anyone has had a blow to guard against, so the battle goes on until one was seen.
+        .thenWaitUntil(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")) || Fields.decided(p), "A guard and a shot are made"))
         .thenExecute(() -> helper.assertTrue(shown.containsAll(java.util.List.of("SNAP TELL", "SNAP STRIKE", "SNAP GUARD", "SPIT TELL", "SPIT STRIKE")), "and so can a guard and a shot: " + shown))
         .thenWaitUntil(() -> helper.assertTrue(blows.size() >= 3 || Fields.decided(p), "Different kinds of blow are made"))
         .thenExecute(() -> helper.assertTrue(blows.size() >= 3, "and which kind goes along to be seen: " + blows))
