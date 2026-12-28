@@ -223,7 +223,7 @@ public final class JournalGuide {
                     "From evolution level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Right-click the apex to challenge it. You choose to fight or befriend it, which creatures you bring (three alone, two each for two of you, otherwise one) and which teammates near by you ask along. Then you all go to its own arena.",
                     "Each arena has things to use against the apex, and it can use them too. The screen at the lair tells what each does. Nobody dies there and nothing is lost. If you are beaten, catch your breath for two minutes and try again.",
-                    "To befriend it, be Allied with a species of its land yourself. Then answer its displays, as with any creature. If one of you strikes it, it becomes a fight. Only those who did a real share have dealt with it.",
+                    "To befriend it, be Allied with species of its land yourself (the screen says which). Then answer its displays, as with any creature. If one of you strikes it, it becomes a fight. Only those who did a real share have dealt with it.",
                     "Either way it pays 300 DNA and two parts, and the Tribe stage opens: see Founding a tribe. Every land has an apex. Deal with all twelve first and you are King of creatures. Your Nest gives the maps, and your own Totem ends the chase.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",

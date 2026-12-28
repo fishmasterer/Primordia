@@ -17,12 +17,23 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.FireworkRocketItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PlaceOnWaterBlockItem;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.ThrowablePotionItem;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -135,10 +146,26 @@ public final class ArenaGuard {
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);
         });
+        // Potions are left at the door: none is used up there for nothing.
+        game.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.RightClickItem e) -> {
+            if (!ArenaLevel.is(e.getLevel()) || !potion(e.getEntity(), e.getItemStack())) return;
+            e.setCanceled(true);
+            if (e.getEntity() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "progress.arena.no_potions");
+        });
         game.addListener((PlayerInteractEvent.RightClickItem e) -> {
             Item i = e.getItemStack().getItem();
             if (ArenaLevel.is(e.getLevel()) && (i instanceof BoatItem || i instanceof BucketItem || i instanceof SpawnEggItem || i instanceof PlaceOnWaterBlockItem || i instanceof FireworkRocketItem)) e.setCanceled(true);
         });
+    }
+
+    /** Whether using this would give anyone a potion's good: potions, food with one in it as a golden apple, and a bow with a tipped arrow. */
+    static boolean potion(Player p, ItemStack s) {
+        if (s.getItem() instanceof PotionItem || s.getItem() instanceof ThrowablePotionItem) return true;
+        FoodProperties food = s.get(DataComponents.FOOD);
+        if (food != null && food.effects().stream().anyMatch(x -> x.effect().getEffect().value().isBeneficial())) return true;
+        if (s.getOrDefault(DataComponents.SUSPICIOUS_STEW_EFFECTS, SuspiciousStewEffects.EMPTY).effects().stream().anyMatch(x -> x.effect().value().isBeneficial())) return true;
+        if (s.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).contains(Items.TIPPED_ARROW)) return true;
+        return s.getItem() instanceof ProjectileWeaponItem && !CrossbowItem.isCharged(s) && p.getProjectile(s).is(Items.TIPPED_ARROW);
     }
 
     /** {@code /primordia arena visit <land>} and {@code leave}, for operators to look at one with their pack. */

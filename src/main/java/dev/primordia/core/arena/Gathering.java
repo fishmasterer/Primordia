@@ -19,10 +19,12 @@ import java.util.UUID;
  * @param yours    all your creatures that could come
  * @param friends  teammates near enough to be asked
  * @param crowns   how many apexes you have a crown for, of {@code all}
+ * @param kin      the species it answers for, and with which of them you are Allied
+ * @param needs    with how many of them you must be, to befriend it
  * @param stops    what can't be done now
  */
 public record Gathering(ArenaLand land, Apex apex, UUID you, boolean befriend, Strength strength, List<Guest> guests, List<Beast> yours, List<Friend> friends,
-                        int crowns, int all, Stops stops) {
+                        int crowns, int all, List<Kin> kin, int needs, Stops stops) {
     /**
      * @param body   the one that stands at the lair, or null where none does
      * @param design what it looks like when that one can't be seen
@@ -45,6 +47,8 @@ public record Gathering(ArenaLand land, Apex apex, UUID you, boolean befriend, S
 
     /** A teammate near by. {@code stop} is why they can't be asked. */
     public record Friend(UUID id, String name, boolean asked, String stop) {}
+
+    public record Kin(String name, boolean allied) {}
 
     public record Stops(String fight, String befriend, String ready) {}
 
