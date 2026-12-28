@@ -474,7 +474,7 @@ public final class Climates {
     }
 
     /** What plant a block is: one of the game's own by name, a mod's by its tag. */
-    private static Optional<FoodWeb.Plant> plant(BlockState s) {
+    static Optional<FoodWeb.Plant> plant(BlockState s) {
         if (s.isAir()) return Optional.empty();
         String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
         Optional<FoodWeb.Plant> known = FoodWeb.plant(id);

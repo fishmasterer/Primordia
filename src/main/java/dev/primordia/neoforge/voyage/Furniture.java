@@ -224,7 +224,7 @@ final class Furniture {
             BlockPos at = Interiors.place(plot, s);
             boolean kept = stay.contains(p) && now.at(s.x(), s.y(), s.z()) == piece;
             if (kept) return;
-            if (piece == Rooms.Piece.TABLE || piece == Rooms.Piece.COUNTER) {
+            if (piece == Rooms.Piece.TABLE || piece == Rooms.Piece.COUNTER || piece == Rooms.Piece.PLANTER) {
                 if (level.getBlockEntity(at) instanceof Tops.TopEntity top && !top.item().isEmpty()) pack.apply(p).laid.put(Moves.local(p, s), top.take());
             } else if (piece == Rooms.Piece.FREE) {
                 BlockState there = level.getBlockState(at);
@@ -359,8 +359,8 @@ final class Furniture {
         }
 
         for (var e : List.copyOf(k.laid.entrySet())) {
-            Rooms.Spot s = Moves.placed(p, e.getKey());
-            if (!(level.getBlockEntity(Interiors.place(plot, s)) instanceof Tops.TopEntity top) || !top.item().isEmpty()) continue;
+            Rooms.Spot to = Moves.placed(p, e.getKey()), s = dev.primordia.core.voyage.ship.GrowBeds.bed(now, to).map(b -> b.at()).orElse(to); // a bed turned about is held by its other block
+            if (!(level.getBlockEntity(Interiors.place(plot, s)) instanceof Tops.TopEntity top) || !top.item().isEmpty() || !top.takes(e.getValue())) continue;
             top.put(e.getValue());
             k.laid.remove(e.getKey());
         }

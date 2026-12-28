@@ -55,6 +55,28 @@ public final class ChartShots {
         return Optional.ofNullable(best);
     }
 
+    /** How far off the Greenhouse's beds are looked at from, how high the eyes are and where they look, and how wide they see. */
+    private static final double BEDS_FAR = 3.7, BEDS_EYE = 1.85, BEDS_AT = 1.1, BEDS_FOV = 64, BEDS_WIDEST = 84;
+    /** How high the soil of a bed is: what is laid out over the beds is laid out from there. */
+    public static final double SOIL = 0.62;
+
+    /**
+     * The view of the Greenhouse's beds along a wall, from across the room: from as far as there is floor to stand on, and seeing wider where that
+     * is near. Its middle is that of the beds, on their soil, and nothing is drawn smaller. Empty where there is no floor before them.
+     */
+    public static Optional<Look> beds(Collection<Rooms.Spot> floor, List<GrowBeds.Bed> beds) {
+        if (beds.isEmpty()) return Optional.empty();
+        GrowBeds.Bed one = beds.get(beds.size() / 2);
+        Side back = one.wall().opposite();
+        int far = 0;
+        while (far < Math.ceil(BEDS_FAR) && floor.contains(step(one.at(), back, far + 1, 0))) far++;
+        if (far == 0) return Optional.empty();
+        double off = Math.min(BEDS_FAR, far + 0.35), x = beds.stream().mapToDouble(b -> b.middle()[0]).average().orElseThrow(), z = beds.stream().mapToDouble(b -> b.middle()[2]).average().orElseThrow();
+        int y = one.at().y();
+        double fov = Math.min(BEDS_WIDEST, 2 * Math.toDegrees(Math.atan(Math.tan(Math.toRadians(BEDS_FOV / 2)) * BEDS_FAR / off)));
+        return Optional.of(new Look(new double[]{x + back.x * off, y + BEDS_EYE, z + back.z * off}, new double[]{x, y + BEDS_AT, z}, new double[]{-back.x, -back.z}, new double[]{x, y + SOIL, z}, 1, fov));
+    }
+
     private static Rooms.Spot step(Rooms.Spot s, Side d, int by, int aside) {
         return new Rooms.Spot(s.x() + d.x * by + d.z * aside, s.y(), s.z() + d.z * by + d.x * aside);
     }

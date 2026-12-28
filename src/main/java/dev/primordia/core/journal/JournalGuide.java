@@ -858,7 +858,7 @@ public final class JournalGuide {
                     "Put your own blocks in the rooms: a chest, a bed, a furnace. The walls can't be broken. Machines stop when nobody is inside. Use the helm in the cockpit to fly, or to sit beside a friend who does. Its windows show where you are.",
                     "Use the door to go out. High in the air it stays shut, and in space you float outside. Sneak and use it to go to the owner's Launch Pad instead.",
                     "If the ship is crippled, everyone and everything inside stays where it is. A new design takes the furniture along with its room, and a room you remove leaves it in a crate. Clear the rooms before you scrap a ship.",
-                    "At the Galley's stove, cook a meal from the hold: it slows one danger on your next landing. Add-ons make a Galley, Workshop, Engine room or Sick bay better, three for each. Craft one from planets' spices or minerals and put it up aboard.",
+                    "Cook in the Galley to slow one danger on your next landing. Grow plants in the Greenhouse: one becomes 8 in a day. Add-ons improve a Galley, Workshop, Engine room or Sick bay. Craft them from planets' spices or minerals.",
                     "Furnish a ship and it gets comfortable: sleep or eat aboard, and you heal faster and get hungry slower for a while. Use a ceiling lamp with an empty hand to set its light. Allies' pennants and plates of beaten ships go up by themselves.")),
             new Page("docking", "Docking", List.of(
                     "Fit a docking collar to your ship, joined to its rooms. Your friend's ship needs one too. Bring them within 24 blocks of each other, in space or on the ground, and hold still.",

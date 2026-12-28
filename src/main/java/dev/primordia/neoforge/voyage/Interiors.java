@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ship.GrowBeds;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.Moves;
 import dev.primordia.core.voyage.ship.Lamps;
@@ -126,6 +127,8 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> STUDY_BENCH = Voyage.BLOCKS.register("ship_study_bench", () -> new PanelBlock(Rooms.Piece.STUDY_BENCH, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> CHART_TABLE = Voyage.BLOCKS.register("ship_chart_table", () -> new TableBlock(Rooms.Piece.CHART_TABLE, shell().noOcclusion().lightLevel(s -> 5)));
 
+    public static final DeferredBlock<PieceBlock> PLANTER = Voyage.BLOCKS.register("ship_planter", () -> new Beds.BedBlock(shell().sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14)));
+
     /** What single parts are fitted out with besides ({@link dev.primordia.core.voyage.ship.Fit}). For looks, but for the steps. */
     public static final DeferredBlock<Block> STEP = Voyage.BLOCKS.register("ship_step", () -> new StepBlock(shell().noOcclusion()));
     public static final DeferredBlock<PieceBlock> SCREENS = Voyage.BLOCKS.register("ship_screens", () -> new FurnitureBlock(Rooms.Piece.SCREENS, shell().noCollission().noOcclusion().lightLevel(s -> 5), 0, 1, 0, 16, 15, 4));
@@ -158,7 +161,7 @@ public final class Interiors {
             Map.entry(Rooms.Piece.BUNK, BUNK.get()), Map.entry(Rooms.Piece.LARDER, LARDER.get()), Map.entry(Rooms.Piece.STOVE, STOVE.get()),
             Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()),
             Map.entry(Rooms.Piece.MEDIC, MEDIC.get()), Map.entry(Rooms.Piece.ENGINE_BOARD, ENGINE_BOARD.get()),
-            Map.entry(Rooms.Piece.STUDY_BENCH, STUDY_BENCH.get()), Map.entry(Rooms.Piece.CHART_TABLE, CHART_TABLE.get()),
+            Map.entry(Rooms.Piece.STUDY_BENCH, STUDY_BENCH.get()), Map.entry(Rooms.Piece.CHART_TABLE, CHART_TABLE.get()), Map.entry(Rooms.Piece.PLANTER, PLANTER.get()),
             Map.entry(Rooms.Piece.STEP, STEP.get()), Map.entry(Rooms.Piece.SCREENS, SCREENS.get()), Map.entry(Rooms.Piece.OVERHEAD, OVERHEAD.get()),
             Map.entry(Rooms.Piece.PILLAR, PILLAR.get()), Map.entry(Rooms.Piece.RAIL, RAIL.get()), Map.entry(Rooms.Piece.COUNTER, COUNTER.get()),
             Map.entry(Rooms.Piece.CABINET, CABINET.get()), Map.entry(Rooms.Piece.TABLE, TABLE.get()), Map.entry(Rooms.Piece.COUCH, COUCH.get()))));
@@ -224,6 +227,7 @@ public final class Interiors {
         BurstPanels.register();
         Perch.register();
         Tops.register();
+        Beds.register();
         WorldClock.everyPlayer(20, Interiors::second);
         WorldClock.everyPlayer(5, p -> {
             if (waiting.get().containsKey(p.getUUID())) leave(p, false);
@@ -609,6 +613,7 @@ public final class Interiors {
             if (as.getBlock() instanceof DeckBlock && DeckBlock.DETAIL.getPossibleValues().contains(look.detail())) as = as.setValue(DeckBlock.DETAIL, look.detail());
             as = as.trySetValue(DeckBlock.ZONE, look.zone());
         }
+        if (GrowBeds.half(now, s).orElse(null) instanceof GrowBeds.Half half) as = as.trySetValue(Beds.HALF, half);
         // A hold's bay looks the same from every side, whatever a module's file says of it: that must never keep anyone out.
         return now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side ? as.trySetValue(PanelBlock.FACING, side(side)) : as;
     }
@@ -749,9 +754,9 @@ public final class Interiors {
         return left(server, plot, free(server, plot), "voyage.inside.not_empty");
     }
 
-    /** Whether something lies on a table or a counter. */
+    /** Whether something lies on a table or a counter, or grows in a bed. */
     private static boolean laid(MinecraftServer server, int plot) {
-        return shellOf(server, plot).pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.TABLE || e.getValue() == Rooms.Piece.COUNTER)
+        return shellOf(server, plot).pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.TABLE || e.getValue() == Rooms.Piece.COUNTER || e.getValue() == Rooms.Piece.PLANTER)
                 .anyMatch(e -> level(server).getBlockEntity(place(plot, e.getKey())) instanceof Tops.TopEntity top && !top.item().isEmpty());
     }
 
@@ -1235,6 +1240,7 @@ public final class Interiors {
                 if (ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB)) Labs.open(p, ship);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.room_cut");
             }
+            case PLANTER -> Beds.open(p);
             case BAY -> Holds.open(p, ship, null);
             case HELM, DASH, CONSOLE, GUN_DESK -> {
                 Optional<Integer> seat = seatFor(p, ship, piece);
@@ -1740,7 +1746,7 @@ public final class Interiors {
         FurnitureBlock(Rooms.Piece piece, Properties props, double x0, double y0, double z0, double x1, double y1, double z1) {
             super(piece, props);
             shape = turned(x0, y0, z0, x1, y1, z1);
-            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN));
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).trySetValue(STYLE, Inside.PLAIN));
         }
 
         @Override

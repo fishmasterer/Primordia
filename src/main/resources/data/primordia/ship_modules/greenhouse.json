@@ -1,0 +1,224 @@
+{
+  "kind": "cabin",
+  "name": "Greenhouse",
+  "description": "Three beds under lamps. One plant from the hold becomes 8 in a day, wherever the ship is, for the Galley or for a world that needs it. Opens at rank 4.",
+  "room": "greenhouse",
+  "class": "A",
+  "mass": 26,
+  "power": 2,
+  "gives": {
+    "hull": 4
+  },
+  "cost": {
+    "minecraft:iron_ingot": 4,
+    "minecraft:glass": 8,
+    "minecraft:moss_block": 3
+  },
+  "unlock": "rank4",
+  "join": [
+    "back",
+    "front",
+    "left",
+    "right",
+    "up",
+    "down"
+  ],
+  "boxes": [
+    [
+      0.5,
+      1,
+      0,
+      15.5,
+      8,
+      16,
+      "hull"
+    ],
+    [
+      0,
+      4.5,
+      2,
+      0.5,
+      7.5,
+      14,
+      "trim"
+    ],
+    [
+      15.5,
+      4.5,
+      2,
+      16,
+      7.5,
+      14,
+      "trim"
+    ],
+    [
+      1,
+      8,
+      0.5,
+      15,
+      9,
+      15.5,
+      "trim"
+    ],
+    [
+      1.5,
+      9,
+      1,
+      14.5,
+      13,
+      15,
+      "glass"
+    ],
+    [
+      3,
+      13,
+      1,
+      13,
+      15,
+      15,
+      "glass"
+    ],
+    [
+      7.5,
+      15,
+      0.5,
+      8.5,
+      15.6,
+      15.5,
+      "trim"
+    ],
+    [
+      1.2,
+      9,
+      7.5,
+      14.8,
+      13.2,
+      8.5,
+      "trim"
+    ],
+    [
+      2.8,
+      13.2,
+      7.5,
+      13.2,
+      15.2,
+      8.5,
+      "trim"
+    ]
+  ],
+  "joints": [
+    {
+      "side": [
+        "front"
+      ],
+      "with": "room",
+      "boxes": [
+        [
+          0,
+          4.5,
+          14,
+          0.5,
+          7.5,
+          16,
+          "trim"
+        ],
+        [
+          15.5,
+          4.5,
+          14,
+          16,
+          7.5,
+          16,
+          "trim"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "back"
+      ],
+      "with": "room",
+      "boxes": [
+        [
+          0,
+          4.5,
+          0,
+          0.5,
+          7.5,
+          2,
+          "trim"
+        ],
+        [
+          15.5,
+          4.5,
+          0,
+          16,
+          7.5,
+          2,
+          "trim"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "front"
+      ],
+      "with": "open",
+      "boxes": [
+        [
+          1.5,
+          1.75,
+          16,
+          14.5,
+          9.25,
+          16.75,
+          "hull"
+        ],
+        [
+          3,
+          4.25,
+          16.75,
+          13,
+          6.75,
+          17.4,
+          "trim"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "back"
+      ],
+      "with": "open",
+      "boxes": [
+        [
+          3,
+          3,
+          -0.5,
+          13,
+          8,
+          0,
+          "engine"
+        ]
+      ]
+    },
+    {
+      "side": [
+        "left"
+      ],
+      "with": "joined",
+      "hide": [
+        1
+      ]
+    },
+    {
+      "side": [
+        "right"
+      ],
+      "with": "joined",
+      "hide": [
+        2
+      ]
+    }
+  ]
+}

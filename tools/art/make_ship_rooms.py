@@ -301,3 +301,5 @@ if __name__ == "__main__":
     make_ship_insides.make(sys.modules[__name__])
     import make_ship_trim
     make_ship_trim.make(sys.modules[__name__])
+    import make_ship_greenhouse
+    make_ship_greenhouse.make(sys.modules[__name__])

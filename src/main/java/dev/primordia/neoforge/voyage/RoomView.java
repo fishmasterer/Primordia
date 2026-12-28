@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.voyage.ship.GrowBeds;
 import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.RoomTrim;
 import dev.primordia.core.voyage.ship.Rooms;
@@ -55,6 +56,13 @@ public record RoomView(BlockGetter level, Rooms.Corner from) implements RoomTrim
         BlockState s = state(x, y, z);
         return s.getBlock() instanceof Interiors.WallBlock && way(side) == s.getValue(Interiors.PanelBlock.FACING)
                 && (s.getValue(Interiors.WallBlock.DETAIL).live() || s.getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.LOCKER);
+    }
+
+    @Override
+    public GrowBeds.Bed bed(int x, int y, int z) {
+        BlockState s = state(x, y, z);
+        return !s.is(Interiors.PLANTER.get()) || s.getValue(Beds.HALF) == GrowBeds.Half.COVERED ? null
+                : new GrowBeds.Bed(new dev.primordia.core.voyage.ship.Rooms.Spot(x, y, z), side(s.getValue(Interiors.PanelBlock.FACING)), s.getValue(Beds.HALF) == GrowBeds.Half.SHIFTED);
     }
 
     public static Direction way(Side s) {

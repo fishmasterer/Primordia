@@ -293,6 +293,10 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.study(msg)));
         r.playToServer(VoyagePayloads.StudyIt.TYPE, VoyagePayloads.StudyIt.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Labs.begin(p, msg.species()); }));
+        r.playToClient(VoyagePayloads.Grow.TYPE, VoyagePayloads.Grow.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.grow(msg)));
+        r.playToServer(VoyagePayloads.GrowIt.TYPE, VoyagePayloads.GrowIt.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Beds.act(p, msg.bed(), msg.kind()); }));
         r.playToServer(VoyagePayloads.MateAct.TYPE, VoyagePayloads.MateAct.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) Berths.act(p, msg); }));
         r.playToClient(VoyagePayloads.Dock.TYPE, VoyagePayloads.Dock.STREAM_CODEC,

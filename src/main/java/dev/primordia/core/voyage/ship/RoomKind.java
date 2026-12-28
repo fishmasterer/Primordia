@@ -30,7 +30,9 @@ public enum RoomKind {
     /** Better DNA from this ship's surveys, and the study bench that reads the creatures aboard. Never surveys for you. */
     LAB("Lab", 1, ShipClass.A, 0, List.of(Rooms.Piece.STUDY_BENCH), "surveys made from this ship pay 25% more DNA"),
     /** The galaxy map on a table that everyone aboard can read. Only the pilot, at the helm, sets a course. */
-    CHART_ROOM("Chart room", 1, ShipClass.A, 0, List.of(Rooms.Piece.CHART_TABLE), "the galaxy map, for everyone aboard to read");
+    CHART_ROOM("Chart room", 1, ShipClass.A, 0, List.of(Rooms.Piece.CHART_TABLE), "the galaxy map, for everyone aboard to read"),
+    /** Beds for plants from the hold, that grow by the world's own clock ({@link GrowBeds}). Four blocks of bed are three beds. */
+    GREENHOUSE("Greenhouse", 1, ShipClass.A, 0, List.of(Rooms.Piece.PLANTER, Rooms.Piece.PLANTER, Rooms.Piece.PLANTER, Rooms.Piece.PLANTER), "three beds, where one plant becomes 8 in a day");
 
     public final String title;
     public final int cap;

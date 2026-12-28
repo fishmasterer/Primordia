@@ -190,6 +190,27 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: the Greenhouse's beds ({@link Beds#tell}): {@code Beds} against one wall from the left with what grows in each, {@code Hold}
+     * what is aboard to plant, and {@code Worlds} the player's worlds that want for a plant. {@code Open}: with where the beds are, for a screen that opens.
+     */
+    public record Grow(CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<Grow> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_grow"));
+        public static final StreamCodec<ByteBuf, Grow> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, Grow::tag, Grow::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: plant one of a kind from the hold in a bed, or with no kind pick what is ripe there ({@link Beds#act}). */
+    public record GrowIt(net.minecraft.core.BlockPos bed, String kind) implements CustomPacketPayload {
+        public static final Type<GrowIt> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_grow_it"));
+        public static final StreamCodec<ByteBuf, GrowIt> STREAM_CODEC = StreamCodec.composite(net.minecraft.core.BlockPos.STREAM_CODEC, GrowIt::bed, ByteBufCodecs.stringUtf8(128), GrowIt::kind, GrowIt::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, give, home or list, whom to list (a job's id, or {@link Berths#ANYONE}) and the page of them. */
     public record MateAct(String act, java.util.UUID who, String list, int page) implements CustomPacketPayload {
         public static final Type<MateAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmate_act"));
