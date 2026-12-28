@@ -644,7 +644,7 @@ public final class CreatureLook {
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
         look.lift = look.lift(parts, rig); // before it is dressed: the cloth round its feet would count as the body's
         if (troop.dress().on()) look.dress(parts, rig);
-        if (!troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
+        if (look.kit != null || !troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
             CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
             look.mesh(parts, rig, rig.pose(rest, CreatureRig.FLAT), rest, 0, FaceInput.NONE);
         }
@@ -770,12 +770,11 @@ public final class CreatureLook {
      * returns them by their ids. A sculpted head with a mouth of its own has no mouth part to join: there they stay parts by themselves.
      */
     private static Map<String, PartArt> joinMuzzle(Genome g, PartLookup parts, Map<String, PartArt> used) {
-        String mouth = null;
-        for (PartPlacement p : g.parts()) {
+        for (PartPlacement p : g.parts())
             if (BodyKit.is(p.partId()) && used.containsKey(p.partId()) && used.get(p.partId()).geo().bone("at_mouth").isEmpty()) return Map.of();
-            if (mouth == null && p.seg() >= 0.8 && used.containsKey(p.partId()) && parts.get(p.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent()) mouth = p.partId();
-        }
-        if (mouth == null) return Map.of();
+        int at = mouthShown(g, parts, used::containsKey);
+        if (at < 0) return Map.of();
+        String mouth = g.parts().get(at).partId();
         Map<String, PartArt> on = new HashMap<>();
         for (String id : List.copyOf(used.keySet())) if (TroopParts.onMouth(id)) {
             PartArt art = used.remove(id);
@@ -783,6 +782,25 @@ public final class CreatureLook {
             on.put(id, art);
         }
         return on;
+    }
+
+    /**
+     * Which part is the mouth on the head, or -1. A head shows one, however many the body has: a weapon worn on it, or else the last it got, which is
+     * the fossil mouth of a herd's alpha and the one just added in the editor.
+     */
+    static int mouthShown(Genome g, PartLookup parts, java.util.function.Predicate<String> hasArt) {
+        int shown = -1;
+        for (int i = 0; i < g.parts().size(); i++) {
+            PartPlacement p = g.parts().get(i);
+            if (!onHead(p, parts) || !hasArt.test(p.partId())) continue;
+            if (shown < 0 || WeaponLook.is(p.partId()) || !WeaponLook.is(g.parts().get(shown).partId())) shown = i;
+        }
+        return shown;
+    }
+
+    /** Whether it is a mouth on the head, and not one put elsewhere on the body. */
+    private static boolean onHead(PartPlacement p, PartLookup parts) {
+        return p.seg() >= 0.8 && parts.get(p.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent();
     }
 
     /** What the bones of a part that is one with the mouth begin with. */
@@ -1097,18 +1115,18 @@ public final class CreatureLook {
             mouthAt = kit.art().geo().bone("at_mouth").orElse(null);
             if (mouthAt == null) {
                 mouthModel = true;
-                for (int i = 0; i < placements.size(); i++) {
-                    PartDefinition def = parts.get(placements.get(i).partId()).orElse(null);
-                    if (def != null && def.slot().is(PartSlot.MOUTH) && placements.get(i).seg() >= 0.8) drawn.add(i);
-                }
+                for (int i = 0; i < placements.size(); i++) if (onHead(placements.get(i), parts)) drawn.add(i);
             }
         }
+        int mouth = mouthShown(genome, parts, arts::containsKey);
+        // Any other mouth stays off the head: without a place of its own it would be drawn as a plain box over the first.
+        if (mouth >= 0) for (int i = 0; i < placements.size(); i++) if (i != mouth && onHead(placements.get(i), parts)) drawn.add(i);
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
-            if ((kit == null || mouthAt != null) && def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && !mouthModel) {
+            if ((kit == null || mouthAt != null) && i == mouth && !mouthModel) {
                 mouthModel = true;
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Vec3 mo = mouthAt == null ? null : mouthAt.pivot().scale(kit.headSize());
@@ -1322,6 +1340,7 @@ public final class CreatureLook {
         // Surface details and body armour (spikes, horns, frills, quills, plates): stand on the kit's surface, +Y
         // outward, -Z toward the head. Placed at the head end (seg 0.84 and up) they ride the head. Frills, crests
         // and quills flare when the creature attacks and now and then on their own; plates brace.
+        int skullFrom = headFrom, skullTo = headTo;
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
@@ -1358,12 +1377,13 @@ public final class CreatureLook {
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
             if (flare != null) {
-                double ft = Quirks.burst(seed ^ (art.partId().hashCode() * 31L), t, 9, 9, flare.length());
+                double ft = Quirks.burst(seed ^ (art.partId().hashCode() * 31L), t, 9, 9, flare.length() * EASY);
                 if (threat) add(bp, flare.sampleFraction(Math.min(1, attack * 1.6)), 1);
-                else if (ft >= 0 && !face.downed()) add(bp, flare.sample(ft), 1 - 0.5 * moving);
+                else if (ft >= 0 && !face.downed()) add(bp, flare.sample(ft / EASY), 0.6 * still); // for itself: slow and small, and not on the move
             }
             if (flare != null && !threat && life.celebrate() > 0) add(bp, flare.sampleFraction(0.5), life.celebrate());
             if (idle != null && !face.downed()) add(bp, idle.sample(t), 1);
+            if (!face.downed()) DetailMotion.sail(bp, art.geo().bones(), t, moving, motion == null ? 0 : motion.bend(), life.rest(), seed ^ i);
             if (art.partId().contains("ears_")) {
                 // Ears flick now and then, lie back on a flinch or while resting, and perk up when celebrating.
                 double flick = face.downed() ? 0 : Quirks.earFlick(seed ^ i, t) * (1 - life.rest()) + dreaming * Math.sin(2 * Math.PI * 6 * t);
@@ -1385,7 +1405,10 @@ public final class CreatureLook {
             if (TroopParts.is(p.partId())) TroopMotion.add(bp, art, "", fight, t);
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onBack(out, f, p.partId());
+            if (kit != null) {
+                Frame at = f;
+                f = seat(2 * i, f, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onBack(out, at, p.partId()));
+            }
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL)) * (TroopParts.is(p.partId()) ? TroopMotion.swell(p.partId(), fight) : 1) * inProportion(art, onHead);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
@@ -1393,7 +1416,10 @@ public final class CreatureLook {
             if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
-                if (kit != null) m = onHead ? onSkull(out, headFrom, headTo, m, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], m);
+                if (kit != null) {
+                    Frame at = m;
+                    m = seat(2 * i + 1, m, () -> onHead ? onSkull(out, skullFrom, skullTo, at, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], at));
+                }
                 held.add(new Mount(Hold.SURFACE, m, -1, 1, m.o()));
                 pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             }
@@ -1722,6 +1748,9 @@ public final class CreatureLook {
         return fit != null ? fit : detail ? PartTiers.lookScale(partId, false) : 1;
     }
 
+    /** How much slower than in a threat a part flares when nobody is there. */
+    private static final double EASY = 2.5;
+
     /** The most of its head, seen from the side, that a wild creature's horns, jowls or other head piece may be, and of its chest what stands on its back. */
     private static final double HEAD_SHARE = 0.5, BACK_SHARE = 0.6;
 
@@ -1965,7 +1994,12 @@ public final class CreatureLook {
 
     /** @param broad half the width a box must have to count, so that what lies over the back doesn't perch on a sail or a ridge */
     private static Frame onHide(List<OrientedBox> out, int from, int to, Frame f, double broad) {
-        double best = Double.NEGATIVE_INFINITY;
+        return onHide(out, from, to, f, broad, Double.POSITIVE_INFINITY);
+    }
+
+    /** @param gap the most air there may be between the hide and a box over it for that to count as well: a horn that sweeps back over the body is not its back */
+    private static Frame onHide(List<OrientedBox> out, int from, int to, Frame f, double broad, double gap) {
+        List<double[]> met = new ArrayList<>();
         for (int i = from; i < to && i < out.size(); i++) {
             OrientedBox b = out.get(i);
             if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < THIN) continue; // hair, quills and fins are pictures: nothing stands on them
@@ -1984,9 +2018,28 @@ public final class CreatureLook {
                 lo = Math.max(lo, Math.min(t0, t1));
                 hi = Math.min(hi, Math.max(t0, t1));
             }
-            if (lo <= hi) best = Math.max(best, hi);
+            if (lo <= hi) met.add(new double[]{lo, hi});
         }
-        return best == Double.NEGATIVE_INFINITY ? f : new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
+        if (met.isEmpty()) return f;
+        met.sort(Comparator.comparingDouble(b -> b[0]));
+        double best = met.get(0)[1];
+        for (double[] b : met) if (b[0] <= Math.max(best, 0) + gap) best = Math.max(best, b[1]);
+        return new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
+    }
+
+    /** How far each part that stands on a sculpted body is from its frame, along the frame's axes: by twice its place in the list, and one more for its mirror image. */
+    private final Map<Integer, Vec3> seats = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Where a part stands on the hide. It is found once, on the body at rest ({@link #build}), and then goes with the back or the head. Looked up again in every
+     * pose, it would hop from one box of the hide to the next, up to five pixels, as the back bends under it: a sail shook with each step.
+     */
+    private Frame seat(int key, Frame f, java.util.function.Supplier<Frame> find) {
+        Vec3 by = seats.computeIfAbsent(key, k -> {
+            Vec3 d = find.get().o().sub(f.o());
+            return new Vec3(d.dot(f.x()), d.dot(f.y()), d.dot(f.z()));
+        });
+        return new Frame(f.o().add(f.x().scale(by.x())).add(f.y().scale(by.y())).add(f.z().scale(by.z())), f.x(), f.y(), f.z());
     }
 
     /** Is this point inside the body's solid hide? */
@@ -2003,8 +2056,9 @@ public final class CreatureLook {
     /** The same for what stands on the back. On a wild creature it doesn't perch on a ridge or a hump narrower than it: it goes down to the back under it, if there is room. */
     private Frame onBack(List<OrientedBox> out, Frame f, String partId) {
         boolean wild = dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) && !TroopParts.is(partId);
-        Frame on = wild ? onHide(out, posedAt.get()[1], posedAt.get()[2], f, 0.25 * across("chest")) : f;
-        Frame top = onHide(out, posedAt.get()[1], posedAt.get()[2], f, seated(partId));
+        double gap = TroopParts.is(partId) ? Double.POSITIVE_INFINITY : 2 * PX;
+        Frame on = wild ? onHide(out, posedAt.get()[1], posedAt.get()[2], f, 0.25 * across("chest"), gap) : f;
+        Frame top = onHide(out, posedAt.get()[1], posedAt.get()[2], f, seated(partId), gap);
         if (on == f || on.o().distanceTo(top.o()) < PX) return top;
         int buried = 0; // a thin ridge over the seat is fine; a hump that would swallow the part isn't
         for (int up = 1; up <= 6; up++) if (inHide(out, on.o().add(f.y().scale(up * PX)))) buried++;

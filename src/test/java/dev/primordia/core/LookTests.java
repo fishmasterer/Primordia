@@ -49,6 +49,8 @@ final class LookTests {
             0x7A707C, 0x5E5662, 0x463F4A, 0x302B35, 0x221E26, 0x8A7E70, 0x685D52, 0x4A423C, 0x342E2B, 0x221E1D, 0x1C171B, 0xF1EADB, 0xB8B0A2, 0xD9F07A, 0xA9CF4A, 0x749E34);
 
     static void run() {
+        twoMouths();
+        seatedOnTheBack();
         paintPicker();
         ramps();
         artFollowsTheRules();
@@ -333,6 +335,62 @@ final class LookTests {
         var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
         var pose = rig.pose(motion, CreatureRig.FLAT);
         return look.mesh(LookPreview.PARTS, rig, pose, motion, 0, FaceInput.NONE).boxes();
+    }
+
+    /** A creature with a second mouth, such as a herd's alpha with a fossil one: its head shows the later, and no part of it is a plain box. */
+    static void twoMouths() {
+        for (String body : List.of("", "primordia:kit_home_woolly", "primordia:kit_home_grazer")) for (String second : List.of("mouth_basic", "mouth_spitter", "mouth_grazer")) {
+            Genome g = starterOn(body);
+            g = dev.primordia.core.genome.GenomeEdits.addPart(g, RealParts.PARTS.get("primordia:" + second).orElseThrow());
+            BodyMesher.Built b = posed(g, 0, 0);
+            check("two mouths: no plain box on " + body + " with " + second, b.boxes().stream().noneMatch(x -> x.skin() == null));
+            check("two mouths: the later one shows on " + body + " with " + second, b.owners().contains(g.parts().size() - 1));
+        }
+    }
+
+    /** What stands on a sculpted back or head goes with it: it once hopped between the boxes of the hide as the back bent, and a sail shook with every step. */
+    static void seatedOnTheBack() {
+        double worst = 0;
+        String where = "";
+        // Bodies and places on the back where it hopped by one to five pixels.
+        Map<String, Double> places = Map.of("home_strider", 0.42, "home_grazer", 0.6, "strutter", 0.54, "home_woolly", 0.15, "home_moa", 0.8, "home_sabrecat", 0.7);
+        for (var place : places.entrySet()) for (String part : List.of("detail_sail", "spikes_back")) for (java.util.UUID author : List.of(new java.util.UUID(1, 2), dev.primordia.core.wild.WildDesigns.WILD)) {
+            Genome g = dev.primordia.core.genome.GenomeEdits.addPart(starterOn("primordia:kit_" + place.getKey()), RealParts.PARTS.get("primordia:" + part).orElseThrow());
+            int at = g.parts().size() - 1;
+            PartPlacement p = g.parts().get(at);
+            g = dev.primordia.core.genome.GenomeEdits.setPart(g, at, new PartPlacement(p.partId(), place.getValue(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()));
+            g = new Genome(g.format(), g.id(), g.name(), author, g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
+            CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+            Vec3 before = null, last = null;
+            for (int f = 0; f < 96; f++) {
+                double phase = f / 96.0;
+                CreatureRig.Motion m = new CreatureRig.Motion(phase, 100 + 0.6 * phase, 0.3 * Math.sin(2 * Math.PI * phase), 1);
+                BodyMesher.Built b = BodyMesher.built(g, RealParts.PARTS, rig, rig.pose(m, CreatureRig.FLAT, look.lift()), m, 0, look, FaceInput.NONE);
+                Vec3 now = b.mesh().mounts().get(at).get(0).drawn();
+                // How far it is from where it would be if it went on as it did.
+                double hop = before == null ? 0 : now.sub(last.scale(2)).add(before).length() * 16;
+                if (hop > worst) {
+                    worst = hop;
+                    where = part + " on " + place.getKey();
+                }
+                before = last;
+                last = now;
+            }
+        }
+        check("on the back: nothing hops in a walk, at most " + worst + " px, " + where, worst < 0.15);
+    }
+
+    private static Genome starterOn(String body) {
+        Genome g = LookPreview.starter(new Paint(0x3A2A22, 0xC8A878, 0x3A2A28, "solid"));
+        return body.isEmpty() ? g : dev.primordia.core.part.HomeBodies.wear(g, body, RealParts.PARTS);
+    }
+
+    private static BodyMesher.Built posed(Genome g, double phase, double moving) {
+        CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+        CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+        CreatureRig.Motion m = new CreatureRig.Motion(phase, 1, 0, moving);
+        return BodyMesher.built(g, RealParts.PARTS, rig, rig.pose(m, CreatureRig.FLAT, look.lift()), m, 0, look, FaceInput.NONE);
     }
 
     static void ramps() {
