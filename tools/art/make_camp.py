@@ -520,8 +520,11 @@ def basket(fill):
     m = Model()
     m.box(2, 0, 2, 14, 10, 14, 'wicker').box(1, 8, 1, 15, 10, 3, 'rope').box(1, 8, 13, 15, 10, 15, 'rope').box(1, 8, 3, 3, 10, 13, 'rope').box(13, 8, 3, 15, 10, 13, 'rope')
     m.els[0]['faces'].pop('up')
-    y = (3, 7, 9, 11)[fill]
-    m.box(3, y - 1, 3, 13, y, 13, 'food' if fill else 'bark', only=('up',) if fill < 3 else None)
+    y = (1, 5, 8, 11)[fill]
+    if fill < 3:  # a box is only drawn from outside, so each wall has an inner side, down to what is in the basket
+        for x0, z0, x1, z1, inner in ((2, 3, 3, 13, 'east'), (13, 3, 14, 13, 'west'), (3, 2, 13, 3, 'south'), (3, 13, 13, 14, 'north')):
+            m.box(x0, y, z0, x1, 10, z1, 'wicker', only=(inner,))
+    m.box(3, y - 1, 3, 13, y, 13, 'food' if fill else 'wicker', only=('up',) if fill < 3 else None)
     if fill == 3:
         m.box(5, 11, 5, 11, 13, 11, 'food')
     return m

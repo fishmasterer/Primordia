@@ -65,6 +65,30 @@ public final class MeetingRules {
         return (int) Math.max(PASSAGE_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) * PASSAGE_LORD));
     }
 
+    /** Robbers who have come after somebody ask an eighth of what a lord would for letting them go, and this at least. */
+    public static final int TOLL_LEAST = 10;
+
+    /** What robbers ask of one with so much in their purse, before so much strength. They then leave whoever paid alone as long as a lord's side would. */
+    public static int toll(double own, double foes, int purse) {
+        double weaker = foes <= 0 ? 0 : 1 - Math.max(0, Math.min(1, own / foes));
+        return (int) Math.max(TOLL_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) / 8));
+    }
+
+    /** The share of their purse robbers take from one they brought down who travelled alone. */
+    public static final double ROBBED = 0.10;
+
+    public static int robbed(int purse) {
+        return (int) Math.round(Math.max(0, purse) * ROBBED);
+    }
+
+    /**
+     * What one who travels alone is worth in a fight, on the measure a troop's health times its blow is: their own health, which armour
+     * stretches as it does in the world (a twenty-fifth less of each blow a point, to four fifths), times their blow with what they hold.
+     */
+    public static double alone(double health, double armour, double blow) {
+        return Math.max(0, health) / (1 - 0.04 * Math.max(0, Math.min(20, armour))) * Math.max(1, blow);
+    }
+
     /**
      * Robbers before an army that speaks to them. They give themselves up, or pay to be left alone, by chance: even odds when their strength is this share of the
      * army's (the first of each pair), falling off this steeply past it (the second), and never when they are as strong.
