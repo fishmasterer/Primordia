@@ -13,6 +13,7 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.ConquestTowns;
 import dev.primordia.neoforge.civ.rival.Contest;
 import dev.primordia.neoforge.civ.rival.FreeCities;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -125,11 +127,23 @@ public final class TownWars {
                 .map(h -> Contest.safe(server, c, holder, h)).orElse(false);
     }
 
-    /** Why this town can't declare war on the other now, or empty. */
-    public static Optional<String> refusal(MinecraftServer server, Town t, Town o) {
+    /**
+     * Whether a Launch Pad keeps two towns out of a war: one of them has one and the other has none. Not in a war for a place of the
+     * conquest between two towns in it: a holder with a pad would be safe there from every town without one, and nobody could win.
+     */
+    private static boolean padsApart(MinecraftServer server, UUID a, UUID b, @Nullable UUID city) {
+        return Voyage.hasPad(server, a) != Voyage.hasPad(server, b) && !forConquest(server, a, b, city);
+    }
+
+    private static boolean forConquest(MinecraftServer server, UUID a, UUID b, @Nullable UUID city) {
+        return city != null && RivalCityData.get(server).conquest(city) && ConquestTowns.in(server, a) && ConquestTowns.in(server, b);
+    }
+
+    /** Why this town can't declare war on the other now, for this city or, with none, for tribute; or empty. */
+    public static Optional<String> refusal(MinecraftServer server, Town t, Town o, @Nullable UUID city) {
         boolean bothOpen = Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.OPEN && Diplomacy.mode(server, o.id()) == TownDiplomacy.Mode.OPEN;
         if (dev.primordia.neoforge.civ.TeamTowns.bonded(server, t.id(), o.id())) return Optional.of("Your leaders share a team. Teammates' towns can't go to war.");
-        if (Voyage.hasPad(server, t.id()) != Voyage.hasPad(server, o.id()))
+        if (padsApart(server, t.id(), o.id(), city))
             return Optional.of((Voyage.hasPad(server, t.id()) ? t : o).name() + " has a Launch Pad and the other town has none. Towns at war must both have one, or neither.");
         return TownDiplomacy.warRefusal(switchOn(), Diplomacy.met(server, t.id(), o.id()), Diplomacy.relation(server, t.id(), o.id()).stance(),
                         Diplomacy.inTruce(server, t.id(), o.id()), bothOpen, Diplomacy.rivalSince(server, t.id(), o.id()), WorldClock.day(server), t.level(), o.level())
@@ -145,9 +159,9 @@ public final class TownWars {
         if (!Roles.check(p, t.get(), TownRoles.Act.LEAD)) return false;
         UUID a = t.get().id();
         long today = WorldClock.day(server);
-        Optional<String> no = refusal(server, t.get(), o.get());
+        Optional<String> no = refusal(server, t.get(), o.get(), city);
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
-        Optional<net.minecraft.network.chat.Component> kept = aim == TownDiplomacy.Aim.CITY ? dev.primordia.neoforge.civ.rival.ConquestTowns.refusal(server, a, city) : Optional.empty();
+        Optional<net.minecraft.network.chat.Component> kept = aim == TownDiplomacy.Aim.CITY ? ConquestTowns.refusal(server, a, city) : Optional.empty();
         if (kept.isPresent()) { Notify.bar(p, kept.get()); return false; }
         RelationLedger.StanceResult r = Relations.setStance(server, Side.town(a), Side.town(target), Stance.WAR);
         if (r != RelationLedger.StanceResult.CHANGED) { Notify.bar(p, Notify.Tone.NOTE, "civ.town_war.too_soon"); return false; }
@@ -222,16 +236,16 @@ public final class TownWars {
 
     /** Whose Launch Pad would end a war was told so, and at which game time. */
     private static final ServerScoped<Map<UUID, Long>> PAD_WARNED = ServerScoped.of(HashMap::new); // memory-only: a restart only asks again
-    /** A second try within this many ticks accepts, as for leaving the conquest. */
+    /** A second try within this many ticks accepts. */
     private static final int PAD_CONFIRM_TICKS = 600;
 
-    /** The towns without a Launch Pad this one is at war with: placing one ends those wars. */
+    /** The towns this one's Launch Pad would end a war with ({@link #padsApart}). */
     private static List<UUID> groundFoes(MinecraftServer server, UUID town) {
         List<UUID> out = new ArrayList<>();
         for (War w : wars(server)) {
             if (!w.involves(town)) continue;
             UUID other = w.attacker().equals(town) ? w.defender() : w.attacker();
-            if (!Voyage.hasPad(server, other)) out.add(other);
+            if (!Voyage.hasPad(server, other) && !forConquest(server, town, other, w.city())) out.add(other);
         }
         return out;
     }
@@ -242,8 +256,10 @@ public final class TownWars {
         if (foes.isEmpty()) return Optional.empty();
         long now = p.server.overworld().getGameTime();
         Long asked = PAD_WARNED.get().get(p.getUUID());
-        // It stays until it runs out: the conquest may ask after this, and that takes one more try.
-        if (asked != null && now - asked <= PAD_CONFIRM_TICKS) return Optional.empty();
+        if (asked != null && now - asked <= PAD_CONFIRM_TICKS) {
+            PAD_WARNED.get().remove(p.getUUID());
+            return Optional.empty();
+        }
         PAD_WARNED.get().put(p.getUUID(), now);
         TownSavedData towns = TownSavedData.get(p.server);
         String names = String.join(", ", foes.stream().map(id -> towns.get(id).map(Town::name).orElse("?")).toList());
@@ -261,6 +277,12 @@ public final class TownWars {
             }
             end(server, town, other);
         }
+    }
+
+    /** A town left the conquest and gave back what it took: its wars for the conquest's places are over at once. */
+    public static void leftConquest(MinecraftServer server, UUID town) {
+        RivalCityData data = RivalCityData.get(server);
+        for (War w : wars(server)) if (w.involves(town) && w.city() != null && data.conquest(w.city())) end(server, w.attacker(), w.defender());
     }
 
     /** The two towns' stance from war to neutral, unless it changed within the day. */
