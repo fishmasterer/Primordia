@@ -2778,6 +2778,65 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** All twelve lands make a king, by the way most were dealt with, once, and only while still a Creature. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void everyLandsApexMakesAKing(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper), chief = playerNear(helper);
+        var lands = dev.primordia.neoforge.progress.ApexDesigns.Lair.values();
+        for (ServerPlayer who : java.util.List.of(p, chief)) {
+            dev.primordia.neoforge.entity.NestBlock.hatch(who);
+            helper.assertTrue(dev.primordia.neoforge.progress.Crowns.page(who).isEmpty(), "No crown page before the first apex");
+        }
+        chief.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(chief).withStage(dev.primordia.core.stage.Stage.TRIBE));
+        for (int i = 0; i < lands.length; i++) {
+            helper.assertTrue(Evolution.get(p).goals().hunts().crown().isEmpty(), "Not king after " + i);
+            CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+            apex.setNoAi(true);
+            apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), lands[i].design));
+            apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+            String how = i < 2 ? dev.primordia.neoforge.progress.Goals.DEFEATED : dev.primordia.neoforge.progress.Goals.CALMED;
+            for (ServerPlayer who : java.util.List.of(p, chief)) dev.primordia.neoforge.progress.Goals.apexDealt(who, apex, how);
+            dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, dev.primordia.neoforge.progress.Goals.DEFEATED); // a friend's land stays a friend's
+            apex.discard();
+        }
+        var h = Evolution.get(p).goals().hunts();
+        helper.assertTrue(h.crown().equals("KINDRED") && h.befriended().size() == 10 && h.defeated().size() == 2, "King by friendship: " + h);
+        helper.assertTrue(Evolution.get(chief).goals().hunts().dealt().size() == 12 && Evolution.get(chief).goals().hunts().crown().isEmpty(), "Closed to a chief");
+        var page = dev.primordia.neoforge.progress.Crowns.page(p);
+        helper.assertTrue(page.done() == 12 && page.route().equals("KINDRED"), "The page: " + page);
+        helper.assertTrue(!dev.primordia.neoforge.progress.Crowns.page(chief).open(), "A chief's page is closed");
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var sent = new dev.primordia.neoforge.network.SyncCrownPayload(page);
+        dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC.encode(buf, sent);
+        helper.assertTrue(dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC.decode(buf).equals(sent), "The page survives the wire");
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var codec = dev.primordia.neoforge.stage.CreatureProgress.Goals.Hunts.CODEC;
+        var tag = (net.minecraft.nbt.CompoundTag) codec.encodeStart(ops, h).getOrThrow();
+        helper.assertTrue(codec.parse(ops, tag).getOrThrow().equals(h), "Saved and loaded");
+        for (String k : java.util.List.of("befriended", "defeated", "crown")) tag.remove(k);
+        var old = codec.parse(ops, tag).getOrThrow();
+        helper.assertTrue(old.dealt().size() == 12 && old.befriended().isEmpty() && old.crown().isEmpty(), "A save from before keeps its lands: " + old);
+        helper.succeed();
+    }
+
+    /** In every land with an apex there are species that live there to be won over, the sea and the caves too. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void everyApexHasKinThatLiveThere(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var e : level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).holders().toList()) {
+            var land = dev.primordia.neoforge.progress.ApexDesigns.Lair.of(e);
+            if (land == null || !e.is(net.minecraft.tags.BiomeTags.IS_OVERWORLD)) continue;
+            var kin = dev.primordia.neoforge.progress.ApexKin.of(level, e, land).stream().map(g -> g.id().toString()).distinct().toList();
+            String id = dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeId(e);
+            var live = new java.util.HashSet<String>();
+            for (var n : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(level, e).niches())
+                live.add((n.slot() >= 0 ? dev.primordia.neoforge.progress.WildSpawns.designFor(level, id, e, n.slot())
+                        : dev.primordia.neoforge.progress.WildSpawns.designForNiche(level, id, e, n)).id().toString());
+            helper.assertTrue(kin.size() >= 2 && live.containsAll(kin), id + " (" + land + ") has " + kin.size() + " species, all living there: " + live.containsAll(kin));
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "goal")
     public static void calmingTheApexPaysThePeacefulPath(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);

@@ -347,6 +347,13 @@ tasks.register('contestTests', JavaExec) {
     mainClass = 'dev.primordia.core.ContestTests'
 }
 tasks.named('check') { dependsOn 'contestTests' }
+tasks.register('crownTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the crowns.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CrownTests'
+}
+tasks.named('check') { dependsOn 'crownTests' }
 // ./gradlew weaponSheet -Pout=/tmp/weapons.png   (every weapon piece on a body)
 tasks.register('weaponSheet', JavaExec) {
     group = 'verification'
