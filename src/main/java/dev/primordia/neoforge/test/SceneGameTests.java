@@ -119,6 +119,8 @@ public final class SceneGameTests {
         helper.onEachTick(() -> {
             w.hold(helper);
             var now = TownScenes.playing(w.town.id());
+            // An actor who strolled too far off can miss the start, and the scene is given up: it is played again until it has been seen.
+            if (now.isEmpty() && seen[0] && !seen[1]) play(w, "primordia:mending", w.at);
             if (now.isEmpty() || !now.get(0).begun()) return;
             var shown = props.get();
             helper.assertTrue(shown.size() == 1, "One barrel: " + shown.size());
