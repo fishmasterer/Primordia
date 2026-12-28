@@ -1,7 +1,7 @@
 # The city sheet
 
 Every city, yours, held or rival, runs on the same four numbers. For all five of the town sheet, with why they move, see `docs/town-sheet.md`. The Atlas shows them beside a met city, and on your own
-Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game reads the squads or the voices yet.
+Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game read the squads or the voices then.
 
 | Number | A rival or held city | Your town |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Four people speak for each city: its chief, market keeper, captain and speaker. 
 a town's name will be measured on, and an opinion of its own chief, 0 at first.
 
 What a voice thinks of a town is the city's relation to it plus the voice's lean, which is kept per town in the standing's
-progress under `voices`. Nothing sets a lean yet, so every voice thinks as its city does.
+progress under `voices`. It moves by up to 60 either way, by what the town does for that person: `docs/city-folk.md`.
 
 ## Saving
 

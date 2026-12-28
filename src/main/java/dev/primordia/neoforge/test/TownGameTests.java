@@ -2503,6 +2503,50 @@ public final class TownGameTests {
                 dev.primordia.neoforge.civ.rival.CityFolk.HIRE, dev.primordia.neoforge.civ.rival.CityFolk.CRATE, dev.primordia.neoforge.civ.rival.CityFolk.BACK)) press.accept(ward, act);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.progress(server, city.id(), town.id(), dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL) > 0,
                 "Three workers' news and the town knows the city");
+        // Its captain, priest and market keeper have jobs of their own, and each remembers who did them.
+        var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(keeper);
+        keeper.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "keeper");
+        java.util.Map<dev.primordia.core.civ.rival.Voice.Role, net.minecraft.world.entity.Entity> voices = new java.util.EnumMap<>(dev.primordia.core.civ.rival.Voice.Role.class);
+        dev.primordia.core.civ.rival.VoiceJobs.seats(jobs.stream().map(java.util.Map.Entry::getValue).toList()).forEach((i, r) -> voices.put(r, people.get(jobs.get(i).getKey())));
+        voices.put(dev.primordia.core.civ.rival.Voice.Role.KEEPER, keeper);
+        helper.assertTrue(voices.size() == 3, "All three are to be met: " + voices.keySet());
+        var brought = java.util.EnumSet.noneOf(dev.primordia.core.civ.rival.VoiceJobs.Kind.class);
+        for (int round = 0; round < 12 && brought.size() < 2; round++) {
+            for (var v : voices.entrySet()) {
+                var r = v.getKey();
+                keeper.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, city.id());
+                var job = dev.primordia.neoforge.civ.rival.CityVoices.job(server, city, town, r).orElse(null);
+                if (job == null) continue;
+                int was = dev.primordia.neoforge.civ.rival.CityVoices.opinion(server, city, town, r), fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+                p.getInventory().clearContent();
+                if (job.kind() == dev.primordia.core.civ.rival.VoiceJobs.Kind.BRING) {
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, v.getValue().getId(), dev.primordia.neoforge.civ.rival.CityVoices.GIVE);
+                    helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "Nothing is paid for nothing");
+                    var goods = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(job.item()));
+                    for (int left = job.count(); left > 0; left -= goods.getDefaultMaxStackSize())
+                        p.getInventory().add(new net.minecraft.world.item.ItemStack(goods, Math.min(left, goods.getDefaultMaxStackSize())));
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, v.getValue().getId(), dev.primordia.neoforge.civ.rival.CityVoices.GIVE);
+                    helper.assertTrue(p.getInventory().countItem(goods) == 0, "All of it is handed over");
+                } else {
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, v.getValue().getId(), dev.primordia.neoforge.civ.rival.CityVoices.TAKE);
+                    var to = dev.primordia.neoforge.civ.rival.CityVoices.carries(server, city, town, r).orElseThrow();
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityVoices.HAND);
+                    helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "It isn't for anyone here");
+                    keeper.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, to.id());
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityVoices.HAND);
+                    helper.assertTrue(dev.primordia.neoforge.civ.rival.CityVoices.carries(server, city, town, r).isEmpty(), "It has arrived");
+                }
+                brought.add(job.kind());
+                helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) > fund && dev.primordia.neoforge.civ.rival.CityVoices.opinion(server, city, town, r) > was, r + " pays, and thinks better of the town");
+                helper.assertTrue(dev.primordia.neoforge.civ.rival.CityVoices.job(server, city, town, r).isEmpty(), "One job at a time");
+                helper.assertTrue(dev.primordia.neoforge.civ.war.Recruits.view(p, city.id(), false).voices().stream().filter(x -> x.id().equals(r.id())) // a village offers fewer
+                        .allMatch(x -> x.standing() == dev.primordia.neoforge.civ.rival.CityVoices.opinion(server, city, town, r)), "And offers troops by what they think");
+            }
+            for (int d = 0; d < 3; d++) TownSavedData.get(server).tickOnlineDay(town.id());
+        }
+        helper.assertTrue(brought.size() == 2, "Goods and messages both came up: " + brought);
+        keeper.discard();
         people.values().forEach(net.minecraft.world.entity.Entity::discard);
         data.setShown(city.id(), 0, 0);
         cleanUp(helper, tribe);

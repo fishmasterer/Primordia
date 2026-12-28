@@ -98,8 +98,18 @@ public final class Recruits {
      * @param friend   whether it asks half: it came over to the town in peace
      * @param beaten   whether the town beat it in the last days, and it is too small to refuse to give its troops
      * @param top      the best tier that waits there
+     * @param leans    how much more or less each of those who speak for it thinks of the town, where it is any
      */
-    private record Place(UUID id, boolean tribe, String name, Genome people, String land, int standing, boolean hostile, boolean friend, boolean beaten, int top, List<Speaker> speakers) {
+    private record Place(UUID id, boolean tribe, String name, Genome people, String land, int standing, boolean hostile, boolean friend, boolean beaten, int top, List<Speaker> speakers, Map<String, Integer> leans) {
+        Place(UUID id, boolean tribe, String name, Genome people, String land, int standing, boolean hostile, boolean friend, boolean beaten, int top, List<Speaker> speakers) {
+            this(id, tribe, name, people, land, standing, hostile, friend, beaten, top, speakers, Map.of());
+        }
+
+        /** What one of those who speak for it thinks of the town: as the place does, and what the town did for them. */
+        int standing(String who) {
+            return Math.max(-100, Math.min(100, standing + leans.getOrDefault(who, 0)));
+        }
+
         Claimant home() {
             return new Claimant(tribe ? Claimant.SETTLEMENT : Claimant.CITY, id);
         }
@@ -135,7 +145,7 @@ public final class Recruits {
         long taken = s.flatMap(CityStanding::held).filter(h -> h.kind() == HeldKind.OCCUPIED).map(CityStanding.Held::since).orElse(-1L);
         return Optional.of(new Place(id, false, c.name(), people, land(server, c), standing,
                 held.isEmpty() && standing <= RivalCityRules.HOSTILE, held.isPresent() && held.get() != HeldKind.OCCUPIED, village && Offers.cowed(taken, Garrisons.day(server, t.id())),
-                top(server, id), speakers(c)));
+                top(server, id), speakers(c), s.map(x -> x.progress().getOrDefault(dev.primordia.core.civ.rival.Voice.ROUTE, Map.of())).orElse(Map.of())));
     }
 
     /** What a tribe thinks of this town, whoever else it faces: free tribes are there for every town. */
@@ -310,14 +320,13 @@ public final class Recruits {
         List<RecruitsPayload.Voice> voices = new ArrayList<>();
         Set<String> taken = new HashSet<>();
         for (Speaker s : at.speakers()) {
-            String name = GivenNames.pick(at.people().name(), at.id().getMostSignificantBits() ^ s.id().hashCode(), taken);
-            taken.add(name);
+            String name = name(at.people(), at.id(), s, taken);
             List<RecruitsPayload.Slot> slots = new ArrayList<>();
             for (int i = 0; i < Offers.SLOTS; i++) {
                 Offers.Slot o = now.of(s.id()).get(i);
-                slots.add(new RecruitsPayload.Slot(o.troop(), at.people().id(), o.who().map(x -> price(p, x, at)).orElse(0), Offers.needs(i, at.standing())));
+                slots.add(new RecruitsPayload.Slot(o.troop(), at.people().id(), o.who().map(x -> price(p, x, at)).orElse(0), Offers.needs(i, at.standing(s.id()))));
             }
-            voices.add(new RecruitsPayload.Voice(s.id(), name, s.role(), at.people(), at.standing(), slots));
+            voices.add(new RecruitsPayload.Voice(s.id(), name, s.role(), at.people(), at.standing(s.id()), slots));
         }
         Map<UUID, Genome> bodies = new LinkedHashMap<>();
         bodies.put(at.people().id(), at.people());
@@ -325,6 +334,24 @@ public final class Recruits {
         return new RecruitsPayload(open, at.name(), at.land(), voices, List.copyOf(bodies.values()), party, t.name(),
                 new RecruitsPayload.Numbers(Armies.most(p, t.id()), Garrisons.day(server, t.id()), Money.fund(server, t.id()), Garrisons.colour(server, t)),
                 stop(p, t, at), mayForce(p, t, at, now));
+    }
+
+    private static String name(Genome people, UUID place, Speaker s, Set<String> taken) {
+        String name = GivenNames.pick(people.name(), place.getMostSignificantBits() ^ s.id().hashCode(), taken);
+        taken.add(name);
+        return name;
+    }
+
+    /** The name of one of a city's voices, the same wherever they are met. */
+    public static String name(MinecraftServer server, RivalCity c, String who) {
+        Genome people = people(server, c.species()).orElse(null);
+        if (people == null) return "";
+        Set<String> taken = new HashSet<>();
+        for (Speaker s : CITY) {
+            String name = name(people, c.id(), s, taken);
+            if (s.id().equals(who)) return name;
+        }
+        return "";
     }
 
     /** The city a player is hiring in, while they stand by whoever they spoke to there. */
@@ -366,7 +393,7 @@ public final class Recruits {
             // Somebody else may have hired them since the screen was shown.
             Offers.Slot s = x.slot() < 0 || x.slot() >= Offers.SLOTS ? Offers.Slot.EMPTY : now.of(x.voice()).get(x.slot());
             if (s.troop().isEmpty() || !s.troop().equals(x.troop()) || at.speakers().stream().noneMatch(y -> y.id().equals(x.voice()))) return no(p, t, "gone");
-            if (Offers.needs(x.slot(), at.standing()) > 0) return no(p, t, "standing");
+            if (Offers.needs(x.slot(), at.standing(x.voice())) > 0) return no(p, t, "standing");
             hired.add(s.who().orElseThrow());
             cost += price(p, hired.getLast(), at);
             now = now.without(x.voice(), x.slot());

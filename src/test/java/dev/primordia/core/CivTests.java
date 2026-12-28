@@ -1805,6 +1805,7 @@ public final class CivTests {
         check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
                 .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        voiceJobs();
         check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
                 && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
         check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
@@ -4822,5 +4823,27 @@ public final class CivTests {
                 all &= back.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(back.get()[0], back.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.INSIDE;
             }
         check("siege lock: from every way in or out, nobody ends past the wall", all);
+    }
+
+    /** What a city's market keeper, captain and priest ask of a town, and who of its workers they are. */
+    private static void voiceJobs() {
+        var roles = dev.primordia.core.civ.rival.Voice.Role.values();
+        java.util.Set<dev.primordia.core.civ.rival.VoiceJobs.Kind> seen = new java.util.HashSet<>();
+        for (int n = 0; n < 300; n++) {
+            java.util.UUID city = new java.util.UUID(7, n * 7919L);
+            for (var r : roles) {
+                var job = dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), true);
+                check("only a governor has no job of this kind", job.isPresent() == (r != dev.primordia.core.civ.rival.Voice.Role.CHIEF));
+                check("and it is the same whenever it is asked", job.equals(dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), true)));
+                job.ifPresent(j -> seen.add(j.kind()));
+                check("with nowhere to go nobody sends a message", dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), false).filter(j -> j.kind() == dev.primordia.core.civ.rival.VoiceJobs.Kind.WORD).isEmpty());
+            }
+        }
+        check("both kinds of job come up", seen.size() == 2);
+        var seats = dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Smith", "Shrine keeper", "Soldier", "Soldier"));
+        check("the first soldier is captain and the shrine keeper priest", seats.equals(java.util.Map.of(2, dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, 1, dev.primordia.core.civ.rival.Voice.Role.SPEAKER)));
+        check("where there are none, others are", dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Farmer", "Mason")).size() == 2
+                && dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Shrine keeper")).equals(java.util.Map.of(0, dev.primordia.core.civ.rival.Voice.Role.SPEAKER)) && dev.primordia.core.civ.rival.VoiceJobs.seats(List.of()).isEmpty());
+        check("a lean has an end", dev.primordia.core.civ.rival.VoiceJobs.leaned(55, 10) == dev.primordia.core.civ.rival.VoiceJobs.MOST_LEAN);
     }
 }
