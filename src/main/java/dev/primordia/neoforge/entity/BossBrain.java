@@ -53,7 +53,8 @@ public final class BossBrain {
     private boolean signing;
     private long signatureAt;
     /** The move running is the second of a chain, and the rest the first one would have had. */
-    private boolean chained;
+    /** How many moves it has made in a row, without a rest. */
+    private int row = 1;
     private int owedRest;
 
     private final ApexKit kit;
@@ -107,7 +108,8 @@ public final class BossBrain {
             return;
         }
         if (moving) {
-            moving = signing = chained = false;
+            moving = signing = false;
+            row = 1;
             signature.clear();
             boss.healerMark().moveOver();
             restUntil = Math.max(restUntil, now() + BossMoves.REST_TICKS);
@@ -206,16 +208,16 @@ public final class BossBrain {
             return boss.combat().phase() == MoveRules.Phase.TELL;
         }
         if (boss.rush().landed() && last == Kind.CHARGE) return false; // beached, or down from a dive: its opening
-        if (!there || chained || why != BossMoves.Why.TARGET && why != BossMoves.Why.CROWD
-                || boss.phase().due() || !BossPhases.chains(boss.phase().plan(), boss.phase().now())) return false;
+        if (!there || why != BossMoves.Why.TARGET && why != BossMoves.Why.CROWD
+                || boss.phase().due() || !BossPhases.chains(boss.phase().plan(), boss.phase().now(), boss.phase().temper(), row)) return false;
         Kind first = last;
         LivingEntity behind = boss.partMoves().lurker();
         var choice = BossMoves.chain(look(t, null, behind, false, false), first, k -> ready(k, t));
         if (choice == null) return false;
         LivingEntity at = aimOf(choice, t, behind);
         if (!boss.combat().slotFree(at) || Shot.isShot(choice.move()) && !boss.combat().shotFree(at)) return false;
-        owedRest = boss.weakness().rest(first);
-        chained = true;
+        owedRest = row == 1 ? boss.weakness().rest(first) : Math.max(owedRest, boss.weakness().rest(first));
+        row++;
         boss.combat().cancel();
         make(choice.why(), choice.move(), at);
         return boss.combat().phase() == MoveRules.Phase.TELL;
@@ -228,7 +230,7 @@ public final class BossBrain {
         if (k == Kind.CHARGE) rest = boss.rush().rest(rest);
         if (k == Kind.CHARGE && boss.rush().landed()) return rest;
         if (signing) return BossPhases.SIGNATURE_REST_TICKS;
-        return BossPhases.rest(boss.phase().plan(), boss.phase().now(), chained ? Math.max(owedRest, rest) : rest, chained);
+        return BossPhases.rest(boss.phase().plan(), boss.phase().now(), boss.phase().temper(), row > 1 ? Math.max(owedRest, rest) : rest, row > 1);
     }
 
     /** Whether the move it is making is part of an ambush. */

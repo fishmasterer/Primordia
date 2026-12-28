@@ -313,6 +313,8 @@ public class GateScreen extends WordsScreen {
         return b;
     }
 
+    private static String number(double v) { return Math.abs(v - Math.rint(v)) < 0.05 ? String.valueOf(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.1f", v); }
+
     private static String stop(String why) { return why.isEmpty() ? "" : tr("stop." + why); }
 
     /** What is said about whatever is chosen, and what keeps you from going in. */
@@ -321,6 +323,9 @@ public class GateScreen extends WordsScreen {
         switch (picked) {
             case "fight" -> {
                 out.add(new Said(tr("fight.how", where()), WHITE));
+                var w = now.worth();
+                String gear = w.gearAttack() + w.gearDefence() < 0.05 ? tr("fight.no_gear") : tr("fight.gear", number(w.gearAttack()), number(w.gearDefence()));
+                out.add(new Said(tr("fight.body", number(w.attack()), number(w.defence())) + " " + gear, SOFT));
                 out.add(new Said(stop(now.stops().fight()), BAD));
             }
             case "befriend" -> {

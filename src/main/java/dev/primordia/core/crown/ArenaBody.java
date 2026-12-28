@@ -15,6 +15,9 @@ public final class ArenaBody {
     /** The highest tier of made weapon that does anything there. Iron and better need a tribe. */
     public static final int WEAPON_TIER = CarvingRules.CREATURE_TIER;
 
+    /** The most armour that helps there, unless a body has more of its own: an iron suit's. */
+    public static final double ARMOUR = 15;
+
     /** The body as the arena counts it. It looks as it always does. */
     public static Genome of(Genome g) {
         if (g.parts().stream().noneMatch(p -> PartTiers.tierOf(p.partId()) > PART_TIER)) return g;

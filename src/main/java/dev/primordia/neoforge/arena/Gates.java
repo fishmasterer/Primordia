@@ -366,7 +366,7 @@ public final class Gates {
                 new Gathering.Apex(g.apex.getUUID(), g.apex.getName().getString(), g.apex.genome().orElse(null), g.apex.getScale() * g.apex.getAgeScale()),
                 you.getUUID(), g.befriend, new Gathering.Strength(Crown.Land.valueOf(g.land.name()).step.skulls(), (int) Math.round(100 * ArenaRules.health(of)), ArenaRules.pack(of)),
                 guests, yours, pals(you, g), Crown.done(Crowns.hunts(you).dealt()), Crown.Land.values().length,
-                kin.stream().map(k -> new Gathering.Kin(k.name(), friends.contains(k.id().toString()))).distinct().toList(), ApexKin.needs(g.land, kin),
+                kin.stream().map(k -> new Gathering.Kin(k.name(), friends.contains(k.id().toString()))).distinct().toList(), ApexKin.needs(g.land, kin), ArenaGear.worth(you),
                 new Gathering.Stops(host ? "" : "host", host ? noBefriending(g, you) : "host", says(g, you)));
     }
 

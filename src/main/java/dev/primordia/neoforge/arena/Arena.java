@@ -43,6 +43,8 @@ public final class Arena {
     final Map<UUID, Integer> outside = new HashMap<>();
     /** How often each was downed. */
     final Map<UUID, Integer> downed = new HashMap<>();
+    /** Those who wore armour or used a weapon in this fight. */
+    final Set<UUID> geared = new HashSet<>();
     /** The potion effects each left at the door. They get them back on the way out. */
     final Map<UUID, List<net.minecraft.world.effect.MobEffectInstance>> atTheDoor = new HashMap<>();
     final long asked = Util.getMillis();
@@ -161,10 +163,15 @@ public final class Arena {
         if (apex() != null) apex.setTarget(null);
     }
 
+    /** How hard the land's apex is, or null when they only look round. */
+    @Nullable
+    public dev.primordia.core.crown.Crown.Step step() {
+        return challenge == null ? null : dev.primordia.core.crown.Crown.Land.valueOf(challenge.land().name()).step;
+    }
+
     /** How much trust it takes to befriend this apex: more, the harder its land. */
     public int trustTaken() {
-        double more = challenge == null ? 1 : dev.primordia.core.crown.Crown.Land.valueOf(challenge.land().name()).step.trust;
-        return (int) Math.round(dev.primordia.core.social.SocialRules.RAPPORT_GOAL * more);
+        return (int) Math.round(dev.primordia.core.social.SocialRules.RAPPORT_GOAL * (step() == null ? 1 : step().trust));
     }
 
     /** Whether the apex would see anybody now. */

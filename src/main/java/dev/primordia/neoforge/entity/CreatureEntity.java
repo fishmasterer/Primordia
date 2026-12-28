@@ -682,6 +682,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setArena(dev.primordia.neoforge.arena.Arena arena, double health) {
         this.arena = arena;
         coop.fixed(health);
+        if (arena.step() != null) setBase(Attributes.ATTACK_DAMAGE, arena.step().attack);
     }
 
     /**
@@ -1334,7 +1335,7 @@ public class CreatureEntity extends TamableAnimal {
         } else if (rank == dev.primordia.core.progress.StageGoals.Rank.APEX && !isTame()) {
             // The apex's numbers come from the gear-aware fight model, not from its parts.
             setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.StageGoals.APEX_HEALTH);
-            setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.StageGoals.APEX_ATTACK);
+            setBase(Attributes.ATTACK_DAMAGE, arena == null || arena.step() == null ? dev.primordia.core.progress.StageGoals.APEX_ATTACK : arena.step().attack);
             setBase(Attributes.ARMOR, dev.primordia.core.progress.StageGoals.APEX_ARMOUR);
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);

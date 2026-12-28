@@ -139,6 +139,16 @@ public final class Crowns {
         Net.watching(p, crestOf(p));
     }
 
+    /** They beat this land's apex with neither armour nor weapon, now or an earlier time. */
+    public static void clawed(ServerPlayer p, String land) {
+        EvolutionData d = Evolution.get(p);
+        Hunts h = d.goals().hunts();
+        if (h.clawed().contains(land)) return;
+        Evolution.set(p, d.withGoals(d.goals().withHunts(h.withClawed(land))));
+        Notify.event(p, "creature", "progress.crown.clawed");
+        send(p);
+    }
+
     /** Asked for on the page: the crest goes on, or comes off. */
     public static void crest(ServerPlayer p) {
         if (!isKing(p)) return;
@@ -158,7 +168,7 @@ public final class Crowns {
         Elements.Body body = PlayerElements.body(p);
         List<Crown.Row> rows = new ArrayList<>();
         for (Crown.Land l : Crown.Land.values())
-            rows.add(new Crown.Row(l, Crown.state(l, h.befriended(), h.defeated(), h.dealt()), ApexDesigns.Lair.valueOf(l.name()).open(body), h.on() && h.land().equals(l.name())));
+            rows.add(new Crown.Row(l, Crown.state(l, h.befriended(), h.defeated(), h.dealt()), ApexDesigns.Lair.valueOf(l.name()).open(body), h.on() && h.land().equals(l.name()), h.clawed().contains(l.name())));
         boolean offered = open(p) && !knowsWater(p) && !h.dealt().contains(Crown.Land.REEF.name());
         return new Crown.Page(rows, open(p), h.crown(), atNest(p), offered ? GILLS : "", Crown.OFFER_DNA,
                 waiting(p).map(Tribe::name).orElse(""), KingsData.get(p.server).roll(), !h.bare());

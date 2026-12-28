@@ -19,6 +19,7 @@ public record SyncCrownPayload(Crown.Page page) implements CustomPacketPayload {
             bb.writeEnum(r.state());
             bb.writeBoolean(r.fits());
             bb.writeBoolean(r.map());
+            bb.writeBoolean(r.clawed());
         });
         b.writeBoolean(p.open());
         b.writeUtf(p.route());
@@ -35,7 +36,7 @@ public record SyncCrownPayload(Crown.Page page) implements CustomPacketPayload {
     }
 
     static SyncCrownPayload read(FriendlyByteBuf b) {
-        var rows = b.readList(bb -> new Crown.Row(bb.readEnum(Crown.Land.class), bb.readEnum(Crown.State.class), bb.readBoolean(), bb.readBoolean()));
+        var rows = b.readList(bb -> new Crown.Row(bb.readEnum(Crown.Land.class), bb.readEnum(Crown.State.class), bb.readBoolean(), bb.readBoolean(), bb.readBoolean()));
         return new SyncCrownPayload(new Crown.Page(rows, b.readBoolean(), b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readUtf(),
                 b.readList(bb -> new Crown.King(bb.readUtf(), bb.readUtf(), bb.readVarLong())), b.readBoolean()));
     }

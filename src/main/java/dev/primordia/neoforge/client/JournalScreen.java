@@ -1787,9 +1787,10 @@ public class JournalScreen extends Screen {
                 String land = Tidepool.tr("journal.crown.land." + r.land().name().toLowerCase(java.util.Locale.ROOT));
                 boolean asks = more && page.nest() && !r.state().done();
                 String now = r.state().done() ? r.state().name().toLowerCase(java.util.Locale.ROOT) : r.map() ? "map" : !r.fits() ? "unfit" : asks ? "ask" : "waiting";
-                var l = q.line(land).pic(done(r.state().done())).colour(r.state().done() ? FAINT : CREAM)
+                var l = q.line(r.clawed() ? Tidepool.tr("journal.crown.clawed.land", land) : land).pic(done(r.state().done())).colour(r.state().done() ? FAINT : CREAM)
                         .value(Tidepool.tr("journal.crown.state." + now), r.state().done() ? GOOD : r.map() ? GOLD : !r.fits() ? BAD : asks ? BRIGHT : DIM);
                 List<String> tip = new ArrayList<>(List.of(land, Tidepool.tr("journal.crown.skulls", step.skulls())));
+                if (r.clawed()) tip.add(Tidepool.tr("journal.crown.clawed"));
                 if (!r.state().done() && !r.fits()) tip.add(lacks(r.land()));
                 if (asks) {
                     tip.add(Tidepool.tr("journal.crown.ask"));

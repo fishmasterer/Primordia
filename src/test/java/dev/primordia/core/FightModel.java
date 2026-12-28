@@ -76,11 +76,18 @@ public final class FightModel {
     private static final int RUNS = 40;
 
     /** A boss as the game sets it up. */
-    record Boss(String name, Plan plan, BossHide.Body hide, Sides sides, List<Kind> moves, Signature signature, double health, double armour, double toughness, double attack) {
+    record Boss(String name, Plan plan, BossHide.Body hide, Sides sides, List<Kind> moves, Signature signature, double health, double armour, double toughness, double attack, BossPhases.Temper temper) {
+        Boss(String name, Plan plan, BossHide.Body hide, Sides sides, List<Kind> moves, Signature signature, double health, double armour, double toughness, double attack) {
+            this(name, plan, hide, sides, moves, signature, health, armour, toughness, attack, BossPhases.Temper.USUAL);
+        }
+
         /** The chief of a rival tribe or city: no tough hide, and a smaller stagger bar. */
         boolean champion() { return plan == Plan.TRIBE_CHAMPION || plan == Plan.CITY_CHAMPION; }
 
-        Boss health(double h) { return new Boss(name, plan, hide, sides, moves, signature, h, armour, toughness, attack); }
+        Boss health(double h) { return new Boss(name, plan, hide, sides, moves, signature, h, armour, toughness, attack, temper); }
+
+        /** As it is in the arena of a land this hard. */
+        Boss in(dev.primordia.core.crown.Crown.Step s) { return new Boss(name, plan, hide, sides, moves, signature, StageGoals.APEX_HEALTH * s.health, armour, toughness, s.attack, s.temper); }
     }
 
     /** One companion. {@code taunts}: it can Stand guard. {@code jaws}: it bites harder where the boss is soft or open. */
@@ -180,7 +187,8 @@ public final class FightModel {
         int t, until, phase = 1, stunnedIn, lastOpen, lastStruck, signatureAt, tauntUntil, tauntReady;
         State state = State.FREE;
         Kind kind, last;
-        boolean signing, chained;
+        boolean signing;
+        int row = 1;
         int owed, rest;
         final List<Kind> left = new ArrayList<>();
         Fighter target;
@@ -241,7 +249,7 @@ public final class FightModel {
 
         /** Whether it has its signature yet. */
         boolean signs() {
-            return b.plan == Plan.APEX && phase >= 3 || b.plan == Plan.CITY_CHAMPION && phase >= 2 || b.plan == Plan.TRIBE_CHAMPION && health <= max * ChampionRules.RALLY_AT;
+            return b.plan == Plan.APEX && phase >= b.temper.signsFrom() || b.plan == Plan.CITY_CHAMPION && phase >= 2 || b.plan == Plan.TRIBE_CHAMPION && health <= max * ChampionRules.RALLY_AT;
         }
 
         boolean open() { return state == State.REST || state == State.DOWN; }
@@ -270,7 +278,8 @@ public final class FightModel {
                 case REST, DOWN -> {
                     state = State.FREE;
                     until = t + BossMoves.REST_TICKS;
-                    signing = chained = false;
+                    signing = false;
+                    row = 1;
                     left.clear();
                 }
                 case FREE -> choose();
@@ -299,16 +308,16 @@ public final class FightModel {
                 return;
             }
             int own = BossHide.rest(b.hide, kind);
-            if (!signing && !chained && kind != Kind.FURY && !due() && BossPhases.chains(b.plan, phase)) {
+            if (!signing && kind != Kind.FURY && !due() && BossPhases.chains(b.plan, phase, b.temper, row)) {
                 var next = BossMoves.chain(look(), kind, this::ready);
                 if (next != null) {
-                    owed = own;
+                    owed = row == 1 ? own : Math.max(owed, own);
                     make(next.move());
-                    chained = true;
+                    row++;
                     return;
                 }
             }
-            rest = signing ? BossPhases.SIGNATURE_REST_TICKS : BossPhases.rest(b.plan, phase, chained ? Math.max(owed, own) : own, chained);
+            rest = signing ? BossPhases.SIGNATURE_REST_TICKS : BossPhases.rest(b.plan, phase, b.temper, row > 1 ? Math.max(owed, own) : own, row > 1);
             state = State.REST;
             until = t + rest;
         }
@@ -361,7 +370,7 @@ public final class FightModel {
             made.merge(k, 1, Integer::sum);
             used.put(k, t);
             state = State.TELL;
-            until = t + MoveRules.duration(k, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false);
+            until = t + MoveRules.duration(k, MoveRules.Phase.TELL, MoveRules.Tempo.BOSS, false) + (b.temper.holds() > 0 && BossPhases.holds(k) && r.nextInt(BossPhases.HOLDS_ONE_IN) == 0 ? b.temper.holds() : 0);
             lights = k.weight == Weight.LIGHT ? lights + 1 : 0;
             if (k.weight != Weight.LIGHT) heavies++;
             if (!target.player || k == Kind.FURY || k == Kind.ROAR || dev.primordia.core.companion.ApexMoves.harmless(k)) return;
@@ -566,6 +575,11 @@ public final class FightModel {
 
     /** A level-3 creature with a sword, who meets a giant. */
     static Side young(Place... pack) { return player(6, 0, 30, 1, 3, pack); }
+
+    /** A fully grown body with nothing on it or in its hand, whom the arenas are set for, and its health and defence. */
+    static Side bare(Place... pack) { return new Side((1 + CombatRules.playerBodyAttack(12)) * (1 + SkillRules.damage(Skill.CLAWS, 100)), .5 / (1 + SkillRules.blows(100)), pack(5, pack)); }
+
+    static final double BARE_HEALTH = 30, BARE_DEFENCE = 6;
 
     /** A grown creature with a bone weapon, who faces the apex. */
     static Side grown(Place... pack) { return player(10, 1, 60, 1, 4, pack); }

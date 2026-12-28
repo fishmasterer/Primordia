@@ -71,6 +71,7 @@ public final class ArenaGuard {
             Gates.tick(e.getServer());
         });
         Challenges.register();
+        ArenaGear.register();
         Gates.register();
         // Everyone is home before the world is saved.
         game.addListener(EventPriority.HIGHEST, (ServerStoppingEvent e) -> Arenas.stop(e.getServer()));
