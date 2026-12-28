@@ -1,0 +1,105 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 431,
+        lifetime_dna: 331,
+        stages: {
+            creature: {
+                goals: {
+                    apex_dealt: 1b,
+                    hunts: {
+                        clawed: [
+                            "JUNGLE"
+                        ],
+                        dealt: [
+                            "JUNGLE"
+                        ],
+                        defeated: [
+                            "JUNGLE"
+                        ]
+                    }
+                },
+                predator_acts: 1
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:fin_dorsal",
+            "primordia:ears_round",
+            "primordia:leg_fast",
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:ears_long",
+            "primordia:eyes_basic"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "539fe438-215a-4aa1-b1bc-57c67f3d8c72",
+                    format: 1,
+                    id: "03a71ab3-e45b-4aeb-a7f8-9c999bc532a7",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        },
+                        {
+                            angle: 92.0d,
+                            mirror: 1b,
+                            part: "primordia:gill_slits",
+                            seg: 0.88d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        data_version: 3,
+        dna_by_source: {
+            exploring: 15
+        },
+        seen: [
+            "b223cadd-0b9e-71cb-c5df-7f68a3082f79"
+        ]
+    }
+}

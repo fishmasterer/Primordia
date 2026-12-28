@@ -1,0 +1,272 @@
+{
+    DataVersion: 14,
+    Beacons: [],
+    Beaten: {
+        16cabbe6-7c12-44ed-9724-da59b51e2aee: [
+            {
+                Colour: 10103332,
+                Day: 0,
+                Name: "Corsair"
+            },
+            {
+                Colour: 10103332,
+                Day: 0,
+                Name: "Corsair"
+            },
+            {
+                Colour: 10103332,
+                Day: 0,
+                Name: "Corsair"
+            }
+        ],
+        24a16e9f-ac6a-4ea4-9bf9-91a036f75517: [
+            {
+                Colour: 15251770,
+                Day: 0,
+                Name: "Fair Weight"
+            }
+        ]
+    },
+    Breaker: {
+        Built: [
+            "primordia:galaxy/gametest-tinter13476/0"
+        ],
+        Watched: [
+            "primordia:galaxy/241/0"
+        ]
+    },
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 0, 32, 20, 0, 32, 20],
+            Granted: 0,
+            Lands: [],
+            Level: 0,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        -0.05d,
+                        0.0d,
+                        0.0d
+                    ],
+                    Team: [I; 541952512, 298995514, -1846499408, 84057422]
+                }
+            ],
+            Owed: [
+                -0.05d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/gametest-fleet3534/0",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        },
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 50, 65, 35, 34, 35, 35],
+            Granted: 0,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        -0.15000000000000002d,
+                        0.0d,
+                        0.0d
+                    ],
+                    Team: [I; -1265620322, 1443644021, -1449182752, 839372013]
+                }
+            ],
+            Owed: [
+                -0.15000000000000002d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/241/0",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 2,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        },
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 50, 50, 50, 8, 34, 18],
+            Granted: 0,
+            Lands: [],
+            Level: 3,
+            Marked: [I; 0, 0, 0],
+            Marks: [],
+            Owed: [
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            Planet: "primordia:galaxy/gametest-kindle23376/0",
+            Pushes: [],
+            Resting: 0,
+            Rooted: 3,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        16cabbe6-7c12-44ed-9724-da59b51e2aee: [
+            "corsair"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sick-fails13435/0",
+            Player: [I; 2063399561, -1678229266, -1888594956, -1336539212]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/241/0",
+            Player: [I; 382385126, 2081572077, -1759192487, -1256314130]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-adventure-beast/0",
+            Player: [I; -1065826826, -1907275846, -1509963631, -689824890]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {
+            768bbf44-d829-4578-ba80-30337635c449: "3edd3d27-4765-4c52-a7af-2015f406ddbb"
+        },
+        Towns: {
+            c9a3b358-253a-471e-b03b-0848adf29aa4: "3edd3d27-4765-4c52-a7af-2015f406ddbb"
+        },
+        Used: {
+            3edd3d27-4765-4c52-a7af-2015f406ddbb: 42
+        }
+    },
+    LastPlot: 4,
+    Learnt: {},
+    Ledger: [],
+    Outposts: [],
+    Pads: {},
+    Plates: {},
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -1710084597, 1881295521, -1922988858, 824245784],
+            Plot: 1,
+            Pos: -2115864410584551482L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 734112706, -493009580, -2045017992, 1343065503],
+            Plot: 2,
+            Pos: -2115867709118582842L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 383799275, -912372863, -1422107038, -1477376544],
+            Plot: 3,
+            Pos: -2115864410583646266L,
+            Shape: "m1|Curlew|-,-||engine_room=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -927728716, -371570034, -1555870818, -1775114357],
+            Plot: 4,
+            Pos: -2115857813513879610L,
+            Shape: "m1|Curio|-,-||lab=101;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {
+            7460a24c-c81e-4e12-bd09-d3ccb1d24b08: {
+                bone_flutes.2: "Glow woods",
+                drift_glass.2: "Glow woods"
+            }
+        },
+        Paid: {},
+        Spots: {
+            7460a24c-c81e-4e12-bd09-d3ccb1d24b08: [
+                "primordia:galaxy/gametest-sites/0|site:0",
+                "primordia:galaxy/gametest-sites/0|site:1"
+            ]
+        }
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 1872L,
+                    Who: [I; -1710084597, 1881295521, -1922988858, 824245784]
+                }
+            ],
+            Plot: 1,
+            Since: -1
+        },
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 3,
+            Since: 0
+        }
+    ],
+    SetDown: {
+        "primordia:galaxy/gametest-sick-fails13435/0|d58b5673-3c9b-3ab2-4426-dd8492d04afd": [
+            [I; 1523123003, 1934379073, -1224257872, -1992680081]
+        ]
+    },
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

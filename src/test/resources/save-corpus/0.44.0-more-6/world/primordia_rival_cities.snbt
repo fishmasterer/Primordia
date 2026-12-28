@@ -1,0 +1,161 @@
+{
+    DataVersion: 11,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/b7b47500-bfc7-47be-aeee-421e5748702f",
+                    Hurt: [L;],
+                    Id: [I; -2097047384, -139182502, -1994274966, -1321127761],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1445816849, -1113635486, -1536770516, -1285244063],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b7b47500-bfc7-47be-aeee-421e5748702f",
+                    Hurt: [L;],
+                    Id: [I; -317363168, -1095615381, -1278811897, -464962321],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1445816849, -1113635486, -1536770516, -1285244063],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b7b47500-bfc7-47be-aeee-421e5748702f",
+                    Hurt: [L;],
+                    Id: [I; -270001443, 331628442, -1102232178, 219715751],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 1445816849, -1113635486, -1536770516, -1285244063],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/b7b47500-bfc7-47be-aeee-421e5748702f",
+                    Hurt: [L;],
+                    Id: [I; -1908998914, 45628321, -1356138751, -1313676467],
+                    Rank: "GUARD",
+                    Size: 1,
+                    Species: [I; 1445816849, -1113635486, -1536770516, -1285244063],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -1212910336, -1077459010, -1360117218, 1464365103],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Lootburg",
+            Pos: [I; -7607107, -59, 7759122],
+            RingLevel: 2,
+            Speciality: "minecraft:clay_ball",
+            Species: [I; 1445816849, -1113635486, -1536770516, -1285244063],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "loyal",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 1b,
+            City: [I; -1212910336, -1077459010, -1360117218, 1464365103],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: -15,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "you raided its tribe"
+                }
+            ],
+            ForceBar: 0,
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 0b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                dealings: {
+                    fought: 5
+                }
+            },
+            SwayBar: 0,
+            Town: [I; -1998216164, -45398369, -1578391153, 1337800479],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

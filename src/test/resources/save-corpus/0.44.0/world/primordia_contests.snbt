@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        ef6460eb-372d-4133-9896-1824e65e41f7: {
+            Next: 0L,
+            Open: {
+                Prize: "barbed_sting.92/wrapped_collar.90/stout_tail.100/plain_root.99",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 1,
+                        Name: "Drarik",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Quarmoor Tribe",
+                        Grade: 2,
+                        Name: "Shagiag",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 2,
+                        Name: "Haik",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Lag",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 1,
+                        Name: "Kiz",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 4,
+                        Name: "Lero",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Quarmoor Tribe",
+                        Grade: 3,
+                        Name: "Geelia",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    }
+                ],
+                Seed: -8693040586931224595L
+            }
+        }
+    }
+}

@@ -1,0 +1,278 @@
+{
+    DataVersion: 14,
+    Beacons: [],
+    Beaten: {},
+    Breaker: {
+        Built: [
+            "primordia:galaxy/gametest-river7169/0",
+            "primordia:galaxy/gametest-wet7169/0"
+        ]
+    },
+    Climates: [],
+    Depots: {},
+    Drives: {},
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary3450/0",
+            Player: [I; 147434412, -1618915768, -1901275531, -436693210]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 3,
+    Learnt: {},
+    Ledger: [
+        {
+            Lines: [
+                {
+                    Buys: {},
+                    Colony: 1b,
+                    Day: 0L,
+                    Name: "Test Moon",
+                    Place: "colony:primordia:galaxy/gametest-sanctuary3450/0",
+                    Price: 0,
+                    Sells: "moonsalt",
+                    Stock: 0
+                }
+            ],
+            Who: [I; 147434412, -1618915768, -1901275531, -436693210]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 1353,
+                        emberpepper: 660,
+                        glowmace: 453
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 250,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; 1159911135, 1806978362, -1804400399, 1430573636]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 668,
+                        emberpepper: 638,
+                        frostclove: 550
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Coruth (the Nulzhar Assembly)",
+                    Place: "post:#264",
+                    Price: 150,
+                    Sells: "moonsalt",
+                    Stock: 4
+                },
+                {
+                    Buys: {
+                        dustroot: 1353,
+                        emberpepper: 660,
+                        glowmace: 453
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 250,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; 1444743997, -1804384389, -1712632360, 1575386159]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 1488,
+                        emberpepper: 726,
+                        glowmace: 498
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 250,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; 949515672, -394967412, -1557332057, -923072273]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 1353,
+                        emberpepper: 660,
+                        glowmace: 453
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 250,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; -129535734, -1935588795, -1300063135, -708771957]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 1353,
+                        emberpepper: 660,
+                        glowmace: 453
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 250,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; -874257793, 1027162651, -2045682729, -468584169]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 980,
+                        emberpepper: 420,
+                        moonsalt: 333
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Halosha (the Ashveth Troupe)",
+                    Place: "post:#146",
+                    Price: 200,
+                    Sells: "frostclove",
+                    Stock: 4
+                },
+                {
+                    Buys: {
+                        dustroot: 1353,
+                        emberpepper: 660,
+                        glowmace: 453
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 250,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; -1119680444, -646954046, -1382902240, 769088668]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 1692,
+                        emberpepper: 825,
+                        glowmace: 567
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Lyrora (the Nulzhar Assembly)",
+                    Place: "post:#239",
+                    Price: 300,
+                    Sells: "skyanise",
+                    Stock: 4
+                }
+            ],
+            Who: [I; -2002904429, 700662608, -1387441818, 1156110582]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 668,
+                        emberpepper: 638,
+                        frostclove: 550
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Coruth (the Nulzhar Assembly)",
+                    Place: "post:#264",
+                    Price: 150,
+                    Sells: "moonsalt",
+                    Stock: 4
+                }
+            ],
+            Who: [I; -1296955267, -1641790831, -1587847645, 779223694]
+        }
+    ],
+    Outposts: [],
+    Pads: {
+        c403585f-6012-43ee-842d-e18a674c437e: {
+            Dim: "minecraft:overworld",
+            Pos: -2115843794741223483L
+        }
+    },
+    Plates: {
+        11fb25e3-df32-4374-8b2d-378064e73f06: 48,
+        582ee0a2-f139-425d-a704-4e2e178edf7d: 48
+    },
+    Plots: [
+        {
+            Dim: "primordia:deep",
+            Owner: [I; -784587070, -963163262, -1812849093, 365315998],
+            Plot: 1,
+            Pos: 3472532816527360L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -1166753545, -401914722, -1286101463, -795189357],
+            Plot: 2,
+            Pos: -2115861112049295418L,
+            Shape: "m1|Wayfarer|-,-|lift_beam|landing_gear=101,201,203;tool_mount=202;ember_engine=111,311,221;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;cabin=222;tank=223"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1188450288, -1963177153, -1511885162, 529728494],
+            Plot: 3,
+            Pos: -2115871007653679162L,
+            Shape: "m1|Curlew|-,-||hold=101,213;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

@@ -1,0 +1,93 @@
+{
+    DataVersion: 1,
+    Beaten: [
+        {
+            By: [I; -829105531, -1655355124, -1701387839, -429882706],
+            Day: 0L,
+            Id: [I; -461627806, -727170032, -1596920678, 1076097293]
+        },
+        {
+            By: [I; 350889420, -966506897, -1121637491, 328513321],
+            Day: 0L,
+            Id: [I; 743888061, -2004990702, -1225038640, 325824402]
+        }
+    ],
+    Called: [],
+    Places: [
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; 1863815618, 755191794, -1582282310, 1988963686],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 2,
+                            Troop: "dome_cadet"
+                        }
+                    ]
+                },
+                {
+                    Id: "keeper",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "grasper"
+                        },
+                        {
+                            Age: 2,
+                            Troop: "dome_cadet"
+                        }
+                    ]
+                },
+                {
+                    Id: "speaker",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: "grasper"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "grasper"
+                        },
+                        {
+                            Age: 2,
+                            Troop: "dome_cadet"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,136 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 3950,
+        lifetime_dna: 3950,
+        stages: {
+            creature: {
+                goals: {
+                    style: "KINDRED"
+                },
+                predator_acts: 10,
+                social_acts: 60
+            }
+        }
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "8d5a26bd-15d9-4288-babc-11305f51e296",
+                    format: 1,
+                    id: "0e0598b9-4704-4e63-9449-bffc26bd3ea6",
+                    name: "Starter",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "79af0b42-3a19-4a44-a61c-261533a9f320",
+                kind: "met",
+                subject: "Skitter"
+            },
+            {
+                detail: "79af0b42-3a19-4a44-a61c-261533a9f320",
+                kind: "befriended",
+                subject: "Skitter"
+            },
+            {
+                detail: "discover/befriend",
+                kind: "milestone",
+                subject: "Friend of the Wild"
+            },
+            {
+                detail: "79af0b42-3a19-4a44-a61c-261533a9f320",
+                kind: "allied",
+                subject: "Skitter"
+            },
+            {
+                detail: "sample",
+                kind: "part",
+                subject: "primordia:mouth_crusher"
+            },
+            {
+                detail: "79af0b42-3a19-4a44-a61c-261533a9f320",
+                kind: "hunted",
+                subject: "Skitter"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            impressing: 57,
+            instincts: 25,
+            new_species: 5,
+            other: 40
+        },
+        extras: {
+            tallies: {
+                born_friends: 3
+            },
+            unread: [
+                "species:79af0b42-3a19-4a44-a61c-261533a9f320",
+                "part:primordia:mouth_crusher",
+                "chronicle"
+            ]
+        },
+        parts: {
+            "primordia:mouth_crusher": "sample"
+        },
+        species: {
+            79af0b42-3a19-4a44-a61c-261533a9f320: {
+                befriended: 3,
+                bond: "ALLIED",
+                hunted: 5,
+                name: "Skitter",
+                pieces: {
+                    "primordia:leg_stout": "given"
+                },
+                study: 15
+            }
+        }
+    }
+}

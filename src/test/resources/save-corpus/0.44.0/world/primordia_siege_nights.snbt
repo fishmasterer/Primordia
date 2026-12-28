@@ -1,0 +1,28 @@
+{
+    DataVersion: 1,
+    Nights: {
+        6566b45d-b186-cac5-38af-e8340becee42: {
+            BellTicks: 0,
+            CatapultUntil: 0L,
+            Garrison: 25,
+            Inner: [
+                0.0d,
+                0.0d,
+                0.0d,
+                0.0d
+            ],
+            InnerOpen: [B; 0B, 0B, 0B, 0B],
+            InnerWinch: [I; 0, 0, 0, 0],
+            Out: 1,
+            Payoff: 0L,
+            Rallied: 1b,
+            RamUntil: [L; 0L, 0L, 0L, 0L],
+            ReliefAt: 0L,
+            ReliefDone: 0b,
+            SallyTicks: 0,
+            SecondBell: 0b,
+            Winch: [I; 0, 0, 0, 0],
+            Yielded: 0b
+        }
+    }
+}

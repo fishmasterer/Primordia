@@ -1,0 +1,211 @@
+{
+    DataVersion: 11,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks",
+                "watchtower",
+                "temple",
+                "workshop"
+            ],
+            Citizens: 40,
+            Colour: 8016436,
+            Dim: "minecraft:overworld",
+            Dwelling: "water",
+            Garrison: [
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; 1471984135, 75251391, -1454880591, 698990572],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; -1346214473, 1798715277, -1635554916, -1136218990],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; -647777524, 1234776472, -2127603511, 1167901058],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; 1504446246, -922012066, -1621019716, 2093162435],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; -1451755587, 1533883186, -1270314064, -941035249],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; -563142002, 339556885, -1369668150, -489685191],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; -1026688716, -1742062375, -1860759308, 1887291056],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; -1324965523, -1915865374, -1709311897, 232156697],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b",
+                    Hurt: [L;],
+                    Id: [I; 688324159, 1142504598, -2021852323, 1750682961],
+                    Rank: "GUARD",
+                    Size: 6,
+                    Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Ground: {
+                Open: "WALLED",
+                Shape: "HARBOUR_FORT",
+                Turn: 0
+            },
+            GuardBonus: 0,
+            Id: [I; 1615843769, 1590280442, 648150898, 671009947],
+            LastDay: 0L,
+            LastDefeat: -1L,
+            Level: 4,
+            Met: 0b,
+            Name: "Holmere",
+            Pos: [I; -7697458, 31, 7848931],
+            RingLevel: 4,
+            Speciality: "minecraft:ink_sac",
+            Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+            StockFOOD: 720L,
+            StockFUEL: 0L,
+            StockMATERIALS: 80L,
+            StockWEALTH: 20L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "grasping",
+                        "fierce"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "grasping",
+                        "gentle"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:glass",
+                "minecraft:white_wool",
+                "minecraft:leather"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        1797850a-e49e-4cbb-93e3-7f11c6f09643: [
+            "c0e3920a-04a1-4a16-999e-d9522a622d0e"
+        ],
+        8b37baa6-7296-4533-8dac-75d1995ee080: [
+            "c0e3920a-04a1-4a16-999e-d9522a622d0e",
+            "1797850a-e49e-4cbb-93e3-7f11c6f09643"
+        ],
+        c0e3920a-04a1-4a16-999e-d9522a622d0e: [
+            "1797850a-e49e-4cbb-93e3-7f11c6f09643"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Rings: "WIDE",
+    Settled: [
+        "604fd1b9-5ec9-c0fa-26a1-ff7227fecc9b"
+    ],
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Works: {}
+}
