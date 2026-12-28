@@ -5,6 +5,7 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.Strain;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.civ.rival.MarketRules;
@@ -456,6 +457,14 @@ public final class WeaponTests {
 
     /** Every piece can be drawn on an arm, and the picture knows which box is which piece's (the Shape view points at them). */
     private static void looks() {
+        // A list draws any weapon on whatever body there is, also one that has a mouth already.
+        for (Genome of : List.of(WeaponSheet.body(null), GenomeEdits.addPart(WeaponSheet.body(null), RealParts.PARTS.get("primordia:mouth_basic").orElseThrow()))) for (Family f : Family.values()) {
+            Design d = Design.first(f);
+            Genome ready = WeaponLook.ready(of, f, RealParts.PARTS).orElseThrow(), with = WeaponLook.on(ready, d, RealParts.PARTS);
+            CreatureRig bones = new CreatureRig(with, WeaponSheet.PARTS);
+            CreatureLook drawn = CreatureLook.build(with, WeaponSheet.PARTS, bones, WeaponSheet.ART);
+            check(WeaponLook.slots(drawn, with, f, WeaponSheet.mesh(with, drawn, bones).boxes(), WeaponSheet.ART).contains(Slot.BLADE), f + " is drawn on a body without a place for it");
+        }
         Genome body = WeaponSheet.body(null);
         Genome spits = WeaponSheet.shooting(body, false), sac = WeaponSheet.shooting(body, true);
         CreatureRig rig = new CreatureRig(body, RealParts.PARTS);

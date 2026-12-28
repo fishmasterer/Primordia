@@ -56,6 +56,9 @@ abstract class TroopYardScreen extends PlaceScreen {
     @Override
     double low() { return Math.min(super.low(), textY()); }
 
+    @Override
+    double shadeY() { return Math.min(super.shadeY(), textY() - 18); }
+
     static FinePress tip(FinePress b, String key, Object... args) { return tip(b, Component.literal(Tidepool.tr(key, args))); }
 
     /** The most room the lines at the top of a side have. */

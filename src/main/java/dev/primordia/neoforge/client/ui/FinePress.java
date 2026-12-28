@@ -55,6 +55,12 @@ public final class FinePress extends Button {
 
     public FinePress on(BooleanSupplier on) { this.on = on; return this; }
 
+    /** The colour of a word that is neither chosen nor pointed at. */
+    public FinePress colour(int argb) {
+        colour = argb;
+        return this;
+    }
+
     @Override
     public void setMessage(Component text) {
         super.setMessage(text);

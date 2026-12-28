@@ -32,7 +32,12 @@ final class TownSheetShots {
     private TownSheetShots() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int FROM = 160, STEP = 25;
+    private static final int FROM = 400, STEP = 25;
+    /** What the numbers hang over, built before the pictures are taken. */
+    private static final List<dev.primordia.core.civ.TownBuilding> BUILT = List.of(dev.primordia.core.civ.TownBuilding.HOUSE, dev.primordia.core.civ.TownBuilding.GRANARY, dev.primordia.core.civ.TownBuilding.WATCHTOWER, dev.primordia.core.civ.TownBuilding.BARRACKS);
+    /** Whether the server has done what the last picture asked for, and for how many ticks it hadn't: the pictures wait for one that is behind. */
+    private static boolean answered = true;
+    private static int late;
 
     /** One picture: its name, and what to do {@link #STEP} ticks before it. */
     private record Shot(String name, Consumer<Minecraft> act) {}
@@ -79,11 +84,25 @@ final class TownSheetShots {
             size(mc, 1280, 720, 3);
             server(mc, PeopleShots::town);
         }
-        if (tick == 100) server(mc, TownSheetShots::cities);
+        if (!answered) {
+            late++;
+            return false;
+        }
+        tick -= late;
+        if (tick >= 100 && (tick - 100) / 60 < BUILT.size()) {
+            var kind = BUILT.get((tick - 100) / 60);
+            if ((tick - 100) % 60 == 0) server(mc, p -> CivShotsWorld.build(p, kind));
+            if ((tick - 100) % 60 == 30) mc.player.connection.sendCommand("primordia finish");
+        }
+        if (tick == FROM - 30) server(mc, TownSheetShots::cities);
         int n = (tick - FROM) / STEP;
         if (tick < FROM || (tick - FROM) % STEP != 0) return false;
         if (n > 0 && n <= ALL.size()) DevShots.shot(mc, "sheet-" + String.format("%02d-", n) + ALL.get(n - 1).name());
-        if (n < ALL.size()) ALL.get(n).act().accept(mc);
+        if (n < ALL.size()) {
+            ALL.get(n).act().accept(mc);
+            answered = false;
+            after(mc, () -> answered = true);
+        }
         return n > ALL.size();
     }
 
@@ -138,7 +157,9 @@ final class TownSheetShots {
         List<UUID> ring = RivalCities.ensureRing(p.server, t);
         for (int i = 0; i < 2; i++) data.put(data.standing(ring.get(i), t.id(), 0).metNow());
         data.put(data.standing(ring.get(0), t.id(), 0).withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));
-        // Their heroes know how to govern.
+        // Two heroes, who know how to govern.
+        int heroes = 0;
+        for (var c : p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(48))) if (heroes < 2 && dev.primordia.neoforge.civ.hero.Heroes.name(p, c)) heroes++;
         for (var h : dev.primordia.neoforge.civ.hero.Heroes.owned(p.server, p.getUUID()))
             dev.primordia.neoforge.civ.hero.Heroes.forTestsPut(p.server, h.withPoints(dev.primordia.core.civ.hero.HeroSkill.GOVERNING, dev.primordia.core.civ.hero.HeroRules.pointsFor(100)));
         TownSavedData.get(p.server).tickOnlineDay(t.id());
