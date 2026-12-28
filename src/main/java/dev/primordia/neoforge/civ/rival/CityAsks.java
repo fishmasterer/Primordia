@@ -130,7 +130,7 @@ public final class CityAsks {
             if (TownMood.target(rows) < dev.primordia.core.civ.mood.MoodValue.RESTLESS_FROM.get()) need = MoodState.worst(rows).map(TownMood.Row::source).flatMap(CityMissions::remedy);
         }
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
-        boolean near = c.dim().equals(t.hall().dim()) && RivalCityData.get(server).rings().usual(Math.hypot(c.x() - hall.getX(), c.z() - hall.getZ())) <= CityMissions.now().get("escort_blocks");
+        boolean near = !LowCities.is(c) && c.dim().equals(t.hall().dim()) && RivalCityData.get(server).rings().usual(Math.hypot(c.x() - hall.getX(), c.z() - hall.getZ())) <= CityMissions.now().get("escort_blocks");
         boolean festive = TownSavedData.get(server).buildings(t.id()).stream().anyMatch(b -> b.kind() == TownBuilding.TEMPLE && b.done());
         List<String> targets = Dealings.open(server, c, t) ? Dealings.targets(server, c, t, false).stream().map(o -> o.id().toString()).toList() : List.of();
         return CityMissions.offer(new CityMissions.Standing(c.id(), held, need, RivalCities.relation(server, c, t), c.wants(), targets, festive, near), t.id(), window);
@@ -138,7 +138,7 @@ public final class CityAsks {
 
     /** Whether the city deals with the town at all: standing, its own or the town's, not hostile and not besieged. */
     private static boolean fit(MinecraftServer server, RivalCity c, Town t) {
-        return c.placed() && !FreeCities.is(server, c.id()) && !RivalCityData.get(server).isCharter(c.id()) && !RivalCities.heldByAnother(server, c.id(), t.id())
+        return c.placed() && (!FreeCities.is(server, c.id()) || LowCities.is(c)) && !RivalCityData.get(server).isCharter(c.id()) && !RivalCities.heldByAnother(server, c.id(), t.id())
                 && RivalCities.relation(server, c, t) > RivalCityRules.HOSTILE && Sieges.on(server, c.id()).isEmpty();
     }
 

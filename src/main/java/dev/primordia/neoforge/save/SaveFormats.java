@@ -812,6 +812,9 @@ public final class SaveFormats {
             // v10 (conquest): {@code Conquest}, the places that came with the conquest of the world. No older world has any, so the step changes
             // nothing: it warns an older release, which would run 53 cities by the rules for seven.
             .step(9, tag -> tag)
+            // v11 (cities below): the first cities of the sea floor and the caves ({@code Dwelling}). No older world has one, so the step
+            // changes nothing: it warns an older release, which would never build them and lead their people out onto land.
+            .step(10, tag -> tag)
             .build();
 
     /**

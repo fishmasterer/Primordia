@@ -21,7 +21,7 @@ public final class BigCityPreview {
             out.append("# ").append(a.replace(':', '-')).append('\n');
             CityGround on = CityGround.on(CityShape.valueOf(part[2]), part.length > 4 ? Integer.parseInt(part[4]) : 0);
             CitySize size = part.length > 3 ? CitySize.valueOf(part[3]) : CitySize.CITY;
-            BigCityBuilder.build(on, BigCityTests.kit(CityKit.Look.valueOf(part[0]), part[1].toLowerCase(Locale.ROOT)), 5, size)
+            BigCityBuilder.build(part[1].equals("REEF") || part[1].equals("HOLLOW") ? on.seen(false) : on, BigCityTests.kit(CityKit.Look.valueOf(part[0]), part[1].toLowerCase(Locale.ROOT)), 5, size)
                     .forEach((x, y, z, b) -> {
                         if (!b.equals("air")) out.append(x).append(' ').append(y).append(' ').append(z).append(" minecraft:").append(b).append('\n');
                     });

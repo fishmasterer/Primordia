@@ -7,6 +7,7 @@ import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.LandShapes;
+import dev.primordia.core.civ.LowGround;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -46,7 +47,7 @@ public final class BigCityWorld {
     private BigCityWorld() {}
 
     /** What is drawn for a city: how it will look at a size, and as it stands now. Too slow for the server's own thread. */
-    private record Drawn(CityGround ground, CitySize size, CityBuilder.Plan now, Optional<CityBuilder.Plan> before, Optional<String> from) {}
+    private record Drawn(CityGround ground, CitySize size, CityBuilder.Plan now, Optional<CityBuilder.Plan> before, Optional<String> from, @javax.annotation.Nullable LowGround.Cavern cavern) {}
 
     private static final ServerScoped<Map<UUID, CompletableFuture<Drawn>>> DRAWN = ServerScoped.of(HashMap::new); // memory-only: drawn again after a restart, the same
 
@@ -86,10 +87,17 @@ public final class BigCityWorld {
             CityKit kit = RivalCityWorld.kit(level, c), was = from.map(TownForms::kit).orElse(kit);
             CityGround ground = c.ground();
             int seed = (int) c.id().getLeastSignificantBits();
+            int top = LowCityWorld.top(level, c);
             f = CompletableFuture.supplyAsync(() -> {
                 CityBuilder.Plan now = BigCityBuilder.build(ground, kit, seed, size);
+                Optional<CityBuilder.Plan> then = before.map(s -> BigCityBuilder.build(ground, was, seed, s));
+                LowGround.Cavern cavern = c.dwelling() == dev.primordia.core.dwell.Dwelling.UNDERGROUND ? LowGround.cavern(now, ground, size) : null;
+                if (LowCityWorld.low(c)) {
+                    LowCityWorld.ways(c, top, now);
+                    then.ifPresent(p -> LowCityWorld.ways(c, top, p));
+                }
                 now.forEach(0, 0, (x, y, z, b) -> {}); // sorts its rows
-                return new Drawn(ground, size, now, before.map(s -> BigCityBuilder.build(ground, was, seed, s)), from);
+                return new Drawn(ground, size, now, then, from, cavern);
             }, Util.backgroundExecutor());
             DRAWN.get().put(c.id(), f);
         }
@@ -247,7 +255,7 @@ public final class BigCityWorld {
             if (!stamp(level, c, drawn.get(), stands, next, w.kept(), dx, z0, z1)) return;
         } else {
             boolean deck = CityLooks.onDeck(server, c.id());
-            slope(level, c, plan, next, w.kept(), dx, z0, z1, bank, deck ? c.y() - LandShapes.DECK : c.y());
+            slope(level, c, drawn.get().cavern(), plan, next, w.kept(), dx, z0, z1, bank, deck ? c.y() - LandShapes.DECK : c.y());
             if (deck) Marsh.strip(level, RivalCityWorld.ground(level, c), c.ground(), next, (x, z) -> !kept.contains(net.minecraft.world.level.ChunkPos.asLong(c.x() + x >> 4, c.z() + z >> 4)) && !openSide(c, next, x, z), dx, z0, z1);
         }
         if (w.part() + 1 < parts) {
@@ -377,12 +385,14 @@ public final class BigCityWorld {
             AABB column = new AABB(c.x() + dx, c.y() - 40, c.z() + (int) o[1], c.x() + dx + 1, c.y() + 1, c.z() + (int) o[1] + 1);
             if (!stood(c, stands, dx, (int) o[1]) && here.stream().anyMatch(column::intersects)) return false;
         }
+        boolean low = LowCityWorld.low(c);
         for (Object[] o : floor) {
             int z = (int) o[1];
             Optional<BlockState> st = Building.stateOf((String) o[2]);
             if (st.isEmpty() || stood(c, stands, dx, z)) continue;
             // A jetty stands over the water, on nothing.
-            if (c.ground().beyond(dx, z, size) > 0) over(level, new BlockPos(c.x() + dx, c.y(), c.z() + z), st.get());
+            if (low) LowCityWorld.column(level, c, d.cavern(), dx, z, st.get());
+            else if (c.ground().beyond(dx, z, size) > 0) over(level, new BlockPos(c.x() + dx, c.y(), c.z() + z), st.get());
             else RivalCityWorld.levelColumn(level, c.x() + dx, c.y(), c.z() + z, st.get(), ground.under());
         }
         // A tower stands out from the wall by a few blocks: the land under it is levelled too, but where the wall is open.
@@ -390,13 +400,14 @@ public final class BigCityWorld {
         for (Object[] o : up) {
             int z = (int) o[1];
             if (c.ground().beyond(dx, z, size) > 0 && !stood(c, stands, dx, z) && !openSide(c, size, dx, z) && feet.add(z))
-                RivalCityWorld.levelColumn(level, c.x() + dx, c.y(), c.z() + z, ground.top(), ground.under());
+                if (low) LowCityWorld.slope(level, c, d.cavern(), dx, z, 1);
+                else RivalCityWorld.levelColumn(level, c.x() + dx, c.y(), c.z() + z, ground.top(), ground.under());
         }
         for (Object[] o : up) if (!stood(c, stands, dx, (int) o[1])) {
             BlockPos at = new BlockPos(c.x() + dx, c.y() + (int) o[0], c.z() + (int) o[1]);
             Building.stateOf((String) o[2]).ifPresent(st -> {
                 if (openSide(c, size, dx, at.getZ() - c.z())) over(level, at, st);
-                else level.setBlock(at, st, QUIET);
+                else level.setBlock(at, low && c.dwelling() == dev.primordia.core.dwell.Dwelling.WATER ? LowCityWorld.wet(level, at, st) : st, QUIET);
             });
         }
         // Fences and panes join up once what is beside them stands: with this row, and with the next one when that comes.
@@ -448,7 +459,7 @@ public final class BigCityWorld {
         BlockState is = level.getBlockState(at);
         boolean ours = from != null && Building.stateOf(from).filter(st -> is.is(st.getBlock())).isPresent();
         if (!ours && !is.isAir() && !RivalCityWorld.natural(is) || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) return;
-        Building.stateOf(to).ifPresent(st -> level.setBlock(at, st, QUIET));
+        Building.stateOf(to).ifPresent(st -> level.setBlock(at, c.dwelling() == dev.primordia.core.dwell.Dwelling.WATER ? LowCityWorld.wet(level, at, st) : st, QUIET));
     }
 
     /** A block over water or a drop: never in place of land, or of anything built. */
@@ -472,14 +483,15 @@ public final class BigCityWorld {
     }
 
     /** Grades a strip of the land round a city into its level; the water before a quay and the land under a drop stay as they are. */
-    private static void slope(ServerLevel level, RivalCity c, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1, int bank, int foot) {
+    private static void slope(ServerLevel level, RivalCity c, @javax.annotation.Nullable LowGround.Cavern cavern, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1, int bank, int foot) {
         Set<Integer> feet = new java.util.HashSet<>(); // of towers and jetties
         plan.forEach(dx, dx + 1, (x, y, z, b) -> feet.add(z));
         RivalCityWorld.Ground g = RivalCityWorld.ground(level, c);
         for (int dz = z0; dz <= z1; dz++) {
             int d = (int) Math.ceil(c.ground().beyond(dx, dz, size));
             if (d <= 0 || d > bank || feet.contains(dz) || !mine(g, kept, dx, dz) || openSide(c, size, dx, dz)) continue;
-            RivalCityWorld.taper(level, g, foot, c.x() + dx, c.z() + dz, d, bank);
+            if (LowCityWorld.low(c)) LowCityWorld.slope(level, c, cavern, dx, dz, d);
+            else RivalCityWorld.taper(level, g, foot, c.x() + dx, c.z() + dz, d, bank);
         }
     }
 }

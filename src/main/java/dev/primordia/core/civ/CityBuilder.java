@@ -314,6 +314,7 @@ public final class CityBuilder {
     static void tree(Plan p, CityKit k, int x, int y, int z, int height, int seed, int reach) {
         String log = k.log() + "[axis=y]", leaf = k.leaf() + "[persistent=true]";
         Land.Growth growth = k.land() == null ? Land.Growth.LEAFY : k.land().growth();
+        if (growth == Land.Growth.REEF || growth == Land.Growth.HOLLOW) { LowCity.tree(p, growth, x, y, z, height, seed, reach); return; }
         if (growth == Land.Growth.PALMS) { LandShapes.palm(p, x, y, z, height, log, leaf, reach); return; }
         if (growth == Land.Growth.MARSH) {
             p.set(x, y, z, "mangrove_roots");

@@ -63,7 +63,7 @@ public final class BigCityBuilder {
 
     /** The whole city. */
     public static CityBuilder.Plan build(CityShape shape, CityKit k, int seed) {
-        return new BigCityBuilder(shape, k, seed, true, 0).build();
+        return LowCity.dress(new BigCityBuilder(shape, k, seed, true, 0).build(), k);
     }
 
     /**
@@ -74,6 +74,7 @@ public final class BigCityBuilder {
         BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED, on.turn());
         CityBuilder.Plan p = b.build();
         if (!size.atLeast(CitySize.CITY)) p = b.stage(p, size);
+        LowCity.dress(p, k);
         if (on.turn() == 0) return p;
         CityBuilder.Plan out = new CityBuilder.Plan(p.half);
         p.forEach((x, y, z, s) -> {
