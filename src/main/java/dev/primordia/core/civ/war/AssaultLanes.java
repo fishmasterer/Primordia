@@ -42,13 +42,16 @@ public final class AssaultLanes {
 
     /**
      * The ways in that a party takes, the best first: all it can use, though none by ladders alone where the wall is broken, nothing but the gaps where it
-     * is broken twice, and only the best if it is small. Empty if there is none.
+     * is broken twice, and only the best if it is small. A small one doesn't wait for a ram at a shut gate while a ladder stands: the best is then
+     * the best of those that are open. Empty if there is none.
      *
      * @param began how many it was as the assault began: it doesn't change its mind as they fall
      */
     public static List<Lane> taken(List<Lane> lanes, int began) {
         long gaps = lanes.stream().filter(Lane::breach).count();
-        return lanes.stream().filter(l -> l.usable() && (gaps == 0 || l.breach || gaps == 1 && l.worth >= TOWER && !l.id.startsWith("ladder"))).sorted(Comparator.comparingInt(Lane::worth).reversed()).limit(began > ONE_WAY ? MOST : 1).toList();
+        Comparator<Lane> best = Comparator.comparingInt(Lane::worth).reversed();
+        if (began <= ONE_WAY) best = Comparator.comparing(Lane::open).reversed().thenComparing(best);
+        return lanes.stream().filter(l -> l.usable() && (gaps == 0 || l.breach || gaps == 1 && l.worth >= TOWER && !l.id.startsWith("ladder"))).sorted(best).limit(began > ONE_WAY ? MOST : 1).toList();
     }
 
     /**
