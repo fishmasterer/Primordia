@@ -32,9 +32,9 @@ public final class ArenaTests {
 
     private static boolean solid(ArenaPlan p, int x, int y, int z) {
         String b = p.block(x, y, z);
-        for (String s : new String[]{"air", "water", "leaves", "vine", "short_grass", "tall_grass", "fern", "chain", "snow[", "carpet", "pointed", "wheat", "dead_bush", "ladder", "kelp", "fire"})
+        for (String s : new String[]{"air", "water", "leaves", "vine", "short_grass", "tall_grass", "fern", "chain", "snow[", "carpet", "pointed", "wheat", "dead_bush", "ladder", "kelp", "fire[", "bubble_column", "lily_pad", "rail", "mushroom[", "dandelion", "poppy", "cornflower"})
             if (b.equals(s) || b.contains(s) && !s.equals("air")) return false;
-        return true;
+        return !b.equals("brown_mushroom") && !b.equals("red_mushroom");
     }
 
     /** Whether somebody two blocks tall fits with their feet here, on something. */

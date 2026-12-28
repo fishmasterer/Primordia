@@ -13,6 +13,7 @@ Drawings of each are in the project files under `arenas/`.
 - It covers 88 blocks each way from the middle. The fight may use 50 (`RADIUS`); the rest is scenery that hides the edge.
 - `palette()` and `number(x, y, z)` are the quick way to fill a chunk. Blocks are written as a command writes them,
   such as `jungle_log[axis=x]`.
+- `ArenaLand.biome()` names the biome that gives an arena its sky, fog and leaf colours, in `worldgen/biome/arena_*.json`.
 - `starts()`, `pack(i)` and `apex()` say where everyone stands. Players start side by side and look to -z.
 
 | Land | Apex | What is in it |
@@ -21,6 +22,16 @@ Drawings of each are in the project files under `arenas/`.
 | `LAKE` | Frostmane Colossus | Cracked ice, a snow shelf, ice pillars, hot pools |
 | `CAVE` | Nightbellow | Stone teeth, light crystals, warm wind |
 | `SHIP` | Wreckback | The tide, cannons, powder barrels, a mast |
+| `MESA` | Redcrag Ravager | Rock stacks, boulders on the ledge, a mine cart round it |
+| `TEMPLE` | Dunesting Tyrant | Stone floors, gongs, quicksand |
+| `WOOD` | Rootcrown Hart | Root walls, hives, mushrooms to bounce on, the heart root |
+| `FIELD` | Goldenreap | Wheat to hide in, scarecrows, a windmill, hay bales |
+| `HOLLOW` | Miremother | Lily pads, gas vents, an old dam |
+| `SAVANNA` | Sunmane | Dry grass, waterholes, shade under the high rock |
+| `SLOPE` | Screeback | Stone fins, loose stone, boulder pens, a rope bridge |
+| `CITY` | Tidecrown Elder | Currents, air columns, clams, columns. All of it is under water |
+
+The windmill's sails are not blocks, because they turn: whoever runs the arena draws them round the thing's place.
 
 ## The things in it
 

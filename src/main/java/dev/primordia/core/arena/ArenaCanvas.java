@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import static dev.primordia.core.arena.ArenaPlan.HALF;
 import static dev.primordia.core.arena.ArenaPlan.HIGH;
@@ -81,15 +82,23 @@ final class ArenaCanvas {
         if (free(x, y, z)) set(x, y, z, block);
     }
 
+    /** What nobody can stand on, by name or by how the name starts. */
+    private static final Set<String> THIN = Set.of(AIR, "water", "vine", "short_grass", "tall_grass", "fern", "chain", "snow", "moss_carpet", "pointed_dripstone", "dead_bush", "wheat", "ladder", "kelp", "kelp_plant",
+            "seagrass", "fire", "lily_pad", "rail", "hanging_roots", "cobweb", "sugar_cane", "leaf_litter", "brown_mushroom", "red_mushroom", "dandelion", "poppy", "cornflower");
+
     /** Whether somebody can stand on it: neither air, water, a plant nor a leaf. */
     static boolean solid(String block) {
-        return !(block.equals(AIR) || block.startsWith("water") || block.contains("leaves") || block.startsWith("vine") || block.contains("grass") && !block.startsWith("grass_block")
-                || block.contains("fern") || block.contains("chain") || block.startsWith("snow[") || block.contains("carpet") || block.contains("cobweb") || block.contains("cluster") || block.contains("pointed"));
+        int state = block.indexOf('[');
+        String name = state < 0 ? block : block.substring(0, state);
+        return !(THIN.contains(name) || name.endsWith("_leaves") || name.endsWith("_fan") || name.endsWith("_coral"));
     }
+
+    /** Set for an arena under the sea, where people stand in the water. */
+    boolean drowned;
 
     private boolean open(int x, int y, int z) {
         String b = get(x, y, z);
-        return !solid(b) && !b.equals("water");
+        return !solid(b) && (drowned || !b.equals("water"));
     }
 
     /** The lowest dry height with three blocks of room over solid ground; 0 where there is none. */
@@ -184,6 +193,20 @@ final class ArenaCanvas {
     static String along(String log, double dx, double dy, double dz) {
         double x = Math.abs(dx), y = Math.abs(dy), z = Math.abs(dz);
         return log + "[axis=" + (y >= x && y >= z ? "y" : x >= z ? "x" : "z") + "]";
+    }
+
+    /** Rock in bands by height, bent a little, under one block of {@code cover}. */
+    void bands(Lie height, Brush cover, String... bands) {
+        for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+            int top = Math.min(HIGH, (int) Math.round(height.at(x, z))), bend = (int) (noise(x, z, 0.05, 90) * 3);
+            for (int y = LOW; y < top - 1; y++) set(x, y, z, bands[Math.floorMod(y + bend, bands.length)]);
+            set(x, top - 1, z, cover.at(x, top - 1, z));
+        }
+    }
+
+    /** How flat to keep the ground here: 0 where the apex and the players start, 1 away from them. */
+    static double calm(ArenaPlan.Layout out, double x, double z) {
+        return Math.min(1, Math.min(Math.hypot(x - out.apexX, z - out.apexZ) / 9, Math.hypot(x / 2.2, z - out.startZ) / 8));
     }
 
     /** {@link #beam} of logs, laid the way it runs. */
