@@ -8506,7 +8506,7 @@
   "primordia.msg.voyage.drive.on_sale": "The empires will sell you a licence for the %s now, for %s. Hail one at its star and see its Shipyard.",
   "primordia.msg.voyage.drive.given": "You may build the %s now: its licence is yours. Fit it at your Launch Pad, in the Shipyard.",
   "primordia.msg.voyage.drive.old_marks": "The way to the Kiln has changed: it takes a level 4 drive now, not Waymarks' marks. Your team had already opened it, so the Rift drive's licence is yours. Fit it in the Shipyard.",
-  "primordia.msg.elements.drying": "You're drying out. Get your feet in water, or stand in the rain while you look.",
+  "primordia.msg.elements.drying": "You're drying out. Get your feet in water. A Lung sac lets you stay ashore.",
   "primordia.msg.elements.air_sac.what": "Breathe under water for %s minutes.",
   "primordia.msg.elements.kelp_wrap.what": "Keeps a body with only gills wet for %s minutes. Water wets it again.",
   "primordia.msg.elements.kelp_wrap.no_need": "Your body doesn't dry out, so a Kelp Wrap would do nothing.",
