@@ -570,11 +570,12 @@ final class FieldBattle {
             Net.send(p, new FieldBlowPayload(c.getId(), in, !guarded));
         }
         Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.held(now) ? Phase.RECOVERY : f.lands || f.holding(now) || now < bites.getOrDefault(f, 0) ? Phase.STRIKE
-                : f.guards(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
+                : f.guards(now) || f.fooled(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
         if (f.lands) bites.put(f, now + BITE);
         if (is == was) return;
         shown.put(f, is);
-        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE, is == Phase.TELL || is == Phase.STRIKE ? f.blow : null);
+        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE, is == Phase.TELL || is == Phase.STRIKE ? f.blow : null,
+                is == Phase.TELL || is == Phase.STRIKE ? f.side : is == Phase.GUARD ? f.guardSide : null);
     }
 
     private void strike(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, int now) {

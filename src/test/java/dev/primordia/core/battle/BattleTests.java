@@ -1,5 +1,7 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.anim.FightAccent;
+import dev.primordia.core.anim.FightStyle;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
@@ -48,6 +50,9 @@ public final class BattleTests {
         ends(grounds.getLast());
         betterThanAMob(grounds);
         wages(grounds);
+        arms();
+        bouts();
+        turns();
         System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -799,6 +804,73 @@ public final class BattleTests {
         boolean rises = true;
         for (int t = 2; t <= 6; t++) rises &= Skill.level(t) > Skill.level(t - 1) && Skill.takes(t) < Skill.takes(t - 1) && Skill.strays(t) < Skill.strays(t - 1);
         check("each tier shoots faster and straighter than the one below, and tier III as before", rises && Skill.takes(3) == 1 && Skill.strays(3) == 1);
+    }
+
+    private static Arms with(FightStyle... parts) {
+        return Arms.of(new FightStyle.Kit(parts[0], List.of(parts), List.of(), 1, false, FightAccent.NONE));
+    }
+
+    /** What a fighter is armed with. */
+    private static void arms() {
+        Arms horn = with(FightStyle.HORN), club = with(FightStyle.CLUB), blade = with(FightStyle.BLADE), jaws = with(FightStyle.JAWS), shield = with(FightStyle.HORN, FightStyle.SHIELD);
+        check("a horn reaches further than a club or a blade, and those further than jaws", horn.reach() > club.reach() && horn.reach() > blade.reach() && club.reach() > jaws.reach() && blade.reach() > jaws.reach());
+        check("a club is slower and hits harder", club.slow() > blade.slow() && club.hits() > blade.hits() && club.crushes() && !blade.crushes());
+        check("only a long point holds others off", horn.wards() && !club.wards() && !jaws.wards());
+        check("a shield is held beside the weapon, at some cost", shield.shield() && shield.reach() == horn.reach() && shield.hits() < horn.hits() && shield.slow() > horn.slow());
+        double bare = Arms.through(blade.kind(), 0) - Arms.through(club.kind(), 0);
+        boolean falls = true;
+        for (double a = 1; a < 40; a++) falls &= Arms.through(blade.kind(), a) < Arms.through(blade.kind(), a - 1) && Arms.through(club.kind(), a) > Arms.through(club.kind(), a - 1);
+        check("bare, a cut does what a club does; the thicker the hide, the less of it and the more of the club", Math.abs(bare) < 1e-9 && falls);
+    }
+
+    /** Few against few: every fight ends, by whatever weapons, and a club beats a shield. */
+    private static void bouts() {
+        java.util.Set<BlowKind> knows = java.util.EnumSet.of(BlowKind.QUICK, BlowKind.SWEEP, BlowKind.HEAVY, BlowKind.SHOVE);
+        FightStyle[] all = {FightStyle.HORN, FightStyle.CLUB, FightStyle.BLADE, FightStyle.SHIELD, FightStyle.JAWS};
+        int never = 0, clubs = 0, runs = 100;
+        for (int i = 0; i < runs; i++) {
+            BoutSim b = new BoutSim(12, 400 + i);
+            for (int k = 0; k < 6; k++) b.add(k % 2, 1 + i % 6, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), knows, with(all[(i + k) % all.length]), (k % 2 * 2 - 1) * 6, (k / 2 - 1) * 2.5);
+            while (!b.over() && b.bout.now() < 6000) b.tick();
+            if (!b.over()) never++;
+            BoutSim d = new BoutSim(12, 900 + i);
+            for (int k = 0; k < 2; k++) d.add(k, 5, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), knows, with(k == i % 2 ? FightStyle.CLUB : FightStyle.SHIELD), k * 12 - 6, 0);
+            while (!d.over() && d.bout.now() < 6000) d.tick();
+            if (d.bout.fighters().get(i % 2).up()) clubs++;
+        }
+        check("every bout of three against three ends: " + never + " didn't", never == 0);
+        check("a club mostly beats a shield: " + clubs + " of " + runs, clubs > 50 && clubs < 90);
+    }
+
+    /** A line told to face right about: each takes a new place by a short way, and no end of it swings round. */
+    private static void turns() {
+        BattleSim s = Fights.of(Fights.place(FieldLand.MEADOW, 0, false, 0, 21), new Fights.Side("a", "frillwall:32", 5, true, false), new Fights.Side("b", "frillwall:4", 5, false, false), 7);
+        Army a = s.battle.armies().get(0), b = s.battle.armies().get(1);
+        Group g = a.fighters.getFirst().group;
+        double x = g.x(), z = g.z(), fx = g.faceX, fz = g.faceZ;
+        java.util.function.IntConsumer run = ticks -> {
+            for (int t = 0; t < ticks; t++) {
+                s.battle.tick();
+                s.act();
+                for (Fighter f : b.fighters) { // nowhere near
+                    f.x = x + 500;
+                    f.z = z + 500;
+                }
+            }
+        };
+        s.battle.give(g, Order.goTo(x, z, fx, fz, Shape.LINE));
+        run.accept(160);
+        double[][] from = g.all.stream().map(f -> new double[] {f.x, f.z}).toArray(double[][]::new);
+        s.battle.give(g, Order.goTo(x, z, -fx, -fz, Shape.LINE));
+        run.accept(160);
+        double most = 0;
+        boolean faces = true;
+        for (int i = 0; i < from.length; i++) {
+            Fighter f = g.all.get(i);
+            most = Math.max(most, Math.hypot(f.x - from[i][0], f.z - from[i][1]));
+            faces &= f.faceX * -fx + f.faceZ * -fz > 0.8;
+        }
+        check("a line that turns about faces the other way, and nobody in it has gone far: " + Math.round(most * 10) / 10.0 + " blocks", faces && most < 8);
     }
 
     /** Each tier is worth as many Levies as is set down for it: as many of it as that makes win about as often. Its wage is more from tier III, as in Bannerlord: what it saves is room in a party, and food. */

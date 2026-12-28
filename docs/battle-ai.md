@@ -86,6 +86,10 @@ Twice a second a group weighs the jobs its plan offers it and does the best (`Gr
 - A line that was sent in stands and sets itself when riders come at it within 6 seconds.
 - **All forward** has everybody charge, shooters too: they shoot as they go and strike from 6 blocks.
 
+**How a group turns** (`Drill`). It takes its new front at once, and each soldier walks to a place in it by itself; the shape never swings round. Told to turn 45° or more, the places are dealt out anew,
+so that nobody walks further than need be. Each heeds an order a moment after the one beside it, stands a little off its exact place, less so in a tight shape, and goes
+faster or slower as it is behind or ahead.
+
 **Ours, and not Bannerlord's:**
 
 - A line that goes in keeps its shape (Bannerlord's only when it is narrower than its foe's), and shock troops until the last 6 blocks. Where each fought alone, better troops lost to Levies.
@@ -152,7 +156,7 @@ How well a soldier fights goes by one number, its level, as in Bannerlord (`Skil
 - **How far one leaves its place to strike** is as it was: 5 blocks in an advance and 2.6 in a held line, and its own reach. A led army beat a mob in 153 of 192
   battles so. With Bannerlord's 7 in a line and 1 in a wall of shields it did in 86, with 7 and 2.6 in 119, and with 5 and 1 in 93. Its distances belong to
   formations that re-form all the time round a frame that moves, and ours don't.
-- **Which answer** a troop knows (stepping aside, bracing, striking first) goes by its tier, since our creatures have no weapons to choose a side for.
+- **Which answer** a troop knows (stepping aside, bracing, striking first) goes by its tier.
 - Bannerlord's soldiers also wait longer after they were hit, and kick and bash by level. Ours are off balance, and shove, by the rules below.
 
 ## Close fighting
@@ -168,6 +172,8 @@ kinds its troop has. Every troop can shove with its body.
 | Shove | 11 | 0.25 | Throws back 1.5 blocks and off balance; a lighter body goes down. No guard against it | Three are on it, or the foe stands in a tight shape | Bracing, from tier III. Horns that are set and much bigger bodies stay anyway |
 | Hold | 12 | 0.5 | Pins both for a second and a half. A much bigger body shakes it off | A friend is on the same foe | A neighbour of the pinned strikes the holder |
 
+- **Sides.** Every blow but a shove and a hold comes from above, below, left or right (`Side`), and a guard is held to the side it comes from. Someone who saw a blow
+  and read it wrong guards the wrong side. For troops this is only to look at: the rolls above decide. In a small bout (`Bout`) and for a player it counts.
 - **Choice.** At each wind-up a troop reads the moment (50%, and 5% more for each tier) or strikes by whim. Reading weighs the kinds, and never forbids one.
 - **Wind-up.** The blow at the end of a run is a plain one of 8 ticks, and hitting back takes 0.6 of the usual. Then the striker rests about two seconds.
 - **Guard.** Whoever a blow is meant for may see it, if it comes from the front, by its [skill](#skill). A quick one is seen 0.7 times as often, and one who is
@@ -183,6 +189,29 @@ kinds its troop has. Every troop can shove with its body.
 - **Ranks.** When someone in front falls, the one behind steps up and nobody else in the front rank moves. Twice a second whoever in
   front is under 40% health changes places with someone fresh behind.
 
+### What they fight with
+
+A troop's parts are its weapons, and each strikes as a weapon would (`Arms`). The sums for hide follow Bannerlord's for armour: a blow is thinned to
+50 / (50 + hide), and of what isn't felt through anything (a cut 10% felt, a point 25%, a blunt blow 60%) hide x 0.5, 0.33 or 0.2 is stopped.
+Hide goes by tier (4 to 21), a third more for the shielded and the heavy, 40% less for whoever runs or shoots. It only sets the three kinds beside
+each other: what it stops of them all is in a troop's health.
+
+| Fights with | Kind | Reach | Pace, force | Besides |
+|---|---|---|---|---|
+| Horn | Pierce | +0.7 | 1, 1.03 | A quick one pushes back whoever can't reach yet. Inside its point it does 0.75. Turned aside, it is open 4 ticks longer |
+| Club | Blunt | +0.35 | 1.15 slower, 1.09 | Its heavy blow goes through a shield with 0.3 of its force |
+| Tusk | Pierce | +0.15 | 1.05, 1.05 | As a club against shields |
+| Pincer | Cut | +0.15 | 1, 1 | |
+| Crest, beak | Pierce | +0.1 | 0.85, 0.87 | |
+| Claws on the feet | Cut | 0 | 0.95, 0.95 | |
+| Hump | Blunt | 0 | 1.15, 1.09 | As a club against shields |
+| Jaws | Pierce | 0 | 1, 1 | |
+| A made claw, or arms of its own | Cut | +0.35 | 0.95, 0.95 | Not a troop's |
+| A shield too | | | 1.1, 0.8 of the above | Up 1.1 times as often. Lighter heavy blows don't get through it |
+
+A shield is beaten down after about seven blows of its own tier, half as many from a club, and is no more use in that battle. Of two alike but for this, clubs beat
+shields (about 65 in 100), high tiers' shields beat blades, horns and jaws, and the rest are within ten of even at low tiers (`BoutSim`).
+
 A player's own blows and guard are theirs (`Fighter.played`). Whoever faces a player and has a hand free may turn their blow aside, as a quick one; nobody sees it wound up. A troop's blow they stop or step away from leaves the troop off balance. The game shows
 a wind-up with an animation of its kind, and the glint before it lands on a player: white for one to guard, red for a heavy one or a shove.
 
@@ -192,9 +221,9 @@ lines grind and don't melt, and shooters have 36 shots and throwers 9 (`field_sh
 | | A first group runs | An army runs |
 |---|---|---|
 | 24 a side, before kinds of blow | 21 | 34 |
-| 24 a side, now | 41 | 112 |
+| 24 a side, now | 47 | 115 |
 | 48 a side, before | 18 | 37 |
-| 48 a side, now | 52 | 132 |
+| 48 a side, now | 61 | 138 |
 
 About 60% of a beaten army have fallen when it is over; the rest ran.
 
@@ -203,7 +232,7 @@ Better troops against Levies, 48 battles for each number on four grounds. This i
 | Tier | II | III | IV | V | VI |
 |---|---|---|---|---|---|
 | Before kinds of blow | 1.6 | 2.7 | 3.2 | 3.7 | 4.4 |
-| Now | 1.5 | 2.3 | 3.1 | 3.6 | 4.4 |
+| Now | 1.6 | 2.3 | 3.3 | 4.3 | 5.4 |
 | Wage in Levies' wages | 1.5 | 2.5 | 4 | 6 | 8.5 |
 
 Longer battles leave less to luck, so an army somewhat better than its foe wins more surely than before.

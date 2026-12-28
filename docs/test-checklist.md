@@ -952,6 +952,10 @@ Two armies on a field of their own, with you in the middle.
   - **Should happen:** They charge. The fight looks and sounds heavy, with no stutter.
 - [ ] Send a group round the side of a group that is fighting.
   - **Should happen:** The one that is struck from the side loses heart and may run.
+- [ ] Order a line to face another way, and watch it.
+  - **Should happen:** Each soldier walks to its new place on its own. The line doesn't swing round like a board.
+- [ ] Watch some that carry a horn, a club and a shield fight.
+  - **Should happen:** They strike with it, from above, below and both sides. Horns strike from furthest off, clubs are slow, and shields go up.
 - [ ] Win, lose or press Leave.
   - **Should happen:** The battle says how it ended. You are back where you were, with all your items.
 

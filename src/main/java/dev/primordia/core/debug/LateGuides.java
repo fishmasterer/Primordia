@@ -30,6 +30,8 @@ final class LateGuides {
                             step("Hold the order wheel's key, press a number and left click a spot.", "That kind of troop goes there, and the others stay."),
                             step("Still holding it, press E.", "They charge. The fight looks and sounds heavy, with no stutter."),
                             step("Send a group round the side of a group that is fighting.", "The one that is struck from the side loses heart and may run."),
+                            step("Order a line to face another way, and watch it.", "Each soldier walks to its new place on its own. The line doesn't swing round like a board."),
+                            step("Watch some that carry a horn, a club and a shield fight.", "They strike with it, from above, below and both sides. Horns strike from furthest off, clubs are slow, and shields go up."),
                             step("Win, lose or press Leave.", "The battle says how it ended. You are back where you were, with all your items.")),
                     List.of(new Shortcut("Sound the horn", "battlefield horn", "The battle starts now"), new Shortcut("Bigger battle", "battlefield fight 60 3", "60 against 60, better troops"),
                             new Shortcut("Leave", "battlefield leave", "Back to where you were"), GOD)),

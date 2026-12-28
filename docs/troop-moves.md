@@ -42,6 +42,11 @@ Two of the same troop side by side seldom do the same thing. `FightMoves` picks,
 Short-legged bodies strike from below more often and long-legged ones rear up more often. The land a troop comes from lends it a
 bearing, a tempo and a favourite cheer (`FightAccent`). Each tier moves a little bigger, and the rare lines with a mantle bigger again.
 
+## Sides
+
+A blow is drawn back to the side it comes from, over the head, to either flank or low, and lands from there; a guard is held to the same side
+(`Side`, `FightMoves.aimed`). A blade is swung from the arm. `BoutPreview sides out.png species@troop` draws all four.
+
 ## Timing
 
 The fight has the timing, never the animation. `FieldBattle` tells how long a blow is warned of (`Phase.TELL`); 50 to 72% of that is
