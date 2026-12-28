@@ -84,7 +84,7 @@ public final class Challenges {
         apex.moveTo(at.x, at.y, at.z, 0, 0);
         apex.setYHeadRot(0);
         apex.setYBodyRot(0);
-        apex.setArena(a, ArenaRules.health(a.group));
+        apex.setArena(a, a.step().health * ArenaRules.health(a.group));
         apex.calm(ArenaRules.READY);
         if (!a.place(apex)) throw new IllegalStateException("The apex could not be put in");
         a.apex = apex;
@@ -94,6 +94,7 @@ public final class Challenges {
     static void tick(Arena a) {
         CreatureEntity apex = a.apex;
         if (apex == null) return;
+        for (ServerPlayer p : a.players()) if (ArenaGear.worn(p)) a.geared.add(p.getUUID());
         if (apex.isRemoved()) { // it is gone, and nobody beat it
             a.apex = null;
             Arenas.over(a, false);
@@ -108,6 +109,7 @@ public final class Challenges {
         ServerPlayer p = by instanceof ServerPlayer it ? it : by instanceof CreatureEntity c && c.getOwner() instanceof ServerPlayer o ? o : null;
         if (p == null || !a.arrived.contains(p.getUUID())) return;
         a.harm.merge(p.getUUID(), harm, Double::sum);
+        if (p == by && ArenaGear.worn(p)) a.geared.add(p.getUUID());
         if (!a.befriending || a.phase != Arena.Phase.FIGHT) return;
         a.befriending = false;
         if (a.apex != null) a.apex.impress().end(a.apex);
@@ -127,6 +129,7 @@ public final class Challenges {
             }
             if (!Crowns.hunts(p).dealt().contains(a.challenge.land().name())) Goals.apexDealt(p, a.apex, Goals.DEFEATED);
             else again(p, a.challenge.land());
+            if (!a.geared.contains(p.getUUID())) Crowns.clawed(p, a.challenge.land().name());
         }
         Arenas.over(a, true);
     }
