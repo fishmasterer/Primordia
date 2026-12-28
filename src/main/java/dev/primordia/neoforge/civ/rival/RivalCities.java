@@ -65,6 +65,7 @@ public final class RivalCities {
         });
         Markets.register();
         WorldClock.every(200, RivalCities::ensureRings);
+        WorldClock.every(1, Castles::look);
         Conquest.register();
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();

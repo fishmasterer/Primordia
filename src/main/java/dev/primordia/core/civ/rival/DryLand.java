@@ -50,20 +50,62 @@ public final class DryLand {
      * {@code flat}, or else the flattest of the {@code looks} nearest that fit. Empty if all of those are over {@code most}.
      */
     public static Optional<int[]> flattest(int x, int z, List<int[]> failed, Spot fits, Relief relief, int flat, int most, int looks) {
-        int[] best = null;
-        int least = most + 1;
-        for (int n = 1; n <= SPOTS && looks > 0; n++) {
-            int[] at = spot(x, z, n);
-            if (failed(failed, at[0], at[1]) || !fits.at(at[0], at[1])) continue;
+        Search s = new Search(x, z, failed, fits, flat, most, looks);
+        while (!s.over()) s.next().ifPresent(at -> s.saw(at, relief.at(at[0], at[1])));
+        return s.found();
+    }
+
+    /** What {@link Search#saw} is told of ground that is no land for a place. It doesn't count as one of the looks. */
+    public static final int WET = Integer.MAX_VALUE;
+
+    /** The search of {@link #flattest}, one spot at a time, for whoever reads the ground elsewhere: where there is no land that is thousands of columns. */
+    public static final class Search {
+        private final int x, z, flat;
+        private final List<int[]> failed;
+        private final Spot fits;
+        private int n = 1, looks, least;
+        private int[] best;
+
+        public Search(int x, int z, List<int[]> failed, Spot fits, int flat, int most, int looks) {
+            this.x = x;
+            this.z = z;
+            this.failed = failed;
+            this.fits = fits;
+            this.flat = flat;
+            this.looks = looks;
+            this.least = most + 1;
+        }
+
+        public boolean over() {
+            return n > SPOTS || looks <= 0;
+        }
+
+        /** Goes on to the next spot, and gives it if its ground is worth reading: {@link #saw} is told then. */
+        public Optional<int[]> next() {
+            int[] at = spot(x, z, n++);
+            return failed(failed, at[0], at[1]) || !fits.at(at[0], at[1]) ? Optional.empty() : Optional.of(at);
+        }
+
+        /** How much the ground at a spot rises and falls, or {@link #WET}. */
+        public void saw(int[] at, int relief) {
+            if (relief == WET) return;
             looks--;
-            int r = relief.at(at[0], at[1]);
-            if (r <= flat) return Optional.of(at);
-            if (r < least) {
-                least = r;
+            if (relief < least) {
+                least = relief;
                 best = at;
             }
+            if (relief <= flat) looks = 0;
         }
-        return Optional.ofNullable(best);
+
+        /** What it has found: the answer once it is over. */
+        public Optional<int[]> found() {
+            return Optional.ofNullable(best);
+        }
+    }
+
+    /** How much the ground of a place rises and falls, or {@link #WET} if it isn't dry enough for one. Reads the land only, so any thread may ask. */
+    public static int ground(CoastRules.Land land, int x, int z, int half, int most) {
+        return city(land, x, z, half, NEW_SHARE) ? relief(land, x, z, half, most) : WET;
     }
 
     public static boolean failed(List<int[]> failed, int x, int z) {

@@ -114,6 +114,11 @@ public final class RealmBench {
         boolean open = Conquest.begin(server);
         var c = Conquest.state(server);
         LOG.info("RealmBench: opened ({}, {}) in {} ms with {} cities, {} castles and {} empires", open, c.stage(), ms(System.nanoTime() - began), c.count(false), c.count(true), c.empires().size());
+        if (ASKED.contains("/")) {
+            for (RivalCity x : RivalCityData.get(server).places()) Villages.forTestsSettle(server, x);
+            someone(server);
+            play(server, Integer.parseInt(ASKED.split("/")[1]));
+        }
     }
 
     /** The same for a world that has a town whose stage is over already: an old save. Started again, it says what still stands. */
@@ -223,6 +228,7 @@ public final class RealmBench {
     private static void play(MinecraftServer server, int days) {
         Map<String, Cost> costs = new HashMap<>();
         Map<UUID, String> before = holders(server);
+        List<Double> saves = new ArrayList<>();
         Hot hot = new Hot(Thread.currentThread());
         hot.start();
         for (int d = 1; d <= days; d++) {
@@ -247,6 +253,12 @@ public final class RealmBench {
                 }
                 hot.tickOver(d0 > 2 && tick[0] > 8_000_000);
                 all[i[0]++] = tick[0] / 1e6;
+                if (i[0] % 6000 == 0) { // as the world saves itself, every 5 minutes; no part of a tick's cost above
+                    long t = System.nanoTime();
+                    server.overworld().getDataStorage().save();
+                    saves.add((System.nanoTime() - t) / 1e6);
+                    swept[0] = sweeps();
+                }
                 tick[0] = 0;
             });
             Map<UUID, String> now = holders(server);
@@ -268,10 +280,39 @@ public final class RealmBench {
                 LOG.info("RealmBench job {}: {} ms a tick on average, {} ms a run, worst {} ms", e.getKey(), round(e.getValue().sum / 1e6 / DAY / days), round(e.getValue().sum / 1e6 / e.getValue().runs), ms(e.getValue().worst)));
         hot.tell();
         NOTES.get().forEach((k, v) -> LOG.info("RealmBench note {}: {} times, {} on average", k, (long) v[0], round(v[1] / v[0])));
+        LOG.info("RealmBench saves, every 5 minutes, ms: {}", saves.stream().map(Math::round).toList());
+        saving(server);
+        LOG.info("RealmBench: done");
+    }
+
+    /** What each of our files costs the server as it saves: as Java meets it first, and once it is warm. */
+    private static void saving(MinecraftServer server) {
         long t = System.nanoTime();
         server.overworld().getDataStorage().save();
-        LOG.info("RealmBench: writing it all down took {} ms", ms(System.nanoTime() - t));
-        LOG.info("RealmBench: done");
+        LOG.info("RealmBench: writing it all down took {} ms", round((System.nanoTime() - t) / 1e6));
+        List<Map.Entry<String, double[]>> all = new ArrayList<>();
+        for (var f : dev.primordia.neoforge.save.SaveFiles.WORLD.values()) {
+            var data = server.overworld().getDataStorage().get(f.factory(), f.name());
+            if (data == null) continue;
+            double[] took = new double[4];
+            for (int i = 0; i < 40; i++) {
+                long a = System.nanoTime();
+                var tag = data.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+                long b = System.nanoTime();
+                tag.copy();
+                long c = System.nanoTime();
+                if (i == 0) took[0] = (c - a) / 1e6;
+                if (i >= 30) {
+                    took[1] += (b - a) / 1e7;
+                    took[2] += (c - b) / 1e7;
+                }
+                if (i == 39) took[3] = tag.sizeInBytes() / 1024.0;
+            }
+            all.add(Map.entry(f.name(), took));
+        }
+        all.sort(Comparator.comparingDouble(e -> -e.getValue()[1] - e.getValue()[2]));
+        LOG.info("RealmBench: warm, all of it takes {} ms", round(all.stream().mapToDouble(e -> e.getValue()[1] + e.getValue()[2]).sum()));
+        all.stream().limit(12).forEach(e -> LOG.info("RealmBench file {}: first {} ms, warm {} ms and {} ms to copy, {} KB", e.getKey(), round(e.getValue()[0]), round(e.getValue()[1]), round(e.getValue()[2]), Math.round(e.getValue()[3])));
     }
 
     /** Whose each place is: its civilization, by its lord if it is a castle. */
