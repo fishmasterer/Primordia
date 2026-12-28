@@ -7,6 +7,7 @@ import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.CityWards;
 import dev.primordia.core.civ.Land;
 import dev.primordia.core.civ.LandShapes;
 import dev.primordia.core.civ.Town;
@@ -29,7 +30,9 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.work.Building;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,10 +45,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 /**
  * How a city that comes to a town changes to the town's look. It flies the town's colour at once, on its wall and
@@ -251,7 +257,7 @@ public final class CityLooks {
             ServerLevel level = level(server, c).orElse(null);
             if (level == null || !level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))) continue;
             if (!waiting && d.isEmpty() && holder(server, c.id()).isEmpty() && own(level, c).equals(plain(level, c))) continue; // whole, and in its own look
-            dress(level, c);
+            dress(level, c, false);
         }
     }
 
@@ -260,6 +266,30 @@ public final class CityLooks {
      * that is loaded whole, finished building and not under siege. Returns whether anything changed.
      */
     public static boolean dress(ServerLevel level, RivalCity c) {
+        return dress(level, c, true);
+    }
+
+    /** What has to change in the world, worked out for one city as it was and as it will be. */
+    private record Drawn(List<Object> of, CompletableFuture<List<CityDress.Change>> work) {}
+
+    private static final ServerScoped<Map<UUID, Drawn>> DRAWN = ServerScoped.of(HashMap::new); // memory-only: worked out again
+
+    /**
+     * Both plans of a whole city and what differs between them take a good part of a second, so they are drawn off the server's
+     * thread. Empty while they are, unless it has to wait for them.
+     */
+    private static Optional<List<CityDress.Change>> changes(UUID city, boolean wait, List<Object> of, Supplier<CityBuilder.Plan> from, Supplier<CityBuilder.Plan> to) {
+        Drawn d = DRAWN.get().get(city);
+        if (d == null || !d.of().equals(of)) {
+            d = new Drawn(of, CompletableFuture.supplyAsync(() -> CityDress.changes(from.get(), to.get()), Util.backgroundExecutor()));
+            DRAWN.get().put(city, d);
+        }
+        if (!wait && !d.work().isDone()) return Optional.empty();
+        DRAWN.get().remove(city); // done with, or it failed: then the next look draws it again
+        return Optional.of(d.work().join());
+    }
+
+    private static boolean dress(ServerLevel level, RivalCity c, boolean wait) {
         MinecraftServer server = level.getServer();
         boolean big = c.ground().planned();
         int[] shown = RivalCityData.get(server).shown(c.id());
@@ -299,12 +329,13 @@ public final class CityLooks {
         var stand = CityPlanning.standing(server, c.id());
         boolean placed = !stood.equals(stand), moved = !next.equals(now) || !ruins.equals(was.shown());
         if (moved || placed) {
-            CityBuilder.Plan from = CityRuins.ruined(CityDress.plan(now, size, seed(c), stood), was.shown(), seed(c)), to = CityRuins.ruined(CityDress.plan(next, size, seed(c), stand), ruins, seed(c));
-            if (big) { // its pieces are its old town; the rest goes by its wall's, a strip at a time
-                from = oldTown(from, now);
-                to = oldTown(to, next);
-            }
-            change(level, c, from, to);
+            int seed = seed(c);
+            List<String> then = List.copyOf(next);
+            // A big one's pieces are its old town; the rest goes by its wall's, a strip at a time.
+            var work = changes(c.id(), wait, List.of(now, then, was.shown(), ruins, stood, stand, size, big),
+                    () -> drawn(now, size, seed, stood, was.shown(), big), () -> drawn(then, size, seed, stand, ruins, big));
+            if (work.isEmpty()) return false; // nothing is written down before it shows
+            change(level, c, work.get());
         }
         if (placed) CityPlanning.show(server, c.id());
         // Nothing saved means plain, so a city in its land's style keeps its entry.
@@ -313,6 +344,11 @@ public final class CityLooks {
         if (big && !next.get(CityDress.WALL).equals(now.get(CityDress.WALL))) BigCityWorld.restyle(server, c.id(), now.get(CityDress.WALL));
         if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
         return moved || placed;
+    }
+
+    private static CityBuilder.Plan drawn(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed, List<Integer> ruins, boolean big) {
+        CityBuilder.Plan p = CityRuins.ruined(CityDress.plan(pieces, size, seed, placed), ruins, seed);
+        return big ? oldTown(p, pieces) : p;
     }
 
     private static CityBuilder.Plan oldTown(CityBuilder.Plan square, List<String> pieces) {
@@ -403,13 +439,13 @@ public final class CityLooks {
     }
 
     /**
-     * Turns one plan into another in the world. Only the city's own blocks go: anything a player put there, and a chest
+     * Turns one plan of a city into another in the world. Only the city's own blocks go: anything a player put there, and a chest
      * with something in it, stays. Shapes are joined up at the end, so nothing falls off half way and drops.
      */
-    private static void change(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now) {
+    private static void change(ServerLevel level, RivalCity c, List<CityDress.Change> work) {
         List<BlockPos> set = new ArrayList<>();
         int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-        for (CityDress.Change ch : CityDress.changes(was, now)) {
+        for (CityDress.Change ch : work) {
             BlockPos at = new BlockPos(c.x() + ch.x(), c.y() + ch.y(), c.z() + ch.z());
             if (!RivalCityWorld.ours(level, c, at.getX(), at.getZ())) continue;
             BlockState have = level.getBlockState(at);
