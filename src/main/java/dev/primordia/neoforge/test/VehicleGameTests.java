@@ -2077,9 +2077,26 @@ public final class VehicleGameTests {
 
     @GameTest(template = "floor", batch = "vehicle_farm")
     public static void aReaperCutsRipeCropsAndADrillSows(GameTestHelper helper) {
+        ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
+        lit(helper, () -> reaperWorks(helper));
+    }
+
+    /**
+     * Runs once the light over the field is the open sky's. The field reaches past the test's own floor, where an earlier test may have
+     * left something standing, and light is worked out on another thread: in the tick the field is cleared it can still be the old shade.
+     * A crop in the shade pops off as soon as the one beside it is cut, so the reaper test failed whenever that thread was behind.
+     */
+    private static void lit(GameTestHelper helper, Runnable then) {
+        ServerLevel level = helper.getLevel();
+        boolean dark = level.getLightEngine().hasLightWork()
+                || BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).anyMatch(b -> level.getRawBrightness(helper.absolutePos(b), 0) < 8);
+        if (dark) helper.runAfterDelay(1, () -> lit(helper, then));
+        else then.run();
+    }
+
+    private static void reaperWorks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
-        ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
         var wheat = (net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT;
         VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON));
         try {
