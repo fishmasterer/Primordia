@@ -35,6 +35,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
@@ -212,8 +213,9 @@ final class AtlasLandView implements AutoCloseable {
      *
      * @param lens  where from: its level is {@link #level}'s
      * @param shown which sites stand in full light; the others are dimmed. {@code hot} is the one that is lit up, or -1
+     * @param away  sites that sink out of the way, and {@code left}: how much of them is left, 1 to 0
      */
-    void draw(Lens lens, double midX, double midY, double width, double height, IntPredicate shown, int hot, List<Token> tokens, List<Body> bodies) {
+    void draw(Lens lens, double midX, double midY, double width, double height, IntPredicate shown, int hot, Set<Integer> away, double left, List<Token> tokens, List<Body> bodies) {
         Ground g = ground();
         ShaderInstance blocks = FarLand.blocks();
         RenderSystem.clearColor((SKY >> 16 & 255) / 255f, (SKY >> 8 & 255) / 255f, (SKY & 255) / 255f, 1);
@@ -262,7 +264,7 @@ final class AtlasLandView implements AutoCloseable {
         light(1);
         haze(blocks, lens, 1);
         land(g, lens, seen, view, eye, blocks);
-        places(g, lens, seen, view, eye, blocks, shown, hot);
+        places(g, lens, seen, view, eye, blocks, shown, hot, away, left);
         tokens(g, lens, view, eye, blocks, tokens);
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -330,10 +332,12 @@ final class AtlasLandView implements AutoCloseable {
         });
     }
 
-    private void places(Ground g, Lens lens, FrustumIntersection seen, Matrix4f view, Matrix4f eye, ShaderInstance blocks, IntPredicate shown, int hot) {
+    private void places(Ground g, Lens lens, FrustumIntersection seen, Matrix4f view, Matrix4f eye, ShaderInstance blocks, IntPredicate shown, int hot, Set<Integer> away, double left) {
         for (Ground.Stand t : g.shown(lens.level())) {
             Site s = g.sites().get(t.site());
-            double k = t.size() * lens.size(), room = (s.kind().room + 1) * k;
+            boolean sinks = away.contains(t.site());
+            if (sinks && left < 0.02) continue;
+            double k = t.size() * lens.size() * (sinks ? left : 1), room = (s.kind().room + 1) * k;
             float x = (float) (t.x() - lens.eyeX()), y = (float) (t.y() - lens.eyeY()), z = (float) (t.z() - lens.eyeZ());
             if (!seen.testAab((float) (x - room), y - 1, (float) (z - room), (float) (x + room), (float) (y + 11 * k), (float) (z + room))) continue;
             Piece p = piece(cast(models), new Model(s, t.soil()), () -> Models.of(s, t.soil()));

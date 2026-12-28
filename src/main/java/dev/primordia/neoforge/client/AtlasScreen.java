@@ -37,6 +37,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -72,6 +73,8 @@ public class AtlasScreen extends Screen {
     @Nullable private Thing picked, hot;
 
     // ---- the view: where it is, and where it is going. Blocks.
+    /** The sites that are out of the way now. */
+    private Set<Integer> away = Set.of();
     private double x, z, far, near, toX, toZ, toFar, widest;
     private boolean beside;
     private long last;
@@ -351,14 +354,30 @@ public class AtlasScreen extends Screen {
         double room = 9, lean = Lens.LOW, y = 2;
         Ground.Stand s = near > 0 && picked != null ? stand(picked) : null;
         if (s != null && g != null) {
-            room = g.sites().get(s.site()).kind().room * s.size();
-            y += (s.y() + room * 0.22 - 2) * near;
-            Lens flat = new Lens(level, x, z, far, y, 1, room, lean);
-            // Over whatever stands between.
-            double off = flat.off(), wide = flat.wide();
-            for (double d = room * 1.3; d < off; d += 1.5) lean = Math.max(lean, Math.min(Math.toRadians(50), Math.atan2(g.high(level, x / wide, z / wide + d) + 2.5 - y, d)));
+            Lens there = g.beside(level, far, s);
+            room = there.room();
+            lean = there.lean();
+            y += (there.y() - 2) * near;
         }
         return new Lens(level, x, z, far, y, near, room, lean);
+    }
+
+    /** The sites that would stand in front of the place you are beside: they sink into the ground as you come closer. */
+    private Set<Integer> before() {
+        Ground g = land.ground();
+        Ground.Stand s = near > 0 && picked != null ? stand(picked) : null;
+        return s == null ? Set.of() : g.before(g.beside(land.level(far), far, s), s);
+    }
+
+    /** Whether something with no ground of its own stands in front of the place you are beside. What is at that place itself may. */
+    private boolean before(double[] at) {
+        Ground g = land.ground();
+        Ground.Stand s = beside && picked != null ? stand(picked) : null;
+        if (s == null) return false;
+        int level = land.level(far);
+        Lens there = g.beside(level, far, s);
+        double wide = there.wide(), px = at[0] / wide, pz = at[1] / wide, size = there.size();
+        return Math.hypot(px - s.x(), pz - s.z()) > there.room() * size + 2.5 * size && g.hides(there, s, px, g.high(level, px, pz), pz, 2 * size, 4.4 * size);
     }
 
     /** How something with ground of its own stands on the level that is on show, or null if that has no room for it. */
@@ -412,7 +431,7 @@ public class AtlasScreen extends Screen {
             py = s.y();
             pz = s.z();
             room = k.room * size * 0.9;
-            tall = size * switch (k) { case CITY -> 9; case CASTLE, HALL, TOWN -> 6; case VILLAGE -> 5; case CAMP -> 3.6; case RUMOUR -> 1; default -> 2.8; };
+            tall = size * (k == Site.Kind.CASTLE ? 6 : k.tall);
         } else {
             double[] spot = spot(t);
             px = spot[0] / l.wide();
@@ -655,7 +674,8 @@ public class AtlasScreen extends Screen {
         hot = pressed && dragged || beside || onButton(mouseX, mouseY) ? null : under(l, mx, my);
         g.flush();
         Thing lead = hot != null ? hot : picked;
-        land.draw(l, midX(), midY(), width, height, beside ? s -> true : this::lit, lead == null || beside ? -1 : lead.site(), tokens(), bodies(l));
+        away = before();
+        land.draw(l, midX(), midY(), width, height, beside ? s -> true : this::lit, lead == null || beside ? -1 : lead.site(), away, Math.max(0, 1 - near * 1.5), tokens(), bodies(l));
         tags.clear();
         names(l);
         try (Fine f = Fine.open(g)) {
@@ -678,6 +698,7 @@ public class AtlasScreen extends Screen {
         List<AtlasLandView.Token> out = new ArrayList<>();
         for (Thing t : things) if (t.site() < 0 && lit(t)) {
             double[] at = spot(t);
+            if (before(at)) continue;
             var party = party(t);
             Models.Token what = switch (t.is()) {
                 case DUE -> Models.Token.DUE;
@@ -792,6 +813,8 @@ public class AtlasScreen extends Screen {
             spot(l, s.x() + room * 0.95, s.y() + room * 0.2, s.z() + room * 0.1, place.goods(), WHITE, "", SOFT);
         }
         for (Thing t : things) if (t != picked && t.site() >= 0 && sites.get(t.site()).kind().stays()) {
+            Ground.Stand o = stand(t);
+            if (o == null || away.contains(o.site())) continue;
             double[] a = at(l, t);
             if (a != null && a[2] > 46 && a[2] < waysY() - 60) tag(a[0], a[2], t.name(), colour(t), "", SOFT, null, false);
         }

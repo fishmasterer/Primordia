@@ -1766,6 +1766,33 @@ public final class CivTests {
         check("whoever is outside a city is drawn outside it, the way they are", out && way);
         check("in the open the spot is the very spot", exact);
         check("a click on a city as it is drawn means the city", back);
+        // Beside a place, nothing that is still there may stand before the middle of it.
+        var luck = new java.util.Random(11);
+        var crowd = new java.util.ArrayList<Site>(List.of(new Site(Site.Kind.VILLAGE, 0, 0, 0, ""), new Site(Site.Kind.CASTLE, 40, 110, 0, ""), new Site(Site.Kind.CITY, -60, -400, 0, "")));
+        for (int i = 0; i < 40; i++) crowd.add(new Site(Site.Kind.values()[luck.nextInt(5)], luck.nextInt(1600) - 800, luck.nextInt(1600) - 800, 0, ""));
+        var full = new Ground(AtlasLand.Grid.EMPTY, crowd, List.of(), List.of());
+        boolean clear = true;
+        for (double far : new double[]{Lens.CLOSEST, 900, 2200}) {
+            int level = Lens.level(far);
+            for (var s : full.shown(level)) {
+                var lens = full.beside(level, far, s);
+                var away = full.before(lens, s);
+                double room = lens.room() * lens.size();
+                double[] low = lens.project(s.x() - room * 0.8, s.y(), s.z(), 0, 0, 100), high = lens.project(s.x() + room * 0.8, s.y() + room * 0.5, s.z(), 0, 0, 100);
+                for (var o : full.shown(level)) if (o != s && !away.contains(o.site())) {
+                    var m = Models.of(crowd.get(o.site()), o.soil());
+                    double k = o.size() * lens.size();
+                    for (int f = 0; f < m.faces(); f++) {
+                        double[] p = lens.project(o.x() + m.at(f, 0) * k, o.y() + m.at(f, 1) * k, o.z() + m.at(f, 2) * k, 0, 0, 100);
+                        clear &= p[2] < 0.01 || p[2] > low[2] - room || p[0] < low[0] || p[0] > high[0] || p[1] > low[1] || p[1] < high[1];
+                    }
+                }
+            }
+        }
+        check("beside a place nothing stands before it, however crowded the land is", clear);
+        var village = full.shown(Lens.level(900)).stream().filter(s -> s.site() == 0).findFirst().orElseThrow();
+        var hidden = full.before(full.beside(Lens.level(900), 900, village), village);
+        check("the castle before a village sinks away, and the city behind it stays", hidden.contains(1) && !hidden.contains(2));
         var dart = Models.of(Models.Token.YOU, 0xE03030);
         float tip = Float.MAX_VALUE;
         for (int f = 0; f < dart.faces(); f++) for (int i = 0; i < 4; i++) tip = Math.min(tip, dart.at(f, i * 5 + 2));

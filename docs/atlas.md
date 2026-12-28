@@ -24,7 +24,7 @@ plan, and to choose where a captain stands guard.
 - **Four words** choose what stands in the light: All, Yours, Trade or War. The rest is dimmed.
 - **Getting about**: drag, scroll or + and -, and < and > for the next place, west to east, so a controller reaches everything. A click picks a
   place; Come closer, or a second click, goes down beside it.
-- **Beside a city** its leader stands before it. The three ways to win it are told with what fills each next, and here you write to
+- **Beside a city** its leader stands before it. Whatever would stand between you and them sinks out of sight until you go back (`Ground.before`). The three ways to win it are told with what fills each next, and here you write to
   the leader or raid at dawn. The line under its name, pointed at, has its Food, Order, Garrison and Militia (`docs/city-sheet.md`). Your
   Hall shows your own. The server tells of a city's leader only when somebody comes closer, and only of a city that is met.
 - **War** is the town's war map (`docs/civilizations.md`).
