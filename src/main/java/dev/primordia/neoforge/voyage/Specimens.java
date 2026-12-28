@@ -249,7 +249,16 @@ public final class Specimens {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.not_here");
             return false;
         }
+        if (HomeLimits.siege(level, ground.getLocation())) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.siege");
+            return false;
+        }
         Specimen s = all.get(all.size() - 1);
+        // Wild life of another planet has no place among the home world's, where others are still Creatures.
+        if (!s.from().isEmpty() && HomeLimits.here(level) && !mine(p, s) && !Sculpting.ownLand(p, level, BlockPos.containing(ground.getLocation()))) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lift.stranger", s.name());
+            return false;
+        }
         Voyage.Data d = Voyage.Data.get(level.getServer());
         d.takeSpecimen(ship.owner(), s.id());
         Entity e = release(level, s, ground.getLocation(), p);

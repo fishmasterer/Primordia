@@ -439,6 +439,11 @@ public final class Sculpting {
         return changed;
     }
 
+    /** Whether this is land of the player's own team, which is where a ship may change things on the home world. */
+    static boolean ownLand(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        return Claims.ownerAt(level.getServer(), level.dimension(), pos).filter(o -> Claims.relation(level.getServer(), p.getUUID(), o) == Relation.MEMBER).isPresent();
+    }
+
     static void say(ServerPlayer p, Refusal why) {
         String key = switch (why) {
             case OFF -> "voyage.sculpt.off";

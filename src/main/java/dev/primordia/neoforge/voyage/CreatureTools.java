@@ -69,7 +69,7 @@ public final class CreatureTools {
         if (!(ShipTools.aim(p, ship, ship.design().tool(part).range()).target() instanceof CreatureEntity c)) return no(p, "voyage.creature_tool.aim");
         if (PeopleMembers.isMember(c) || PlanetCitizens.isCitizen(c) || c.groupOwner().isPresent()) return no(p, "voyage.creature_tool.people");
         if (c.isTame() || c.isApex() || c.isGiant() || c.roams() || c.genome().isEmpty()) return no(p, "voyage.creature_tool.not_wild");
-        return ShipTools.mayHurt(p, ship, c) ? c : no(p, "voyage.creature_tool.held");
+        return ShipTools.mayTouch(p, ship, c) ? c : no(p, "voyage.creature_tool.held");
     }
 
     @Nullable

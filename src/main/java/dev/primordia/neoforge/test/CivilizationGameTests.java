@@ -577,6 +577,7 @@ public final class CivilizationGameTests {
                     && !war.toString().contains("Holt") && war.due().isEmpty(), "Only what the town has met: " + war);
 
             Sieges.forTestsDeclared(server, a.id(), t.id(), t.hall().dim(), new BlockPos(a.x(), a.y(), a.z()));
+            helper.assertTrue(Sieges.over(helper.getLevel(), new net.minecraft.world.phys.Vec3(a.x(), a.y(), a.z())) && !Sieges.over(helper.getLevel(), new net.minecraft.world.phys.Vec3(x.x(), x.y(), x.z())), "The siege is over that city's ground alone");
             war = Atlas.view(p).orElseThrow().war();
             helper.assertTrue(war.due().size() == 1 && war.due().get(0).x() == a.x() && war.nations().get(0).lines().contains("You besiege Fernhaven."), "The siege is on it: " + war);
 

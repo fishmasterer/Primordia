@@ -634,7 +634,7 @@ public final class ShipTools {
             ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), SideEffect.Hit.COMBATANT);
             Turrets.mark(ship, a.target());
             Strikes.hit(p, ship, a.target(), part, t.damage());
-        } else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
+        } else Notify.bar(p, Notify.Tone.NOTE, HomeLimits.here((ServerLevel) ship.level()) ? "voyage.tool.barred_home" : "voyage.tool.barred");
     }
 
     /** A Seeker's lock in the making: what it is on, and the tick it started. */
@@ -845,7 +845,7 @@ public final class ShipTools {
 
     /**
      * A Ground bomb goes off: it hurts the creatures and ships in reach that its shooter may hurt. Blocks break only with
-     * the server's {@code shipWeaponsBreakBlocks}, and never on claimed land, whoever owns it,
+     * the server's {@code shipWeaponsBreakBlocks}, and never on the home world, on claimed land, whoever owns it,
      * nor in an empire's city.
      */
     static void detonate(ServerLevel level, Vec3 at, ServerPlayer shooter, ShipEntity ship) {
@@ -856,7 +856,7 @@ public final class ShipTools {
             if (dmg > 0) Strikes.hit(shooter, ship, e, ShipPart.GROUND_BOMB, dmg);
         }
         boolean breaks = forTestsBreakBlocks != null ? forTestsBreakBlocks : PrimordiaConfig.get(PrimordiaConfig.SHIP_WEAPONS_BREAK_BLOCKS);
-        if (!breaks || dev.primordia.neoforge.voyage.people.PlanetCities.empires(level, at.x, at.z)) return;
+        if (!breaks || HomeLimits.here(level) || dev.primordia.neoforge.voyage.people.PlanetCities.empires(level, at.x, at.z)) return;
         level.explode(shooter, null, new ExplosionDamageCalculator() {
             @Override
             public boolean shouldBlockExplode(Explosion ex, BlockGetter g, BlockPos pos, BlockState state, float power) {
@@ -880,9 +880,14 @@ public final class ShipTools {
     /**
      * Whether a crew member's ship weapon may hurt this. Corsairs and monsters always. What belongs to a player only in a
      * war between the two towns with PvP on, never your own side's. A tribe's or a city's own people only in a siege.
-     * Anything else unless it stands on land that protects its animals from you.
+     * Anything else unless it stands on land that protects its animals from you. On the home world only monsters and Corsairs.
      */
     public static boolean mayHurt(ServerPlayer p, ShipEntity ship, LivingEntity e) {
+        return mayTouch(p, ship, e) && (!(e.level() instanceof ServerLevel level) || !HomeLimits.here(level) || HomeLimits.target(e));
+    }
+
+    /** As {@link #mayHurt}, for the tools that aren't weapons: those have their own rules for the home world. */
+    static boolean mayTouch(ServerPlayer p, ShipEntity ship, LivingEntity e) {
         if (!e.isAlive() || e.isSpectator() || e == ship || ship.hasPassenger(e)) return false;
         if (e instanceof Voids.CorsairEntity) return true;
         MinecraftServer server = p.server;
