@@ -49,6 +49,18 @@ blows, shots and hands (`touch`) and roars, stamps and fire (`over`), and does w
 or do to somebody what a place does (`ThingRule.Zone`). The cap on what an apex can lose to things belongs to the arena, and so does sparing it
 while it is being befriended.
 
+In the world, `neoforge/arena/ArenaThings` does that: it is the `ArenaHandler` of every arena.
+
+- `ThingBody` says which blocks of the plan a thing is made of. A blow or a click on one of them is a touch of the thing.
+- What moves (`ThingBody.motion`) is taken out of the ground and drawn by a `ThingMover` as block displays: it swings, falls, topples or rolls
+  while the thing warns, so it lands as it strikes. What comes back is put back as the plan has it, once nobody stands there.
+- Red dust on the ground shows where something is about to strike. What can be used glints when a player is near.
+- Companions use a thing by themselves when it would take the apex and none of their own side, and the apex when it would take one of them
+  and not itself.
+- `dug` and `floored` are for an apex that goes under the ground; `slammed`, `roared` and `burned` are what the apex does to things.
+
+`ArenaThingGameTests` sets off everything in each of the twelve arenas and looks whether it is back as it was.
+
 ## Before the fight
 
 `GateScreen` is the screen at the lair: everyone who goes in stands round a fire with the creatures they bring, before a gate of tusks with
