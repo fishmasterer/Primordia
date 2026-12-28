@@ -402,7 +402,7 @@ public final class JournalGuide {
                     "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Come closer to a city on the Atlas to see what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
-                    "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a few may ask to come home with you: sneak-use to agree.")),
+                    "Its people talk. Those at work trade, find you troops, or take a crate or a candle. One a day wants help. Use anyone in the street with an empty hand for news. Ask three in a day and the city's numbers stay on your Atlas for 10 days.")),
             new Page("city_sheet", "The city sheet", List.of(
                     "Every city runs on the same few numbers. Come closer to a city you have met on your Atlas and point at the line under its name to see them, or press Its numbers in Towns for all five and why they move.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",

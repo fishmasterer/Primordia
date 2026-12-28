@@ -6,14 +6,16 @@ import java.util.Optional;
 
 /**
  * Citizens' requests (living-won-cities-design.md part 3; after Stardew Valley's help-wanted board): each online day,
- * one working citizen in each city a town holds asks for a few of one thing from their own trade. Filling it in person
- * gives loyalty and one lot of the city's speciality.
+ * one working citizen in each city asks a town for a few of one thing from their own trade. Filling it in person
+ * gives loyalty (standing, in a city the town doesn't hold) and one lot of the city's speciality.
  */
 public final class RequestRules {
     private RequestRules() {}
 
     /** Loyalty a filled request gives. */
     public static final int LOYALTY = 3;
+    /** What a city the town doesn't hold thinks better of it for one. */
+    public static final int STANDING = 3;
 
     /** What each trade asks for, and how many. */
     public record Ask(String item, int count) {}

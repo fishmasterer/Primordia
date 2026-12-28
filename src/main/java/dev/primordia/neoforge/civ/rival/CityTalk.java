@@ -709,7 +709,7 @@ public final class CityTalk {
                 : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + Money.number(n * MoneyRules.EMERALD) + " [money]. They never change back.", true);
     }
 
-    private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
+    static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
         ItemStack crate = crate(p, c);
         if (crate == null) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Carry " + TradeRoute.CRATE + " of one item in a stack.", false);
         if (Dealings.paused(p.server, c.id(), t.id())) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", Notify.text("civ.dealings.is_stopped", c.name()).getString(), false);
@@ -751,6 +751,7 @@ public final class CityTalk {
         if (dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, e, action)) return;
         if (WellspringDeals.act(p, e, action)) return;
         if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
+        if (CityFolk.act(p, e, action)) return;
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         String role = e.getPersistentData().getString(RivalCityWorld.TAG_ROLE);
         boolean chief = RivalCityWorld.CHIEF.equals(role);
@@ -804,6 +805,11 @@ public final class CityTalk {
     /** A page of the keeper's own, such as the one about workshops. */
     static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+    }
+
+    /** One of the city's ordinary people ({@link CityFolk}). */
+    static void folk(ServerPlayer p, RivalCity c, Entity speaker, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> acts) {
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), title, said, notes, acts, relation(p, c), feeling(p, c)));
     }
 
     private static void send(ServerPlayer p, CityTalkPayload talk) {
