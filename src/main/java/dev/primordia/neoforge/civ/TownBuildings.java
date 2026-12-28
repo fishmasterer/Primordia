@@ -445,7 +445,7 @@ public final class TownBuildings {
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
 
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.get().blueprint(), stands), town.hall().dim(),
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.get().blueprint(), stands, site.get().plot()), town.hall().dim(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, true);
         if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.builders_already_have_too");

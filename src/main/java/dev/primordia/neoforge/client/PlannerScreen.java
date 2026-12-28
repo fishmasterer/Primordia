@@ -921,7 +921,7 @@ public class PlannerScreen extends Screen {
         CompoundTag plans = place().getCompound("Own");
         for (String k : plans.getAllKeys()) own.put(k, plans.getString(k));
         var site = TownBuildings.site(pos(), p, kind, place().getString("Wood"), shown(), q -> !free(q), PlannerView.groundOf(p), 0, own);
-        var plan = Blueprints.get(puttingLevel() > 1 ? BuildingLevels.id(site.blueprint(), puttingLevel()) : site.blueprint());
+        var plan = Blueprints.get(puttingLevel() > 1 ? BuildingLevels.id(site.blueprint(), puttingLevel(), p) : site.blueprint());
         ghost = plan.map(b -> HutStakePreview.ghosts(b, site.origin(), site.turns(), minecraft, false)).orElse(List.of());
         // As the server looks at it, but for trees: it alone knows which of them the builders may fell.
         inTheWay = plan.stream().flatMap(b -> TribeHuts.footprint(b, site.origin(), site.turns()).stream()).map(minecraft.level::getBlockState)

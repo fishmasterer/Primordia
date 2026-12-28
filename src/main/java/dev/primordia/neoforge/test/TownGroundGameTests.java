@@ -189,7 +189,7 @@ public final class TownGroundGameTests {
         for (int i = 0; i < 40; i++) if (TownDressLayer.layFor(server, t, 4000) == 0) break;
         TownWallLayer.finish(server, t);
         helper.assertTrue(TownDressLayer.hallStands(server, t), "Its Hall stands");
-        helper.assertTrue(level.getBlockState(hall.offset(30, TownGroundLayer.forTestsTarget(server, t, 30, 0) - hall.getY(), 0)).is(Blocks.GRAVEL), "Its streets are laid out to the gate");
+        helper.assertTrue(level.getBlockState(hall.offset(30, TownGroundLayer.forTestsTarget(server, t, 30, 0) - hall.getY(), 0)).is(Blocks.STONE_BRICKS), "Its streets are laid out to the gate");
         TownLookGameTests.done(helper, at);
     }
 
