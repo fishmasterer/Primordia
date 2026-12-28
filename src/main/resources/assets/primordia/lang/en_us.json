@@ -245,6 +245,7 @@
   "primordia.ui.sheet.cause.city.people.steady": "Nobody comes or goes",
   "primordia.ui.sheet.cause.city.food.fields": "Its fields",
   "primordia.ui.sheet.cause.city.food.full": "The rest finds no room",
+  "primordia.ui.sheet.cause.city.food.market": "Too little food at its market",
   "primordia.ui.sheet.cause.city.food.siege": "Besieged: nothing gets in",
   "primordia.ui.sheet.cause.city.food.tribes": "Its tribes",
   "primordia.ui.sheet.cause.city.food.short": "Its store is empty",

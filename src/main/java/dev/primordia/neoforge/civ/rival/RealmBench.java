@@ -279,6 +279,7 @@ public final class RealmBench {
             LOG.info("RealmBench day {}: mean {} ms, 99% {} ms, worst {} ms, {} over 10, {} left out for memory; {} lords, {} bands, {} caravans, {} carts, {} wars, {} sieges; {} cities and {} castles in other hands; cities {}", d,
                     round(Arrays.stream(all).average().orElse(0)), round(all[(int) (DAY * 0.99)]), round(all[(int) DAY - 1]), Arrays.stream(all).filter(m -> m > 10).count(), sweeping[0], out.stream().filter(Roamer::lord).count(), out.stream().filter(Roamer::band).count(),
                     out.stream().filter(Roamer::caravan).count(), out.stream().filter(Roamer::cart).count(), RealmWars.state(server).wars().size(), LordSieges.forTestsCount(server), cities, castles, sides.values().stream().sorted(Comparator.reverseOrder()).toList());
+            hungry(server, d);
         }
         hot.done = true;
         costs.entrySet().stream().sorted(Comparator.comparingLong(e -> -e.getValue().sum)).limit(14).forEach(e ->
@@ -288,6 +289,26 @@ public final class RealmBench {
         LOG.info("RealmBench saves, every 5 minutes, ms: {}", saves.stream().map(Math::round).toList());
         saving(server);
         LOG.info("RealmBench: done");
+    }
+
+    /** Who goes short of food after a day (by the same measure as RivalCityRules.day), and why, and how many troops all places have at home. */
+    private static void hungry(MinecraftServer server, int day) {
+        int cities = 0, castles = 0, besieged = 0, carts = 0, troops = 0, short_ = 0;
+        List<String> none = new ArrayList<>();
+        double shelves = 1;
+        for (RivalCity c : RivalCityData.get(server).places()) {
+            troops += c.roster().size();
+            double market = Markets.fed(server, c);
+            shelves = Math.min(shelves, market);
+            if (market < 1) short_++;
+            if (c.amount(dev.primordia.core.sim.Resource.FOOD) >= (c.castle() ? 1 : 2) * RivalCityRules.upkeep(c)) continue;
+            if (c.castle()) castles++;
+            else cities++;
+            if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id())) besieged++;
+            else if (Villages.share(server, c.id()) < 1) carts++;
+            else none.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + (c.castle() ? " castle" : ""));
+        }
+        LOG.info("RealmBench food {}: {} cities and {} castles hungry, {} of them besieged, {} with tribes that bring less, others {}; {} markets short, the worst {}; {} troops", day, cities, castles, besieged, carts, none, short_, round(shelves), troops);
     }
 
     /** The cost of each file, for another bench. */
