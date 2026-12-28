@@ -42,7 +42,7 @@ public final class DownedMarkers {
 
     @SubscribeEvent
     public static void world(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return; // see HutStakePreview: survives Sodium
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture()) return; // see HutStakePreview: survives Sodium
         Minecraft mc = Minecraft.getInstance();
         var list = ClientState.downed.markers();
         if (mc.player == null || mc.level == null || list.isEmpty()) return;

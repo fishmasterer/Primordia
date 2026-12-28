@@ -40,7 +40,7 @@ public final class TeammateMarkers {
 
     @SubscribeEvent
     public static void world(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !enabled) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture() || !enabled) return;
         Minecraft mc = Minecraft.getInstance();
         var list = ClientState.teammates.mates();
         if (mc.player == null || mc.level == null || mc.options.hideGui || list.isEmpty()) return;
