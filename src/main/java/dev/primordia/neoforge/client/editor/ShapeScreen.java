@@ -501,6 +501,7 @@ public final class ShapeScreen extends Screen {
         String under = WeaponDrawing.kind(d);
         if (w != null && !w.from().isEmpty()) under += ", " + tr(w.won() ? "won_from" : "made_by", w.from());
         if (w != null && w.wearer().isPresent()) under += ", " + wearer(w);
+        if (w != null && !w.enchants().isEmpty()) under += ", " + WeaponDrawing.books(w);
         g.drawString(font, Tidepool.fit(font, under, width - 120), EDGE + 1, row ? 18 : 26, Hide.DIM, true);
         if (!full) return;
         double[] now = numbersNow(d.family()), is = shownNumbers();
@@ -670,7 +671,7 @@ public final class ShapeScreen extends Screen {
             g.drawString(font, tr("learned", (int) Math.floor(book().learned(p) * book().needed(p)), (int) Math.ceil(book().needed(p))), tx, y + 28, Hide.TEAL, true);
         }
         List<String> lines = new ArrayList<>();
-        if (p != null && p.tier > ClientWeapons.openTier()) lines.add(tr(p.tier >= CarvingRules.CITY_WON_TIER ? "bar.tier_closed_4" : "bar.tier_closed"));
+        if (p != null && p.tier > ClientWeapons.openTier()) lines.add(tr("bar." + CarvingRules.closed(p.tier)));
         else if (w == null) lines.add(tr("no_teacher"));
         else {
             if (step == Step.LEARN) lines.add(tr("has_piece", WeaponDrawing.title(w)));

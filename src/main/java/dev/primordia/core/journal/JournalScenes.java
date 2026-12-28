@@ -372,6 +372,10 @@ public final class JournalScenes {
                     step("It winds up.", "Then it strikes.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("ability_lunge", Spot.ABOVE_RIGHT)),
                     step("Step aside.", "A late sidestep makes a lunge miss.", you(Spot.ABOVE_LEFT), wild(Spot.MID)),
                     step("Fill its stagger bar.", "Then strike while it is down.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.9, Spot.ABOVE_RIGHT)))),
+            new Scene("made_weapons", List.of(
+                    step("Your body does the hitting.", "A sword adds a little.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Shape a weapon at your Nest.", "Bone first, then iron.", you(Spot.LEFT), item("primordia:nest", Spot.MID), item("minecraft:bone", Spot.ABOVE_MID)),
+                    step("Put a book on it.", "Sneak and use it on an anvil.", you(Spot.LEFT), item("minecraft:enchanted_book", Spot.ABOVE_LEFT), item("minecraft:anvil", Spot.MID)))),
             new Scene("skills", List.of(
                     step("You learn by doing.", "Hit what fights back.", you(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Press [key:skills].", "Your skills hang around your creature.", you(Spot.MID), key("skills", Spot.ABOVE_MID)),

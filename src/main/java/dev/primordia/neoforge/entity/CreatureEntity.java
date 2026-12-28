@@ -3215,7 +3215,9 @@ public class CreatureEntity extends TamableAnimal {
         // No opening bonus for a player's shot or a Space weapon's bolt from far off, nor after the first of a burst.
         if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt && (source instanceof Stuns.Weapon || bolt.rapid())
                 && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
-        double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
+        boolean arrowAtChief = !level().isClientSide && champion.on() && BossWeakness.isArrow(source);
+        double takes = arrowAtChief ? dev.primordia.core.companion.BossHide.arrow(null, hit == null ? dev.primordia.core.companion.MoveRules.HitKind.PLAIN : hit, false)
+                : hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
             weakness.bounce(source);
             return false;
@@ -3241,7 +3243,7 @@ public class CreatureEntity extends TamableAnimal {
             combat.hurt(amount);
             brain.kit().hurt(source, amount);
         }
-        if (hurt && hit != null && isAlive()) {
+        if (hurt && hit != null && isAlive() && !arrowAtChief) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
                     * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less
             if (toughHide) weakness.struck();

@@ -34,10 +34,11 @@ public final class ChampionRules {
     public static final double CITY_SECOND = 0.6;
     /**
      * A city's chief has at least this much health and armour while it makes its last stand: 45 to 75 seconds until it
-     * yields for a level-4 player in diamond with three companions, by {@code FightModel}. A tribe's chief always has
+     * yields for a level-4 player with a diamond weapon and three companions, by {@code FightModel}, and about 35 for one with
+     * everything learnt. A tribe's chief always has
      * its own floor ({@code RivalRules}).
      */
-    public static final double CITY_HEALTH = 680, CITY_ARMOUR = 14;
+    public static final double CITY_HEALTH = 950, CITY_ARMOUR = 14;
     /** And at least this attack: one heavy hit takes 25 to 30% of the health of that same player. An apex's takes about 32%. */
     public static final double CITY_ATTACK = 14;
     /** The camp it fights in, blocks round its Totem. The city's is the square round its bell. Both reach {@link ArenaRules#PAST_RING} further. */

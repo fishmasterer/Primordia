@@ -154,40 +154,69 @@ public final class CombatRules {
 
     // ---- vanilla gear (0.8.1) -------------------------------------------------------------------------------
 
-    /** Share of the smaller of body attack and weapon damage that still counts when both are present. */
-    public static final double WEAPON_OVERLAP = 0.25;
+    // Minecraft is the world and your hands; your blow is your body's. Whoever has a creature's body strikes with that, whatever they hold,
+    // and what they hold adds a little (Sky, 28 Dec 2026). Made weapons, skills and talents then multiply it.
+
+    /** Share of what a held thing would add to a bare hand that it adds to a body's blow, enchantments and a mace's fall with it. */
+    public static final double HELD_SHARE = 0.1;
+    /** The most anything held adds to a body's blow: an iron sword's worth. */
+    public static final double HELD_MOST = 0.5;
+
+    /**
+     * What a held thing adds to a body's blow.
+     *
+     * @param extra      what it adds to a bare hand: its own attack, its enchantments and a fall with a mace
+     * @param madeWeapon a made weapon is worn, which takes its place
+     */
+    public static double held(double extra, boolean madeWeapon) {
+        return madeWeapon ? 0 : clamp(extra * HELD_SHARE, 0, HELD_MOST);
+    }
 
     /**
      * Body attack above a bare hand that counts in full on a player: about a set of fangs (Tribe playtest, Dec 2026).
-     * Parts stack freely, so a body of horns, scythes and a crusher reached 20 or more and three-shot a rival chief
-     * with a stone sword. Past this point each point of part attack counts for {@link #BODY_ATTACK_FALLOFF}.
+     * Parts stack freely, so a body of horns, scythes and a crusher reached 20 or more and three-shot a rival chief.
+     * Past this point each point of part attack counts for {@link #BODY_ATTACK_FALLOFF}.
      */
     public static final double BODY_ATTACK_FULL = 4;
     /** Share of part attack past {@link #BODY_ATTACK_FULL} that still counts on a player. */
     public static final double BODY_ATTACK_FALLOFF = 0.5;
     /** The most a player's body adds to a bare hand: a maxed-out body punches like a netherite sword (8), no harder. */
     public static final double BODY_ATTACK_CAP = 7;
+    /** What a body with hardly any attack adds all the same, so that a new creature isn't lost without a sword. It is gone at {@link #BODY_ATTACK_FULL}. */
+    public static final double BODY_ATTACK_FLOOR = 2;
+
+    /** {@link #playerBodyAttack(double, double)} for a body with no weapon on it. */
+    public static double playerBodyAttack(double raw) { return playerBodyAttack(raw, BODY_ATTACK_CAP); }
 
     /**
-     * A player's attack from their body, above a bare hand: in full up to {@link #BODY_ATTACK_FULL}, then at half
-     * rate, never above {@link #BODY_ATTACK_CAP}. Pack and wild creatures keep their part attack as it is.
+     * A player's attack from their body, above a bare hand: from {@link #BODY_ATTACK_FLOOR} up to {@link #BODY_ATTACK_FULL}, then at half
+     * rate, never above {@code cap}. Pack and wild creatures keep their part attack as it is.
      *
      * @param raw the body's attack stat minus the bare hand's 1
      */
-    public static double playerBodyAttack(double raw) {
+    public static double playerBodyAttack(double raw, double cap) {
         raw = Math.max(0, raw);
-        if (raw <= BODY_ATTACK_FULL) return raw;
-        return Math.min(BODY_ATTACK_CAP, BODY_ATTACK_FULL + (raw - BODY_ATTACK_FULL) * BODY_ATTACK_FALLOFF);
+        if (raw <= BODY_ATTACK_FULL) return BODY_ATTACK_FLOOR + raw * (1 - BODY_ATTACK_FLOOR / BODY_ATTACK_FULL);
+        return Math.min(cap, BODY_ATTACK_FULL + (raw - BODY_ATTACK_FULL) * BODY_ATTACK_FALLOFF);
     }
+
+    /**
+     * The most everything a player has learnt and wears (skills, talents, Prowess, books on their weapon) multiplies a blow by against a rival
+     * chief, a giant or an apex. Without it a player who has finished the skills ends the last fights in 20 seconds.
+     */
+    public static final double LEARNT_MOST_AT_BOSSES = 1.6;
+
+    /** What {@code by} may still multiply a blow at a boss by, when {@code already} is what the rest came to. */
+    public static double learnt(double already, double by) { return by <= 1 ? by : Math.max(1, Math.min(by, LEARNT_MOST_AT_BOSSES / already)); }
+
     /** Share of the smaller of body defence and worn armour that still counts when both are present. */
     public static final double ARMOUR_OVERLAP = 0.5;
 
     /**
-     * Gear and body don't simply stack: the bigger of the two counts in full, and only a share of the smaller.
-     * So a fanged body holding a sword hits a bit harder than the sword alone, not as hard as both together.
+     * Worn armour and a body's hide don't simply stack: the bigger of the two counts in full, and only a share of the smaller.
      *
-     * @param body the body's bonus (attack above 1, or defence points)
-     * @param gear the held weapon's attack bonus, or the worn armour's points
+     * @param body the body's defence points
+     * @param gear the worn armour's points
      * @return the body modifier to apply on top of the gear
      */
     public static double bodyBonusWithGear(double body, double gear, double overlap) {

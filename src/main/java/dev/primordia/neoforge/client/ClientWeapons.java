@@ -43,7 +43,7 @@ public final class ClientWeapons {
     @SubscribeEvent
     public static void strikes(InputEvent.InteractionKeyMappingTriggered e) {
         Minecraft mc = Minecraft.getInstance();
-        if (!e.isAttack() || mc.player == null || !mc.player.getMainHandItem().isEmpty() || !(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player other)) return;
+        if (!e.isAttack() || mc.player == null || !(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player other)) return;
         double less = book.wornBy(mc.player.getUUID(), Piece.Way.BLOW).map(w -> WeaponBlows.tooFar(w, other)).orElse(0.0);
         if (less > 0 && !mc.player.canInteractWithEntity(other, -less)) e.setCanceled(true); // the arm still swings
     }
@@ -63,7 +63,7 @@ public final class ClientWeapons {
         return Minecraft.getInstance().player == null || !dev.primordia.neoforge.weapon.Weapons.fits(g, Piece.Family.SHOOTER) ? Optional.empty() : book.wornBy(Minecraft.getInstance().player.getUUID(), Piece.Way.SHOT);
     }
 
-    /** The best tier they may make; 0 before a tribe, when the Shape view isn't there. */
+    /** The best tier they may make; 0 before they have a body of their own, when the Shape view isn't there. */
     public static int openTier() { return openTier; }
 
     public static String event() { return event; }

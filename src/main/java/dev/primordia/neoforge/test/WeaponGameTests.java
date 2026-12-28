@@ -161,7 +161,7 @@ public final class WeaponGameTests {
         Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), "");
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         Forms.applyStats(p);
-        helper.assertTrue(p.getAttributeValue(Attributes.ATTACK_SPEED) == rate, "Nothing while something is held");
+        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - w.stats().rate()) < 1e-6, "The same whatever is held");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         Forms.set(p, Optional.of(armed().withParts(armed().parts().stream().filter(x -> !x.partId().contains("arm_")).toList())));
         helper.assertTrue(Weapons.worn(p).isEmpty() && p.getAttributeValue(Attributes.ATTACK_SPEED) == rate && book(p).weapon(w.id()).isPresent(), "Nor on a body with no arms, and it is still theirs");
@@ -699,4 +699,195 @@ public final class WeaponGameTests {
         c.looseForTest(cow);
         helper.succeedWhen(() -> helper.assertTrue(Math.abs(100 - cow.getHealth() - want) < .05, "One dart at its sac's pace: " + (100 - cow.getHealth()) + " of " + want));
     }
+
+    // ---- the body's blow and what is held --------------------------------------------------------------------------------
+
+    /** Takes something in hand, as the game would notice it: a mock player isn't ticked. */
+    private static void take(ServerPlayer p, ItemStack s) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+        try {
+            var m = LivingEntity.class.getDeclaredMethod("detectEquipmentUpdates");
+            m.setAccessible(true);
+            m.invoke(p);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static ItemStack enchanted(ServerPlayer p, ItemStack s, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> e, int level) {
+        s.enchant(p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(e), level);
+        return s;
+    }
+
+    private static ItemStack enchantedBook(ServerPlayer p, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> e, int level) {
+        return net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(
+                p.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(e), level));
+    }
+
+    /** What a full blow of theirs takes off something without armour. */
+    private static double blow(GameTestHelper helper, ServerPlayer p) {
+        LivingEntity cow = target(helper, 4, 6);
+        p.fallDistance = 0;
+        bite(p, cow, true);
+        double took = 100 - cow.getHealth();
+        cow.discard();
+        return took;
+    }
+
+    @GameTest(template = "floor", batch = "weapon_held")
+    public static void aHeldSwordAddsALittle(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        double body = blow(helper, p), pace = p.getAttributeValue(Attributes.ATTACK_SPEED);
+        take(p, new ItemStack(Items.IRON_SWORD));
+        double sword = blow(helper, p);
+        helper.assertTrue(Math.abs(sword - body - .5) < .02, "An iron sword adds half a point: " + body + ", " + sword);
+        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - pace) < 1e-6, "At the body's own pace");
+        take(p, enchanted(p, new ItemStack(Items.NETHERITE_SWORD), net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5));
+        helper.assertTrue(Math.abs(blow(helper, p) - body - .5) < .02, "And the best there is no more: " + blow(helper, p));
+        take(p, enchanted(p, new ItemStack(Items.WOODEN_HOE), net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 1));
+        helper.assertTrue(Math.abs(blow(helper, p) - body - .1) < .02, "A tenth of what an enchantment adds: " + blow(helper, p));
+        take(p, new ItemStack(Items.MACE));
+        LivingEntity under = target(helper, 4, 6);
+        p.setOnGround(false);
+        p.fallDistance = 20;
+        bite(p, under, true);
+        double fell = 100 - under.getHealth();
+        p.setOnGround(true);
+        p.fallDistance = 0;
+        under.discard();
+        helper.assertTrue(fell < (body + .5) * 1.5 + .1, "A fall with a mace is a critical hit, no more: " + fell);
+
+        take(p, ItemStack.EMPTY);
+        helper.assertTrue(Math.abs(blow(helper, p) - body) < .02, "All as it was with the hand empty");
+        Weapon claw = give(p, Piece.LONG_HOOK);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, claw.id(), p.getUUID(), ""), "Worn");
+        double made = blow(helper, p), rate = p.getAttributeValue(Attributes.ATTACK_SPEED);
+        helper.assertTrue(made > body, "A made weapon hits harder");
+        take(p, enchanted(p, new ItemStack(Items.DIAMOND_SWORD), net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5));
+        helper.assertTrue(Weapons.inUse(p).isPresent() && Math.abs(blow(helper, p) - made) < .02, "And just as hard with a sword in hand: " + made + ", " + blow(helper, p));
+        helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - rate) < 1e-6, "As often");
+        helper.succeed();
+    }
+
+    /** Whoever has no body yet fights as in Minecraft. */
+    @GameTest(template = "floor", batch = "weapon_held")
+    public static void withoutABodyASwordIsASword(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        p.getInventory().clearContent();
+        Forms.set(p, Optional.empty());
+        take(p, new ItemStack(Items.IRON_SWORD));
+        helper.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 6 && Math.abs(p.getAttributeValue(Attributes.ATTACK_SPEED) - 1.6) < 1e-6, "Six, 1.6 times a second");
+        helper.assertTrue(Weapons.openTier(p) == 0, "And shapes no weapons");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_held")
+    public static void aCreatureShapesBone(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        var d = Evolution.get(p);
+        Evolution.set(p, d.withStages(d.stages().withCompleted(new HashSet<>(List.of(Stage.TIDE_POOL)))));
+        p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.CREATURE));
+        helper.assertTrue(Weapons.openTier(p) == CarvingRules.CREATURE_TIER, "Bone, not " + Weapons.openTier(p));
+        p.getInventory().add(new ItemStack(Items.BONE, 20));
+        p.getInventory().add(new ItemStack(Items.CHARCOAL, 2));
+        helper.assertTrue(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, Design.FIRST.code()), "Made");
+        UUID id = book(p).weapons().get(0).id();
+        helper.assertTrue(Weapons.act(p, Act.WEAR, id, p.getUUID(), "") && Weapons.inUse(p).isPresent(), "And worn");
+        helper.assertTrue(book(p).canMake(Design.of(Piece.LONG_HOOK), Weapons.openTier(p)) == WeaponBook.Bar.TIER_CLOSED, "Iron waits for a tribe");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "weapon_held")
+    public static void booksGoOnAtAnAnvil(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        BlockPos anvil = helper.absolutePos(new BlockPos(2, 1, 1));
+        helper.setBlock(new BlockPos(2, 1, 1), net.minecraft.world.level.block.Blocks.ANVIL);
+        ItemStack sharp = enchantedBook(p, net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5);
+        p.giveExperienceLevels(20);
+        helper.assertFalse(dev.primordia.neoforge.weapon.WeaponBooks.use(p, sharp, anvil), "Not with no weapon on");
+        Weapon claw = give(p, Piece.LONG_HOOK);
+        Weapons.act(p, Act.WEAR, claw.id(), p.getUUID(), "");
+        double plain = blow(helper, p);
+        helper.assertTrue(dev.primordia.neoforge.weapon.WeaponBooks.use(p, sharp, anvil), "On it goes");
+        helper.assertTrue(sharp.isEmpty() && p.experienceLevel == 5, "For the book and 15 levels, leaving " + p.experienceLevel);
+        Weapon has = Weapons.inUse(p).orElseThrow();
+        helper.assertTrue(has.enchants().equals(java.util.Map.of(dev.primordia.core.weapon.Enchant.SHARPNESS, 3)), "Level III is the most: " + has.enchants());
+        helper.assertTrue(Math.abs(blow(helper, p) / plain - 1.06) < .01, "6% harder: " + blow(helper, p) / plain);
+        ItemStack smite = enchantedBook(p, net.minecraft.world.item.enchantment.Enchantments.SMITE, 1), fire = enchantedBook(p, net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT, 2);
+        helper.assertFalse(dev.primordia.neoforge.weapon.WeaponBooks.use(p, smite, anvil), "Only one that adds damage");
+        helper.assertTrue(!smite.isEmpty() && p.experienceLevel == 5, "And a no costs nothing");
+        helper.assertTrue(dev.primordia.neoforge.weapon.WeaponBooks.use(p, fire, anvil), "Fire as well");
+        LivingEntity cow = target(helper, 4, 6);
+        bite(p, cow, true);
+        helper.assertTrue(cow.getRemainingFireTicks() > 40 && cow.getRemainingFireTicks() <= 60, "It burns for three seconds: " + cow.getRemainingFireTicks());
+        var codec = dev.primordia.neoforge.weapon.WeaponsData.BOOK;
+        var ops = p.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var kept = codec.encodeStart(ops, book(p)).getOrThrow();
+        helper.assertTrue(codec.parse(ops, kept).getOrThrow().equals(book(p)), "And a save keeps it");
+        ServerPlayer other = TestPlayers.survival(helper);
+        Forms.set(other, Optional.of(armed()));
+        other.setHealth(other.getMaxHealth());
+        other.invulnerableTime = 0;
+        other.setRemainingFireTicks(0);
+        bite(p, other, true);
+        helper.assertTrue(other.getRemainingFireTicks() <= 0, "Another player is not set alight in peace");
+        helper.succeed();
+    }
+
+    /** Skill, talents, outfit and books together come to 60% at a boss, and an arrow gets half and topples nobody. */
+    @GameTest(template = "floor", batch = "weapon_held")
+    public static void aBossHoldsDownWhatIsLearntAndArrows(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 3));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 6));
+        apex.setGenome(armed());
+        apex.setNoAi(true);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        LivingEntity cow = target(helper, 6, 6);
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 300);
+        double gain = raised(p, cow, 1), more = raised(p, cow, 1.4), boss = raised(p, apex, 1), held = raised(p, apex, 1.4);
+        helper.assertTrue(Math.abs(gain - 1.45) < .01 && Math.abs(more - 2.03) < .02, "All of it on a cow: " + gain + ", " + more);
+        helper.assertTrue(Math.abs(boss - 1.45) < .01 && Math.abs(held - 1.6) < .01, "At a boss no more than 60%: " + boss + ", " + held);
+        double bar = apex.staggerFill();
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), p, new ItemStack(Items.ARROW), null);
+        apex.invulnerableTime = 0;
+        apex.hurt(helper.getLevel().damageSources().arrow(arrow, p), 20);
+        helper.assertTrue(apex.staggerFill() == bar, "An arrow fills no stagger bar");
+        helper.succeed();
+    }
+
+    /** What a hit is raised to by the time everything a player has learnt is on it, with {@code besides} more from elsewhere. */
+    private static double raised(ServerPlayer p, LivingEntity at, double besides) {
+        double[] amount = {0};
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> first = e -> { if (e.getEntity() == at) dev.primordia.neoforge.skill.Learnt.raise(e, besides); };
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> last = e -> { if (e.getEntity() == at) { amount[0] = e.getAmount(); e.setCanceled(true); } };
+        double[] before = {0};
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> start = e -> { if (e.getEntity() == at) before[0] = e.getAmount(); };
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, start);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, first);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, last);
+        try {
+            at.invulnerableTime = 0;
+            at.hurt(p.damageSources().playerAttack(p), 10);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(start);
+            NeoForge.EVENT_BUS.unregister(first);
+            NeoForge.EVENT_BUS.unregister(last);
+        }
+        return amount[0] / before[0];
+    }
+
+    @GameTest(template = "floor", batch = "weapon_held")
+    public static void theChangeIsToldOnce(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        p.getPersistentData().remove(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        take(p, new ItemStack(Items.APPLE));
+        helper.assertFalse(told(p), "An apple is no news");
+        take(p, new ItemStack(Items.STONE_SWORD));
+        helper.assertTrue(told(p), "A sword is");
+        helper.succeed();
+    }
+
+    private static boolean told(ServerPlayer p) { return p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBoolean("primordia_body_blow"); }
 }

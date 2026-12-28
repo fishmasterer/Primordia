@@ -63,10 +63,7 @@ public record WeaponStats(Kind kind, double rate, double speed, double reach, do
     public double playerShare(double raw, WeaponStats held) { return Math.min(1, held.blow(raw) / blow(raw) * Math.min(1, held.rate / rate)); }
 
     /** {@link CombatRules#playerBodyAttack}, with a cap that rises with the weapon's tier. */
-    private static double bodyAttack(double raw, double tier) {
-        double full = CombatRules.BODY_ATTACK_FULL, r = Math.max(0, raw);
-        return r <= full ? r : Math.min(CombatRules.BODY_ATTACK_CAP + CAP_STEP * (tier - 1), full + (r - full) * CombatRules.BODY_ATTACK_FALLOFF);
-    }
+    private static double bodyAttack(double raw, double tier) { return CombatRules.playerBodyAttack(raw, CombatRules.BODY_ATTACK_CAP + CAP_STEP * (tier - 1)); }
 
     /**
      * What a companion's blows are multiplied by. Its body isn't held to a player's cap and it bites at its own pace, so the weapon's speed and

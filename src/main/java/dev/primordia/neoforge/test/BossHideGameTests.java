@@ -90,8 +90,13 @@ public final class BossHideGameTests {
         is(helper, "A bite while it is spent", 1.5, share(giant, front));
         double bite = giant.staggerFill();
         giant.clearStaggerForTest();
-        is(helper, "A shot while it is spent", 1.5, shotShare(giant, front));
-        helper.assertTrue(bite > 0 && Math.abs(giant.staggerFill() - bite / 2) < 0.001, "A shot staggers half as fast: " + giant.staggerFill() + " to " + bite);
+        is(helper, "An arrow while it is spent gets nothing from the opening", 0.5, shotShare(giant, front));
+        helper.assertTrue(giant.staggerFill() == 0, "Nor does it stagger: " + giant.staggerFill());
+        float before = giant.getHealth();
+        giant.invulnerableTime = 0;
+        giant.hurt(new BossWeakness.Ranged(giant.damageSources().playerAttack(p)), HIT);
+        is(helper, "A ship's weapon while it is spent", 1.5, (before - giant.getHealth()) / HIT);
+        helper.assertTrue(bite > 0 && Math.abs(giant.staggerFill() - bite / 2) < 0.001, "It staggers half as fast as a bite: " + giant.staggerFill() + " to " + bite);
         a.done(giant, front, rear);
     }
 

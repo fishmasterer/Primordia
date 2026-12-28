@@ -67,8 +67,10 @@ player and the heroes with them counts, never the sum. A tribe's builders go by 
 **Your own hands only** (`MinecraftActs`): each of Minecraft's ways is an event that names a player, which nothing a hopper, dispenser or piston does. A place
 that was built on teaches once a day, ore taken home with silk touch nothing, and potions no faster than a stand can brew them.
 
-**What is no lesson** (`BodySkills.teaches`): cattle and all else that doesn't fight back, whatever a spawner made, a blow with a sword or bow, and any player with
+**What is no lesson** (`BodySkills.teaches`): cattle and all else that doesn't fight back, whatever a spawner made, an arrow, and any player with
 everything of theirs, so that friends can't train on each other. The last does count in the Colosseum and in a siege between their two towns.
+
+**At bosses** (`Learnt`): skills, talents, Prowess and the books on a weapon together add 60% at most against a rival chief, a giant or an apex.
 
 **Against other players**, their packs, heroes, tribes and troops, a skill adds at most 20% damage, and 40% while their towns are at war (`TownWars.between`).
 
