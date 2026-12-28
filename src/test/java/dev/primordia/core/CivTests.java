@@ -2853,6 +2853,11 @@ public final class CivTests {
         for (int k = 0; k < 3; k++) for (int i = 0; i < 400; i++) if (LordSiegeRules.assault(many[k], 1, 20, 1, all, new java.util.Random(i * 31L + k)).taken()) won[k]++;
         check("equals hardly ever take a city, and four times as many nearly always: " + java.util.Arrays.toString(won), won[0] < 40 && won[1] > won[0] && won[2] > 320);
         var none = LordSiegeRules.assault(10, 1, 0, 1, all, new java.util.Random(1));
+        var bare = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0));
+        var built = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, true, 1, 1, 2));
+        var plain = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.OPEN);
+        check("walls make it dear to send troops in, and engines cheaper: " + bare + ", " + built + ", " + plain, bare.wins() < built.wins() && bare.fall() > built.fall() && built.fall() > plain.fall() && plain.outlook() == 4);
+        check("the same sides look the same", bare.equals(LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0))) && LordSiegeRules.forecast(20, 1, 20, 1, all).outlook() <= 1);
         check("nobody falls for an empty one", none.taken() && none.attackers() == 0 && none.defenders() == 0);
         check("their own kind is spared", LordSiegeRules.spoils(true, -2, 0.99) == HeldRules.Spoils.MERCY);
         check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
