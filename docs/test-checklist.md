@@ -50,6 +50,23 @@ From town level 3, empty wards become gardens, orchards, yards and homes.
 - [ ] Place a building in a garden.
   - **Should happen:** It goes up as on open ground, and the trees in its way are felled.
 
+### Capital
+
+The largest size, for your own town only, after a Great City.
+
+**Set it up:** A town of level 5 with 120 citizens, 4 districts and 4 Temples, grown into a Capital. It takes a minute or two to set up, on flat land.
+
+- [ ] Walk down an avenue to its gate.
+  - **Should happen:** It is about 90 blocks from the Hall. The older walls are gone, and streets and lamps run all the way.
+- [ ] Go to the south-west corner, inside the wall.
+  - **Should happen:** The Great Market stands there: rows of stalls, a fountain and a market hall.
+- [ ] Go to the south-east and the north-west corners.
+  - **Should happen:** There is a park with a pond in the first, and a big Temple with a cloister in the other.
+- [ ] Use the Hall, then open Plan.
+  - **Should happen:** The town has 84 wards. The three corners hold no plots.
+- [ ] Try to place a building on the Great Market.
+  - **Should happen:** It is refused. Beside it, buildings go up as anywhere.
+
 ### A robbers' hideout
 
 Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
@@ -1548,6 +1565,19 @@ Whoever you save from robbers or a raiding lord thinks better of your town, thou
   - **Should happen:** One of them speaks of the cart and names your town.
 - [ ] Press Robbers here again with no caravan near, and beat them.
   - **Should happen:** They are gone, and nobody thanks you.
+
+### Deserters after a battle
+
+Troops of a beaten lord run for good and rob a road near by.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Deserters here and read the name above their bearer.
+  - **Should happen:** It says they are deserters of the nearest city.
+- [ ] Press Next dawn, then find that city's captain and talk to them.
+  - **Should happen:** The captain says how many deserters rob a road and where they wait, and what it costs the city.
+- [ ] Go back, right-click the bearer, choose Fight and beat them.
+  - **Should happen:** Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.
 
 ### Lords raid tribes
 

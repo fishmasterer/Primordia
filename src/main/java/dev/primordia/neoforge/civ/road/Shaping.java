@@ -292,7 +292,7 @@ public final class Shaping {
         String top = RoadLayer.id(level.getBlockState(new BlockPos(x, y, z)));
         boolean street = !RoadLayer.wild(top) && !top.equals("minecraft:stone");
         boolean here = switch (CityPlan.partAt(dx, dz, rings)) {
-            case PLAZA, HALL -> true;
+            case PLAZA, HALL, PLACE -> true;
             case AVENUE, STREET, VERGE -> street;
             case PLOT -> {
                 CityPlan.Plot plot = CityPlan.plotAt(dx, dz, rings).orElseThrow();

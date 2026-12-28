@@ -231,7 +231,7 @@ public final class MoodTests {
         check("what is behind the eye is nowhere", v.onScreen(eye[0] + 50, eye[1] + 50, eye[2] + 50, 1.8) == null);
         for (int rings = 1; rings <= CityPlan.MAX_RINGS; rings++) for (double aspect : new double[]{4 / 3.0, 16 / 9.0, 21 / 9.0}) {
             int edge = CityPlan.edge(rings) + 2;
-            var w = dev.primordia.core.civ.PlanView.whole(0, 64, 0, edge, aspect, 192);
+            var w = dev.primordia.core.civ.PlanView.whole(0, 64, 0, edge, aspect, rings > dev.primordia.core.civ.CitySize.GREAT_CITY.rings ? 288 : 192);
             boolean fits = w != null;
             for (int i = 0; fits && i < 4; i++) {
                 double[] s = w.onScreen((i & 1) == 0 ? -edge : edge, 64, (i & 2) == 0 ? -edge : edge, aspect);
@@ -313,7 +313,7 @@ public final class MoodTests {
             all++;
             words.add(WardPlan.word(p));
         }
-        check("every ward of the greatest city has a name of its own", all == 32 && words.size() == all);
+        check("every ward of the greatest city has a name of its own", all == 84 && words.size() == all);
         check("only a ward left to them is filled", none.with(at.apply(2, 0), new WardPlan.Ward(WardPlan.Purpose.HOMES, false)).next(t, List.of(), 4, 20).isEmpty());
         var craft = none.with(at.apply(2, 0), fill.apply(WardPlan.Purpose.CRAFT));
         check("a Works takes the whole ward", craft.next(t, List.of(), 4, 20).filter(e -> e.kind() == TownBuilding.WORKS && e.ward()).isPresent());

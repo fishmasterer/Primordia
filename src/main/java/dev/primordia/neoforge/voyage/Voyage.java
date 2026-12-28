@@ -683,6 +683,7 @@ public final class Voyage {
         yard.putInt("Body", rec.flatMap(r -> findBody(p.server, r)).map(ShipEntity::getId).orElse(-1));
         yard.putInt("PlanRev", Walks.rev(owner));
         yard.put("Deck", Decks.write(p, pos));
+        yard.put("Chests", DryDock.near(p.serverLevel(), pos)); // so that the cost can say what there is
         if (mine) {
             ShipLessons.announce(p);
             yard.put("Learn", ShipLessons.write(p));

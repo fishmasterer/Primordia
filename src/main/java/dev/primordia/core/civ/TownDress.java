@@ -116,8 +116,7 @@ public final class TownDress {
         if (!size.atLeast(CitySize.CITY) && level < KERB_LEVEL) return out;
         for (int[] c : TownStreets.cells(size.rings)) {
             int far = Math.max(Math.abs(c[0]), Math.abs(c[1])), near = Math.min(Math.abs(c[0]), Math.abs(c[1]));
-            boolean crossing = far >= CityGrid.INNER_STREET && far < CityGrid.WARDS_OUT || far >= CityGrid.WALL_STREET && far < CityGrid.WALL
-                    || far >= CityGrid.WALL_STREET + CityPlan.GREAT_OUT;
+            boolean crossing = far >= CityGrid.INNER_STREET && CityPlan.band(far).isEmpty();
             if (near == CityGrid.AVENUE && !crossing && !onHall(c[0], c[1])) out.add(c);
         }
         return out;
@@ -134,7 +133,7 @@ public final class TownDress {
     /** The town levels at which the square gets two more stalls, the avenues their kerbs, the square its fountains and the avenues banners. */
     public static final int STALLS_LEVEL = 2, KERB_LEVEL = 3, FOUNTAINS_LEVEL = 4;
     /** Where banners stand along the avenues, and where the outer ones get another tree: clear of every lamp and door. */
-    private static final int[] BANNERS = {21, 29, 43}, OUTER_VERGES = {46};
+    private static final int[] BANNERS = {21, 29, 43, 60, 77}, OUTER_VERGES = {46, 63, 80};
 
     /** What a town of a size and level has beside its lamps and trees: stalls, fountains, braziers before the Hall, banners. */
     private static void grander(Map<Long, Ornament> out, CityKit k, CitySize size, int level, List<int[]> doors) {
@@ -157,7 +156,8 @@ public final class TownDress {
                 p.set(at[0], 4, at[1], k.banner());
                 add(out, at[0], at[1], p);
             }
-            if (size.rings >= CitySize.GREAT_CITY.rings) for (int[] at : CityBuilder.onAvenues(OUTER_VERGES)) {
+            for (int[] at : CityBuilder.onAvenues(OUTER_VERGES)) {
+                if (Math.max(Math.abs(at[0]), Math.abs(at[1])) >= CityPlan.edge(size.rings)) continue;
                 CityBuilder.Plan p = new CityBuilder.Plan(half);
                 CityBuilder.verge(p, k, at[0], at[1], 0);
                 add(out, at[0], at[1], p);
@@ -193,7 +193,7 @@ public final class TownDress {
         List<int[]> doors = CityBuilder.doors(CityKit.Look.HEARTH, CitySize.CITY); // whatever is built on a plot, its doorstep stays clear
         List<int[]> lamps = new ArrayList<>(CityGrid.lamps());
         if (size != CitySize.VILLAGE) lamps.addAll(CityBuilder.innerLamps());
-        if (size == CitySize.GREAT_CITY) lamps.addAll(outerLamps());
+        lamps.addAll(outerLamps(size.rings));
         for (int[] l : lamps) {
             if (size == CitySize.VILLAGE && Math.max(Math.abs(l[0]), Math.abs(l[1])) > CityBuilder.VILLAGE_HALF - 2) continue;
             CityBuilder.Plan p = new CityBuilder.Plan(CityPlan.edge(size.rings) + 3);
@@ -213,23 +213,30 @@ public final class TownDress {
         return List.copyOf(list);
     }
 
-    /** Where a Great City's outer wards have their lamps along each avenue: at both ends, clear of every door between them. */
-    private static final int[] OUTER_AVENUE_LAMPS = {39, 50};
+    /** Where the outer wards have their lamps along each avenue: at both ends, clear of every door between them. */
+    private static final int[] OUTER_AVENUE_LAMPS = {39, 50, 56, 67, 73, 84};
+    /** Where the streets out there have theirs, from the avenue on. */
+    private static final int[] OUTER_STREET_LAMPS = {10, 22, 39, 56, 73};
 
     /**
-     * A Great City's lamps beyond a city's: along the avenues between the outer wards, and in the middle of its two outer
+     * The lamps of a Great City or a Capital beyond a city's: along the avenues between the outer wards, and in the middle of its outer
      * streets and the ends of the inner one, each beside a gap between two plots so none stands before a door.
      */
-    static List<int[]> outerLamps() {
-        List<int[]> out = new ArrayList<>(CityBuilder.onAvenues(OUTER_AVENUE_LAMPS));
-        int inner = CityGrid.INNER_STREET + 1, middle = CityGrid.WALL_STREET + 1, outer = middle + CityPlan.GREAT_OUT;
-        for (int[] street : new int[][] {{inner, 39}, {middle, 10, 22, 39}, {outer, 10, 22, 39}})
-            for (int i = 1; i < street.length; i++)
+    static List<int[]> outerLamps(int rings) {
+        List<int[]> out = new ArrayList<>();
+        if (rings <= CitySize.CITY.rings) return out;
+        int edge = CityPlan.edge(rings), inner = CityGrid.INNER_STREET + 1;
+        out.addAll(CityBuilder.onAvenues(OUTER_AVENUE_LAMPS));
+        for (int street = inner; street < edge; street += CityPlan.GREAT_OUT)
+            for (int far : OUTER_STREET_LAMPS) {
+                if (street == inner && far < CityGrid.WALL) continue; // a city has its own there
                 for (int s : new int[] {-1, 1})
-                    for (int d : new int[] {-street[i], street[i]}) {
-                        out.add(new int[] {d, s * street[0]});
-                        out.add(new int[] {s * street[0], d});
+                    for (int d : new int[] {-far, far}) {
+                        out.add(new int[] {d, s * street});
+                        out.add(new int[] {s * street, d});
                     }
+            }
+        out.removeIf(l -> Math.max(Math.abs(l[0]), Math.abs(l[1])) >= edge || CityPlan.partAt(l[0], l[1], rings) == CityPlan.Part.PLACE);
         return out;
     }
 

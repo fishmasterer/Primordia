@@ -95,7 +95,7 @@ public final class CityBuilder {
         int lvl = switch (size) {
             case VILLAGE -> 1;
             case TOWN -> 2;
-            case CITY, GREAT_CITY, CASTLE -> 3;
+            case CITY, GREAT_CITY, CAPITAL, CASTLE -> 3;
         };
         int hall = lvl + (look == CityKit.Look.BUILDER ? 1 : 0) - (look == CityKit.Look.HERMIT ? 1 : 0);
         int house = look == CityKit.Look.HERMIT ? lvl - 1 : lvl;

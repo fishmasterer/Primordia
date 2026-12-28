@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Garrisons;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.roam.Roamer.Goal;
@@ -271,7 +272,9 @@ public final class LordSieges {
             UnseenFight fight = UnseenFight.of(inside, own, home.size(), many, luck.nextDouble());
             RealmBench.note("sally " + (fight.won() ? "won" : "lost"), inside / Math.max(0.01, own));
             fell(w, c, by, home, fight.own());
-            lose(w, c, lords, fight.foes(), fight.won());
+            Map<UUID, List<Squad>> gone = new java.util.HashMap<>();
+            lose(w, c, lords, fight.foes(), fight.won(), gone);
+            if (fight.won()) Roamers.deserted(w, lords, gone, fight.foes(), false);
             if (!fight.won()) return camp;
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.sally", ChatFormatting.GREEN, c.name());
             return null;
@@ -281,7 +284,7 @@ public final class LordSieges {
         double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, rams > 0, towers > 0);
         if (luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
         int militia = GuardRules.militia(home.size());
-        Storm begins = new Storm(LordSiegeRules.ratio(many, own / Math.max(1, many), home.size() + militia, inside / Math.max(1, home.size() + militia)), many, home.size(), militia, advantage);
+        Storm begins = new Storm(LordSiegeRules.ratio(many, own / Math.max(1, many), home.size() + militia, inside / Math.max(1, home.size() + militia)), many, home.size(), militia, advantage, new java.util.HashMap<>());
         STORMS.get().put(c.id(), begins);
         tell(server, List.of(c.id(), by.id()), "civ.lord_siege.storms", ChatFormatting.RED, Roamers.who(server, lords.get(0)), c.name());
         return storm(w, camp, begins, c, by, lords);
@@ -295,8 +298,9 @@ public final class LordSieges {
      * @param first   the besiegers' strength over the defenders' as it began
      * @param many    how many they were, and {@code troops} the city's
      * @param militia how many of the militia still fight
+     * @param gone    whom each lord has lost for good in it
      */
-    record Storm(double first, int many, int troops, int militia, double advantage) {}
+    record Storm(double first, int many, int troops, int militia, double advantage, Map<UUID, List<Squad>> gone) {}
 
     private static final ServerScoped<Map<UUID, Storm>> STORMS = ServerScoped.of(java.util.HashMap::new); // memory-only: who fell is written down as they fall; after a restart they form up again
 
@@ -323,6 +327,7 @@ public final class LordSieges {
             STORMS.get().remove(c.id());
             RealmBench.note("storm beaten off" + (c.castle() ? " (castle)" : " (city)"), (double) s.many() / Math.max(1, s.troops()));
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.held", ChatFormatting.GRAY, c.name(), s.many() - many);
+            Roamers.deserted(w, lords, s.gone(), s.many() - many, false);
             return camp;
         }
         if (defend > 0) {
@@ -331,8 +336,9 @@ public final class LordSieges {
             int militia = 0;
             for (int i = 0; i < r.defenders(); i++) if (luck.nextInt(defend - i) < s.militia() - militia) militia++;
             fell(w, c, by, home, r.defenders() - militia);
-            lose(w, c, lords, r.attackers(), false);
-            s = new Storm(s.first(), s.many(), s.troops(), s.militia() - militia, s.advantage());
+            lose(w, c, lords, r.attackers(), false, s.gone());
+            if (lords.stream().noneMatch(o -> w.out.containsKey(o.id()))) Roamers.deserted(w, lords, s.gone(), s.many() - many + r.attackers(), false); // too few are left to go on
+            s = new Storm(s.first(), s.many(), s.troops(), s.militia() - militia, s.advantage(), s.gone());
             STORMS.get().put(c.id(), s);
             LordCamps.fell(c.id(), r, many, defend);
             if (r.defenders() < defend || many <= r.attackers()) return camp;
@@ -357,13 +363,17 @@ public final class LordSieges {
         RealmWars.count(w.server, c.id(), by.id(), Math.min(n, left.size()), 0, 0);
     }
 
-    /** So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one with a handful left is off the roads. */
-    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run) {
+    /**
+     * So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one
+     * with a handful left is off the roads. Who is in no roster any more goes to {@code gone}: if the fight is lost, some of them have run for good.
+     */
+    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run, Map<UUID, List<Squad>> gone) {
         int all = lords.stream().mapToInt(o -> o.roster().fit(w.day)).sum(), left = n;
         for (Roamer o : lords) {
-            int gone = Math.min(left, (int) Math.ceil((double) n * o.roster().fit(w.day) / Math.max(1, all)));
-            left -= gone;
-            Roster now = Roamers.fall(w.server, o.roster(), gone, w.day);
+            int falls = Math.min(left, (int) Math.ceil((double) n * o.roster().fit(w.day) / Math.max(1, all)));
+            left -= falls;
+            Roster now = Roamers.fall(w.server, o.roster(), falls, w.day);
+            gone.computeIfAbsent(o.id(), k -> new ArrayList<>()).addAll(Deserters.gone(o.roster(), now));
             RealmWars.count(w.server, o.city(), c.id(), o.roster().fit(w.day) - now.fit(w.day), 0, 0);
             if (now.fit(w.day) < RoamRules.BROKEN) {
                 w.home(o.with(now));

@@ -508,6 +508,10 @@ public final class JournalScenes {
                     step("Ten go in with you.", "Right-click one of them to attack.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Face their chief.", "Alone, or all together.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_RIGHT)),
                     step("Take back what they stole.", "The road is quiet for 5 days.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("deserters", List.of(
+                    step("A battle is lost.", "Some of the beaten run.", kin(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("They rob a road near by.", "Ask the captain where.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Drive them off.", "The city likes your town more.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("captives", List.of(
                     step("Win a fight.", "The foes knocked out are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),

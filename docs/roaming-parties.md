@@ -209,6 +209,8 @@ A hideout is where bands come from. Rules: `core/civ/roam/Hideout` and `HideoutR
 - **When it falls:** loot and captives as after any won fight, the stolen crates on the ground, 50 credits for each who stays at home to the town's fund,
   5 relation with both cities of the road, the band that is out gone too, and no robbers on that road for 5 days.
 
+Deserters of a beaten army rob a road too, and have no hideout: `docs/deserters.md`.
+
 Not as in Bannerlord: it can be attacked by day too, robbers don't move between hideouts, and lords don't look for them.
 
 ## Caravans

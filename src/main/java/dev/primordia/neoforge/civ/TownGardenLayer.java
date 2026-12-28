@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownGardens;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.work.Building;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,10 +23,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The citizens plant the town's empty wards ({@link TownGardens}): every 5 seconds a few cells of an open crop
@@ -36,11 +39,27 @@ public final class TownGardenLayer {
     private TownGardenLayer() {}
 
     static void plant(MinecraftServer server) {
-        for (Town t : TownSavedData.get(server).all()) plantFor(server, t, TownGardens.CELLS_PER_PASS);
+        for (Town t : TownSavedData.get(server).all()) {
+            int[] at = {FROM.get().getOrDefault(t.id(), 0)};
+            plantFor(server, t, TownGardens.CELLS_PER_PASS, at, LOOK);
+            FROM.get().put(t.id(), at[0]);
+        }
     }
+
+    /** The most wards looked at in a pass: a Capital's take several, so that no tick is long. */
+    private static final int LOOK = 24;
+    /** The ward each town's next pass starts at. */
+    private static final ServerScoped<Map<UUID, Integer>> FROM = ServerScoped.of(HashMap::new); // memory-only: they start from the first again
 
     /** Plants up to {@code budget} cells for one town; returns how many changed. */
     public static int plantFor(MinecraftServer server, Town town, int budget) {
+        return plantFor(server, town, budget, new int[] {0}, Integer.MAX_VALUE);
+    }
+
+    /** As above, on {@code look} wards from {@code from[0]} on, where the next pass's first is put: 0 after the last. */
+    private static int plantFor(MinecraftServer server, Town town, int budget, int[] from, int look) {
+        int first = from[0];
+        from[0] = 0;
         if (Towns.sizeState(server, town).citizens() == 0) return 0;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(town.hall().dim())));
         if (level == null) return 0;
@@ -50,10 +69,16 @@ public final class TownGardenLayer {
         taken.addAll(HallGround.campPlots(server, town));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int done = 0;
-        for (List<CityPlan.Plot> ward : TownGardens.wards(Towns.size(server, town).rings)) {
+        List<List<CityPlan.Plot>> wards = TownGardens.wards(Towns.size(server, town).rings);
+        for (int i = first; i < wards.size(); i++) {
+            if (done >= budget || i - first >= look) {
+                from[0] = done >= budget ? i - 1 : i; // the last one may want more
+                break;
+            }
+            List<CityPlan.Plot> ward = wards.get(i);
             if (!TownGardens.empty(ward, taken)) continue;
-            TownGardens.Look look = TownGardens.look(ward.get(0), town.level());
-            if (done < budget) done += look == TownGardens.Look.FIELD ? field(server, level, town, hall, land, ward, budget - done) : garden(server, level, town, hall, land, ward, look, budget - done);
+            TownGardens.Look as = TownGardens.look(ward.get(0), town.level());
+            done += as == TownGardens.Look.FIELD ? field(server, level, town, hall, land, ward, budget - done) : garden(server, level, town, hall, land, ward, as, budget - done);
         }
         return done;
     }
