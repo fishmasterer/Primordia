@@ -309,7 +309,8 @@ public final class JournalGuide {
                     "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
                     "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
                     "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and a finished building makes your citizens drop Cheer.",
-                    "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.")),
+                    "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.",
+                    "Firsts pay your creature DNA: each of the first ten cities won, the first lord beaten, and the first battle won on each kind of land.")),
             new Page("goods", "Materials and money", List.of(
                     "A town runs on food, materials and money. Put items in a Town Chest on your town's land and they turn into these.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Money comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",

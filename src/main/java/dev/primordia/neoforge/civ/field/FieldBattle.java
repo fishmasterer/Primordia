@@ -1075,8 +1075,17 @@ final class FieldBattle {
         settled = true;
         writeDown();
         ranks();
+        for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) firstOnThisLand(a);
         for (Army a : forces.keySet()) if (outcome(a) == Outcome.WON) AfterBattle.won(level.getServer(), forces.get(a), beaten(a, false), beaten(a, true));
         for (var e : forces.entrySet()) for (var foe : forces.entrySet()) if (foe.getKey() != e.getKey()) e.getValue().fought(level.getServer(), outcome(e.getKey()), foe.getValue());
+    }
+
+    /** The leader of a real army that beat another real one learns something of the land ({@code CivFirsts}). */
+    private void firstOnThisLand(Army a) {
+        if (!(level instanceof FieldLevel f) || !(forces.get(a).ledger() instanceof FieldLedger.Own own)) return;
+        if (forces.entrySet().stream().noneMatch(e -> e.getKey() != a && e.getValue().ledger() != null && !(e.getValue().ledger() instanceof FieldLedger.Own))) return;
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(own.party().leader().id());
+        if (p != null) dev.primordia.neoforge.progress.CivFirstEvents.battle(p, f.land());
     }
 
     /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */
