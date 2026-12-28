@@ -52,6 +52,8 @@ public final class NestChores {
     public static void add(CreatureEntity c, GoalSelector goals) {
         goals.addGoal(PRIORITY, new CraftGoal(c));
         goals.addGoal(PRIORITY, new TendGoal(c));
+        goals.addGoal(PRIORITY, new ReefChores.CombGoal(c));
+        goals.addGoal(PRIORITY, new ReefChores.CleanGoal(c));
     }
 
     /** Free for a chore: it lives at a Nest that isn't a camp, has a role, and the day says work. */

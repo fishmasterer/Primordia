@@ -174,7 +174,7 @@ public final class NestGoals {
 
         /** What to do instead of work now, or empty for work. */
         private Optional<DayRoutine.Doing> now() {
-            if (!NestJobs.lives(c) || c.getTarget() != null && c.getTarget().isAlive() || c.getLastHurtByMobTimestamp() > c.tickCount - 100 && c.getLastHurtByMob() != null) return Optional.empty();
+            if (!NestJobs.lives(c) || NestJobs.nestOf(c).filter(n -> NestPlaces.breathless(level(), n, c.getUUID())).isPresent() || c.getTarget() != null && c.getTarget().isAlive() || c.getLastHurtByMobTimestamp() > c.tickCount - 100 && c.getLastHurtByMob() != null) return Optional.empty();
             return NestJobs.nestOf(c).filter(n -> !n.isCamp()).map(n -> {
                 DayRoutine.Doing d = NestJobs.doing(c, n);
                 return d == DayRoutine.Doing.WORK && n.isUnfed(c.getUUID()) ? DayRoutine.Doing.BREAK : d;
@@ -245,7 +245,8 @@ public final class NestGoals {
                 walk.reset();
                 if (c.activity() == Activity.REST) c.setActivity(Activity.NONE);
             }
-            double left = TribeLife.flat(c, at);
+            // A swimmer over its place isn't at it yet.
+            double left = c.livesInWater() && c.isInWater() ? c.position().distanceTo(at) : TribeLife.flat(c, at);
             if (left <= near || c.activity() == Activity.REST && left < near + 1.5 || walk.stuck(left)) {
                 c.getNavigation().stop();
                 return true;
@@ -341,7 +342,7 @@ public final class NestGoals {
             long now = level.getGameTime();
             RESTING.get().values().removeIf(until -> now >= until);
             foraging = true;
-            return BlockPos.findClosestMatch(c.blockPosition(), 16, 4, p -> NestJobs.inGround(nest, p, 0) && !avoided(p)
+            return BlockPos.findClosestMatch(NestPlaces.footing(level, nest, c), 16, 4, p -> NestJobs.inGround(nest, p, 0) && !avoided(p)
                     && NestPlaces.forage(place, level, p) != null && !RESTING.get().containsKey(p.asLong())).map(BlockPos::immutable).orElse(null);
         }
 
@@ -453,7 +454,7 @@ public final class NestGoals {
             walk.reset();
             var chests = NestJobs.chests(level(), nest);
             boolean[] nowhere = {false};
-            ItemEntity found = level().getEntitiesOfClass(ItemEntity.class, new AABB(nest.getBlockPos()).inflate(nest.radius(), 12, nest.radius()), e -> {
+            ItemEntity found = level().getEntitiesOfClass(ItemEntity.class, new AABB(nest.getBlockPos()).inflate(nest.radius(), NestPlaces.looseUp(nest.place()), nest.radius()), e -> {
                 if (!e.isAlive() || e.hasPickUpDelay() || e.getAge() < AGE || avoided(e.blockPosition()) || !NestJobs.inGround(nest, e.blockPosition(), 0)) return false;
                 if (NestJobs.takes(nest, chests, e.getItem())) return true;
                 nowhere[0] = true;
@@ -551,7 +552,7 @@ public final class NestGoals {
             if (to == null || dist(c, to) < 3 || walk.stuck(dist(c, to))) {
                 walk.reset();
                 double a = c.getRandom().nextDouble() * Math.PI * 2, r = nest.radius() * 0.7;
-                BlockPos edge = NestPlaces.spot(level(), nest, (int) Math.round(Math.cos(a) * r), (int) Math.round(Math.sin(a) * r)).orElse(null);
+                BlockPos edge = NestPlaces.round(level(), nest, a, r).orElse(null);
                 if (edge == null) return;
                 to = edge;
             }
@@ -581,7 +582,7 @@ public final class NestGoals {
             if (to == null || dist(c, to) < 3 || walk.stuck(dist(c, to))) {
                 walk.reset();
                 double a = c.getRandom().nextDouble() * Math.PI * 2, r = nest.radius() * (0.8 + c.getRandom().nextDouble() * 0.4);
-                BlockPos edge = NestPlaces.spot(level(), nest, (int) Math.round(Math.cos(a) * r), (int) Math.round(Math.sin(a) * r)).orElse(null);
+                BlockPos edge = NestPlaces.round(level(), nest, a, r).orElse(null);
                 if (edge == null) return;
                 to = edge;
             }
@@ -737,6 +738,10 @@ public final class NestGoals {
 
         @Override
         protected Optional<Fetching.Want> want() {
+            var a = Activities.of(c.getUUID());
+            if (nest().filter(n -> n.place() == dev.primordia.core.dwell.Dwelling.WATER).isPresent() && a.blocked() && Reason.code(a.reason()).equals(Reason.NO_PLANS))
+                return Fetching.reefStock(NestJobs.stores((ServerLevel) c.level(), nest().get()).stream()
+                        .mapToInt(x -> Fetching.BED_ITEMS.stream().mapToInt(id -> x.countItem(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)))).sum()).sum());
             return nest().flatMap(n -> Fetch.want(c, which -> {
                 int count = 0;
                 for (var chest : NestJobs.stores((ServerLevel) c.level(), n))
@@ -748,6 +753,11 @@ public final class NestGoals {
         @Override
         protected boolean inGround(BlockPos p) {
             return nest().map(n -> NestJobs.inGround(n, p, 0)).orElse(false);
+        }
+
+        @Override
+        protected BlockPos from() {
+            return nest().map(n -> NestPlaces.footing((ServerLevel) c.level(), n, c)).orElse(c.blockPosition());
         }
 
         @Override
