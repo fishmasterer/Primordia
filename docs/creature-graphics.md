@@ -17,7 +17,9 @@ creature stage graphics too? Not just the creature editor".
 - **Shade where parts meet**: under a jaw, behind a leg, round the foot of a spike.
 - **Living eyes**: the highlight sits on the side the sun or moon is on, pupils go wide in the dark, and at night an open eye that
   looks your way shines back from 3 to 40 blocks off.
-- **Grass and flowers that bend** out of a body's way and swing back.
+- **Grass, flowers, bushes, saplings, crops and seagrass that bend** out of a body's way and swing back. A plant has four stems that are
+  pushed one by one (`PlantLean`), and its pictures are cut into blades that bend over from the root (`PlantBend`), so it parts round a
+  body and never tilts as one flat sheet. Bushes give way less than grass, and seagrass is slow to rise.
 - **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
 
 - **Effects of the mod's own** in place of the game's hearts, stars and puffs: bonds, notes in the singer's colour, threats, claw arcs,
@@ -107,7 +109,7 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 - All coats are drawn in one go after the bodies: changing buffers for each body cost more than the coats.
 - From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
 - A far figure is one ready-made mesh for each pose of its design, with no parts of its own to work out.
-- Plants bend within 16 blocks of the camera, at most 160 at a time.
+- Plants bend within 16 blocks of the camera, at most 160 at a time. Only those that lean are cut into blades, finer within 5 blocks.
 
 ## Finer parts
 
@@ -139,3 +141,16 @@ All of a body shows over the ground, whatever its shape (Sky, 27 Dec 2026: "half
 lowest point of its spine, and keeps it there while it breathes, slithers or lies low. Heads, tails and parts are bigger than the spine knows of, so
 `CreatureLook.lift` measures the drawn boxes at rest and says how much higher the body has to be. Whoever draws a creature passes it to `CreatureRig.pose`,
 so new art needs nothing done for it. In the editor's sea a body with no legs hangs a little over the sand. `GroundedBodyTests` tries hundreds of designs.
+
+## Out of walls and ledges
+
+A body beside a wall or a ledge is drawn a little off its place, so that it isn't inside the blocks (Sky, 28 Dec 2026: "why he clipping through
+the ground?"). The game's hitboxes are square and slim, and a long body's head, tail and legs reach out of them. Hitboxes stay as they are: a box as
+long as the body would get stuck in every gap. `core/anim/KeepClear` takes the design's outline as it is drawn at rest and picks the shortest way that
+leaves the least of it in blocks, never further than the body reaches past its hitbox (1 block at most, times its scale), never through a wall and never
+out over a cliff. `client/ClearOfWalls` asks it for creatures within 40 blocks, every 3 ticks while they move and every 10 while they stand, and the body
+glides there. Its feet, shadow and light go with it. Only the picture moves: ways, blows and clicks go by the hitbox.
+
+Left out: anyone ridden or riding, gliding, hanging, burrowed or on a battlefield, and players' own bodies. One that goes down stays where it was drawn. A foot that
+is inside a wall all the same stays level with the others (`LevelGround`). `KeepClearTests` stands wild species in every direction by a wall, a ledge, in a corner and on a
+hillside; `KeepClearPreview` draws them before and after.

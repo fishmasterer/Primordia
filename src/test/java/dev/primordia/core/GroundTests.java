@@ -4,6 +4,7 @@ import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.ground.BodyMarks;
 import dev.primordia.core.ground.FootStamp;
+import dev.primordia.core.ground.PlantBend;
 import dev.primordia.core.ground.PlantLean;
 import dev.primordia.core.ground.ShadowMask;
 import dev.primordia.core.ground.SunSlant;
@@ -156,26 +157,71 @@ public final class GroundTests {
     }
 
     private static void plants() {
-        PlantLean p = new PlantLean();
-        for (int i = 0; i < 12; i++) {
-            p.push(0.4, 0, 1);
+        for (PlantLean.Kind kind : PlantLean.Kind.values()) {
+            PlantLean p = new PlantLean(kind, 5);
+            check("a plant nobody touches stands straight", p.straight());
+            for (int i = 0; i < 12; i++) {
+                p.push(0.4, 0, 0, 0, 1);
+                p.step();
+            }
+            check(kind + " leans away from a body: " + p.x(0.5, 0.5, 1), p.x(0.5, 0.5, 1) < -0.08 * kind.most && !p.straight());
+            check("and parts round it", p.z(0.9, 0.1, 1) < -0.1 && p.z(0.9, 0.9, 1) > 0.1);
+            double most = 0;
+            for (int i = 0; i < 40; i++) {
+                p.push(-0.1, 0.1, 0.2, 0, 2);
+                p.push(-0.1, 0.1, 0.2, 0, 2);
+                p.step();
+                for (int c = 0; c < 4; c++) most = Math.max(most, Math.hypot(p.x(c & 1, c >> 1, 1), p.z(c & 1, c >> 1, 1)));
+            }
+            check("no further than it can: " + most, most < kind.most + 1e-9);
+            int n = 0;
+            while (p.idle() < 5 && n < 200) {
+                p.step();
+                n++;
+            }
+            check(kind + " rises again within a few seconds: " + n, n > 15 && n < 100 && p.x(0.5, 0.5, 1) < 0.02);
+        }
+        // A body walks over a plant: it goes down the way the body goes, the near side first, and doesn't whip round behind it.
+        PlantLean p = new PlantLean(PlantLean.Kind.GRASS, 9);
+        double back = 0, first = 0;
+        for (int i = 0; i < 24; i++) {
+            p.push(-1.6 + i * 0.13, 0.02, 0.13, 0, 0.7);
+            p.step();
+            if (i < 17) back = Math.min(back, p.x(0.5, 0.5, 1)); // while the body touches it; then it swings
+            first = Math.max(first, p.x(0.1, 0.5, 1) - p.x(0.9, 0.5, 1));
+        }
+        check("walked over, it lies the way the body went: " + back + ", near side first: " + first, back > -0.05 && first > 0.3);
+        bend();
+    }
+
+    /** What a plant's face looks like when it leans. */
+    private static void bend() {
+        PlantLean p = new PlantLean(PlantLean.Kind.GRASS, 3);
+        for (int i = 0; i < 30; i++) {
+            p.push(0.5, 0, 0, 0, 1);
             p.step();
         }
-        check("a plant leans away from a body: " + p.x(1), p.x(1) < -0.4 && Math.abs(p.z(1)) < 1e-6);
-        double most = 0;
-        for (int i = 0; i < 40; i++) {
-            p.push(-0.1, 0.1, 2);
-            p.push(-0.1, 0.1, 2);
-            p.step();
-            most = Math.max(most, Math.hypot(p.x(1), p.z(1)));
+        double[] face = {0, 1, 0.25, 0, 0, 0, 0, 0.25, 0, 1, 1, 0, 0.25, 1, 1, 1, 1, 0.25, 1, 0};
+        List<double[]> low = new java.util.ArrayList<>(), high = new java.util.ArrayList<>();
+        PlantBend.face(face, p, 1, 8, 4, 0, 2, (x, y, z, u, v) -> low.add(new double[]{x, y, z, u, v}));
+        PlantBend.face(face, p, 1, 8, 4, 1, 2, (x, y, z, u, v) -> high.add(new double[]{x, y + 1, z, u, v}));
+        check("a face is cut into blades", low.size() == 8 * 4 * 4);
+        boolean rooted = true, joined = true, curved = true, up = true;
+        for (double[] c : low) if (c[4] == 1) rooted &= Math.abs(c[0] - c[3]) < 1e-9 && Math.abs(c[1]) < 1e-9 && Math.abs(c[2] - 0.25) < 1e-9;
+        for (int i = 0; i < 8; i++) {
+            // Corners go down the face: the first of a blade is its top, the second of its last piece its foot.
+            double[] top = low.get(i * 16), foot = high.get(i * 16 + 13), tip = high.get(i * 16);
+            joined &= Math.hypot(Math.hypot(top[0] - foot[0], top[1] - foot[1]), top[2] - foot[2]) < 1e-9;
+            // How far the lowest and the highest quarter of a block go aside for each bit they rise.
+            double[] shin = low.get(i * 16 + 12), neck = high.get(i * 16 + 1);
+            double steep = Math.abs(shin[0] - shin[3]) / shin[1], flat = Math.abs(tip[0] - neck[0]) / (tip[1] - neck[1]);
+            curved &= flat > 2 * steep;
+            up &= tip[1] > 0;
         }
-        check("no further than it can: " + most, most < PlantLean.MOST + 1e-9);
-        int n = 0;
-        while (p.idle() < 5 && n < 200) {
-            p.step();
-            n++;
-        }
-        check("and springs back within a few seconds: " + n, n < 100 && Math.abs(p.x(1)) < 0.02);
+        check("its root stays where it is", rooted);
+        check("the halves of a tall plant stay joined", joined);
+        check("its top lies flatter than its foot", curved);
+        check("and it never goes into the ground", up);
     }
 
     private static void check(String what, boolean ok) {

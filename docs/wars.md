@@ -82,6 +82,14 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 - Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
   for the war. The loser runs for home; with fewer than 6 left they are off the roads and their city sends nobody for a day. The
   towns that know either city hear who beat whom.
+- **Which place** (`TargetRules`, `Targets`). As in Bannerlord, what a raid or a siege is worth also goes by:
+  - *Wealth.* A place is weighed against others of its kind on the map: a city and its tribes by `CityWorth`, a tribe by its people. From 0.6 to 1.5 times.
+  - *The border*, for sieges: from three quarters for a place with none of the lord's side's among the five nearest to it, to 1.25 times with three of them.
+    Bannerlord's lords never go for one deep in the enemy's land. Ours may, or two sides with a city each would never fight.
+  - *Need*, for raids on tribes: a lord whose city has food for under 4 days goes up to half as readily again.
+  - *Liking* whoever holds it, a ruler or a town of players: up to four fifths off a raid and two fifths off a siege. Disliking them adds up to a tenth.
+  - *Character.* A Martial city's lord 1.15 times, a Merchant's or a Devout one's 0.9.
+- A lord at war keeps the road to a city first that enemies stand within half the usual gap of, players' armies or lords who aren't about to raid or besiege it: up to 1.5 on top of what walking it is worth.
 - A lord who reaches a tribe (`LordRaids`) fights its people first, by `UnseenFight`; each of them counts as militia. Beaten, the lord goes home. If not, they
   stay for as long as a player's raid takes: 4 to 5 minutes for 12 to 40 troops. Then the tribe has to mend for 8 days, their own city gets 2 crates of its good,
   they have food for the way, and it counts as a raid in the war. A raid broken off starts again from nothing, as does one the server stops in.

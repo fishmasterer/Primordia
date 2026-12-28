@@ -3599,6 +3599,16 @@ public class CreatureEntity extends TamableAnimal {
 
     public net.minecraft.world.phys.Vec3 shoved(float pt) { return new net.minecraft.world.phys.Vec3(shove.x(pt), 0, shove.z(pt)); }
 
+    /** Client: what keeps its drawn body out of walls ({@code ClearOfWalls.Kept}). */
+    @Nullable
+    private Object keptClear;
+
+    @SuppressWarnings("unchecked")
+    public <T> T keptClear(java.util.function.Supplier<T> fresh) {
+        if (keptClear == null) keptClear = fresh.get();
+        return (T) keptClear;
+    }
+
     /** Client: what the blow it made last sounds like. */
     public dev.primordia.core.anim.Thud thud() { return animator.thud(); }
 
