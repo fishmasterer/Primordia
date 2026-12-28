@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.war;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Civilization;
+import dev.primordia.core.civ.rival.Pacts;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.TownWarRules;
@@ -241,6 +242,16 @@ public final class RealmWars {
             return theirs == null ? 0 : Math.min(100, Math.max(0, -RivalMinds.opinion(server, ours, theirs) - TradeAgreements.grudge(server, them, us)));
         }
 
+        /** What sides that look for an ally go by, with the wars there are. */
+        Pacts.World pacts(MinecraftServer server, Wars.State wars) {
+            return new Pacts.World() {
+                @Override public double border(UUID us, UUID them) { return View.this.border(server, us, them); }
+                @Override public double opinion(UUID us, UUID them) { return -dislike(server, us, them); }
+                @Override public boolean war(UUID a, UUID b) { return wars.war(a, b).isPresent(); }
+                @Override public boolean trade(UUID a, UUID b) { return TradeAgreements.between(server, a, b).isPresent(); }
+            };
+        }
+
         Wars.Towns players(MinecraftServer server) {
             return new Wars.Towns() {
                 @Override public boolean is(UUID side) { return towns.containsKey(side); }
@@ -271,11 +282,14 @@ public final class RealmWars {
         // A day a war stood still for players who were away is no day of it.
         for (Wars.War w : kept.wars()) if (day > w.began() && TownSides.still(server, w)) kept = kept.with(w.later());
         // The conquest and everything else are two worlds to it: neither counts the other's cities, nor wars on it.
+        List<Pacts.Side> rivals = realms.stream().filter(r -> r.cities() > 0 && !v.towns().containsKey(r.id())).map(r -> new Pacts.Side(r.id(), r.strength())).toList();
+        Wars.State before = kept;
+        RealmPacts.dawn(server, sides, rivals, v.pacts(server, before), day, luck);
         Wars.Dawn d = new Wars.Dawn(kept, List.of());
         for (boolean conquest : new boolean[]{false, true}) {
             List<Wars.Realm> of = realms.stream().filter(r -> Conquest.in(server, r.id()) == conquest).toList();
             if (of.isEmpty()) continue;
-            Wars.Dawn next = Wars.dawn(d.state(), of, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b), v.players(server), day, luck);
+            Wars.Dawn next = Wars.dawn(d.state(), of, (x, y) -> v.border(server, x, y), (a, b) -> v.dislike(server, a, b), (a, b) -> TradeAgreements.warGain(server, a, b) * Pacts.gain(RealmPacts.state(server), a, b, (x, y) -> before.war(x, y).isPresent()), v.players(server), day, luck);
             List<Wars.Event> events = new ArrayList<>(d.events());
             events.addAll(next.events());
             d = new Wars.Dawn(next.state(), events);
@@ -300,6 +314,8 @@ public final class RealmWars {
                 });
             if (e.kind() == Wars.Event.Kind.WAR) WarPayments.war(server, e.by(), e.with());
             if (e.kind() == Wars.Event.Kind.WAR) TradeAgreements.war(server, e.by(), e.with());
+            if (e.kind() == Wars.Event.Kind.WAR) RealmPacts.attacked(server, e.by(), e.with(), v.sides(), realms, a -> true, day);
+            else RealmPacts.peace(server, e.by(), e.with());
         }
         Oaths.newDay(server);
         TownSides.newDay(server);
@@ -310,12 +326,17 @@ public final class RealmWars {
 
     /** The towns that know a city of either side hear of it. Players who are one of the two are told in words of their own. */
     private static void told(MinecraftServer server, Map<UUID, List<RivalCity>> sides, Wars.Event e) {
+        told(server, sides, e, null);
+    }
+
+    private static void told(MinecraftServer server, Map<UUID, List<RivalCity>> sides, Wars.Event e, @org.jetbrains.annotations.Nullable net.minecraft.network.chat.MutableComponent why) {
+        if (why != null) for (UUID side : List.of(e.by(), e.with())) TownSides.of(server, side).ifPresent(s -> s.towns().forEach(t -> RivalActs.tell(server, t, why.copy().withStyle(ChatFormatting.RED))));
         Set<UUID> heard = new java.util.HashSet<>();
         if (e.kind() == Wars.Event.Kind.WAR) for (UUID side : List.of(e.by(), e.with())) TownSides.of(server, side).ifPresent(s -> s.towns().forEach(t -> heard.add(t.id())));
         for (UUID side : List.of(e.by(), e.with()))
             for (RivalCity c : sides.getOrDefault(side, List.of()))
                 for (var t : RivalActs.townsKnowing(server, c.id()))
-                    if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text(e.kind() == Wars.Event.Kind.WAR ? "civ.war.declared" : "civ.war.peace", name(server, e.by()), name(server, e.with()))
+                    if (heard.add(t.id())) RivalActs.tell(server, t, (why != null ? why.copy() : Notify.text(e.kind() == Wars.Event.Kind.WAR ? "civ.war.declared" : "civ.war.peace", name(server, e.by()), name(server, e.with())))
                             .withStyle(e.kind() == Wars.Event.Kind.WAR ? ChatFormatting.RED : ChatFormatting.GREEN));
         if (e.kind() == Wars.Event.Kind.PEACE) for (UUID side : List.of(e.by(), e.with())) TownSides.of(server, side).ifPresent(s -> s.towns().forEach(t -> {
             if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text("civ.war.peace", name(server, e.by()), name(server, e.with())).withStyle(ChatFormatting.GREEN));
@@ -326,12 +347,17 @@ public final class RealmWars {
 
     /** A war between two sides begins on a day, the first having declared it. False if they are at war already or either is no side. */
     static boolean begin(MinecraftServer server, UUID a, UUID b, long day) {
+        return begin(server, a, b, day, null);
+    }
+
+    /** The same, told in other words than that one declares war on the other. */
+    static boolean begin(MinecraftServer server, UUID a, UUID b, long day, @org.jetbrains.annotations.Nullable net.minecraft.network.chat.MutableComponent why) {
         View v = view(server);
         if (a.equals(b) || !v.sides().containsKey(a) || !v.sides().containsKey(b) || state(server).war(a, b).isPresent()) return false;
         List<Wars.Realm> realms = v.realms(server);
         int troops = realms.stream().filter(r -> r.id().equals(a) || r.id().equals(b)).mapToInt(Wars.Realm::troops).sum();
         Data.get(server).update(s -> s.with(new Wars.War(a, b, day, troops, 0, 0, 0, 0, 0, 0)));
-        told(server, v.sides(), new Wars.Event(Wars.Event.Kind.WAR, a, b));
+        told(server, v.sides(), new Wars.Event(Wars.Event.Kind.WAR, a, b), why);
         TradeAgreements.war(server, a, b);
         WarPayments.war(server, a, b);
         Oaths.follow(server);
@@ -351,9 +377,17 @@ public final class RealmWars {
         boolean was = state(server).war(a, b).isPresent();
         Data.get(server).update(s -> s.peace(a, b, WorldClock.day(server)));
         if (was) told(server, view(server).sides(), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
+        RealmPacts.peace(server, a, b);
         CityCaptives.settle(server, false); // a peace sends home whoever was held
         HeldTowns.settle(server, false); // and gives back a town that was
         Oaths.follow(server);
+    }
+
+    /** A town's side has declared war on a rival one, whose ally may come: a dawn later, and only if it may fight those players at all. */
+    static void attackedBy(MinecraftServer server, UUID town, UUID on) {
+        View v = view(server);
+        Wars.Towns players = v.players(server);
+        RealmPacts.attacked(server, town, on, v.sides(), v.realms(server), a -> players.open(a, town), WorldClock.day(server) + TownWarRules.WARNING);
     }
 
     /** Whether a side grants the peace players ask it for. */
@@ -410,6 +444,7 @@ public final class RealmWars {
         java.util.function.UnaryOperator<UUID> id = x -> x.equals(was) ? now : x;
         Data.get(server).update(s -> new Wars.State(s.wars().stream().map(w -> new Wars.War(id.apply(w.a()), id.apply(w.b()), w.began(), w.troops(), w.lostA(), w.lostB(), w.tookA(), w.tookB(), w.raidsA(), w.raidsB())).toList(),
                 s.truces().stream().map(t -> new Wars.Truce(id.apply(t.a()), id.apply(t.b()), t.until())).toList()));
+        RealmPacts.update(server, s -> s.renamed(id));
     }
 
     // ---- for tests and the Test menu --------------------------------------------------------------------------------
@@ -419,6 +454,12 @@ public final class RealmWars {
         begin(server, side(server, city), side(server, other), WorldClock.day(server));
     }
 
+    /** The ally of a city's side is called against the side of another, which has attacked it. */
+    public static void forTestsCalled(MinecraftServer server, UUID by, UUID on) {
+        View v = view(server);
+        RealmPacts.attacked(server, side(server, by), side(server, on), v.sides(), v.realms(server), a -> true, WorldClock.day(server));
+    }
+
     public static void forTestsPeace(MinecraftServer server, UUID city, UUID other) {
         peace(server, side(server, city), side(server, other));
     }
@@ -426,6 +467,7 @@ public final class RealmWars {
     /** The Test menu: every war and truce is over, and nobody is told. */
     public static void forTestsPeaceAll(MinecraftServer server) {
         Data.get(server).update(s -> s.wars().isEmpty() && s.truces().isEmpty() ? s : Wars.State.NONE);
+        RealmPacts.forTestsNone(server);
     }
 
     /** The Test menu: the city nearest a player that counts for a side, and the nearest of another side, at war with it or not yet. */
@@ -487,6 +529,7 @@ public final class RealmWars {
         LordSieges.forTestsAgain(cities);
         Set<UUID> gone = new java.util.HashSet<>(cities);
         cities.forEach(c -> gone.add(side(server, c)));
+        RealmPacts.update(server, s -> new Pacts.State(s.alliances().stream().filter(p -> !gone.contains(p.a()) && !gone.contains(p.b())).toList(), s.calls().stream().filter(c -> !gone.contains(c.by()) && !gone.contains(c.on())).toList()));
         Data.get(server).update(s -> new Wars.State(s.wars().stream().filter(w -> !gone.contains(w.a()) && !gone.contains(w.b())).toList(), s.truces().stream().filter(t -> !gone.contains(t.a()) && !gone.contains(t.b())).toList()));
     }
 

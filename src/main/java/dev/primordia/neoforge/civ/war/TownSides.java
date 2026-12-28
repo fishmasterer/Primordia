@@ -363,9 +363,14 @@ public final class TownSides {
             return false;
         }
         if (ask && !dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.START_WAR)) return false;
-        if (ask && !dev.primordia.neoforge.civ.Roles.sure(p, "war:" + them, Notify.text("civ.town_war.sure", RealmWars.name(server, them), t.name()))) return false;
+        if (ask && !dev.primordia.neoforge.civ.Roles.sure(p, "war:" + them, sure(server, c, them, t))) return false;
         begin(server, c, t);
         return true;
+    }
+
+    private static Component sure(MinecraftServer server, RivalCity c, UUID them, Town t) {
+        Component first = Notify.text("civ.town_war.sure", RealmWars.name(server, them), t.name());
+        return dev.primordia.neoforge.civ.rival.TownNames.said(first, RealmPacts.warns(server, c.id()));
     }
 
     /** A town took in a city that threw its ruler out: it has declared war on them, unless it is at war with them already. */
@@ -378,6 +383,7 @@ public final class TownSides {
         if (!RealmWars.begin(server, us, them, WorldClock.day(server))) return false;
         note(server, us, them, n -> new Note(us, them, WorldClock.now(server), -1, -1));
         of(server, us).ifPresent(s -> tell(server, s, Notify.text("civ.town_war.you_declared", t.name(), RealmWars.name(server, them)).withStyle(ChatFormatting.RED)));
+        RealmWars.attackedBy(server, us, them);
         return true;
     }
 

@@ -47,6 +47,7 @@ import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
+import dev.primordia.neoforge.civ.war.RealmPacts;
 import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Roamers;
@@ -1512,6 +1513,39 @@ public final class RoamGameTests {
             helper.assertTrue(!RealmWars.atWar(at.server, at.a.id(), at.b.id()), "After a peace nobody begins anything for five dawns");
         } finally {
             RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** An ally goes to war for the side that is attacked, and has peace with it. Nobody is called out of a truce. */
+    @GameTest(template = "floor", batch = "roam_allies")
+    public static void anAllyComesToHelp(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 5);
+        MinecraftServer server = at.server;
+        RivalCity far = city(helper, "Pactholt", AWAY + 600, 5 * 3000, at.b.species());
+        Set<UUID> all = Set.of(at.a.id(), at.b.id(), far.id());
+        try {
+            helper.assertTrue(RealmPacts.forTestsAlly(server, at.a.id(), at.b.id()) && RealmPacts.ally(server, at.a.id()).equals(java.util.Optional.of(RealmWars.side(server, at.b.id()))), "Two sides are allies");
+            helper.assertTrue(RealmPacts.warns(server, at.a.id()).isPresent() && RealmPacts.warns(server, far.id()).isEmpty(), "Whoever would attack one is told of the other");
+            RealmWars.forTestsWar(server, far.id(), at.a.id());
+            helper.assertTrue(!RealmWars.atWar(server, at.b.id(), far.id()), "Nobody was called yet");
+            RealmWars.forTestsCalled(server, far.id(), at.a.id());
+            helper.assertTrue(RealmWars.atWar(server, at.b.id(), far.id()) && !RealmWars.atWar(server, at.a.id(), at.b.id()), "The ally goes to war with the attacker");
+            helper.assertTrue(RealmPacts.state(server).calls().size() == 1 && RealmPacts.forTestsReadsBack(server), "Kept as written: " + RealmPacts.state(server));
+            RealmWars.forTestsPeace(server, far.id(), at.a.id());
+            helper.assertTrue(!RealmWars.atWar(server, at.b.id(), far.id()) && RealmPacts.state(server).calls().isEmpty(), "Its peace is the ally's too");
+            helper.assertTrue(RealmPacts.ally(server, at.a.id()).isPresent(), "They are allies still");
+            RealmWars.forTestsWar(server, far.id(), at.a.id());
+            RealmWars.forTestsCalled(server, far.id(), at.a.id());
+            helper.assertTrue(!RealmWars.atWar(server, at.b.id(), far.id()) && RealmPacts.ally(server, at.a.id()).isPresent(), "Nobody breaks a truce for an ally, and nobody blames them for it");
+        } finally {
+            RealmWars.forTestsForget(server, all);
+            helper.assertTrue(RealmPacts.state(server).alliances().isEmpty(), "Nothing is left of it");
+            RivalCityWorld.forget(server, far.id());
+            RivalActs.Data.get(server).forget(far.id());
+            RivalCityData.get(server).forgetCity(far.id());
             at.leave();
         }
         helper.succeed();

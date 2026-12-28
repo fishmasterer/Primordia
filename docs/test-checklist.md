@@ -48,6 +48,21 @@ A city that has had enough of its ruler throws them out.
 - [ ] Press Revolt.
   - **Should happen:** Chat says the city has thrown its ruler out and that they are at war. On the Atlas it no longer belongs to that civilization.
 
+### Civilizations as allies
+
+Two civilizations who fear a stronger one stand together, and one goes to war for the other.
+
+**Set it up:** The same land as in Civilizations at war: you stand outside the capital by day. The cities take a while to build the first time.
+
+- [ ] Press An ally comes.
+  - **Should happen:** Chat says who is whose ally. A pop-up says that the ally goes to war to help, if it is strong enough for it.
+- [ ] Press Open the war map and point at the line at the bottom left.
+  - **Should happen:** It says who the civilization's ally is.
+- [ ] Open your Journal at Rulers and click the civilization.
+  - **Should happen:** Its page has the ally, over its trade agreements.
+- [ ] Press Make peace.
+  - **Should happen:** Two green lines: the ally has peace as well.
+
 ### What heroes think
 
 A hero says so when your town does what they can't bear, and a hired one leaves if it goes on.

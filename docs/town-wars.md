@@ -133,3 +133,8 @@ The ruler of a side, the lord of its seat, does more than raid: he camps a day a
 
 A town that has sworn to a ruler decides none of this for itself: it is at war with whomever he is, and at peace when he is
 (`docs/serving-a-ruler.md`).
+
+## When the rulers have an ally
+
+A side that players attack may have an ally, who comes a dawn later if it may go to war with that town at all. A ruler's talk and the
+"sure?" line at a siege say so before. Its war is over when the one it came for makes peace (`docs/alliances.md`).

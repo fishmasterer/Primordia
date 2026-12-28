@@ -35,6 +35,7 @@ public record SyncRulersPayload(RulersPage page) implements CustomPacketPayload 
             bb.writeCollection(r.lost(), FriendlyByteBuf::writeUtf);
             wars(bb, r.wars());
             bb.writeCollection(r.friends(), FriendlyByteBuf::writeUtf);
+            bb.writeCollection(r.allies(), FriendlyByteBuf::writeUtf);
             bb.writeUtf(r.agreed());
         });
         b.writeCollection(m.page.leaders(), (bb, l) -> {
@@ -64,7 +65,7 @@ public record SyncRulersPayload(RulersPage page) implements CustomPacketPayload 
     private static SyncRulersPayload read(FriendlyByteBuf b) {
         List<Genome> bodies = b.readCollection(ArrayList::new, bb -> BODY.decode(bb));
         var realms = b.readList(bb -> new RulersPage.Realm(bb.readUtf(), bb.readUtf(), bb.readInt(), bb.readBoolean(), bb.readUtf(), places(bb), bb.readVarInt(),
-                bb.readList(FriendlyByteBuf::readUtf), wars(bb), bb.readList(FriendlyByteBuf::readUtf), bb.readUtf()));
+                bb.readList(FriendlyByteBuf::readUtf), wars(bb), bb.readList(FriendlyByteBuf::readUtf), bb.readList(FriendlyByteBuf::readUtf), bb.readUtf()));
         var leaders = b.readList(bb -> new RulersPage.Leader(bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(),
                 body(bodies, bb.readVarInt()), bb.readInt(), bb.readInt(), bb.readList(FriendlyByteBuf::readUtf), bb.readList(FriendlyByteBuf::readUtf), places(bb), wars(bb),
                 bb.readEnum(RulersPage.Whereabouts.class), bb.readLong(), bb.readBoolean(),
