@@ -1179,6 +1179,75 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * The 0.44.0 playtest: a ruler on his way to raid a tribe stood in a cave. The way is planned over the open ground, but each step of it is
+     * Minecraft's own path finding, which takes a tunnel when that is the flatter way. A party keeps above ground, and one that is under it comes up.
+     */
+    @GameTest(template = "floor", batch = "roam_cave", timeoutTicks = 2400)
+    public static void aPartyKeepsOutOfACave(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        // Far from every other test: the hill and the party would stand on the ground of the tests beside this one, and did, in CI.
+        Land at = land(helper, p, AWAY, 16);
+        var level = helper.getLevel();
+        // The hill stands on the ground there, which lies lower than a test's own floor: one that hangs a block over it cannot be climbed at all.
+        int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;
+        BlockPos by = new BlockPos(at.a.x() + 32, ground, at.a.z()), hill = by.offset(16, 0, 0);
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(hill), 5).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.LinkedHashMap<>();
+        Runnable flat = () -> {
+            was.forEach((b, s) -> level.setBlock(b, s, 2));
+            was.clear();
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+        };
+        whenFailed(helper, flat);
+        p.setNoGravity(true);
+        p.setInvulnerable(true);
+        p.teleportTo(level, hill.getX() + 0.5, by.getY() + 25, by.getZ() + 0.5, 0, 90); // sees all of them all the way
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        java.util.function.Supplier<List<CreatureEntity>> all = () -> level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(hill).inflate(150), c -> Roamers.walksFor(c).filter(lord.id()::equals).isPresent());
+        int[] seen = {0, 0}; // how many they are, and looks at which one of them was under ground
+        boolean[] watch = {false};
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            // A hill that looks walkable from above, but whose foot is a ledge two blocks high, with a tunnel straight through it on the way:
+            // the only way a walker finds toward the top is the one under ground. The open way goes round.
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = 0; y < 8 - Math.max(Math.abs(x), Math.abs(z)); y++) {
+                BlockPos b = hill.offset(x, y, z);
+                was.put(b, level.getBlockState(b));
+                level.setBlock(b, (Math.abs(z) <= 1 && y < 3 ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
+            }
+            helper.assertTrue(Roamers.underGround(level, hill) && !Roamers.underGround(level, hill.offset(0, 8, 0)) && !Roamers.underGround(level, hill.offset(-9, 0, 0)),
+                    "The middle of the tunnel is under ground; the top of the crag and the land before it are not");
+            BlockPos put = dev.primordia.neoforge.civ.road.Grounds.stand(level, hill.getX() + 0.5, hill.getZ() + 0.5, at.b.x(), at.b.z());
+            helper.assertTrue(!Roamers.underGround(level, put), "A party whose place is over a cave comes into the world on top of it, not in it: " + put);
+            Roamers.forTestsPut(at.server, lord.at(hill.getX() - 13.5, hill.getZ() + 0.5));
+            ticks(at, 1);
+            seen[0] = all.get().size();
+            helper.assertTrue(seen[0] > 1, "Some walk behind the lord");
+            watch[0] = true;
+            helper.onEachTick(() -> {
+                // Its inner part: one who looks into the mouth, where the way up the hill seems nearest, and turns round has not gone through.
+                if (watch[0] && all.get().stream().anyMatch(c -> Math.abs(c.getX() - hill.getX() - 0.5) < 3 && Roamers.underGround(level, c.blockPosition()))) seen[1]++;
+            });
+        }).thenWaitUntil(() -> {
+            var now = all.get();
+            helper.assertTrue(now.size() == seen[0] && now.stream().allMatch(c -> c.getX() > hill.getX() + 9), "They are all past the hill: " + now.stream().map(c -> c.position().subtract(hill.getCenter())).toList() + ", under ground for " + seen[1]);
+        }).thenExecute(() -> {
+            helper.assertTrue(seen[1] == 0, "And nobody went through the tunnel: under ground for " + seen[1] + " ticks");
+            // One who is down there all the same walks out.
+            watch[0] = false;
+            Roamers.bearer(lord.id()).orElseThrow().teleportTo(hill.getX() + 0.5, hill.getY(), hill.getZ() + 0.5);
+        }).thenIdle(2).thenExecute(() -> helper.assertTrue(Roamers.underGround(level, Roamers.bearer(lord.id()).orElseThrow().blockPosition()), "The lord is put into the tunnel"))
+        .thenWaitUntil(() -> {
+            CreatureEntity lead = Roamers.bearer(lord.id()).orElse(null);
+            helper.assertTrue(lead != null && !Roamers.underGround(level, lead.blockPosition()) && Math.abs(lead.getZ() - hill.getZ()) < 12 && Math.abs(lead.getX() - hill.getX()) < 40,
+                    "He comes up out of it: " + (lead == null ? "gone" : lead.position().subtract(hill.getCenter())) + ", all of them " + all.get().stream().map(c -> c.position().subtract(hill.getCenter())).toList());
+        }).thenExecute(() -> {
+            flat.run();
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** The 0.43.0 playtest: a lord and their soldiers went for a rabbit. Nobody on the march hunts as a wild creature of their kind does, who leads least of all. */
     @GameTest(template = "floor", batch = "roam_rabbit")
     public static void nobodyOnTheMarchHuntsAnimals(GameTestHelper helper) {
