@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
 import dev.primordia.core.voyage.fight.FoeState;
 import dev.primordia.core.voyage.fight.ShipMind;
+import dev.primordia.core.voyage.ship.HullWear;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
 import dev.primordia.core.voyage.fight.NpcShips;
@@ -46,8 +47,51 @@ public final class ShipFightTests {
         adrift();
         boarding();
         advice();
+        wear();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Marks where shots land, on every starter ship: on the side they came from, cut to the hull, gone once it is mended. */
+    static void wear() {
+        for (dev.primordia.core.voyage.Hull h : dev.primordia.core.voyage.Hull.values()) {
+            var m = dev.primordia.core.voyage.ShipMesh.model(dev.primordia.core.voyage.ship.ShipLayout.starter(h));
+            var quads = HullWear.quads(m);
+            int missed = 0, wrong = 0, bare = 0, over = 0;
+            for (float[] way : new float[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {0.6f, 0.5f, 0.62f}}) for (int i = 0; i < 20; i++) {
+                HullWear.Spot at = HullWear.land(quads, way, new Random(i));
+                if (at == null) {
+                    missed++;
+                    continue;
+                }
+                if (at.n()[0] * way[0] + at.n()[1] * way[1] + at.n()[2] * way[2] <= 0) wrong++;
+                var laid = HullWear.lay(new HullWear.Scar(at, i % HullWear.LOOKS, i % 4, 0), quads);
+                if (laid.isEmpty()) bare++;
+                for (var q : laid) for (var c : q) if (c.u() < -1e-3 || c.u() > 1.001 || c.v() < -1e-3 || c.v() > 1.001) over++;
+            }
+            check(h + ": a shot lands on the side it came from, and its mark lies on the hull", missed == 0 && wrong == 0 && bare == 0 && over == 0);
+            int most = HullWear.most(m.frame());
+            HullWear w = new HullWear();
+            w.tick(5, 1, 1, most, () -> quads);
+            check(h + ": a whole ship has no marks and its lamps are steady", w.scars().isEmpty() && w.lamps(0) == 1);
+            w.struck(new float[]{1, 0, 0});
+            w.tick(5, 0.9f, 1, most, () -> quads);
+            var hit = w.takeFresh();
+            check(h + ": a hit is told once, with what it took", hit.size() == 1 && hit.get(0).spot() != null && Math.abs(hit.get(0).share() - 0.1f) < 1e-3 && w.takeFresh().isEmpty());
+            w.warded(new float[]{0, 0, 1});
+            w.tick(5, 0.9f, 0, most, () -> quads);
+            hit = w.takeFresh();
+            check(h + ": a shield that breaks says so, and marks nothing", hit.size() == 1 && hit.get(0).spot() == null && hit.get(0).broke());
+            boolean dim = false;
+            for (int i = 0; i < 200; i++) {
+                w.tick(5, 0.1f, 0, most, () -> quads);
+                dim |= w.lamps(0) < 0.6f;
+            }
+            check(h + ": nearly gone, it wears its marks and its lamps fail", w.scars().size() == HullWear.marks(0.1f, most) && dim);
+            w.tick(5, 1, 1, most, () -> quads);
+            check(h + ": mended, it is clean", w.scars().isEmpty());
+        }
+        for (int c : HullWear.soot()) if ((c >> 8 & 255) > 128) throw new AssertionError("Soot never brightens");
     }
 
     /** What a crew is told to do about the ship they fight: every line has its words. */

@@ -1347,6 +1347,7 @@ public final class SiegeGameTests {
     public static void troopsCarryALadderToTheWallAndClimb(GameTestHelper helper) {
         Field f = Field.of(helper, 52600);
         BlockPos[] at = {null};
+        VehicleEntity[] ram = {null};
         boolean[] on = {false}, carried = {false};
         java.util.Set<CreatureEntity> over = new java.util.HashSet<>();
         helper.onEachTick(() -> {
@@ -1362,8 +1363,11 @@ public final class SiegeGameTests {
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             at[0] = wall(f, true, LONG);
             f.p.moveTo(Vec3.atBottomCenterOf(at[0].north(20)));
+            // A ram on its way to the gate is no reason to leave the ladder standing: nobody climbed one in the 0.44.0 game run, with 24 troops and a ram.
+            ram[0] = f.vehicle(f.before(60), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
             f.night();
             f.night();
+            helper.assertTrue(Sieges.inParty(f.level, ram[0]), "The ram belongs to the siege");
             Sieges.forTestsDefenders(f.level, f.city).forEach(e -> { // out of reach, so that the troops only have the wall to think of, and not in one block, where they would crush each other
                 e.setNoAi(true);
                 e.setNoGravity(true);
@@ -1379,6 +1383,7 @@ public final class SiegeGameTests {
                 helper.assertTrue(SiegeLadders.forTestsPush(f.level, f.city, List.of()), "Pushed off")).thenIdle(5).thenWaitUntil(() ->
                 helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "They raise it again: " + where(f, at[0]))).thenExecute(() -> {
             on[0] = false;
+            ram[0].discard();
             f.timeUp();
             f.done();
             dropped(f, at[0]).forEach(net.minecraft.world.entity.Entity::discard);
