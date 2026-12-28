@@ -203,7 +203,8 @@ public final class WarMaps {
             if (o != null && o != p && !o.isSpectator() && o.level().dimension().location().toString().equals(dim)) fellows.add(new OpenAtlasPayload.Fellow(o.getGameProfile().getName(), o.getBlockX(), o.getBlockZ()));
         }
         return new OpenAtlasPayload.War(nations(server, t, dim), due(server, t, dim), fellows,
-                pins(server, t.id()).stream().filter(x -> x.dim().equals(dim)).map(x -> new OpenAtlasPayload.Pin(x.id(), x.x(), x.z(), x.text(), x.byName(), mayRemove(p, t, x))).toList(), bands(p, t, dim));
+                pins(server, t.id()).stream().filter(x -> x.dim().equals(dim)).map(x -> new OpenAtlasPayload.Pin(x.id(), x.x(), x.z(), x.text(), x.byName(), mayRemove(p, t, x))).toList(), bands(p, t, dim),
+                dev.primordia.neoforge.civ.war.WorldSight.of(server, t));
     }
 
     /** The town's own parties: the players', and those their heroes lead. */

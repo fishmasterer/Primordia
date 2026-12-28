@@ -112,7 +112,7 @@ public final class CivGuide {
         if (c.started()) {
             boolean sale = c.lead() == dev.primordia.core.civ.rival.Bar.TRADE && c.loyalty() >= 100;
             String how = c.siege() ? "your War Banner opens the siege camp" : sale ? "make its market keeper an offer" : c.routeOpen() ? "deliver what its market wants"
-                    : c.invited() ? "hold your festival at dusk" : "its Atlas card says what it likes";
+                    : c.invited() ? "hold your festival at dusk" : "your Atlas says what it likes";
             return Optional.of(new Goal("Win " + c.name() + ": " + c.lead().displayName.toLowerCase(java.util.Locale.ROOT) + " " + c.loyalty() + " of " + c.cap() + ", " + how, c.loyalty(), Math.max(1, c.cap())));
         }
         return Optional.of(new Goal("Win " + c.name() + " " + firstMove(c.trait(), s.temple()), 0, 1));

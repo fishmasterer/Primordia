@@ -4,32 +4,38 @@ import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.WarMaps;
+import dev.primordia.neoforge.civ.war.WorldSight;
+import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=atlas}: a town founded in fresh, natural land, a walk to three of its rival cities, one of them won, and
- * then the Atlas: as it opens, dragged and zoomed with the game's own mouse input, a city's card and the key.
+ * then the Atlas: as it opens, dragged and zoomed with the game's own mouse input, beside a city, in the smallest window,
+ * with its wars, from as far off as it goes, with lords on the roads, and with a world as full as it can get.
  */
 final class AtlasShots {
     private AtlasShots() {}
 
     /** One client tick; the walk visits a spot every {@link #STAY} ticks so the land round it loads and is read. */
     static final int STAY = 60, LEGS = 24;
-    private static int tick = -1;
 
-    static void tick(Minecraft mc) {
-        tick++;
+    /** Runs the scene; true once it is over. */
+    static boolean run(Minecraft mc, int tick) {
         int walked = 260 + STAY * LEGS;
         if (tick == 20) {
             mc.getWindow().setWindowed(1280, 720);
             mc.options.guiScale().set(3);
             mc.options.renderDistance().set(8);
             mc.resizeDisplay();
-            mc.player.connection.sendCommand("primordia test stage civilization");
+            server(mc, p -> { // another scene may have founded one before
+                if (RivalCities.townOf(p.server, p.getUUID()).isEmpty()) p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "primordia test stage civilization");
+            });
         }
         if (tick == 200) server(mc, p -> RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> RivalCities.ensureRing(p.server, t)));
         if (tick >= 260 && tick < walked && (tick - 260) % STAY == 0) {
@@ -38,29 +44,99 @@ final class AtlasShots {
         }
         if (tick == walked) server(mc, AtlasShots::win);
         if (tick == walked + 20) server(mc, Atlas::open);
-        if (tick == walked + 50) DevShots.shot(mc, "atlas-1-open");
-        if (!(mc.screen instanceof AtlasScreen s)) {
-            if (tick > walked + 200) mc.stop();
-            return;
-        }
+        int t = tick - walked;
+        if (t < 100) return false;
+        if (!(mc.screen instanceof AtlasScreen)) return t > 200;
+        AtlasScreen s = (AtlasScreen) mc.screen;
         double x = s.width / 2.0, y = s.height / 2.0;
-        if (tick == walked + 60) for (int i = 0; i < 3; i++) s.mouseScrolled(x, y, 0, 1);
-        if (tick == walked + 65) {
-            s.mouseClicked(x, y, 0);
-            s.mouseDragged(x - 40, y - 20, 0, -40, -20);
-            s.mouseReleased(x - 40, y - 20, 0);
+        switch (t) {
+            case 100 -> DevShots.shot(mc, "atlas-1-open");
+            case 105 -> { for (int i = 0; i < 4; i++) s.mouseScrolled(x, y, 0, 1); }
+            case 125 -> {
+                s.mouseClicked(x, y, 0);
+                s.mouseDragged(x - 40, y - 20, 0, -40, -20);
+                s.mouseReleased(x - 40, y - 20, 0);
+            }
+            case 170 -> DevShots.shot(mc, "atlas-2-closer");
+            case 175 -> s.show(true);
+            case 250 -> DevShots.shot(mc, "atlas-3-beside");
+            case 255 -> small(mc, true);
+            case 290 -> DevShots.shot(mc, "atlas-4-beside-small");
+            case 295 -> s.show(false);
+            case 340 -> DevShots.shot(mc, "atlas-5-small");
+            case 345 -> small(mc, false);
+            case 350 -> server(mc, p -> {
+                WarMaps.pin(p, p.getBlockX() + 150, p.getBlockZ() - 120, "Siege here at dusk");
+                Atlas.open(p, true);
+            });
+            case 420 -> DevShots.shot(mc, "atlas-6-war");
+            case 425 -> { for (int i = 0; i < 12; i++) s.mouseScrolled(x, y, 0, -1); }
+            case 500 -> DevShots.shot(mc, "atlas-7-far");
+            case 505 -> AtlasScreen.open(roads(s.shown()));
+            case 560 -> DevShots.shot(mc, "atlas-8-lords");
+            case 565 -> AtlasScreen.open(crowded(s.shown()));
+            case 570 -> { for (int i = 0; i < 12; i++) s.mouseScrolled(x, y, 0, -1); }
+            case 660 -> DevShots.shot(mc, "atlas-9-crowded");
+            case 665 -> small(mc, true);
+            case 700 -> {
+                DevShots.shot(mc, "atlas-10-crowded-small");
+                org.slf4j.LoggerFactory.getLogger("Primordia").info("Shots: the crowded Atlas at {} frames a second", mc.getFps());
+            }
+            case 705 -> {
+                small(mc, false);
+                return true;
+            }
+            default -> {}
         }
-        if (tick == walked + 80) DevShots.shot(mc, "atlas-2-zoomed");
-        if (tick == walked + 85) s.show(true);
-        if (tick == walked + 100) DevShots.shot(mc, "atlas-3-card");
-        if (tick == walked + 105) s.show(false);
-        if (tick == walked + 120) DevShots.shot(mc, "atlas-4-key");
-        if (tick == walked + 125) server(mc, p -> {
-            WarMaps.pin(p, p.getBlockX() + 150, p.getBlockZ() - 120, "Siege here at dusk");
-            Atlas.open(p, true);
-        });
-        if (tick == walked + 145) DevShots.shot(mc, "atlas-5-war");
-        if (tick == walked + 150) mc.stop();
+        return false;
+    }
+
+    private static final int[] COLOURS = {0xB03A3A, 0x3E6EC8, 0x3E8E4E, 0xD09030, 0x7A4AA8, 0x2E9A9A, 0xC85A8A, 0x8A8A40};
+
+    /** As if lords, an army, robbers and traders were on the roads round the Hall, and a city besieged. */
+    private static OpenAtlasPayload roads(OpenAtlasPayload a) {
+        int x = a.hallX(), z = a.hallZ();
+        List<WorldSight.Seen> out = List.of(
+                new WorldSight.Seen(WorldSight.Kind.LORD, "Varrow of Garhaven", COLOURS[1], x + 130, z + 40, x + 400, z - 100, 34, "Keeping the road to Oxley. 34 can fight."),
+                new WorldSight.Seen(WorldSight.Kind.ARMY, "Isolde, Ruler of Marrowmere", COLOURS[0], x - 150, z + 60, x, z, 180, "Gathering an army at Marrowmere. 180 can fight."),
+                new WorldSight.Seen(WorldSight.Kind.ROBBERS, "Robbers from Fenside", 0x4A4038, x + 40, z + 150, x + 40, z + 150, 6, "Waiting by the road to Garhaven. 6 can fight."),
+                new WorldSight.Seen(WorldSight.Kind.CARAVAN, "Caravan of Garhaven", COLOURS[1], x - 40, z - 130, x, z, 4, "Going to Oxley to trade. 4 can fight."));
+        List<WorldSight.Siege> sieges = a.cities().stream().filter(OpenAtlasPayload.City::met).limit(1)
+                .map(c -> new WorldSight.Siege(c.x(), c.z(), COLOURS[0], "Isolde of Marrowmere besieges " + c.name() + ". They are building engines.")).toList();
+        return with(a, a.radius(), a.cities(), a.tribes(), new WorldSight.Sight(out, sieges));
+    }
+
+    /** As if the world were as full as it can get: 53 cities, 273 tribes, 67 castles and 40 lords. */
+    private static OpenAtlasPayload crowded(OpenAtlasPayload a) {
+        var luck = new java.util.Random(7);
+        var like = a.cities().stream().filter(OpenAtlasPayload.City::met).findFirst().orElse(a.cities().get(0));
+        int wide = 4500;
+        List<OpenAtlasPayload.City> cities = new ArrayList<>(a.cities());
+        String[] sizes = {"village", "town", "city"};
+        while (cities.size() < 53) cities.add(new OpenAtlasPayload.City("Farhaven " + cities.size(), cities.size() % 4 != 0, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), 200,
+                sizes[cities.size() % 3], luck.nextInt(-80, 80), 0, 100, like.bars(), "", COLOURS[cities.size() % COLOURS.length], like.card(), like.feeling(), like.progress()));
+        List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>(a.tribes());
+        while (tribes.size() < 273) tribes.add(new OpenAtlasPayload.TribeMark("Tribe " + tribes.size(), a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[tribes.size() % COLOURS.length], "calm", "A free tribe."));
+        for (int i = 0; i < 67; i++) tribes.add(new OpenAtlasPayload.TribeMark("Castle " + i, a.hallX() + luck.nextInt(-wide, wide), a.hallZ() + luck.nextInt(-wide, wide), COLOURS[i % COLOURS.length], dev.primordia.core.civ.rival.AtlasView.CASTLE, "It stands alone."));
+        List<WorldSight.Seen> lords = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            int x = a.hallX() + luck.nextInt(-wide, wide), z = a.hallZ() + luck.nextInt(-wide, wide);
+            lords.add(new WorldSight.Seen(i % 5 == 0 ? WorldSight.Kind.ARMY : WorldSight.Kind.LORD, "Lord " + i, COLOURS[i % COLOURS.length], x, z, a.hallX(), a.hallZ(), 30, "On the road. 30 can fight."));
+        }
+        return with(a, wide, cities, tribes, new WorldSight.Sight(lords, a.war().sight().sieges()));
+    }
+
+    private static OpenAtlasPayload with(OpenAtlasPayload a, int radius, List<OpenAtlasPayload.City> cities, List<OpenAtlasPayload.TribeMark> tribes, WorldSight.Sight sight) {
+        var w = a.war();
+        return new OpenAtlasPayload(a.town(), a.hallX(), a.hallZ(), Math.max(radius, a.radius()), a.youX(), a.youZ(), a.youYaw(), cities, a.posts(), a.nodes(), a.towns(), a.routes(), a.springs(), a.roads(), tribes, a.wrecks(),
+                a.realms(), a.land(), a.sheet(), new OpenAtlasPayload.War(w.nations(), w.due(), w.members(), w.pins(), w.bands(), sight), a.onWar());
+    }
+
+    /** The smallest window there is, and back. */
+    private static void small(Minecraft mc, boolean on) {
+        mc.getWindow().setWindowed(on ? 640 : 1280, on ? 480 : 720);
+        mc.options.guiScale().set(on ? 2 : 3);
+        mc.resizeDisplay();
     }
 
     /** Eight steps out to each of the first three cities. */
