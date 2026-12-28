@@ -367,7 +367,7 @@ public final class Meetings {
     }
 
     /** What a body brings to a fight before any training: its health times its blow, as a rank's strength is both together. */
-    static double worth(@Nullable Genome body) {
+    public static double worth(@Nullable Genome body) {
         if (body == null) return Stats.BASE.health() * Stats.BASE.attack();
         Stats s = StatCalculator.profile(body, PartDataLoader.INSTANCE).stats();
         return s.health() * s.attack();

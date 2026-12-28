@@ -42,7 +42,7 @@ public final class SentTroops {
         double ours = strength(server, own);
         UnseenFight f = UnseenFight.of(ours, strength(server, foes), own.count(), foes.count(), luck);
         // What they learn goes by who set out, so before anybody falls.
-        if (own.ledger() instanceof FieldLedger.Own o) for (Party a : parties(o)) Captains.lesson(server, a, foes.count(), ours <= 0 ? 0 : Captains.unseen(server, a) / ours);
+        if (own.ledger() instanceof FieldLedger.Own) for (Party a : parties(own)) Captains.lesson(server, a, foes.count(), ours <= 0 ? 0 : Captains.unseen(server, a) / ours);
         Random r = new Random(server.overworld().getRandom().nextLong());
         fall(server, own, f.own(), r);
         Fallen theirs = fall(server, foes, f.foes(), r);
@@ -53,22 +53,25 @@ public final class SentTroops {
         return f.won();
     }
 
-    private static List<Party> parties(FieldLedger.Own o) {
+    /** The parties a player's side is made of: their own, and those of the captains who go along. */
+    public static List<Party> parties(FieldForce own) {
+        if (!(own.ledger() instanceof FieldLedger.Own o)) return List.of();
         List<Party> out = new ArrayList<>(List.of(o.party()));
         out.addAll(o.more());
         return out;
     }
 
     /** What a side is worth where nobody sees it: a player's by all that counts for a captain's party, anybody else's by their troops and bodies. */
-    private static double strength(MinecraftServer server, FieldForce f) {
-        if (f.ledger() instanceof FieldLedger.Own o) return parties(o).stream().mapToDouble(a -> Captains.unseen(server, a)).sum();
+    public static double strength(MinecraftServer server, FieldForce f) {
+        if (f.ledger() instanceof FieldLedger.Own) return parties(f).stream().mapToDouble(a -> Captains.unseen(server, a)).sum();
         return f.strength() * Meetings.worth(f.body());
     }
 
     /** Those of a side who fell, and of them the knocked out. */
-    private record Fallen(Collection<Captured.Down> all, Collection<Captured.Down> knocked) {}
+    public record Fallen(Collection<Captured.Down> all, Collection<Captured.Down> knocked) {}
 
-    private static Fallen fall(MinecraftServer server, FieldForce side, int n, Random r) {
+    /** So many of a side fall, chosen by chance: some of them dead, the others hurt. Written down at once. */
+    public static Fallen fall(MinecraftServer server, FieldForce side, int n, Random r) {
         List<FieldForce.Unit> each = new ArrayList<>();
         for (FieldForce.Unit u : side.units()) each.addAll(Collections.nCopies(u.count(), u));
         Collections.shuffle(each, r);
