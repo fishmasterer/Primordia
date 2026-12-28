@@ -252,7 +252,7 @@ public final class Opening {
             return View.at(at, new double[]{p.poolX(), p.water() + 13.5, p.poolZ()}, at == s.far() ? 60 : 88).shaken(kick * 1.6);
         }
         if (t < SPLASH) return fall(t, p);
-        return under(t, p);
+        return under(t, p, s == null ? 0 : s.under());
     }
 
     /** A long look slowly creeping in, so a still shot is never quite still. */
@@ -318,11 +318,14 @@ public final class Opening {
                 .faded(0, Math.max(1 - soft(0, 0.7, x), in(5.22, 5.4, x)));
     }
 
+    /** Which way shot 8 likes to look, from straight on. */
+    static final double UNDER_SIDE = 0.2;
+
     /** Shot 8: down to the bed, and out. The view becomes the player's own as the stone falls away. */
-    private static View under(double t, Place p) {
+    private static View under(double t, Place p, double turn) {
         double x = t - SPLASH, sink = out(0, 4, x);
         double[] at = {p.poolX(), mix(p.water() - 1, p.bed() + 0.55, sink), p.poolZ()};
-        double pitch = mix(-0.55, 0.45, soft(0.6, 4.2, x)), side = 0.2 + 0.25 * Math.sin(x * 0.4);
+        double pitch = mix(-0.55, 0.45, soft(0.6, 4.2, x)), side = turn + UNDER_SIDE + 0.25 * Math.sin(x * 0.4);
         double own = soft(CRACK + 0.4, FREE, t);
         return View.toward(at, p.way(Math.sin(side) * Math.cos(pitch), Math.sin(pitch), Math.cos(side) * Math.cos(pitch)), mix(84, 72, sink))
                 .roll(Math.toDegrees(0.12 * Math.sin(x * 0.9) * Math.exp(-x * 0.3))).own(own)

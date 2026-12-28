@@ -127,6 +127,7 @@ public final class MomentPlayer {
             stop();
             return;
         }
+        if (now.alone(s) && mc.gui.overlayMessageTime > 0) mc.gui.overlayMessageTime++; // it counts down once a tick: it waits until it can be read
         Moment m = now;
         m.tick(s);
         if (now != m) return;
@@ -241,7 +242,7 @@ public final class MomentPlayer {
         g.fill(0, h - bar, w, h, 0xFF000000);
         if (holding() && now.canSkip(seconds(pt)) && (pressed || held > 0 || now.hintAtOnce())) hint(g, w, h, pt);
         g.flush();
-        if (now.holds() && (v.bars() > 0 || holding())) e.setCanceled(true);
+        if (now.holds() && (v.bars() > 0 || holding() || now.alone(seconds(pt)))) e.setCanceled(true);
     }
 
     private static void fill(GuiGraphics g, int w, int h, int rgb, double k) {
