@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.wild;
 
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.RivalTribe;
@@ -52,8 +53,18 @@ public final class Settled {
 
     /** Whether no land or air herd may spawn in a column: on or beside settled ground, a player's own included. */
     public static boolean refusesHerds(ServerLevel level, int x, int z) {
-        return middle(level, x + 0.5, z + 0.5, SpawnerRules.TOWN_MARGIN) != null
-                || Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(x, 0, z)).filter(o -> Claimant.SETTLEMENT.equals(o.kind())).isPresent();
+        return near(level, x, z, SpawnerRules.TOWN_MARGIN);
+    }
+
+    /** Whether settled ground, a player's own tribe or town included, comes within {@code margin} blocks of a column. */
+    public static boolean near(ServerLevel level, int x, int z, int margin) {
+        if (middle(level, x + 0.5, z + 0.5, margin) != null) return true;
+        var claims = Claims.map(level.getServer());
+        String dim = level.dimension().location().toString();
+        for (int cx = x - margin >> 4; cx <= x + margin >> 4; cx++)
+            for (int cz = z - margin >> 4; cz <= z + margin >> 4; cz++)
+                if (claims.ownerAt(ChunkRef.ofBlock(dim, cx << 4, cz << 4)).filter(o -> Claimant.SETTLEMENT.equals(o.kind())).isPresent()) return true;
+        return false;
     }
 
     /** What lives under a city or in its water is not in its streets. */

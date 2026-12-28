@@ -131,7 +131,10 @@ public final class RivalCityGameTests {
         }
         helper.assertTrue(theirs[0] != null, "Somebody built in a gap");
         data.setShown(c.id(), 0, size.ordinal() + 1, 2);
-        helper.onEachTick(() -> data.get(c.id()).ifPresent(now -> RivalCityWorld.grow(level, now)));
+        helper.onEachTick(() -> data.get(c.id()).ifPresent(now -> {
+            RivalCityWorld.grow(level, now);
+            dev.primordia.neoforge.civ.rival.CityLooks.forTestsDrawn(c.id());
+        }));
         helper.succeedWhen(() -> {
             helper.assertTrue(data.shown(c.id())[2] == RivalCityLayout.PLAN_VERSION, "It is gone over");
             for (var f : faults) {
@@ -480,6 +483,51 @@ public final class RivalCityGameTests {
                 RivalCityWorld.forget(level.getServer(), c.id());
             }
         }).thenSucceed();
+    }
+
+    /** A city's lord stands in its Hall while they are at home, talks, and is gone from it while they are on the road. */
+    @GameTest(template = "floor", batch = "hall_lords", timeoutTicks = 200)
+    public static void aLordAtHomeStandsInTheHall(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity c = city(helper, 17400, body.id());
+        int half = RivalCityLayout.maxFootprint();
+        java.util.function.Consumer<Boolean> hold = on -> {
+            for (int x = c.x() - half >> 4; x <= c.x() + half >> 4; x++) for (int z = c.z() - half >> 4; z <= c.z() + half >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        java.util.function.Supplier<List<net.minecraft.world.entity.Entity>> lords = () -> List.copyOf(RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> e.getPersistentData().getString("PrimordiaCityRole").equals("lord:" + c.id())).toList());
+        RivalCityWorld.forTestsHall(level, laid);
+        RivalCityWorld.forTestsHall(level, laid);
+        helper.assertTrue(lords.get().size() == 1, "One lord at home, not " + lords.get().size());
+        var lord = lords.get().get(0);
+        int dx = lord.blockPosition().getX() - laid.x(), dz = lord.blockPosition().getZ() - laid.z();
+        helper.assertTrue(dx > -10 && dx < 10 && dz > -18 && dz < -10 && level.noCollision(lord), "In the Hall and clear of the furniture: " + dx + " " + dz);
+        String name = dev.primordia.neoforge.civ.war.Leaders.name(server, c.id());
+        helper.assertTrue(lord.getCustomName().getString().startsWith(name), "By their own name: " + lord.getCustomName().getString());
+        var p = TestPlayers.mock(helper);
+        p.teleportTo(level, lord.getX() + 1, lord.getY(), lord.getZ(), 0, 0);
+        helper.assertTrue(dev.primordia.neoforge.network.LookQueryPayload.answer(p, lord.getId()).orElseThrow().role().equals("lord"), "Read as a lord");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, lord.getId(), "hall:about");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.guests(server, c.id()).isEmpty(), "Nobody visits");
+        var out = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, c.id(), laid.x() + 90, laid.z());
+        RivalCityWorld.forTestsHall(level, laid);
+        helper.assertTrue(lords.get().isEmpty(), "On the road, and not in the Hall");
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, out.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.SUPPLY, c.id(), laid.x(), laid.z(), 0))
+                .withInside(dev.primordia.neoforge.clock.WorldClock.now(server) + 1000));
+        RivalCityWorld.forTestsHall(level, laid);
+        helper.assertTrue(lords.get().size() == 1, "Within the walls for food, and in the Hall again");
+        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(c.id()));
+        RivalCityWorld.forTestsHide(server, c.id());
+        RivalCityWorld.forget(server, c.id());
+        hold.accept(false);
+        helper.succeed();
     }
 
     /** Playtest 28 Dec ("where he tryna go"): a governor of the tallest people walks to the Hall at dusk and gets in, and no sign says it can't. */

@@ -144,6 +144,12 @@ public final class RivalCityWorld {
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
+            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(HallLords.LORD)) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) HallLords.use(p, e.getTarget());
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
                     && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
                 cityOf(e.getTarget()).ifPresent(id -> chiefUsed(p, id, e.getTarget()));
@@ -180,7 +186,7 @@ public final class RivalCityWorld {
         Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (c.isEmpty()) return Optional.empty();
         String role = e.getPersistentData().getString(TAG_ROLE);
-        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
+        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) ? "lord" : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         String mood = "wary";
         if (town.isPresent()) {
@@ -1109,6 +1115,7 @@ public final class RivalCityWorld {
         chief(level, c, list, standing);
         if (standing && c.buildings().contains(TownBuilding.MARKET)) keeper(level, c, list);
         townsfolk(level, c, list);
+        if (standing) HallLords.show(level, c, list);
         builtSize(RivalCityData.get(level.getServer()).shown(c.id())).filter(s -> s != CitySize.VILLAGE)
                 .ifPresent(size -> workers(level, c, size));
     }
@@ -1121,10 +1128,16 @@ public final class RivalCityWorld {
         return null;
     }
 
+    /** Whether somebody is walking to a spot now, and not on a stroll of their own to somewhere else. */
+    private static boolean bound(CreatureEntity e, BlockPos to) {
+        var way = e.getNavigation().getPath();
+        return way != null && !way.isDone() && way.getTarget().closerThan(to, 2);
+    }
+
     /** Walks a city folk toward a spot when it has wandered off and isn't already on its way. */
     static void walk(CreatureEntity e, BlockPos to, int roam) {
         e.restrictTo(to, roam);
-        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && e.getNavigation().isDone())
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && !bound(e, to))
             e.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.8);
     }
 
@@ -1161,7 +1174,7 @@ public final class RivalCityWorld {
             e.teleportTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5);
         }
         e.restrictTo(hall, 1);
-        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && e.getNavigation().isDone())
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && !bound(e, hall))
             e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
     }
 
@@ -1295,6 +1308,11 @@ public final class RivalCityWorld {
     /** Runs the townsfolk's routine once, as if a player stood near (tests). */
     public static void forTestsTownsfolk(ServerLevel level, RivalCity c) {
         townsfolk(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
+    }
+
+    /** Shows the lords in a city's Hall once, as if a player stood near (tests). */
+    public static void forTestsHall(ServerLevel level, RivalCity c) {
+        HallLords.show(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
     }
 
     /** Runs the chief's and market keeper's routine once, as if a player stood near (tests). */
