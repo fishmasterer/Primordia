@@ -18,9 +18,12 @@ import java.util.Set;
  *
  * @param wards   the painted wards, by their first plot
  * @param reserve materials the citizens leave in the stockpile; they leave {@link #MONEY} times as much money in the fund
+ * @param own     whether the citizens may choose an empty ward for homes themselves, from town level {@link #OWN_LEVEL}
  */
-public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
-    public static final WardPlan NONE = new WardPlan(Map.of(), 100);
+public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve, boolean own) {
+    public static final WardPlan NONE = new WardPlan(Map.of(), 100, true);
+    /** The town level from which the citizens choose wards, and how many times the reserve is there before they start on one. */
+    public static final int OWN_LEVEL = 3, OWN_RESERVE = 5;
     /** Money kept for each material kept, and the steps and the most the reserve goes by. */
     public static final int MONEY = 10, STEP = 50, MOST = 1000;
 
@@ -95,11 +98,24 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         Map<CityPlan.Plot, Ward> m = new LinkedHashMap<>(wards);
         if (w == null) m.remove(key.get());
         else m.put(key.get(), w);
-        return new WardPlan(m, reserve);
+        return new WardPlan(m, reserve, own);
     }
 
     public WardPlan reserve(int n) {
-        return new WardPlan(wards, n);
+        return new WardPlan(wards, n, own);
+    }
+
+    public WardPlan own(boolean on) {
+        return new WardPlan(wards, reserve, on);
+    }
+
+    /**
+     * The empty ward the citizens build homes in next when nobody told them to, by its first plot: the nearest to the Hall of
+     * those they keep for it ({@link TownGardens#homes}) that isn't painted and has nothing on it.
+     */
+    public Optional<CityPlan.Plot> choose(Collection<CityPlan.Plot> taken, int rings, int level) {
+        if (!own || level < OWN_LEVEL) return Optional.empty();
+        return TownGardens.nearest(rings).stream().filter(k -> TownGardens.homes(k) && !wards.containsKey(k) && TownGardens.empty(k.ward().orElseThrow(), taken)).findFirst();
     }
 
     /**
@@ -113,9 +129,13 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         return Math.max(used.size(), TownEffects.namedDistricts(placed));
     }
 
+    /** Plots, the ones nearest the Hall first. */
+    static final java.util.Comparator<CityPlan.Plot> NEAREST = java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez()))
+            .thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex);
+
     private List<CityPlan.Plot> nearestFirst() {
         List<CityPlan.Plot> keys = new ArrayList<>(wards.keySet());
-        keys.sort(java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez())).thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex));
+        keys.sort(NEAREST);
         return keys;
     }
 

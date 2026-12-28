@@ -35,6 +35,21 @@ The Hall, wall, square and raised buildings grow with the town's level.
 - [ ] Load a world with an older town of level 3 or more, and wait by the Hall.
   - **Should happen:** The citizens rebuild its raised buildings two at a time, then the wall and Hall grow. Blocks you placed stay.
 
+### Citizens fill empty wards
+
+From town level 3, empty wards become gardens, orchards, yards and homes.
+
+**Set it up:** The same City of level 5 as Your town made grand. It takes up to a minute to set up.
+
+- [ ] Walk past the wards with no buildings.
+  - **Should happen:** Some are flower gardens with a pond, orchards inside a fence or market yards. Others are crop fields.
+- [ ] Press Fill the stores, then wait a few seconds.
+  - **Should happen:** A message says the citizens start homes in an empty ward. A House goes up on a field, paid from the stockpile.
+- [ ] Use the Hall, open Plan, press the four squares, then press I choose.
+  - **Should happen:** The text at the top left says that you choose. They start no homes in other empty wards.
+- [ ] Place a building in a garden.
+  - **Should happen:** It goes up as on open ground, and the trees in its way are felled.
+
 ### A robbers' hideout
 
 Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
@@ -1556,12 +1571,12 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
   - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
-  - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
+  - **Should happen:** The bell rings, the gates close and a bar says how many of each side still fight.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
-- [ ] Fight your way to the square, and beat the governor there.
-  - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
-- [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.
+- [ ] Fight your way in and beat the defenders.
+  - **Should happen:** Some of both sides lose heart and run. If enough of theirs ran, a last fight at the Hall follows, with the governor.
+- [ ] Win, then go through Mercy, Pillage and Devastate.
   - **Should happen:** The governor stands before you, and crates show what each would take.
 
 ### A lord's castle
@@ -1576,9 +1591,9 @@ A walled place with a garrison, a lord and tribes, and no townspeople.
   - **Should happen:** The guards man the wall before you first. Two gates are shut, one behind the other.
 - [ ] Raise a ladder on a plain stretch of wall, or break the gate.
   - **Should happen:** From the wall you can walk down into the yard, past the second gate.
-- [ ] Fight to the court before the keep and beat the three waves.
-  - **Should happen:** The castellan steps out by the bell with five guards.
-- [ ] Beat the castellan, then hold the bell rope for 5 seconds.
+- [ ] Get in and beat the garrison.
+  - **Should happen:** If enough of it ran, you go after them to the keep, where the castellan fights with them.
+- [ ] Beat them all.
   - **Should happen:** The castle is your town's. It doesn't count as one of your cities.
 
 ### Town raids

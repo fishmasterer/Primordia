@@ -62,6 +62,15 @@ What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and 
 - They build on natural ground only, never on a floor or a roof somebody laid. Where something is in the way they go on to the next ward, look again a minute later, and the ward says what it is.
 - What you place by hand stays, whether it suits the ward or not. Take something down or move it out of a ward, and the
   citizens leave that ward to you.
+- **Wards nobody painted** (`WardPlan.choose`, `civ/TownWards`): from town level 3 the citizens start homes in empty ones by
+  themselves, in every other ward counted out from the Hall. They paint the ward Homes as they start, and go on as above.
+  They begin on such a ward only with five times the reserve in the stockpile (500 materials unless you change it), and only
+  when no painted ward needs them. The other empty wards are left free for you.
+  With no purpose picked and no painted ward looked at, **I choose** switches this off and **Citizens fill it** on again. It is on at first.
+  Take something down in such a ward, and it is painted Homes and left to you.
+- **What an empty ward looks like** (`core/civ/TownGardens`, `civ/TownGardenLayer`): crop fields at first. From town level 3 the
+  wards not kept for homes become, for free, a flower garden with a pond and cherry trees, a fenced orchard or a market yard round an oak.
+  They are made only of blocks any building clears by itself, so a building goes up there as on open ground.
 - **Complete wards** (`WardPlan.complete`, `civ/WardLife`): with a finished building on all four plots, each suited to the
   ward or a decoration and at least one suited, a ward gets a name of its own, a sign by its front and a help. A lost
   building stops the help until it stands again. Only the two of each purpose nearest the Hall help:

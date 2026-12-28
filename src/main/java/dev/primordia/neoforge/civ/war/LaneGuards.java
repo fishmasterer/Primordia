@@ -43,6 +43,8 @@ final class LaneGuards {
         String retakes;
         int gathered;
         final int[] shutting = new int[4];
+        /** The ways in that anybody comes at now. */
+        final java.util.Set<String> pressed = new java.util.HashSet<>();
     }
 
     static void tick(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Sieges.Night n, Ways ways, List<LivingEntity> attackers) {
@@ -67,6 +69,8 @@ final class LaneGuards {
             if (w.kind() == Ways.Kind.GATE && w.lane().open() && inside >= AssaultLanes.TAKEN) behind = Math.max(behind, AssaultLanes.FORCE);
             stands.add(AssaultLanes.stand(w.lane().open(), w.lane().worth() > 0 || here > 0, behind, here, held[i], mind.lost.contains(w.lane().id())));
         }
+        mind.pressed.clear();
+        for (int i = 0; i < at.length; i++) if (stands.get(i) == Stand.FULL || stands.get(i) == Stand.LOST) mind.pressed.add(ways.all.get(i).lane().id());
         mind.lost.clear();
         for (int i = 0; i < at.length; i++) if (stands.get(i) == Stand.LOST) mind.lost.add(ways.all.get(i).lane().id());
         if (stands.stream().allMatch(x -> x == Stand.UNUSED)) return; // they stay where they were posted
@@ -86,7 +90,7 @@ final class LaneGuards {
         List<CreatureEntity> free = new ArrayList<>();
         for (CreatureEntity c : foot) {
             int i = index(ways, mind.holds.get(c.getUUID()));
-            if (i < 0 || stands.get(i) == Stand.UNUSED) free.add(c); else now[i]++;
+            if (i < 0 || stands.get(i) == Stand.UNUSED && aim[i] == 0) free.add(c); else now[i]++;
         }
         for (CreatureEntity c : free) {
             int best = 0;

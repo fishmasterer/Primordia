@@ -5,7 +5,6 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
-import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SiegeTuning;
@@ -18,7 +17,6 @@ import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -42,40 +40,17 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A siege on a rival city no other town holds ({@link AssaultRules}): the town sounds the assault at its War Banner, by
- * day or night; gates have health that rams, stones and blows take; and three waves of the city's own defenders hold
- * the square before the chief does. {@link Sieges} runs it, and keeps the old night for a war between towns.
+ * A siege on a rival city no other town holds ({@link AssaultRules}): the town sounds the assault at its War Banner, by day or night, and
+ * gates have health that rams, stones and blows take. The fight itself is an {@link Assault}. {@link Sieges} runs it, and keeps the old night
+ * for a war between towns.
  */
 public final class Storm {
     private Storm() {}
-
-    /** One of the three waves in the square (memory-only: after a restart it begins again as far as the meter had got). */
-    static final class Wave {
-        final int number;
-        /** How much of the wave was done when it began. */
-        final double done;
-        final List<UUID> members = new ArrayList<>();
-        UUID captain;
-        boolean captainDown;
-        /** Ticks no besieger has been in the square, and ticks none of the wave on their feet have been. */
-        int away, astray;
-        /** How many it began with in the world, how many still wait to join it, and how many who fell were carried off. */
-        int began, waits, gone;
-
-        Wave(int number, double done) {
-            this.number = number;
-            this.done = done;
-        }
-    }
-
-    /** Ticks a wave may be out of a square that has besiegers in it before it is brought back. */
-    private static final int ASTRAY = 10 * SiegeRules.SECOND;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Storm::blowOnGate);
@@ -92,7 +67,7 @@ public final class Storm {
     /** Why the town can't attack yet, if it can't. */
     static Optional<MutableComponent> refusal(ServerLevel level, Sieges.Siege s) {
         if (s.fighting()) return Optional.of(Notify.text("civ.storm.under_way"));
-        int wait = AssaultRules.wait(SiegeCamp.ready(level, s), s.camp);
+        int wait = Math.max(s.gathers, AssaultRules.wait(SiegeCamp.ready(level, s), s.camp));
         return wait <= 0 ? Optional.empty() : Optional.of(Notify.text("civ.storm.not_ready", (wait + SiegeRules.SECOND - 1) / SiegeRules.SECOND));
     }
 
@@ -115,6 +90,28 @@ public final class Storm {
         s.led = p.getUUID();
         Sieges.open(p.server, p.serverLevel(), s, RivalCityData.get(p.server).get(s.city).orElseThrow(), TownSavedData.get(p.server).get(s.town).orElseThrow());
         return Optional.empty();
+    }
+
+    /** How long after asking for it once the leader may ask again to have the assault called off, in ticks. */
+    private static final int SURE = 10 * SiegeRules.SECOND;
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, Long>> ASKED = dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: asked again after a restart
+
+    /** Whoever may sound the assault calls it off at the banner, by using it twice. Returns whether using the banner had to do with that. */
+    static boolean retreat(ServerPlayer p, BlockPos banner) {
+        Sieges.Siege s = SiegeCamp.at(p, banner).orElse(null);
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        Sieges.Night n = s == null ? null : Sieges.nights().get(s.city);
+        if (n == null || n.fight == null || !s.fighting() || t == null || !t.id().equals(s.town) || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return false;
+        long now = WorldClock.now(p.server);
+        Long asked = ASKED.get().remove(p.getUUID());
+        if (asked == null || now - asked > SURE) {
+            ASKED.get().put(p.getUUID(), now);
+            Notify.bar(p, Notify.text("civ.storm.retreat_sure").withStyle(ChatFormatting.YELLOW));
+            return true;
+        }
+        n.fight.retreat();
+        Sieges.tell(p.server, t, Notify.text("civ.storm.retreat", p.getName(), RivalCityData.get(p.server).get(s.city).map(RivalCity::name).orElse("?")).withStyle(ChatFormatting.YELLOW));
+        return true;
     }
 
     // ---- the gates -------------------------------------------------------------------------------------------------
@@ -142,6 +139,7 @@ public final class Storm {
     static void strike(ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, SiegeRules.Gate gate, boolean inner, double blow) {
         int i = gate.ordinal();
         if (blow <= 0 || (inner ? n.innerOpen[i] : s.open[i])) return;
+        if (n.fight != null) n.fight.stirs();
         boolean stone = inner || g.wall() == RivalCityLayout.Wall.STONE;
         double lost = AssaultRules.struckGate(inner ? n.inner[i] : s.gates[i], stone, blow);
         if (inner) n.inner[i] = lost; else s.gates[i] = lost;
@@ -211,105 +209,9 @@ public final class Storm {
                 .filter(o -> Math.hypot(o[0] - dx, o[1] - dz) <= range).min(java.util.Comparator.comparingDouble(o -> Math.hypot(o[0] - dx, o[1] - dz)));
     }
 
-    // ---- the three waves -------------------------------------------------------------------------------------------
+    // ---- the fight -------------------------------------------------------------------------------------------------
 
-    /** One second of the square: the wave in it, how much of it is beaten, and what comes next. */
-    static void square(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, List<LivingEntity> attackers, long now) {
-        boolean there = attackers.stream().anyMatch(g::inSquare), held = g.innerHolds(c, n);
-        n.inSquare = there;
-        if (!n.spawned || !level.isLoaded(g.hall())) return;
-        if (n.wave == null) {
-            if (s.wave == 0 && (!there || held)) return;
-            begin(server, level, s, c, t, g, n, s.wave > 0 ? s.wave : AssaultRules.wave(s.meter));
-        }
-        Wave w = n.wave;
-        w.away = there || now < n.catapultUntil ? 0 : w.away + Sieges.SECOND;
-        if (AssaultRules.away(w.away)) {
-            w.away = 0;
-            List<CreatureEntity> down = new ArrayList<>();
-            for (UUID id : w.members) if (level.getEntity(id) instanceof CreatureEntity e && e.isAlive() && e.isDowned()) down.add(e);
-            down.sort(java.util.Comparator.comparing(e -> e.getUUID().equals(w.captain))); // the captain last
-            int up = AssaultRules.getUp(down.size());
-            for (CreatureEntity e : down.subList(0, up)) CityGuards.rise(level, e);
-            if (up > 0) Sieges.tell(server, t, Notify.text("civ.storm.square_left", c.name(), up).withStyle(ChatFormatting.RED));
-        }
-        List<CreatureEntity> up = standing(level, w);
-        // A wave that chased somebody off, or can't find its way down from the wall, comes back to the square.
-        w.astray = !there || up.isEmpty() || up.stream().anyMatch(g::inSquare) ? 0 : w.astray + Sieges.SECOND;
-        if (w.astray >= ASTRAY) {
-            w.astray = 0;
-            for (CreatureEntity e : up) CityGuards.toSquare(level, e);
-        }
-        n.guarded = !up.isEmpty();
-        if (w.captainDown) for (CreatureEntity e : up) if (e.getUUID().equals(w.captain)) { // got up when the square was left
-            w.captainDown = false;
-            e.setGlowingTag(true);
-        }
-        if (w.captain != null && !w.captainDown && up.stream().noneMatch(e -> e.getUUID().equals(w.captain))) {
-            w.captainDown = true;
-            if (level.getEntity(w.captain) instanceof CreatureEntity e) {
-                e.setGlowingTag(false);
-                Sieges.tell(server, t, Notify.text("civ.storm.captain_down", e.getName()).withStyle(ChatFormatting.GOLD));
-            }
-        }
-        s.meter = AssaultRules.meter(w.number, w.done, w.gone + w.members.size() - up.size(), w.gone + w.waits + w.members.size());
-        Reserves.join(level, c, g, n, w, up.size());
-        if (!up.isEmpty() || w.waits > 0 || !standing(level, w).isEmpty()) return;
-        if (w.number < AssaultRules.WAVES) {
-            begin(server, level, s, c, t, g, n, w.number + 1);
-            return;
-        }
-        n.wave = null; // the chief's guards get up by the old rule
-        Sieges.lastStand(server, level, s, c, t, g, n);
-    }
-
-    static List<CreatureEntity> standing(ServerLevel level, Wave w) {
-        List<CreatureEntity> out = new ArrayList<>();
-        for (UUID id : w.members) if (level.getEntity(id) instanceof CreatureEntity e && e.isAlive() && !e.isDowned()) out.add(e);
-        return out;
-    }
-
-    /**
-     * A wave begins: first the square's own guards, then those of the wall and the gates with a militia and a captain,
-     * then everyone left, with those who have not had their one recovery, and a second captain.
-     */
-    private static void begin(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Town t, Sieges.Geo g, Sieges.Night n, int number) {
-        Wave w = new Wave(number, AssaultRules.share(s.meter, number));
-        n.wave = w;
-        s.wave = number;
-        List<CreatureEntity> up;
-        if (number == 1) up = CityGuards.squareShare(level, n);
-        else {
-            if (!n.rallied) {
-                n.rallied = true;
-                CityGuards.militia(level, c, g, n);
-                Sieges.offer(server, s, c, t, n);
-            }
-            if (number == AssaultRules.WAVES) {
-                if (c.trait() == RivalTrait.DEVOUT && !n.secondBell) Sieges.secondBell(server, level, c, t, g, n);
-                else CityGuards.lastRecovery(level, n);
-            }
-            up = CityGuards.free(level, n);
-            Optional<CreatureEntity> captain = CityGuards.captain(level, c, n, up);
-            if (captain.isPresent()) {
-                w.captain = captain.get().getUUID();
-                if (!up.contains(captain.get())) up.add(captain.get());
-                level.playSound(null, captain.get().blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 3, 1);
-            }
-            for (CreatureEntity e : up) CityGuards.charge(level, e);
-            if (g.keep()) for (CreatureEntity e : up) CityGuards.fromTheWall(level, g, e);
-        }
-        for (CreatureEntity e : up) w.members.add(e.getUUID());
-        w.began = Math.max(1, up.size());
-        w.waits = n.reserves.forWave(number);
-        Sieges.Data.get(server).setDirty();
-        if (up.isEmpty() && w.waits == 0) return;
-        level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 3, 0.8f);
-        Sieges.tell(server, t, (w.captain == null ? Notify.text("civ.storm.wave", number, AssaultRules.WAVES, up.size() + w.waits, c.name())
-                : Notify.text("civ.storm.wave_led", number, AssaultRules.WAVES, up.size() + w.waits, level.getEntity(w.captain).getName())).withStyle(ChatFormatting.RED));
-    }
-
-    /** A large body's blows count for more on a captain, and an Aggressive tribe's town's on the whole wave (its Tribe mark). */
+    /** A large body's blows count for more on the governor, and an Aggressive tribe's town's on every defender (its Tribe mark). */
     private static void blowOnDefender(LivingIncomingDamageEvent e) {
         if (!(e.getEntity() instanceof CreatureEntity v) || !(e.getSource().getEntity() instanceof LivingEntity by) || v.getServer() == null) return;
         Optional<UUID> city = RivalCityWorld.cityOf(v);
@@ -320,30 +222,30 @@ public final class Storm {
             e.setCanceled(true);
             return;
         }
-        if (n == null || n.wave == null || !n.wave.members.contains(v.getUUID())) return;
+        if (n == null || n.fight == null || !CityGuards.onDuty(v)) return;
         Sieges.Siege s = Sieges.on(v.getServer(), city.get()).orElse(null);
         if (s == null || !Sieges.attacker(s, by)) return;
         double blow = e.getAmount();
-        if (v.getUUID().equals(n.wave.captain)) blow = AssaultRules.onCaptain(blow, dev.primordia.neoforge.form.Movement.drawnHeight(by));
+        if (v.getUUID().equals(n.chief)) blow = AssaultRules.onCaptain(blow, dev.primordia.neoforge.form.Movement.drawnHeight(by));
         if (TownSavedData.get(v.getServer()).get(s.town).filter(t -> LineageRules.townMark(t.style()) == LineageRules.Mark.AGGRESSIVE).isPresent()) blow *= LineageRules.TOWN_MARK;
         e.setAmount((float) blow);
     }
 
     // ---- telling ---------------------------------------------------------------------------------------------------
 
-    /** What the bar over the fight says, and how full it is: the weakest gate until one is open, then the waves. */
+    /** What the bar over the fight says, and how full it is: the weakest gate until one is open, and who still fights on each side. */
     record Bar(String text, double share) {}
 
     static Bar bar(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         if (s.phase == SiegeRules.Phase.DECLARED) return new Bar("in camp (sound the assault at the War Banner)", 1);
-        int left = AssaultRules.left(s.assault, g.way());
-        String time = ", " + (left >= SiegeRules.MINUTE ? left / SiegeRules.MINUTE + " min" : left / SiegeRules.SECOND + " s") + " left" + (n.stormers.waits() ? ". Your troops ran: fetch them at your War Banner" : "");
-        if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, time);
-        if (g.innerWall(c) && !Sieges.anyOpen(n.innerOpen) && !(g.oneGate() && s.breach != null)) return gate("inner gate", n.inner, true, time);
-        if (n.wave == null) return new Bar("go to the square" + time, s.meter);
-        StringBuilder b = new StringBuilder("wave " + n.wave.number + " of " + AssaultRules.WAVES + ", " + (standing(level, n.wave).size() + n.wave.waits) + " still up");
-        if (!n.inSquare) b.append(n.strongPoint ? " (your vehicle holds the square)" : " (back to the square)");
-        return new Bar(b + time, s.meter);
+        Assault a = n.fight;
+        if (a == null) return new Bar("the assault begins", 1);
+        if (a.retreats()) return new Bar("your troops pull back", 1);
+        String stand = a.theirs + " of theirs and " + a.ours + " of yours still fight";
+        if (a.inHall()) return new Bar(a.theirs == 0 ? "to the hall" : "in the hall: " + stand, a.theirs == 0 ? 1 : a.theirs / (double) dev.primordia.core.civ.war.AssaultEnd.HALL_DEFEND);
+        if (a.theirs == 0) return new Bar(g.walled() && !s.wayIn() ? "to the walls" : "into the city", 1);
+        if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, ", " + stand);
+        return new Bar(stand, 1 - s.meter);
     }
 
     private static Bar gate(String what, double[] lost, boolean stone, String time) {
@@ -369,41 +271,59 @@ public final class Storm {
         if (!s.fighting()) Sieges.open(server, (ServerLevel) level(server, s), s, RivalCityData.get(server).get(city).orElseThrow(), TownSavedData.get(server).get(s.town).orElseThrow());
     }
 
-    /** As if the assault had gone on for its whole time. */
-    public static void forTestsTimeUp(MinecraftServer server, UUID city) {
-        Sieges.on(server, city).ifPresent(s -> s.assault = 200 * SiegeRules.MINUTE);
-    }
-
     /** As if the camp had stood this long. */
     public static void forTestsCamped(MinecraftServer server, UUID city, int ticks) {
-        Sieges.on(server, city).ifPresent(s -> s.camp = ticks);
+        Sieges.on(server, city).ifPresent(s -> {
+            s.camp = ticks;
+            s.gathers = 0;
+        });
     }
 
     public static boolean forTestsBlow(ServerPlayer p, BlockPos at) {
         return blow(p, at);
     }
 
-    /** The wave in the square, 0 if none has begun. */
-    public static int forTestsWave(UUID city) {
-        Sieges.Night n = Sieges.nights().get(city);
-        return n == null || n.wave == null ? 0 : n.wave.number;
-    }
-
     /** How many of the garrison still wait to step in. */
     public static int forTestsReserve(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
-        return n == null ? 0 : n.reserves.left() + (n.wave == null ? 0 : n.wave.waits);
+        return n == null ? 0 : n.reserves.left();
     }
 
-    public static List<UUID> forTestsMembers(UUID city) {
+    /** How many defenders have got to the hall, and how many of the besiegers' troops have run. */
+    public static int[] forTestsRan(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
-        return n == null || n.wave == null ? List.of() : List.copyOf(n.wave.members);
+        return n == null || n.fight == null ? new int[2] : new int[]{n.fight.ran(), n.stormers.ran()};
     }
 
-    public static Optional<CreatureEntity> forTestsCaptain(ServerLevel level, UUID city) {
+    /** Whether the walls are won and the hall is fought for, or will be in a moment. */
+    public static boolean forTestsHall(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);
-        return n == null || n.wave == null || n.wave.captain == null ? Optional.empty()
-                : Optional.ofNullable(level.getEntity(n.wave.captain) instanceof CreatureEntity e ? e : null);
+        return n != null && n.fight != null && n.fight.inHall();
+    }
+
+    /** The assault is called off at once. */
+    public static void forTestsOver(MinecraftServer server, UUID city) {
+        Sieges.Siege s = Sieges.on(server, city).orElseThrow();
+        Assault.over(server, (ServerLevel) level(server, s), s, RivalCityData.get(server).get(city).orElseThrow(), TownSavedData.get(server).get(s.town).orElseThrow(), dev.primordia.core.civ.war.AssaultEnd.End.CALLED_OFF);
+    }
+
+    /** So many of the city's soldiers lose heart now. */
+    public static void forTestsBreak(ServerLevel level, UUID city, int many) {
+        Sieges.nights().get(city).fight.forTestsBreak(level, Sieges.nights().get(city), Sieges.Geo.of(level.getServer(), RivalCityData.get(level.getServer()).get(city).orElseThrow()), many);
+    }
+
+    public static boolean forTestsSecondBell(UUID city) {
+        Sieges.Night n = Sieges.nights().get(city);
+        return n != null && n.secondBell;
+    }
+
+    /** How long the camp still has to gather. */
+    public static int forTestsGathers(MinecraftServer server, UUID city) {
+        return Sieges.on(server, city).orElseThrow().gathers;
+    }
+
+    public static boolean forTestsRetreat(ServerPlayer p, BlockPos banner) {
+        return retreat(p, banner);
     }
 
     private static Level level(MinecraftServer server, Sieges.Siege s) {
