@@ -7,6 +7,32 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.44.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Level camp
+
+Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
+
+**Set it up:** Your camp as one from before this, with bumps and holes round its Totem. Best on a hillside.
+
+- [ ] Use the Totem. Pick Level the camp, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the camp as it is, and you can still pick it later.
+- [ ] Put a few blocks of your own on a bump, then watch the Totem.
+  - **Should happen:** Kin with nothing to do walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait for the message that the camp is level, then dig a hole.
+  - **Should happen:** They leave your hole alone.
+- [ ] Place a hut on a slope and press Finish builds.
+  - **Should happen:** They fill the gaps under it, then even out the ground round it.
+
 ## 0.43.0
 
 ### Every time

@@ -32,7 +32,7 @@ import java.util.function.BiPredicate;
  * was kept is looked for once, before the first shovel: walls and pillars, stone that doesn't lie there by itself, and the
  * stone bricks the citizens would hold a rise with.
  */
-final class PlacedGround {
+public final class PlacedGround {
     private PlacedGround() {}
 
     static void register() {
@@ -75,7 +75,7 @@ final class PlacedGround {
     }
 
     /** The columns ({@link TownWall#key}, from the Hall) a player built up with something that looks like ground. */
-    static Set<Long> columns(MinecraftServer server, ServerLevel level, UUID settlement, BlockPos hall) {
+    public static Set<Long> columns(MinecraftServer server, ServerLevel level, UUID settlement, BlockPos hall) {
         Set<Long> out = new HashSet<>();
         for (long l : TownGroundLayer.Data.get(server).get().placedIn(settlement)) {
             BlockPos at = BlockPos.of(l);
@@ -89,7 +89,7 @@ final class PlacedGround {
     }
 
     /** Looks for what was built before players' blocks were kept. {@code skip} is true of columns (from the Hall) with something of the town's on them. */
-    static void look(MinecraftServer server, ServerLevel level, UUID settlement, BlockPos hall, int reach, int deep, BiPredicate<Integer, Integer> skip) {
+    public static void look(MinecraftServer server, ServerLevel level, UUID settlement, BlockPos hall, int reach, int deep, BiPredicate<Integer, Integer> skip) {
         int side = 2 * reach + 1;
         int[][] land = new int[side][side];
         for (int x = 0; x < side; x++) for (int z = 0; z < side; z++) land[x][z] = TownGroundLayer.land(level, hall.getX() + x - reach, hall.getZ() + z - reach);

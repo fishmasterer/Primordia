@@ -310,7 +310,7 @@ public final class TownGroundLayer {
     static final String FACE = "minecraft:stone_bricks";
 
     /** The y of a column's top block of ground, under what grows on it. */
-    static int land(ServerLevel level, int x, int z) {
+    public static int land(ServerLevel level, int x, int z) {
         int y = Sculpting.ground(level, x, z);
         if (y == Sculpt.NONE) return y;
         for (BlockPos at = new BlockPos(x, y, z); ; at = at.below()) {

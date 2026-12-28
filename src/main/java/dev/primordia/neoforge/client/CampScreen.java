@@ -77,7 +77,7 @@ public class CampScreen extends SceneScreen {
     private static String hut = HutKind.DEN.id();
     private static final Map<String, Integer> STYLE = new HashMap<>();
     private int turns;
-    private boolean renaming, disbanding, howTo;
+    private boolean renaming, disbanding, levelling, howTo;
     @Nullable private EditBox name;
 
     CampScreen(OpenTotemPayload totem, Page page) {
@@ -99,7 +99,7 @@ public class CampScreen extends SceneScreen {
     void show(Page to) {
         page = to;
         near = false;
-        renaming = disbanding = false;
+        renaming = disbanding = levelling = false;
         rebuildWidgets();
     }
 
@@ -666,6 +666,11 @@ public class CampScreen extends SceneScreen {
             }));
             return;
         }
+        if (levelling && totem.levels()) { // whether kin may level the camp: what they do is in the words below
+            end(1, FinePress.word(Tidepool.tr("town.reshape.no"), () -> { levelling = false; send(TotemActionPayload.LEVEL_CAMP, "no"); }),
+                    FinePress.gold(Tidepool.tr("town.reshape.yes"), () -> { levelling = false; send(TotemActionPayload.LEVEL_CAMP, "yes"); }));
+            return;
+        }
         List<FinePress> low = new ArrayList<>();
         if (totem.chief() && totem.card().held()) {
             FinePress use = tip(FinePress.gold(totem.card().ability(), () -> send(TotemActionPayload.ABILITY, "")), Component.literal(totem.card().name() + ": " + totem.card().effect()));
@@ -675,6 +680,7 @@ public class CampScreen extends SceneScreen {
         low.add(FinePress.plaque(Tidepool.tr("tribe.take_meal"), () -> send(TotemActionPayload.TAKE_MEAL, "")));
         List<FinePress> high = new ArrayList<>();
         if (totem.chief() && ClientContest.open() != null) high.add(FinePress.word(Tidepool.tr("contest.title"), () -> minecraft.setScreen(new ContestScreen(totem.pos(), this))));
+        if (totem.levels()) high.add(tip(FinePress.word(tr("level"), () -> { levelling = true; rebuildWidgets(); }), Component.literal(tr("level_tip"))));
         if (totem.chief() && !TownTabs.on()) high.add(FinePress.word(Tidepool.tr("tribe.rename"), () -> { renaming = true; rebuildWidgets(); }));
         end(1, low);
         end(0, high);
@@ -904,6 +910,10 @@ public class CampScreen extends SceneScreen {
         line(f, tr("since", totem.foundedDay() + 1, String.format(Locale.ROOT, "%.1f", totem.show() / 10.0)), EDGE, y, w * 0.55, SOFT);
         poleLines(f);
         if (renaming) return;
+        if (levelling && totem.levels()) {
+            facts(f, tr("level_says"), WHITE, tr("level_stays"), SOFT);
+            return;
+        }
         var contest = totem.chief() ? ClientContest.open() : null;
         var powers = totem.powers();
         if (contest != null) line(f, Tidepool.tr("contest.prize_is", dev.primordia.neoforge.client.editor.WeaponDrawing.title(contest.prize(), contest.quality())), EDGE, wordsY() - 16, w * 0.7, GOLD);

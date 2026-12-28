@@ -45,6 +45,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int BUILD_HUT = 29;
     /** Which weapon a job takes from the Armoury: "job|weapon". */
     public static final int WEAPON = 28;
+    /** The chief's answer whether kin may level the camp: "yes" or "no". */
+    public static final int LEVEL_CAMP = 30;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a squad's id and a member's) can be longer than a name. */

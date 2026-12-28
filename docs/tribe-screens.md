@@ -5,7 +5,7 @@ The player stays where they are, the game goes on, and being hit closes the scre
 
 | Page | What it looks at | What is there to do |
 | --- | --- | --- |
-| Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, rename, disband (two presses) |
+| Camp | The Totem, with a line to each rival won and to who may be next | Take a meal, the ability card, a contest, level the camp (until the chief says yes), rename, disband (two presses) |
 | Kin | Everyone in two rows by the fire; those too far off are named as away | Pick somebody, meet them (their own page), hatch, train kin |
 | Work | The camp from above, each kin with what it does | Pick a job on the shelf, click a kin to give it, set how many, its weapon, order, master, let kin choose |
 | Huts | The camp's ground from above, with the chosen hut see-through under the mouse | Click where it should stand; drag the ground to look further; the wheel or R turns it; style and flip |

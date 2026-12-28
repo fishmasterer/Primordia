@@ -24,6 +24,16 @@ here changes food, DNA, work or fights.
   it off. It is off on the game test server, except where a test asks for it (`CampLookGameTests`).
 - **Trails**: every member on its way somewhere may wear the ground it treads. New ground wears seldom and ground beside a
   path soon, so lines form where the tribe walks to work and wandering leaves nothing. Ground outside the plan heals.
+- **The ground** (Sky, 28 Dec 2026) is levelled by the kin: `core/tribe/CampLevel` (pure) says how high each column should be and
+  `neoforge/tribe/CampLeveller` has it dug. The circle within 5 blocks of the Totem and the fire is level, and so is the
+  ground under each finished hut and a block round it, at the height the hut stands. From there it goes a block up or down for
+  each block out, for 6 blocks, and climbs evenly from the fire to each door. Gaps under a hut are filled first. Ground more
+  than 6 blocks off stays, and so do trees, water, the way down into a mine or a cave, and what a player built (`Sculpting.Crew`, `PlacedGround`, as in a town).
+  - Kin with nothing to do dig (`TownCrewGoal`). With none to spare for a minute of daylight it goes on without them.
+  - Each part is levelled once, so a hole dug there later is left alone; a new hut has only the ground round it levelled.
+  - New camps do this by themselves. The chief of one that stood before is told once, if its ground is uneven, and says yes on
+    the Totem's Camp page. The answer and what is level are kept with the Totem (`CampLevel`, `CampLevelled`).
+  - When the tribe becomes a town, the town's own levelling takes over (`docs/city-look.md`). `campLook` turns this off too.
 - **The front** faces the nearest rival's camp from the day there is one, and then stays. The gate stands there with the
   fence to both sides, and round two square corners a little way back. The other side is open.
 - **The firepit** is the hearth's campfire in a kerb of cobbles: a campfire in every way (it cooks, it counts against

@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.tribe.CampDress;
+import dev.primordia.core.tribe.CampLevel;
 import dev.primordia.core.tribe.CampDress.Kind;
 
 import java.util.List;
@@ -15,6 +16,7 @@ public final class CampDressTests {
         keepsClear();
         front();
         trails();
+        levels();
         System.out.println("Camp dress tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -70,6 +72,33 @@ public final class CampDressTests {
             check("the gate and the fence stand on side " + f, p.things().stream().filter(t -> t.kind() == Kind.GATE || t.kind() == Kind.FENCE).allMatch(t -> t.x() * w[0] + t.z() * w[1] > 0));
             check("side " + f + " has both halves of the gate", p.things().stream().filter(t -> t.kind() == Kind.GATE).map(CampDress.Thing::look).distinct().count() == 2);
         }
+    }
+
+    /** The ground of a camp the kin have levelled: {@link CampLevel}. */
+    static void levels() {
+        CampLevel.Pad fire = new CampLevel.Pad(0, 4, 0, 4, 0, 0, 4);
+        CampLevel.Pad up = new CampLevel.Pad(8, -2, 12, 2, 3, 7, 0), down = new CampLevel.Pad(-13, -2, -9, 2, -3, -8, 0);
+        CampLevel.Plan p = new CampLevel.Plan(fire, List.of(up, down));
+        for (int slope = 0; slope <= 2; slope++) {
+            int tilt = slope;
+            java.util.function.IntBinaryOperator land = (x, z) -> Math.round(x * tilt / 3f), at = (x, z) -> p.at(x, z, land.applyAsInt(x, z));
+            boolean flat = true, walk = true, still = true, twice = true;
+            for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) {
+                int h = at.applyAsInt(x, z), far = (int) Math.hypot(x, z);
+                if (Math.hypot(x, z) < 4 && h != 0) flat = false;
+                if ((up.covers(x, z) || x == up.doorX() && z == 0) && h != 3 || down.covers(x, z) && h != -3) flat = false;
+                if (x < 7 && x > -8 && z == 0 && Math.abs(at.applyAsInt(x + 1, z) - h) > 1) walk = false;
+                if (far > 28 && h != land.applyAsInt(x, z)) still = false;
+                if (p.at(x, z, h) != h) twice = false;
+            }
+            check("the middle and the huts are level on slope " + slope, flat);
+            check("the way to each hut climbs a block at a time on slope " + slope, walk);
+            check("the hill further out stays on slope " + slope, still);
+            check("levelled ground is left as it is on slope " + slope, twice);
+        }
+        List<Long> keys = p.keys();
+        check("nothing is left once all is done", p.cells(keys::contains).isEmpty());
+        check("a new hut has only the ground round it levelled", p.cells(k -> k != keys.get(1)).stream().noneMatch(c -> c[0] < -4));
     }
 
     static void trails() {

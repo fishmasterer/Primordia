@@ -65,6 +65,7 @@ public final class CampLand {
     private static final ServerScoped<Map<UUID, Dressed>> CAMPS = ServerScoped.of(() -> new HashMap<>()); // memory-only: each camp's plan, worked out again from its tribe
 
     static void register() {
+        CampLeveller.register();
         WorldClock.every(SWEEP, server -> {
             if (on(server)) for (Tribe t : TribeSavedData.get(server).all()) sweep(server, t);
         });
@@ -86,7 +87,7 @@ public final class CampLand {
     // ---- the sweep ----------------------------------------------------------------------------------------------------
 
     @Nullable
-    private static ServerLevel here(MinecraftServer server, Tribe t) {
+    static ServerLevel here(MinecraftServer server, Tribe t) {
         ServerLevel level = server.getPlayerList().getPlayer(t.chief()) == null && !SharedTestWorld.is(server) ? null : Tribes.levelOf(server, t);
         return level != null && level.isLoaded(Tribes.totemPos(t)) ? level : null;
     }
@@ -158,7 +159,7 @@ public final class CampLand {
                 .min(Comparator.comparingDouble(r -> Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z())));
     }
 
-    private static Optional<CampDress.Hut> hut(WorkOrder o, HutKind kind, BlockPos totem) {
+    static Optional<CampDress.Hut> hut(WorkOrder o, HutKind kind, BlockPos totem) {
         List<BlockPos> blocks = TribeHuts.hutBlocks(o);
         if (blocks.isEmpty()) return Optional.empty();
         int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
@@ -181,7 +182,7 @@ public final class CampLand {
         for (int i = 0; i < Math.min(LOOKS, d.cells.size()) && left > 0; i++) {
             var c = d.cells.get(d.at++ % d.cells.size());
             BlockPos p = ground(level, o, o.getX() + c.getKey().x(), o.getZ() + c.getKey().z());
-            if (p != null && wearOf(level.getBlockState(p)) < c.getValue() && tread(server, level, t, p)) left--;
+            if (p != null && !CampLeveller.digsAt(t.id(), c.getKey().x(), c.getKey().z()) && wearOf(level.getBlockState(p)) < c.getValue() && tread(server, level, t, p)) left--;
         }
     }
 
@@ -336,7 +337,7 @@ public final class CampLand {
         }
         for (long at : camp.refused.toLongArray()) want.remove(flat(BlockPos.getX(at), BlockPos.getZ(at)));
         for (CampDress.Thing g : d.plan.things()) { // in the plan's order: the gate first
-            if (want.get(flat(o.getX() + g.x(), o.getZ() + g.z())) != g) continue;
+            if (want.get(flat(o.getX() + g.x(), o.getZ() + g.z())) != g || CampLeveller.digsAt(t.id(), g.x(), g.z())) continue;
             BlockPos under = ground(level, o, o.getX() + g.x(), o.getZ() + g.z());
             if (under == null || !stands(server, level, t, under)) continue;
             BlockPos p = under.above();
@@ -356,7 +357,7 @@ public final class CampLand {
         return g.is(TribeHuts.HUT_CLEARABLE) && !g.is(BlockTags.LEAVES) && g.isFaceSturdy(level, under, Direction.UP) && (on.isAir() || grass(on)) && (over.isAir() || grass(over)) && own(server, level, t, under);
     }
 
-    private static void takeAway(ServerLevel level, TotemBlockEntity totem, long at) {
+    static void takeAway(ServerLevel level, TotemBlockEntity totem, long at) {
         BlockPos p = BlockPos.of(at);
         if (!level.isLoaded(p)) return;
         if (CampBlocks.isThing(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -368,6 +369,9 @@ public final class CampLand {
     static void clear(ServerLevel level, TotemBlockEntity totem) {
         for (long at : totem.camp.placed.toLongArray()) takeAway(level, totem, at);
         totem.tribe().ifPresent(CAMPS.get()::remove);
+        totem.camp.level = CampLeveller.UNASKED;
+        totem.camp.levelled.clear();
+        totem.setChanged();
     }
 
     // ---- what others ask ----------------------------------------------------------------------------------------------

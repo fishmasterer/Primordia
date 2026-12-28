@@ -271,8 +271,8 @@ public final class PrimordiaConfig {
                         "Turn it off if a mod or data pack's world generation can't be asked from there: then there is haze past the loaded land.")
                 .define("shipFarLand", true);
         SHIP_LIFTS_VILLAGERS = b.comment("Let a ship's Lift beam pick up villagers.").define("shipLiftsVillagers", false);
-        CAMP_LOOK = b.comment("A tribe's camp dresses itself as it grows: feet wear the ground round the Totem, and torches, racks, a fence and a gate go up.",
-                "It only touches natural ground in the tribe's own land. Off, nothing new is worn or put out; what is there stays.")
+        CAMP_LOOK = b.comment("A tribe's camp dresses itself as it grows: feet wear the ground round the Totem, and torches, racks, a fence and a gate go up. Its kin level the ground there.",
+                "It only touches natural ground in the tribe's own land. Off, nothing new is worn, dug or put out; what is there stays.")
                 .define("campLook", true);
         RELAXED_FIGHTS = b.comment("Relaxed fights: wild creatures wind up 25% longer before they strike, and Evade costs 30% less stamina.")
                 .define("relaxedFights", false);

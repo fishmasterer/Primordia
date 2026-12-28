@@ -71,7 +71,7 @@ public final class Sculpting {
     /** Change the block and wake the water beside it. No plant or fence needs to react: what grew here is moved by hand. */
     private static final int FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
     /** Blocks kept clear round a nest, a Trade Post, and a Waymark past its standing stones. */
-    private static final int NEST_CLEAR = 12, TOWN_NEST_CLEAR = 3, POST_CLEAR = 16, WAYMARK_CLEAR = 6;
+    private static final int NEST_CLEAR = 12, TOWN_NEST_CLEAR = 3, CAMP_NEST_CLEAR = 1, POST_CLEAR = 16, WAYMARK_CLEAR = 6;
     /** Solid ground there must be under a column's top block before it may go down. */
     private static final int FLOOR = 8;
 
@@ -549,6 +549,31 @@ public final class Sculpting {
         /** The citizens levelling their own town ({@code TownGroundLayer}): they dig close to a nest of its people too. */
         public static Crew ofTown(ServerLevel level, UUID town, int x, int z, int reach) {
             return new Crew(town, new Scene(level, null, town, x, z, reach, TOWN_NEST_CLEAR), x, z, reach);
+        }
+
+        /** The kin levelling their own camp ({@code CampLeveller}), which may stand on their Nest. */
+        public static Crew ofCamp(ServerLevel level, UUID tribe, int x, int z, int reach) {
+            return new Crew(tribe, new Scene(level, null, tribe, x, z, reach, CAMP_NEST_CLEAR), x, z, reach);
+        }
+
+        /**
+         * Lays one block on the ground under something that hangs over it, or says why not.
+         *
+         * @param y the lowest open block of the gap, on its ground
+         */
+        public Optional<Refusal> fill(int x, int y, int z) {
+            BlockPos at = new BlockPos(x, y, z);
+            LevelChunk chunk = scene.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk == null) return Optional.of(Refusal.HOLLOW);
+            Refusal no = scene.place(x, z, y - 1);
+            if (no != null) return Optional.of(no);
+            BlockState have = chunk.getBlockState(at), under = chunk.getBlockState(at.below());
+            if (!wild(have) || !scene.natural(under)) return Optional.of(Refusal.BUILT);
+            if (!have.getFluidState().isEmpty()) return Optional.of(Refusal.FLOOD);
+            if (!scene.level.getEntities((Entity) null, new AABB(at), Sculpting::inTheWay).isEmpty()) return Optional.of(Refusal.OCCUPIED);
+            scene.level.setBlock(at, scene.planet ? scene.stone : Blocks.DIRT.defaultBlockState(), FLAGS);
+            if (scene.planet) TerraChunks.shaped(chunk, x, z);
+            return Optional.empty();
         }
 
         /** Why a column can't become {@code to} high, or empty if it can. */

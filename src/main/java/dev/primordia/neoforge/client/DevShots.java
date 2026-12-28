@@ -616,7 +616,7 @@ public final class DevShots {
             case 687 -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
                     "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
-                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
+                    dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0, false,
                     new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP));
             case 705 -> shot(mc, "after-11-totem-tabs");
             case 707 -> {
