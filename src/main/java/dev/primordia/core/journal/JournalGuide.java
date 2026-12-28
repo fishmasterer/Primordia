@@ -917,7 +917,8 @@ public final class JournalGuide {
                     "A Glow pod gives you back some of your time in bad air, heat or cold, and grows back. A Storm bloom does it best, but opens only in a storm. A Puffcap throws you high up and sets you down softly.",
                     "A Geode holds crystals, a Star stone raw metal, and a Lost pack a traveller's things. A Marker stone puts the nearest find on your compass, and a Chime crystal shows what is near.",
                     "Each kind of world has a mineral of its own, such as Moonpearl on a moon or Cinderite on a volcano world. Look for seams in cave walls, cliffs and the sea floor, and use a stone pickaxe or better.",
-                    "Six pieces make captain's gear. They also make blocks, bricks and a lamp to build with. An outpost sends one piece home each dawn.")),
+                    "Six pieces make captain's gear. They also make blocks, bricks and a lamp to build with. An outpost sends one piece home each dawn.",
+                    "Eight different ones raise a World Garden in a town, which pleases 25 citizens. Two stand in for a Netherite scrap in a weapon. One pays for a troop's rise to Elite or higher when the town's fund can't.")),
             new Page("tribes", "Tribes on the planets", List.of(
                     "Some planets have a people living in camps. Look for the tall smoke of a signal fire, or use the Survey Lens on nothing to point to the nearest camp. Nobody may break or build inside a camp's ring.",
                     "Each camp has a mood toward your team, from Hostile to Allied, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",

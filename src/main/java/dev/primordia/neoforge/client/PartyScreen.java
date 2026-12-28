@@ -4,6 +4,7 @@ import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.PartyDraft;
+import dev.primordia.core.civ.war.RaiseBill;
 import dev.primordia.core.civ.war.PartyDraft.Step;
 import dev.primordia.core.civ.war.PartyDraft.What;
 import dev.primordia.core.civ.war.PartyRules;
@@ -200,9 +201,9 @@ public final class PartyScreen extends TroopYardScreen {
         return hasControlDown() ? Integer.MAX_VALUE : hasShiftDown() ? 5 : AMOUNTS[amount];
     }
 
-    /** No more than the town's fund still pays for. */
-    private int affords(Up up) {
-        return up.price() == 0 ? much() : Math.min(much(), fund() / up.price());
+    /** No more than the town's fund, and minerals in the player's pack for the best troops, still pay for. */
+    private int affords(Up up, Troop to) {
+        return Math.min(much(), bill().most(to, up.price()));
     }
 
     // ---- who stands there --------------------------------------------------------------------------------------------
@@ -595,9 +596,12 @@ public final class PartyScreen extends TroopYardScreen {
             double left = (w - 2 * EDGE - (go == null ? 0 : go.wide() + 9)) / Math.max(1, next.size()) - 9;
             for (Troop to : next) {
                 Up up = up(s, to).orElseThrow();
-                boolean can = up.stops().isEmpty() && (up.price() == 0 || view.spends() && fund() >= up.price());
-                int many = Math.min(SquadRules.raises(s), can ? affords(up) : much());
-                String into = Tidepool.tr("troop." + to.id()), cost = Tidepool.number(many * up.price());
+                boolean can = up.stops().isEmpty() && bill().most(to, up.price()) > 0;
+                int many = Math.min(SquadRules.raises(s), can ? affords(up, to) : much());
+                RaiseBill after = bill().with(to, up.price(), many).orElse(null);
+                int gems = after == null ? 0 : after.gear() - bill().gear();
+                String into = Tidepool.tr("troop." + to.id()), cost = Tidepool.number((many - gems) * up.price());
+                if (gems > 0) cost = Tidepool.tr(gems == many ? "party.raise.minerals" : "party.raise.both", gems, cost);
                 // The longest way to say it that there is room for; the mouse over it always says all.
                 String says = Stream.of(Tidepool.tr(up.price() > 0 ? "party.raise.for" : "party.raise.to", many, into, cost), Tidepool.tr("party.raise.to", many, into), into).filter(q -> font.width(q) + 15 <= left).findFirst().orElse(into);
                 FinePress b = tip(FinePress.plaque(says, () -> step(new Step(What.RAISE, mine, s.species(), kind, to.id(), many))), Component.literal(String.join("\n", upgrade(s, up, to))));
@@ -772,14 +776,21 @@ public final class PartyScreen extends TroopYardScreen {
     }
 
     /** What the raises so far take from the town's fund. */
-    private int cost() {
-        int n = 0;
+    private int cost() { return bill().cost(); }
+
+    /** The raises so far, and what is left to pay for more: what the fund has, for one who may spend it, and minerals. The server reckons the same way. */
+    private RaiseBill bill() {
+        RaiseBill bill = RaiseBill.of(view.spends() ? view.numbers().fund() : 0, dev.primordia.neoforge.voyage.Minerals.count(net.minecraft.client.Minecraft.getInstance().player));
         PartyDraft at = start();
         for (Step s : draft.steps()) {
-            if (s.what() == What.RAISE) n += at.raises(s) * at.stack(s.mine(), s.species(), s.kind()).flatMap(x -> Troop.byId(s.to()).flatMap(to -> up(x, to))).map(Up::price).orElse(0);
+            if (s.what() == What.RAISE) {
+                Squad from = at.stack(s.mine(), s.species(), s.kind()).orElse(null);
+                Troop to = Troop.byId(s.to()).orElse(null);
+                if (from != null && to != null) bill = bill.with(to, up(from, to).map(Up::price).orElse(0), at.raises(s)).orElse(bill);
+            }
             at = at.with(s, day());
         }
-        return n;
+        return bill;
     }
 
     private int fund() {
@@ -862,8 +873,12 @@ public final class PartyScreen extends TroopYardScreen {
         need(out, !up.stops().contains("part"), Tidepool.tr("army.need.part", PartyKit.roman(to.partTier())));
         need(out, !up.stops().contains("body"), Tidepool.tr("army.need.body"));
         if (up.price() > 0) {
-            need(out, fund() >= up.price(), Tidepool.tr("party.up.cost", Tidepool.number(up.price()), view.town()));
-            if (!view.spends()) need(out, false, Tidepool.tr("party.up.not_yours"));
+            boolean gems = RaiseBill.fits(to) && bill().minerals() > 0;
+            if (!gems || view.spends() && bill().fund() >= up.price()) {
+                need(out, bill().fund() >= up.price(), Tidepool.tr("party.up.cost", Tidepool.number(up.price()), view.town()));
+                if (!view.spends()) need(out, false, Tidepool.tr("party.up.not_yours"));
+            }
+            if (RaiseBill.fits(to)) out.add((gems ? "\u00a7a" : "\u00a77") + Tidepool.tr("party.up.minerals", bill().minerals()));
         }
         if (SquadRules.raises(s) > 0) out.add(Tidepool.tr("party.row.ready", SquadRules.raises(s)));
         return out;

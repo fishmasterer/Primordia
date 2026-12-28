@@ -262,7 +262,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Back street, Gang leader | The yard and den in a town or city where a gang's leader has jobs. Those of the other gang are thugs | slum, crime boss, mafia |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
-| Civic object; Fountain, Statue, Garden, Bone Arch | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
+| Civic object; Fountain, Statue, Garden, Bone Arch, World Garden | A small decoration on a plot that keeps 5 citizens content, a World Garden 25 | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Ask (of a city) | What a rival city's governor, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
 | Trader (of a city) | The one a city sends to your Hall, for you to see there safely | merchant, envoy |
@@ -295,7 +295,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Small find | One of the things underfoot on a planet, there for each player once: a glow pod, a geode, old bones | pickup, node, resource |
 | Glow pod | The small find that gives back some of what a planet's hazard takes | oxygen plant, battery |
 | Storm bloom | A small find that opens only in a storm | |
-| Mineral | What one kind of planet has in its rock and no other: Moonpearl, Cinderite, Sunstone, Tidestone, Carnelite, Mossjade, Rimeglass, Violite. For captain's gear and building, never sold | ore, resource, material |
+| Mineral | What one kind of planet has in its rock and no other: Moonpearl, Cinderite, Sunstone, Tidestone, Carnelite, Mossjade, Rimeglass, Violite. For captain's gear, building, a World Garden, weapons and the best troops, never sold | ore, resource, material |
 | Seam | A mineral where it shows in a cave wall, a cliff or the sea floor | vein, node, deposit |
 | Pulse | What the Survey Lens sends out when used on nothing: unknown things nearby show on the compass as "?" | scan, ping |
 | Compass | The strip at the top of the screen on foot on a planet | radar, minimap |

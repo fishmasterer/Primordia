@@ -682,6 +682,8 @@ public final class Garrisons {
         return out;
     }
 
+    public static List<String> forTestsStops(ServerPlayer p, UUID town, Squad s, Troop to) { return stops(p, town, s, to); }
+
     /** What it costs a town to make one of a stack a better troop, on the money scale: nothing for the player's own species, if it was made with parts that good. */
     public static int price(MinecraftServer server, UUID town, Squad s, Troop to) {
         Genome body = look(server, s).orElse(null);

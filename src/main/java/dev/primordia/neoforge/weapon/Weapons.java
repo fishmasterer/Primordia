@@ -29,6 +29,7 @@ import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.voyage.Minerals;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.util.Ticks;
@@ -257,18 +258,29 @@ public final class Weapons {
         String bar = bar(book(p.server, p.getUUID()).canMake(d, openTier(p)));
         if (bar.equals("tier_closed")) return CarvingRules.closed(d.topTier());
         if (!bar.isEmpty()) return bar;
-        Map<Material, Integer> cost = CarvingRules.cost(d);
-        if (!p.hasInfiniteMaterials()) {
-            for (var c : cost.entrySet()) if (p.getInventory().countItem(item(c.getKey())) < c.getValue()) return "materials";
-            if (p.getInventory().countItem(Items.CHARCOAL) < CarvingRules.CHARCOAL) return "materials";
-            cost.forEach((m, n) -> take(p, item(m), n));
-            take(p, Items.CHARCOAL, CarvingRules.CHARCOAL);
-        }
+        String unpaid = pay(p, d);
+        if (!unpaid.isEmpty()) return unpaid;
         UUID id = UUID.randomUUID();
         learn(p.server, p.getUUID(), p, book(p.server, p.getUUID()).make(id, d, p.getGameProfile().getName(), openTier(p), hand(p.server, p.getUUID()) + Talents.own(p, Boon.CRAFT), Talents.own(p, Boon.PIECES), java.util.random.RandomGenerator.of("L64X128MixRandom")),
                 b -> b.keep(d), "made", id);
         return "";
     }
+
+    /** Takes what a design costs, or says that something is missing and takes nothing. */
+    private static String pay(ServerPlayer p, Design d) {
+        Map<Material, Integer> cost = CarvingRules.cost(d);
+        if (!p.hasInfiniteMaterials()) {
+            for (var c : cost.entrySet()) if (has(p, c.getKey()) < c.getValue()) return "materials";
+            if (p.getInventory().countItem(Items.CHARCOAL) < CarvingRules.CHARCOAL) return "materials";
+            int gems = CarvingRules.minerals(cost.getOrDefault(Material.SCRAP, 0), p.getInventory().countItem(Items.NETHERITE_SCRAP));
+            cost.forEach((m, n) -> take(p, item(m), Math.min(n, p.getInventory().countItem(item(m)))));
+            Minerals.take(p, gems);
+            take(p, Items.CHARCOAL, CarvingRules.CHARCOAL);
+        }
+        return "";
+    }
+
+    public static String forTestsPay(ServerPlayer p, Design d) { return pay(p, d); }
 
     private static String salvage(ServerPlayer p, UUID weapon) {
         String closed = closed(p);
@@ -315,6 +327,11 @@ public final class Weapons {
         change(p.server, p.getUUID(), b -> b.takeOff(wearer), "off", weapon);
         shown(p.server, wearer);
         return "";
+    }
+
+    /** How much of a material somebody has for a weapon: planet minerals stand in for Netherite scrap ({@link CarvingRules#MINERALS_FOR_SCRAP}). */
+    public static int has(net.minecraft.world.entity.player.Player p, Material m) {
+        return p.getInventory().countItem(item(m)) + (m == Material.SCRAP ? Minerals.count(p) / CarvingRules.MINERALS_FOR_SCRAP : 0);
     }
 
     public static Item item(Material m) {

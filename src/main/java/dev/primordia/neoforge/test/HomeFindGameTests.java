@@ -285,9 +285,39 @@ public final class HomeFindGameTests {
             if (!c.isAir()) helper.assertTrue(!at.level().getBlockState(dev.primordia.neoforge.work.Building.posOf(o, c)).isAir(), "It stands whole: " + c.id());
         data.putBuilding(id, data.buildings(id).get(0).finished());
         helper.assertTrue(java.util.Arrays.stream(dev.primordia.core.civ.TownEffects.civic(data.buildings(id))).sum() == 1, "It counts as a decoration");
-        data.removeBuilding(id, o.id());
         HomeFindWork.forTestsReset(server);
-        helper.succeed();
+        TownLookGameTests.done(helper, at); // retires the order too, or a second run in the same world finds it in the way
+    }
+
+    /** A World Garden takes one of each mineral from whoever orders it, gives them back if it is called off, and pleases like five decorations. */
+    @GameTest(template = "floor", batch = "world_garden", timeoutTicks = 200)
+    public static void eightMineralsRaiseAWorldGarden(GameTestHelper helper) {
+        var garden = dev.primordia.core.civ.TownBuilding.WORLD_GARDEN;
+        var at = TownLookGameTests.place(helper, 12800);
+        var server = at.server();
+        ServerPlayer p = at.leader();
+        p.getAbilities().instabuild = false; // creative pays nothing
+        var data = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        var id = at.town().id();
+        BlockPos plot = at.hall().offset(14, 0, 7), other = at.hall().offset(14, 0, -7);
+        var kinds = dev.primordia.core.galaxy.PlanetMinerals.Mineral.values();
+        for (int i = 1; i < kinds.length; i++) p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Minerals.set(kinds[i]).piece().get(), 1));
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), garden, plot).isEmpty(), "Seven kinds are not enough");
+        helper.assertTrue(dev.primordia.neoforge.voyage.Minerals.count(p) == 7, "and none is taken");
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.voyage.Minerals.set(kinds[0]).piece().get(), 2));
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), garden, plot);
+        helper.assertTrue(order.isPresent() && dev.primordia.neoforge.voyage.Minerals.count(p) == 1, "One of each raises it: " + order + ", " + dev.primordia.neoforge.voyage.Minerals.count(p));
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), garden, other).isEmpty(), "One a town");
+        dev.primordia.neoforge.civ.TownBuildings.cancel(p, at.level(), plot, net.minecraft.world.item.ItemStack.EMPTY);
+        helper.assertTrue(dev.primordia.neoforge.voyage.Minerals.count(p) == 9 && data.buildings(id).isEmpty(), "Called off, all eight come back: " + dev.primordia.neoforge.voyage.Minerals.count(p));
+        var o = dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), garden, plot).orElseThrow();
+        var bp = dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(at.level(), bp, new BlockPos(o.x(), o.y(), o.z()), o.turns());
+        for (var c : dev.primordia.neoforge.work.Building.steps(bp, o.turns()))
+            if (!c.isAir()) helper.assertTrue(!at.level().getBlockState(dev.primordia.neoforge.work.Building.posOf(o, c)).isAir(), "It stands whole: " + c.id());
+        data.putBuilding(id, data.buildings(id).get(0).finished());
+        helper.assertTrue(java.util.Arrays.stream(dev.primordia.core.civ.TownEffects.civic(data.buildings(id))).sum() == 5, "It counts as five decorations");
+        TownLookGameTests.done(helper, at);
     }
 
     /** A waystation raised on an old camp the tribe settled starts as a rest stop. */

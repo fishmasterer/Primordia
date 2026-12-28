@@ -155,6 +155,28 @@ public final class WeaponGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "weapon_minerals")
+    public static void mineralsStandInForNetherite(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        var d = Design.FIRST.with(Piece.CLEAVER);
+        int scrap = CarvingRules.cost(d).get(dev.primordia.core.weapon.Material.SCRAP);
+        var pearl = dev.primordia.neoforge.voyage.Minerals.set(dev.primordia.core.galaxy.PlanetMinerals.Mineral.MOONPEARL).piece().get();
+        var rime = dev.primordia.neoforge.voyage.Minerals.set(dev.primordia.core.galaxy.PlanetMinerals.Mineral.RIMEGLASS).piece().get();
+        var bars = dev.primordia.core.weapon.Material.SCRAP;
+        p.getInventory().add(new ItemStack(Items.NETHERITE_SCRAP, 1));
+        p.getInventory().add(new ItemStack(pearl, 2 * scrap - 3));
+        helper.assertTrue(Weapons.has(p, bars) == scrap - 1, "An odd mineral is no scrap: " + Weapons.has(p, bars));
+        p.getInventory().add(new ItemStack(rime, 2));
+        helper.assertTrue(Weapons.has(p, bars) == scrap, "Two of any kinds are one");
+        p.getInventory().add(new ItemStack(Items.BONE, 20));
+        p.getInventory().add(new ItemStack(Items.CHARCOAL, 1));
+        String no = Weapons.forTestsPay(p, d);
+        helper.assertTrue(no.isEmpty(), "It is paid for: " + no);
+        helper.assertTrue(p.getInventory().countItem(Items.NETHERITE_SCRAP) == 0 && dev.primordia.neoforge.voyage.Minerals.count(p) == 1, "The scrap goes first, then two minerals for each that lacks");
+        helper.assertTrue(Weapons.forTestsPay(p, d).equals("materials"), "Not twice");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "weapon_wear")
     public static void aWeaponChangesOnlyTheBarePlainBlow(GameTestHelper helper) {
         ServerPlayer p = carver(helper);

@@ -62,6 +62,12 @@ public final class CarvingRules {
         return out;
     }
 
+    /** Pieces of any planet's mineral that stand in for one Netherite scrap somebody lacks. */
+    public static final int MINERALS_FOR_SCRAP = 2;
+
+    /** The minerals it takes where so much scrap is needed and somebody has less. */
+    public static int minerals(int scrap, int has) { return MINERALS_FOR_SCRAP * Math.max(0, scrap - has); }
+
     /** What a weapon comes apart into. */
     public static Map<Material, Integer> remains(Design d) {
         Map<Material, Integer> out = new EnumMap<>(Material.class);

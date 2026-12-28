@@ -1221,7 +1221,7 @@ public final class CivTests {
         for (int i = 1; i < order.size(); i++) rising &= order.get(i - 1).materials < order.get(i).materials;
         check("costs keep Spore's order: entertainment, factory, house, turret", rising && order.stream().allMatch(b -> b.money() == 0));
         var civic = java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).toList();
-        check("four civic objects, each cheaper than any building", civic.equals(java.util.List.of(TownBuilding.FOUNTAIN, TownBuilding.STATUE, TownBuilding.GARDEN, TownBuilding.BONE_ARCH))
+        check("five civic objects, each cheaper than any building", civic.equals(java.util.List.of(TownBuilding.FOUNTAIN, TownBuilding.STATUE, TownBuilding.GARDEN, TownBuilding.BONE_ARCH, TownBuilding.WORLD_GARDEN))
                 && java.util.Arrays.stream(TownBuilding.values()).allMatch(b -> b.civic() || b.materials > TownBuilding.FOUNTAIN.materials));
         boolean files = true;
         for (TownBuilding b : order) files &= CivTests.class.getResource("/data/primordia/blueprints/town_" + b.id + ".json") != null;
@@ -1232,6 +1232,14 @@ public final class CivTests {
         check("a Bone Arch costs nothing, is one a town and is never hand-built", TownBuilding.refusal(TownBuilding.BONE_ARCH, free, 2, java.util.List.of(), 0, 0).isEmpty()
                 && TownBuilding.refusal(TownBuilding.BONE_ARCH, free, 2, java.util.List.of(arch), 0, 0).equals(java.util.Optional.of(TownBuilding.Refusal.ONE_ONLY))
                 && !dev.primordia.core.civ.HandBuilt.may(TownBuilding.BONE_ARCH));
+        var garden8 = new TownBuilding.Placed(TownBuilding.WORLD_GARDEN, free.get(), java.util.UUID.randomUUID(), true);
+        check("a World Garden is one a town, never hand-built, and pleases as five", TownBuilding.WORLD_GARDEN.unique() && !dev.primordia.core.civ.HandBuilt.may(TownBuilding.WORLD_GARDEN)
+                && java.util.Arrays.stream(dev.primordia.core.civ.TownEffects.civic(java.util.List.of(garden8, arch))).sum() == 6);
+        var elite = dev.primordia.core.civ.war.Troop.all().stream().filter(x -> dev.primordia.core.civ.war.RaiseBill.fits(x)).findFirst().orElseThrow();
+        var guard = dev.primordia.core.civ.war.Troop.all().stream().filter(x -> x.tier() == 2).findFirst().orElseThrow();
+        var bill = dev.primordia.core.civ.war.RaiseBill.of(250, 2);
+        check("minerals pay for top troops only, and only where the fund falls short", bill.most(elite, 100) == 4 && bill.most(guard, 100) == 2 && bill.with(guard, 100, 3).isEmpty()
+                && bill.with(elite, 100, 3).get().equals(new dev.primordia.core.civ.war.RaiseBill(50, 1, 200, 1)) && bill.with(elite, 100, 5).isEmpty() && bill.with(guard, 0, 9).get().equals(bill));
         check("the Playhouse and the Works fill a free ward", dev.primordia.core.civ.TownForms.wardSized(TownBuilding.PLAYHOUSE)
                 && dev.primordia.core.civ.TownForms.wardSized(TownBuilding.WORKS) && civic.stream().noneMatch(dev.primordia.core.civ.TownForms::wardSized));
         var form = dev.primordia.core.civ.TownForms.parse("primordia:town_form/works_ward_martial_spruce/cyan");

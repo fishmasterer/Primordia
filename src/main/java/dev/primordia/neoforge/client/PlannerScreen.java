@@ -1280,7 +1280,7 @@ public class PlannerScreen extends Screen {
             case TEMPLE, SPIRE -> 0xB79CEB;
             case GRANARY -> 0xE6D36A;
             case WORKSHOP, SHAPER -> 0xC08C5C;
-            case GARDEN -> 0xA6CF7A;
+            case GARDEN, WORLD_GARDEN -> 0xA6CF7A;
             case STATUE, BONE_ARCH -> 0xC9C6B8;
             default -> 0x86C8DC;
         };

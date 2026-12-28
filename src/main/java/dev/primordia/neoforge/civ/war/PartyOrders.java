@@ -9,6 +9,7 @@ import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
+import dev.primordia.core.civ.war.RaiseBill;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
@@ -40,6 +41,7 @@ import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.Minerals;
 import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -192,7 +194,8 @@ public final class PartyOrders {
     private static Optional<PartyDraft> work(ServerPlayer p, Town t, PartyDraft draft, List<PartyDraft.Step> steps, BiFunction<PartyDraft, PartyDraft.Step, String> each, Function<PartyDraft, String> stop) {
         MinecraftServer server = p.server;
         long day = Garrisons.day(server, t.id());
-        int cost = 0, raised = 0;
+        RaiseBill bill = RaiseBill.of(dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND) ? Money.fund(server, t.id()) : 0, Minerals.count(p));
+        int raised = 0;
         for (PartyDraft.Step s : steps) {
             if (s.what() == PartyDraft.What.RAISE) {
                 Squad from = draft.stack(s.mine(), s.species(), s.kind()).orElse(null);
@@ -201,7 +204,9 @@ public final class PartyOrders {
                 if (from == null || to == null || n == 0) continue;
                 List<String> stops = Garrisons.stops(p, t.id(), from, to);
                 if (!stops.isEmpty()) return none(p, "needs_" + stops.getFirst());
-                cost += n * Garrisons.price(server, t.id(), from, to);
+                Optional<RaiseBill> more = bill.with(to, Garrisons.price(server, t.id(), from, to), n);
+                if (more.isEmpty()) return dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND) ? none(p, "poor") : Optional.empty();
+                bill = more.get();
                 raised += n;
             }
             String wrong = each.apply(draft, s);
@@ -210,8 +215,8 @@ public final class PartyOrders {
         }
         String no = stop.apply(draft);
         if (!no.isEmpty()) return none(p, no);
-        if (cost > 0 && !dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND)) return Optional.empty();
-        if (cost > 0 && !Money.charge(server, t.id(), cost, MoneyRules.WAGES)) return none(p, "poor");
+        if (bill.cost() > 0 && !Money.charge(server, t.id(), bill.cost(), MoneyRules.WAGES)) return none(p, "poor");
+        Minerals.take(p, bill.gear());
         if (raised > 0) {
             Notify.bar(p, Notify.Tone.NEWS, "civ.party.raised", raised);
             Learning.teach(p, Skill.LEADING, raised * (double) SkillRules.UPGRADED, false);
