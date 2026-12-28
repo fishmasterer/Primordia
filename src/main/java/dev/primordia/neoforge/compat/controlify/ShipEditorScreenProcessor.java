@@ -11,10 +11,10 @@ import dev.primordia.neoforge.client.ShipEditorScreen;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The Shipyard on a controller, with no pointer. The panels are plain widgets, so the left stick goes from button to button
+ * The Shipyard on a controller, with no pointer. All its words are plain widgets, so the left stick goes from one to the next
  * and A presses. On top of that:
  * <ul>
- *   <li>Bumpers open the list, then go to the group before or after, with its list in focus: the left stick goes from row to row and A takes one up.</li>
+ *   <li>Bumpers go from shelf to shelf, with its cards in focus: the left stick goes from card to card, down turns a card to the next mark of its line, and A takes one up.</li>
  *   <li>With a module in the hand the left stick moves it from place to place on the ship, A puts it down and B lets go.
  *       X turns it and Y flips it.</li>
  *   <li>The right stick turns the ship, the triggers zoom, and the d-pad goes up and down the decks.</li>
@@ -60,7 +60,7 @@ final class ShipEditorScreenProcessor extends ScreenProcessor<ShipEditorScreen> 
         PadTyping.afterClick(this, controller);
     }
 
-    /** With a module in the hand the stick moves it, and on the list it goes from row to row. */
+    /** With a module in the hand the stick moves it, and on the shelf down turns a card to its next mark. */
     @Override
     protected boolean handleComponentNavOverride(ControllerEntity controller) {
         int dx = 0, dy = 0;
@@ -76,7 +76,7 @@ final class ShipEditorScreenProcessor extends ScreenProcessor<ShipEditorScreen> 
             }
             return true;
         }
-        if (dy != 0 && screen.padRow(dy) || dx != 0 && screen.padMark(dx)) {
+        if (dy != 0 && screen.padRow(dy)) {
             steps.onNavigate();
             playFocusChangeSound();
             return true;

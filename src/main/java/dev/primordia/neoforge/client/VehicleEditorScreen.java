@@ -17,32 +17,20 @@ import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.vehicle.VehicleTuning;
-import dev.primordia.core.voyage.ShipDesign;
 import dev.primordia.core.voyage.ship.ShipCost;
-import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.Snap;
 import dev.primordia.neoforge.civ.vehicle.WorkshopPayloads;
 import dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Action;
-import dev.primordia.neoforge.client.ShipModuleList.Entry;
 import dev.primordia.neoforge.client.ui.CardRow;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
-import dev.primordia.neoforge.client.ui.Pictures;
-import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.util.Notify;
-import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -62,7 +50,7 @@ import java.util.UUID;
  * the mirror, undo, groups and paint are the Shipyard's ({@link ShipEditorScreen}); all that is drawn is its own. What it builds goes to
  * the server, which checks it all again.
  */
-public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Over {
+public class VehicleEditorScreen extends ShipEditorScreen {
     /** What the shelf shows, by what the player is after. */
     private record Tab(String key, List<Group> groups) implements Shelf {
         static final List<Tab> ALL = List.of(new Tab("frame", List.of(Group.BODY, Group.SEATS, Group.ARMOUR)), new Tab("move", List.of(Group.WHEELS, Group.BOAT, Group.AIR, Group.ENGINES)),
@@ -72,61 +60,18 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         public String title() {
             return I18n.get("primordia.ui.vehicle.tab." + key);
         }
-
-        @Override
-        public Entry picture() {
-            return null;
-        }
     }
 
-    private static final int CARD_W = 42, CARD_H = 33, SAY_MS = 6000, SURE_MS = 4000, HEARD = 40;
-    /** Whether all the numbers are shown. */
-    private static boolean numbers;
-
+    private static final int CARD_W = 42, CARD_H = 33, HEARD = 40;
     private WorkshopPayloads.Open open;
     /** The lost vehicle that this would be again, or null. */
     @Nullable private final WorkshopPayloads.Lost lost;
     /** The town's vehicle that is being changed and how it is now, or null for a new one. */
     @Nullable private WorkshopPayloads.Mine mine;
     private VehicleDesign was;
-    /** What it was opened with, or last kept as: anything else would be lost by leaving. */
-    private ShipLayout kept;
 
-    private final List<Entry> shelf = new ArrayList<>();
-    private Object shelfOf;
-    private final Pictures cards = new Pictures(256);
-    private final CardRow row = new CardRow(CARD_W, CARD_H, 4, cards, i -> carried != null && lifted == null && shelf.get(i).equals(carried), new CardRow.Host() {
-        @Override
-        public void press(int i, double mouseX, double mouseY) {
-            Entry e = shelf.get(i);
-            if (unlock(e).isEmpty()) pick(e, mouseX, mouseY);
-            else say(unlock(e));
-        }
-
-        @Override
-        public void step(int i) {
-            byKeys = true;
-        }
-    });
-    private boolean searching, naming, byKeys;
     /** A saved design has its name: whether to put this in its place is asked. */
     @Nullable private WorkshopPayloads.Card taken;
-    /** When Leave was pressed once with something to lose. */
-    private long leaving;
-    @Nullable private FinePress main, pin;
-    /** The words down the right, and how far across the numbers at the left reach: the pin keeps off both. */
-    private final List<FinePress> side = new ArrayList<>();
-    private double numbersTo;
-    /** Where the pin is, in the screen's own units: x, y, then the far corner; or null. */
-    @Nullable private double[] pinBox;
-    private double w, h;
-
-    /** The fix that the pin offers, and the parts it would put on. */
-    private ShipLayout pinnedFor;
-    @Nullable private Line pinned;
-    @Nullable private ShipFixes.Fix mend;
-    private List<Placed> mends = List.of();
-
     private ShipLayout statsOf, costOf;
     private FrameStats stats;
     private Map<String, Integer> cost = Map.of();
@@ -205,11 +150,6 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
 
     // ---- what is being built ----------------------------------------------------------------------------------
 
-    @Override
-    Theme kit() {
-        return Theme.WORKSHOP;
-    }
-
     /** The Shipyard's words, but for those a vehicle has of its own. */
     @Override
     String word(String key, Object... args) {
@@ -268,7 +208,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return issues().stream().noneMatch(Line::error);
     }
 
-    private boolean dirty() {
+    @Override
+    boolean dirty() {
         return !current().equals(kept);
     }
 
@@ -321,20 +262,19 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         kept = current();
     }
 
-    /** Leave goes back to the Yard. With something to lose it takes a second press. */
     @Override
-    public void onClose() {
-        if (dirty() && Util.getMillis() - leaving > SURE_MS) {
-            leaving = Util.getMillis();
-            say(Tidepool.tr(sound() ? "vehicle.editor.leave_sure" : "vehicle.editor.leave_sure.unsound"));
-            rebuildWidgets();
-        } else toYard("");
+    String sure() {
+        return Tidepool.tr(sound() ? "vehicle.editor.leave_sure" : "vehicle.editor.leave_sure.unsound");
+    }
+
+    @Override
+    void leave() {
+        toYard("");
     }
 
     @Override
     public void removed() {
         super.removed();
-        cards.close();
         PacketDistributor.sendToServer(new Action(open.pos(), Action.LEAVE, "", Optional.empty()));
     }
 
@@ -347,10 +287,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
             sent = code;
         }
         if (ticks % 10 == 0 && main != null) main.active = canRefit();
-        if (leaving > 0 && Util.getMillis() - leaving > SURE_MS) {
-            leaving = 0;
-            if (paintSlot < 0) rebuildWidgets();
-        }
+        calm();
     }
 
     // ---- the parts --------------------------------------------------------------------------------------------
@@ -369,8 +306,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return Tab.ALL.stream().filter(t -> t.key().equals(name)).findFirst().orElseThrow();
     }
 
-    @Override
-    Shelf shelfOf(String module) {
+    private static Tab tabOf(String module) {
         return Tab.ALL.stream().filter(t -> t.groups().contains(group(module))).findFirst().orElseThrow();
     }
 
@@ -403,7 +339,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     }
 
     /** Fills the shelf: the open list in its order, or whatever has the word that is looked for in its name. */
-    private void fill() {
+    @Override
+    void fill() {
         String want = searched.strip().toLowerCase(Locale.ROOT);
         Object of = List.of(want, group, VehicleParts.version(), open.air(), open.own());
         if (of.equals(shelfOf)) return;
@@ -411,11 +348,28 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         shelf.clear();
         for (String id : all()) {
             Entry e = Entry.of(id);
-            if (want.isEmpty() ? shelfOf(id) == group : e.title().toLowerCase(Locale.ROOT).contains(want)) shelf.add(e);
+            if (want.isEmpty() ? tabOf(id) == group : e.title().toLowerCase(Locale.ROOT).contains(want)) shelf.add(e);
         }
-        shelf.sort(Comparator.comparingInt((Entry e) -> Tab.ALL.indexOf(shelfOf(e.module()))).thenComparingInt(e -> ((Tab) shelfOf(e.module())).groups().indexOf(group(e.module())))
+        shelf.sort(Comparator.comparingInt((Entry e) -> Tab.ALL.indexOf(tabOf(e.module()))).thenComparingInt(e -> tabOf(e.module()).groups().indexOf(group(e.module())))
                 .thenComparing(e -> PartSection.of(e.module(), spec(e))));
         row.show(shelf.stream().map(e -> new CardRow.Card(e.module(), e.title(), heading(group(e.module())), !unlock(e).isEmpty(), false, (g, cx, cy, size) -> paintThumb(g, e, cx, cy, size))).toList(), 0);
+    }
+
+    @Override
+    CardRow cardRow(CardRow.Host host) {
+        return new CardRow(CARD_W, CARD_H, 4, cards, this::lit, host);
+    }
+
+    @Override
+    void press(Entry e, double mx, double my) {
+        if (unlock(e).isEmpty()) pick(e, mx, my);
+        else say(unlock(e));
+    }
+
+    @Nullable
+    @Override
+    ShipLayout swapped(String id) {
+        return null;
     }
 
     /** What flies waits for the town to hold enough cities. */
@@ -464,16 +418,6 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return out;
     }
 
-    /** The part that is told about: under the mouse, in the hand, picked on the vehicle, or where the keys are on the shelf. */
-    @Nullable
-    private Entry told(int mouseX, int mouseY) {
-        int over = carried == null ? row.over(mouseX, mouseY) : -1;
-        if (over >= 0) return shelf.get(over);
-        if (carried != null) return carried;
-        if (selected != null) return Entry.of(selected.id());
-        return byKeys && row.isFocused() && row.focus() < shelf.size() ? shelf.get(row.focus()) : null;
-    }
-
     /** The numbers as they would be with what is in the hand, or with a part of the shelf at its best place; or null. */
     @Nullable
     private FrameStats then(@Nullable Entry e) {
@@ -487,130 +431,55 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return then;
     }
 
-    // ---- the pin ----------------------------------------------------------------------------------------------
+    // ---- layout -----------------------------------------------------------------------------------------------
 
-    /** The first thing that is wrong and what mends it, worked out again only when the vehicle changes. */
-    private void look() {
-        if (pinnedFor == design) return;
-        pinnedFor = design;
-        pinned = issues().stream().findFirst().orElse(null);
-        mend = pinned == null ? null : pinned.fix().get().orElse(null);
-        mends = mend == null || mend.how() != ShipFixes.How.ADD ? List.of() : Snap.best(design, mend.module()).map(p -> Snap.placed(design, p, mirror)).orElse(List.of());
+    @Override
+    double rowTop() {
+        return h - 44;
     }
 
-    private boolean pins() {
-        look();
-        return pinned != null && carried == null && step == null && !boxing && paintSlot < 0;
+    @Override
+    String does() {
+        return Tidepool.tr("vehicle.editor.do." + (mine != null ? "change" : lost != null ? "again" : "build"));
     }
 
-    /** Does what the pin offers. Returns whether there was anything. */
-    private boolean mend() {
-        if (!pins() || mend == null) return false;
-        switch (mend.how()) {
-            case GO -> show(mend.where());
-            case FIX -> {
-                Tidepool.click();
-                change(mend.ship());
-            }
-            case ADD -> {
-                if (mends.isEmpty()) carry(Entry.of(mend.module()));
-                else {
-                    Tidepool.click();
-                    change(with(design, mends));
-                }
-            }
-        }
+    @Override
+    String doesTip() {
+        return "";
+    }
+
+    @Override
+    String searchWord() {
+        return narrow() ? super.searchWord() : Tidepool.tr("vehicle.editor.search_all", all().size());
+    }
+
+    @Override
+    double sideTop() {
+        return 27 + 22 * Math.max(1, (cost().pay().size() + 3) / 4);
+    }
+
+    /** The first line of the check is always pinned, whether it is wrong or only could be better. */
+    @Override
+    boolean advises() {
         return true;
     }
 
-    /** Where the pin stands, on the screen. */
-    private float[] pinAt() {
-        if (!mends.isEmpty()) return middle(mends.get(0));
-        if (pinned.where() != null && design.modules().contains(pinned.where())) return middle(pinned.where());
-        float[] m = middle(design);
-        return onScreen(m[0], m[1], m[2]);
-    }
-
-    // ---- layout -----------------------------------------------------------------------------------------------
-
-    /** Of a half of a split screen, where there is less room across. */
-    private boolean narrow() {
-        return w < 400;
-    }
-
-    private int px(double fine) {
-        return (int) Math.round(fine / Fine.from(1));
+    @Override
+    String offer() {
+        return mend == null ? "" : plain(mend.says());
     }
 
     @Override
-    protected void init() {
-        w = Fine.from(width);
-        h = Fine.from(height);
-        main = pin = null;
-        super.init();
+    String because() {
+        return "";
     }
 
     @Override
-    void build() {
-        rowY = barY = px(h - 78);
-        prevX0 = 0;
-        prevX1 = width;
-        double x = YardDraw.EDGE, right = w - YardDraw.EDGE;
-        if (naming) {
-            EditBox box = new EditBox(font, px(x), px(6), px(120), 14, Component.literal(Tidepool.tr("voyage.editor.name")));
-            box.setMaxLength(ShipDesign.MAX_NAME);
-            box.setValue(nameValue);
-            box.setResponder(v -> nameValue = v);
-            addRenderableWidget(box);
-            setFocused(box);
-        } else addRenderableWidget(new Name(px(x), px(6), px(Math.min(w - 130, Tidepool.font().width(Tidepool.title(nameValue)) + 4)), px(15)));
-
-        main = addRenderableWidget(FinePress.plaque(Tidepool.tr("vehicle.editor.do." + (mine != null ? "change" : lost != null ? "again" : "build")), this::refit));
-        main.at(right - main.wide(), 9.5);
-        main.active = canRefit();
-        double y = 27 + 22 * Math.max(1, (cost().pay().size() + 3) / 4);
-        side.clear();
-        for (FinePress b : words()) {
-            side.add(addRenderableWidget(b.at(right - b.wide(), y)));
-            y += YardDraw.WORD;
-        }
-
-        for (Tab t : Tab.ALL) {
-            FinePress b = addRenderableWidget(FinePress.word(t.title(), () -> open(t)).on(() -> group == t && searched.isBlank()));
-            x += b.at(x, h - 75).wide() + (narrow() ? 8 : 12);
-        }
-        tabsEnd = x;
-        if (searching) {
-            EditBox box = new EditBox(font, px(right - 100), px(h - 79), px(100), 14, Component.literal(Tidepool.tr("voyage.editor.search")));
-            box.setHint(Component.literal(Tidepool.tr("voyage.editor.search")));
-            box.setMaxLength(24);
-            box.setValue(searched);
-            box.setResponder(v -> {
-                searched = v;
-                fill();
-            });
-            addRenderableWidget(box);
-            setFocused(box);
-            searchAt = right - 104;
-        } else {
-            FinePress b = FinePress.word(narrow() ? Tidepool.tr("voyage.editor.search") : Tidepool.tr("vehicle.editor.search_all", all().size()), this::search);
-            addRenderableWidget(b.at(searchAt = right - b.wide(), h - 75));
-        }
-        keys();
-        look();
-        if (pinned != null) {
-            pin = addRenderableWidget(FinePress.key("", mend == null ? "" : mend.says().replaceFirst("\\.$", ""), this::mend));
-            pin.visible = false; // until it is known where
-        }
-        addRenderableWidget(row.at(YardDraw.EDGE, h - 44, w));
-        fill();
-        if (getFocused() == null) setFocused(row);
-    }
-
-    private double tabsEnd, searchAt;
+    void wants() {}
 
     /** The words under the bone button. */
-    private List<FinePress> words() {
+    @Override
+    List<FinePress> words() {
         List<FinePress> out = new ArrayList<>();
         if (taken != null) {
             out.add(FinePress.word(Tidepool.tr("vehicle.editor.replace"), () -> answer(Action.REPLACE)));
@@ -634,7 +503,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     }
 
     /** What the keys do with a part that is picked or in the hand, in a line over the shelf. */
-    private void keys() {
+    @Override
+    void keys() {
         boolean many = chosen.size() > 1, one = selected != null;
         if (carried == null && !one && !many) return;
         List<FinePress> line = new ArrayList<>();
@@ -649,70 +519,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         for (FinePress b : line) x += addRenderableWidget(b).at(x, h - (narrow() ? 106 : 92)).wide() + 8;
     }
 
-    /** What has the keys stays as it is laid out. */
-    @Override
-    protected void setInitialFocus() {}
-
-    /** The vehicle's name. A press on it changes it. */
-    private final class Name extends AbstractWidget {
-        Name(int x, int y, int wide, int high) {
-            super(x, y, wide, high, Component.literal(nameValue));
-        }
-
-        @Override
-        public void onClick(double mouseX, double mouseY) {
-            naming = true;
-            rebuildWidgets();
-        }
-
-        @Override
-        public boolean keyPressed(int key, int scan, int mods) {
-            if (!net.minecraft.client.gui.navigation.CommonInputs.selected(key)) return false;
-            onClick(0, 0);
-            return true;
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            try (Fine f = Fine.open(g)) {
-                String s = nameValue.isBlank() ? Tidepool.tr("voyage.editor.name") : nameValue;
-                f.say(Tidepool.title(Tidepool.fit(font, s, (int) ((w - 130) * 0.8))), YardDraw.EDGE, 8, isHoveredOrFocused() ? YardDraw.GOLD : YardDraw.WHITE, 0);
-            }
-            if (isHovered()) pendingTip = word("voyage.editor.name.tip");
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput out) {
-            defaultButtonNarrationText(out);
-        }
-    }
-
-    @Override
-    void open(Shelf t) {
-        group = t;
-        searched = "";
-        searching = false;
-        rebuildWidgets();
-        setFocused(row);
-    }
-
-    private void search() {
-        searching = true;
-        rebuildWidgets();
-    }
-
-    @Override
-    boolean overList(double mx, double my) {
-        return my >= barY;
-    }
-
     // ---- drawing ----------------------------------------------------------------------------------------------
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (YardView.on()) return;
-        super.renderBackground(g, mouseX, mouseY, partialTick);
-    }
 
     @Override
     void backdrop(GuiGraphics g) {
@@ -720,93 +527,29 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     }
 
     @Override
-    void glass(GuiGraphics g, int x, int y, int w, int h) {
-        T.panel(g, x, y, w, h);
+    double shadeTop(@Nullable Entry e) {
+        return h - 78;
     }
 
     @Override
-    int spaceDots() {
-        return 0x70F3E2C2;
+    double noteFoot(@Nullable Entry e) {
+        return h - (narrow() ? 120 : 106);
     }
 
     @Override
-    float cellSize() {
-        return YardView.on() ? YardView.cell(height) : super.cellSize();
-    }
-
-    /** What the pin would put on is seen too, fainter than what is in the hand. */
-    @Override
-    void layers(List<ShipPreview.Layer> layers, List<ShipPreview.Plate> plates) {
-        super.layers(layers, plates);
-        if (pins() && !mends.isEmpty()) layers.add(new ShipPreview.Layer(only(with(design, mends), mends::contains, false), 0.35f + 0.1f * (float) Math.sin(Util.getMillis() / 250.0)));
-    }
-
-    /** On the pad in the world; or, where that isn't near, by itself as the Shipyard has it. */
-    @Override
-    void renderPreview(GuiGraphics g, float partialTick) {
-        if (!YardView.on()) {
-            super.renderPreview(g, partialTick);
-            return;
-        }
-        pitch = Math.max(4, pitch); // there is ground under it
-        if (swing != null) swing[1] = Math.max(4, swing[1]);
-        easeView();
-        pvX0 = 0;
-        pvX1 = width;
-        pvTop = 0;
-        pvBottom = paintSlot >= 0 ? height : barY;
-        List<ShipPreview.Layer> layers = new ArrayList<>();
-        List<ShipPreview.Plate> plates = new ArrayList<>();
-        layers(layers, plates);
-        YardView.from(yaw, pitch, zoom);
-        YardView.show(design, layers, plates, carried != null || step != null || boxing, lookAt);
-        view = YardView.view(width, height);
+    double pinFoot() {
+        return h - 124;
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (paintSlot >= 0) {
-            super.render(g, mouseX, mouseY, partialTick);
-            return;
-        }
-        pendingTip = null;
-        cards.frame(g, List.of(slotColour(design, 1), slotColour(design, 0)));
-        renderBackground(g, mouseX, mouseY, partialTick);
-        if (carried != null && !devHeld) snap = padAt != null ? padAt : snapAt(mouseX, mouseY);
-        if (step != null && !devHeld) step = stepAt(mouseX, mouseY);
-        renderPreview(g, partialTick);
-        g.flush();
-        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX); // all else is over the vehicle
-        if (view != null) renderFrames(g, mouseX, mouseY);
-        Entry e = told(mouseX, mouseY);
-        try (Fine f = Fine.open(g)) {
-            YardDraw.shades(f, h - 78);
-            left(f, e);
-            String over = YardDraw.cost(f, open, cost().pay(), w - YardDraw.EDGE, 27, 4, true, Fine.from(mouseX), Fine.from(mouseY));
-            if (over != null) pendingTip = over;
-            tell(f, e);
-            said(f);
-            pin(f);
-        }
-        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (carried != null && snap == null && !devHeld && padAt == null) thumb(g, carried, mouseX, mouseY, 26);
-        if (carried == null && step == null && !boxing && !overWidget(mouseX, mouseY) && view != null && pendingTip == null) {
-            Placed hot = moduleAt(mouseX, mouseY);
-            if (hot != null) pendingTip = Entry.of(hot.id()).title();
-        }
-        if (pendingTip != null && carried == null && !rightDown) tip(g, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
-    }
-
-    /** By the mouse, or under the pin where it would cover that. */
-    private void tip(GuiGraphics g, List<FormattedCharSequence> lines, int mouseX, int mouseY) {
-        int wide = lines.stream().mapToInt(font::width).max().orElse(0), y = mouseY;
-        if (pinBox != null && mouseX + 8 < pinBox[2] && mouseX + 16 + wide > pinBox[0] && mouseY - 16 < pinBox[3] && mouseY + 10 * lines.size() > pinBox[1])
-            y = (int) pinBox[3] + 17;
-        g.renderTooltip(font, lines, mouseX, y);
+    void pay(Fine f, @Nullable Entry e, double mx, double my) {
+        String over = YardDraw.cost(f, open, cost().pay(), w - YardDraw.EDGE, 27, 4, true, mx, my);
+        if (over != null) pendingTip = over;
     }
 
     /** What it is for and its three bars; and all its numbers while they are asked for. */
-    private void left(Fine f, @Nullable Entry e) {
+    @Override
+    void left(Fine f, @Nullable Entry e, double mx, double my) {
         FrameStats s = stats();
         double x = YardDraw.EDGE, y = 24, room = Math.min(w * 0.4, 190);
         f.say(YardDraw.text(Tidepool.tr("vehicle.yard.for." + s.purpose().name().toLowerCase(Locale.ROOT))), x, y, s.purpose() == FrameStats.Purpose.NONE ? YardDraw.SOFT : YardDraw.GOOD, 0);
@@ -827,7 +570,8 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     }
 
     /** The name of a part and what it does, after the lists' names, or where there is little room on a line of its own. */
-    private void tell(Fine f, @Nullable Entry e) {
+    @Override
+    void tell(Fine f, @Nullable Entry e) {
         double x = narrow() ? YardDraw.EDGE : tabsEnd + 6, y = narrow() ? h - 90 : h - 75, room = (narrow() ? w - YardDraw.EDGE : searchAt - 8) - x;
         if (room < 40) return;
         if (e == null) {
@@ -842,33 +586,6 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         if (e.variant() != null) says = new ArrayList<>(says.subList(0, Math.min(2, says.size())));
         String all = !no.isEmpty() ? no : e.variant() == null ? word("voyage.editor.unknown") : (says.isEmpty() ? "" : String.join(", ", says) + ". ") + e.variant().description();
         f.say(YardDraw.text(Tidepool.fit(font, all, (int) (room - at))), x + at, y, no.isEmpty() ? YardDraw.SOFT : YardDraw.BAD, 0);
-    }
-
-    /** What just happened, or what to do with what is in the hand. */
-    private void said(Fine f) {
-        boolean said = !note.isEmpty() && Util.getMillis() - noteAt < SAY_MS;
-        String s = said ? note : step != null || chosen.size() > 1 ? word("voyage.editor.hint." + (step != null ? "step" : "group")) : "";
-        if (!s.isEmpty()) YardDraw.note(f, s, h - (narrow() ? 120 : 106));
-    }
-
-    /** What is wrong, at the place, with what mends it under that. */
-    private void pin(Fine f) {
-        pinBox = null;
-        if (pin == null) return;
-        pin.visible = pins() && view != null && mend != null;
-        if (!pins() || view == null) return;
-        float[] at = pinAt();
-        String text = pinned.text().replaceFirst("\\.$", "");
-        double y = Math.clamp(Fine.from(at[1]) - 14, 92, h - 124), left = Math.max(YardDraw.EDGE, numbersTo) + 10, right = w - YardDraw.EDGE;
-        for (FinePress b : side) if (b.top() < y + 38 && b.top() + YardDraw.WORD > y) right = Math.min(right, b.left() - 8);
-        double room = Math.min(right - left, 230), wide = Math.min(room, Math.max(font.width(text), pin.wide()));
-        double x = Math.clamp(Fine.from(at[0]) + 8, left, Math.max(left, right - wide));
-        f.sprite("pip_gold", x - 6, y + 1, 8, 10);
-        double under = YardDraw.lines(f, text, x, y, room, pinned.error() ? YardDraw.BAD : YardDraw.GOLD) + 3;
-        pin.setKey(selected == null ? "F" : "");
-        pin.at(x, under);
-        double unit = Fine.from(1);
-        pinBox = new double[]{(x - 6) / unit, y / unit, (x + wide) / unit, (under + 13) / unit};
     }
 
     // ---- the numbers ------------------------------------------------------------------------------------------
@@ -898,8 +615,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return new Number(Tidepool.tr("vehicle.editor.stat." + key), VehicleCheck.speed(was), VehicleCheck.speed(now), now - was, more * (int) Math.signum(now - was), 0, 0, bad, () -> "");
     }
 
-    @Override
-    List<String> fine() {
+    private List<String> fine() {
         FrameStats s = stats();
         List<String> out = new ArrayList<>();
         out.add(Tidepool.tr("vehicle.editor.parts", design.modules().size(), VehicleTuning.MOST_PARTS));
@@ -916,88 +632,37 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        byKeys = onVehicle = false;
-        if (naming && !overWidget(mx, my)) {
-            naming = false;
-            rebuildWidgets();
-        }
+        onVehicle = false;
         return super.mouseClicked(mx, my, button);
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (paintSlot >= 0) return super.keyPressed(key, scan, mods);
-        boolean done = key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER;
-        if (getFocused() instanceof EditBox box && box.isFocused()) {
-            if (!done) return super.keyPressed(key, scan, mods);
-            if (naming) naming = false;
-            else if (key == GLFW.GLFW_KEY_ESCAPE || searched.isBlank()) {
-                searching = false;
-                searched = "";
-            }
-            setFocused(null);
-            byKeys = true;
-            rebuildWidgets();
-            setFocused(row);
-            return true;
-        }
-        if (hasControlDown()) {
-            if (key != GLFW.GLFW_KEY_F) return super.keyPressed(key, scan, mods);
-            search();
-            return true;
-        }
-        if (carried != null) {
-            int dx = key == GLFW.GLFW_KEY_RIGHT ? 1 : key == GLFW.GLFW_KEY_LEFT ? -1 : 0, dy = key == GLFW.GLFW_KEY_DOWN ? 1 : key == GLFW.GLFW_KEY_UP ? -1 : 0;
-            if (dx != 0 || dy != 0) {
-                padMove(dx, dy);
-                return true;
-            }
-            if (done && key != GLFW.GLFW_KEY_ESCAPE) {
-                padPlace();
-                return true;
-            }
-        }
-        switch (key) {
-            case GLFW.GLFW_KEY_F -> {
-                if (carried != null || selected != null) flip();
-                else mend();
-                return true;
-            }
-            case GLFW.GLFW_KEY_G -> {
-                copyModule();
-                return true;
-            }
+        if (paintSlot < 0 && !typing() && !hasControlDown()) switch (key) {
             case GLFW.GLFW_KEY_TAB -> {
-                numbers = !numbers;
-                Tidepool.click();
+                allNumbers();
                 return true;
             }
             case GLFW.GLFW_KEY_C -> {
                 return true;
             }
-            case GLFW.GLFW_KEY_M -> {
-                toggleMirror();
-                pinnedFor = null;
-                say(Tidepool.tr(mirror ? "vehicle.editor.mirror_on" : "vehicle.editor.mirror_off"));
-                return true;
-            }
-            default -> {
-                return super.keyPressed(key, scan, mods);
-            }
+            default -> {}
         }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    void toggleMirror() {
+        super.toggleMirror();
+        say(Tidepool.tr(mirror ? "vehicle.editor.mirror_on" : "vehicle.editor.mirror_off"));
     }
 
     // ---- a controller -----------------------------------------------------------------------------------------
 
-    /** The bumpers go from list to list. */
     @Override
     public void padGroup(int by) {
-        if (paintSlot >= 0) return;
-        if (carried != null) letGo();
         onVehicle = false;
-        byKeys = true;
-        Tidepool.click();
-        open(Tab.ALL.get(Math.floorMod(Tab.ALL.indexOf(group) + by, Tab.ALL.size())));
+        super.padGroup(by);
     }
 
     /** Up or down on the pad goes from the shelf to the vehicle and back. */
@@ -1059,16 +724,6 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     @Override
     public void padUndo(boolean only) {
         if (paintSlot < 0 && (only || !mend())) undo();
-    }
-
-    @Override
-    public boolean padPick() {
-        if (paintSlot >= 0 || getFocused() != row || row.size() == 0) return false;
-        byKeys = true;
-        row.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
-        down = false;
-        if (carried != null) padMove(0, 0);
-        return true;
     }
 
     // ---- what a vehicle has none of -----------------------------------------------------------------------------

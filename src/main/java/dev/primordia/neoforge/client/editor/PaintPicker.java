@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client.editor;
 
 import dev.primordia.core.genome.PaintColours;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,6 +28,10 @@ public final class PaintPicker extends AbstractWidget {
     /** The current colour's swatch, beside the shade box. */
     public static final int NOW_X = 166, NOW_Y = 26, NOW_W = 58, NOW_H = 22;
 
+    /** What is under it in the thin style. */
+    public static final int BACK = 0xE0160E0B;
+
+    /** The skin of its card, or null for the thin style ({@link Fine}). */
     private final Theme theme;
     private final int[] palette;
     private final Supplier<List<Integer>> recent;
@@ -64,7 +69,12 @@ public final class PaintPicker extends AbstractWidget {
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int x = getX(), y = getY();
-        theme.card(g, x, y, W, H);
+        if (theme != null) theme.card(g, x, y, W, H);
+        else try (Fine f = Fine.open(g)) { // the thin style
+            double k = Fine.from(1);
+            f.box(x * k, y * k, W * k, H * k, BACK);
+            f.frame("", x * k, y * k, W * k, H * k);
+        }
         // Shade box: each column runs from full brightness down to black.
         for (int i = 0; i < SV_W; i++) {
             int top = 0xFF000000 | PaintColours.fromHsv(hue, i / (double) (SV_W - 1), 1);
@@ -83,7 +93,7 @@ public final class PaintPicker extends AbstractWidget {
 
         for (int i = 0; i < palette.length; i++) swatch(g, x + SW_X + i * (SW + SW_GAP), y + SW_Y, palette[i], mouseX, mouseY);
         var font = Tidepool.font();
-        g.drawString(font, Tidepool.tr("editor.paint.recent"), x + SW_X, y + RECENT_Y + 2, theme.cardMuted(), false);
+        g.drawString(font, Tidepool.tr("editor.paint.recent"), x + SW_X, y + RECENT_Y + 2, theme == null ? 0xFFC9B894 : theme.cardMuted(), false);
         List<Integer> rec = recent.get();
         for (int i = 0; i < rec.size(); i++) swatch(g, x + RECENT_X + i * (SW + SW_GAP), y + RECENT_Y, rec.get(i), mouseX, mouseY);
     }

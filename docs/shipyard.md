@@ -3,7 +3,7 @@
 A ship is a grid of modules: cockpit, reactor, drive, engines, holds and so on. The Shipyard is the screen the Launch
 Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzSxsTiEG; these are its steps 1 to 4.
 
-![A class C ship in the Shipyard](shipyard-class-c.png)
+![A module in the hand in the Shipyard, drawn outside the game](shipyard-build.png)
 
 | Part | Where |
 | --- | --- |
@@ -15,7 +15,7 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | Items to pay and items given back | `ShipCost` |
 | Drawing | `ShipMesh.of(layout)`, `ModuleSkin`, `client/ShipClient` |
 | Classes, the body, power | `ShipClass`, `ShipBody`, `PowerRules` |
-| The screen (the Vehicle Workshop's editor has its snapping, undo and paint from it, and its own looks: `docs/vehicles.md`) | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview`; on a controller `ShipEditorScreenProcessor` |
+| The screen (the Vehicle Workshop's editor is the same with other parts, numbers and words: `docs/vehicles.md`) | `client/ShipEditorScreen`, `YardView` (the pad in the world), `ShipPreview` (where the pad isn't near); on a controller `ShipEditorScreenProcessor` |
 | Why a number is what it is, what to do about a line of the check | `ShipReasons`, `ShipFixes` |
 | Asking for a ship on the server | `Voyage.build` |
 | The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DockScreen`, `DryDockArm` |
@@ -68,43 +68,45 @@ adds nothing, so having to have one changes none of them.
   only runs for a new ship or a refit. Its next refit has to add one. The plain collar needs nothing found, and every new
   Dart, Hauler and Ark has one.
 - What a ship already has is never locked, so nobody is stuck with a ship they can't change.
-- Each line offers what helps (`ShipFixes`): **Fix** shows the ship with the one clear change made, and a click on the ship
-  takes it; **Add** puts what is missing in the hand; **Go** turns the view to the module at fault. Only ever with modules
-  the pilot can build, and nothing changes until they click.
+- Each line offers what helps (`ShipFixes`), on the button under its pin: what is missing is put on at its best place, where it
+  shows see-through until then; the one clear change is made; or the view turns to the module at fault. Only ever with modules the
+  pilot can build, and nothing changes until they press it. Undo takes it back.
 
 The server also refuses a refit that leaves a rider without a seat, or cargo or specimens without a slot. It says so and
 drops nothing.
 
 ## The screen
 
-![A part in the hand: gold faces where it joins, and what it would change](shipyard-build.png)
+![Something wrong: a pin at the place, with what mends it, drawn outside the game](shipyard-check.png)
 
-Laid out as in Starfield: the ship has the screen to itself, dark round it with a grid under it. At the top left are its
-name and power, and under them a card of what is in the hand or picked. The numbers are a thin strip along the bottom
-with Build at its end, and the price stands over it once there is something to pay.
+The ship stands on its own pad in the world, with the view beside it (`YardView.berth`), and the words stand over shades at the
+edges in the thin style (`Fine`), as in the dock and the Yard. Where the pad isn't near, it stands by itself in the dark.
 
-- **Keys**: the line over the strip says what the keys do now, and each is a button too (`KeyHint`). Add (G) and Check (C)
-  open a panel on the right, one at a time, and the ship moves over for it. Taking a module closes the list. Paint is J,
-  Mirror M, the next view V. With something picked the line has Turn, Flip, Copy, Take off and Let go. Esc goes one step back.
-- **The belt** shows while Weapons or Tools is open, or with a tool in the hand.
-- **Views**: Top, Side and Front look straight on with no perspective; Free turns with a drag of the right or middle
-  button, or of the left one off the ship. Double-click a module to look at it.
-- **Decks**: Page Up and Page Down, or the arrows, show one layer of cells and fade the others.
-- **A module in the hand**: each face it could join lights up gold, its ghost sits where it would go, and the card on the
-  left shows each number before and after. R turns it, F flips it, G copies the one that is picked.
+- **Top left**: the name (a click changes it), class and size, and three bars: Speed, Hull and Power. Under them is each other number that isn't
+  what it was. With a card pointed at or a module in the hand they show what the ship would be with it, "15 > 21", with a gold bit on the
+  bar; else what has changed against the ship on the pad. N shows all the numbers.
+- **Top right**: Build, and pictures of what it takes, also as it would be with what is pointed at. In red is how many there are of what isn't enough, counting the
+  chests by the pad (`DryDock.near`, sent with the screen). Under that are Paint, Undo, Redo, Build on foot and Leave.
+- **The foot**: one row of cards with names under six words: Rooms, Flight, Cargo, Weapons, Frame and Ready-made (starters, Ship Plans, the
+  ship as it is, share codes). Search looks through all of them, and Mine hides what isn't open yet. Over the cards two lines tell what
+  the part gives, asks for and is, and a line of keys says what can be done now. Each key is a button too.
+- **The pin**: the first thing that stops the ship is pinned at the place, with why it matters and what mends it (F). C goes on to the next, and then
+  to what only could be better, which isn't shown until it is asked for.
+- **The belt** shows over the end of the shelf while Weapons is open, or with a tool in the hand.
+- **Views** (V): Top, Side and Front, or free, with a drag of the right or middle button. Double-click a module to look at it.
+- **Decks**: Page Up and Page Down show one layer of cells and fade the others.
+- **A module in the hand**: each face it could join glows a faint gold, brighter near the mouse, and its ghost sits where it would go.
+  R turns it, F flips it, G copies the one that is picked. One that a ship has only one of is offered in the old one's place.
+- **Leave** goes back to the dock. With changes that aren't built it asks for a second press.
 - **A group**: drag a box over the ship, or Shift-click, then drag them. `Snap.moved` says where a group may go: never onto
   a module or out of the build space, and never leaving more loose than before.
 - **Numbers**: point at one for where it comes from and what would better it (`ShipReasons`, tested against `ShipStats`).
-- **Lines of marks** (`Lines`): modules that are one design in several marks take one row, "‹ 2/6 ›", opening on the best
-  mark the ship takes and the player has found. The arrows, or Shift and the wheel, turn it; on a controller the left stick
-  does, sideways. In Walk mode's list a right-click does (Shift for back). A line with one mark is an ordinary row.
-- **Search** (Ctrl+F) looks through every group, and Mine hides what isn't open yet.
-- Where the line over the strip has no room beside an open panel, its last keys work but aren't shown.
-- **On a controller** there is no pointer to push about: bumpers open the list and change the group, the left stick walks the list and then
-  the places on the ship, A places, B lets go and closes a panel, X and Y turn and flip (or undo and redo with an empty hand), the right
+- **Lines of marks** (`Lines`): modules that are one design in several marks take one card, with "2/6" in its corner, opening on the best
+  mark the ship takes and the player has found. Q, or Shift and the wheel, turns it. In Walk mode's list a right-click does (Shift for
+  back). A line with one mark is an ordinary card.
+- **On a controller** there is no pointer to push about: bumpers change the shelf, the left stick walks the cards (down turns one to its next mark) and then
+  the places on the ship, A places, B lets go, X and Y turn and flip (or undo and redo with an empty hand), the right
   stick turns the ship, the triggers zoom, the d-pad changes deck and a click of the left stick takes a module off.
-
-![The side view](shipyard-side.png)
 
 ## Paint
 
@@ -171,14 +173,13 @@ settle that before anything is given back. Without it, claiming and stripping hu
 
 - **First ship** (`FirstShip`, pure; `ShipGuide` on the screen): nine steps, each done by doing it: pick Faster, take a
   module, join it, take the landing gear off, mend what the flight check says, point at a number, paint, have a deck, press
-  Build. What to press is lit. The ? beside the ship's name puts the guide away and takes it out again where it was left. Once it is
-  over, ? or the link on the Journal's Shipyard page starts it again.
-- **What do you want?** (`ShipGoals`, pure): Faster, Tougher, More cargo, Farther, More crew or Fight. The list then has what
+  Build. What to press is lit. H puts the guide away and takes it out again where it was left. Once it is
+  over, H or the link on the Journal's Shipyard page starts it again.
+- **What do you want?** (`ShipGoals`, pure): Faster, Tougher, More cargo, Farther, More crew or Fight. The cards then are what
   helps from every group, best first, with what each would do on this ship or what it needs first. It never changes the
   ship. A module a ship has only one of is offered in the old one's place.
-- **The flight check** has a second line under each issue on why it matters (`ShipFixes.why`), or in its tip where there is
-  no room.
-- **New**: when a rank, a licence or a find opens modules, opening the Shipyard says so once and the list marks them until
+- **The pin** has a second line on why it matters (`ShipFixes.why`).
+- **New**: when a rank, a licence or a find opens modules, opening the Shipyard says so once and their cards are marked until
   they are pointed at. What a player could build already when they first get here isn't new.
 - `ShipLessons` keeps the steps and the marks with the player's ships (`Learnt` in `primordia_voyage`).
 - Your own creature sits in the cockpit while you build.
