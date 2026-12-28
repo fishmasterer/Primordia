@@ -114,7 +114,7 @@ public final class Tracks {
         RandomSource luck = server.overworld().getRandom();
         Map<UUID, double[]> are = new HashMap<>();
         for (Roamer r : Roamers.all(server)) {
-            if (r.inside(now)) continue;
+            if (r.inside(now) || r.cart()) continue;
             double[] was = road.were.get(r.id());
             are.put(r.id(), new double[]{r.x(), r.z()});
             double go = was == null ? 0 : Math.hypot(r.x() - was[0], r.z() - was[1]);
