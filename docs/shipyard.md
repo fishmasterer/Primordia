@@ -370,12 +370,20 @@ mark to another ship and keep its aim; a gunner's only mark a ship when there is
 
 ### What the crew sees of a fight
 
-A shield takes hits without the ship flinching, so every hit by a ship's weapon goes through `voyage/Strikes`, which shows
-it where it lands (seen from 96 blocks, as the shots now are) and tells the whole crew (`VoyagePayloads.Foe`), as the mark
+A shield takes hits without the ship flinching, so every hit by a ship's weapon goes through `voyage/Strikes`, which
+tells the whole crew (`VoyagePayloads.Foe`), as the mark
 does once a second. `FoeClient` draws it: a cross and a sound for each hit, brackets round the ship or a dot on the side it is
 off, and a panel over the power panel with its distance (red past the weapon's range), shield, hull, the pips of the four
 systems that can be aimed at, and one line on what to do next (`core/voyage/fight/FoeState`). A Corsair or an empire's ship
 smokes under 40% hull.
+
+Hits show on the ship itself, never as the game's red tint (`core/voyage/ship/HullWear`, tested in `ShipFightTests`; drawn by
+`client/HurtLooks`, over the parts, which stay as they are). Each player's own game works it out from the hull and the shield it is
+told of: a flash, sparks and embers where the shot lands, on the side it came from; a scorch mark there, more of them the less hull
+is left, gone as it is mended; a ripple over the shield while it holds, and its plates flying apart as it breaks; thin smoke
+under 60% hull; lamps that fail and sparks under 40%. Those aboard feel a jolt, harder for a harder hit (`screenShake`). The one
+message sent is `VoyagePayloads.WardHit`, for the side a shield was hit from. Vehicles wear marks and lose splinters the
+same way. `java dev.primordia.core.HullWearPreview outDir [hull] [film]` draws it all without the game.
 
 A shot that only just goes by an enemy ship still hits it: 0.8 blocks and 0.04 more for each block of distance
 (`AimRules.miss`), because both ships move and a pilot sees the other a moment late. Never a ship with no quarrel with the

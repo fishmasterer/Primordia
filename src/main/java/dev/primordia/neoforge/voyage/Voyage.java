@@ -271,6 +271,8 @@ public final class Voyage {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.HazardHud.exposure(msg)));
         r.playToClient(VoyagePayloads.KilnScene.TYPE, VoyagePayloads.KilnScene.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.kilnScene(msg)));
+        r.playToClient(VoyagePayloads.WardHit.TYPE, VoyagePayloads.WardHit.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player().level().getEntity(msg.ship()) instanceof ShipEntity s) s.wear.warded(s.fromWay(new net.minecraft.world.phys.Vec3(msg.x(), msg.y(), msg.z()))); }));
         r.playToClient(VoyagePayloads.PlanetPages.TYPE, VoyagePayloads.PlanetPages.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.planetPages(msg)));
         r.playToClient(VoyagePayloads.ShipEditor.TYPE, VoyagePayloads.ShipEditor.STREAM_CODEC,

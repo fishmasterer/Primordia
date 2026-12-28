@@ -645,6 +645,16 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server → client: a ship's shield held a hit that came from this way, a unit in the world. A hit on the hull is told by the game itself. */
+    public record WardHit(int ship, float x, float y, float z) implements CustomPacketPayload {
+        public static final Type<WardHit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_ward_hit"));
+        public static final StreamCodec<ByteBuf, WardHit> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, WardHit::ship,
+                ByteBufCodecs.FLOAT, WardHit::x, ByteBufCodecs.FLOAT, WardHit::y, ByteBufCodecs.FLOAT, WardHit::z, WardHit::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: a tool on your ship's belt was used and is ready again after this many ticks. */
     public record ToolUsed(String part, int cooldown) implements CustomPacketPayload {
         public static final Type<ToolUsed> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_tool_used"));
