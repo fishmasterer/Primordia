@@ -41,6 +41,10 @@ public final class Arena {
     /** Each one's place in the row they start in. */
     final Map<UUID, Integer> places = new HashMap<>();
     final Map<UUID, Integer> outside = new HashMap<>();
+    /** How often each was downed. */
+    final Map<UUID, Integer> downed = new HashMap<>();
+    /** The potion effects each left at the door. They get them back on the way out. */
+    final Map<UUID, List<net.minecraft.world.effect.MobEffectInstance>> atTheDoor = new HashMap<>();
     final long asked = Util.getMillis();
     Phase phase = Phase.MAKING;
     @Nullable ArenaWorld.Spot spot;
@@ -155,6 +159,12 @@ public final class Arena {
     public void apexLoses(int ticks) {
         blindUntil = Math.max(blindUntil, time() + ticks);
         if (apex() != null) apex.setTarget(null);
+    }
+
+    /** How much trust it takes to befriend this apex: more, the harder its land. */
+    public int trustTaken() {
+        double more = challenge == null ? 1 : dev.primordia.core.crown.Crown.Land.valueOf(challenge.land().name()).step.trust;
+        return (int) Math.round(dev.primordia.core.social.SocialRules.RAPPORT_GOAL * more);
     }
 
     /** Whether the apex would see anybody now. */

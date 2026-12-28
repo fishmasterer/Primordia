@@ -325,7 +325,10 @@ public class GateScreen extends WordsScreen {
             }
             case "befriend" -> {
                 out.add(new Said(tr("befriend.how", where()), WHITE));
-                out.add(new Said(stop(now.stops().befriend()), BAD));
+                String all = String.join(", ", now.kin().stream().map(k -> k.allied() ? tr("befriend.ally", k.name()) : k.name()).toList());
+                boolean stranger = now.stops().befriend().equals("stranger");
+                if (!stranger) out.add(new Said(stop(now.stops().befriend()), BAD));
+                if (!all.isEmpty()) out.add(new Said(now.needs() == now.kin().size() ? tr("befriend.needs_all", all) : tr("befriend.needs", now.needs(), all), stranger ? BAD : SOFT));
             }
             case "pack" -> {
                 int each = now.strength().each(), of = now.guests().size();

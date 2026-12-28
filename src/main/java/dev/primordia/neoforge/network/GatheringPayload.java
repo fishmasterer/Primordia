@@ -49,6 +49,8 @@ public record GatheringPayload(Optional<Gathering> now, boolean open, BlockPos f
             ByteBufCodecs.VAR_INT, Gathering.Strength::health, ByteBufCodecs.VAR_INT, Gathering.Strength::each, Gathering.Strength::new);
     private static final StreamCodec<ByteBuf, Gathering.Stops> STOPS = StreamCodec.composite(TEXT, Gathering.Stops::fight, TEXT, Gathering.Stops::befriend,
             TEXT, Gathering.Stops::ready, Gathering.Stops::new);
+    private static final StreamCodec<ByteBuf, List<Gathering.Kin>> KIN = StreamCodec.composite(TEXT, Gathering.Kin::name, ByteBufCodecs.BOOL, Gathering.Kin::allied, Gathering.Kin::new)
+            .apply(ByteBufCodecs.list(MOST));
     private static final StreamCodec<ByteBuf, List<Gathering.Guest>> GUESTS = GUEST.apply(ByteBufCodecs.list(ArenaPlan.PLAYERS));
     private static final StreamCodec<ByteBuf, List<Gathering.Friend>> FRIENDS = FRIEND.apply(ByteBufCodecs.list(MOST));
 
@@ -63,13 +65,15 @@ public record GatheringPayload(Optional<Gathering> now, boolean open, BlockPos f
         FRIENDS.encode(b, g.friends());
         ByteBufCodecs.VAR_INT.encode(b, g.crowns());
         ByteBufCodecs.VAR_INT.encode(b, g.all());
+        KIN.encode(b, g.kin());
+        ByteBufCodecs.VAR_INT.encode(b, g.needs());
         STOPS.encode(b, g.stops());
     }, b -> {
         ArenaLand land = ArenaLand.values()[Math.floorMod(ByteBufCodecs.VAR_INT.decode(b), ArenaLand.values().length)];
         Gathering.Apex apex = APEX.decode(b);
         UUID you = UUIDUtil.STREAM_CODEC.decode(b);
         return new Gathering(land, apex, you, b.readBoolean(), STRENGTH.decode(b), GUESTS.decode(b), BEASTS.decode(b), FRIENDS.decode(b),
-                ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), STOPS.decode(b));
+                ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), KIN.decode(b), ByteBufCodecs.VAR_INT.decode(b), STOPS.decode(b));
     });
 
     public static final StreamCodec<ByteBuf, GatheringPayload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.optional(GATHERING), GatheringPayload::now,
