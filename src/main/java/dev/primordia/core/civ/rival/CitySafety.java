@@ -135,7 +135,7 @@ public final class CitySafety {
         double more = most <= resting ? 0 : Math.max(0, Math.min(1, (double) (guards - resting) / (most - resting)));
         double guarded = Math.max(0, GUARDS * enough - troubles.drag(CityTroubles.Kind.GUARDS, later)) + (enough < 1 ? 0 : STRONG * more);
         return new Parts(BARE + guarded, -Math.min(ROBBED_MOST, roads.robbed() + troubles.drag(CityTroubles.Kind.ROBBERS, later)), roads.beaten(),
-                -Math.min(TRIBES_MOST, raided + troubles.drag(CityTroubles.Kind.RAID, later)), besieged ? -SIEGE : 0, -troubles.drag(CityTroubles.Kind.HUNGER, later));
+                -Math.min(TRIBES_MOST, raided), besieged ? -SIEGE : 0, -troubles.drag(CityTroubles.Kind.HUNGER, later));
     }
 
     // ---- what it does -----------------------------------------------------------------------------------------------

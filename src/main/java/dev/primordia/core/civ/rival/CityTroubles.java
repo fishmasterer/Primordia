@@ -25,8 +25,8 @@ public final class CityTroubles {
         GUARDS(Voice.Role.CAPTAIN, 5, Skill.LEADING),
         /** Its people don't find enough food at its market. Food goes on the shelves. */
         HUNGER(Voice.Role.KEEPER, 5, Skill.TRADING),
-        /** One of its tribes was raided. With logs it builds up again sooner ({@link VillageRules#helped}). */
-        RAID(Voice.Role.SPEAKER, 4, Skill.PROVIDING);
+        /** One of its tribes was raided. With logs it builds up again sooner ({@link VillageRules#helped}). It takes no Security beside what the raid itself takes ({@link VillageRules#unsafe}). */
+        RAID(Voice.Role.SPEAKER, 0, Skill.PROVIDING);
 
         /** Who speaks of it. */
         public final Voice.Role who;

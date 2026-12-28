@@ -1904,9 +1904,9 @@ public final class CivTests {
         check("one takes a little Security at first", c.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == CityTroubles.FIRST && c.drag(CityTroubles.Kind.ROBBERS, 1) == 3 && c.drag(CityTroubles.Kind.GUARDS, 1) == 0);
         var later = c;
         for (int d = 6; d < 30; d++) later = CityTroubles.dawn(later, bad, d);
-        check("more each day, to an end", later.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == 8 && later.of(CityTroubles.Kind.RAID).orElseThrow().drag(0) == 4);
+        check("more each day, to an end", later.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == 8 && later.of(CityTroubles.Kind.RAID).orElseThrow().drag(0) == 0);
         var often = CitySafety.Roads.NONE.robbedOn(4).robbedOn(4).robbedOn(4);
-        check("a hideout and a raided tribe take no more than robberies and raids may alone", CitySafety.parts(25, 25, 50, 40, CitySafety.Roads.NONE, 6, false, later, 0).equals(new CitySafety.Parts(60, -8, 0, -10, 0, -5))
+        check("a hideout takes no more than robberies may alone, and a raid nothing beside what it takes itself", CitySafety.parts(25, 25, 50, 40, CitySafety.Roads.NONE, 6, false, later, 0).equals(new CitySafety.Parts(60, -8, 0, -6, 0, -5))
                 && CitySafety.parts(25, 25, 50, 40, often, 30, false, later, 0).equals(new CitySafety.Parts(60, -CitySafety.ROBBED_MOST, 0, -CitySafety.TRIBES_MOST, 0, -5)));
         var few = CityTroubles.dawn(CityTroubles.City.NONE, new CityTroubles.Facts(none, 5, 25, 1, "", 0, none), 5);
         check("nor does a thin garrison take more than having none", CitySafety.parts(25, 25, 50, 40, CitySafety.Roads.NONE, 0, false, few, 9).guards() == 55 && CitySafety.parts(0, 25, 50, 40, CitySafety.Roads.NONE, 0, false, few, 9).guards() == CitySafety.BARE);

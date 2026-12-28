@@ -224,7 +224,7 @@ public final class Troubles {
             Hideouts.spot(p, h);
             notes.add(Notify.text("civ.troubles.robbers", c.name(), about, Where.describe(p, h.dim(), (int) h.x(), p.getBlockY(), (int) h.z())));
         } else notes.add(Notify.text("civ.troubles." + x.kind().id(), c.name(), about, x.count(), RivalCityWorld.itemName(x.item())));
-        notes.add(Notify.text("civ.troubles.drag", c.name(), x.drag(0)));
+        if (x.drag(0) > 0) notes.add(Notify.text("civ.troubles.drag", c.name(), x.drag(0)));
         if (!x.kind().goods()) return;
         int have = carried(p, x, 0);
         boolean held = CityRequests.holds(server, c, t);
