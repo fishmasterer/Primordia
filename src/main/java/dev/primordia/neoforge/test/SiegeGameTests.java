@@ -2025,7 +2025,10 @@ public final class SiegeGameTests {
             helper.assertTrue(!Sieges.forTestsSentIn(f.city), "Nobody goes in yet");
             order(f, dev.primordia.core.field.FieldCommand.Say.GO, spot);
         });
-        for (int i = 1; i <= 19; i++) helper.runAfterDelay(5 + 20 * i, f::night);
+        for (int i = 1; i <= 19; i++) helper.runAfterDelay(5 + 20 * i, () -> {
+            f.night();
+            unhurt(f);
+        });
         helper.runAfterDelay(210, () -> {
             near(helper, f, spot, "They went where they were sent");
             order(f, dev.primordia.core.field.FieldCommand.Say.HORN, spot);
@@ -2056,6 +2059,11 @@ public final class SiegeGameTests {
         helper.assertTrue(there >= with.size() - 2 && with.size() >= 10, what + ": " + there + " of " + with.size() + ", " + with.stream().map(e -> e.blockPosition().subtract(spot).toShortString()).toList());
     }
 
+    /** These tests are of where the troops go, not of how a dozen fare against a garrison, which differs from run to run. */
+    private static void unhurt(Field f) {
+        Sieges.forTestsStormers(f.city).forEach(e -> e.setInvulnerable(true));
+    }
+
     /** By now a city in loaded chunks has been built, with its ground laid. */
     private static final int BUILT = 120;
 
@@ -2071,10 +2079,12 @@ public final class SiegeGameTests {
             VehicleEntity ram = f.vehicle(f.before(22).offset(5, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
             helper.assertTrue(Sieges.inParty(f.level, ram), "It belongs to the siege");
             f.night();
+            unhurt(f);
             rams[0] = ram;
         });
         for (int i = 1; i <= 34; i++) helper.runAfterDelay(BUILT + 20 * i, () -> {
             if (f.siege().fighting()) f.night();
+            unhurt(f);
         });
         helper.runAfterDelay(BUILT + 130, () -> helper.assertTrue(Sieges.forTestsStormers(f.city).contains(rams[0].getFirstPassenger()), "One of the troops drives it: " + rams[0].getFirstPassenger() + rams[0].blockPosition().subtract(f.before(0)) + Sieges.forTestsStormers(f.city).stream().map(e -> e.blockPosition().subtract(rams[0].blockPosition()).toShortString()).toList()));
         net.minecraft.world.entity.Entity[] first = new net.minecraft.world.entity.Entity[1];
@@ -2109,6 +2119,7 @@ public final class SiegeGameTests {
         });
         for (int i = 1; i <= 34; i++) helper.runAfterDelay(BUILT + 20 * i, () -> {
             if (f.siege().fighting()) f.night();
+            unhurt(f);
         });
         helper.runAfterDelay(BUILT + 500, () -> {
             VehicleEntity tower = towers[0];
