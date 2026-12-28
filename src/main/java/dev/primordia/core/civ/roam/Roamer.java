@@ -11,7 +11,7 @@ import java.util.UUID;
  * {@link Purpose}. Immutable; its rules are {@link RoamRules}.
  *
  * @param city   the city its lord serves; for a band, the city whose traders it is after
- * @param name   its lord's own name; for a band or a cart its tribe's; empty for a caravan or a patrol
+ * @param name   its lord's own name; for a band or a cart its tribe's; for deserters the city their lord served; empty for a caravan or a patrol
  * @param roster its troops, who are not of the city's garrison; a patrol's are, and go back to it
  * @param hx     where a band hides, with {@code hz}; a lord's is their city
  * @param food   dawns it can still feed its troops
@@ -23,7 +23,7 @@ import java.util.UUID;
 public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
                      int food, long setOut, long inside, long until, Optional<Loot> loot) {
     /** Saved by name: add at the end, never rename. */
-    public enum Kind { LORD, BAND, CARAVAN, /** Two of a city's tribe with their goods for it. */ CART, /** Troops of a large city's garrison who keep the land round it. */ GUARDS }
+    public enum Kind { LORD, BAND, CARAVAN, /** Two of a city's tribe with their goods for it. */ CART, /** Troops of a beaten lord who ran: robbers, but better ones ({@link Deserters}). */ DESERTERS, /** Troops of a large city's garrison who keep the land round it. */ GUARDS }
 
     /** Why a party is on the road. Saved by name: add at the end, never rename. */
     public enum Goal {
@@ -126,8 +126,13 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         return kind == Kind.LORD;
     }
 
+    /** Robbers of any kind, deserters among them. */
     public boolean band() {
-        return kind == Kind.BAND;
+        return kind == Kind.BAND || kind == Kind.DESERTERS;
+    }
+
+    public boolean deserters() {
+        return kind == Kind.DESERTERS;
     }
 
     public boolean caravan() {

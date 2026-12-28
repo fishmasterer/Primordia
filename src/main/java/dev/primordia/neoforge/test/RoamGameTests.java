@@ -6,10 +6,12 @@ import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Thanks;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.HideoutRules;
+import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
@@ -464,6 +466,91 @@ public final class RoamGameTests {
             at.leave();
         }
         helper.assertTrue(Troubles.of(at.server, at.a.id()).equals(CityTroubles.City.NONE), "A city that is gone is forgotten");
+        helper.succeed();
+    }
+
+    /** Beaten troops who ran hide by a road near the battle, keep what they were, take a cart and stay, and the city's captain asks for help until they are gone. */
+    @GameTest(template = "floor", batch = "roam_deserters")
+    public static void beatenTroopsRunAndRobARoad(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 12);
+        var tribe = Villages.forTests(helper.getLevel(), at.a, new BlockPos(at.a.x() - 150, at.a.y(), at.a.z()));
+        try {
+            Roamers.forTestsForgetBands(at.server);
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            Roamer band = null;
+            for (int i = 0; i < 20 && band == null; i++) { // a fight has luck in it, and one in ten leaves nobody
+                Roamer strong = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 100, at.a.z()), weak = Roamers.forTestsLord(at.server, at.b.id(), at.a.x() + 105, at.a.z());
+                Roamers.forTestsPut(at.server, strong.with(strong.roster().each(s -> s.withSize(s.size() * 3))));
+                ticks(at, 1);
+                band = Roamers.all(at.server).stream().filter(Roamer::deserters).findFirst().orElse(null);
+                Roamers.forTestsForget(at.server, band == null ? Set.of(at.a.id(), at.b.id()) : Set.of(at.b.id()));
+            }
+            helper.assertTrue(band != null, "A big battle leaves deserters");
+            helper.assertTrue(band.city().equals(at.a.id()) && List.of(at.a.name(), at.b.name()).contains(band.name()) && band.roster().size() >= RoamRules.BAND_LEAST && band.roster().size() <= Deserters.FULL_EARLY && band.roster().strength(0) <= Deserters.WORTH_EARLY, "They hide by the traders' road: " + band);
+            helper.assertTrue(band.hx() > at.a.x() + 80 && band.hx() < at.b.x() - 80, "Beside its middle third: " + (band.hx() - at.a.x()));
+            helper.assertTrue(Roamers.who(at.server, band).getString().equals("Deserters of " + band.name()), "Their name says who they are: " + Roamers.who(at.server, band).getString());
+            RealmWars.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            Roamers.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            helper.assertTrue(!at.out(band), "Gone with the test's other parties");
+
+            // The same where a player has won, and there may be one such band only.
+            Roamer lord = Roamers.forTestsLord(at.server, at.b.id(), at.a.x() + 100, at.a.z());
+            for (int i = 0; i < 20; i++) Roamers.deserted(at.server, List.of(lord), Map.of(lord.id(), lord.roster().each(s -> s.withSize(s.size() * 4)).stacks()));
+            helper.assertTrue(Roamers.all(at.server).stream().filter(Roamer::deserters).count() == 1 && at.out(lord), "One band, however many battles: " + Roamers.all(at.server).stream().filter(Roamer::deserters).count());
+            Roamers.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+
+            band = Roamers.forTestsDeserters(at.server, at.a.id(), at.b.id(), 10, at.a.x() - 138, at.a.z() + 5);
+            var trouble = Troubles.forTestsDawn(at.server, at.a.id()).of(CityTroubles.Kind.ROBBERS).orElseThrow();
+            helper.assertTrue(trouble.about().equals(band.id()) && trouble.kind().who == Voice.Role.CAPTAIN, "The captain asks for help with them: " + trouble);
+            helper.assertTrue(Roamers.forTestsReadsBack(at.server), "Kept as written");
+            Roamer cart = TribeCarts.send(at.server, tribe, at.a, LEATHER);
+            Roamers.forTestsPut(at.server, cart.at(band.x() + 4, band.z())); // too near to get away
+            for (int i = 0; i < 40 && at.out(cart); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(cart) && at.get(band).loot().isPresent(), "They take a cart: " + at.get(band));
+            for (int i = 0; i < 60 && at.get(band).loot().isPresent(); i++) ticks(at, 1);
+            helper.assertTrue(at.get(band).loot().isEmpty() && at.get(band).purpose().goal() == Goal.LURK, "With no hideout to bring it to they share it out, and wait for more: " + at.get(band).purpose());
+            Roamers.scattered(at.server, band.id());
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.a.id()).of(CityTroubles.Kind.ROBBERS).isEmpty(), "Beaten, they trouble nobody any more");
+        } finally {
+            RealmWars.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(at.server).remove(tribe.id());
+        }
+        helper.succeed();
+    }
+
+    /** Whom robbers and a raiding lord are a danger to, which is whoever thanks a player for beating them. */
+    @GameTest(template = "floor", batch = "roam_thanks")
+    public static void whoIsInDangerIsKnown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 10);
+        var tribe = Villages.forTests(helper.getLevel(), at.b, new BlockPos(at.b.x() - 150, at.b.y(), at.b.z()));
+        try {
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z());
+            helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "Robbers with nobody near are a danger to nobody");
+            Roamer cart = TribeCarts.send(at.server, tribe, at.b, LEATHER);
+            Roamers.forTestsPut(at.server, cart.at(at.a.x() + 100 + Thanks.ROAD + 5, at.a.z()));
+            helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "nor to a cart too far off");
+            Roamers.forTestsPut(at.server, cart.at(at.a.x() + 130, at.a.z()));
+            var saved = new Thanks.Saved(Thanks.Kind.CART, at.b.id(), tribe.id());
+            helper.assertTrue(Roamers.threatens(at.server, band).equals(List.of(saved)), "One near by is in danger: " + Roamers.threatens(at.server, band));
+            Roamer laden = band.with(java.util.Optional.of(new Roamer.Loot(at.a.id(), at.b.id(), LEATHER, 2)));
+            helper.assertTrue(Roamers.threatens(at.server, laden).isEmpty(), "but not from robbers who have what they came for");
+            Roamer guard = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 130, at.a.z() + 10);
+            helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "nor beside a lord");
+
+            Roamer raider = Roamers.forTestsRaider(at.server, at.a.id(), tribe);
+            var defended = new Thanks.Saved(Thanks.Kind.TRIBE, at.b.id(), tribe.id());
+            helper.assertTrue(Roamers.threatens(at.server, raider).equals(List.of(defended)) && !Roamers.safe(at.server, defended), "A lord by a tribe he came to raid is a danger to it");
+            Roamers.forTestsPut(at.server, raider.with(new Roamer.Purpose(Goal.HOME, at.a.id(), at.a.x(), at.a.z(), 0)));
+            helper.assertTrue(Roamers.safe(at.server, defended), "Sent home, he isn't");
+            Villages.raided(at.server, tribe.id());
+            helper.assertTrue(!Roamers.safe(at.server, defended), "and one that was raided already wasn't saved");
+        } finally {
+            at.leave();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(at.server).remove(tribe.id());
+        }
         helper.succeed();
     }
 

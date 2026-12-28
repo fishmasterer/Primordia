@@ -171,7 +171,7 @@ public final class TownDressLayer {
         return level.hasChunkAt(at) && Claims.ownerAt(server, level.dimension(), at).filter(land::equals).isPresent();
     }
 
-    private static boolean known(Set<String> ids, String have) {
+    static boolean known(Set<String> ids, String have) {
         if (ids == null) return false;
         for (String id : ids) if (TownWall.sameButColour(id, have)) return true;
         return false;
@@ -385,7 +385,7 @@ public final class TownDressLayer {
     }
 
     /** Sets one block, joined to its neighbours. Not into someone standing there: that one waits. */
-    private static boolean put(ServerLevel level, BlockPos at, String block) {
+    static boolean put(ServerLevel level, BlockPos at, String block) {
         if (TownWall.isAir(block)) return level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
         Optional<BlockState> want = Building.stateOf(block);
         if (want.isEmpty()) return false;
@@ -471,7 +471,7 @@ public final class TownDressLayer {
             for (TownWall.Spot s : o.spots()) {
                 BlockPos at = spot(ground, o, s);
                 if (TownDress.Ornament.leaf(s) && (!level.getBlockState(at).canBeReplaced()
-                        || CityPlan.plotAt(s.x(), s.z(), CitySize.GREAT_CITY.rings).filter(taken::contains).isPresent())) continue;
+                        || CityPlan.plotAt(s.x(), s.z(), CityPlan.MAX_RINGS).filter(taken::contains).isPresent())) continue;
                 if (put(level, at, s.block())) done++;
             }
             if (done > 0) return done;

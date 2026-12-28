@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 
-/** What the Workshop's two screens draw alike, over the pad: words, a vehicle's three bars, and what something costs. All of it in fine pixels. */
+/** What the screens over a pad draw alike, the Workshop's two, the dock and the Shipyard: words, a vehicle's three bars, and what something costs. All of it in fine pixels. */
 final class YardDraw {
     private YardDraw() {}
 
@@ -72,8 +72,16 @@ final class YardDraw {
     }
 
     private static void bar(Fine f, String key, double share, double then, String colour, double x, double y) {
-        f.say(text(Tidepool.tr("vehicle.editor.bar." + key)), x, y, SOFT, 0);
-        f.grown(4, x + 36, y + 2.5, 62, colour, share, then);
+        named(f, Tidepool.tr("vehicle.editor.bar." + key), share, then, colour, x, y);
+    }
+
+    /** How far from its name a bar begins, and how far on what stands after it. */
+    static final int BAR = 36, AFTER = 104;
+
+    /** A bar after its name, with what it would be as a gold bit where that is more. */
+    static void named(Fine f, String name, double share, double then, String colour, double x, double y) {
+        f.say(text(name), x, y, SOFT, 0);
+        f.grown(4, x + BAR, y + 2.5, 62, colour, share, then);
     }
 
     /** How much of an item there is to pay with: what is carried, in the chests by the pad and in the town's stockpile. */
@@ -98,6 +106,12 @@ final class YardDraw {
      */
     @Nullable
     static String cost(Fine f, WorkshopPayloads.Open open, Map<String, Integer> cost, double x, double y, int across, boolean right, double mx, double my) {
+        return cost(f, item -> have(open, item), ITEM, cost, x, y, across, right, mx, my);
+    }
+
+    /** The same, with {@code have} to say how much there is of an item, and {@code step} from one to the next. */
+    @Nullable
+    static String cost(Fine f, java.util.function.ToIntFunction<String> have, int step, Map<String, Integer> cost, double x, double y, int across, boolean right, double mx, double my) {
         var p = Minecraft.getInstance().player;
         boolean free = p != null && p.getAbilities().instabuild;
         GuiGraphics g = f.g;
@@ -105,20 +119,20 @@ final class YardDraw {
         String over = null;
         for (int i = 0; i < all.size(); i++) {
             String item = all.get(i).getKey();
-            int need = all.get(i).getValue(), have = free ? need : have(open, item), in = i % across, row = i / across, n = Math.min(across, all.size() - row * across);
-            double at = right ? x - (n - in) * ITEM : x + in * ITEM, down = y + row * ITEMS;
+            int need = all.get(i).getValue(), there = free ? need : have.applyAsInt(item), in = i % across, row = i / across, n = Math.min(across, all.size() - row * across);
+            double at = right ? x - (n - in) * step : x + in * step, down = y + row * ITEMS;
             g.pose().pushPose();
             g.pose().translate(at, down, 0);
             g.renderItem(ShipEditorScreen.picture(item), 0, 0);
             g.pose().popPose();
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
-            boolean enough = have >= need;
-            String word = enough ? String.valueOf(need) : have + "/" + need;
+            boolean enough = there >= need;
+            String word = enough ? String.valueOf(need) : there + "/" + need;
             // Over the item's corner where it is long.
-            f.say(text(word), Math.min(at + 17, at + ITEM - Tidepool.font().width(word)), down + 6, enough ? WHITE : BAD, 0);
+            f.say(text(word), Math.min(at + 17, at + step - Tidepool.font().width(word)), down + 6, enough ? WHITE : BAD, 0);
             g.pose().popPose();
-            if (mx >= at && mx < at + ITEM && my >= down && my < down + 16) over = need + " " + Vehicles.itemWords(item);
+            if (mx >= at && mx < at + step && my >= down && my < down + 16) over = need + " " + Vehicles.itemWords(item);
         }
         return over;
     }

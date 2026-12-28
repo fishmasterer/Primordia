@@ -18,9 +18,12 @@ import java.util.Set;
  *
  * @param wards   the painted wards, by their first plot
  * @param reserve materials the citizens leave in the stockpile; they leave {@link #MONEY} times as much money in the fund
+ * @param own     whether the citizens may choose an empty ward for homes themselves, from town level {@link #OWN_LEVEL}
  */
-public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
-    public static final WardPlan NONE = new WardPlan(Map.of(), 100);
+public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve, boolean own) {
+    public static final WardPlan NONE = new WardPlan(Map.of(), 100, true);
+    /** The town level from which the citizens choose wards, and how many times the reserve is there before they start on one. */
+    public static final int OWN_LEVEL = 3, OWN_RESERVE = 5;
     /** Money kept for each material kept, and the steps and the most the reserve goes by. */
     public static final int MONEY = 10, STEP = 50, MOST = 1000;
 
@@ -95,11 +98,24 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         Map<CityPlan.Plot, Ward> m = new LinkedHashMap<>(wards);
         if (w == null) m.remove(key.get());
         else m.put(key.get(), w);
-        return new WardPlan(m, reserve);
+        return new WardPlan(m, reserve, own);
     }
 
     public WardPlan reserve(int n) {
-        return new WardPlan(wards, n);
+        return new WardPlan(wards, n, own);
+    }
+
+    public WardPlan own(boolean on) {
+        return new WardPlan(wards, reserve, on);
+    }
+
+    /**
+     * The empty ward the citizens build homes in next when nobody told them to, by its first plot: the nearest to the Hall of
+     * those they keep for it ({@link TownGardens#homes}) that isn't painted and has nothing on it.
+     */
+    public Optional<CityPlan.Plot> choose(Collection<CityPlan.Plot> taken, int rings, int level) {
+        if (!own || level < OWN_LEVEL) return Optional.empty();
+        return TownGardens.nearest(rings).stream().filter(k -> TownGardens.homes(k) && !wards.containsKey(k) && TownGardens.empty(k.ward().orElseThrow(), taken)).findFirst();
     }
 
     /**
@@ -113,9 +129,13 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         return Math.max(used.size(), TownEffects.namedDistricts(placed));
     }
 
+    /** Plots, the ones nearest the Hall first. */
+    static final java.util.Comparator<CityPlan.Plot> NEAREST = java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez()))
+            .thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex);
+
     private List<CityPlan.Plot> nearestFirst() {
         List<CityPlan.Plot> keys = new ArrayList<>(wards.keySet());
-        keys.sort(java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez())).thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex));
+        keys.sort(NEAREST);
         return keys;
     }
 
@@ -147,12 +167,22 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         return at(p).filter(w -> w.purpose() == purpose).isPresent() && helping(purpose, placed).contains(key(p).orElseThrow());
     }
 
+    /** The words of a Capital's outer wards. */
+    static final List<String> OUTER_WORDS = List.of("acorn", "aspen", "badger", "barley", "basalt", "beech", "bluebell", "bracken", "burdock", "chalk", "cedar", "chestnut", "cinder",
+            "clover", "copper", "cornel", "cricket", "crocus", "curlew", "daisy", "elder", "elm", "falcon", "finch", "foxglove", "garnet",
+            "gorse", "granite", "hawthorn", "heron", "holly", "hornbeam", "iris", "ivy", "jasper", "kestrel", "larch", "lark", "laurel",
+            "linden", "magpie", "mallow", "marigold", "mint", "nettle", "oak", "onyx", "opal", "osprey", "pine", "plover", "poplar",
+            "primrose", "rook", "rush", "saffron", "sage", "slate", "sparrow", "spruce", "swift", "teal", "thistle", "walnut");
+
     /**
-     * The word in a ward's name, one of {@link dev.primordia.core.civ.crew.HouseNames#WORDS}: each of the city plan's wards has
-     * its own, so no two in a town are alike.
+     * The word in a ward's name, one of {@link dev.primordia.core.civ.crew.HouseNames#WORDS} or for a Capital's outer wards of
+     * {@link #OUTER_WORDS}: each of the city plan's wards has its own, so no two in a town are alike.
      */
     public static String word(CityPlan.Plot key) {
-        int cell = key.ez() / 2 * (CityPlan.MAX_RINGS / 2) + key.ex() / 2 - 1; // the one at the square is no ward
+        int x = key.ex() / 2, z = key.ez() / 2;
+        if (x > 2 || z > 2) // sixteen to a quarter
+            return OUTER_WORDS.get(key.quarter().ordinal() * 16 + (x > 2 ? (x - 3) * 5 + z : 10 + (z - 3) * 3 + x));
+        int cell = z * 3 + x - 1; // the one at the square is no ward
         List<String> words = dev.primordia.core.civ.crew.HouseNames.WORDS;
         return words.get(Math.floorMod((key.quarter().ordinal() * 8 + cell) * 13 + 5, words.size()));
     }

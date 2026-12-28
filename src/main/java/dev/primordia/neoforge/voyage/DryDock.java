@@ -397,6 +397,21 @@ public final class DryDock {
         return got;
     }
 
+    /** How many there are in the chests of each item that something on a ship is made of. */
+    static net.minecraft.nbt.CompoundTag near(ServerLevel level, BlockPos pos) {
+        Map<Item, String> wanted = new java.util.HashMap<>();
+        for (String module : dev.primordia.core.voyage.ship.Modules.ids())
+            for (String id : dev.primordia.core.voyage.ship.Modules.get(module).orElseThrow().cost().keySet()) wanted.put(item(id), id);
+        for (dev.primordia.core.voyage.ShipPart tool : dev.primordia.core.voyage.ShipPart.values()) for (String id : tool.cost.keySet()) wanted.put(item(id), id);
+        net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
+        for (IItemHandler h : chests(level, pos)) for (int i = 0; i < h.getSlots(); i++) {
+            ItemStack s = h.getStackInSlot(i);
+            String id = wanted.get(s.getItem());
+            if (id != null && plain(s, s.getItem())) out.putInt(id, out.getInt(id) + s.getCount());
+        }
+        return out;
+    }
+
     /** How many of an item {@link #take} would find. */
     static int count(ServerLevel level, BlockPos pos, ServerPlayer builder, String id) {
         Item item = item(id);

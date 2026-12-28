@@ -35,6 +35,38 @@ The Hall, wall, square and raised buildings grow with the town's level.
 - [ ] Load a world with an older town of level 3 or more, and wait by the Hall.
   - **Should happen:** The citizens rebuild its raised buildings two at a time, then the wall and Hall grow. Blocks you placed stay.
 
+### Citizens fill empty wards
+
+From town level 3, empty wards become gardens, orchards, yards and homes.
+
+**Set it up:** The same City of level 5 as Your town made grand. It takes up to a minute to set up.
+
+- [ ] Walk past the wards with no buildings.
+  - **Should happen:** Some are flower gardens with a pond, orchards inside a fence or market yards. Others are crop fields.
+- [ ] Press Fill the stores, then wait a few seconds.
+  - **Should happen:** A message says the citizens start homes in an empty ward. A House goes up on a field, paid from the stockpile.
+- [ ] Use the Hall, open Plan, press the four squares, then press I choose.
+  - **Should happen:** The text at the top left says that you choose. They start no homes in other empty wards.
+- [ ] Place a building in a garden.
+  - **Should happen:** It goes up as on open ground, and the trees in its way are felled.
+
+### Capital
+
+The largest size, for your own town only, after a Great City.
+
+**Set it up:** A town of level 5 with 120 citizens, 4 districts and 4 Temples, grown into a Capital. It takes a minute or two to set up, on flat land.
+
+- [ ] Walk down an avenue to its gate.
+  - **Should happen:** It is about 90 blocks from the Hall. The older walls are gone, and streets and lamps run all the way.
+- [ ] Go to the south-west corner, inside the wall.
+  - **Should happen:** The Great Market stands there: rows of stalls, a fountain and a market hall.
+- [ ] Go to the south-east and the north-west corners.
+  - **Should happen:** There is a park with a pond in the first, and a big Temple with a cloister in the other.
+- [ ] Use the Hall, then open Plan.
+  - **Should happen:** The town has 84 wards. The three corners hold no plots.
+- [ ] Try to place a building on the Great Market.
+  - **Should happen:** It is refused. Beside it, buildings go up as anywhere.
+
 ### A robbers' hideout
 
 Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
@@ -1517,6 +1549,34 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
+### Thanks for help on the road
+
+Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Caravan here, then Robbers here, and right-click the robbers' bearer.
+  - **Should happen:** They talk to you, with the caravan's cart on the road near by.
+- [ ] Choose Fight and beat them.
+  - **Should happen:** Two lines in chat say you beat the robbers who were after a caravan, and that the city's market keeper thanks you.
+- [ ] Go into that city and talk to people in the street.
+  - **Should happen:** One of them speaks of the cart and names your town.
+- [ ] Press Robbers here again with no caravan near, and beat them.
+  - **Should happen:** They are gone, and nobody thanks you.
+
+### Deserters after a battle
+
+Troops of a beaten lord run for good and rob a road near by.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Deserters here and read the name above their bearer.
+  - **Should happen:** It says they are deserters of the nearest city.
+- [ ] Press Next dawn, then find that city's captain and talk to them.
+  - **Should happen:** The captain says how many deserters rob a road and where they wait, and what it costs the city.
+- [ ] Go back, right-click the bearer, choose Fight and beat them.
+  - **Should happen:** Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.
+
 ### Lords raid tribes
 
 In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.
@@ -1549,7 +1609,7 @@ A tribe's goods go to its city by cart, and whoever takes the cart has them.
 
 ### Laying siege
 
-Take a city by force: camp, assault, square, governor.
+Take a city by force: camp, assault, Hall, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
@@ -1563,6 +1623,23 @@ Take a city by force: camp, assault, square, governor.
   - **Should happen:** Some of both sides lose heart and run. If enough of theirs ran, a last fight at the Hall follows, with the governor.
 - [ ] Win, then go through Mercy, Pillage and Devastate.
   - **Should happen:** The governor stands before you, and crates show what each would take.
+
+### Leading an assault
+
+Order your troops in a siege and see them work the engines.
+
+**Set it up:** Your War Banner outside a walled city by day, with a party of 24, a ram and a siege tower. The city takes a while to build the first time.
+
+- [ ] Press Camp ready, then sound the assault at the War Banner.
+  - **Should happen:** Your troops stand in ranks before the wall and the guards on it. Nobody shoots for up to a minute.
+- [ ] Hold the orders key (H) and press B.
+  - **Should happen:** The horn sounds and the assault begins. Troops push the ram to the gate and the tower to the wall.
+- [ ] Hold the orders key and left click the ground, then R, E and Q.
+  - **Should happen:** They go there and stay, charge the city, and come to you.
+- [ ] Hold the orders key, press 1, and left click the gate or a ladder.
+  - **Should happen:** Only that kind of troop goes in there. G lets them think for themselves again.
+- [ ] Use the ram while a troop drives it, then get off.
+  - **Should happen:** They make room and you drive. When you leave, one of them takes over.
 
 ### A lord's castle
 

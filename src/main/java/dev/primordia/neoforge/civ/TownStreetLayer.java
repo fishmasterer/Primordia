@@ -5,6 +5,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -32,8 +33,19 @@ public final class TownStreetLayer {
     private TownStreetLayer() {}
 
     static void lay(MinecraftServer server) {
-        for (Town t : TownSavedData.get(server).all()) layFor(server, t, TownStreets.BLOCKS_PER_PASS);
+        for (Town t : TownSavedData.get(server).all()) {
+            int[] at = {FROM.get().getOrDefault(t.id(), 0)};
+            layFor(server, t, TownStreets.BLOCKS_PER_PASS, at, LOOK);
+            FROM.get().put(t.id(), at[0]);
+        }
     }
+
+    /** The most columns looked at in a pass, so that a great town's streets take several and no tick is long. */
+    private static final int LOOK = 2500;
+    /** The column each town's next pass starts at. */
+    private static final ServerScoped<java.util.Map<java.util.UUID, Integer>> FROM = ServerScoped.of(java.util.HashMap::new); // memory-only: they start from the Hall again
+    /** The place of each column in {@link TownStreets#cells}, by rings. */
+    private static final ServerScoped<java.util.Map<Integer, java.util.Map<Long, Integer>>> ORDER = ServerScoped.of(java.util.HashMap::new); // memory-only: worked out from the plan
 
     /** How far above and below the Hall a street column is looked at. */
     static final int RANGE = 24;
@@ -42,6 +54,13 @@ public final class TownStreetLayer {
 
     /** Lays up to {@code budget} blocks for one town; returns how many went down. */
     public static int layFor(MinecraftServer server, Town town, int budget) {
+        return layFor(server, town, budget, new int[] {0}, Integer.MAX_VALUE);
+    }
+
+    /** As above, on {@code look} columns from {@code from[0]} on, where the next pass's first is put: 0 after the last. */
+    private static int layFor(MinecraftServer server, Town town, int budget, int[] from, int look) {
+        int first = from[0];
+        from[0] = 0;
         int citizens = Towns.sizeState(server, town).citizens();
         if (citizens == 0) return 0;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(town.hall().dim())));
@@ -52,9 +71,16 @@ public final class TownStreetLayer {
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int laid = 0;
         List<int[]> cells = TownStreets.cells(size.rings);
-        java.util.Map<Long, Integer> order = new java.util.HashMap<>();
-        for (int i = 0; i < cells.size(); i++) order.put(key(cells.get(i)[0], cells.get(i)[1]), i);
-        for (int i = 0; i < cells.size() && laid < budget; i++) {
+        java.util.Map<Long, Integer> order = ORDER.get().computeIfAbsent(size.rings, r -> {
+            java.util.Map<Long, Integer> m = new java.util.HashMap<>();
+            for (int i = 0; i < cells.size(); i++) m.put(key(cells.get(i)[0], cells.get(i)[1]), i);
+            return m;
+        });
+        for (int i = first; i < cells.size(); i++) {
+            if (laid >= budget || i - first >= look) {
+                from[0] = i;
+                break;
+            }
             int[] c = cells.get(i);
             int x = hall.getX() + c[0], z = hall.getZ() + c[1];
             if (!level.hasChunkAt(new BlockPos(x, hall.getY(), z))) continue;

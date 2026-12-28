@@ -84,15 +84,26 @@ public final class ConquestRules {
     }
 
     /**
+     * What the King of the world has: the leader of the town that won.
+     *
+     * @param monument whether they were given the monument for their capital
+     * @param bare     whether they took the crown off
+     */
+    public record Honours(boolean monument, boolean bare) {
+        public static final Honours NONE = new Honours(false, false);
+    }
+
+    /**
      * All of it.
      *
      * @param x      where the hall of the town that began it stood, with {@code z}
      * @param cursor how many spots have been looked at
      * @param empires the civilizations of the eight empires, in the order of {@link Place#empire}
+     * @param honours what the winners' leader has of it
      */
     public record Conquest(Stage stage, long seed, Optional<UUID> by, int x, int z, long began, int cities, int castles, int cursor, List<Place> places, List<UUID> empires,
-                           List<Member> towns, Optional<UUID> winner, long won) {
-        public static final Conquest NONE = new Conquest(Stage.NONE, 0, Optional.empty(), 0, 0, -1, 0, 0, 0, List.of(), List.of(), List.of(), Optional.empty(), -1);
+                           List<Member> towns, Optional<UUID> winner, long won, Honours honours) {
+        public static final Conquest NONE = new Conquest(Stage.NONE, 0, Optional.empty(), 0, 0, -1, 0, 0, 0, List.of(), List.of(), List.of(), Optional.empty(), -1, Honours.NONE);
 
         public Conquest {
             places = List.copyOf(places);
@@ -102,19 +113,19 @@ public final class ConquestRules {
 
         /** Asked for by a town. */
         public static Conquest plan(long seed, UUID by, int x, int z, long day, int cities, int castles) {
-            return new Conquest(Stage.PLANNING, seed, Optional.of(by), x, z, day, cities, castles, 0, List.of(), List.of(), List.of(), Optional.empty(), -1);
+            return new Conquest(Stage.PLANNING, seed, Optional.of(by), x, z, day, cities, castles, 0, List.of(), List.of(), List.of(), Optional.empty(), -1, Honours.NONE);
         }
 
         public Conquest at(Stage next) {
-            return new Conquest(next, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won);
+            return new Conquest(next, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won, honours);
         }
 
         public Conquest looked(int cursor) {
-            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won);
+            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won, honours);
         }
 
         public Conquest with(List<Place> places) {
-            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won);
+            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won, honours);
         }
 
         public Conquest with(Place p) {
@@ -129,15 +140,19 @@ public final class ConquestRules {
         }
 
         public Conquest under(List<UUID> empires) {
-            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won);
+            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won, honours);
         }
 
         public Conquest joinedBy(List<Member> towns) {
-            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won);
+            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won, honours);
         }
 
         public Conquest wonBy(UUID town, long day) {
-            return new Conquest(Stage.WON, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, Optional.of(town), day);
+            return new Conquest(Stage.WON, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, Optional.of(town), day, Honours.NONE);
+        }
+
+        public Conquest with(Honours honours) {
+            return new Conquest(stage, seed, by, x, z, began, cities, castles, cursor, places, empires, towns, winner, won, honours);
         }
 
         /** Whether its places stand in the world, or are about to. */

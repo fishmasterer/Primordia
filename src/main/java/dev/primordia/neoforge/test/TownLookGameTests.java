@@ -299,6 +299,72 @@ public final class TownLookGameTests {
         return c.spots().stream().allMatch(s -> Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block()));
     }
 
+    /** A Great City with all a Capital asks for grows once more: its land, its wall, and its three places on level ground, round what a player built. */
+    @GameTest(template = "floor", batch = "town_look_capital", timeoutTicks = 600)
+    public static void aGreatCityGrowsIntoACapital(GameTestHelper helper) {
+        int half = dev.primordia.core.civ.TownWall.farthest(CitySize.CAPITAL) + 2;
+        Place at = place(helper, 21400, half);
+        TownSavedData data = TownSavedData.get(at.server());
+        List<TownBuilding> kinds = List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.TEMPLE, TownBuilding.TEMPLE, TownBuilding.WORKSHOP, TownBuilding.TEMPLE);
+        for (int i = 0; i < kinds.size(); i++)
+            data.addBuilding(at.town.id(), new TownBuilding.Placed(kinds.get(i), new CityPlan.Plot(CityPlan.Quarter.values()[i % 4], 2, 2 + i / 4), UUID.randomUUID(), true));
+        at.people(CitySize.CAPITAL.citizens);
+        Town town = at.at(5);
+        helper.assertTrue(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), town), "A Great City first");
+        town = data.get(town.id()).orElseThrow();
+        helper.assertTrue(town.great() && !town.capital() && !dev.primordia.neoforge.civ.GreatCities.grow(at.server(), town), "It has three Temples: " + CitySize.CAPITAL.blockers(Towns.sizeState(at.server(), town)));
+        TownWallLayer.layFor(at.server(), town, 100_000);
+        BlockPos old = at.hall.offset(12, 0, 56);
+        helper.assertFalse(at.level.getBlockState(old).isAir(), "Its wall stands");
+        data.addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.TEMPLE, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 2, 3), UUID.randomUUID(), true));
+        ChunkRef edge = Claims.chunk(at.level.dimension(), at.hall.offset(92, 0, 0));
+        Claims.unclaim(at.server(), edge, new Claimant(Claimant.SETTLEMENT, town.id()));
+        helper.assertTrue(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), town), "Then a Capital: " + CitySize.CAPITAL.blockers(Towns.sizeState(at.server(), town)));
+        Town capital = data.get(town.id()).orElseThrow();
+        helper.assertTrue(Towns.size(at.server(), capital) == CitySize.CAPITAL && Claims.map(at.server()).ownerAt(edge).filter(o -> o.id().equals(capital.id())).isPresent()
+                && !dev.primordia.neoforge.civ.GreatCities.grow(at.server(), capital), "Once, with its land");
+        long began = System.nanoTime();
+        for (int i = 0; i < 4 && TownWallLayer.layFor(at.server(), capital, 1_000_000) > 0; i++);
+        helper.assertTrue(at.level.getBlockState(old).isAir() && !at.level.getBlockState(at.hall.offset(12, 0, 90)).isAir(), "The new wall stands and the old one is gone");
+
+        // Something a player left where a tree of the park goes keeps the citizens off it; a hill in the market is cut and a dip filled.
+        BlockPos chest = at.hall.offset(58, 0, 58);
+        at.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 2);
+        for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
+            for (int y = 0; y < 3; y++) at.level.setBlock(at.hall.offset(-70 + x, y, 58 + z), Blocks.DIRT.defaultBlockState(), 2);
+            for (int y = 1; y < 3; y++) at.level.setBlock(at.hall.offset(-80 + x, -y, 58 + z), Blocks.AIR.defaultBlockState(), 2);
+        }
+        int first = dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, 48);
+        helper.assertTrue(first > 0 && first <= 50, "A few blocks at a time: " + first);
+        for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, Integer.MAX_VALUE) > 0; i++);
+        String palette = TownBuildings.palette(at.server(), capital, at.level, at.hall);
+        for (var p : dev.primordia.core.civ.CapitalPlaces.ALL) {
+            var stands = dev.primordia.neoforge.civ.TownPlaceLayer.stands(at.server(), capital, p);
+            if (p == dev.primordia.core.civ.CapitalPlaces.PARK) {
+                helper.assertTrue(stands.isEmpty() && at.level.getBlockState(chest).is(Blocks.CHEST), "The park waits for the chest");
+                continue;
+            }
+            helper.assertTrue(stands.equals(java.util.Optional.of(0)), p.id + " is level with the land: " + stands);
+            int wrong = 0, all = 0;
+            for (var s : p.spots(palette)) {
+                if (dev.primordia.core.civ.TownWall.isAir(s.block())) continue;
+                all++;
+                if (!dev.primordia.neoforge.work.Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block())) wrong++;
+            }
+            helper.assertTrue(wrong * 100 <= all, p.id + " stands as drawn: " + wrong + " of " + all + " wrong");
+        }
+        at.level.removeBlock(chest, false);
+        for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, Integer.MAX_VALUE) > 0; i++);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownPlaceLayer.stands(at.server(), capital, dev.primordia.core.civ.CapitalPlaces.PARK).isPresent(), "And goes up once it is gone");
+        long quiet = System.nanoTime();
+        helper.assertTrue(dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, 48) == 0, "Then they rest");
+        org.slf4j.LoggerFactory.getLogger("capital").info("capital: built in {} ms, a look over takes {} ms", (quiet - began) / 1_000_000, (System.nanoTime() - quiet) / 1_000_000);
+        // Its outer wards can be built in.
+        CityPlan.Plot out = new CityPlan.Plot(CityPlan.Quarter.NORTH_EAST, 8, 8);
+        helper.assertTrue(TownBuildings.plotAt(at.hall, at.hall.offset(out.minX() + 3, 0, out.minZ() + 3), CityPlan.MAX_RINGS).equals(java.util.Optional.of(out)), "An outer plot is found");
+        done(helper, at);
+    }
+
     /**
      * A City with all a Great City asks for takes the land round it and grows: its new wall goes up while the old one
      * still stands, then the old one comes down and its ground can be built on. It never shrinks back.
@@ -1122,6 +1188,79 @@ public final class TownLookGameTests {
         act(at, "ward", "clear SOUTH_EAST 0 2");
         act(at, "ward", "clear SOUTH_EAST 3 0");
         helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).wards().isEmpty(), "Cleared");
+        at.level.removeBlock(at.hall, false);
+        done(helper, at);
+    }
+
+    /** From town level 3 the citizens start homes in an empty ward nobody painted, out of plenty only, until told not to; other wards become gardens a building clears. */
+    @GameTest(template = "floor", batch = "town_wards", timeoutTicks = 200)
+    public static void citizensChooseAnEmptyWardForHomes(GameTestHelper helper) {
+        Place at = place(helper, 17000);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        at.at(2);
+        at.people(24);
+        for (CityPlan.Quarter q : List.of(CityPlan.Quarter.NORTH_EAST, CityPlan.Quarter.NORTH_WEST, CityPlan.Quarter.SOUTH_WEST))
+            data.addBuilding(id, new TownBuilding.Placed(TownBuilding.HOUSE, new CityPlan.Plot(q, 1, 1), UUID.randomUUID(), true));
+        int house = TownBuilding.HOUSE.materials, before = data.buildings(id).size();
+        java.util.function.IntConsumer stock = n -> data.putLedger(id, data.ledger(id).spend(java.util.Map.of(Resource.MATERIALS, data.ledger(id).amount(Resource.MATERIALS))).receive(Resource.MATERIALS, n));
+        Runnable tick = () -> dev.primordia.neoforge.civ.TownWards.tick(at.server());
+        stock.accept(900);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Not in a town of level 2");
+        at.at(3);
+        dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), data.get(id).orElseThrow(), Integer.MAX_VALUE); // a field where the House goes
+        stock.accept(500 + house - 1);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Only out of plenty");
+        act(at, "ward", "own off");
+        stock.accept(900);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Not when told not to");
+        act(at, "ward", "own on");
+        tick.run();
+        var b = data.buildings(id);
+        var wards = dev.primordia.neoforge.civ.TownWards.of(at.server(), id);
+        helper.assertTrue(b.size() == before + 1 && b.get(before).kind() == TownBuilding.HOUSE && data.ledger(id).amount(Resource.MATERIALS) == 900 - house, "A House, for its price: " + b);
+        var ward = b.get(before).plot();
+        helper.assertTrue(wards.at(ward).equals(java.util.Optional.of(new dev.primordia.core.civ.WardPlan.Ward(dev.primordia.core.civ.WardPlan.Purpose.HOMES, true))), "They painted it: " + wards);
+        act(at, "ward", "clear " + ward.quarter() + " " + ward.ex() + " " + ward.ez());
+        dev.primordia.neoforge.civ.TownWards.set(at.server(), id, dev.primordia.neoforge.civ.TownWards.of(at.server(), id).own(false));
+        for (var x : data.buildings(id)) if (!x.done()) finish(at, x.order());
+        act(at, "ward", "own on");
+        act(at, "change", "down " + ward.quarter() + " " + ward.ex() + " " + ward.ez());
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).at(ward).filter(w -> !w.fill()).isPresent(), "What was taken down there isn't put back");
+
+        // A garden: laid once, on a field too, and no building minds it.
+        Town t = data.get(id).orElseThrow();
+        for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE) > 0; i++);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE) == 0, "Laid once");
+        var seen = java.util.EnumSet.noneOf(dev.primordia.core.civ.TownGardens.Look.class);
+        for (var k : dev.primordia.core.civ.TownGardens.nearest(4)) {
+            var look = dev.primordia.core.civ.TownGardens.look(k, 3);
+            var plots = k.ward().orElseThrow();
+            if (look == dev.primordia.core.civ.TownGardens.Look.FIELD || data.buildings(id).stream().anyMatch(x -> plots.contains(x.plot()))) continue;
+            int trunks = 0, wrong = 0;
+            for (var p : dev.primordia.core.civ.TownGardens.pieces(plots, look)) for (var s : p.spots()) {
+                BlockState is = at.level.getBlockState(at.hall.offset(p.x() + s.dx(), s.dy() - 1, p.z() + s.dz()));
+                if (!dev.primordia.core.civ.TownWall.id(s.block()).equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(is.getBlock()).toString())) wrong++;
+                if (is.is(net.minecraft.tags.BlockTags.LOGS)) trunks++;
+                else if (!dev.primordia.neoforge.tribe.TribeHuts.clearable(is)) helper.fail(look + " has something in a builder's way: " + is);
+            }
+            helper.assertTrue(wrong == 0 && trunks > 0, look + " stands as drawn: " + wrong + " wrong");
+            stock.accept(900);
+            if (seen.add(look)) act(at, "ward", "paint homes fill " + k.quarter() + " " + k.ex() + " " + k.ez());
+        }
+        helper.assertTrue(seen.size() == 3, "All three: " + seen);
+        int now = data.buildings(id).size();
+        for (int i = 0; i < 3; i++) {
+            tick.run();
+            for (var x : data.buildings(id)) if (!x.done()) finish(at, x.order());
+        }
+        helper.assertTrue(data.buildings(id).size() == now + 3, "Houses go up in a garden: " + data.buildings(id));
         at.level.removeBlock(at.hall, false);
         done(helper, at);
     }

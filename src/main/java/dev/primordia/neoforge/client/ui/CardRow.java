@@ -27,8 +27,13 @@ public final class CardRow extends AbstractWidget {
      * @param name  for those who have it read out
      * @param head  the heading it stands under, or ""
      * @param pip   whether it has a gold mark in its corner
+     * @param mark  a few letters in its corner, or ""
      */
-    public record Card(Object key, String name, String head, boolean locked, boolean pip, Pictures.Painter painter) {}
+    public record Card(Object key, String name, String head, boolean locked, boolean pip, Pictures.Painter painter, String mark) {
+        public Card(Object key, String name, String head, boolean locked, boolean pip, Pictures.Painter painter) {
+            this(key, name, head, locked, pip, painter, "");
+        }
+    }
 
     /** What a screen hears of it. */
     public interface Host {
@@ -39,7 +44,8 @@ public final class CardRow extends AbstractWidget {
         void step(int card);
     }
 
-    private static final int BETWEEN = 8, BACK = 0x96160E0B, HEAD = 14;
+    private static final int BETWEEN = 8, BACK = 0x96160E0B, HEAD = 14, NAME = 11;
+    private static final int DIM = 0xFFC9B894;
     private final int wide, high, gap;
     private final Pictures pictures;
     private final Host host;
@@ -50,6 +56,7 @@ public final class CardRow extends AbstractWidget {
     /** The card the keys are at, and whether they were used last, and not the mouse. */
     private int focus;
     private boolean keys;
+    private boolean named;
 
     /** Cards {@code wide} by {@code high} fine pixels; {@code chosen} says which has the gold frame. */
     public CardRow(int wide, int high, int gap, Pictures pictures, IntPredicate chosen, Host host) {
@@ -60,6 +67,12 @@ public final class CardRow extends AbstractWidget {
         this.pictures = pictures;
         this.chosen = chosen;
         this.host = host;
+    }
+
+    /** With each card's name on it, under its picture. */
+    public CardRow named() {
+        named = true;
+        return this;
     }
 
     /** Puts it at a place in fine pixels, from there to the right edge of a screen {@code screen} wide. */
@@ -145,6 +158,13 @@ public final class CardRow extends AbstractWidget {
         return fx + at[i] - scroll;
     }
 
+    /** Where a card is on the screen, in its own pixels: x, y, across and down. Scrolls to it. */
+    public int[] box(int i) {
+        see(i);
+        double unit = 1 / Fine.from(1);
+        return new int[]{(int) (left(i) * unit), (int) (fy * unit), (int) Math.ceil(wide * unit), (int) Math.ceil(high * unit)};
+    }
+
     // ---- input ----------------------------------------------------------------------------------------------------
 
     /** Its cards can be pressed left of where it begins too, once it is scrolled. */
@@ -201,7 +221,7 @@ public final class CardRow extends AbstractWidget {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         scroll += (to - scroll) * 0.35;
         if (Math.abs(to - scroll) < 0.25) scroll = to;
-        int hot = over(mouseX, mouseY);
+        int hot = over(mouseX, mouseY), tall = named ? high - NAME : high; // the picture's share of a card
         try (Fine f = Fine.open(g)) {
             for (int i = 0; i < at.length; i++) {
                 double x = left(i);
@@ -209,10 +229,12 @@ public final class CardRow extends AbstractWidget {
                 Card c = cards.get(i);
                 f.box(x, fy, wide, high, BACK);
                 g.flush();
-                pictures.draw(g, c.key(), (int) Math.round(x + wide / 2.0), (int) Math.round(fy + high / 2.0), Math.min(wide, high) - 2, c.painter());
+                pictures.draw(g, c.key(), (int) Math.round(x + wide / 2.0), (int) Math.round(fy + tall / 2.0), Math.min(wide, tall) - 2, c.painter());
                 if (c.locked()) f.box(x, fy, wide, high, 0xA0160E0B);
                 f.frame(chosen.test(i) ? "on" : i == hot || keys && isFocused() && i == focus ? "hot" : "", x, fy, wide, high);
-                if (c.locked()) f.icon("lock", x + wide - 9, fy + high - 9);
+                if (named) f.say(Component.literal(Tidepool.fit(Tidepool.font(), c.name(), wide - 4)), x + wide / 2.0, fy + high - NAME, c.locked() ? DIM : 0xFFFFFAEA, 0.5);
+                if (!c.mark().isEmpty()) f.say(Component.literal(c.mark()), x + 3, fy + 3, DIM, 0);
+                if (c.locked()) f.icon("lock", x + wide - 9, fy + tall - 9);
                 if (c.pip()) f.sprite("pip_gold", x + wide - 7, fy + 3, 8, 10);
             }
             // A heading stays in sight for as long as any of its cards does.

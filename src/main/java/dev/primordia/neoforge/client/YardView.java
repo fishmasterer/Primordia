@@ -42,7 +42,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * What stands on a pad as the screens over it show it: a Workshop's vehicle, or a ship at its berth ({@link DockScreen}). The Workshop's pad as its two screens show it (docs/vehicles.md, "The two screens"): while one of them is open the view
+ * What stands on a pad as the screens over it show it: a Workshop's vehicle, or a ship at its berth ({@link DockScreen}, {@link ShipEditorScreen}). The Workshop's pad as its two screens show it (docs/vehicles.md, "The two screens"): while one of them is open the view
  * stands beside the pad in the world, and the vehicle on the screen is drawn on it. The player stays where they are. A pad
  * that isn't loaded, as when the Planner opens a Workshop far off, has no such view, and the screens draw their own.
  */
@@ -198,6 +198,21 @@ public final class YardView {
         }
     }
 
+    /** How far a ship's gear and ramp are folded up, 0 to 1, and how bright its engines are; and who sits in it. */
+    private static float[] motion = {0, 0, 1};
+    @Nullable private static java.util.function.Consumer<PoseStack> pilot;
+
+    /**
+     * What moves on a ship that a screen draws here, until it is told otherwise.
+     *
+     * @param now   as {@link #motion}, or null for a ship at rest
+     * @param sits  draws whoever sits in it, with the pose at the build space's corner, a cell a unit; or null
+     */
+    static void alive(@Nullable float[] now, @Nullable java.util.function.Consumer<PoseStack> sits) {
+        motion = now == null ? new float[]{0, 0, 1} : now;
+        pilot = sits;
+    }
+
     /** Nothing of the screen's: the vehicle that stands on the pad, whose layout this is. */
     static void parked(ShipLayout whole) {
         show(whole, List.of(), List.of(), false, null);
@@ -323,7 +338,14 @@ public final class YardView {
         // The game's clip space goes from -1 to 1 up the screen and away from the eye.
         seen = new Matrix4f().translate(0.5f, 0.5f, 0).scale(0.5f, -0.5f, -2000).mul(e.getProjectionMatrix()).mul(e.getModelViewMatrix()).mul(grid);
         int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(middleX, floor + 1, middleZ));
+        if (pilot != null && !layers.isEmpty()) { // before the glass
+            ps.pushPose();
+            pilot.accept(ps);
+            ps.popPose();
+        }
+        ShipClient.ShipRenderer.glowLevel = motion[2];
         for (ShipPreview.Layer l : layers) if (l.alpha() >= 1) layer(ps, l, light);
+        ShipClient.ShipRenderer.glowLevel = 1;
         var sheet = buffers.getBuffer(RenderType.textBackground());
         for (ShipPreview.Plate p : plates) p.draw(sheet, grid);
         buffers.endBatch(RenderType.textBackground());
@@ -340,7 +362,7 @@ public final class YardView {
         ps.pushPose();
         ps.scale(1 / (float) ShipLayout.ACROSS, 1 / (float) ShipLayout.UP, 1 / (float) ShipLayout.ACROSS);
         ps.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
-        if (l.alpha() >= 1) ShipClient.ShipRenderer.draw(l.ship(), ps, buffers, light, OverlayTexture.NO_OVERLAY, paint);
+        if (l.alpha() >= 1) ShipClient.ShipRenderer.draw(l.ship(), ps, buffers, light, OverlayTexture.NO_OVERLAY, paint, motion[0], motion[1]);
         else {
             buffers.endBatch(); // the tint is for all that is drawn next
             RenderSystem.setShaderColor(1, 1, 1, l.alpha());

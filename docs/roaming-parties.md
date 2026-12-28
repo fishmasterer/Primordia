@@ -145,6 +145,8 @@ army; one alone counts as themselves: their health, stretched by their armour, t
 stronger one who is near. It begins on nobody under a roof, in Creative, within 128 blocks of their own Hall, or whom it has
 fought or been paid by lately. A lord near by and crates to carry home still come first.
 
+Beaten beside a caravan or a cart, whoever they were a danger to thanks the player: `docs/thanks.md`.
+
 Within 40 blocks it calls out and the talk opens with what it wants: **Pay them**, an eighth of what a lord's safe passage would
 cost and 10 at least (`MeetingRules.toll`), after which that band leaves the player be for a day; **Fight**; or **Send your
 troops**. No answer in thirty seconds and they attack.
@@ -197,6 +199,8 @@ A hideout is where bands come from. Rules: `core/civ/roam/Hideout` and `HideoutR
 - **Send your troops** has the ten go in without the player (`SentTroops`, `docs/battlefields.md`). The button says how it would go, with the band that is there. They count for what they are worth of the party.
 - **When it falls:** loot and captives as after any won fight, the stolen crates on the ground, 50 credits for each who stays at home to the town's fund,
   5 relation with both cities of the road, the band that is out gone too, and no robbers on that road for 5 days.
+
+Deserters of a beaten army rob a road too, and have no hideout: `docs/deserters.md`.
 
 Not as in Bannerlord: it can be attacked by day too, robbers don't move between hideouts, and lords don't look for them.
 

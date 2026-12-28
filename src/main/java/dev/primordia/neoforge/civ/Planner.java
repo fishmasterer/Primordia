@@ -190,7 +190,7 @@ public final class Planner {
     static Optional<BlockPos> workshop(ServerPlayer p, Town t) {
         if (!(p.level() instanceof ServerLevel level) || !level.dimension().location().toString().equals(t.hall().dim())) return Optional.empty();
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), best = null;
-        int reach = CityPlan.edge(CitySize.GREAT_CITY.rings);
+        int reach = CityPlan.edge(CityPlan.MAX_RINGS);
         for (int cx = hall.getX() - reach >> 4; cx <= hall.getX() + reach >> 4; cx++)
             for (int cz = hall.getZ() - reach >> 4; cz <= hall.getZ() + reach >> 4; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
@@ -263,6 +263,8 @@ public final class Planner {
         });
         own.put("Wards", painted);
         own.putInt("Reserve", wards.reserve());
+        own.putBoolean("OwnWards", wards.own());
+        own.putBoolean("Grown", t.level() >= dev.primordia.core.civ.WardPlan.OWN_LEVEL);
         own.putInt("Citizens", TownWards.citizens(p.server, t.id()));
         own.putInt("Fund", dev.primordia.neoforge.money.Money.fund(p.server, t.id()));
         places.add(own);

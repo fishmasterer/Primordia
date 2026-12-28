@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Your town's edge, by its size and look, fitted to the land ({@link TownRampart}): a village's low wall at ring 21, a
- * town's palisade and a city's stone wall at ring 38, a Great City's stone wall at ring 55. The citizens put it up a few
+ * town's palisade and a city's stone wall at ring 38, a Great City's stone wall at ring 55, a Capital's at ring 89. The citizens put it up a few
  * columns at a time ({@code TownWallLayer}), the gates first, each of them whole, and out to the corners, and take down what a smaller size's edge left in the way.
  * The land is measured once, before the wall goes up, and kept, so the wall doesn't shift when the ground round it does.
  *
@@ -43,7 +43,7 @@ public final class TownWall {
         return switch (size) {
             case VILLAGE -> CityBuilder.VILLAGE_HALF;
             case TOWN, CITY -> CityGrid.WALL;
-            case GREAT_CITY -> CityGrid.WALL + CityPlan.GREAT_OUT;
+            case GREAT_CITY, CAPITAL -> CityGrid.WALL + CityPlan.out(size.rings);
             case CASTLE -> CastlePlan.RING;
         };
     }
@@ -228,11 +228,11 @@ public final class TownWall {
     public enum Mend { LEAVE, AIR, GRASS, FILL }
 
     /**
-     * What to do with one spot of the old wall's plan, on land {@code land} high: what stands above the ground goes; the
+     * What to do with one spot of the old wall's plan, on ring {@code ring} and land {@code land} high: what stands above the ground goes; the
      * gates' paving stays on the avenue and turns to grass beside it; and a Martial city's ditch is filled.
      */
-    public static Mend mend(int x, int y, int z, String block, int land) {
-        if (isAir(block)) return y == land && Math.max(Math.abs(x), Math.abs(z)) > CityGrid.HALF ? Mend.FILL : Mend.LEAVE;
+    public static Mend mend(int x, int y, int z, String block, int land, int ring) {
+        if (isAir(block)) return y == land && Math.max(Math.abs(x), Math.abs(z)) > ring + CityGrid.HALF - CityGrid.WALL ? Mend.FILL : Mend.LEAVE;
         if (y > land) return Mend.AIR;
         return Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE ? Mend.LEAVE : Mend.GRASS;
     }

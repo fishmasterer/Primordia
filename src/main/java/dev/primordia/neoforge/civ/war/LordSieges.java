@@ -256,7 +256,7 @@ public final class LordSieges {
             UnseenFight fight = UnseenFight.of(inside, own, home.size(), many, luck.nextDouble());
             RealmBench.note("sally " + (fight.won() ? "won" : "lost"), inside / Math.max(0.01, own));
             fell(w, c, by, home, fight.own());
-            lose(w, c, lords, fight.foes(), fight.won());
+            lose(w, c, lords, fight.foes(), fight.won(), fight.won());
             if (!fight.won()) return camp;
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.sally", ChatFormatting.GREEN, c.name());
             return null;
@@ -269,7 +269,7 @@ public final class LordSieges {
         LordSiegeRules.Assault a = LordSiegeRules.assault(many, own / Math.max(1, many), defend, inside / Math.max(1, defend), advantage, new java.util.Random(luck.nextLong()));
         // The militia go home when it is over: only the city's troops are lost, by their share of those who fell.
         fell(w, c, by, home, a.taken() ? home.size() : (int) Math.round((double) a.defenders() * home.size() / Math.max(1, defend)));
-        lose(w, c, lords, a.attackers(), false);
+        lose(w, c, lords, a.attackers(), false, !a.taken());
         RealmBench.note("storm " + (a.taken() ? "won" : "beaten off") + (c.castle() ? " (castle)" : " (city)"), (double) many / Math.max(1, home.size()));
         if (a.taken()) {
             take(w, c, by, lords.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).toList());
@@ -288,14 +288,16 @@ public final class LordSieges {
         RealmWars.count(w.server, c.id(), by.id(), Math.min(n, left.size()), 0, 0);
     }
 
-    /** So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one with a handful left is off the roads. */
-    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run) {
+    /** So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one with a handful left is off the roads. {@code beaten} if they lost the fight, and some of theirs may run for good. */
+    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run, boolean beaten) {
+        Map<UUID, List<Squad>> ran = new java.util.HashMap<>();
         int all = lords.stream().mapToInt(o -> o.roster().size()).sum(), left = n;
         for (Roamer o : lords) {
             int gone = Math.min(left, (int) Math.ceil((double) n * o.roster().size() / Math.max(1, all)));
             left -= gone;
             Roster now = Roamers.fewer(o.roster(), gone);
             RealmWars.count(w.server, o.city(), c.id(), o.roster().size() - now.size(), 0, 0);
+            ran.put(o.id(), dev.primordia.core.civ.roam.Deserters.gone(o.roster(), now));
             if (now.size() < RoamRules.BROKEN) {
                 w.out.remove(o.id());
                 w.rested.put(o.city(), w.day);
@@ -304,6 +306,7 @@ public final class LordSieges {
                 w.out.put(o.id(), run && home != null ? o.with(now).with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)) : o.with(now));
             }
         }
+        if (beaten) Roamers.deserted(w, lords, ran, false);
     }
 
     // ---- the city is theirs -----------------------------------------------------------------------------------------

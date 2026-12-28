@@ -4,6 +4,8 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownGardens;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.work.Building;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -11,28 +13,53 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The citizens plant the town's empty wards ({@link TownGardens}): every 5 seconds a few cells of an open crop
- * field, on grass or dirt level with the Hall's ground, or with the ward the citizens levelled. A channel cell takes water only where it can't spill. A ward
+ * field, or from town level 3 pieces of a garden, an orchard or a yard, on grass or dirt level with the Hall's ground, or with the ward the citizens levelled. A channel cell takes water only where it can't spill. A ward
  * someone has built in is left alone, and a building placed later clears what grows there.
  */
 public final class TownGardenLayer {
     private TownGardenLayer() {}
 
     static void plant(MinecraftServer server) {
-        for (Town t : TownSavedData.get(server).all()) plantFor(server, t, TownGardens.CELLS_PER_PASS);
+        for (Town t : TownSavedData.get(server).all()) {
+            int[] at = {FROM.get().getOrDefault(t.id(), 0)};
+            plantFor(server, t, TownGardens.CELLS_PER_PASS, at, LOOK);
+            FROM.get().put(t.id(), at[0]);
+        }
     }
+
+    /** The most wards looked at in a pass: a Capital's take several, so that no tick is long. */
+    private static final int LOOK = 24;
+    /** The ward each town's next pass starts at. */
+    private static final ServerScoped<Map<UUID, Integer>> FROM = ServerScoped.of(HashMap::new); // memory-only: they start from the first again
 
     /** Plants up to {@code budget} cells for one town; returns how many changed. */
     public static int plantFor(MinecraftServer server, Town town, int budget) {
+        return plantFor(server, town, budget, new int[] {0}, Integer.MAX_VALUE);
+    }
+
+    /** As above, on {@code look} wards from {@code from[0]} on, where the next pass's first is put: 0 after the last. */
+    private static int plantFor(MinecraftServer server, Town town, int budget, int[] from, int look) {
+        int first = from[0];
+        from[0] = 0;
         if (Towns.sizeState(server, town).citizens() == 0) return 0;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(town.hall().dim())));
         if (level == null) return 0;
@@ -42,7 +69,67 @@ public final class TownGardenLayer {
         taken.addAll(HallGround.campPlots(server, town));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int done = 0;
-        for (TownGardens.Cell c : TownGardens.cells(Towns.size(server, town).rings, taken)) {
+        List<List<CityPlan.Plot>> wards = TownGardens.wards(Towns.size(server, town).rings);
+        for (int i = first; i < wards.size(); i++) {
+            if (done >= budget || i - first >= look) {
+                from[0] = done >= budget ? i - 1 : i; // the last one may want more
+                break;
+            }
+            List<CityPlan.Plot> ward = wards.get(i);
+            if (!TownGardens.empty(ward, taken)) continue;
+            TownGardens.Look as = TownGardens.look(ward.get(0), town.level());
+            done += as == TownGardens.Look.FIELD ? field(server, level, town, hall, land, ward, budget - done) : garden(server, level, town, hall, land, ward, as, budget - done);
+        }
+        return done;
+    }
+
+    /** Lays up to {@code budget} blocks of a ward's garden, orchard or yard, one whole piece after the other. */
+    private static int garden(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, Claimant land, List<CityPlan.Plot> ward, TownGardens.Look look, int budget) {
+        int done = 0;
+        for (TownGardens.Piece p : TownGardens.pieces(ward, look)) {
+            if (done >= budget) break;
+            if (!TownGroundLayer.ready(server, town, Math.max(Math.abs(p.x()), Math.abs(p.z())) + 1)) continue;
+            BlockPos ground = new BlockPos(hall.getX() + p.x(), TownGroundLayer.floor(server, level, town, p.x(), p.z(), hall.getY()) - 1, hall.getZ() + p.z());
+            if (!level.hasChunksAt(ground.offset(-4, 0, -4), ground.offset(4, 0, 4)) || !TownWallLayer.ours(server, level, ground, land)) continue;
+            int row = p.z() - ward.get(0).wardMin()[1];
+            done += lay(level, ground, p, row == TownGardens.CHANNELS[0] || row == TownGardens.CHANNELS[1]);
+        }
+        return done;
+    }
+
+    /**
+     * Lays one piece at {@code ground} if there is only open ground or a field; returns the blocks changed. A tree is there while
+     * its trunk is, whatever became of its leaves.
+     *
+     * @param channel whether a field's water ran here
+     */
+    public static int lay(ServerLevel level, BlockPos ground, TownGardens.Piece p, boolean channel) {
+        List<Map.Entry<BlockPos, BlockState>> todo = new ArrayList<>();
+        for (TownGardens.Spot s : p.spots()) {
+            BlockPos at = ground.offset(s.dx(), s.dy(), s.dz());
+            BlockState have = level.getBlockState(at), want = Building.stateOf(s.block()).orElse(null);
+            if (want == null) return 0;
+            if (have.is(want.getBlock())) continue;
+            if (s.leaf()) {
+                if (have.isAir()) todo.add(Map.entry(at, want));
+                continue;
+            }
+            boolean free = s.dy() == 0 ? TownGardens.tills(TownWallLayer.id(have)) || have.is(Blocks.FARMLAND) || have.is(Blocks.DIRT_PATH) || channel && have.is(Blocks.WATER)
+                    : have.isAir() || have.is(BlockTags.CROPS) || have.canBeReplaced() && have.getFluidState().isEmpty();
+            if (!free || want.is(Blocks.WATER) && !holdsWater(level, at)) return 0;
+            if (!want.getCollisionShape(level, at).isEmpty() && s.dy() > 0 && !level.getEntitiesOfClass(LivingEntity.class, new AABB(at)).isEmpty()) return 0;
+            todo.add(Map.entry(at, want));
+        }
+        if (todo.stream().allMatch(e -> e.getValue().is(BlockTags.LEAVES) && !e.getValue().getValue(LeavesBlock.PERSISTENT))) return 0;
+        BlockState over = level.getBlockState(ground.above());
+        if (over.is(BlockTags.CROPS)) level.setBlock(ground.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        for (var e : todo) level.setBlock(e.getKey(), e.getValue(), Block.UPDATE_ALL);
+        return todo.size();
+    }
+
+    private static int field(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, Claimant land, List<CityPlan.Plot> ward, int budget) {
+        int done = 0;
+        for (TownGardens.Cell c : TownGardens.field(ward)) {
             if (done >= budget) break;
             if (!TownGroundLayer.ready(server, town, Math.max(Math.abs(c.x()), Math.abs(c.z())) + 1)) continue;
             BlockPos ground = new BlockPos(hall.getX() + c.x(), TownGroundLayer.floor(server, level, town, c.x(), c.z(), hall.getY()) - 1, hall.getZ() + c.z());

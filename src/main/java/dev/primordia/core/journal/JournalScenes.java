@@ -273,6 +273,10 @@ public final class JournalScenes {
                     step("Hear what a governor asks.", "Hear its ask, on the governor's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
                     step("See a trader home.", "It follows you to your Hall.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("road_help", List.of(
+                    step("Robbers near a cart.", "It is in danger.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Beat them.", "Alone, or with your troops.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("They remember you.", "The city likes your town more.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
@@ -504,6 +508,10 @@ public final class JournalScenes {
                     step("Ten go in with you.", "Right-click one of them to attack.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Face their chief.", "Alone, or all together.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_RIGHT)),
                     step("Take back what they stole.", "The road is quiet for 5 days.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("deserters", List.of(
+                    step("A battle is lost.", "Some of the beaten run.", kin(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("They rob a road near by.", "Ask the captain where.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Drive them off.", "The city likes your town more.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("captives", List.of(
                     step("Win a fight.", "The foes knocked out are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),
@@ -532,6 +540,10 @@ public final class JournalScenes {
                     step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Watch for the wind-up.", "Step aside, then strike back.", you(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("siege_orders", List.of(
+                    step("Form up.", "The horn begins it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Click a way in.", "A gate, a ladder or a tower.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.MID), item("minecraft:ladder", Spot.RIGHT)),
+                    step("They work the engines.", "Four to a ram or a tower.", kin(Spot.LEFT), kin(Spot.MID), item("minecraft:iron_block", Spot.RIGHT)))),
             new Scene("siege_ends", List.of(
                     step("Fight your way in.", "Whoever you beat is missing next time.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Or keep your camp.", "They eat a day of food each day.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:bread", Spot.RIGHT)),

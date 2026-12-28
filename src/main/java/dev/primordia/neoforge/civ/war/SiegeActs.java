@@ -61,7 +61,7 @@ public final class SiegeActs {
         return switch (act) {
             case STONEFALL, BROKEN_GATES, DEAD_CALM -> g.walled();
             case DARK_SKY -> true;
-            case FAT_PURSE -> g.walled() || !Relief.senders(server, c, s.town).isEmpty();
+            case FAT_PURSE -> g.walled() || !Storm.on(server, s) && !Relief.senders(server, c, s.town).isEmpty();
             default -> false;
         };
     }

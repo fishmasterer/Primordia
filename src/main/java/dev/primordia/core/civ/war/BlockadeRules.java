@@ -30,6 +30,9 @@ public final class BlockadeRules {
         return now > 1 - 1e-9 ? 1 : now;
     }
 
+    /** Walls that are down break open a second time, on the gate's other side, once they have taken this much of their whole strength again. */
+    public static final double AGAIN = 0.5;
+
     /** The share of its whole strength that a worn wall gets back each day when nobody besieges it. */
     static final double MENDS = 0.04;
 
