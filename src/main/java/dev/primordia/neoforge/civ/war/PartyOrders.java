@@ -343,7 +343,7 @@ public final class PartyOrders {
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
                 ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""),
                 post == null ? PartyPayload.Post.NONE : new PartyPayload.Post(post.name(), HeldCities.beaten(server, post.id(), t.id()), HeldCities.limit(server, post, t.id()), HeldRules.needs(post.citizens())), PartyActionPayload.GARRISON,
-                apart.isEmpty() && post == null ? Optional.of(Muster.yard(server, t)) : Optional.empty());
+                apart.isEmpty() && post == null ? Optional.of(Muster.yard(server, t)).filter(y -> t.hall().dim().equals(p.level().dimension().location().toString())) : Optional.empty());
     }
 
     /** The bodies in these rosters, and every step up from a troop that is in them. */

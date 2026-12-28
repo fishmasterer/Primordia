@@ -246,7 +246,7 @@ public class TownsScreen extends WordsScreen {
     void draw(Fine f, float pt, @Nullable String hot) {
         title(f, getTitle().getString(), false);
         double y = titleY() + 15;
-        if (!towns.entries().isEmpty()) for (String s : said(Tidepool.tr("towns.sent"))) {
+        if (!towns.entries().isEmpty()) for (String s : said(Tidepool.tr(yard == null || yard.home() ? "towns.sent" : "towns.sent_here"))) {
             f.say(Component.literal(s), EDGE, y, SOFT, 0);
             y += 10;
         }

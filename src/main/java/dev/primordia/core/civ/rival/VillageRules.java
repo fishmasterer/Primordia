@@ -13,14 +13,23 @@ import java.util.UUID;
 public final class VillageRules {
     private VillageRules() {}
 
-    /** A tribe that belongs to a city: the good it makes, the last day its cart came in, and the day it was last raided (-1 never). */
-    public record Village(UUID tribe, UUID city, String good, long carted, long raided) {
+    /** A tribe that belongs to a city: the good it makes, the last day it sent its cart, the day it was last raided (-1 never), and whether its last cart was taken on the way. */
+    public record Village(UUID tribe, UUID city, String good, long carted, long raided, boolean lost) {
+        public Village(UUID tribe, UUID city, String good, long carted, long raided) {
+            this(tribe, city, good, carted, raided, false);
+        }
+
         public Village cartedOn(long day) {
-            return new Village(tribe, city, good, day, raided);
+            return new Village(tribe, city, good, day, raided, lost);
         }
 
         public Village raidedOn(long day) {
-            return new Village(tribe, city, good, carted, day);
+            return new Village(tribe, city, good, carted, day, lost);
+        }
+
+        /** Its cart was taken on the way, or one came in again. */
+        public Village withLost(boolean lost) {
+            return new Village(tribe, city, good, carted, raided, lost);
         }
 
         /** Days until it has mended from its last raid: 0 when it has. */
@@ -192,6 +201,26 @@ public final class VillageRules {
     /** Whether a cart is due. */
     public static boolean cartDue(long carted, long day) {
         return day - carted >= CART_DAYS || day < carted;
+    }
+
+    /** Ticks after dawn in which carts set out, each tribe's at a time of its own: they are on the road by day, and not all at once. */
+    public static final int SETS_OUT = 9000;
+    /** People who go with a cart. Any robbers beat them. */
+    public static final int CREW = 2;
+    /** A cart that isn't there after so many days has been held up beyond hope: what it brings is in the city, or back home if that is besieged. */
+    public static final int CART_LATE = 1;
+
+    /** The tick of the day a tribe's cart sets out at. */
+    public static int leaves(UUID tribe) {
+        return (int) Math.floorMod(tribe.getLeastSignificantBits() >>> 7, (long) SETS_OUT);
+    }
+
+    /** What a city thinks of a town that stops the cart of one of its tribes, and the days in which each more counts twice as much as the one before, up to a caravan's. */
+    public static final int STOPPED = -10, STOPPED_MOST = -40, STOPPED_DAYS = 3;
+
+    /** @param before how many the town stopped lately, each within {@link #STOPPED_DAYS} of the last */
+    public static int stopped(int before) {
+        return Math.max(STOPPED_MOST, STOPPED * (1 << Math.max(0, Math.min(5, before))));
     }
 
     /** The good a tribe makes, of what its land gives. */

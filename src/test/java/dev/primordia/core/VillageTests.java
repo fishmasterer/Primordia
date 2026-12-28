@@ -81,6 +81,10 @@ final class VillageTests {
         check("they start with 4 to 8", sizes);
 
         UUID city = new UUID(9, 9), tribe = new UUID(8, 8);
+        int[] at = new int[200];
+        for (int i = 0; i < at.length; i++) at[i] = VillageRules.leaves(new UUID(i * 31L, i * 0x9E3779B97F4A7C15L));
+        check("carts set out by day, spread over the hours", java.util.Arrays.stream(at).allMatch(t -> t >= 0 && t < VillageRules.SETS_OUT) && java.util.Arrays.stream(at).map(t -> t / 1000).distinct().count() >= 8);
+        check("each cart stopped soon after another costs twice as much, up to a caravan's", VillageRules.stopped(0) == -10 && VillageRules.stopped(1) == -20 && VillageRules.stopped(2) == -40 && VillageRules.stopped(9) == -40);
         VillageRules.State s = VillageRules.State.NONE.settled(city, 2, List.of(new VillageRules.Village(tribe, city, "minecraft:wheat", 1, -1)));
         check("a tribe is found by its city and by itself", s.in(city).size() == 1 && s.of(tribe).orElseThrow().city().equals(city) && s.with(s.of(tribe).get().cartedOn(5)).of(tribe).get().carted() == 5);
         VillageRules.Village v = s.of(tribe).get();

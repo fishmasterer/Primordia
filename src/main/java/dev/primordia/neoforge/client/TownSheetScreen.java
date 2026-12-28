@@ -156,7 +156,7 @@ public final class TownSheetScreen extends PlaceScreen {
     /** Where a number's building is, if it has one and this game can see it. */
     private Optional<BlockPos> site(Kind k) {
         CompoundTag all = sheet().getCompound("Sites");
-        return all.contains(k.name()) ? Optional.of(BlockPos.of(all.getLong(k.name()))).filter(minecraft.level::hasChunkAt) : Optional.empty();
+        return all.contains(k.name()) ? Optional.of(BlockPos.of(all.getLong(k.name()))).filter(CampView::here) : Optional.empty();
     }
 
     /** What a number without a building of its own hangs over: a spot on the square, each its own. */

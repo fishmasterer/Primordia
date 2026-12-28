@@ -250,6 +250,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
 | Playhouse | The town building that entertains citizens. A rival city's has a tavern in it | theatre, entertainment building |
 | Tavern | The counter and tables in a rival city's Playhouse, with the tavern keeper. Soldiers for hire wait there | inn, pub, mercenary |
+| Back street, Gang leader | The yard and den in a town or city where a gang's leader has jobs. Those of the other gang are thugs | slum, crime boss, mafia |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
 | Civic object; Fountain, Statue, Garden, Bone Arch | A small decoration on a plot that keeps 5 citizens content | ornament, monument |

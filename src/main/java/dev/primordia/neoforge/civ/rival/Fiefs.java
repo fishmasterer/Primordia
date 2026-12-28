@@ -137,7 +137,7 @@ public final class Fiefs {
             Notify.bar(p, Notify.Tone.NOTE, "civ.fiefs.alone");
             return;
         }
-        Net.send(p, new HeroPickPayload(false, Notify.text("civ.fiefs.title", c.name()), Notify.text("civ.fiefs.how"), rows, who, dev.primordia.neoforge.civ.war.HeldCities.before(server, t, place),
+        Net.send(p, new HeroPickPayload(false, Notify.text("civ.fiefs.title", c.name()), Notify.text("civ.fiefs.how"), rows, who, dev.primordia.neoforge.civ.war.HeldCities.before(p, t, place),
                 dev.primordia.neoforge.civ.war.Garrisons.colour(server, t)));
     }
 

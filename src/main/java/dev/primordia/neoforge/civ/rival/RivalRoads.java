@@ -14,6 +14,7 @@ import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.TribeCarts;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.ThrownSpear;
@@ -55,6 +56,8 @@ public final class RivalRoads {
     private static final int OUT = 8;
     private static final int CREW = 2;
     private static final double SPEAR = 2;
+    /** Before the id of a tribe's cart, among the keys of those on the road. */
+    private static final String CART = "CART/";
 
     private static final class Party {
         final Kind kind;
@@ -198,6 +201,7 @@ public final class RivalRoads {
         // Caravans that choose their road: their place is their own, and only their cart is ours.
         Map<String, Roamer> carts = new HashMap<>();
         for (Roamer r : Roamers.all(server)) if (r.caravan()) carts.put(Kind.TRADE + "/" + (Caravans.trade(server, r.id()).owner().isPresent() ? r.id() : r.city()), r);
+            else if (r.cart()) carts.put(CART + r.id(), r);
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             if (p.caravan != null && (!carts.containsKey(key) || !p.caravan.equals(carts.get(key).id()))) end(key);
@@ -236,6 +240,17 @@ public final class RivalRoads {
     /** Someone stopped them. Their city holds it against the towns that struck them, as in Spore, and so does a trader's partner. */
     private static void beaten(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
         if (p.caravan != null && Caravans.trade(server, p.caravan).owner().isPresent()) return; // a player's: no city holds it against anybody
+        Roamer cart = p.caravan == null ? null : Roamers.get(server, p.caravan).filter(Roamer::cart).orElse(null);
+        if (cart != null) {
+            for (UUID id : p.struckBy) {
+                Town t = TownSavedData.get(server).get(id).orElse(null);
+                if (t == null || !RivalMinds.on(server, t)) continue;
+                int blame = RivalCityData.get(server).atlas(id).contains(c.id()) ? TribeCarts.blame(server, c.id(), id) : 0;
+                if (blame != 0) RivalCities.addRelation(server, c.id(), id, blame, "you stopped its tribes' carts");
+                RivalActs.tell(server, t, Notify.text("civ.tribe_cart.stopped", cart.name(), c.name(), -blame).withStyle(ChatFormatting.GREEN));
+            }
+            return;
+        }
         String kind = p.kind.name().toLowerCase(java.util.Locale.ROOT);
         for (UUID id : p.struckBy) {
             Town t = TownSavedData.get(server).get(id).orElse(null);
@@ -325,6 +340,8 @@ public final class RivalRoads {
 
     /** What stands over its crew: whose they are, and for a caravan where it is going. */
     private static net.minecraft.network.chat.MutableComponent crew(MinecraftServer server, Party p, RivalCity c) {
+        Optional<Roamer> cart = p.caravan == null ? Optional.empty() : Roamers.get(server, p.caravan).filter(Roamer::cart);
+        if (cart.isPresent()) return Notify.text("civ.rival_roads.crew.cart", cart.get().name(), c.name());
         String to = p.caravan == null ? null : RivalCityData.get(server).get(p.to).map(RivalCity::name).orElse(null);
         if (to != null && Caravans.trade(server, p.caravan).owner().isPresent())
             return Notify.text("civ.rival_roads.crew.own", Roamers.get(server, p.caravan).map(r -> Roamers.who(server, r)).orElse(net.minecraft.network.chat.Component.empty()), to);
@@ -382,6 +399,11 @@ public final class RivalRoads {
     /** The vehicle of the party this city has out, if a player is near enough to see it. */
     public static Optional<VehicleEntity> forTestsVehicle(Kind kind, UUID from) {
         return Optional.ofNullable(parties.get().get(kind + "/" + from)).map(p -> p.vehicle);
+    }
+
+    /** The vehicle of a tribe's cart, if a player is near enough to see it. */
+    public static Optional<VehicleEntity> forTestsCart(UUID id) {
+        return Optional.ofNullable(parties.get().get(CART + id)).map(p -> p.vehicle);
     }
 
     public static boolean forTestsOut(Kind kind, UUID from) {

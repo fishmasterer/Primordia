@@ -111,13 +111,13 @@ public class CityTalkScreen extends WordsScreen {
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> now = new ArrayList<>();
         Set<Integer> out = new HashSet<>();
-        double[] eye = look.shot().eye(), feet = {look.feet().x, look.feet().y, look.feet().z};
+        double[] eye = look.shot().eye();
         // Whoever speaks stands still for as long as they are spoken to, and looks at the player.
         if (speaker instanceof CreatureEntity c && c.genome().isPresent()) {
-            stand(cast, now, "", c, look.feet(), new double[]{(eye[0] + look.you().x) / 2, 0, (eye[2] + look.you().z) / 2}, TroopYardScreen.whole(c));
+            stand(cast, now, "", c, look.feet(), look.to(), TroopYardScreen.whole(c) * look.speaking());
             out.add(c.getId());
         }
-        if (you != null) stand(cast, now, "you", you, look.you(), speaker == null ? eye : feet, TroopYardScreen.whole(you) * look.size());
+        if (you != null) stand(cast, now, "you", you, look.you(), speaker == null ? eye : look.yours(), TroopYardScreen.whole(you) * look.size());
         for (Entity e : minecraft.level.entitiesForRendering())
             if (e != speaker && e instanceof CreatureEntity && (e.position().closerThan(look.you(), 1.4) || e.position().closerThan(look.feet(), 0.8))) out.add(e.getId());
         cast(cast, now, out, eye);

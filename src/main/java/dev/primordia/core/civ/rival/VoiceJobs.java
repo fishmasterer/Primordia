@@ -74,15 +74,15 @@ public final class VoiceJobs {
     public static Map<Integer, Voice.Role> seats(List<String> trades) {
         Map<Integer, Voice.Role> out = new java.util.HashMap<>();
         int captain = trades.indexOf(FolkTalk.Folk.SOLDIER.job), speaker = trades.indexOf(FolkTalk.Folk.SHRINE.job);
-        for (int i = 0; i < trades.size() && captain < 0; i++) if (i != speaker && !tavern(trades, i)) captain = i;
-        for (int i = 0; i < trades.size() && speaker < 0; i++) if (i != captain && !tavern(trades, i)) speaker = i;
+        for (int i = 0; i < trades.size() && captain < 0; i++) if (i != speaker && !apart(trades, i)) captain = i;
+        for (int i = 0; i < trades.size() && speaker < 0; i++) if (i != captain && !apart(trades, i)) speaker = i;
         if (captain >= 0) out.put(captain, Voice.Role.CAPTAIN);
         if (speaker >= 0) out.put(speaker, Voice.Role.SPEAKER);
         return out;
     }
 
-    /** A tavern keeper has a page of their own, and speaks for nobody. */
-    private static boolean tavern(List<String> trades, int i) {
-        return trades.get(i).equals(FolkTalk.Folk.TAVERN.job);
+    /** A tavern keeper and a gang's leader have a page of their own, and speak for nobody. */
+    private static boolean apart(List<String> trades, int i) {
+        return FolkTalk.Folk.of(trades.get(i)).filter(FolkTalk.Folk::apart).isPresent();
     }
 }

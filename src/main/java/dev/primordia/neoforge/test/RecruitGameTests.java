@@ -330,4 +330,56 @@ public class RecruitGameTests {
         data.setShown(c.id(), 0, 0);
         done(helper, at, c.id());
     }
+
+    /** The gang's leader in a city's back street: a job for any town, and thugs who come into the yard for a fight. */
+    @GameTest(template = "floor", batch = "gang", timeoutTicks = 100)
+    public static void aGangLeaderHasJobsAndTrouble(GameTestHelper helper) {
+        Place at = place(helper, "Mudwick");
+        ServerPlayer p = at.p();
+        var server = p.server;
+        RivalCity c = at.city(45, 20);
+        var data = RivalCityData.get(server);
+        data.setShown(c.id(), 0, dev.primordia.core.civ.CitySize.TOWN.ordinal() + 1);
+        int tavern = dev.primordia.neoforge.civ.rival.CityPlanning.forTestsShow(server, c.id()).orElseThrow();
+        int ward = dev.primordia.neoforge.civ.rival.CityPlanning.shownBackStreet(server, c.id()).orElseThrow();
+        String id = dev.primordia.core.civ.CityGrid.WARDS.get(ward).id();
+        helper.assertTrue(ward != tavern && dev.primordia.neoforge.civ.rival.RivalCityWorld.jobs(server, c, dev.primordia.core.civ.CitySize.TOWN).contains(Map.entry(id, "Gang leader")), "The leader is there");
+        var leader = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(leader);
+        leader.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, c.id());
+        leader.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "worker:" + id);
+        Money.forget(server, p.getUUID(), at.town().id());
+        var was = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        var kinds = new java.util.HashSet<dev.primordia.core.civ.rival.GangRules.Kind>();
+        for (int n = 0; n < 40 && kinds.size() < 2; n++) {
+            var job = dev.primordia.neoforge.civ.rival.CityGang.job(server, c, at.town()).orElseThrow();
+            int fund = Money.fund(server, at.town().id());
+            if (kinds.add(job.kind())) {
+                if (job.kind() == dev.primordia.core.civ.rival.GangRules.Kind.BRING) {
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, leader.getId(), "folk:gang_give");
+                    helper.assertTrue(Money.fund(server, at.town().id()) == fund, "Nothing for nothing");
+                    p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(job.item())), job.count()));
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, leader.getId(), "folk:gang_give");
+                } else {
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, leader.getId(), "folk:gang_fight");
+                    var thugs = dev.primordia.neoforge.civ.rival.CityGang.forTestsThugs(at.town().id());
+                    helper.assertTrue(thugs.size() == 3, "Three come for one: " + thugs.size());
+                    dev.primordia.neoforge.civ.rival.CityGang.forTestsStep(server);
+                    helper.assertTrue(Money.fund(server, at.town().id()) == fund, "Not before they are beaten");
+                    thugs.forEach(net.minecraft.world.entity.LivingEntity::kill);
+                    dev.primordia.neoforge.civ.rival.CityGang.forTestsStep(server);
+                }
+                helper.assertTrue(Money.fund(server, at.town().id()) > fund, "The fund is paid for " + job);
+                helper.assertTrue(dev.primordia.neoforge.civ.rival.CityGang.job(server, c, at.town()).isEmpty(), "Once in a few days");
+            }
+            var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+            for (int d = 0, w = (int) dev.primordia.core.civ.rival.CityMissions.window(towns.onlineDays(at.town().id())); d < 30 && dev.primordia.core.civ.rival.CityMissions.window(towns.onlineDays(at.town().id())) == w; d++) towns.tickOnlineDay(at.town().id());
+        }
+        helper.assertTrue(kinds.size() == 2, "Both kinds came up");
+        server.setDifficulty(was, true);
+        leader.discard();
+        data.setShown(c.id(), 0, 0);
+        done(helper, at, c.id());
+    }
 }

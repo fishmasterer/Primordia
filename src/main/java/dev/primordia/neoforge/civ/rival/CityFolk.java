@@ -114,6 +114,7 @@ public final class CityFolk {
             String id = x.voice().get().id();
             return t.isPresent() && CityVoices.times(p.server, x.city(), t.get(), x.voice().get()) > 0 ? Notify.text("civ.voices.hello.known", t.get().name()) : Notify.text("civ.voices.hello." + id, x.city().name());
         }
+        if (x.folk() == Folk.GANG && town(p).filter(t -> CityGang.times(p.server, x.city(), t) > 0).isPresent()) return Notify.text("civ.gang.hello.known", town(p).get().name());
         return Notify.text("civ.folk_talk." + FolkTalk.hello(x.folk(), relation, x.who(), WorldClock.day(p.server)), x.city().name());
     }
 
@@ -167,6 +168,7 @@ public final class CityFolk {
         if (f == Folk.SMITH) acts.add(action(FORGE, Notify.text("civ.folk_talk.forge"), Notify.text("civ.folk_talk.forge.does"),
                 none.or(() -> RivalCities.relation(p.server, c, town.get()) <= RivalCityRules.HOSTILE && !holds(p.server, c, town.get()) ? Optional.of(Notify.text("civ.folk_talk.forge.hostile", c.name())) : Optional.empty())));
         if (f == Folk.TAVERN) CityTavernDesk.page(p, c, town, notes, acts);
+        if (f == Folk.GANG) CityGang.page(p, c, town, notes, acts);
         if (f.hires() || x.voice().isPresent()) acts.add(action(HIRE, Notify.text("civ.recruits.ask"), Notify.text("civ.recruits.ask.city", c.name()), none));
         if (f == Folk.PORTER) acts.add(crate(p, c, town, none));
         if (f == Folk.SHRINE) acts.add(action(CANDLE, Notify.text("civ.folk_talk.candle"), Notify.text("civ.folk_talk.candle.does", FolkTalk.BLESSED, FolkTalk.GOODWILL), none.or(() -> dark(p, c, town.get()))));
@@ -265,6 +267,13 @@ public final class CityFolk {
                 }
                 case CityTavernDesk.HERO, CityTavernDesk.BAND, CityTavernDesk.CAPTIVES -> {
                     if (x.folk() == Folk.TAVERN && CityTavernDesk.act(p, c, t, e, action)) return true;
+                }
+                case CityGang.GIVE, CityGang.FIGHT -> {
+                    Optional<Component> said = x.folk() == Folk.GANG ? CityGang.act(p, c, t, action) : Optional.empty();
+                    if (said.isPresent()) {
+                        first(p, e, x, said.get());
+                        return true;
+                    }
                 }
                 case JOIN -> CityCrowd.join(p, c, t, e);
                 case CityVoices.GIVE, CityVoices.TAKE -> {

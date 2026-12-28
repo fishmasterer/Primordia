@@ -12,9 +12,9 @@ import java.util.Optional;
 public final class FolkTalk {
     private FolkTalk() {}
 
-    /** Whom you talk to. The first eight are the trades of {@link dev.primordia.core.civ.CityWards#job}. */
+    /** Whom you talk to. All but the last two are the trades of {@link dev.primordia.core.civ.CityWards#job}. */
     public enum Folk {
-        SMITH("Smith"), FARMER("Farmer"), SHRINE("Shrine keeper"), SOLDIER("Soldier"), PORTER("Porter"), STALL("Stall-holder"), MASON("Mason"), TAVERN("Tavern keeper"), GUARD(""), CITIZEN("");
+        SMITH("Smith"), FARMER("Farmer"), SHRINE("Shrine keeper"), SOLDIER("Soldier"), PORTER("Porter"), STALL("Stall-holder"), MASON("Mason"), TAVERN("Tavern keeper"), GANG("Gang leader"), GUARD(""), CITIZEN("");
 
         /** The trade's name in a city's wards, or "" for who has none. */
         public final String job;
@@ -30,6 +30,11 @@ public final class FolkTalk {
         /** Whether they buy and sell for the city's market. */
         public boolean trades() {
             return this == SMITH || this == FARMER || this == STALL || this == MASON;
+        }
+
+        /** Whether they keep a place of their own, day and night, and speak for nobody but themselves. */
+        public boolean apart() {
+            return this == TAVERN || this == GANG;
         }
 
         /** Whether they find troops who would come along. */
@@ -56,6 +61,6 @@ public final class FolkTalk {
 
     /** The lang key of what somebody says first, the same all day from the same one. */
     public static String hello(Folk f, int relation, int who, long day) {
-        return relation <= RivalCityRules.HOSTILE ? "hello.hostile" : "hello." + f.id() + "." + Math.floorMod(who + day, (long) HELLOS);
+        return relation <= RivalCityRules.HOSTILE && f != Folk.GANG ? "hello.hostile" : "hello." + f.id() + "." + Math.floorMod(who + day, (long) HELLOS);
     }
 }
