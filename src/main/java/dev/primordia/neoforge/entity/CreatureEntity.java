@@ -3031,7 +3031,9 @@ public class CreatureEntity extends TamableAnimal {
             String body = apexBody();
             deathTime++;
             if (isApex()) ApexDeaths.sound(this, body, deathTime);
-            if (deathTime < dev.primordia.core.anim.DeathMotion.ticks(body, isApex()) || isRemoved()) return;
+            boolean lies = dev.primordia.neoforge.civ.war.Armies.lies(this);
+            if (deathTime < (lies ? dev.primordia.neoforge.civ.war.Armies.LIES : dev.primordia.core.anim.DeathMotion.ticks(body, isApex())) || isRemoved()) return;
+            if (lies) dev.primordia.neoforge.civ.war.Armies.forget(this);
             if (pendingRemains == null) level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
             remove(RemovalReason.KILLED);
             return;
@@ -3048,7 +3050,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void dropAllDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
-        if (!madeForBattle()) super.dropAllDeathLoot(level, source);
+        if (!madeForBattle() && !dev.primordia.neoforge.civ.war.Armies.lies(this)) super.dropAllDeathLoot(level, source);
     }
 
     /** The chance that a blow which fells it kills it. */

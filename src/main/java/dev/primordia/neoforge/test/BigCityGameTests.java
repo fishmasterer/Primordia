@@ -280,6 +280,82 @@ public final class BigCityGameTests {
         helper.succeed();
     }
 
+    /**
+     * A town that stands from before its houses kept their walls (28 Dec playtest: "why the walls cut off", "floating trapdoors") is mended where it
+     * stands, once: its walls close, the awnings of shops that aren't there go, and what somebody has built in a gap stays.
+     */
+    @GameTest(template = "floor", batch = "big_city_mend", timeoutTicks = 12_000)
+    public static void aTownWithHolesIsMended(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 40_000);
+        var s = RivalCityRules.start(1);
+        UUID id = UUID.randomUUID();
+        RivalCity founded = new RivalCity(id, "Mendham", UUID.randomUUID(), 0, dev.primordia.core.civ.rival.RivalTrait.DEVOUT, level.dimension().location().toString(), at.getX(), RivalCity.UNPLACED, at.getZ(), 1, 1,
+                s.citizens(), s.buildings(), s.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false).on(CityGround.on(CityShape.HILL, 1));
+        data.put(founded.grown(2, 24, RivalCityRules.start(2).buildings(), founded.stock()));
+        level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+        int[] stage = {0};
+        BlockPos[] gap = new BlockPos[1];
+        helper.onEachTick(() -> {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || stage[0] > 1) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+            if (!c.placed()) {
+                RivalCityWorld.lay(level, c);
+                return;
+            }
+            for (int i = 0; i < 12; i++) RivalCityWorld.forTestsWide(level, c);
+            int[] shown = data.shown(id);
+            if (RivalCityWorld.builtSize(shown).isEmpty() || shown[2] < RivalCityLayout.BIG_PLAN_VERSION) return;
+            if (stage[0]++ == 0) {
+                var kit = RivalCityWorld.kit(level, c);
+                int seed = (int) id.getLeastSignificantBits();
+                var now = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), kit, seed, CitySize.TOWN);
+                var was = dev.primordia.core.civ.BigCityBuilder.before3(c.ground(), kit, seed, CitySize.TOWN);
+                int[] n = new int[2];
+                now.forEach((x, y, z, b) -> {
+                    if (y < 1 || b.equals("air") || was.get(x, y, z) != null) return;
+                    BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+                    level.getChunk(p);
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+                    if (n[0]++ == 0) level.setBlock(gap[0] = p, Blocks.BRICKS.defaultBlockState(), 2 | 16 | 32);
+                });
+                was.forEach((x, y, z, b) -> {
+                    if (y < 1 || b.equals("air") || now.get(x, y, z) != null) return;
+                    BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+                    level.getChunk(p);
+                    dev.primordia.neoforge.work.Building.stateOf(b).ifPresent(st -> level.setBlock(p, st, 2 | 16 | 32));
+                    if (b.contains("_trapdoor[")) n[1]++;
+                });
+                helper.assertTrue(n[0] > 100 && n[1] > 0, "It had holes and awnings in the air: " + n[0] + ", " + n[1]);
+                helper.assertFalse(RivalCityWorld.unfinished(data, c), "One built today has nothing to mend");
+                data.setShown(id, 0, CitySize.TOWN.ordinal() + 1, 2);
+                helper.assertTrue(RivalCityWorld.unfinished(data, c), "An older one is come back to");
+                return;
+            }
+            var plan = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), RivalCityWorld.kit(level, c), (int) id.getLeastSignificantBits(), CitySize.TOWN);
+            var was = dev.primordia.core.civ.BigCityBuilder.before3(c.ground(), RivalCityWorld.kit(level, c), (int) id.getLeastSignificantBits(), CitySize.TOWN);
+            int[] left = new int[2];
+            plan.forEach((x, y, z, b) -> {
+                BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+                if (y >= 1 && !b.equals("air") && was.get(x, y, z) == null && !p.equals(gap[0]) && level.getChunk(p).getBlockState(p).isAir()) left[0]++;
+            });
+            was.forEach((x, y, z, b) -> {
+                BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+                if (y >= 1 && !b.equals("air") && plan.get(x, y, z) == null && !level.getChunk(p).getBlockState(p).isAir()) left[1]++;
+            });
+            helper.assertTrue(left[0] == 0 && left[1] == 0, "Its walls are whole and nothing hangs in the air: " + left[0] + " holes, " + left[1] + " left over");
+            helper.assertTrue(level.getBlockState(gap[0]).is(Blocks.BRICKS), "What somebody built in a gap stays");
+            helper.assertTrue(data.work(id).from().isEmpty(), "It is done with");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(stage[0] == 2, "It has been mended: " + java.util.Arrays.toString(data.shown(id)) + ", " + data.work(id));
+            RivalCityWorld.forget(server, id);
+        });
+    }
+
     /** What the largest plan costs the server: each strip is short, so that nobody feels it go up. */
     @GameTest(template = "floor", batch = "big_city_cost", timeoutTicks = 12_000)
     public static void theGreatCityGoesUpWithoutAStop(GameTestHelper helper) {

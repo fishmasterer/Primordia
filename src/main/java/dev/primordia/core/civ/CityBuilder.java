@@ -35,6 +35,9 @@ public final class CityBuilder {
             this.half = half;
         }
 
+        /** What is being kept note of: every block set goes into each of these ({@link BigCityBuilder}). */
+        final List<Set<Long>> noted = new java.util.ArrayList<>();
+
         static long key(int x, int y, int z) {
             return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
         }
@@ -46,6 +49,7 @@ public final class CityBuilder {
 
         public void set(int x, int y, int z, String b) {
             blocks.put(key(x, y, z), b);
+            for (Set<Long> n : noted) n.add(key(x, y, z));
             rows = null;
         }
 

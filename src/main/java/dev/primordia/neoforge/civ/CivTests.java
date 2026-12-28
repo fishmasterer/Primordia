@@ -1108,7 +1108,7 @@ public final class CivTests {
             return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
         }
         if (what.equals("fall")) {
-            var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(dev.primordia.core.civ.roam.Roamer::lord).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
+            var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(o -> o.lord() && !dev.primordia.neoforge.civ.war.Roamers.leaderless(server, o)).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
             if (lord == null) return NO + "no lord is on the roads. Press Lord here first";
             String was = dev.primordia.neoforge.civ.war.Leaders.name(server, lord.city());
             return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
